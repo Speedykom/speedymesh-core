@@ -1,6 +1,7 @@
 'use client';
 
 import { useGetOrganizationsMapQuery } from '@/modules/admin/admin';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 import {
   ReactFlow,
   Controls,
@@ -332,26 +333,21 @@ export default function OrganizationsMap() {
         {/* ReactFlow canvas */}
         <div className="w-full lg:w-[65%] h-[420px] lg:h-full rounded-[14px] border border-[#e5e7eb] overflow-hidden">
           {filteredOrganizations.length === 0 ? (
-            <div className="flex items-center justify-center h-full bg-white">
-              <div className="flex flex-col items-center text-center w-[437px] px-6">
-                <div className="w-24 h-24 bg-[#eff6f5] rounded-[16px] flex items-center justify-center mb-8">
-                  <Building2 className="w-12 h-12 text-[#56a09a]" />
-                </div>
-                <h3 className="text-[24px] font-normal text-[#1f2937] mb-4" style={{ letterSpacing: '-0.6px' }}>
-                  {searchTerm ? t('OrgMap.noResults') : t('OrgMap.noOrganizations')}
-                </h3>
-                <p className="text-[15px] text-[#6b7280] leading-6 mb-8">
-                  {searchTerm ? t('OrgMap.noResultsDescription') : t('OrgMap.noOrganizationsDescription')}
-                </p>
-                {searchTerm && (
-                  <button
-                    onClick={() => setSearchTerm('')}
-                    className="flex items-center gap-2 h-[46px] px-6 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors"
-                  >
-                    {t('OrgMap.clearSearch')}
-                  </button>
-                )}
-              </div>
+            <div className="flex flex-col items-center justify-center h-full bg-white">
+              <EmptyState
+                variant="flat"
+                icon={Building2}
+                title={searchTerm ? t('OrgMap.noResults') : t('OrgMap.noOrganizations')}
+                description={searchTerm ? t('OrgMap.noResultsDescription') : t('OrgMap.noOrganizationsDescription')}
+              />
+              {searchTerm && (
+                <button
+                  onClick={() => setSearchTerm('')}
+                  className="mt-4 flex items-center gap-2 h-[46px] px-6 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors"
+                >
+                  {t('OrgMap.clearSearch')}
+                </button>
+              )}
             </div>
           ) : (
             <ReactFlow

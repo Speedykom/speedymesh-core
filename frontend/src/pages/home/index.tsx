@@ -34,7 +34,23 @@ import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-req
 import { useUpdateAccessRequestMutation } from '@/modules/data-product/data-product';
 import type { ActivityItem } from '@/modules/superadmin-dashboard/interface';
 import { inter } from '@/lib/typography';
-import { Workflow, Database, FileCheck, KeyRound } from 'lucide-react';
+import {
+  Workflow,
+  Database,
+  FileCheck,
+  KeyRound,
+  Building2,
+  Users,
+  User,
+  Clock,
+  Shield,
+  MessageSquareText,
+  Package,
+  Globe,
+  Bell,
+  BarChart3,
+} from 'lucide-react';
+import { StatCard } from '@/common/components/ui/StatCard';
 
 function useCountUp(target: number, duration = 900, delay = 0) {
   const [value, setValue] = useState(0);
@@ -775,142 +791,44 @@ function SuperAdminDashboard() {
             initial="hidden"
             animate="visible"
           >
-            {/* Total Organisations */}
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
-              <div className="h-[52px] bg-[#5ca69e] flex items-center px-5 text-white">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
-                  <path d="M9 22v-4h6v4" />
-                  <path d="M8 6h.01" />
-                  <path d="M16 6h.01" />
-                  <path d="M12 6h.01" />
-                  <path d="M12 10h.01" />
-                  <path d="M12 14h.01" />
-                  <path d="M16 10h.01" />
-                  <path d="M16 14h.01" />
-                  <path d="M8 10h.01" />
-                  <path d="M8 14h.01" />
-                </svg>
-              </div>
-              <div className="p-6 pt-5">
-                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
-                  {statsLoading ? '—' : orgCount}
-                </div>
-                <div className="text-[13px] text-gray-500">
-                  {t('homeDashboard.totalOrganisations')}
-                </div>
-              </div>
+            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+              <StatCard
+                variant="hero"
+                label={t('homeDashboard.totalOrganisations')}
+                value={statsLoading ? '—' : orgCount}
+                icon={Building2}
+                accent="bg-[#5ca69e]/10 text-[#5ca69e]"
+              />
             </motion.div>
 
-            {/* Active Users */}
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
-              <div className="h-[52px] bg-[#00426b] flex items-center px-5 text-white">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
-              </div>
-              <div className="p-6 pt-5">
-                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
-                  {statsLoading ? '—' : userCount}
-                </div>
-                <div className="text-[13px] text-gray-500">
-                  {t('homeDashboard.activeUsers')}
-                </div>
-              </div>
+            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+              <StatCard
+                variant="hero"
+                label={t('homeDashboard.activeUsers')}
+                value={statsLoading ? '—' : userCount}
+                icon={Users}
+                accent="bg-[#00426b]/10 text-[#00426b]"
+              />
             </motion.div>
 
-            {/* Pending Invitations */}
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
-              <div className="h-[52px] bg-[#f5a200] flex items-center px-5 text-white">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <circle cx="12" cy="12" r="10" />
-                  <path d="M12 6v6l4 2" />
-                </svg>
-              </div>
-              <div className="p-6 pt-5">
-                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
-                  {statsLoading ? '—' : pendingCount}
-                </div>
-                <div className="text-[13px] text-gray-500">
-                  {t('homeDashboard.pendingInvitations')}
-                </div>
-              </div>
+            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+              <StatCard
+                variant="hero"
+                label={t('homeDashboard.pendingInvitations')}
+                value={statsLoading ? '—' : pendingCount}
+                icon={Clock}
+                accent="bg-[#f5a200]/10 text-[#f5a200]"
+              />
             </motion.div>
 
-            {/* Organisation Admins */}
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
-              <div className="h-[52px] bg-[#655dfc] flex items-center px-5 text-white">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
-                </svg>
-              </div>
-              <div className="p-6 pt-5">
-                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
-                  {statsLoading ? '—' : adminCount}
-                </div>
-                <div className="text-[13px] text-gray-500">
-                  {t('homeDashboard.organisationAdmins')}
-                </div>
-              </div>
+            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+              <StatCard
+                variant="hero"
+                label={t('homeDashboard.organisationAdmins')}
+                value={statsLoading ? '—' : adminCount}
+                icon={Shield}
+                accent="bg-[#655dfc]/10 text-[#655dfc]"
+              />
             </motion.div>
           </motion.div>
 
@@ -1040,135 +958,44 @@ function OrgAdminDashboard() {
             initial="hidden"
             animate="visible"
           >
-            {/* Teams in Organisation */}
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
-              <div className="h-[52px] bg-[#5ca69e] flex items-center px-5 text-white">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
-              </div>
-              <div className="p-6 pt-5">
-                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
-                  {statsLoading ? '—' : teamCount}
-                </div>
-                <div className="text-[13px] text-gray-500">
-                  {t('orgDashboard.teamsInOrganisation')}
-                </div>
-              </div>
+            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+              <StatCard
+                variant="hero"
+                label={t('orgDashboard.teamsInOrganisation')}
+                value={statsLoading ? '—' : teamCount}
+                icon={Users}
+                accent="bg-[#5ca69e]/10 text-[#5ca69e]"
+              />
             </motion.div>
 
-            {/* Active Members */}
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
-              <div className="h-[52px] bg-[#00426b] flex items-center px-5 text-white">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                </svg>
-              </div>
-              <div className="p-6 pt-5">
-                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
-                  {statsLoading ? '—' : memberCount}
-                </div>
-                <div className="text-[13px] text-gray-500">
-                  {t('orgDashboard.activeMembers')}
-                </div>
-              </div>
+            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+              <StatCard
+                variant="hero"
+                label={t('orgDashboard.activeMembers')}
+                value={statsLoading ? '—' : memberCount}
+                icon={User}
+                accent="bg-[#00426b]/10 text-[#00426b]"
+              />
             </motion.div>
 
-            {/* Pending Invitations */}
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
-              <div className="h-[52px] bg-[#f5a200] flex items-center px-5 text-white">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <circle cx="12" cy="12" r="10" />
-                  <path d="M12 6v6l4 2" />
-                </svg>
-              </div>
-              <div className="p-6 pt-5">
-                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
-                  {statsLoading ? '—' : pendingCount}
-                </div>
-                <div className="text-[13px] text-gray-500">
-                  {t('orgDashboard.pendingInvitations')}
-                </div>
-              </div>
+            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+              <StatCard
+                variant="hero"
+                label={t('orgDashboard.pendingInvitations')}
+                value={statsLoading ? '—' : pendingCount}
+                icon={Clock}
+                accent="bg-[#f5a200]/10 text-[#f5a200]"
+              />
             </motion.div>
 
-            {/* Team Admins Appointed */}
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
-              <div className="h-[52px] bg-[#655dfc] flex items-center px-5 text-white">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                  <line x1="8" y1="10" x2="16" y2="10" />
-                  <line x1="8" y1="14" x2="12" y2="14" />
-                </svg>
-              </div>
-              <div className="p-6 pt-5">
-                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
-                  {statsLoading ? '—' : teamAdminCount}
-                </div>
-                <div className="text-[13px] text-gray-500">
-                  {t('orgDashboard.teamAdminsAppointed')}
-                </div>
-              </div>
+            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+              <StatCard
+                variant="hero"
+                label={t('orgDashboard.teamAdminsAppointed')}
+                value={statsLoading ? '—' : teamAdminCount}
+                icon={MessageSquareText}
+                accent="bg-[#655dfc]/10 text-[#655dfc]"
+              />
             </motion.div>
           </motion.div>
 
@@ -1378,76 +1205,44 @@ function TeamAdminDashboard() {
             initial="hidden"
             animate="visible"
           >
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
-              <div className="h-[52px] bg-[#5ca69e] flex items-center px-5 text-white">
-                <Workflow size={20} />
-              </div>
-              <div className="p-6 pt-5">
-                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
-                  {statsLoading ? '—' : pipelineCount}
-                </div>
-                <div className="text-[13px] text-gray-500">
-                  {t('teamDashboard.activePipelines')}
-                </div>
-              </div>
+            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+              <StatCard
+                variant="hero"
+                label={t('teamDashboard.activePipelines')}
+                value={statsLoading ? '—' : pipelineCount}
+                icon={Workflow}
+                accent="bg-[#5ca69e]/10 text-[#5ca69e]"
+              />
             </motion.div>
 
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
-              <div className="h-[52px] bg-[#00426b] flex items-center px-5 text-white">
-                <Database size={20} />
-              </div>
-              <div className="p-6 pt-5">
-                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
-                  {statsLoading ? '—' : productCount}
-                </div>
-                <div className="text-[13px] text-gray-500">
-                  {t('teamDashboard.dataProducts')}
-                </div>
-              </div>
+            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+              <StatCard
+                variant="hero"
+                label={t('teamDashboard.dataProducts')}
+                value={statsLoading ? '—' : productCount}
+                icon={Database}
+                accent="bg-[#00426b]/10 text-[#00426b]"
+              />
             </motion.div>
 
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
-              <div className="h-[52px] bg-[#f5a200] flex items-center px-5 text-white">
-                <FileCheck size={20} />
-              </div>
-              <div className="p-6 pt-5">
-                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
-                  {statsLoading ? '—' : contractCount}
-                </div>
-                <div className="text-[13px] text-gray-500">
-                  {t('teamDashboard.dataContracts')}
-                </div>
-              </div>
+            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+              <StatCard
+                variant="hero"
+                label={t('teamDashboard.dataContracts')}
+                value={statsLoading ? '—' : contractCount}
+                icon={FileCheck}
+                accent="bg-[#f5a200]/10 text-[#f5a200]"
+              />
             </motion.div>
 
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
-              <div className="h-[52px] bg-[#655dfc] flex items-center px-5 text-white">
-                <KeyRound size={20} />
-              </div>
-              <div className="p-6 pt-5">
-                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
-                  {statsLoading ? '—' : pendingCount}
-                </div>
-                <div className="text-[13px] text-gray-500">
-                  {t('teamDashboard.pendingAccessRequests')}
-                </div>
-              </div>
+            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+              <StatCard
+                variant="hero"
+                label={t('teamDashboard.pendingAccessRequests')}
+                value={statsLoading ? '—' : pendingCount}
+                icon={KeyRound}
+                accent="bg-[#655dfc]/10 text-[#655dfc]"
+              />
             </motion.div>
           </motion.div>
 
@@ -1807,129 +1602,44 @@ function StandardUserDashboard() {
             initial="hidden"
             animate="visible"
           >
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
-              <div className="h-[52px] bg-[#5ca69e] flex items-center px-5 text-white">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                </svg>
-              </div>
-              <div className="p-6 pt-5">
-                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
-                  {statsLoading ? '—' : myDataProducts}
-                </div>
-                <div className="text-[13px] text-gray-500">
-                  {t('userDashboard.myDataProducts')}
-                </div>
-              </div>
+            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+              <StatCard
+                variant="hero"
+                label={t('userDashboard.myDataProducts')}
+                value={statsLoading ? '—' : myDataProducts}
+                icon={Package}
+                accent="bg-[#5ca69e]/10 text-[#5ca69e]"
+              />
             </motion.div>
 
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
-              <div className="h-[52px] bg-[#00426b] flex items-center px-5 text-white">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <circle cx="12" cy="12" r="10" />
-                  <line x1="2" y1="12" x2="22" y2="12" />
-                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                </svg>
-              </div>
-              <div className="p-6 pt-5">
-                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
-                  {statsLoading ? '—' : productsCanAccess}
-                </div>
-                <div className="text-[13px] text-gray-500">
-                  {t('userDashboard.productsICanAccess')}
-                </div>
-              </div>
+            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+              <StatCard
+                variant="hero"
+                label={t('userDashboard.productsICanAccess')}
+                value={statsLoading ? '—' : productsCanAccess}
+                icon={Globe}
+                accent="bg-[#00426b]/10 text-[#00426b]"
+              />
             </motion.div>
 
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
-              <div className="h-[52px] bg-[#f5a200] flex items-center px-5 text-white">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                </svg>
-              </div>
-              <div className="p-6 pt-5">
-                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
-                  {statsLoading ? '—' : pendingCount}
-                </div>
-                <div className="text-[13px] text-gray-500">
-                  {t('userDashboard.pendingAccessRequests')}
-                </div>
-              </div>
+            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+              <StatCard
+                variant="hero"
+                label={t('userDashboard.pendingAccessRequests')}
+                value={statsLoading ? '—' : pendingCount}
+                icon={Bell}
+                accent="bg-[#f5a200]/10 text-[#f5a200]"
+              />
             </motion.div>
 
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
-              <div className="h-[52px] bg-[#655dfc] flex items-center px-5 text-white">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M12 20V10" />
-                  <path d="M18 20V4" />
-                  <path d="M6 20v-4" />
-                </svg>
-              </div>
-              <div className="p-6 pt-5">
-                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
-                  {statsLoading ? '—' : activeCount}
-                </div>
-                <div className="text-[13px] text-gray-500">
-                  {t('userDashboard.myActivePipelines')}
-                </div>
-              </div>
+            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+              <StatCard
+                variant="hero"
+                label={t('userDashboard.myActivePipelines')}
+                value={statsLoading ? '—' : activeCount}
+                icon={BarChart3}
+                accent="bg-[#655dfc]/10 text-[#655dfc]"
+              />
             </motion.div>
           </motion.div>
 

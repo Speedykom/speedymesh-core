@@ -183,7 +183,13 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
 
   if (hopLoading || pipelineLoading) {
     return (
-      <div className={embedded ? 'flex items-center justify-center h-48' : 'h-full flex flex-col overflow-visible px-8 py-6 gap-6'}>
+      <div
+        className={
+          embedded
+            ? 'flex items-center justify-center h-48'
+            : 'h-full flex flex-col overflow-visible px-8 py-6 gap-6'
+        }
+      >
         <div className="flex flex-col items-center gap-3">
           <div className="w-10 h-10 border-2 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
           <p className="text-[14px] text-[#6b7280]">{t('common.loading')}</p>
@@ -262,7 +268,9 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
         ) : (
           <div className="h-48 flex flex-col items-center justify-center bg-[#f9fafb] border-2 border-dashed border-[#d1d5db] rounded-[8px] gap-3">
             <AlertCircle className="w-8 h-8 text-[#ef4444]" />
-            <p className="text-[13px] text-[#374151]">{t('hop.noContentAvailable')}</p>
+            <p className="text-[13px] text-[#374151]">
+              {t('hop.noContentAvailable')}
+            </p>
             <button
               onClick={handleRefresh}
               className="flex items-center gap-2 h-8 px-4 rounded-[8px] bg-[#56a09a] text-[13px] text-white transition-colors"

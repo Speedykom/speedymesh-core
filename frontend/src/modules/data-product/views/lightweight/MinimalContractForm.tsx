@@ -1,7 +1,17 @@
 import React, { useState } from 'react';
 import { Select, SelectItem } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
-import { FileText, Plus, Trash2, Pencil, Check, X, FolderOpen, Loader2, Search } from 'lucide-react';
+import {
+  FileText,
+  Plus,
+  Trash2,
+  Pencil,
+  Check,
+  X,
+  FolderOpen,
+  Loader2,
+  Search,
+} from 'lucide-react';
 import { useListDataContractsQuery } from '@/modules/data-contract/data-contract';
 import { toast } from 'react-toastify';
 
@@ -47,15 +57,18 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
   onSelectExistingContract,
 }) => {
   const { t } = useTranslation();
-  const [mode, setMode] = useState<Mode>(existingContractId ? 'existing' : 'create');
+  const [mode, setMode] = useState<Mode>(
+    existingContractId ? 'existing' : 'create'
+  );
   const [newField, setNewField] = useState({ name: '', type: 'String' });
   const [editingIndex, setEditingIndex] = useState(-1);
   const [contractSearch, setContractSearch] = useState('');
 
-  const { data: contractsList, isLoading: isContractsLoading } = useListDataContractsQuery(
-    { searchName: '', active: true },
-    { skip: mode !== 'existing' }
-  );
+  const { data: contractsList, isLoading: isContractsLoading } =
+    useListDataContractsQuery(
+      { searchName: '', active: true },
+      { skip: mode !== 'existing' }
+    );
 
   const handleContractChange = (key: string, value: any) => {
     onChange({ ...contractData, [key]: value });
@@ -73,10 +86,18 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
   const handleAddField = () => {
     if (!newField.name.trim()) return;
     if (contractData.schema.some((f) => f.name === newField.name.trim())) {
-      toast.error(t('lightweightProduct.contractStep.duplicateFieldName', 'A field with this name already exists'));
+      toast.error(
+        t(
+          'lightweightProduct.contractStep.duplicateFieldName',
+          'A field with this name already exists'
+        )
+      );
       return;
     }
-    handleContractChange('schema', [...contractData.schema, { name: newField.name.trim(), type: newField.type }]);
+    handleContractChange('schema', [
+      ...contractData.schema,
+      { name: newField.name.trim(), type: newField.type },
+    ]);
     setNewField({ name: '', type: 'String' });
   };
 
@@ -91,7 +112,12 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
       (f, i) => i !== editingIndex && f.name === newField.name.trim()
     );
     if (isDuplicate) {
-      toast.error(t('lightweightProduct.contractStep.duplicateFieldName', 'A field with this name already exists'));
+      toast.error(
+        t(
+          'lightweightProduct.contractStep.duplicateFieldName',
+          'A field with this name already exists'
+        )
+      );
       return;
     }
     const updated = [...contractData.schema];
@@ -121,10 +147,32 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
           {t('lightweightProduct.contractStep.modeLabel', 'Data Contract')}
         </label>
         <div className="grid grid-cols-2 gap-3">
-          {([
-            { id: 'create' as Mode, Icon: Plus, label: t('lightweightProduct.contractStep.createNew', 'Create new contract'), sub: t('lightweightProduct.contractStep.createNewSub', 'Define schema inline') },
-            { id: 'existing' as Mode, Icon: FolderOpen, label: t('lightweightProduct.contractStep.useExisting', 'Use existing contract'), sub: t('lightweightProduct.contractStep.useExistingSub', 'Select from your contracts') },
-          ]).map(({ id, Icon, label, sub }) => (
+          {[
+            {
+              id: 'create' as Mode,
+              Icon: Plus,
+              label: t(
+                'lightweightProduct.contractStep.createNew',
+                'Create new contract'
+              ),
+              sub: t(
+                'lightweightProduct.contractStep.createNewSub',
+                'Define schema inline'
+              ),
+            },
+            {
+              id: 'existing' as Mode,
+              Icon: FolderOpen,
+              label: t(
+                'lightweightProduct.contractStep.useExisting',
+                'Use existing contract'
+              ),
+              sub: t(
+                'lightweightProduct.contractStep.useExistingSub',
+                'Select from your contracts'
+              ),
+            },
+          ].map(({ id, Icon, label, sub }) => (
             <button
               key={id}
               type="button"
@@ -135,12 +183,20 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                   : 'border-[#EBE6E8] bg-white hover:border-[#56A09A]/40 hover:bg-[#FAFAFA]'
               }`}
             >
-              <div className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center ${mode === id ? 'bg-[#56A09A]/15 text-[#56A09A]' : 'bg-[#F3F4F6] text-[#717171]'}`}>
+              <div
+                className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center ${mode === id ? 'bg-[#56A09A]/15 text-[#56A09A]' : 'bg-[#F3F4F6] text-[#717171]'}`}
+              >
                 <Icon className="w-4 h-4" />
               </div>
               <div>
-                <p className={`text-[13px] font-semibold leading-5 ${mode === id ? 'text-[#56A09A]' : 'text-[#0B0B0B]'}`}>{label}</p>
-                <p className="text-[11px] text-[#717171] leading-4 mt-0.5">{sub}</p>
+                <p
+                  className={`text-[13px] font-semibold leading-5 ${mode === id ? 'text-[#56A09A]' : 'text-[#0B0B0B]'}`}
+                >
+                  {label}
+                </p>
+                <p className="text-[11px] text-[#717171] leading-4 mt-0.5">
+                  {sub}
+                </p>
               </div>
             </button>
           ))}
@@ -151,7 +207,10 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
       {mode === 'existing' && (
         <div>
           <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
-            {t('lightweightProduct.contractStep.selectExisting', 'Select Data Contract')}{' '}
+            {t(
+              'lightweightProduct.contractStep.selectExisting',
+              'Select Data Contract'
+            )}{' '}
             <span className="text-red-500">*</span>
           </label>
 
@@ -169,13 +228,19 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                   type="text"
                   value={contractSearch}
                   onChange={(e) => setContractSearch(e.target.value)}
-                  placeholder={t('lightweightProduct.contractStep.searchPlaceholder', 'Search contracts...')}
+                  placeholder={t(
+                    'lightweightProduct.contractStep.searchPlaceholder',
+                    'Search contracts...'
+                  )}
                   className="w-full pl-9 pr-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white"
                 />
               </div>
 
               {/* Contract list */}
-              <div className="space-y-1.5 max-h-52 overflow-y-auto pr-0.5" data-testid="existing-contract-select">
+              <div
+                className="space-y-1.5 max-h-52 overflow-y-auto pr-0.5"
+                data-testid="existing-contract-select"
+              >
                 {(() => {
                   const filtered = (contractsList ?? []).filter((c: any) =>
                     c.name.toLowerCase().includes(contractSearch.toLowerCase())
@@ -183,7 +248,10 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                   if (!filtered.length) {
                     return (
                       <p className="text-[13px] text-[#717171] py-4 text-center">
-                        {t('lightweightProduct.contractStep.noResults', 'No contracts found')}
+                        {t(
+                          'lightweightProduct.contractStep.noResults',
+                          'No contracts found'
+                        )}
                       </p>
                     );
                   }
@@ -193,7 +261,9 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                       <button
                         key={c.id}
                         type="button"
-                        onClick={() => onSelectExistingContract?.(isSelected ? null : c.id)}
+                        onClick={() =>
+                          onSelectExistingContract?.(isSelected ? null : c.id)
+                        }
                         className={`w-full text-left px-4 py-3 rounded-[8px] border transition-all ${
                           isSelected
                             ? 'border-[#56A09A] bg-[#56A09A]/5'
@@ -202,7 +272,9 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                       >
                         <div className="flex items-center justify-between gap-3">
                           <div className="min-w-0">
-                            <p className={`text-[13px] font-medium truncate ${isSelected ? 'text-[#56A09A]' : 'text-[#0B0B0B]'}`}>
+                            <p
+                              className={`text-[13px] font-medium truncate ${isSelected ? 'text-[#56A09A]' : 'text-[#0B0B0B]'}`}
+                            >
                               {c.name}
                             </p>
                             {c.description?.purpose && (
@@ -211,7 +283,9 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                               </p>
                             )}
                           </div>
-                          {isSelected && <Check className="w-4 h-4 text-[#56A09A] flex-shrink-0" />}
+                          {isSelected && (
+                            <Check className="w-4 h-4 text-[#56A09A] flex-shrink-0" />
+                          )}
                         </div>
                       </button>
                     );
@@ -222,7 +296,9 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
           )}
 
           {errors.existingContract && (
-            <p className="mt-1 text-[12px] text-red-500">{errors.existingContract}</p>
+            <p className="mt-1 text-[12px] text-red-500">
+              {errors.existingContract}
+            </p>
           )}
         </div>
       )}
@@ -242,7 +318,9 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                 type="text"
                 value={contractData.name}
                 onChange={(e) => handleContractChange('name', e.target.value)}
-                placeholder={t('lightweightProduct.contractStep.contractNamePlaceholder')}
+                placeholder={t(
+                  'lightweightProduct.contractStep.contractNamePlaceholder'
+                )}
                 className={`${INPUT_CLS} pl-9 ${errors.contractName ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''} ${isContractNameChecking ? 'pr-9' : ''}`}
                 data-testid="contract-name-input"
               />
@@ -251,7 +329,9 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
               )}
             </div>
             {errors.contractName && (
-              <p className="mt-1 text-[12px] text-red-500">{errors.contractName}</p>
+              <p className="mt-1 text-[12px] text-red-500">
+                {errors.contractName}
+              </p>
             )}
           </div>
 
@@ -267,13 +347,17 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                   key: 'purpose' as const,
                   errorKey: 'contractPurpose',
                   label: t('dataContract.addDataContract.labels.purpose'),
-                  placeholder: t('dataProduct.add.descriptionPurposePlaceholder'),
+                  placeholder: t(
+                    'dataProduct.add.descriptionPurposePlaceholder'
+                  ),
                 },
                 {
                   key: 'limitations' as const,
                   errorKey: 'contractLimitations',
                   label: t('dataContract.addDataContract.labels.limitations'),
-                  placeholder: t('dataProduct.add.descriptionLimitationsPlaceholder'),
+                  placeholder: t(
+                    'dataProduct.add.descriptionLimitationsPlaceholder'
+                  ),
                 },
                 {
                   key: 'usage' as const,
@@ -301,7 +385,9 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                   className={`${TEXTAREA_CLS} ${errors[field.errorKey] ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''}`}
                 />
                 {errors[field.errorKey] && (
-                  <p className="mt-1 text-[12px] text-red-500">{errors[field.errorKey]}</p>
+                  <p className="mt-1 text-[12px] text-red-500">
+                    {errors[field.errorKey]}
+                  </p>
                 )}
               </div>
             ))}
@@ -333,7 +419,9 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                     }`}
                   >
                     <div>
-                      <p className="text-[13px] font-medium text-[#0B0B0B]">{field.name}</p>
+                      <p className="text-[13px] font-medium text-[#0B0B0B]">
+                        {field.name}
+                      </p>
                       <p className="text-[11px] text-[#717171]">{field.type}</p>
                     </div>
                     <div className="flex gap-1">
@@ -379,7 +467,9 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                 <input
                   type="text"
                   value={newField.name}
-                  onChange={(e) => setNewField({ ...newField, name: e.target.value })}
+                  onChange={(e) =>
+                    setNewField({ ...newField, name: e.target.value })
+                  }
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && newField.name.trim()) {
                       e.preventDefault();
@@ -392,7 +482,9 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                 />
                 <Select
                   value={newField.type}
-                  onValueChange={(value) => setNewField({ ...newField, type: value })}
+                  onValueChange={(value) =>
+                    setNewField({ ...newField, type: value })
+                  }
                   data-testid="schema-field-type-select"
                 >
                   {DATA_TYPES.map((type) => (
@@ -416,7 +508,9 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                 )}
                 <button
                   type="button"
-                  onClick={editingIndex === -1 ? handleAddField : handleSaveEdit}
+                  onClick={
+                    editingIndex === -1 ? handleAddField : handleSaveEdit
+                  }
                   disabled={!newField.name.trim()}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium rounded-[6px] transition-colors ${
                     newField.name.trim()
@@ -425,7 +519,11 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                   }`}
                   data-testid="schema-add-or-save"
                 >
-                  {editingIndex === -1 ? <Plus className="w-3.5 h-3.5" /> : <Check className="w-3.5 h-3.5" />}
+                  {editingIndex === -1 ? (
+                    <Plus className="w-3.5 h-3.5" />
+                  ) : (
+                    <Check className="w-3.5 h-3.5" />
+                  )}
                   {editingIndex === -1 ? t('common.add') : t('common.save')}
                 </button>
               </div>

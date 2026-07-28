@@ -145,7 +145,9 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
               key: 'limitations' as const,
               errorKey: 'descriptionLimitations',
               label: t('dataContract.addDataContract.labels.limitations'),
-              placeholder: t('dataProduct.add.descriptionLimitationsPlaceholder'),
+              placeholder: t(
+                'dataProduct.add.descriptionLimitationsPlaceholder'
+              ),
               testId: 'product-description-limitations',
             },
             {
@@ -165,7 +167,9 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
             <textarea
               value={formData.description?.[field.key] || ''}
               onChange={(e) =>
-                handleInputChange('description', { [field.key]: e.target.value })
+                handleInputChange('description', {
+                  [field.key]: e.target.value,
+                })
               }
               placeholder={field.placeholder}
               rows={field.key === 'purpose' ? 3 : 2}
@@ -173,7 +177,9 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
               data-testid={field.testId}
             />
             {errors[field.errorKey] && (
-              <p className="mt-1 text-[12px] text-red-500">{errors[field.errorKey]}</p>
+              <p className="mt-1 text-[12px] text-red-500">
+                {errors[field.errorKey]}
+              </p>
             )}
           </div>
         ))}
@@ -194,7 +200,9 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
             data-testid="product-schedule-date"
           />
           {errors.scheduleDate && (
-            <p className="mt-1 text-[12px] text-red-500">{errors.scheduleDate}</p>
+            <p className="mt-1 text-[12px] text-red-500">
+              {errors.scheduleDate}
+            </p>
           )}
         </div>
 
@@ -205,19 +213,37 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
           </label>
           <Select
             value={formData.scheduleInterval || ''}
-            onValueChange={(value) => handleInputChange('scheduleInterval', value)}
-            placeholder={t('lightweightProduct.productStep.schedulePlaceholder')}
+            onValueChange={(value) =>
+              handleInputChange('scheduleInterval', value)
+            }
+            placeholder={t(
+              'lightweightProduct.productStep.schedulePlaceholder'
+            )}
             data-testid="product-schedule-interval"
           >
-            <SelectItem value="@once">{t('schedule_intervals.once')}</SelectItem>
-            <SelectItem value="@hourly">{t('schedule_intervals.hourly')}</SelectItem>
-            <SelectItem value="@daily">{t('schedule_intervals.daily')}</SelectItem>
-            <SelectItem value="@weekly">{t('schedule_intervals.weekly')}</SelectItem>
-            <SelectItem value="@monthly">{t('schedule_intervals.monthly')}</SelectItem>
-            <SelectItem value="@yearly">{t('schedule_intervals.yearly')}</SelectItem>
+            <SelectItem value="@once">
+              {t('schedule_intervals.once')}
+            </SelectItem>
+            <SelectItem value="@hourly">
+              {t('schedule_intervals.hourly')}
+            </SelectItem>
+            <SelectItem value="@daily">
+              {t('schedule_intervals.daily')}
+            </SelectItem>
+            <SelectItem value="@weekly">
+              {t('schedule_intervals.weekly')}
+            </SelectItem>
+            <SelectItem value="@monthly">
+              {t('schedule_intervals.monthly')}
+            </SelectItem>
+            <SelectItem value="@yearly">
+              {t('schedule_intervals.yearly')}
+            </SelectItem>
           </Select>
           {errors.scheduleInterval && (
-            <p className="mt-1 text-[12px] text-red-500">{errors.scheduleInterval}</p>
+            <p className="mt-1 text-[12px] text-red-500">
+              {errors.scheduleInterval}
+            </p>
           )}
         </div>
       </div>
@@ -329,7 +355,8 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
                       ) : (
                         <Plus className="w-3.5 h-3.5" />
                       )}
-                      {t('lightweightProduct.productStep.addNewTag')} &ldquo;{tagSearch.trim()}&rdquo;
+                      {t('lightweightProduct.productStep.addNewTag')} &ldquo;
+                      {tagSearch.trim()}&rdquo;
                     </button>
                   )}
                   {filteredTags.length === 0 && !tagSearch.trim() && (

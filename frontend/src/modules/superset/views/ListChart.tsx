@@ -462,20 +462,16 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
           ]}
         />
 
-        {/* Result count + clear */}
-        <div className="ml-auto flex items-center gap-3">
-          <span className="text-sm text-gray-400">
-            {t('charts.resultsCount', { count: finalCharts.result.length })}
-          </span>
-          {hasActiveFilters && (
+        {hasActiveFilters && (
+          <div className="ml-auto flex items-center gap-3">
             <button
               onClick={clearAll}
               className="text-[14px] text-[#56a09a] hover:underline"
             >
               {t('charts.clearFilters')}
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* ── Content ── */}

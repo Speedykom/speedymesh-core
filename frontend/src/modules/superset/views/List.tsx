@@ -203,22 +203,16 @@ export const DashboardList = () => {
           ]}
         />
 
-        {/* Result count + clear */}
-        <div className="ml-auto flex items-center gap-3">
-          <span className="text-sm text-gray-400">
-            {t('dashboardFeature.resultsCount', {
-              count: filteredDashboards.length,
-            })}
-          </span>
-          {hasActiveFilters && (
+        {hasActiveFilters && (
+          <div className="ml-auto flex items-center gap-3">
             <button
               onClick={clearAll}
               className="text-[14px] text-[#56a09a] hover:underline"
             >
               {t('dashboardFeature.clearFilters')}
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* ── Content ── */}

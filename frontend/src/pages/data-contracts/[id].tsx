@@ -34,9 +34,15 @@ import {
   Loader2,
   Shield,
   Package,
+  Users,
+  Tag,
+  List,
+  Calendar,
+  PlayCircle,
 } from 'lucide-react';
 import TopBar from '@/common/components/layout/TopBar';
 import PageHeading from '@/common/components/ui/PageHeading';
+import { StatCard } from '@/common/components/ui/StatCard';
 import { YamlPreview } from '@/modules/data-contract/components/yamlPreview';
 
 const STATUS_BADGE: Record<string, { bg: string; text: string }> = {
@@ -290,33 +296,38 @@ export default function ContractDetailsPage() {
               {
                 label: t('dataContractDetails.schemaType'),
                 value: contract.schema.physicalType,
+                icon: FileText,
+                accent: 'bg-primary/10 text-primary',
               },
               {
                 label: t('dataContractDetails.properties'),
                 value: schemaProperties.length,
+                icon: List,
+                accent: 'bg-[#00426b]/10 text-[#00426b]',
               },
               {
                 label: t('dataContractDetails.versions'),
                 value: versions.length,
+                icon: History,
+                accent: 'bg-amber-50 text-amber-600',
               },
               {
                 label:
                   t('dataContractDetails.activeConsumers') ||
                   'Active Consumers',
                 value: consumerProducts.length,
+                icon: Users,
+                accent: 'bg-[#655dfc]/10 text-[#655dfc]',
               },
             ].map((stat) => (
-              <div
+              <StatCard
                 key={stat.label}
-                className="bg-white border border-[#EBE6E8] rounded-[8px] p-[17px] flex flex-col gap-1"
-              >
-                <span className="text-[12px] font-semibold leading-4 text-[#0B0B0B]">
-                  {stat.label}
-                </span>
-                <span className="text-[18px] font-bold leading-7 text-[#0B0B0B]">
-                  {stat.value}
-                </span>
-              </div>
+                variant="hero"
+                label={stat.label}
+                value={stat.value}
+                icon={stat.icon}
+                accent={stat.accent}
+              />
             ))}
           </div>
 
@@ -863,35 +874,41 @@ export default function ContractDetailsPage() {
                     </div>
 
                     {/* Footer stats bar */}
-                    <div className="bg-[#f9fafb] border border-[#EBE6E8] rounded-[8px] p-[17px] grid grid-cols-3 gap-4">
+                    <div className="grid grid-cols-3 gap-4">
                       {[
                         {
                           label:
                             t('dataContractDetails.currentVersion') ||
                             'Current Version',
                           value: contract.version,
+                          icon: Tag,
+                          accent: 'bg-primary/10 text-primary',
                         },
                         {
                           label:
                             t('dataContractDetails.totalVersions') ||
                             'Total Versions',
                           value: versions.length,
+                          icon: History,
+                          accent: 'bg-[#00426b]/10 text-[#00426b]',
                         },
                         {
                           label:
                             t('dataContractDetails.lastUpdated') ||
                             'Last Updated',
                           value: formatDate(versions[0]?.last_modified),
+                          icon: Calendar,
+                          accent: 'bg-amber-50 text-amber-600',
                         },
                       ].map((stat) => (
-                        <div key={stat.label} className="flex flex-col gap-1">
-                          <span className="text-[12px] font-semibold leading-4 text-[#717171]">
-                            {stat.label}
-                          </span>
-                          <span className="text-[18px] font-bold leading-7 text-[#0B0B0B]">
-                            {stat.value}
-                          </span>
-                        </div>
+                        <StatCard
+                          key={stat.label}
+                          variant="hero"
+                          label={stat.label}
+                          value={stat.value}
+                          icon={stat.icon}
+                          accent={stat.accent}
+                        />
                       ))}
                     </div>
                   </>
@@ -956,35 +973,32 @@ export default function ContractDetailsPage() {
                             t('dataContractDetails.totalDataProducts') ||
                             'Total Data Products',
                           value: consumerProducts.length,
-                          color: '#56a09a',
+                          icon: Database,
+                          accent: 'bg-primary/10 text-primary',
                         },
                         {
                           label: t('dataContractDetails.running') || 'Running',
                           value: running,
-                          color: '#56a09a',
+                          icon: PlayCircle,
+                          accent: 'bg-emerald-50 text-emerald-600',
                         },
                         {
                           label:
                             t('dataContractDetails.stoppedError') ||
                             'Stopped / Error',
                           value: stoppedOrError,
-                          color: '#717171',
+                          icon: AlertTriangle,
+                          accent: 'bg-red-50 text-red-600',
                         },
                       ].map((stat) => (
-                        <div
+                        <StatCard
                           key={stat.label}
-                          className="bg-[#f9fafb] border border-[#EBE6E8] rounded-[8px] px-4 py-3 flex flex-col gap-1"
-                        >
-                          <span
-                            className="text-[22px] font-bold leading-7"
-                            style={{ color: stat.color }}
-                          >
-                            {stat.value}
-                          </span>
-                          <span className="text-[12px] font-semibold leading-4 text-[#717171]">
-                            {stat.label}
-                          </span>
-                        </div>
+                          variant="hero"
+                          label={stat.label}
+                          value={stat.value}
+                          icon={stat.icon}
+                          accent={stat.accent}
+                        />
                       ))}
                     </div>
 

@@ -797,7 +797,7 @@ function SuperAdminDashboard() {
                 label={t('homeDashboard.totalOrganisations')}
                 value={statsLoading ? '—' : orgCount}
                 icon={Building2}
-                accent="bg-[#5ca69e]/10 text-[#5ca69e]"
+                accent="bg-primary/10 text-primary"
               />
             </motion.div>
 
@@ -817,7 +817,7 @@ function SuperAdminDashboard() {
                 label={t('homeDashboard.pendingInvitations')}
                 value={statsLoading ? '—' : pendingCount}
                 icon={Clock}
-                accent="bg-[#f5a200]/10 text-[#f5a200]"
+                accent="bg-amber-50 text-amber-600"
               />
             </motion.div>
 
@@ -964,7 +964,7 @@ function OrgAdminDashboard() {
                 label={t('orgDashboard.teamsInOrganisation')}
                 value={statsLoading ? '—' : teamCount}
                 icon={Users}
-                accent="bg-[#5ca69e]/10 text-[#5ca69e]"
+                accent="bg-primary/10 text-primary"
               />
             </motion.div>
 
@@ -984,7 +984,7 @@ function OrgAdminDashboard() {
                 label={t('orgDashboard.pendingInvitations')}
                 value={statsLoading ? '—' : pendingCount}
                 icon={Clock}
-                accent="bg-[#f5a200]/10 text-[#f5a200]"
+                accent="bg-amber-50 text-amber-600"
               />
             </motion.div>
 
@@ -1162,17 +1162,17 @@ function TeamAdminDashboard() {
     {
       label: t('teamDashboard.productsWithErrors'),
       value: stats?.products_with_errors ?? 0,
-      borderColor: '#22c55e',
+      borderColor: '#ef4444',
     },
     {
       label: t('teamDashboard.inboundRequests'),
       value: stats?.inbound_requests ?? 0,
-      borderColor: '#5ca69e',
+      borderColor: '#56a09a',
     },
     {
       label: t('teamDashboard.outboundRequests'),
       value: stats?.outbound_requests ?? 0,
-      borderColor: '#5ca69e',
+      borderColor: '#56a09a',
     },
     {
       label: t('teamDashboard.teamMembers'),
@@ -1211,7 +1211,7 @@ function TeamAdminDashboard() {
                 label={t('teamDashboard.activePipelines')}
                 value={statsLoading ? '—' : pipelineCount}
                 icon={Workflow}
-                accent="bg-[#5ca69e]/10 text-[#5ca69e]"
+                accent="bg-primary/10 text-primary"
               />
             </motion.div>
 
@@ -1231,7 +1231,7 @@ function TeamAdminDashboard() {
                 label={t('teamDashboard.dataContracts')}
                 value={statsLoading ? '—' : contractCount}
                 icon={FileCheck}
-                accent="bg-[#f5a200]/10 text-[#f5a200]"
+                accent="bg-amber-50 text-amber-600"
               />
             </motion.div>
 
@@ -1283,21 +1283,13 @@ function TeamAdminDashboard() {
               </div>
               <div className="p-4 flex flex-col gap-3">
                 {quickStatRows.map((row) => (
-                  <div
+                  <StatCard
                     key={row.label}
-                    className="flex items-center justify-between p-4 rounded-lg border border-gray-100"
-                    style={{
-                      borderLeftWidth: '4px',
-                      borderLeftColor: row.borderColor,
-                    }}
-                  >
-                    <span className="text-[13px] text-gray-500">
-                      {row.label}
-                    </span>
-                    <span className="text-[22px] font-normal text-gray-900 leading-none">
-                      {statsLoading ? '—' : row.value}
-                    </span>
-                  </div>
+                    variant="bar"
+                    label={row.label}
+                    value={statsLoading ? '—' : row.value}
+                    borderColor={row.borderColor}
+                  />
                 ))}
               </div>
             </motion.div>
@@ -1519,7 +1511,7 @@ function StandardUserDashboard() {
     {
       label: t('userDashboard.awaitingApproval'),
       value: stats?.pending_access_requests ?? 0,
-      borderColor: '#f5a200',
+      borderColor: '#d97706',
     },
     {
       label: t('userDashboard.accessGranted'),
@@ -1608,7 +1600,7 @@ function StandardUserDashboard() {
                 label={t('userDashboard.myDataProducts')}
                 value={statsLoading ? '—' : myDataProducts}
                 icon={Package}
-                accent="bg-[#5ca69e]/10 text-[#5ca69e]"
+                accent="bg-primary/10 text-primary"
               />
             </motion.div>
 
@@ -1628,7 +1620,7 @@ function StandardUserDashboard() {
                 label={t('userDashboard.pendingAccessRequests')}
                 value={statsLoading ? '—' : pendingCount}
                 icon={Bell}
-                accent="bg-[#f5a200]/10 text-[#f5a200]"
+                accent="bg-amber-50 text-amber-600"
               />
             </motion.div>
 
@@ -1681,21 +1673,13 @@ function StandardUserDashboard() {
               </div>
               <div className="p-4 flex flex-col gap-2">
                 {accessOverviewRows.map((row) => (
-                  <div
+                  <StatCard
                     key={row.label}
-                    className="flex items-center justify-between p-3 rounded-lg border border-gray-100"
-                    style={{
-                      borderLeftWidth: '4px',
-                      borderLeftColor: row.borderColor,
-                    }}
-                  >
-                    <span className="text-[13px] text-gray-500">
-                      {row.label}
-                    </span>
-                    <span className="text-[22px] font-normal text-gray-900 leading-none">
-                      {statsLoading ? '—' : row.value}
-                    </span>
-                  </div>
+                    variant="bar"
+                    label={row.label}
+                    value={statsLoading ? '—' : row.value}
+                    borderColor={row.borderColor}
+                  />
                 ))}
               </div>
             </motion.div>

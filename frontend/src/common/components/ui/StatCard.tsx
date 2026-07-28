@@ -1,6 +1,6 @@
 import type { ReactNode, ElementType } from 'react';
 
-interface StatCardProps {
+interface IconVariantProps {
   label: string;
   value: ReactNode;
   icon: ElementType;
@@ -10,19 +10,48 @@ interface StatCardProps {
   variant?: 'row' | 'hero';
 }
 
-export function StatCard({ label, value, icon: Icon, accent, variant = 'row' }: StatCardProps) {
+interface BarVariantProps {
+  label: string;
+  value: ReactNode;
+  /** no icon, label + value in a row with a colored left border. */
+  variant: 'bar';
+  /** Raw CSS color for the left border, e.g. "#ef4444". */
+  borderColor?: string;
+}
+
+type StatCardProps = IconVariantProps | BarVariantProps;
+
+export function StatCard(props: StatCardProps) {
+  const { label, value } = props;
+
+  if (props.variant === 'bar') {
+    return (
+      <div
+        className="flex items-center justify-between p-4 rounded-lg border border-gray-100"
+        style={{ borderLeftWidth: '4px', borderLeftColor: props.borderColor }}
+      >
+        <span className="text-[13px] text-gray-500">{label}</span>
+        <span className="text-[22px] font-normal text-gray-900 leading-none">
+          {value}
+        </span>
+      </div>
+    );
+  }
+
+  const { icon: Icon, accent, variant = 'row' } = props;
+
   if (variant === 'hero') {
     return (
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-5">
+      <div className="bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4">
         <div
-          className={`w-[38px] h-[38px] rounded-full flex items-center justify-center mb-3.5 ${accent}`}
+          className={`w-8 h-8 rounded-full flex items-center justify-center mb-3 ${accent}`}
         >
-          <Icon className="w-[18px] h-[18px]" />
+          <Icon className="w-4 h-4" />
         </div>
-        <p className="text-[30px] font-bold text-gray-900 leading-none tracking-tight">
+        <p className="text-[22px] font-semibold text-gray-900 leading-none tracking-tight">
           {value}
         </p>
-        <p className="text-[12.5px] text-gray-500 mt-1.5">{label}</p>
+        <p className="text-[12px] text-gray-500 mt-1.5">{label}</p>
       </div>
     );
   }
@@ -30,12 +59,12 @@ export function StatCard({ label, value, icon: Icon, accent, variant = 'row' }: 
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 flex items-center gap-4">
       <div
-        className={`w-10 h-10 rounded-lg flex items-center justify-center ${accent}`}
+        className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${accent}`}
       >
-        <Icon className="w-5 h-5" />
+        <Icon className="w-[18px] h-[18px]" />
       </div>
-      <div>
-        <p className="text-2xl font-bold text-gray-900 leading-none">{value}</p>
+      <div className="min-w-0">
+        <p className="text-xl font-semibold text-gray-900 leading-none truncate">{value}</p>
         <p className="text-xs text-gray-500 mt-0.5">{label}</p>
       </div>
     </div>

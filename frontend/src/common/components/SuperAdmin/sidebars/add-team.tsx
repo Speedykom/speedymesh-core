@@ -218,6 +218,7 @@ export default function CreateTeamModal({
                   setSelectedUser({ id: u.id, username: u.username ?? '' })
                 }
                 onlyUnassigned
+                organizationName={organization_name}
                 labels={{
                   placeholder: t('addTeamSidebar.selectUser'),
                   search: t('addTeamSidebar.searchForUsers'),

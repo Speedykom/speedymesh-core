@@ -1,7 +1,14 @@
 # custom/api.py
+import logging
+import os
+
 from flask import Blueprint, request, jsonify
-from superset import db, security_manager
 from flask_appbuilder.security.sqla.models import Role
+from superset import db, security_manager
+
+from config.keycloak_utils import fetch_keycloak_openid_internal
+
+logger = logging.getLogger(__name__)
 api_bp = Blueprint('api', __name__)
 
 """ 
@@ -21,6 +28,64 @@ def list_roles():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
+
+def _audit_grant(outcome, actor="anonymous", dataset_id=None, reason=""):
+    log = logger.info if outcome == "granted" else logger.warning
+    log(
+        "Dataset permission grant outcome=%s actor=%s dataset_id=%s reason=%s",
+        outcome,
+        actor,
+        dataset_id,
+        reason,
+    )
+
+
+def _get_provisioning_identity():
+    expected_client_id = os.getenv("AIRFLOW_KEYCLOAK_CLIENT_ID")
+    if not expected_client_id:
+        _audit_grant("denied", reason="provisioning_identity_not_configured")
+        return None, (
+            jsonify({"error": "Provisioning identity is not configured"}),
+            503,
+        )
+
+    auth_header = request.headers.get("Authorization", "").split()
+    if len(auth_header) != 2 or auth_header[0].lower() != "bearer":
+        _audit_grant("denied", reason="missing_bearer_token")
+        return None, (jsonify({"error": "Authentication required"}), 401)
+
+    try:
+        keycloak = fetch_keycloak_openid_internal()
+        token_info = keycloak.introspect(auth_header[1])
+    except Exception:
+        _audit_grant("denied", reason="token_validation_failed")
+        return None, (jsonify({"error": "Invalid bearer token"}), 401)
+
+    if not isinstance(token_info, dict) or not token_info.get("active"):
+        _audit_grant("denied", reason="inactive_bearer_token")
+        return None, (jsonify({"error": "Invalid bearer token"}), 401)
+
+    token_client_id = token_info.get("client_id") or token_info.get("azp")
+    token_username = token_info.get("username") or token_info.get(
+        "preferred_username"
+    )
+    actor = token_info.get("sub") or token_username or "unknown"
+    if (
+        token_client_id != expected_client_id
+        or token_username != f"service-account-{expected_client_id}"
+    ):
+        _audit_grant("denied", actor=actor, reason="unauthorized_identity")
+        return None, (jsonify({"error": "Insufficient permission"}), 403)
+
+    return {"actor": actor}, None
+
+
+def _find_dataset(dataset_id):
+    from superset.connectors.sqla.models import SqlaTable
+
+    return db.session.get(SqlaTable, dataset_id)
+
+
 def ensure_base_perms(role: Role) -> None:
     """
     Ensure the role has base consumer permissions.
@@ -29,48 +94,99 @@ def ensure_base_perms(role: Role) -> None:
     if perm_view not in role.permissions:
         role.permissions.append(perm_view)
 
+
 @api_bp.route("/grant-dataset-access", methods=["POST"])
 def grant_dataset_access():
     """
-    Grant a role access to a dataset.
+    Grant the canonical consumer role access to an existing Superset dataset.
     """
+    identity, auth_error = _get_provisioning_identity()
+    if auth_error:
+        return auth_error
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or set(data) != {"dataset_id"}:
+        _audit_grant(
+            "denied",
+            actor=identity["actor"],
+            reason="invalid_payload",
+        )
+        return jsonify({"error": "dataset_id is the only accepted field"}), 400
+
+    dataset_id = data["dataset_id"]
+    if (
+        isinstance(dataset_id, bool)
+        or not isinstance(dataset_id, int)
+        or dataset_id < 1
+    ):
+        _audit_grant(
+            "denied",
+            actor=identity["actor"],
+            dataset_id=dataset_id,
+            reason="invalid_dataset_id",
+        )
+        return jsonify({"error": "dataset_id must be a positive integer"}), 400
+
     try:
-        data = request.get_json()
-        role_name = data.get("role_name")
-        dataset_name = data.get("dataset_name")
-        dataset_id = data.get("dataset_id")
-        cluster_name = data.get("cluster_name", "SpeedyMesh ClickHouse")
-        if not role_name or not dataset_id:
-            return jsonify({"error": "role_name and dataset_id required"}), 400
+        dataset = _find_dataset(dataset_id)
+        if dataset is None:
+            _audit_grant(
+                "denied",
+                actor=identity["actor"],
+                dataset_id=dataset_id,
+                reason="dataset_not_found",
+            )
+            return jsonify({"error": "Dataset not found"}), 404
 
+        role_name = f"{dataset.table_name}_consumer"
+        role = security_manager.find_role(role_name)
+        if role is None:
+            _audit_grant(
+                "denied",
+                actor=identity["actor"],
+                dataset_id=dataset_id,
+                reason="role_not_found",
+            )
+            return jsonify({"error": "Consumer role not found"}), 404
 
-        role = security_manager.find_role(role_name) or security_manager.add_role(role_name)
-        
-        # Minimal required perms    
         ensure_base_perms(role)
-
-        # Dataset-scoped permission
-        perm_name = f"[{cluster_name}].[{dataset_name}](id:{dataset_id})"
-
+        perm_name = dataset.get_perm()
         perm_view = security_manager.add_permission_view_menu(
-            "datasource_access", 
-            perm_name            
+            "datasource_access",
+            perm_name,
         )
 
-        # Give permission to role (if not already granted)
         if perm_view not in role.permissions:
             role.permissions.append(perm_view)
 
         db.session.commit()
-        return jsonify({
-            "message": "Role permissions updated",
-            "role": role_name,
-            "added": {
-                "base": ["can_samples/Datasource"],
-                "dataset": f"datasource_access/{perm_name}",
-            }
-        }), 200
+        _audit_grant(
+            "granted",
+            actor=identity["actor"],
+            dataset_id=dataset_id,
+            reason="approved_provisioning_identity",
+        )
+        return (
+            jsonify(
+                {
+                    "message": "Role permissions updated",
+                    "role": role_name,
+                    "dataset_id": dataset_id,
+                    "added": {
+                        "base": ["can_samples/Datasource"],
+                        "dataset": f"datasource_access/{perm_name}",
+                    },
+                }
+            ),
+            200,
+        )
 
-    except Exception as e:
+    except Exception:
         db.session.rollback()
-        return jsonify({"error": str(e)}), 500
+        _audit_grant(
+            "failed",
+            actor=identity["actor"],
+            dataset_id=dataset_id,
+            reason="internal_error",
+        )
+        return jsonify({"error": "Unable to grant dataset access"}), 500

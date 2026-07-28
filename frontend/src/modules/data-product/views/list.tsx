@@ -31,7 +31,15 @@ import type {
   PaginatedResponse,
   PipelineData,
 } from '@/modules/pipeline/interface';
-import { Plus, Filter, TagIcon, Loader2, CheckCircle } from 'lucide-react';
+import {
+  Plus,
+  Filter,
+  TagIcon,
+  Loader2,
+  CheckCircle,
+  Package,
+} from 'lucide-react';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 import { useGetTagsQuery } from '../data-product';
@@ -788,41 +796,21 @@ export default function DataProductList() {
               </div>
             </>
           ) : (
-            <div className="text-center py-16">
-              <div className="w-24 h-24 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
-                <Plus className="w-12 h-12 text-gray-400" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                {t('dataProduct.list.noDataProductsFound')}
-              </h3>
-              <p className="text-gray-600 mb-6 max-w-md mx-auto">
-                {searchQuery
-                  ? t('dataProduct.list.noSearchResults', { searchQuery })
-                  : t('dataProduct.list.getStartedCreating')}
-              </p>
-              {!searchQuery && (
-                <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                  <button
-                    onClick={openSidebar}
-                    disabled={isCreatingProduct}
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <Plus size={16} />
-                    {t('dataProduct.list.createDataProductButton')}
-                  </button>
-                  <button
-                    onClick={openLightweightSidebar}
-                    disabled={isCreatingProduct}
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary/90 text-white font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    data-testid="lightweight-open-button"
-                  >
-                    <Zap size={16} />
-                    {t('dataProduct.list.lightweightButton') ||
-                      'Create Lightweight'}
-                  </button>
-                </div>
-              )}
-            </div>
+            <EmptyState
+              icon={Package}
+              title={
+                searchQuery
+                  ? t('dataProduct.list.noSearchResultsTitle', {
+                      query: searchQuery,
+                    })
+                  : t('dataProduct.list.noDataProductsFound')
+              }
+              description={
+                searchQuery
+                  ? t('dataProduct.list.tryDifferentSearch')
+                  : t('dataProduct.list.getStartedCreating')
+              }
+            />
           )}
         </div>
       </div>

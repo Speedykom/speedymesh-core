@@ -598,6 +598,17 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
+            log_data_product_created(
+                data_product_id=data_product.id,
+                request=request,
+                metadata={
+                    'name': data_product.name,
+                    'team': data_product.team,
+                    'organization': data_product.organization,
+                    'access_type': data_product.access_type,
+                }
+            )
+
             # Upload YAML metadata to MinIO (same as standard create flow)
             try:
                 bucket_name = os.getenv("DATA_PRODUCTS_BUCKET") or "data-products"
@@ -1152,6 +1163,17 @@ class DataProductViewSet(ViewSet):
         except S3Error as e:
             logging.error(f"Failed to upload YAML to MinIO: {str(e)}")
             return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        log_data_product_created(
+            data_product_id=data_product.id,
+            request=request,
+            metadata={
+                'name': data_product.name,
+                'team': data_product.team,
+                'organization': data_product.organization,
+                'access_type': data_product.access_type,
+            }
+        )
 
         trigger_keycloak_resource_creation(data_product, current_user['id'])
         trigger_notify_users_of_data_product_creation(data_product, current_user, self.notification_service)

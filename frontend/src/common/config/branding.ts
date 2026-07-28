@@ -15,6 +15,9 @@ export interface PartnerLogoConfig {
 export interface BrandingConfig {
   appName: string;
   appDomain: string;
+  // Selects the active theme file (public/themes/<deploymentType>-theme.css)
+  // and, more broadly, the deployment variant.
+  deploymentType: string;
   logos: {
     main: string;
     favicon: string;
@@ -27,13 +30,6 @@ export interface BrandingConfig {
   features: {
     cohis: boolean;
   };
-  // Brand colors are consumed by tailwind.config.js (build time); this type
-  // documents the shape but the values are not read from the TS bundle.
-  theme?: {
-    primary?: string;
-    primaryHover?: string;
-    primaryScale?: Record<string, string>;
-  };
   i18nOverrides: {
     en: Record<string, unknown>;
     fr: Record<string, unknown>;
@@ -43,6 +39,7 @@ export interface BrandingConfig {
 const DEFAULTS: BrandingConfig = {
   appName: 'SpeedyMesh',
   appDomain: 'speedymesh.io',
+  deploymentType: 'speedymesh',
   logos: {
     main: '/speedymesh/speedymesh.png',
     favicon: '/speedymesh/favicon-speedymesh.png',
@@ -72,6 +69,7 @@ const raw = deploymentConfig as Partial<BrandingConfig>;
 export const branding: BrandingConfig = {
   appName: raw.appName ?? DEFAULTS.appName,
   appDomain: raw.appDomain ?? DEFAULTS.appDomain,
+  deploymentType: raw.deploymentType ?? DEFAULTS.deploymentType,
   logos: { ...DEFAULTS.logos, ...(raw.logos ?? {}) },
   footer: {
     partnerLogo: {

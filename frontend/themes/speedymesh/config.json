@@ -1,0 +1,21 @@
+{
+  "appName": "SpeedyMesh",
+  "appDomain": "speedymesh.io",
+  "deploymentType": "speedymesh",
+  "logos": {
+    "main": "/speedymesh/speedymesh.png",
+    "favicon": "/speedymesh/favicon-speedymesh.png",
+    "notification": "/speedymesh/notification.png",
+    "drawer": "/speedykom/speedykom-logo.png"
+  },
+  "footer": {
+    "partnerLogo": { "enabled": false, "src": "", "alt": "", "href": null }
+  },
+  "features": {
+    "cohis": true
+  },
+  "i18nOverrides": {
+    "en": {},
+    "fr": {}
+  }
+}

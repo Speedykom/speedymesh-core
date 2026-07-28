@@ -2552,6 +2552,10 @@
       "received": "Reçues",
       "sent": "Envoyées"
     },
+    "searchPlaceholder": {
+      "received": "Rechercher par demandeur ou produit de données…",
+      "sent": "Rechercher par produit de données ou propriétaire…"
+    },
     "table": {
       "requester": "Demandeur",
       "dataProduct": "Produit de données",

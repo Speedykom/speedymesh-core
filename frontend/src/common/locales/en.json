@@ -1640,6 +1640,10 @@
       "received": "Received",
       "sent": "Sent"
     },
+    "searchPlaceholder": {
+      "received": "Search by requester or data product…",
+      "sent": "Search by data product or owner…"
+    },
     "table": {
       "requester": "Requester",
       "dataProduct": "Data Product",

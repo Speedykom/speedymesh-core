@@ -840,31 +840,34 @@ export default function AccessRequestList() {
   const q = localSearch.toLowerCase();
   const filteredIncoming = incomingRequests
     .filter((r) => statusFilter === 'all' || r.status === statusFilter)
-    .filter((r) =>
-      !q ||
-      `${r.user.first_name} ${r.user.last_name}`.toLowerCase().includes(q) ||
-      r.data_product.toLowerCase().includes(q) ||
-      (r.user.username || '').toLowerCase().includes(q)
+    .filter(
+      (r) =>
+        !q ||
+        `${r.user.first_name} ${r.user.last_name}`.toLowerCase().includes(q) ||
+        r.data_product.toLowerCase().includes(q) ||
+        (r.user.username || '').toLowerCase().includes(q)
     );
   const filteredMy = myRequests
     .filter((r) => statusFilter === 'all' || r.status === statusFilter)
-    .filter((r) =>
-      !q ||
-      r.resource.name.toLowerCase().includes(q) ||
-      (r.owner_name || '').toLowerCase().includes(q)
+    .filter(
+      (r) =>
+        !q ||
+        r.resource.name.toLowerCase().includes(q) ||
+        (r.owner_name || '').toLowerCase().includes(q)
     );
 
   const activeRequests: { status: string }[] =
     activeTab === 'received' ? incomingRequests : myRequests;
   const statusCounts = {
-    all:      activeRequests.length,
-    PENDING:  activeRequests.filter((r) => r.status === 'PENDING').length,
+    all: activeRequests.length,
+    PENDING: activeRequests.filter((r) => r.status === 'PENDING').length,
     APPROVED: activeRequests.filter((r) => r.status === 'APPROVED').length,
-    DENIED:   activeRequests.filter((r) => r.status === 'DENIED').length,
+    DENIED: activeRequests.filter((r) => r.status === 'DENIED').length,
   };
   const filterActiveCount = statusFilter !== 'all' ? 1 : 0;
 
-  const [revokeAccess, { isLoading: isRevoking }] = useRevokeAccessRequestMutation();
+  const [revokeAccess, { isLoading: isRevoking }] =
+    useRevokeAccessRequestMutation();
 
   const handleRevoke = async (dpId: string, requestId: string) => {
     try {
@@ -935,8 +938,10 @@ export default function AccessRequestList() {
             onChange={(e) => setLocalSearch(e.target.value)}
             placeholder={
               activeTab === 'received'
-                ? t('accessRequestList.searchPlaceholder.received') || 'Search by requester or data product…'
-                : t('accessRequestList.searchPlaceholder.sent') || 'Search by data product or owner…'
+                ? t('accessRequestList.searchPlaceholder.received') ||
+                  'Search by requester or data product…'
+                : t('accessRequestList.searchPlaceholder.sent') ||
+                  'Search by data product or owner…'
             }
             className="w-full h-[41px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors"
           />
@@ -953,10 +958,30 @@ export default function AccessRequestList() {
               value: statusFilter,
               onChange: setStatusFilter,
               options: [
-                { value: 'all',      label: t('adminsManagement.filter_all'),           count: statusCounts.all,      dot: null },
-                { value: 'PENDING',  label: t('accessRequestList.statusPill.pending'),  count: statusCounts.PENDING,  dot: '#d97706' },
-                { value: 'APPROVED', label: t('accessRequestList.statusPill.approved'), count: statusCounts.APPROVED, dot: '#059669' },
-                { value: 'DENIED',   label: t('accessRequestList.statusPill.declined'), count: statusCounts.DENIED,   dot: '#dc2626' },
+                {
+                  value: 'all',
+                  label: t('adminsManagement.filter_all'),
+                  count: statusCounts.all,
+                  dot: null,
+                },
+                {
+                  value: 'PENDING',
+                  label: t('accessRequestList.statusPill.pending'),
+                  count: statusCounts.PENDING,
+                  dot: '#d97706',
+                },
+                {
+                  value: 'APPROVED',
+                  label: t('accessRequestList.statusPill.approved'),
+                  count: statusCounts.APPROVED,
+                  dot: '#059669',
+                },
+                {
+                  value: 'DENIED',
+                  label: t('accessRequestList.statusPill.declined'),
+                  count: statusCounts.DENIED,
+                  dot: '#dc2626',
+                },
               ],
             },
           ]}
@@ -1018,7 +1043,6 @@ export default function AccessRequestList() {
                   'accessRequestList.emptyState.receivedDescription'
                 )}
               />
-
             ) : (
               <TableWrapper>
                 <thead>
@@ -1101,7 +1125,6 @@ export default function AccessRequestList() {
                 title={t('accessRequestList.emptyState.noSentRequests')}
                 description={t('accessRequestList.emptyState.sentDescription')}
               />
-
             ) : (
               <TableWrapper>
                 <thead>

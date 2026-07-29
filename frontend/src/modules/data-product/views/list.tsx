@@ -33,6 +33,7 @@ import {
   Database,
   X,
 } from 'lucide-react';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetTagsQuery } from '../data-product';
 import { useSearch } from '@/common/contexts/SearchContext';
@@ -854,22 +855,11 @@ export default function DataProductList() {
             )}
           </>
         ) : (
-          <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
-            <div className="flex flex-col items-center text-center w-[437px] px-6">
-              <div className="w-24 h-24 bg-[#eff6f5] rounded-[16px] flex items-center justify-center mb-8">
-                <Database className="w-12 h-12 text-[#56a09a]" />
-              </div>
-              <h3
-                className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
-                style={{ letterSpacing: '-0.6px' }}
-              >
-                {t('dataProduct.list.noGrantedAccess')}
-              </h3>
-              <p className="text-[15px] text-[#6b7280] leading-6">
-                {t('dataProduct.list.noGrantedAccessDesc')}
-              </p>
-            </div>
-          </div>
+          <EmptyState
+            icon={Database}
+            title={t('dataProduct.list.noGrantedAccess')}
+            description={t('dataProduct.list.noGrantedAccessDesc')}
+          />
         ))}
 
       {/* Card grid */}
@@ -1011,22 +1001,11 @@ export default function DataProductList() {
                   : t('dataProduct.list.getStartedCreating');
 
             return (
-              <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
-                <div className="flex flex-col items-center text-center w-[437px] px-6">
-                  <div className="w-24 h-24 bg-[#eff6f5] rounded-[16px] flex items-center justify-center mb-8">
-                    <Database className="w-12 h-12 text-[#56a09a]" />
-                  </div>
-                  <h3
-                    className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
-                    style={{ letterSpacing: '-0.6px' }}
-                  >
-                    {emptyTitle}
-                  </h3>
-                  <p className="text-[15px] text-[#6b7280] leading-6">
-                    {emptyDesc}
-                  </p>
-                </div>
-              </div>
+              <EmptyState
+                icon={Database}
+                title={emptyTitle}
+                description={emptyDesc}
+              />
             );
           })()
         ))}

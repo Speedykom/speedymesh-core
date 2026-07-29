@@ -152,10 +152,30 @@ export default function DataContractsList() {
               value: statusFilter,
               onChange: setStatusFilter,
               options: [
-                { value: 'all',        label: t('adminsManagement.filter_all'),                    count: statusCounts.all,        dot: null },
-                { value: 'active',     label: t('dataContract.addDataContract.status.active'),     count: statusCounts.active,     dot: '#059669' },
-                { value: 'draft',      label: t('dataContract.addDataContract.status.draft'),      count: statusCounts.draft,      dot: '#9ca3af' },
-                { value: 'deprecated', label: t('dataContract.addDataContract.status.deprecated'), count: statusCounts.deprecated, dot: '#d97706' },
+                {
+                  value: 'all',
+                  label: t('adminsManagement.filter_all'),
+                  count: statusCounts.all,
+                  dot: null,
+                },
+                {
+                  value: 'active',
+                  label: t('dataContract.addDataContract.status.active'),
+                  count: statusCounts.active,
+                  dot: '#059669',
+                },
+                {
+                  value: 'draft',
+                  label: t('dataContract.addDataContract.status.draft'),
+                  count: statusCounts.draft,
+                  dot: '#9ca3af',
+                },
+                {
+                  value: 'deprecated',
+                  label: t('dataContract.addDataContract.status.deprecated'),
+                  count: statusCounts.deprecated,
+                  dot: '#d97706',
+                },
               ],
             },
           ]}

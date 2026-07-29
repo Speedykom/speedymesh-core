@@ -100,12 +100,6 @@ export const DashboardList = () => {
     };
   }, [data?.result]);
 
-  const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
-    { value: 'all', label: t('dashboardFeature.filterAll') },
-    { value: 'published', label: t('dashboardFeature.filterPublished') },
-    { value: 'draft', label: t('dashboardFeature.filterDraft') },
-  ];
-
   const SORT_OPTIONS: { value: SortOption; label: string }[] = [
     { value: 'default', label: t('dashboardFeature.sortDefault') },
     { value: 'title_asc', label: t('dashboardFeature.sortTitleAsc') },

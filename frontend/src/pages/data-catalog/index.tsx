@@ -339,14 +339,14 @@ export default function DataCatalogPage() {
         </div>
 
         {/* ── Results count ── */}
-        {products.length > 0 && (
+        {filtered.length > 0 && (
           <p className="text-[14px] text-[#6b7280]">
-            {t('dataCatalog.showingAll', { count: products.length })}
+            {t('dataCatalog.showingAll', { count: filtered.length })}
           </p>
         )}
 
         {/* ── Grid / Empty state ── */}
-        {products.length === 0 ? (
+        {filtered.length === 0 ? (
           <EmptyState
             icon={Database}
             title={
@@ -362,7 +362,7 @@ export default function DataCatalogPage() {
           />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {products.map((product) => {
+            {filtered.map((product) => {
               const canView = hasPermission(product.id, DataProductScope.view);
               const canConsume = hasPermission(
                 product.id,

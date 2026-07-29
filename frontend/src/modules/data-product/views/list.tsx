@@ -7,6 +7,7 @@ import {
   useListDataProductsQuery,
 } from '../data-product';
 import ProductCard from '../components/ProductCard';
+import PageHeading from '@/common/components/ui/PageHeading';
 import {
   Button,
   Select,
@@ -29,7 +30,15 @@ import type {
   PaginatedResponse,
   PipelineData,
 } from '@/modules/pipeline/interface';
-import { Plus, Filter, TagIcon, Loader2, CheckCircle } from 'lucide-react';
+import {
+  Plus,
+  Filter,
+  TagIcon,
+  Loader2,
+  CheckCircle,
+  Package,
+} from 'lucide-react';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 import { useGetTagsQuery } from '../data-product';
@@ -417,19 +426,17 @@ export default function DataProductList() {
       </AnimatePresence>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-            <div className="space-y-2">
-              <p className="text-gray-600 text-lg md:text-xl">
-                {t('dataProduct.list.description')}
-              </p>
-            </div>
-
-            <div className="flex-shrink-0 flex items-center gap-3">
+        <PageHeading
+          title={t('topbar.dataProducts')}
+          subtitle={t('dataProduct.list.description')}
+          className="mb-8 lg:items-center"
+          action={
+            <div className="flex items-center gap-3">
               <div className="flex gap-3">
                 <button
                   onClick={openSidebar}
                   disabled={isCreatingProduct}
+                  data-testid="dp-open-add"
                   className="flex items-center gap-4 p-2 bg-transparent border-none cursor-pointer hover:bg-gray-50 rounded-sm transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <div className="w-8 h-8 bg-primary-200 rounded-md flex items-center justify-center">
@@ -486,8 +493,8 @@ export default function DataProductList() {
                 </button>
               )}
             </div>
-          </div>
-        </div>
+          }
+        />
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-8">
           <div className="flex flex-col lg:flex-row gap-6">
@@ -772,41 +779,21 @@ export default function DataProductList() {
               </div>
             </>
           ) : (
-            <div className="text-center py-16">
-              <div className="w-24 h-24 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
-                <Plus className="w-12 h-12 text-gray-400" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                {t('dataProduct.list.noDataProductsFound')}
-              </h3>
-              <p className="text-gray-600 mb-6 max-w-md mx-auto">
-                {searchQuery
-                  ? t('dataProduct.list.noSearchResults', { searchQuery })
-                  : t('dataProduct.list.getStartedCreating')}
-              </p>
-              {!searchQuery && (
-                <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                  <button
-                    onClick={openSidebar}
-                    disabled={isCreatingProduct}
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <Plus size={16} />
-                    {t('dataProduct.list.createDataProductButton')}
-                  </button>
-                  <button
-                    onClick={openLightweightSidebar}
-                    disabled={isCreatingProduct}
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary/90 text-white font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    data-testid="lightweight-open-button"
-                  >
-                    <Zap size={16} />
-                    {t('dataProduct.list.lightweightButton') ||
-                      'Create Lightweight'}
-                  </button>
-                </div>
-              )}
-            </div>
+            <EmptyState
+              icon={Package}
+              title={
+                searchQuery
+                  ? t('dataProduct.list.noSearchResultsTitle', {
+                      query: searchQuery,
+                    })
+                  : t('dataProduct.list.noDataProductsFound')
+              }
+              description={
+                searchQuery
+                  ? t('dataProduct.list.tryDifferentSearch')
+                  : t('dataProduct.list.getStartedCreating')
+              }
+            />
           )}
         </div>
       </div>

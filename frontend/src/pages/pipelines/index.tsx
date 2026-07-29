@@ -10,7 +10,7 @@ export default function Hops() {
     <Layout>
       {hasPermission('pipeline:read') ? (
         <>
-          <TopBar route="pipelines" />
+          <TopBar />
           <MyPipelines />
         </>
       ) : (

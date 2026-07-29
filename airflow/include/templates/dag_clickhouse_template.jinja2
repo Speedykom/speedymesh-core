@@ -35,7 +35,7 @@ minio_ftp_server = Variable.get("minio_ftp_server")
 minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_ftp_server}"
 
 superset_base_url = Variable.get('superset_base_url')
-speedymesh_db_name = Variable.get('clickhouse_database')
+speedymesh_db_name = Variable.get('speedymesh_db_name')
 
 clickhouse_host = Variable.get('clickhouse_host')
 clickhouse_http_port = Variable.get('clickhouse_http_port')
@@ -237,6 +237,7 @@ class SupersetOperator(BaseOperator):
             db_name=db_id,
             owner_id=superset_user_id
         )
+        client.grant_dataset_access_to_role(dataset_id)
         self.xcom_push(context, 'superset_dataset_id', dataset_id)
         self.xcom_push(context, 'superset_dataset_url', explore_url)
 
@@ -247,7 +248,7 @@ class SupersetOperator(BaseOperator):
         return db_id
 
 
-with DAG("{{dag_id}}", dag_display_name="{{dag_display_name}}", default_args=default_args, start_date=datetime({{date}}), schedule_interval="{{schedule_interval}}", description="{{description}}", catchup=False, is_paused_upon_creation=False) as dag:
+with DAG("{{dag_id}}", dag_display_name="{{dag_display_name}}", default_args=default_args, start_date=datetime({{date}}), schedule_interval={% if schedule_interval and schedule_interval|string|lower not in ["none", ""] %}"{{schedule_interval}}"{% else %}None{% endif %}, description="{{description}}", catchup=False, is_paused_upon_creation=False) as dag:
 
     task_logger.debug('Setting up components of DAG')
 

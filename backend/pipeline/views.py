@@ -1353,7 +1353,7 @@ class DHIS2View(APIView):
 
         url = urljoin(base_url, endpoint)
         try:
-            response = requests.get(url, auth=(username, password))
+            response = requests.get(url, auth=(username, password), allow_redirects=False)
             response.raise_for_status()
             return response.json()
         except requests.exceptions.RequestException as e:

@@ -2065,7 +2065,7 @@ export default function AccountsPage() {
   if (isLoading) {
     return (
       <Layout>
-        <TopBar route="accounts" />
+        <TopBar />
         <AccountsPageSkeleton activeTab={activeTab} />
       </Layout>
     );
@@ -2073,7 +2073,7 @@ export default function AccountsPage() {
 
   return (
     <Layout>
-      <TopBar route="accounts" />
+      <TopBar />
       {showInviteModal && (
         <InviteUserModal
           onClose={() => setShowInviteModal(false)}

@@ -128,9 +128,10 @@ class PipelineListView(APIView):
             if search_term:
                 queryset = queryset.filter(name__icontains=search_term)
             if filter_field and filter_value:
-                # dynamic filter
-                filter_kwargs = {filter_field: filter_value}
-                queryset = queryset.filter(**filter_kwargs)
+                if filter_field.endswith('__ne'):
+                    queryset = queryset.exclude(**{filter_field[:-4]: filter_value})
+                else:
+                    queryset = queryset.filter(**{filter_field: filter_value})
             queryset = queryset.order_by('-created')
             
             # Handle pagination

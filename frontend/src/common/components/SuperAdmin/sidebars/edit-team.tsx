@@ -48,6 +48,8 @@ export default function EditTeamModal({
   }, [teamData]);
   const hasAdmin = !!currentAdmin;
 
+  const organizationName = teamData?.team?.path?.split('/')?.[1];
+
   const [teamName, setTeamName] = useState('');
   const [teamNameError, setTeamNameError] = useState('');
   const [adminMode, setAdminMode] = useState<AdminMode | null>(null);
@@ -370,6 +372,7 @@ export default function EditTeamModal({
                 }}
                 excludeUserId={currentAdmin?.id}
                 excludeTeamId={selectedTeam ?? undefined}
+                organizationName={organizationName}
                 labels={{
                   placeholder: t('editTeamSidebar.selectUser'),
                   search: t('editTeamSidebar.searchUsers'),

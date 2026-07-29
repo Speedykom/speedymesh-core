@@ -1,8 +1,10 @@
+import React from 'react';
 import { EdgeProps, getBezierPath } from '@xyflow/react';
 
 type AgreementEdgeData = Record<string, unknown> & {
   agreements: any[];
   onEdgeClick?: (agreements: any[]) => void;
+  isSample?: boolean;
 };
 
 export default function AgreementEdge({
@@ -27,12 +29,15 @@ export default function AgreementEdge({
     curvature: 0.2,
   });
 
+  const edgeData = data as AgreementEdgeData;
+  const isSample = edgeData?.isSample ?? false;
+  const count = edgeData?.agreements?.length ?? 0;
+
   const labelX = (sourceX + targetX) / 2;
   const labelY = (sourceY + targetY) / 2;
 
   const handleEdgeClick = (event: React.MouseEvent) => {
     event.stopPropagation();
-    const edgeData = data as AgreementEdgeData;
     if (edgeData?.onEdgeClick && typeof edgeData.onEdgeClick === 'function') {
       edgeData.onEdgeClick(edgeData.agreements);
     }
@@ -44,23 +49,26 @@ export default function AgreementEdge({
         id={id}
         d={edgePath}
         className="react-flow__edge-path z-50"
-        strokeWidth={3}
-        stroke="#394f51"
+        strokeWidth={isSample ? 1.5 : 2.5}
+        stroke={isSample ? '#a8c8c5' : '#56A09A'}
+        strokeDasharray={isSample ? '6 4' : undefined}
         markerEnd={markerEnd}
         style={{ ...style, cursor: 'pointer' }}
         onClick={handleEdgeClick}
       />
-      <foreignObject
-        width={90}
-        height={24}
-        x={labelX - 40}
-        y={labelY - 17}
-        onClick={handleEdgeClick}
-      >
-        <div className="text-[10px] rounded text-center shadow-sm font-semibold text-primary">
-          {(data as AgreementEdgeData).agreements?.length || 0} Agreements
-        </div>
-      </foreignObject>
+      {!isSample && (
+        <foreignObject
+          width={80}
+          height={22}
+          x={labelX - 40}
+          y={labelY - 11}
+          onClick={handleEdgeClick}
+        >
+          <div className="px-2 py-0.5 bg-primary text-white text-[10px] font-semibold rounded-full shadow-sm text-center">
+            {count} agreement{count !== 1 ? 's' : ''}
+          </div>
+        </foreignObject>
+      )}
     </>
   );
 }

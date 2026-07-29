@@ -138,8 +138,8 @@ const PersonalInformationSection = () => {
         statusCode === 409
           ? t('user.profile.verify.errors.emailInUse')
           : statusCode === 400
-          ? t('user.profile.verify.errors.invalidCode')
-          : t('user.profile.verify.errors.updateFailed')
+            ? t('user.profile.verify.errors.invalidCode')
+            : t('user.profile.verify.errors.updateFailed')
       );
     }
   };

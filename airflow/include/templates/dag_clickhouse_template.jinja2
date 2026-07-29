@@ -35,7 +35,7 @@ minio_ftp_server = Variable.get("minio_ftp_server")
 minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_ftp_server}"
 
 superset_base_url = Variable.get('superset_base_url')
-speedymesh_db_name = Variable.get('clickhouse_database')
+speedymesh_db_name = Variable.get('speedymesh_db_name')
 
 clickhouse_host = Variable.get('clickhouse_host')
 clickhouse_http_port = Variable.get('clickhouse_http_port')
@@ -237,6 +237,7 @@ class SupersetOperator(BaseOperator):
             db_name=db_id,
             owner_id=superset_user_id
         )
+        client.grant_dataset_access_to_role(dataset_id)
         self.xcom_push(context, 'superset_dataset_id', dataset_id)
         self.xcom_push(context, 'superset_dataset_url', explore_url)
 

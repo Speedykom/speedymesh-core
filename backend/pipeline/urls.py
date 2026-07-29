@@ -1,8 +1,9 @@
 from django.urls import path
-from .views import TemplateView, PipelineDeleteView, PipelineUploadView, PipelineUploadExternalFilesView, PipelineDownloadView, PipelineListView, PipelineDetailView, MergePipelineCreateView, DHIS2View
+from .views import TemplateView, PipelineDeleteView, PipelineUploadView, PipelineUploadExternalFilesView, PipelineDownloadView, PipelineListView, PipelineDetailView, MergePipelineCreateView, DHIS2View, PipelineCheckNameView
 
 urlpatterns = [
     path("", PipelineListView.as_view()),
+    path("check-name/", PipelineCheckNameView.as_view()),
     path("<str:name>", PipelineDetailView.as_view()),
 
     path("upload/", PipelineUploadView.as_view()),

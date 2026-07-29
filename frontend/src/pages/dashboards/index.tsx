@@ -19,7 +19,7 @@ export default function Dashboard() {
     <Layout>
       {hasPermission('dashboard:read') && isMemberOfTeamOrOrg ? (
         <>
-          <TopBar route="dashboards" />
+          <TopBar />
           <DashboardList />
         </>
       ) : (

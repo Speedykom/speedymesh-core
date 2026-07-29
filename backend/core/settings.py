@@ -103,7 +103,7 @@ MIDDLEWARE = [
     "core.middleware.AppControlMiddleware",
     "core.user_id.UserIdMiddleware",
     "django.middleware.gzip.GZipMiddleware",
-    "core.middleware.TooManyRequestsWatcher",
+    "core.throttling.TooManyRequestsWatcher",
 ]
 
 # Conditionally add django_prometheus (only in dev and prod environments)
@@ -278,18 +278,10 @@ TESTING = ("test" in sys.argv) or ("pytest" in sys.modules)
 if TESTING:
     REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = []
 
-# TooManyRequestsWatcher
-TOO_MANY_REQUESTS_WARN_THRESHOLD = int(
-    os.getenv("TOO_MANY_REQUESTS_WARN_THRESHOLD", "10")
-)
+# TooManyRequestsWatcher middleware: warn after N 429s within W seconds, per process.
+TOO_MANY_REQUESTS_WARN_AFTER = int(os.getenv("TOO_MANY_REQUESTS_WARN_AFTER", "10"))
 TOO_MANY_REQUESTS_WARN_WINDOW_SECONDS = float(
     os.getenv("TOO_MANY_REQUESTS_WARN_WINDOW_SECONDS", "30")
-)
-TOO_MANY_REQUESTS_WARN_COOLDOWN_SECONDS = float(
-    os.getenv("TOO_MANY_REQUESTS_WARN_COOLDOWN_SECONDS", "30")
-)
-TOO_MANY_REQUESTS_APPROACH_RATIO = float(
-    os.getenv("TOO_MANY_REQUESTS_APPROACH_RATIO", "0.7")
 )
 
 CORS_ALLOW_ALL_ORIGINS = True

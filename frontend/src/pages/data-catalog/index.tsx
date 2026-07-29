@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Search,
@@ -10,6 +10,8 @@ import {
   Database,
   Eye,
   ChevronDown,
+  Users,
+  User,
 } from 'lucide-react';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
@@ -91,7 +93,7 @@ function InlineSelect({
       </button>
 
       {open && (
-        <div className="mt-1 border border-[#e5e7eb] rounded-[10px] bg-white shadow-sm overflow-hidden">
+        <div className="mt-1 border border-[#e5e7eb] rounded-[10px] bg-white shadow-sm overflow-y-auto max-h-48">
           {options.map((opt) => (
             <button
               key={opt.value}
@@ -215,9 +217,15 @@ export default function DataCatalogPage() {
   const getOwnerName = (p: DataProduct) =>
     p.team?.members?.find((m: any) => m.role === 'owner')?.name || 'Unknown';
 
+  useEffect(() => {
+    if (!isStandardUser && consumerChoice === 'TEAM' && teamsData?.teams?.length) {
+      setSelectedTeam(teamsData.teams[0].id);
+    }
+  }, [isStandardUser, consumerChoice, teamsData]);
+
   const openRequestModal = (product: DataProduct) => {
     setRequestModalProduct(product);
-    setConsumerChoice('SINGLE_USER'); // standard users always stay on this
+    setConsumerChoice(isStandardUser ? 'SINGLE_USER' : 'TEAM');
     setSelectedTeam('');
     setSelectedPurpose('');
   };
@@ -657,57 +665,58 @@ export default function DataCatalogPage() {
                     {t('dataCatalog.requestAccessModal.scopeLabel')}
                   </p>
                   <div className="grid grid-cols-2 gap-3">
-                    <button
-                      onClick={() => setConsumerChoice('SINGLE_USER')}
-                      className={`p-3 rounded-[10px] border-2 text-left transition-colors ${
-                        consumerChoice === 'SINGLE_USER'
-                          ? 'border-[#56a09a] bg-[#eff6f5]'
-                          : 'border-[#e5e7eb] hover:border-[#d1d5db]'
-                      }`}
-                    >
-                      <p className="text-[14px] font-semibold text-[#111827]">
-                        {t('dataCatalog.requestAccessModal.scopePersonal')}
-                      </p>
-                      <p className="text-[12px] text-[#6b7280] mt-0.5">
-                        {t('dataCatalog.requestAccessModal.scopePersonalDesc')}
-                      </p>
-                    </button>
-                    <button
-                      onClick={() => setConsumerChoice('TEAM')}
-                      className={`p-3 rounded-[10px] border-2 text-left transition-colors ${
-                        consumerChoice === 'TEAM'
-                          ? 'border-[#56a09a] bg-[#eff6f5]'
-                          : 'border-[#e5e7eb] hover:border-[#d1d5db]'
-                      }`}
-                    >
-                      <p className="text-[14px] font-semibold text-[#111827]">
-                        {t('dataCatalog.requestAccessModal.scopeTeam')}
-                      </p>
-                      <p className="text-[12px] text-[#6b7280] mt-0.5">
-                        {t('dataCatalog.requestAccessModal.scopeTeamDesc')}
-                      </p>
-                    </button>
+                    {(
+                      [
+                        {
+                          value: 'TEAM' as const,
+                          Icon: Users,
+                          label: t('dataCatalog.requestAccessModal.scopeTeam'),
+                          sub: t('dataCatalog.requestAccessModal.scopeTeamDesc'),
+                        },
+                        {
+                          value: 'SINGLE_USER' as const,
+                          Icon: User,
+                          label: t('dataCatalog.requestAccessModal.scopePersonal'),
+                          sub: t('dataCatalog.requestAccessModal.scopePersonalDesc'),
+                        },
+                      ] as const
+                    ).map(({ value, Icon, label, sub }) => (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => setConsumerChoice(value)}
+                        className={`flex items-start gap-3 p-4 rounded-[10px] border-2 text-left transition-all duration-150 ${
+                          consumerChoice === value
+                            ? 'border-[#56A09A] bg-[#56A09A]/5'
+                            : 'border-[#EBE6E8] bg-white hover:border-[#56A09A]/40 hover:bg-[#FAFAFA]'
+                        }`}
+                      >
+                        <div
+                          className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center ${
+                            consumerChoice === value
+                              ? 'bg-[#56A09A]/15 text-[#56A09A]'
+                              : 'bg-[#F3F4F6] text-[#717171]'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <p
+                            className={`text-[13px] font-semibold leading-5 ${
+                              consumerChoice === value
+                                ? 'text-[#56A09A]'
+                                : 'text-[#0B0B0B]'
+                            }`}
+                          >
+                            {label}
+                          </p>
+                          <p className="text-[11px] text-[#717171] leading-4 mt-0.5">
+                            {sub}
+                          </p>
+                        </div>
+                      </button>
+                    ))}
                   </div>
-                </div>
-              )}
-
-              {/* Team picker */}
-              {!isStandardUser && consumerChoice === 'TEAM' && (
-                <div className="space-y-1">
-                  <p className="text-[14px] font-medium text-[#374151]">
-                    {t('dataCatalog.requestAccessModal.teamLabel')}
-                  </p>
-                  <InlineSelect
-                    value={selectedTeam}
-                    onChange={setSelectedTeam}
-                    placeholder={t(
-                      'dataCatalog.requestAccessModal.teamPlaceholder'
-                    )}
-                    options={(teamsData?.teams ?? []).map((team) => ({
-                      label: team.name,
-                      value: team.id,
-                    }))}
-                  />
                 </div>
               )}
 

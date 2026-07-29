@@ -509,6 +509,8 @@
     "showingAll": "Showing {{count}} data products",
     "noResults": "No data products found",
     "noResultsDesc": "Try adjusting your search or filters.",
+    "noSearchResults": "No data products match \"{{query}}\".",
+    "tryDifferentSearch": "Try adjusting your search or filter criteria.",
     "owner": "Owner",
     "team": "Team",
     "domain": "Domain",

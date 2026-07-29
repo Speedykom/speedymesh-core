@@ -505,6 +505,8 @@
     "showingAll": "Affichage de {{count}} produits de données",
     "noResults": "Aucun produit de données trouvé",
     "noResultsDesc": "Essayez d'ajuster votre recherche ou vos filtres.",
+    "noSearchResults": "Aucun produit de données ne correspond à « {{query}} ».",
+    "tryDifferentSearch": "Essayez d'ajuster vos critères de recherche ou de filtre.",
     "owner": "Propriétaire",
     "team": "Équipe",
     "domain": "Domaine",

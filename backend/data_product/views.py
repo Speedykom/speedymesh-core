@@ -187,7 +187,6 @@ class DataProductCatalogView(APIView):
         search_query = request.GET.get("search", "").lower()
         tags_param = request.GET.get("tags", "")
         tags = [t for t in tags_param.split(",") if t] if tags_param else []
-
         user_team_ids = [str(t) for t in current_user.get("teams", [])]
         data_products = DataProduct.objects.exclude(team__id__in=user_team_ids)
 

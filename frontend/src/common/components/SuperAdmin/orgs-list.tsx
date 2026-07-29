@@ -4,6 +4,7 @@ import {
 } from '@/modules/admin/admin';
 import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -12,9 +13,6 @@ import {
   Trash2,
   Building2,
   Search,
-  SlidersHorizontal,
-  X,
-  Check,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
@@ -22,15 +20,13 @@ import DeleteTeamModal from './delete-team';
 import CreateOrgModal from './create-org-modal';
 import EditOrgSidebar from './sidebars/edit-org';
 import PageHeading from '@/common/components/ui/PageHeading';
+import OrganizationsMap from './organizations-map';
 
 const PAGE_SIZE = 10;
 
 type OrgRow = any;
-
-interface ActiveFilters {
-  statuses: string[];
-  teamRanges: string[];
-}
+type StatusFilter = 'all' | 'active' | 'pending' | 'draft';
+type TeamsFilter = 'all' | '0' | '1-5' | '6+';
 
 function OrgStatusBadge({
   hasAdmin,
@@ -90,142 +86,6 @@ function OrgStatusBadge({
   );
 }
 
-function OrgFiltersModal({
-  isOpen,
-  onClose,
-  onApply,
-  initial,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-  onApply: (f: ActiveFilters) => void;
-  initial: ActiveFilters;
-}) {
-  const { t } = useTranslation();
-  const [statuses, setStatuses] = useState<string[]>(initial.statuses);
-  const [teamRanges, setTeamRanges] = useState<string[]>(initial.teamRanges);
-
-  if (!isOpen) return null;
-
-  function toggle(list: string[], val: string, set: (v: string[]) => void) {
-    set(list.includes(val) ? list.filter((x) => x !== val) : [...list, val]);
-  }
-
-  function handleReset() {
-    setStatuses([]);
-    setTeamRanges([]);
-  }
-
-  function handleApply() {
-    onApply({ statuses, teamRanges });
-    onClose();
-  }
-
-  const statusOptions = [
-    { key: 'active', label: t('adminsManagement.statusActive') },
-    { key: 'pending', label: t('adminsManagement.statusAwaitingAdmin') },
-    { key: 'draft', label: t('adminsManagement.statusNoAdmin') },
-  ];
-
-  const rangeOptions = [
-    { key: '0', label: '0' },
-    { key: '1-5', label: '1–5' },
-    { key: '6+', label: '6+' },
-  ];
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm mx-4 overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-          <h2 className="text-base font-semibold text-gray-900">
-            {t('teamsPage.filterModal.title')}
-          </h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className="px-6 py-5 space-y-5">
-          <div>
-            <p className="text-sm font-semibold text-gray-800 mb-3">
-              {t('adminsManagement.statusHeader')}
-            </p>
-            <div className="space-y-3">
-              {statusOptions.map(({ key, label }) => (
-                <label
-                  key={key}
-                  className="flex items-center gap-3 cursor-pointer"
-                >
-                  <div
-                    onClick={() => toggle(statuses, key, setStatuses)}
-                    className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
-                      statuses.includes(key)
-                        ? 'border-primary bg-primary'
-                        : 'border-gray-300 bg-white'
-                    }`}
-                  >
-                    {statuses.includes(key) && (
-                      <Check size={10} className="text-white" strokeWidth={3} />
-                    )}
-                  </div>
-                  <span className="text-sm text-gray-500">{label}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <p className="text-sm font-semibold text-gray-800 mb-3">
-              {t('adminsManagement.numberOfTeamsHeader')}
-            </p>
-            <div className="space-y-3">
-              {rangeOptions.map(({ key, label }) => (
-                <label
-                  key={key}
-                  className="flex items-center gap-3 cursor-pointer"
-                >
-                  <div
-                    onClick={() => toggle(teamRanges, key, setTeamRanges)}
-                    className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
-                      teamRanges.includes(key)
-                        ? 'border-primary bg-primary'
-                        : 'border-gray-300 bg-white'
-                    }`}
-                  >
-                    {teamRanges.includes(key) && (
-                      <Check size={10} className="text-white" strokeWidth={3} />
-                    )}
-                  </div>
-                  <span className="text-sm text-gray-500">{label}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 px-6 py-4 border-t border-gray-100">
-          <button
-            onClick={handleReset}
-            className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-600 hover:bg-gray-50 text-sm font-medium rounded-lg transition-colors"
-          >
-            {t('teamsPage.filterModal.reset')}
-          </button>
-          <button
-            onClick={handleApply}
-            className="flex-1 px-4 py-2.5 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors"
-          >
-            {t('teamsPage.filterModal.apply')}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function OrganizationList() {
   const { t } = useTranslation();
   const { data: testData, isFetching } = useListOrganizationsQuery() as {
@@ -251,46 +111,47 @@ export default function OrganizationList() {
   const [editSidebar, setEditSidebar] = useState(false);
   const [selectedOrg, setSelectedOrg] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [activeFilters, setActiveFilters] = useState<ActiveFilters>({
-    statuses: [],
-    teamRanges: [],
-  });
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [teamsFilter, setTeamsFilter] = useState<TeamsFilter>('all');
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, activeFilters]);
+  }, [search, statusFilter, teamsFilter]);
 
   const orgs = testData?.organizations ?? [];
 
+  const orgCounts = {
+    total: orgs.length,
+    active: orgs.filter((o) => !!o.organization_admin).length,
+    pending: orgs.filter(
+      (o) => !o.organization_admin && pendingOrgAdminInviteIds.has(o?.id)
+    ).length,
+    draft: orgs.filter(
+      (o) => !o.organization_admin && !pendingOrgAdminInviteIds.has(o?.id)
+    ).length,
+  };
+
   const filtered = orgs.filter((item) => {
     if (!item.name?.toLowerCase().includes(search.toLowerCase())) return false;
-    if (activeFilters.statuses.length > 0) {
+    if (statusFilter !== 'all') {
       const hasAdmin = !!item.organization_admin;
       const hasPendingInvite = pendingOrgAdminInviteIds.has(item?.id);
-      const status = hasAdmin
-        ? 'active'
-        : hasPendingInvite
-          ? 'pending'
-          : 'draft';
-      if (!activeFilters.statuses.includes(status)) return false;
+      const status = hasAdmin ? 'active' : hasPendingInvite ? 'pending' : 'draft';
+      if (status !== statusFilter) return false;
     }
-    if (activeFilters.teamRanges.length > 0) {
+    if (teamsFilter !== 'all') {
       const count = Number(item.subGroupCount) || 0;
-      const inRange = activeFilters.teamRanges.some((range) => {
-        if (range === '0') return count === 0;
-        if (range === '1-5') return count >= 1 && count <= 5;
-        if (range === '6+') return count >= 6;
-        return false;
-      });
-      if (!inRange) return false;
+      if (teamsFilter === '0' && count !== 0) return false;
+      if (teamsFilter === '1-5' && !(count >= 1 && count <= 5)) return false;
+      if (teamsFilter === '6+' && !(count >= 6)) return false;
     }
     return true;
   });
 
-  const hasActiveFilters =
-    activeFilters.statuses.length > 0 || activeFilters.teamRanges.length > 0;
+  const hasActiveFilters = statusFilter !== 'all' || teamsFilter !== 'all';
+  const activeFiltersCount =
+    (statusFilter !== 'all' ? 1 : 0) + (teamsFilter !== 'all' ? 1 : 0);
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const startIdx = (currentPage - 1) * PAGE_SIZE;
@@ -538,13 +399,6 @@ export default function OrganizationList() {
 
   return (
     <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
-      <OrgFiltersModal
-        isOpen={filterOpen}
-        onClose={() => setFilterOpen(false)}
-        onApply={setActiveFilters}
-        initial={activeFilters}
-      />
-
       <CreateOrgModal
         isOpen={createModalOpen}
         onClose={() => setCreateModalOpen(false)}
@@ -592,22 +446,41 @@ export default function OrganizationList() {
           <Plus size={15} />
           {t('adminsManagement.createOrgBtn')}
         </button>
-        <button
-          onClick={() => setFilterOpen(true)}
-          className={`relative inline-flex items-center gap-2 px-4 py-2 border text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
-            hasActiveFilters
-              ? 'border-primary text-primary bg-primary-50 hover:bg-primary-50'
-              : 'border-gray-200 text-gray-600 hover:bg-gray-50'
-          }`}
-        >
-          <SlidersHorizontal size={15} />
-          {t('teamsPage.filters')}
-          {hasActiveFilters && (
-            <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-primary text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-              {activeFilters.statuses.length + activeFilters.teamRanges.length}
-            </span>
-          )}
-        </button>
+        <FilterPanel
+          activeCount={activeFiltersCount}
+          onClear={() => {
+            setStatusFilter('all');
+            setTeamsFilter('all');
+          }}
+          label={t('teamsPage.filters')}
+          clearLabel={t('adminsManagement.filterClear')}
+          sections={[
+            {
+              type: 'radio-list',
+              label: t('adminsManagement.filterStatus'),
+              value: statusFilter,
+              onChange: (v) => setStatusFilter(v as StatusFilter),
+              options: [
+                { value: 'all', label: t('adminsManagement.filter_all'), count: orgCounts.total, dot: null },
+                { value: 'active', label: t('adminsManagement.statusActive'), count: orgCounts.active, dot: '#059669' },
+                { value: 'pending', label: t('adminsManagement.statusAwaitingAdmin'), count: orgCounts.pending, dot: '#d97706' },
+                { value: 'draft', label: t('adminsManagement.statusNoAdmin'), count: orgCounts.draft, dot: '#9ca3af' },
+              ],
+            },
+            {
+              type: 'chip-group',
+              label: t('adminsManagement.filterTeams'),
+              value: teamsFilter,
+              onChange: (v) => setTeamsFilter(v as TeamsFilter),
+              options: [
+                { value: 'all', label: t('adminsManagement.filter_all') },
+                { value: '0', label: '0' },
+                { value: '1-5', label: '1–5' },
+                { value: '6+', label: '6+' },
+              ],
+            },
+          ]}
+        />
       </div>
 
       {/* Content */}
@@ -636,6 +509,20 @@ export default function OrganizationList() {
           footer={paginationFooter}
         />
       )}
+
+      <div className="mt-6 bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden">
+        <div className="px-6 py-5 border-b border-[#e5e7eb]">
+          <h3 className="text-[20px] font-normal text-[#1f2937]" style={{ letterSpacing: '-0.4px' }}>
+            {t('OrgMap.title')}
+          </h3>
+          <p className="text-[14px] text-[#6b7280] mt-1">
+            {t('OrgMap.geographicDistribution')}
+          </p>
+        </div>
+        <div className="p-6">
+          <OrganizationsMap />
+        </div>
+      </div>
     </div>
   );
 }

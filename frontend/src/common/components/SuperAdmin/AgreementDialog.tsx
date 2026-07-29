@@ -1,7 +1,8 @@
 import { Dialog, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
-import { useTranslation } from 'react-i18next';
 import { XMarkIcon } from '@heroicons/react/24/outline';
+import { ArrowRightIcon } from '@heroicons/react/20/solid';
+import { useTranslation } from 'react-i18next';
 
 type AgreementDialogProps = {
   isOpen: boolean;
@@ -15,19 +16,11 @@ export default function AgreementDialog({
   agreements,
 }: AgreementDialogProps) {
   const { t } = useTranslation();
-
   if (!agreements || agreements.length === 0) {
     return null;
   }
 
-  const columns = [
-    { key: 'resource_name', label: 'Resource Name' },
-    { key: 'resource_type', label: 'Resource Type' },
-    { key: 'access_scope', label: 'Access Scope' },
-    { key: 'purpose', label: 'Purpose' },
-    { key: 'direction', label: 'Direction' },
-    { key: 'creation_date', label: 'Creation Date' },
-  ];
+  const isSample = agreements[0]?.status === 'SAMPLE';
 
   return (
     <Transition appear show={isOpen} as={Fragment}>
@@ -55,58 +48,105 @@ export default function AgreementDialog({
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <Dialog.Panel className="w-full max-w-4xl transform overflow-hidden rounded-lg bg-white p-6 text-left align-middle shadow-xl transition-all">
-                <Dialog.Title
-                  as="h3"
-                  className="text-lg font-medium leading-6 text-gray-900 flex justify-between items-center mb-4"
-                >
-                  <span>{t('OrgMap.agreementDetails')}</span>
+              <Dialog.Panel className="w-full max-w-2xl transform overflow-hidden rounded-2xl bg-white p-6 text-left align-middle shadow-xl transition-all">
+                {/* Header */}
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Dialog.Title as="h3" className="text-lg font-semibold text-gray-900">
+                      {t('OrgMap.agreementDetails')}
+                    </Dialog.Title>
+                    <span className="px-2 py-0.5 text-xs bg-primary/10 text-primary rounded-full font-semibold">
+                      {agreements.length}
+                    </span>
+                  </div>
                   <button
                     type="button"
-                    className="text-gray-400 hover:text-gray-500"
+                    className="text-gray-400 hover:text-gray-500 transition-colors"
                     onClick={onClose}
                   >
                     <XMarkIcon className="h-6 w-6" aria-hidden="true" />
                   </button>
-                </Dialog.Title>
+                </div>
 
-                <div className="mt-2">
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-gray-300">
-                      <thead>
-                        <tr>
-                          {columns.map((column) => (
-                            <th
-                              key={column.key}
-                              scope="col"
-                              className="py-3.5 px-3 text-left text-sm font-semibold text-gray-900 bg-gray-50"
-                            >
-                              {column.label}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-200 bg-white">
-                        {agreements.map((agreement, index) => (
-                          <tr
-                            key={index}
-                            className={
-                              index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
-                            }
-                          >
-                            {columns.map((column) => (
-                              <td
-                                key={column.key}
-                                className="whitespace-nowrap py-4 px-3 text-sm "
-                              >
-                                {agreement[column.key]}
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                {/* Body */}
+                <div className="max-h-[60vh] overflow-y-auto space-y-3 mt-4">
+                  {isSample ? (
+                    <p className="text-sm text-gray-500 italic text-center py-8">
+                      {t('OrgMap.samplePreview')}
+                    </p>
+                  ) : (
+                    agreements.map((agreement, index) => {
+                      const directionParts = agreement.direction
+                        ? agreement.direction.split(' → ')
+                        : null;
+
+                      return (
+                        <div
+                          key={index}
+                          className="rounded-xl border border-gray-200 p-4 space-y-3 hover:border-primary/30 transition-colors"
+                        >
+                          {/* Top row: resource name + type badge */}
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-semibold text-gray-900 text-sm">
+                              {agreement.resource_name}
+                            </span>
+                            {agreement.resource_type && (
+                              <span className="px-2 py-0.5 text-[11px] rounded-full bg-gray-100 text-gray-600 font-medium">
+                                {agreement.resource_type}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Direction row */}
+                          {agreement.direction && (
+                            <div className="text-sm text-gray-700 flex items-center flex-wrap gap-0.5">
+                              {directionParts && directionParts.length === 2 ? (
+                                <>
+                                  <span>{directionParts[0]}</span>
+                                  <span className="text-primary font-bold mx-1">
+                                    <ArrowRightIcon className="inline h-3.5 w-3.5" />
+                                  </span>
+                                  <span>{directionParts[1]}</span>
+                                </>
+                              ) : (
+                                <span>{agreement.direction}</span>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Details grid */}
+                          <div className="grid grid-cols-3 gap-3">
+                            <div>
+                              <p className="text-[10px] text-gray-400 uppercase tracking-wide">
+                                {t('OrgMap.accessScope')}
+                              </p>
+                              <p className="text-xs text-gray-700 font-medium mt-0.5">
+                                {agreement.access_scope || '—'}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-[10px] text-gray-400 uppercase tracking-wide">
+                                {t('OrgMap.purpose')}
+                              </p>
+                              <p className="text-xs text-gray-700 font-medium mt-0.5 truncate">
+                                {agreement.purpose || '—'}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-[10px] text-gray-400 uppercase tracking-wide">
+                                {t('OrgMap.created')}
+                              </p>
+                              <p className="text-xs text-gray-700 font-medium mt-0.5">
+                                {agreement.creation_date
+                                  ? new Date(agreement.creation_date).toLocaleDateString()
+                                  : '—'}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
               </Dialog.Panel>
             </Transition.Child>

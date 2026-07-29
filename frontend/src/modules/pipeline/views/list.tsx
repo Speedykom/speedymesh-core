@@ -3,7 +3,7 @@
 /* eslint-disable */
 import { Button } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useModal } from '@/common/hooks/use-modal';
 import { useRouter } from 'next/router';
@@ -20,13 +20,13 @@ import { toast } from 'react-toastify';
 import { skipToken } from '@reduxjs/toolkit/query/react';
 import UploadFilesModal from './upload-modal';
 import { useDebounce } from 'use-debounce';
+import PageHeading from '@/common/components/ui/PageHeading';
 import {
   Plus,
   Upload,
   Download,
   Trash2,
   Search,
-  SlidersHorizontal,
   CheckCircle2,
   AlertTriangle,
   MoreHorizontal,
@@ -35,6 +35,8 @@ import {
   ExternalLink,
   Workflow,
 } from 'lucide-react';
+import { FilterPanel } from '@/common/components/ui/FilterPanel';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 
 export const MyPipelines = () => {
   const router = useRouter();
@@ -44,12 +46,11 @@ export const MyPipelines = () => {
   const [uploadModal, setUploadModal] = useState(false);
   const [openActionMenu, setOpenActionMenu] = useState<string | null>(null);
   const [selectedPipeline, setSelectedPipeline] = useState('');
+  const [selectedFilter, setSelectedFilter] = useState('');
   const [filterField, setFilterField] = useState('');
   const [filterValue, setFilterValue] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [localSearch, setLocalSearch] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
-  const filtersRef = useRef<HTMLDivElement>(null);
   const defaultPageSize = 6;
   const { showModal, hideModal } = useModal();
 
@@ -62,6 +63,15 @@ export const MyPipelines = () => {
     filter_field: filterField,
     filter_value: filterValue,
   });
+
+  const { data: countAll } = useGetAllPipelinesQuery({ page: 1, pageSize: 1 });
+  const { data: countValid } = useGetAllPipelinesQuery({ page: 1, pageSize: 1, filter_field: 'check_text', filter_value: 'ValidPipeline' });
+
+  const pipelineCounts = {
+    all: countAll?.pagination?.total_items ?? 0,
+    success: countValid?.pagination?.total_items ?? 0,
+    failed: (countAll?.pagination?.total_items ?? 0) - (countValid?.pagination?.total_items ?? 0),
+  };
 
   const pipelines = data?.data || [];
   const isEmptyState =
@@ -103,12 +113,6 @@ export const MyPipelines = () => {
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (
-        filtersRef.current &&
-        !filtersRef.current.contains(e.target as Node)
-      ) {
-        setShowFilters(false);
-      }
       if (!(e.target as Element).closest('[data-action-menu]')) {
         setOpenActionMenu(null);
       }
@@ -189,52 +193,33 @@ export const MyPipelines = () => {
 
   const renderCards = () => {
     if (pipelines.length === 0) {
-      if (filterValue || (localSearch && localSearch.length >= 2)) {
+      if (isFetching) {
         return (
           <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
-            <p className="text-[15px] text-[#6b7280]">
-              {t('dataPipelines.noPipelinesFound')}
-            </p>
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[#56a09a]" />
           </div>
+        );
+      }
+      if (filterValue || (localSearch && localSearch.length >= 2)) {
+        return (
+          <EmptyState
+            icon={Workflow}
+            title={
+              localSearch && localSearch.length >= 2
+                ? t('dataPipelines.noSearchResults', { query: localSearch })
+                : t('dataPipelines.noFilterResults')
+            }
+            description={t('dataPipelines.tryDifferentSearch')}
+          />
         );
       }
 
       return (
-        <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
-          <div className="flex flex-col items-center text-center w-[437px]">
-            <div className="w-24 h-24 bg-[#eff6f5] rounded-[16px] flex items-center justify-center mb-8">
-              <Plus className="w-12 h-12 text-[#56a09a]" />
-            </div>
-            <h3
-              className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
-              style={{ letterSpacing: '-0.6px' }}
-            >
-              {t('dataPipelines.noPipelinesFound')}
-            </h3>
-            <p className="text-[15px] text-[#6b7280] leading-6 mb-8">
-              {t('dataPipelines.getStartedCreating')}
-            </p>
-            {hasPermission('pipeline:add') && (
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={showConfirmModal}
-                  className="flex items-center gap-2 h-[46px] px-6 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors"
-                  data-testid="create-pipeline-button"
-                >
-                  <Plus className="w-[18px] h-[18px]" />
-                  {t('pipeline.actions.createPipeline')}
-                </button>
-                <button
-                  onClick={() => showUploadModal()}
-                  className="flex items-center gap-2 h-[46px] px-6 bg-white border border-[#e5e7eb] text-[#1f2937] text-[14px] rounded-[10px] hover:bg-gray-50 transition-colors"
-                >
-                  <Upload className="w-[18px] h-[18px]" />
-                  {t('pipeline.actions.uploadPipeline')}
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+        <EmptyState
+          icon={Workflow}
+          title={t('dataPipelines.noPipelinesFound')}
+          description={t('dataPipelines.getStartedCreating')}
+        />
       );
     }
 
@@ -486,17 +471,14 @@ export const MyPipelines = () => {
 
   return (
     <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
-      <div>
-        <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-          {t('topbar.dataPipelines')}
-        </h1>
-        <p className="text-[16px] text-[#6b7280] leading-6">
-          {t('dataPipelines.pageSubtitle')}
-        </p>
-      </div>
+      <PageHeading
+        title={t('topbar.dataPipelines')}
+        subtitle={t('dataPipelines.pageSubtitle')}
+        className="mb-0"
+      />
 
-      {!isEmptyState && (
-        <div className="flex items-center gap-3">
+      {/* ── Search + Filter + Actions ── */}
+      <div className="flex items-center gap-3 mb-6">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9ca3af] pointer-events-none" />
             <input
@@ -534,44 +516,49 @@ export const MyPipelines = () => {
             </>
           )}
 
-          <div className="relative" ref={filtersRef}>
-            <button
-              onClick={() => setShowFilters((v) => !v)}
-              className={`flex items-center gap-2 h-[41px] px-4 bg-white border rounded-[10px] text-[14px] text-[#1f2937] hover:bg-gray-50 transition-colors whitespace-nowrap ${
-                filterValue ? 'border-[#56a09a]' : 'border-[#e5e7eb]'
-              }`}
-            >
-              <SlidersHorizontal className="w-[18px] h-[18px]" />
-              {t('dataPipelines.filters')}
-              {filterValue && (
-                <span className="w-2 h-2 bg-[#56a09a] rounded-full" />
-              )}
-            </button>
-            {showFilters && (
-              <div className="absolute right-0 top-[46px] z-10 bg-white border border-[#e5e7eb] rounded-[10px] shadow-lg py-1 min-w-[140px]">
-                {FILTER_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    onClick={() => {
-                      setFilterValue(opt.value);
-                      setFilterField(opt.value ? 'check_status' : '');
-                      setCurrentPage(1);
-                      setShowFilters(false);
-                    }}
-                    className={`w-full text-left px-4 py-2 text-[14px] hover:bg-gray-50 transition-colors ${
-                      filterValue === opt.value
-                        ? 'text-[#56a09a] font-medium'
-                        : 'text-[#1f2937]'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <FilterPanel
+            activeCount={selectedFilter ? 1 : 0}
+            onClear={() => {
+              setSelectedFilter('');
+              setFilterField('');
+              setFilterValue('');
+              setCurrentPage(1);
+            }}
+            label={t('dataPipelines.filters')}
+            clearLabel={t('adminsManagement.filterClear')}
+            sections={[
+              {
+                type: 'radio-list',
+                label: t('dataPipelines.filters'),
+                value: selectedFilter,
+                onChange: (v) => {
+                  setSelectedFilter(v);
+                  if (v === 'success') {
+                    setFilterField('check_text');
+                    setFilterValue('ValidPipeline');
+                  } else if (v === 'failed') {
+                    setFilterField('check_text__ne');
+                    setFilterValue('ValidPipeline');
+                  } else {
+                    setFilterField('');
+                    setFilterValue('');
+                  }
+                  setCurrentPage(1);
+                },
+                options: FILTER_OPTIONS.map((opt) => ({
+                  value: opt.value,
+                  label: opt.label,
+                  count: opt.value === '' ? pipelineCounts.all : opt.value === 'success' ? pipelineCounts.success : pipelineCounts.failed,
+                  dot: opt.value === 'success'
+                    ? '#059669'
+                    : opt.value === 'failed'
+                    ? '#ef4444'
+                    : null,
+                })),
+              },
+            ]}
+          />
         </div>
-      )}
 
       {renderCards()}
       {renderPagination()}

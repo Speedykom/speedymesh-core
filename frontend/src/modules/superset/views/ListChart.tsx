@@ -4,7 +4,6 @@ import { useState, useMemo } from 'react';
 import getConfig from 'next/config';
 import { useTranslation } from 'react-i18next';
 import {
-  ChevronDown,
   BarChart2,
   ExternalLink,
   User2,
@@ -16,11 +15,13 @@ import {
   Activity,
   Search,
   X,
-  ArrowUpDown,
 } from 'lucide-react';
 
 import { useGetChartsQuery } from '../superset';
 import { useSearch } from '@/common/contexts/SearchContext';
+import { FilterPanel } from '@/common/components/ui/FilterPanel';
+import PageHeading from '@/common/components/ui/PageHeading';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 
 type ChartItem = {
   id: number;
@@ -209,7 +210,7 @@ const ChartCard = ({
 
   const chartUrl = `${process.env.NEXT_PUBLIC_SUPERSET_URL}${item.slice_url || '#'}`;
   const category = getChartCategory(item.viz_type);
-  const { bg, accent, Icon, label } = CHART_STYLES[category];
+  const { bg, accent, Icon } = CHART_STYLES[category];
   const createdByName = item.created_by
     ? `${item.created_by.first_name} ${item.created_by.last_name}`.trim()
     : null;
@@ -308,7 +309,6 @@ const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
   const [localSearch, setLocalSearch] = useState('');
   const [vizTypeFilter, setVizTypeFilter] = useState('all');
   const [sortBy, setSortBy] = useState<ChartSortOption>('default');
-  const [sortOpen, setSortOpen] = useState(false);
 
   const vizCategories = useMemo(() => {
     if (!data?.result) return [] as ChartCategory[];
@@ -375,12 +375,20 @@ const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
     setSortBy('default');
   };
 
+  const categoryCounts = useMemo(() => {
+    const all = (data?.result as unknown as ChartItem[]) ?? [];
+    const counts: Record<string, number> = { all: all.length };
+    vizCategories.forEach((cat) => {
+      counts[cat] = all.filter((c) => getChartCategory(c.viz_type) === cat).length;
+    });
+    return counts;
+  }, [data?.result, vizCategories]);
+
   const SORT_OPTIONS: { value: ChartSortOption; label: string }[] = [
     { value: 'default', label: t('charts.sortDefault') },
     { value: 'title_asc', label: t('charts.sortTitleAsc') },
     { value: 'title_desc', label: t('charts.sortTitleDesc') },
   ];
-  const currentSort = SORT_OPTIONS.find((s) => s.value === sortBy)!;
 
   const chartsExist = finalCharts.result.length > 0;
   const hasRawData = (data?.result?.length ?? 0) > 0;
@@ -458,17 +466,16 @@ const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
         )}
       </div>
 
-      {/* ── Filter bar ── */}
+      {/* ── Toolbar ── */}
       <div className="flex flex-wrap items-center gap-3">
-        {/* Search */}
-        <div className="relative flex-1 min-w-[200px] max-w-[320px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9ca3af] pointer-events-none" />
           <input
             type="text"
             value={localSearch}
             onChange={(e) => setLocalSearch(e.target.value)}
             placeholder={t('charts.searchPlaceholder')}
-            className="w-full h-10 pl-9 pr-8 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-400 transition-colors"
+            className="w-full h-[41px] pl-10 pr-8 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors"
           />
           {localSearch && (
             <button
@@ -480,97 +487,57 @@ const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
           )}
         </div>
 
-        {/* Chart type tabs */}
-        {vizCategories.length > 1 && (
-          <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1">
-            <button
-              onClick={() => setVizTypeFilter('all')}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                vizTypeFilter === 'all'
-                  ? 'bg-white text-gray-900 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              {t('charts.categoryAll')}
-            </button>
-            {vizCategories.map((cat) => {
-              const { label, Icon } = CHART_STYLES[cat];
-              const isActive = vizTypeFilter === cat;
-              return (
-                <button
-                  key={cat}
-                  onClick={() => setVizTypeFilter(isActive ? 'all' : cat)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-white text-gray-900 shadow-sm'
-                      : 'text-gray-500 hover:text-gray-700'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  {label}
-                </button>
-              );
-            })}
-          </div>
+        {!filterByDagId && (
+          <button
+            onClick={() =>
+              window.open(
+                `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/add`,
+                '_blank'
+              )
+            }
+            className="flex items-center gap-2 h-[40px] px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
+          >
+            <BarChart2 className="w-[18px] h-[18px]" />
+            {t('charts.createChartBtn')}
+          </button>
         )}
 
-        {/* Sort dropdown */}
-        <div
-          className="relative"
-          tabIndex={-1}
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node))
-              setSortOpen(false);
-          }}
-        >
-          <button
-            onClick={() => setSortOpen(!sortOpen)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition-colors"
-          >
-            <ArrowUpDown className="h-4 w-4 text-gray-400" />
-            {currentSort.label}
-            <ChevronDown
-              className={`h-3 w-3 text-gray-400 transition-transform ${
-                sortOpen ? 'rotate-180' : ''
-              }`}
-            />
-          </button>
-          {sortOpen && (
-            <div className="absolute right-0 mt-1 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-10">
-              {SORT_OPTIONS.map(({ value, label }) => (
-                <button
-                  key={value}
-                  onClick={() => {
-                    setSortBy(value);
-                    setSortOpen(false);
-                  }}
-                  className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${
-                    sortBy === value
-                      ? 'text-teal-600 font-semibold'
-                      : 'text-gray-700'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <FilterPanel
+          activeCount={(vizTypeFilter !== 'all' ? 1 : 0) + (sortBy !== 'default' ? 1 : 0)}
+          onClear={() => { setVizTypeFilter('all'); setSortBy('default'); }}
+          label={t('adminsManagement.filtersBtn')}
+          clearLabel={t('adminsManagement.filterClear')}
+          sections={[
+            ...(vizCategories.length > 1 ? [{
+              type: 'chip-group' as const,
+              label: t('charts.categoryLabel') || 'Chart Type',
+              value: vizTypeFilter,
+              onChange: setVizTypeFilter,
+              options: [
+                { value: 'all', label: t('charts.categoryAll'), count: categoryCounts.all },
+                ...vizCategories.map((cat) => ({ value: cat, label: CHART_STYLES[cat].label, count: categoryCounts[cat] })),
+              ],
+            }] : []),
+            {
+              type: 'radio-list' as const,
+              label: t('charts.sortLabel') || 'Sort by',
+              value: sortBy,
+              onChange: (v) => setSortBy(v as ChartSortOption),
+              options: SORT_OPTIONS.map(({ value, label }) => ({ value, label, dot: null })),
+            },
+          ]}
+        />
 
-        {/* Result count + clear */}
-        <div className="ml-auto flex items-center gap-3">
-          <span className="text-sm text-gray-400">
-            {t('charts.resultsCount', { count: finalCharts.result.length })}
-          </span>
-          {hasActiveFilters && (
+        {hasActiveFilters && (
+          <div className="ml-auto flex items-center gap-3">
             <button
               onClick={clearAll}
-              className="text-sm text-teal-600 hover:underline"
+              className="text-[14px] text-[#56a09a] hover:underline"
             >
               {t('charts.clearFilters')}
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* ── Content ── */}

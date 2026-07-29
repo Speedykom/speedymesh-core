@@ -8,6 +8,7 @@ import {
 } from '@tremor/react';
 import { ArrowLeft, BarChart3, CalendarDays, Clock, Database, HardDrive, Layers, Share2, Tag, Trash2, User, Users } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
+import PageHeading from '@/common/components/ui/PageHeading';
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/modules/data-product/components/DataProductsView/GeneralDataProductsTab';

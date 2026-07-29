@@ -128,7 +128,6 @@ class UsersView(APIView):
                 filtered_users = [
                     u for u in members
                     if UserRole.TEAM_ADMIN.value in u['realm_role']
-                    or UserRole.STANDARD_USER.value in u['realm_role']
                 ]
                 return JsonResponse({"users": filtered_users}, status=200)
 
@@ -157,7 +156,7 @@ class UsersView(APIView):
             return JsonResponse({"error": f"{e}"}, status=500)
     @swagger_auto_schema(
         operation_summary="Create a user",
-        operation_description="Creates a new Keycloak user and assigns a realm role. Super admins can create any role; organization admins can only create team admins and standard users within their organization.",
+        operation_description="Creates a new Keycloak user and assigns a realm role. Super admins can create any role; organization admins can only create team admins within their organization.",
         tags=["Users"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
@@ -210,7 +209,7 @@ class UsersView(APIView):
             if organization_admin_exists:
                 groups = keycloak_admin.get_user_groups(current_user_id)
                 group_id = [group['id'] for group in groups if group['path'].count('/') == 1][0]
-                allowed_roles = [UserRole.TEAM_ADMIN.value, UserRole.STANDARD_USER.value]
+                allowed_roles = [UserRole.TEAM_ADMIN.value]
                 if requested_role not in allowed_roles:
                     return JsonResponse({"error": "error when creating with organization admin role"}, status=400)
                 user_id = keycloak_admin.create_user(user_payload)

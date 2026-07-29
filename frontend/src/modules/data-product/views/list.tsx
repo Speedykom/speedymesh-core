@@ -137,8 +137,13 @@ export default function DataProductList() {
   const { data: myAccessRequests } = useGetMyAccessRequestsQuery();
   const grantedProducts = useMemo(
     () =>
-      (myAccessRequests?.requests ?? []).filter((r) => r.status === 'APPROVED'),
-    [myAccessRequests]
+      (myAccessRequests?.requests ?? []).filter(
+        (r) =>
+          r.status === 'APPROVED' &&
+          (!localSearch ||
+            r.resource.name.toLowerCase().includes(localSearch.toLowerCase()))
+      ),
+    [myAccessRequests, localSearch]
   );
 
   const PAGE_SIZE = 6;
@@ -771,8 +776,18 @@ export default function DataProductList() {
         ) : (
           <EmptyState
             icon={Database}
-            title={t('dataProduct.list.noGrantedAccess')}
-            description={t('dataProduct.list.noGrantedAccessDesc')}
+            title={
+              localSearch
+                ? t('dataProduct.list.noSearchResults', {
+                    query: localSearch,
+                  })
+                : t('dataProduct.list.noGrantedAccess')
+            }
+            description={
+              localSearch
+                ? t('dataProduct.list.tryDifferentSearch')
+                : t('dataProduct.list.noGrantedAccessDesc')
+            }
           />
         ))}
 
@@ -897,7 +912,7 @@ export default function DataProductList() {
             const isTeamOrOrgTab = activeTab === thirdTabValue;
             const emptyTitle = localSearch
               ? t('dataProduct.list.noSearchResults', {
-                  searchQuery: localSearch,
+                  query: localSearch,
                 })
               : isTeamOrOrgTab && isOrgAdmin
                 ? t('dataProduct.list.noProductsCreatedByOrg')

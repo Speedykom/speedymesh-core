@@ -28,7 +28,9 @@ import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import {
   DataProduct,
+  DataProductPermission,
   DataProductScope,
+  Domain,
 } from '@/modules/data-product/interface';
 import { Slide, toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -140,7 +142,8 @@ export default function DataCatalogPage() {
   const { data: tagsData } = useGetTagsQuery();
 
   const domainMap = useMemo(
-    () => Object.fromEntries((domains ?? []).map((d) => [d.id, d.name])),
+    () =>
+      Object.fromEntries((domains ?? []).map((d: Domain) => [d.id, d.name])),
     [domains]
   );
   const tagMap = useMemo(
@@ -199,7 +202,7 @@ export default function DataCatalogPage() {
   const hasPermission = useCallback(
     (productId: string, scope: DataProductScope) =>
       permissionsData
-        ?.find((dp) => dp.id === productId)
+        ?.find((dp: DataProductPermission) => dp.id === productId)
         ?.scopes?.includes(scope),
     [permissionsData]
   );
@@ -280,7 +283,7 @@ export default function DataCatalogPage() {
 
   return (
     <Layout>
-      <TopBar route="" />
+      <TopBar />
 
       <div className="flex flex-col gap-6">
         {/* ── Header ── */}
@@ -328,7 +331,7 @@ export default function DataCatalogPage() {
                 },
                 options: [
                   { value: '', label: t('dataCatalog.allDomains') },
-                  ...(domains ?? []).map((d) => ({
+                  ...(domains ?? []).map((d: Domain) => ({
                     value: d.name,
                     label: d.name,
                   })),

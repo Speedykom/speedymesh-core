@@ -27,13 +27,12 @@ import {
   Loader2,
   CheckCircle,
   Search,
-  SlidersHorizontal,
   ChevronLeft,
   ChevronRight,
   Database,
-  X,
 } from 'lucide-react';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetTagsQuery } from '../data-product';
 import { useSearch } from '@/common/contexts/SearchContext';
@@ -87,9 +86,6 @@ function GrantedProductCard({ resourceId }: { resourceId: string }) {
 export default function DataProductList() {
   const router = useRouter();
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [showFilters, setShowFilters] = useState(false);
-  const filtersRef = useRef<HTMLDivElement>(null);
-
   const { searchQuery, setSearchQuery } = useSearch();
   const [localSearch, setLocalSearch] = useState(searchQuery);
 
@@ -129,19 +125,6 @@ export default function DataProductList() {
     setCurrentPage(1);
     setSearchQuery(localSearch);
   }, [localSearch, setSearchQuery]);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (
-        filtersRef.current &&
-        !filtersRef.current.contains(e.target as Node)
-      ) {
-        setShowFilters(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   const { data: DataProduct, isError } = useListDataProductsQuery({
     page: currentPage,
@@ -562,121 +545,53 @@ export default function DataProductList() {
         )}
 
         {/* Filters dropdown */}
-        <div className="relative" ref={filtersRef}>
-          <button
-            onClick={() => setShowFilters((v) => !v)}
-            className={`flex items-center gap-2 h-[40px] px-4 border rounded-[10px] text-[14px] transition-colors whitespace-nowrap ${
-              activeFiltersCount > 0
-                ? 'bg-[#eff6f5] border-[#56a09a] text-[#56a09a]'
-                : 'bg-white border-[#e5e7eb] text-[#374151] hover:bg-[#f9fafb]'
-            }`}
-          >
-            <SlidersHorizontal className="w-[16px] h-[16px]" />
-            {t('dataProduct.list.filtersButton', { defaultValue: 'Filters' })}
-            {activeFiltersCount > 0 && (
-              <span className="ml-1 w-5 h-5 rounded-full bg-[#56a09a] text-white text-[11px] flex items-center justify-center">
-                {activeFiltersCount}
-              </span>
-            )}
-          </button>
-
-          {showFilters && (
-            <div className="absolute right-0 top-full mt-2 w-72 bg-white border border-[#e5e7eb] rounded-[14px] shadow-xl z-[30] overflow-hidden">
-              {/* Panel header */}
-              <div className="flex items-center justify-between px-4 py-3 border-b border-[#f3f4f6]">
-                <span className="text-[13px] font-semibold text-[#111827]">
-                  {t('dataProduct.list.filtersButton', {
-                    defaultValue: 'Filters',
-                  })}
-                </span>
-                {activeFiltersCount > 0 && (
-                  <button
-                    onClick={() => {
-                      setFilter('all');
-                      setSelectedTags([]);
-                      setCurrentPage(1);
-                    }}
-                    className="flex items-center gap-1 text-[12px] text-[#56a09a] hover:text-[#4a908a]"
-                  >
-                    <X className="w-3 h-3" />
-                    {t('dataProduct.list.clearFilters', {
-                      defaultValue: 'Clear',
-                    })}
-                  </button>
-                )}
-              </div>
-
-              <div className="p-4 flex flex-col gap-5">
-                {/* Access Type */}
-                <div>
-                  <p className="text-[11px] font-semibold text-[#9ca3af] uppercase tracking-wide mb-2">
-                    {t('dataProduct.list.accessTypeLabel')}
-                  </p>
-                  <div className="flex flex-col gap-[2px]">
-                    {(
-                      [
-                        {
-                          value: 'all',
-                          label: t('dataProduct.list.all'),
-                          dot: null,
-                        },
-                        {
-                          value: 'public',
-                          label: t('dataProduct.list.public'),
-                          dot: '#059669',
-                        },
-                        {
-                          value: 'teamonly',
-                          label: t('dataProduct.list.teamOnly'),
-                          dot: '#3b82f6',
-                        },
-                        {
-                          value: 'private',
-                          label: t('dataProduct.list.private'),
-                          dot: '#9ca3af',
-                        },
-                      ] as {
-                        value: string;
-                        label: string;
-                        dot: string | null;
-                      }[]
-                    ).map((opt) => (
-                      <button
-                        key={opt.value}
-                        onClick={() => {
-                          setFilter(opt.value);
-                          setCurrentPage(1);
-                          setShowFilters(false);
-                        }}
-                        className={`flex items-center w-full px-3 py-2 rounded-[8px] text-[13px] transition-colors ${
-                          filter === opt.value
-                            ? 'bg-[#eff6f5] text-[#56a09a]'
-                            : 'text-[#374151] hover:bg-[#f9fafb]'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2">
-                          {opt.dot && (
-                            <span
-                              className="w-2 h-2 rounded-full flex-shrink-0"
-                              style={{ backgroundColor: opt.dot }}
-                            />
-                          )}
-                          {opt.label}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {tags.length > 0 && (
-                  <>
-                    <div className="h-px bg-[#f3f4f6]" />
-
-                    {/* Tags */}
-                    <div>
-                      <p className="text-[11px] font-semibold text-[#9ca3af] uppercase tracking-wide mb-2">
-                        {t('dataProduct.list.filterByTagsLabel')}
-                      </p>
+        <FilterPanel
+          label={t('dataProduct.list.filtersButton', {
+            defaultValue: 'Filters',
+          })}
+          clearLabel={t('dataProduct.list.clearFilters', {
+            defaultValue: 'Clear',
+          })}
+          activeCount={activeFiltersCount}
+          onClear={() => {
+            setFilter('all');
+            setSelectedTags([]);
+            setCurrentPage(1);
+          }}
+          sections={[
+            {
+              type: 'radio-list',
+              label: t('dataProduct.list.accessTypeLabel'),
+              value: filter,
+              onChange: (v) => {
+                setFilter(v);
+                setCurrentPage(1);
+              },
+              options: [
+                { value: 'all', label: t('dataProduct.list.all'), dot: null },
+                {
+                  value: 'public',
+                  label: t('dataProduct.list.public'),
+                  dot: '#059669',
+                },
+                {
+                  value: 'teamonly',
+                  label: t('dataProduct.list.teamOnly'),
+                  dot: '#3b82f6',
+                },
+                {
+                  value: 'private',
+                  label: t('dataProduct.list.private'),
+                  dot: '#9ca3af',
+                },
+              ],
+            },
+            ...(tags.length > 0
+              ? [
+                  {
+                    type: 'custom' as const,
+                    label: t('dataProduct.list.filterByTagsLabel'),
+                    content: (
                       <div className="flex flex-wrap gap-[6px]">
                         {tags.map((tag) => (
                           <button
@@ -699,13 +614,12 @@ export default function DataProductList() {
                           </button>
                         ))}
                       </div>
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+        />
       </div>
 
       {/* Merge mode banner */}

@@ -1,6 +1,9 @@
-import uuid
-
+import json
+import uuid as uuid_module
 from django.conf import settings
+from django.http import HttpResponse
+from rest_framework.permissions import AllowAny
+import uuid
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import URLValidator
 from django.db import IntegrityError, transaction
@@ -13,13 +16,30 @@ from rest_framework.response import Response
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 from urllib.parse import parse_qs, urlparse
-
 from audit_log.models import AuditLog
 from .models import DataspacePublication, DataspaceTransfer
-
+from utils.policy_signing import build_odrl_policy, sign_odrl_policy, policy_etag
 _DSPACE_CONTEXT = "https://w3id.org/dspace/2024/1/context.json"
 _validate_url = URLValidator()
+_LD_JSON = "application/ld+json"
+_PROBLEM_JSON = "application/problem+json"
 
+
+def _request_id(request) -> str:
+    return request.META.get("HTTP_X_REQUEST_ID") or str(uuid_module.uuid4())
+
+
+def _problem_response(status: int, problem_type: str, title: str, detail: str, request_id: str) -> HttpResponse:
+    body = json.dumps({
+        "type": f"https://speedymesh.io/problems/{problem_type}",
+        "title": title,
+        "status": status,
+        "detail": detail,
+        "request_id": request_id,
+    })
+    resp = HttpResponse(body, status=status, content_type=_PROBLEM_JSON)
+    resp["X-Request-Id"] = request_id
+    return resp
 # Adapter API contract identifiers.
 TRANSFER_URN_PREFIX = "urn:transfer:speedymesh:"
 ASSET_URN_PREFIX = "urn:uuid:"
@@ -328,6 +348,75 @@ class DataspaceAssetsView(APIView):
         return paginator.get_paginated_response(serializer.data)
 
 
+
+class AssetPolicyView(APIView):
+    permission_classes = [AllowAny]
+
+    @swagger_auto_schema(
+        operation_summary="ODRL policy bound to a published asset",
+        tags=["Dataspace"],
+        operation_description=(
+            "Returns the ODRL policy document governing access to the asset. "
+            "Only policies for approved publications can be retrieved. "
+            "The document includes a JsonWebSignature2020 proof block signed with "
+            "the operator's private key (when DATASPACE_SIGNING_KEY_PEM is configured), "
+            "allowing consumers to verify the policy has not been tampered with. "
+            "The verification method is {OPERATOR_DID}#policy-signing-key. "
+            "Supports ETag revalidation."
+        ),
+        responses={
+            200: openapi.Response("ODRL policy document (application/ld+json)"),
+            304: "Not modified",
+            401: "Not authenticated",
+            404: "No policy found for this asset or asset is not approved",
+        },
+    )
+    def get(self, request, asset_id):
+        req_id = _request_id(request)
+
+        try:
+            pub = (
+                DataspacePublication.objects
+                .select_related("data_product")
+                .get(
+                    asset_id=asset_id,
+                    status=DataspacePublication.Status.APPROVED,
+                    visibility=DataspacePublication.Visibility.LISTED,
+                )
+            )
+        except DataspacePublication.DoesNotExist:
+            return _problem_response(
+                404, "policy-not-found",
+                "Policy not found",
+                f"No policy is bound to asset {asset_id}",
+                req_id,
+            )
+
+        policy_doc = build_odrl_policy(pub)
+
+        # ETag is computed before signing so it is stable regardless of the
+        # timestamp embedded in the proof block.
+        etag = policy_etag(policy_doc)
+
+        # GZipMiddleware (and upstream proxies) rewrite our strong ETag to a
+        # weak one (W/"..."), so strip the marker before comparing or 304
+        # revalidation would silently never match.
+        if_none_match = request.META.get("HTTP_IF_NONE_MATCH", "")
+        if if_none_match.startswith("W/"):
+            if_none_match = if_none_match[2:]
+        if if_none_match == etag:
+            resp = HttpResponse(status=304)
+            resp["ETag"] = etag
+            resp["X-Request-Id"] = req_id
+            return resp
+
+        signed_doc = sign_odrl_policy(policy_doc)
+        body = json.dumps(signed_doc, default=str)
+
+        resp = HttpResponse(body, content_type=_LD_JSON)
+        resp["ETag"] = etag
+        resp["X-Request-Id"] = req_id
+        return resp
 class DataspaceAssetSelfDescriptionSerializer(serializers.ModelSerializer):
     def to_representation(self, pub):
         dp = pub.data_product

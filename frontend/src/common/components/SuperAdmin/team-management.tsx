@@ -1,14 +1,13 @@
 import type { OrganizationResponse } from '@/modules/admin/interface';
 import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
+import { EmptyState } from '@/common/components/ui/EmptyState';
+import { FilterPanel, type FilterSection } from '@/common/components/ui/FilterPanel';
 import { useTranslation } from 'react-i18next';
 import {
   Plus,
   Edit3,
   Trash2,
-  Search,
-  SlidersHorizontal,
-  X,
-  Check,
+  Users,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
@@ -80,229 +79,57 @@ function StatusBadge({
   );
 }
 
-interface ActiveFilters {
-  statuses: string[];
-  memberRanges: string[];
-}
-
-function FiltersModal({
-  isOpen,
-  onClose,
-  onApply,
-  initial,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-  onApply: (f: ActiveFilters) => void;
-  initial: ActiveFilters;
-}) {
-  const { t } = useTranslation();
-  const [statuses, setStatuses] = useState<string[]>(initial.statuses);
-  const [memberRanges, setMemberRanges] = useState<string[]>(
-    initial.memberRanges
-  );
-
-  if (!isOpen) return null;
-
-  function toggle(list: string[], val: string, set: (v: string[]) => void) {
-    set(list.includes(val) ? list.filter((x) => x !== val) : [...list, val]);
-  }
-
-  function handleReset() {
-    setStatuses([]);
-    setMemberRanges([]);
-  }
-
-  function handleApply() {
-    onApply({ statuses, memberRanges });
-    onClose();
-  }
-
-  const statusOptions = [
-    { key: 'active', label: t('teamsPage.filterModal.active') },
-    { key: 'awaitingAdmin', label: t('teamsPage.filterModal.awaitingAdmin') },
-    { key: 'noAdmin', label: t('teamsPage.filterModal.noAdmin') },
-  ];
-
-  const rangeOptions = [
-    { key: '0', label: t('teamsPage.filterModal.members0') },
-    { key: '1-5', label: t('teamsPage.filterModal.members1to5') },
-    { key: '6-10', label: t('teamsPage.filterModal.members6to10') },
-    { key: '10+', label: t('teamsPage.filterModal.members10plus') },
-  ];
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm mx-4 overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-          <h2 className="text-base font-semibold text-gray-900">
-            {t('teamsPage.filterModal.title')}
-          </h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="px-6 py-5 space-y-5">
-          <div>
-            <p className="text-sm font-semibold text-gray-800 mb-3">
-              {t('teamsPage.filterModal.teamStatus')}
-            </p>
-            <div className="space-y-3">
-              {statusOptions.map(({ key, label }) => (
-                <label
-                  key={key}
-                  className="flex items-center gap-3 cursor-pointer"
-                >
-                  <div
-                    onClick={() => toggle(statuses, key, setStatuses)}
-                    className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
-                      statuses.includes(key)
-                        ? 'border-primary bg-primary'
-                        : 'border-gray-300 bg-white'
-                    }`}
-                  >
-                    {statuses.includes(key) && (
-                      <Check size={10} className="text-white" strokeWidth={3} />
-                    )}
-                  </div>
-                  <span className="text-sm text-gray-500">{label}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <p className="text-sm font-semibold text-gray-800 mb-3">
-              {t('teamsPage.filterModal.numberOfMembers')}
-            </p>
-            <div className="space-y-3">
-              {rangeOptions.map(({ key, label }) => (
-                <label
-                  key={key}
-                  className="flex items-center gap-3 cursor-pointer"
-                >
-                  <div
-                    onClick={() => toggle(memberRanges, key, setMemberRanges)}
-                    className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
-                      memberRanges.includes(key)
-                        ? 'border-primary bg-primary'
-                        : 'border-gray-300 bg-white'
-                    }`}
-                  >
-                    {memberRanges.includes(key) && (
-                      <Check size={10} className="text-white" strokeWidth={3} />
-                    )}
-                  </div>
-                  <span className="text-sm text-gray-500">{label}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="flex items-center gap-3 px-6 py-4 border-t border-gray-100">
-          <button
-            onClick={handleReset}
-            className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-600 hover:bg-gray-50 text-sm font-medium rounded-lg transition-colors"
-          >
-            {t('teamsPage.filterModal.reset')}
-          </button>
-          <button
-            onClick={handleApply}
-            className="flex-1 px-4 py-2.5 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors"
-          >
-            {t('teamsPage.filterModal.apply')}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function EmptyTeamsState({ onCreateClick }: { onCreateClick: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <div className="flex flex-col items-center justify-center py-20 px-6">
-      <div className="w-20 h-20 bg-primary-50 rounded-2xl flex items-center justify-center mb-6">
-        <Plus size={36} className="text-primary" />
-      </div>
-      <h2 className="text-xl font-semibold text-gray-800 mb-2">
-        {t('teamsPage.emptyState.noTeamYet')}
-      </h2>
-      <p className="text-gray-500 text-sm text-center max-w-xs mb-8">
-        {t('teamsPage.emptyState.description')}
-      </p>
-      <button
-        onClick={onCreateClick}
-        className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors duration-200"
-      >
-        <Plus size={16} />
-        {t('teamsPage.emptyState.createBtn')}
-      </button>
-    </div>
-  );
-}
-
 export default function TeamManagement({
   teams,
   organization_name,
+  isLoading = false,
 }: {
   teams: OrganizationResponse['teams'];
   organization_name: OrganizationResponse['organization_name'];
+  isLoading?: boolean;
 }) {
   const { t } = useTranslation();
   const [teamId, setTeamId] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
-  const [filterOpen, setFilterOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const [activeFilters, setActiveFilters] = useState<ActiveFilters>({
-    statuses: [],
-    memberRanges: [],
-  });
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [memberFilter, setMemberFilter] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, activeFilters]);
+  }, [search, statusFilter, memberFilter]);
 
   const filteredTeams = teams.filter((team) => {
     if (!team.name.toLowerCase().includes(search.toLowerCase())) return false;
-    if (activeFilters.statuses.length > 0) {
+    if (statusFilter !== 'all') {
       const hasAdmin = !!team.attributes?.team_admin?.[0];
       const hasPendingInvite = !!team.pending_invitation?.email;
-      const status = hasAdmin
-        ? 'active'
-        : hasPendingInvite
-          ? 'awaitingAdmin'
-          : 'noAdmin';
-      if (!activeFilters.statuses.includes(status)) return false;
+      const status = hasAdmin ? 'active' : hasPendingInvite ? 'awaitingAdmin' : 'noAdmin';
+      if (status !== statusFilter) return false;
     }
-    if (activeFilters.memberRanges.length > 0) {
+    if (memberFilter !== 'all') {
       const count = Number(team.member_count) || 0;
-      const inRange = activeFilters.memberRanges.some((range) => {
-        if (range === '0') return count === 0;
-        if (range === '1-5') return count >= 1 && count <= 5;
-        if (range === '6-10') return count >= 6 && count <= 10;
-        if (range === '10+') return count > 10;
-        return false;
-      });
-      if (!inRange) return false;
+      if (memberFilter === '0' && count !== 0) return false;
+      if (memberFilter === '1-5' && !(count >= 1 && count <= 5)) return false;
+      if (memberFilter === '6-10' && !(count >= 6 && count <= 10)) return false;
+      if (memberFilter === '10+' && count <= 10) return false;
     }
     return true;
   });
 
-  const hasActiveFilters =
-    activeFilters.statuses.length > 0 || activeFilters.memberRanges.length > 0;
+  const hasActiveFilters = statusFilter !== 'all' || memberFilter !== 'all';
+
+  const teamCounts = {
+    total: teams.length,
+    active: teams.filter((t) => !!t.attributes?.team_admin?.[0]).length,
+    awaitingAdmin: teams.filter((t) => !t.attributes?.team_admin?.[0] && !!t.pending_invitation?.email).length,
+    noAdmin: teams.filter((t) => !t.attributes?.team_admin?.[0] && !t.pending_invitation?.email).length,
+  };
+
+  const activeFiltersCount = (statusFilter !== 'all' ? 1 : 0) + (memberFilter !== 'all' ? 1 : 0);
 
   const totalPages = Math.ceil(filteredTeams.length / PAGE_SIZE);
   const startIdx = (currentPage - 1) * PAGE_SIZE;
@@ -552,15 +379,36 @@ export default function TeamManagement({
       </div>
     ) : null;
 
+  const filterSections: FilterSection[] = [
+    {
+      type: 'radio-list',
+      label: t('teamsPage.filterModal.teamStatus'),
+      value: statusFilter,
+      onChange: setStatusFilter,
+      options: [
+        { value: 'all', label: t('adminsManagement.filter_all'), count: teamCounts.total, dot: null },
+        { value: 'active', label: t('teamsPage.filterModal.active'), count: teamCounts.active, dot: '#059669' },
+        { value: 'awaitingAdmin', label: t('teamsPage.filterModal.awaitingAdmin'), count: teamCounts.awaitingAdmin, dot: '#d97706' },
+        { value: 'noAdmin', label: t('teamsPage.filterModal.noAdmin'), count: teamCounts.noAdmin, dot: '#9ca3af' },
+      ],
+    },
+    {
+      type: 'chip-group',
+      label: t('teamsPage.filterModal.numberOfMembers'),
+      value: memberFilter,
+      onChange: setMemberFilter,
+      options: [
+        { value: 'all', label: t('adminsManagement.filter_all') },
+        { value: '0', label: '0' },
+        { value: '1-5', label: '1–5' },
+        { value: '6-10', label: '6–10' },
+        { value: '10+', label: '10+' },
+      ],
+    },
+  ];
+
   return (
     <div className="relative">
-      <FiltersModal
-        isOpen={filterOpen}
-        onClose={() => setFilterOpen(false)}
-        onApply={setActiveFilters}
-        initial={activeFilters}
-      />
-
       <EditTeam
         isOpen={editModalOpen}
         onClose={() => setEditModalOpen(false)}
@@ -581,44 +429,45 @@ export default function TeamManagement({
       />
 
       {/* Toolbar */}
-      {teams.length > 0 && (
-        <div className="flex items-center gap-3 mb-4">
-          <SearchInput
-            value={search}
-            onChange={setSearch}
-            placeholder={t('teamsPage.searchPlaceholder')}
-          />
-          <button
-            onClick={() => setCreateModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap"
-          >
-            <Plus size={15} />
-            {t('teamsPage.createTeamBtn')}
-          </button>
-          <button
-            onClick={() => setFilterOpen(true)}
-            className={`relative inline-flex items-center gap-2 px-4 py-2 border text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
-              hasActiveFilters
-                ? 'border-primary text-primary bg-primary-50 hover:bg-primary-50'
-                : 'border-gray-200 text-gray-600 hover:bg-gray-50'
-            }`}
-          >
-            <SlidersHorizontal size={15} />
-            {t('teamsPage.filters')}
-            {hasActiveFilters && (
-              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-primary text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                {activeFilters.statuses.length +
-                  activeFilters.memberRanges.length}
-              </span>
-            )}
-          </button>
-        </div>
-      )}
+      <div className="flex items-center gap-3 mb-4">
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder={t('teamsPage.searchPlaceholder')}
+          className="flex-1"
+        />
+        <button
+          onClick={() => setCreateModalOpen(true)}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap"
+        >
+          <Plus size={15} />
+          {t('teamsPage.createTeamBtn')}
+        </button>
+        <FilterPanel
+          sections={filterSections}
+          activeCount={activeFiltersCount}
+          onClear={() => { setStatusFilter('all'); setMemberFilter('all'); }}
+          label={t('teamsPage.filters')}
+          clearLabel={t('adminsManagement.filterClear')}
+        />
+      </div>
 
-      {teams.length === 0 ? (
-        <div className="border border-gray-100 rounded-xl overflow-hidden bg-white">
-          <EmptyTeamsState onCreateClick={() => setCreateModalOpen(true)} />
-        </div>
+      {filteredTeams.length === 0 && (search || hasActiveFilters) ? (
+        <EmptyState
+          icon={Users}
+          title={
+            search
+              ? t('teamsPage.table.noSearchResults', { query: search })
+              : t('teamsPage.table.noResults')
+          }
+          description={t('teamsPage.table.noResultsDescription')}
+        />
+      ) : !isLoading && teams.length === 0 ? (
+        <EmptyState
+          icon={Users}
+          title={t('teamsPage.emptyState.noTeamYet')}
+          description={t('teamsPage.emptyState.description')}
+        />
       ) : (
         <EntityTable<TeamRow>
           columns={columns}
@@ -626,12 +475,6 @@ export default function TeamManagement({
           rowKey={(item) => item.id}
           minWidthClass="min-w-[820px]"
           footer={paginationFooter}
-          emptyState={
-            <div className="flex flex-col items-center justify-center py-16 text-gray-400">
-              <Search size={36} className="mb-3" />
-              <p className="text-sm">{t('teamsPage.table.noResults')}</p>
-            </div>
-          }
         />
       )}
     </div>

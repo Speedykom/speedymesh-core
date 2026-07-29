@@ -1,7 +1,7 @@
 'use client';
 
 import { useGetOrganizationsMapQuery } from '@/modules/admin/admin';
-import { Card } from '@tremor/react';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 import {
   ReactFlow,
   Controls,
@@ -17,6 +17,7 @@ import AgreementEdge from './AgreementEdge';
 import AgreementDialog from './AgreementDialog';
 import { useCallback, useMemo, useState } from 'react';
 import { SearchInput } from '@/common/components/ui/SearchInput';
+import { Building2, Database, FileText, Link2, X, ArrowUpRight } from 'lucide-react';
 
 interface Organization {
   id: string;
@@ -114,6 +115,30 @@ export default function OrganizationsMap() {
 
   const { nodePositions } = useNodePositioning(filteredOrganizations);
 
+  const orgAgreementCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    if (!data?.agreements) return counts;
+    data.agreements.forEach((ag) => {
+      ag.organization_pair.forEach((orgName: string) => {
+        const org = filteredOrganizations.find((o) => o.name === orgName);
+        if (org) counts[org.id] = (counts[org.id] || 0) + ag.count;
+      });
+    });
+    return counts;
+  }, [data?.agreements, filteredOrganizations]);
+
+  const selectedOrgAgreements = useMemo(() => {
+    if (!selectedOrg || !data?.agreements) return [];
+    return data.agreements.filter((ag) =>
+      ag.organization_pair.includes(selectedOrg.name)
+    );
+  }, [selectedOrg, data?.agreements]);
+
+  const totalAgreements = useMemo(
+    () => data?.agreements?.reduce((sum, ag) => sum + ag.count, 0) ?? 0,
+    [data?.agreements]
+  );
+
   const nodes: Node[] = useMemo(() => {
     return filteredOrganizations.map((org) => ({
       id: org.id,
@@ -125,10 +150,11 @@ export default function OrganizationsMap() {
         onNodeClick: (orgData: Organization) => {
           setSelectedOrg(orgData);
         },
+        agreementCount: orgAgreementCounts[org.id] ?? 0,
       },
       selected: selectedOrg?.id === org.id,
     }));
-  }, [filteredOrganizations, nodePositions, selectedOrg?.id]);
+  }, [filteredOrganizations, nodePositions, selectedOrg?.id, orgAgreementCounts]);
 
   const edges: Edge[] = useMemo(() => {
     if (!data) return [];
@@ -164,9 +190,10 @@ export default function OrganizationsMap() {
           type: 'agreementEdge',
           animated: true,
           data: {
+            isSample: true,
             agreements: [
               {
-                resource_name: 'Sample Agreement',
+                resource_name: t('OrgMap.sampleAgreementName'),
                 direction: `${filteredOrganizations[0].name} → ${filteredOrganizations[1].name}`,
                 status: 'SAMPLE',
               },
@@ -232,50 +259,44 @@ export default function OrganizationsMap() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-[450px] bg-gray-50 rounded-lg">
-        <div className="text-center">
-          <div className="inline-block animate-spin h-8 w-8 border-4 border-gray-300 border-t-blue-600 rounded-full mb-2"></div>
-          <p className="text-sm text-gray-600">Loading organizations map...</p>
-        </div>
+      <div className="flex flex-col items-center justify-center h-[500px] bg-[#f9fafb] rounded-[14px] gap-3">
+        <div className="inline-block animate-spin h-8 w-8 border-4 border-[#56a09a]/20 border-t-[#56a09a] rounded-full" />
+        <p className="text-[14px] text-[#6b7280]">{t('OrgMap.loadingMap')}</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="flex items-center justify-center h-[450px] bg-red-50 rounded-lg">
-        <div className="text-center">
-          <p className="text-red-600 mb-2">Failed to load organizations map</p>
-          <button
-            className="px-3 py-1 text-sm border border-gray-300 rounded-md hover:bg-gray-100"
-            onClick={() => window.location.reload()}
-          >
-            Retry
-          </button>
+      <div className="flex flex-col items-center justify-center h-[500px] bg-red-50 rounded-[14px] gap-3">
+        <div className="w-12 h-12 rounded-[12px] bg-red-100 flex items-center justify-center">
+          <span className="text-red-500 text-xl font-bold">!</span>
         </div>
+        <p className="text-[14px] text-red-600">{t('OrgMap.loadingError')}</p>
+        <button
+          className="flex items-center gap-2 h-[40px] px-5 border border-[#e5e7eb] bg-white text-[14px] text-[#374151] rounded-[10px] hover:bg-[#f9fafb] transition-colors"
+          onClick={() => window.location.reload()}
+        >
+          {t('OrgMap.retry')}
+        </button>
       </div>
     );
-  }
-
-  if (!data) {
-    return <div className="h-[450px] bg-gray-50 rounded-lg" />;
   }
 
   const {
     organizations = [],
     data_product_count = 0,
     data_contract_count = 0,
-  } = data;
+  } = data ?? {};
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col space-y-3 md:flex-row md:items-center md:justify-between md:space-y-0 mb-2">
+      {/* Toolbar */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
-          <h2 className="text-lg font-medium">{t('OrgMap.networkTitle')}</h2>
-          <span className="px-2 py-0.5 text-xs bg-gray-100 rounded-full">
-            {t('OrgMap.organizationsCount', {
-              count: filteredOrganizations.length,
-            })}
+          <h2 className="text-[16px] font-medium text-[#111827]">{t('OrgMap.networkTitle')}</h2>
+          <span className="px-2 py-0.5 text-[12px] bg-[#eff6f5] text-[#56a09a] rounded-full font-semibold">
+            {t('OrgMap.organizationsCount', { count: filteredOrganizations.length })}
           </span>
         </div>
 
@@ -288,18 +309,37 @@ export default function OrganizationsMap() {
           />
           {selectedOrg && (
             <button
-              className="px-3 py-1 text-sm border border-gray-300 rounded-md hover:bg-gray-100 w-full md:w-auto"
+              className="flex items-center gap-1.5 h-[40px] px-4 border border-[#e5e7eb] bg-white text-[14px] text-[#374151] rounded-[10px] hover:bg-[#f9fafb] transition-colors"
               onClick={handleClearSelection}
             >
-              Clear Selection
+              <X className="w-[14px] h-[14px]" /> {t('OrgMap.clearSelection')}
             </button>
           )}
         </div>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-4 lg:gap-1 h-auto lg:h-[500px]">
-        <div className="w-full lg:w-[60%] h-[400px] lg:h-full">
-          <div className="w-full h-full border rounded-md">
+      {/* Canvas + Side panel */}
+      <div className="flex flex-col lg:flex-row gap-3 h-auto lg:h-[520px]">
+        {/* ReactFlow canvas */}
+        <div className="w-full lg:w-[65%] h-[420px] lg:h-full rounded-[14px] border border-[#e5e7eb] overflow-hidden">
+          {filteredOrganizations.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-full bg-white">
+              <EmptyState
+                variant="flat"
+                icon={Building2}
+                title={searchTerm ? t('OrgMap.noResults') : t('OrgMap.noOrganizations')}
+                description={searchTerm ? t('OrgMap.noResultsDescription') : t('OrgMap.noOrganizationsDescription')}
+              />
+              {searchTerm && (
+                <button
+                  onClick={() => setSearchTerm('')}
+                  className="mt-4 flex items-center gap-2 h-[46px] px-6 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors"
+                >
+                  {t('OrgMap.clearSearch')}
+                </button>
+              )}
+            </div>
+          ) : (
             <ReactFlow
               nodes={nodes}
               edges={edges}
@@ -308,77 +348,121 @@ export default function OrganizationsMap() {
               fitView
               minZoom={0.1}
               maxZoom={2}
-              panOnDrag={true}
-              defaultViewport={{ x: 0, y: 0, zoom: 0.8 }}
+              panOnDrag
               nodesDraggable={false}
               proOptions={{ hideAttribution: true }}
             >
-              <Controls
-                showZoom={true}
-                showFitView={true}
-                showInteractive={false}
-              />
-              <Background variant={BackgroundVariant.Lines} gap={20} size={1} />
+              <Controls showZoom showFitView showInteractive={false} />
+              <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#e5e7eb" />
             </ReactFlow>
-          </div>
+          )}
         </div>
 
-        <div className="w-full lg:w-[40%] h-auto lg:h-full">
-          <Card className="h-full p-4">
-            {selectedOrg ? (
-              <div className="flex flex-col h-full">
+        {/* Side panel */}
+        <div className="w-full lg:w-[35%] h-auto lg:h-full rounded-[14px] border border-[#e5e7eb] bg-white flex flex-col overflow-hidden">
+          {selectedOrg ? (
+            /* Selected org detail */
+            <div className="flex flex-col h-full">
+              <div className="px-4 pt-4 pb-3 border-b border-[#e5e7eb]">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-[10px] bg-[#56a09a] flex items-center justify-center flex-shrink-0">
+                    <span className="text-white font-bold text-base">
+                      {selectedOrg.name.charAt(0).toUpperCase()}
+                    </span>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-medium text-[#111827] truncate">{selectedOrg.name}</p>
+                    <p className="text-[11px] text-[#9ca3af] font-mono truncate">{selectedOrg.path}</p>
+                  </div>
+                </div>
+              </div>
+              <div className="flex-1 overflow-y-auto p-4 space-y-4">
                 <div>
-                  <p className="text-lg font-medium">
-                    {t('OrgMap.organizationName')}
+                  <p className="text-[11px] font-semibold text-[#9ca3af] uppercase tracking-wide mb-2">
+                    {t('OrgMap.agreementsSection', { count: selectedOrgAgreements.reduce((s, ag) => s + ag.count, 0) })}
                   </p>
-                  <p className="text-sm bg-blue-50 p-2 rounded mt-1 break-words">
-                    {selectedOrg.name}
-                  </p>
+                  {selectedOrgAgreements.length === 0 ? (
+                    <p className="text-[13px] text-[#9ca3af] italic">{t('OrgMap.noAgreementsYet')}</p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {selectedOrgAgreements.map((ag, i) => {
+                        const partner = ag.organization_pair.find(
+                          (n: string) => n !== selectedOrg.name
+                        );
+                        return (
+                          <div
+                            key={i}
+                            className="flex items-center justify-between px-3 py-2 bg-[#eff6f5] rounded-[8px]"
+                          >
+                            <span className="text-[13px] font-medium text-[#374151] truncate">
+                              {partner}
+                            </span>
+                            <span className="text-[11px] bg-[#56a09a] text-white px-2 py-0.5 rounded-full font-semibold ml-2 flex-shrink-0">
+                              {ag.count}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-                <div className="my-5">
-                  <p className="text-lg font-medium">{t('OrgMap.groupPath')}</p>
-                  <p className="text-sm bg-green-50 p-2 rounded mt-1 font-mono break-all">
-                    {selectedOrg.path}
-                  </p>
-                </div>
-                <div className="my-5">
-                  <p className="text-lg font-medium">
+                <div>
+                  <p className="text-[11px] font-semibold text-[#9ca3af] uppercase tracking-wide mb-1">
                     {t('OrgMap.uniqueIdentifier')}
                   </p>
-                  <p className="text-sm bg-purple-50 p-2 rounded mt-1 font-mono break-all">
+                  <p className="text-[11px] text-[#6b7280] font-mono bg-[#f9fafb] rounded-[8px] p-2 break-all border border-[#e5e7eb]">
                     {selectedOrg.id}
                   </p>
                 </div>
               </div>
-            ) : (
-              <div className="flex flex-col h-full">
-                <div>
-                  <p className="text-lg font-medium">
-                    {t('menu.dataProducts')}
-                  </p>
-                  <p className="text-2xl font-bold mt-1">
-                    {data_product_count}
-                  </p>
-                </div>
-                <div className="my-5">
-                  <p className="text-lg font-medium">
-                    {t('menu.dataContracts')}
-                  </p>
-                  <p className="text-2xl font-bold mt-1">
-                    {data_contract_count}
-                  </p>
-                </div>
-                <div className="my-5">
-                  <p className="text-lg font-medium">
-                    {t('dataContract.consumers')}
-                  </p>
-                  <p className="text-2xl font-bold mt-1">
-                    {organizations.length}
-                  </p>
+              <div className="p-3 border-t border-[#e5e7eb]">
+                <a
+                  href={`/organizations/${selectedOrg.id}`}
+                  className="flex items-center justify-center gap-1.5 w-full h-[40px] rounded-[10px] border border-[#56a09a] text-[#56a09a] text-[14px] font-medium hover:bg-[#eff6f5] transition-colors"
+                >
+                  {t('OrgMap.viewOrganization')} <ArrowUpRight size={14} />
+                </a>
+              </div>
+            </div>
+          ) : (
+            /* Stats */
+            <div className="flex flex-col h-full p-4">
+              <p className="text-[11px] font-semibold text-[#9ca3af] uppercase tracking-wide mb-3">
+                {t('OrgMap.overview')}
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { icon: Building2, label: t('dataContract.consumers'),  value: organizations.length, iconCls: 'text-[#56a09a] bg-[#eff6f5]' },
+                  { icon: Link2,     label: t('OrgMap.agreements'),        value: totalAgreements,      iconCls: 'text-[#56a09a] bg-[#eff6f5]' },
+                  { icon: Database,  label: t('menu.dataProducts'),        value: data_product_count,   iconCls: 'text-blue-600 bg-blue-50' },
+                  { icon: FileText,  label: t('menu.dataContracts'),       value: data_contract_count,  iconCls: 'text-purple-600 bg-purple-50' },
+                ].map(({ icon: Icon, label, value, iconCls }) => (
+                  <div key={label} className="rounded-[12px] border border-[#e5e7eb] bg-[#f9fafb] p-3">
+                    <div className={`w-8 h-8 rounded-[8px] flex items-center justify-center mb-2 ${iconCls}`}>
+                      <Icon size={15} />
+                    </div>
+                    <p className="text-[20px] font-normal text-[#111827] leading-none">{value}</p>
+                    <p className="text-[11px] text-[#6b7280] mt-1 leading-tight">{label}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-auto pt-4">
+                <p className="text-[11px] font-semibold text-[#9ca3af] uppercase tracking-wide mb-2">
+                  {t('OrgMap.legend')}
+                </p>
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-0.5 bg-[#56a09a] rounded-full" />
+                    <span className="text-[13px] text-[#6b7280]">{t('OrgMap.activeAgreement')}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-px border-t-2 border-dashed border-[#a8c8c5]" />
+                    <span className="text-[13px] text-[#6b7280]">{t('OrgMap.previewAgreement')}</span>
+                  </div>
                 </div>
               </div>
-            )}
-          </Card>
+            </div>
+          )}
         </div>
       </div>
 

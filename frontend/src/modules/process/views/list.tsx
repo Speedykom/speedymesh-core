@@ -11,6 +11,7 @@ import { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
 import { useTranslation } from 'react-i18next';
 import { Switch } from '@tremor/react';
 import { SearchInput } from '@/common/components/ui/SearchInput';
+import PageHeading from '@/common/components/ui/PageHeading';
 
 export default function ProcessChainList() {
   const { hasPermission } = usePermission();
@@ -131,17 +132,12 @@ export default function ProcessChainList() {
 
   return (
     <div>
-      <div className="flex justify-between items-center">
-        <div>
-          <h2 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-            {t('processChain.processChain')}
-          </h2>
-          <p className="text-[16px] text-[#6b7280] leading-6">
-            {t('processChain.viewAndManageProcessChains')}
-          </p>
-        </div>
-        <div>
-          {hasPermission('process:add') && (
+      <PageHeading
+        title={t('processChain.processChain')}
+        subtitle={t('processChain.viewAndManageProcessChains')}
+        className="mb-0"
+        action={
+          hasPermission('process:add') && (
             <Button
               className="bg-primary border-0"
               onClick={(event) => {
@@ -151,9 +147,9 @@ export default function ProcessChainList() {
             >
               {t('processChain.addProcessChain')}
             </Button>
-          )}
-        </div>
-      </div>
+          )
+        }
+      />
       <div className="mt-3">
         <SearchInput
           value={searchInput}

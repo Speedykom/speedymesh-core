@@ -1,5 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Search, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+} from 'lucide-react';
+import { FilterPanel } from '@/common/components/ui/FilterPanel';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 import { useSelector } from 'react-redux';
 import ContractCard from '../components/ContractCard';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +16,7 @@ import type { DataContract } from '../interface';
 import { useSearch } from '@/common/contexts/SearchContext';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import { selectCurrentUserId } from '@/modules/auth/auth';
+import PageHeading from '@/common/components/ui/PageHeading';
 
 const PAGE_SIZE = 6;
 type Tab = 'mine' | 'shared';
@@ -18,12 +26,17 @@ export default function DataContractsList() {
   const [addComponent, setAddComponent] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [activeTab, setActiveTab] = useState<Tab>('mine');
+  const [statusFilter, setStatusFilter] = useState('all');
   const { t } = useTranslation();
   const currentUserId = useSelector(selectCurrentUserId);
 
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter, activeTab]);
 
   // @ts-ignore
   const { data, isLoading } = useListDataContractsQuery({
@@ -40,7 +53,18 @@ export default function DataContractsList() {
     (c) =>
       !c.team?.some((m) => m.role === 'owner' && m.userID === currentUserId)
   );
-  const contracts = activeTab === 'mine' ? myContracts : sharedContracts;
+  const tabContracts = activeTab === 'mine' ? myContracts : sharedContracts;
+  const contracts =
+    statusFilter === 'all'
+      ? tabContracts
+      : tabContracts.filter((c) => c.status === statusFilter);
+
+  const statusCounts = {
+    all: tabContracts.length,
+    active: tabContracts.filter((c) => c.status === 'active').length,
+    draft: tabContracts.filter((c) => c.status === 'draft').length,
+    deprecated: tabContracts.filter((c) => c.status === 'deprecated').length,
+  };
 
   const totalPages = Math.ceil(contracts.length / PAGE_SIZE);
   const startIdx = (currentPage - 1) * PAGE_SIZE;
@@ -50,6 +74,7 @@ export default function DataContractsList() {
 
   const handleTabChange = (tab: Tab) => {
     setActiveTab(tab);
+    setStatusFilter('all');
     setCurrentPage(1);
   };
 
@@ -76,51 +101,18 @@ export default function DataContractsList() {
     </div>
   );
 
-  /* ── Empty state ── */
-  const renderEmpty = () => (
-    <div className="flex flex-col items-center justify-center py-20 text-center">
-      <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mb-4">
-        <Search className="w-7 h-7 text-gray-400" />
-      </div>
-      <p className="text-[18px] font-bold text-[#0B0B0B] mb-1">
-        {searchQuery
-          ? t('dataContract.noSearchResults', { searchQuery })
-          : t('dataContract.noContractsFoundMessage')}
-      </p>
-      <p className="text-[14px] text-[#717171] mb-6">
-        {searchQuery
-          ? t('dataContract.tryDifferentSearch')
-          : activeTab === 'mine'
-            ? t('dataContract.getStartedCreating')
-            : t('dataContract.noSharedContracts') || 'No shared contracts yet.'}
-      </p>
-      {!searchQuery && activeTab === 'mine' && (
-        <button
-          onClick={() => setAddComponent(true)}
-          className="flex items-center gap-2 h-[42px] px-4 bg-[#56A09A] text-white text-[14px] font-medium rounded-[8px] hover:bg-[#4a908a] transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          {t('dataContract.addDataContract.createContractButton') ||
-            'Create Data Contract'}
-        </button>
-      )}
-    </div>
-  );
-
   return (
     <div className="min-h-full px-8 py-6">
       {/* ── Page title ── */}
-      <div className="mb-6">
-        <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-          {t('dataContract.pageTitle') || 'Data Contracts'}
-        </h1>
-        <p className="text-[16px] text-[#6b7280] leading-6">
-          {t('dataContract.pageSubtitle') ||
-            'Manage and explore your data contracts ecosystem.'}
-        </p>
-      </div>
+      <PageHeading
+        title={t('dataContract.pageTitle') || 'Data Contracts'}
+        subtitle={
+          t('dataContract.pageSubtitle') ||
+          'Manage and explore your data contracts ecosystem.'
+        }
+      />
 
-      {/* ── Search bar + Create button (same row) ── */}
+      {/* ── Search bar + Filter + Create button ── */}
       <div className="flex items-center gap-3 mb-5">
         <SearchInput
           value={searchQuery}
@@ -140,6 +132,27 @@ export default function DataContractsList() {
           {t('dataContract.addDataContract.createContractButton') ||
             'Create Data Contract'}
         </button>
+
+        <FilterPanel
+          activeCount={statusFilter !== 'all' ? 1 : 0}
+          onClear={() => setStatusFilter('all')}
+          label={t('adminsManagement.filtersBtn')}
+          clearLabel={t('adminsManagement.filterClear')}
+          sections={[
+            {
+              type: 'radio-list',
+              label: t('adminsManagement.filterStatus'),
+              value: statusFilter,
+              onChange: setStatusFilter,
+              options: [
+                { value: 'all',        label: t('adminsManagement.filter_all'),                    count: statusCounts.all,        dot: null },
+                { value: 'active',     label: t('dataContract.addDataContract.status.active'),     count: statusCounts.active,     dot: '#059669' },
+                { value: 'draft',      label: t('dataContract.addDataContract.status.draft'),      count: statusCounts.draft,      dot: '#9ca3af' },
+                { value: 'deprecated', label: t('dataContract.addDataContract.status.deprecated'), count: statusCounts.deprecated, dot: '#d97706' },
+              ],
+            },
+          ]}
+        />
       </div>
 
       {/* ── Tabs ── */}
@@ -185,7 +198,22 @@ export default function DataContractsList() {
       {isLoading ? (
         renderSkeletons()
       ) : contracts.length === 0 ? (
-        renderEmpty()
+        <EmptyState
+          icon={FileText}
+          title={
+            searchQuery
+              ? t('dataContract.noSearchResults', { query: searchQuery })
+              : t('dataContract.noContractsFoundMessage')
+          }
+          description={
+            searchQuery
+              ? t('dataContract.tryDifferentSearch')
+              : activeTab === 'mine'
+                ? t('dataContract.getStartedCreating')
+                : t('dataContract.noSharedContracts') ||
+                  'No shared contracts yet.'
+          }
+        />
       ) : (
         <>
           {/* Card grid — 3 columns, 24 px gap */}

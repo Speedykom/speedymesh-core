@@ -183,10 +183,11 @@
     "error": "Erreur lors de la création du produit de données léger",
     "errors": {
       "contractNameRequired": "Le nom du contrat est requis",
+      "contractNameAlreadyExists": "Un contrat de données avec ce nom existe déjà",
       "descriptionRequired": "La description est requise",
       "domainRequired": "Le domaine est requis",
       "nameRequired": "Le nom du produit est requis",
-      "nameAlreadyExists": "Le nom du produit existe déjà",
+      "nameAlreadyExists": "Un produit de données avec ce nom existe déjà",
       "pipelineNotSaved": "Veuillez enregistrer le pipeline avant de continuer",
       "pipelineRequired": "Veuillez sélectionner ou créer un pipeline",
       "schemaRequired": "Au moins un champ de schéma est requis",
@@ -195,7 +196,11 @@
       "organizationRequired": "L'organisation est requise",
       "scheduleDateRequired": "La date de planification est requise",
       "scheduleIntervalRequired": "L'intervalle de planification est requis",
-      "processError": "Une erreur est survenue lors de la création du processus"
+      "processError": "Une erreur est survenue lors de la création du processus",
+      "purposeRequired": "L'objet est requis",
+      "limitationsRequired": "Les limitations sont requises",
+      "usageRequired": "L'usage est requis",
+      "formHasErrors": "Veuillez corriger les erreurs suivantes :"
     },
     "labels": {
       "contractName": "Nom du contrat de données",
@@ -205,6 +210,8 @@
       "scheduleInterval": "Intervalle de planification"
     },
     "loading": "Chargement...",
+    "creatingContract": "Création du contrat...",
+    "publishing": "Publication...",
     "openInSupersetButton": "Ouvrir dans Superset",
     "pollingStarted": "Démarrage du pipeline et vérification du statut...",
     "publish": "Publier",
@@ -414,8 +421,9 @@
     "filterTeams": "Filtrer par équipes",
     "filter_all": "Tous",
     "filtersBtn": "Filtres",
-    "noFilterResults": "Aucun résultat trouvé",
-    "noFilterResultsDescription": "Essayez d'ajuster vos filtres pour trouver ce que vous cherchez.",
+    "noFilterResults": "Aucune organisation ne correspond à vos filtres.",
+    "noSearchResults": "Aucune organisation ne correspond à \"{{query}}\".",
+    "noFilterResultsDescription": "Essayez d'ajuster vos critères de recherche ou de filtre.",
     "noOrganizationsDescription": "Commencez par créer votre première organisation.",
     "noOrganizationsFound": "Aucune organisation pour l'instant",
     "searchPlaceholder": "Rechercher des organisations...",
@@ -486,7 +494,7 @@
     "categoryAll": "Tous",
     "clearFilters": "Effacer les filtres",
     "resultsCount": "{{count}} résultats",
-    "noSearchResults": "Aucun résultat pour « {{query}} »",
+    "noSearchResults": "Aucun graphique ne correspond à « {{query}} ».",
     "noChartsAvailableDescription": "Il n'y a aucun graphique à afficher pour le moment.",
     "sortDefault": "Par défaut",
     "sortTitleAsc": "Titre (A–Z)",
@@ -516,7 +524,8 @@
     "startDate": "Date de début",
     "tryAdjustingDateRange": "Essayez d'ajuster votre plage de dates ou effacez le filtre",
     "viewDetails": "Voir le Contrat",
-    "visualizationType": "Type de Visualisation"
+    "visualizationType": "Type de Visualisation",
+    "tryDifferentSearch": "Essayez un terme de recherche différent ou ajustez vos filtres."
   },
   "cohisIntegration": {
     "baseUrl": "URL de base",
@@ -572,6 +581,10 @@
     "DescLabel": "Description",
     "editDataDesc": "Pour modifier un produit de données, veuillez préciser les changements dans les champs ci-dessous",
     "editDataTitle": "Modifier un produit de données",
+    "editDataSubtitle": "Mettez à jour la description, le type d'accès, le domaine et les tags.",
+    "editDataLabel": "Produit de données",
+    "editSuccess": "Produit de données modifié avec succès",
+    "editFailed": "Échec de la mise à jour du produit de données",
     "FieldsLabel": "Champs",
     "fin": "Envoyer",
     "modelLabel": "Modèle",
@@ -597,7 +610,7 @@
     "searchPlaceholder": "Rechercher des tableaux de bord...",
     "clearFilters": "Effacer les filtres",
     "resultsCount": "{{count}} résultats",
-    "noSearchResults": "Aucun résultat pour « {{query}} »",
+    "noSearchResults": "Aucun tableau de bord ne correspond à « {{query}} ».",
     "noDashboardsDescription": "Il n'y a aucun tableau de bord à afficher pour le moment.",
     "filterAll": "Tous",
     "filterPublished": "Publié",
@@ -629,7 +642,9 @@
     "status": "Statut",
     "typeAtLeast2Characters": "Tapez au moins 2 caractères",
     "updatedAgo": "Mis à jour il y a",
-    "viewBtn": "Voir"
+    "viewBtn": "Voir",
+    "noFavoriteDashboardsDescription": "Ajoutez des tableaux de bord à vos favoris pour les voir ici.",
+    "tryDifferentSearch": "Essayez d'ajuster vos critères de recherche ou de filtre."
   },
   "dashboards": {
     "createDashboardBtn": "Créer un nouveau tableau de bord",
@@ -874,9 +889,9 @@
     "loading": "Chargement...",
     "noContractsFoundMessage": "Aucun contrat de données trouvé",
     "noQualityChecks": "Pas de vérifications de qualité définies",
-    "noSearchResults": "Aucun résultat pour \"{{searchQuery}}\"",
+    "noSearchResults": "Aucun contrat de données ne correspond à « {{query}} ».",
     "getStartedCreating": "Commencez par créer un contrat de données",
-    "tryDifferentSearch": "Essayez un autre terme de recherche.",
+    "tryDifferentSearch": "Essayez d'ajuster vos critères de recherche ou de filtre.",
     "searchPlaceholder": "Rechercher des contrats de données par nom",
     "pageTitle": "Contrats de Données",
     "pageSubtitle": "Gérez et explorez votre écosystème de contrats de données.",
@@ -1014,7 +1029,10 @@
       "InvalidFilenameIncludeDatetime": "L'inclusion de la date et heure dans le nom de fichier doit être désactivée",
       "InvalidFilenameIncludeSplit": "L'inclusion du fractionnement dans le nom de fichier doit être désactivée",
       "InvalidFilenameIncludeTime": "L'inclusion de l'heure dans le nom de fichier doit être désactivée"
-    }
+    },
+    "tryDifferentSearch": "Essayez d'ajuster vos critères de recherche ou de filtre.",
+    "noSearchResults": "Aucun pipeline ne correspond à « {{query}} ».",
+    "noFilterResults": "Aucun pipeline ne correspond à vos filtres."
   },
   "dataProduct": {
     "status": {
@@ -1091,7 +1109,7 @@
       "mergeModeActive": "Mode Fusion Actif",
       "mergeSelectedButton": "Fusionner la sélection ({{count}})",
       "noDataProductsFound": "Aucun produit de données trouvé",
-      "noSearchResults": "Aucun produit de données ne correspond à votre recherche pour \"{{searchQuery}}\". Essayez d'ajuster vos filtres ou termes de recherche.",
+      "noSearchResults": "Aucun produit de données ne correspond à « {{query}} ».",
       "private": "Privé",
       "public": "Public",
       "resultsFoundFor": "résultats trouvés pour",
@@ -1099,7 +1117,9 @@
       "selectAccessTypePlaceholder": "Sélectionner le type d'accès...",
       "selectProductsToMerge": "Sélectionnez au moins {{count}} produits pour les fusionner",
       "team": "Équipe:",
-      "teamOnly": "Équipe Seulement"
+      "teamOnly": "Équipe Seulement",
+      "noSearchResultsTitle": "Aucun produit de données ne correspond à « {{query}} ».",
+      "tryDifferentSearch": "Essayez d'ajuster vos critères de recherche ou de filtre."
     },
     "share": {
       "accessDuration": "Durée d'Accès",
@@ -1436,6 +1456,17 @@
     "openFullScreen": "Mode plein écran",
     "pageSubtitle": "Modifiez et gérez votre pipeline de données avec l'éditeur visuel Apache Hop",
     "pipelineEditor": "Éditeur de pipeline",
+    "queuePosition": "Vous êtes n°{{position}} dans la file",
+    "retry": "Réessayer",
+    "startFailed": "Votre espace de travail n'a pas pu démarrer",
+    "starting": {
+      "title": "Votre espace de travail démarre",
+      "stepPrepare": "Préparation de l'espace de travail",
+      "stepEngine": "Démarrage du moteur de pipelines",
+      "stepFinish": "Synchronisation de vos fichiers et finalisation",
+      "elapsedLabel": "Temps écoulé",
+      "note": "Le tout premier démarrage prend quelques minutes pendant la préparation de votre environnement personnel. Cette page se met à jour automatiquement — inutile de recharger."
+    },
     "waitingInQueueMessageDescription": "Veuillez patienter pendant que nous préparons votre instance Hop.",
     "waitingInQueueMessageTitle": "Préparation de votre instance Hop..."
   },
@@ -1686,7 +1717,32 @@
     "organizationsCount": "{{count}} organisation",
     "searchPlaceholder": "Rechercher des organisations et plus",
     "title": "Carte Organisationnelle Globale",
-    "uniqueIdentifier": "Identifiant Unique de l'Organisation"
+    "uniqueIdentifier": "Identifiant Unique de l'Organisation",
+    "noOrganizations": "Aucune organisation pour l'instant.",
+    "noOrganizationsDescription": "Aucune organisation n'a encore été créée. Créez une organisation pour commencer.",
+    "noResults": "Aucune organisation ne correspond à votre recherche.",
+    "noResultsDescription": "Essayez de modifier votre terme de recherche.",
+    "clearSearch": "Effacer la recherche",
+    "loadingMap": "Chargement de la carte réseau…",
+    "loadingError": "Échec du chargement de la carte des organisations",
+    "retry": "Réessayer",
+    "clearSelection": "Effacer",
+    "sampleAgreementName": "Exemple d'accord",
+    "agreementsSection": "Accords ({{count}})",
+    "noAgreementsYet": "Aucun accord pour l'instant",
+    "viewOrganization": "Voir l'organisation",
+    "overview": "Aperçu",
+    "legend": "Légende",
+    "activeAgreement": "Accord actif",
+    "previewAgreement": "Aperçu (aucun accord)",
+    "samplePreview": "Ceci est un aperçu de l'apparence des accords",
+    "accessScope": "Portée d'accès",
+    "purpose": "Objectif",
+    "created": "Créé",
+    "organizationLabel": "Organisation",
+    "agreementCount": "{{count}} accord",
+    "agreementCount_plural": "{{count}} accords",
+    "agreements": "Accords"
   },
   "orgUnits": {
     "level1": "National",
@@ -1838,7 +1894,8 @@
       "pipelineInvalidName": "Caractères invalides. \nLe nom du Pipeline de Données doit être composé exclusivement de caractères alphanumériques, de tirets, de points et de soulignements.",
       "pipelineNameRequired": "Le nom du pipeline de données est requis",
       "urlRequired": "Le nom de domaine DHIS2 est requis",
-      "usernameRequired": "Le nom d'utilisateur est requis"
+      "usernameRequired": "Le nom d'utilisateur est requis",
+      "pipelineAlreadyExists": "Un pipeline avec ce nom existe déjà"
     }
   },
   "processChain": {
@@ -2127,7 +2184,7 @@
     "invitations": {
       "email": "E-mail",
       "role": "Rôle",
-      "sentDate": "Date d'envoi",
+      "sentDate": "Envoyée le",
       "expires": "Expire le",
       "resend": "Renvoyer",
       "cancel": "Annuler",
@@ -2137,7 +2194,8 @@
         "expired": "Expiré",
         "accepted": "Accepté",
         "cancelled": "Annulé"
-      }
+      },
+      "noInvitationsDescription": "Les invitations que vous envoyez aux nouveaux utilisateurs apparaîtront ici."
     },
     "filters": {
       "title": "Filtres",
@@ -2187,6 +2245,7 @@
       "newOrg": "Nouvelle",
       "orgNameAvailable": "Nom disponible",
       "orgRequired": "Veuillez sélectionner ou créer une organisation pour cet Administrateur d'organisation.",
+      "teamRequired": "Veuillez sélectionner ou créer une équipe pour cet Administrateur d'équipe.",
       "newTeam": "Nouveau",
       "teamNameAvailable": "Nom disponible",
       "teamNamePlaceholder": "Saisir le nom de l'équipe",
@@ -2236,7 +2295,9 @@
       "standardUser": "Utilisateur standard",
       "superAdmin": "Super Administrateur",
       "teamAdmin": "Administrateur d'équipe"
-    }
+    },
+    "noUsersDescription": "Invitez des utilisateurs pour commencer.",
+    "tryDifferentSearch": "Essayez d'ajuster vos critères de recherche ou de filtre."
   },
   "homeDashboard": {
     "title": "Tableau de bord",
@@ -2398,6 +2459,8 @@
       "handoverInProgress": "Transfert en cours",
       "notAssigned": "Non assigné",
       "noResults": "Aucune équipe ne correspond à vos filtres",
+      "noSearchResults": "Aucune équipe ne correspond à \"{{query}}\".",
+      "noResultsDescription": "Essayez d'ajuster vos critères de recherche ou de filtre.",
       "membersCount": "{{count}} utilisateurs"
     },
     "status": {
@@ -2513,6 +2576,10 @@
     "tabs": {
       "received": "Reçues",
       "sent": "Envoyées"
+    },
+    "searchPlaceholder": {
+      "received": "Rechercher par demandeur ou produit de données…",
+      "sent": "Rechercher par produit de données ou propriétaire…"
     },
     "table": {
       "requester": "Demandeur",

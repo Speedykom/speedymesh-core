@@ -33,7 +33,11 @@ const SEARCH_FETCH_LIMIT = 100;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const formatDuration = (startDate?: string, endDate?: string, state?: string) => {
+const formatDuration = (
+  startDate?: string,
+  endDate?: string,
+  state?: string
+) => {
   if (!startDate) return null;
   const start = new Date(startDate).getTime();
   const end = endDate ? new Date(endDate).getTime() : Date.now();
@@ -46,8 +50,8 @@ const formatDuration = (startDate?: string, endDate?: string, state?: string) =>
     hours > 0
       ? `${hours}h ${mins % 60}m ${secs}s`
       : mins > 0
-      ? `${mins}m ${secs}s`
-      : `${totalSecs}s`;
+        ? `${mins}m ${secs}s`
+        : `${totalSecs}s`;
   return state === 'running' ? `${str} (live)` : str;
 };
 
@@ -97,7 +101,8 @@ const formatScheduleLabel = (interval: any): string => {
 
 const getVisiblePages = (currentPage: number, totalPages: number): number[] => {
   const maxVisible = 5;
-  if (totalPages <= maxVisible) return Array.from({ length: totalPages }, (_, i) => i + 1);
+  if (totalPages <= maxVisible)
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
   let start = Math.max(1, currentPage - 2);
   let end = start + maxVisible - 1;
   if (end > totalPages) {
@@ -109,7 +114,10 @@ const getVisiblePages = (currentPage: number, totalPages: number): number[] => {
 
 // ─── Status config ────────────────────────────────────────────────────────────
 
-const STATUS_CONFIG: Record<string, { dot: string; badge: string; label: string }> = {
+const STATUS_CONFIG: Record<
+  string,
+  { dot: string; badge: string; label: string }
+> = {
   success: {
     dot: 'bg-emerald-400',
     badge: 'bg-emerald-50 text-emerald-700 ring-emerald-600/30',
@@ -145,22 +153,40 @@ const taskBadgeStyle = (state: string) =>
     failed: 'bg-red-50 text-red-700 ring-red-600/30',
     running: 'bg-yellow-50 text-yellow-700 ring-yellow-600/30',
     queued: 'bg-blue-50 text-blue-700 ring-blue-600/30',
-  }[state] ?? 'bg-gray-50 text-gray-600 ring-gray-400/30');
+  })[state] ?? 'bg-gray-50 text-gray-600 ring-gray-400/30';
 
 const TaskStatusIcon = ({ state }: { state: string }) => {
   switch (state) {
-    case 'success': return <FaCheckCircle className="text-emerald-500 shrink-0" size={12} />;
-    case 'failed':  return <FaTimesCircle className="text-red-500 shrink-0" size={12} />;
-    case 'running': return <FaSpinner className="text-yellow-500 shrink-0 animate-spin" size={12} />;
-    case 'queued':  return <FaClock className="text-blue-400 shrink-0" size={12} />;
-    default:        return <FaExclamationCircle className="text-gray-400 shrink-0" size={12} />;
+    case 'success':
+      return <FaCheckCircle className="text-emerald-500 shrink-0" size={12} />;
+    case 'failed':
+      return <FaTimesCircle className="text-red-500 shrink-0" size={12} />;
+    case 'running':
+      return (
+        <FaSpinner
+          className="text-yellow-500 shrink-0 animate-spin"
+          size={12}
+        />
+      );
+    case 'queued':
+      return <FaClock className="text-blue-400 shrink-0" size={12} />;
+    default:
+      return (
+        <FaExclamationCircle className="text-gray-400 shrink-0" size={12} />
+      );
   }
 };
 
 // ─── ExecutionRow ─────────────────────────────────────────────────────────────
 
 function ExecutionRow({
-  run, runLabel, dagId, onRerun, onCancel, rerunningId, cancellingId,
+  run,
+  runLabel,
+  dagId,
+  onRerun,
+  onCancel,
+  rerunningId,
+  cancellingId,
 }: {
   run: DagRun;
   runLabel: string;
@@ -177,10 +203,11 @@ function ExecutionRow({
   const isRerunningThis = rerunningId === run.dag_run_id;
   const isCancellingThis = cancellingId === run.dag_run_id;
 
-  const { data: stepsData, isLoading: stepsLoading } = useGetProcessHistoryTasksbyIdQuery(
-    { dag_id: dagId, dag_run_id: run.dag_run_id },
-    { skip: !expanded }
-  );
+  const { data: stepsData, isLoading: stepsLoading } =
+    useGetProcessHistoryTasksbyIdQuery(
+      { dag_id: dagId, dag_run_id: run.dag_run_id },
+      { skip: !expanded }
+    );
   const tasks = [...(stepsData?.tasks ?? [])].sort((a, b) => {
     if (!a.start_date && !b.start_date) return 0;
     if (!a.start_date) return 1;
@@ -194,17 +221,27 @@ function ExecutionRow({
         className="flex items-center gap-3 px-4 py-3.5 cursor-pointer hover:bg-primary/5 transition-colors select-none"
         onClick={() => setExpanded((e) => !e)}
       >
-        <span className={`shrink-0 transition-colors ${expanded ? 'text-primary' : 'text-gray-300'}`}>
-          {expanded ? <FaChevronDown size={10} /> : <FaChevronRight size={10} />}
+        <span
+          className={`shrink-0 transition-colors ${expanded ? 'text-primary' : 'text-gray-300'}`}
+        >
+          {expanded ? (
+            <FaChevronDown size={10} />
+          ) : (
+            <FaChevronRight size={10} />
+          )}
         </span>
         <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${cfg.dot}`} />
         <span className="font-semibold text-gray-800 text-sm w-24 shrink-0 font-mono tracking-tight">
           {runLabel}
         </span>
-        <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ring-1 ring-inset shrink-0 ${cfg.badge}`}>
+        <span
+          className={`text-xs font-medium px-2.5 py-0.5 rounded-full ring-1 ring-inset shrink-0 ${cfg.badge}`}
+        >
           {cfg.label}
         </span>
-        <span className="text-xs text-gray-500 shrink-0">{formatDateTime(run.start_date)}</span>
+        <span className="text-xs text-gray-500 shrink-0">
+          {formatDateTime(run.start_date)}
+        </span>
         {duration && (
           <>
             <span className="text-gray-200 shrink-0">·</span>
@@ -213,17 +250,31 @@ function ExecutionRow({
         )}
         <div className="flex-1" />
         <span className="text-xs text-gray-400 shrink-0 flex items-center gap-1">
-          {run.run_type === 'manual'
-            ? <><MdPlayArrow size={13} />{t('dataProductExecution.manual') || 'Manual'}</>
-            : <><MdSchedule size={13} />{t('dataProductExecution.scheduled') || 'Scheduled'}</>}
+          {run.run_type === 'manual' ? (
+            <>
+              <MdPlayArrow size={13} />
+              {t('dataProductExecution.manual') || 'Manual'}
+            </>
+          ) : (
+            <>
+              <MdSchedule size={13} />
+              {t('dataProductExecution.scheduled') || 'Scheduled'}
+            </>
+          )}
         </span>
         {run.state === 'queued' && (
           <button
             disabled={isCancellingThis}
-            onClick={(e: React.MouseEvent) => { e.stopPropagation(); onCancel(run.dag_run_id); }}
+            onClick={(e: React.MouseEvent) => {
+              e.stopPropagation();
+              onCancel(run.dag_run_id);
+            }}
             className="inline-flex items-center gap-1.5 shrink-0 px-3 py-1.5 text-xs font-medium border border-red-200 text-red-600 bg-white rounded-md hover:bg-red-50 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <FaTimes size={9} className={isCancellingThis ? 'animate-spin' : ''} />
+            <FaTimes
+              size={9}
+              className={isCancellingThis ? 'animate-spin' : ''}
+            />
             {isCancellingThis
               ? t('dataProductExecution.cancelling') || 'Cancelling...'
               : t('dataProductExecution.cancel') || 'Cancel'}
@@ -231,7 +282,10 @@ function ExecutionRow({
         )}
         <button
           disabled={isRerunningThis}
-          onClick={(e: React.MouseEvent) => { e.stopPropagation(); onRerun(run.dag_run_id); }}
+          onClick={(e: React.MouseEvent) => {
+            e.stopPropagation();
+            onRerun(run.dag_run_id);
+          }}
           className="inline-flex items-center gap-1.5 shrink-0 px-3 py-1.5 text-xs font-medium bg-primary text-white rounded-md hover:bg-primary-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
         >
           <FaRedo size={9} className={isRerunningThis ? 'animate-spin' : ''} />
@@ -249,13 +303,16 @@ function ExecutionRow({
             </div>
           ) : tasks.length === 0 ? (
             <div className="flex items-center justify-center py-6 text-gray-400 text-sm">
-              {t('dataProductExecution.noSteps') || 'No task details available.'}
+              {t('dataProductExecution.noSteps') ||
+                'No task details available.'}
             </div>
           ) : (
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-100">
-                  <th className="px-6 py-2 text-left text-xs font-semibold text-gray-400 w-12">#</th>
+                  <th className="px-6 py-2 text-left text-xs font-semibold text-gray-400 w-12">
+                    #
+                  </th>
                   <th className="px-4 py-2 text-left text-xs font-semibold text-gray-400">
                     {t('dataProductExecution.task') || 'Task'}
                   </th>
@@ -269,11 +326,20 @@ function ExecutionRow({
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {tasks.map((task, i) => (
-                  <tr key={task.task_id} className="hover:bg-white/70 transition-colors">
-                    <td className="px-6 py-2.5 text-gray-400 text-xs">{i + 1}</td>
-                    <td className="px-4 py-2.5 font-medium text-gray-700">{task.task_id}</td>
+                  <tr
+                    key={task.task_id}
+                    className="hover:bg-white/70 transition-colors"
+                  >
+                    <td className="px-6 py-2.5 text-gray-400 text-xs">
+                      {i + 1}
+                    </td>
+                    <td className="px-4 py-2.5 font-medium text-gray-700">
+                      {task.task_id}
+                    </td>
                     <td className="px-4 py-2.5">
-                      <span className={`inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full ring-1 ring-inset ${taskBadgeStyle(task.state)}`}>
+                      <span
+                        className={`inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full ring-1 ring-inset ${taskBadgeStyle(task.state)}`}
+                      >
                         <TaskStatusIcon state={task.state} />
                         {task.state}
                       </span>
@@ -297,11 +363,11 @@ function ExecutionRow({
 type StateFilter = 'all' | 'success' | 'failed' | 'running' | 'queued';
 
 const FILTERS: { key: StateFilter; label: string }[] = [
-  { key: 'all',     label: 'All' },
+  { key: 'all', label: 'All' },
   { key: 'success', label: 'Success' },
-  { key: 'failed',  label: 'Failed' },
+  { key: 'failed', label: 'Failed' },
   { key: 'running', label: 'Running' },
-  { key: 'queued',  label: 'Queued' },
+  { key: 'queued', label: 'Queued' },
 ];
 
 function ExecutionHistory({ dagId }: { dagId: string }) {
@@ -315,13 +381,18 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [isTogglingStatus, setIsTogglingStatus] = useState(false);
   const [isRunningNow, setIsRunningNow] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [feedback, setFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
 
   const [runProcessById] = useRunProcessByIdMutation();
   const [cancelProcessRun] = useCancelProcessRunMutation();
   const [toggleProcessStatus] = useToggleProcessStatusMutation();
 
-  const { data: processData, refetch: refetchDag } = useGetProcessQuery(dagId, { skip: !dagId });
+  const { data: processData, refetch: refetchDag } = useGetProcessQuery(dagId, {
+    skip: !dagId,
+  });
   const dagDetails = processData?.dags?.[0];
 
   // Backend maps Airflow's is_paused → status (true = paused, false = active)
@@ -331,10 +402,11 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
   const scheduleLabel = formatScheduleLabel(dagDetails?.schedule_interval);
 
   // Separate query for stats (latest run + unfiltered total)
-  const { data: statsData, refetch: refetchStats } = useGetProcessHistoryByIdQuery(
-    { dag_id: dagId, limit: 1, offset: 0 },
-    { skip: !dagId }
-  );
+  const { data: statsData, refetch: refetchStats } =
+    useGetProcessHistoryByIdQuery(
+      { dag_id: dagId, limit: 1, offset: 0 },
+      { skip: !dagId }
+    );
   const latestRun = statsData?.dag_runs?.[0];
   const totalRuns = statsData?.total_entries ?? 0;
 
@@ -359,10 +431,11 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
     { skip: isSearching }
   );
 
-  const { data: searchData, isFetching: searchFetching } = useGetProcessHistoryByIdQuery(
-    { dag_id: dagId, limit: SEARCH_FETCH_LIMIT, offset: 0 },
-    { skip: !isSearching }
-  );
+  const { data: searchData, isFetching: searchFetching } =
+    useGetProcessHistoryByIdQuery(
+      { dag_id: dagId, limit: SEARCH_FETCH_LIMIT, offset: 0 },
+      { skip: !isSearching }
+    );
 
   const filteredRuns = isSearching
     ? (searchData?.dag_runs ?? []).filter((run, i) => {
@@ -381,17 +454,33 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
     ? filteredRuns.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
     : (data?.dag_runs ?? []);
 
-  const totalEntries = isSearching ? filteredRuns.length : (data?.total_entries ?? 0);
+  const totalEntries = isSearching
+    ? filteredRuns.length
+    : (data?.total_entries ?? 0);
   const totalPages = Math.ceil(totalEntries / PAGE_SIZE);
   const globalOffset = (page - 1) * PAGE_SIZE;
-  const trueTotal = isSearching ? (searchData?.total_entries ?? 0) : (data?.total_entries ?? 0);
+  const trueTotal = isSearching
+    ? (searchData?.total_entries ?? 0)
+    : (data?.total_entries ?? 0);
   const runLabelOffset = isSearching ? 0 : globalOffset;
 
-  const refetchAll = () => { refetch(); refetchStats(); refetchDag(); };
+  const refetchAll = () => {
+    refetch();
+    refetchStats();
+    refetchDag();
+  };
 
-  const showFeedback = (type: 'success' | 'error', message: string, autoRefetch = true) => {
+  const showFeedback = (
+    type: 'success' | 'error',
+    message: string,
+    autoRefetch = true
+  ) => {
     setFeedback({ type, message });
-    if (autoRefetch) setTimeout(() => { setFeedback(null); refetchAll(); }, 2500);
+    if (autoRefetch)
+      setTimeout(() => {
+        setFeedback(null);
+        refetchAll();
+      }, 2500);
   };
 
   const handleToggleStatus = async () => {
@@ -402,7 +491,10 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
     if ('error' in response) {
       showFeedback('error', 'Failed to update process status.', false);
     } else {
-      showFeedback('success', isActive ? 'Process paused.' : 'Process resumed.');
+      showFeedback(
+        'success',
+        isActive ? 'Process paused.' : 'Process resumed.'
+      );
     }
   };
 
@@ -413,9 +505,16 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
     setIsRunningNow(false);
     if ('error' in response) {
       const errData = (response.error as any)?.data;
-      showFeedback('error', errData?.status || errData?.detail || 'Failed to trigger run.', false);
+      showFeedback(
+        'error',
+        errData?.status || errData?.detail || 'Failed to trigger run.',
+        false
+      );
     } else {
-      showFeedback('success', t('dataProductExecution.runSuccess') || 'Run triggered successfully.');
+      showFeedback(
+        'success',
+        t('dataProductExecution.runSuccess') || 'Run triggered successfully.'
+      );
     }
   };
 
@@ -426,9 +525,16 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
     setCancellingId(null);
     if ('error' in response) {
       const errData = (response.error as any)?.data;
-      showFeedback('error', errData?.status || errData?.detail || 'Failed to cancel the run.', false);
+      showFeedback(
+        'error',
+        errData?.status || errData?.detail || 'Failed to cancel the run.',
+        false
+      );
     } else {
-      showFeedback('success', t('dataProductExecution.cancelSuccess') || 'Run cancelled.');
+      showFeedback(
+        'success',
+        t('dataProductExecution.cancelSuccess') || 'Run cancelled.'
+      );
     }
   };
 
@@ -439,14 +545,31 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
     setRerunningId(null);
     if ('error' in response) {
       const errData = (response.error as any)?.data;
-      showFeedback('error', errData?.status || errData?.detail || t('dataProductExecution.rerunError') || 'Failed.', false);
+      showFeedback(
+        'error',
+        errData?.status ||
+          errData?.detail ||
+          t('dataProductExecution.rerunError') ||
+          'Failed.',
+        false
+      );
     } else {
-      showFeedback('success', t('dataProductExecution.rerunSuccess') || 'Rerun triggered.');
+      showFeedback(
+        'success',
+        t('dataProductExecution.rerunSuccess') || 'Rerun triggered.'
+      );
     }
   };
 
-  const handleFilterChange = (filter: StateFilter) => { setStateFilter(filter); setPage(1); };
-  const handleClearSearch = () => { setSearchInput(''); setSearchTerm(''); setPage(1); };
+  const handleFilterChange = (filter: StateFilter) => {
+    setStateFilter(filter);
+    setPage(1);
+  };
+  const handleClearSearch = () => {
+    setSearchInput('');
+    setSearchTerm('');
+    setPage(1);
+  };
 
   const loading = isSearching ? searchFetching : isLoading;
 
@@ -462,7 +585,8 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
     return (
       <div className="flex items-center justify-center gap-2 h-40 text-red-500 text-sm">
         <FaExclamationCircle />
-        {t('dataProductExecution.errorLoadingHistory') || 'Failed to load execution history.'}
+        {t('dataProductExecution.errorLoadingHistory') ||
+          'Failed to load execution history.'}
       </div>
     );
   }
@@ -472,10 +596,8 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
 
   return (
     <div className="flex flex-col gap-5">
-
       {/* ── Control card ───────────────────────────────────────────────────── */}
       <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
-
         {/* Row 1: status + feedback + actions */}
         <div className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-gray-100">
           <span
@@ -485,7 +607,9 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
                 : 'bg-amber-50 text-amber-700 ring-amber-500/30'
             }`}
           >
-            <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-amber-400'}`} />
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-amber-400'}`}
+            />
             {isActive
               ? t('dataProductExecution.active') || 'Active'
               : t('dataProductExecution.paused') || 'Paused'}
@@ -493,7 +617,9 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
 
           <div className="flex items-center gap-2">
             {feedback && (
-              <span className={`text-xs ${feedback.type === 'error' ? 'text-red-500' : 'text-emerald-600'}`}>
+              <span
+                className={`text-xs ${feedback.type === 'error' ? 'text-red-500' : 'text-emerald-600'}`}
+              >
                 {feedback.message}
               </span>
             )}
@@ -502,18 +628,30 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
               disabled={isRunningNow || isTogglingStatus}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium bg-primary text-white rounded-lg hover:bg-primary-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
             >
-              {isRunningNow
-                ? <><TfiReload size={11} className="animate-spin" />{t('dataProductExecution.running') || 'Running...'}</>
-                : <><FaPlay size={9} />{t('dataProductExecution.run') || 'Run Now'}</>}
+              {isRunningNow ? (
+                <>
+                  <TfiReload size={11} className="animate-spin" />
+                  {t('dataProductExecution.running') || 'Running...'}
+                </>
+              ) : (
+                <>
+                  <FaPlay size={9} />
+                  {t('dataProductExecution.run') || 'Run Now'}
+                </>
+              )}
             </button>
             <button
               onClick={handleToggleStatus}
               disabled={isTogglingStatus || isRunningNow}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium border border-gray-200 text-gray-600 bg-white rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {isTogglingStatus
-                ? <TfiReload size={11} className="animate-spin" />
-                : isActive ? <FaPause size={9} /> : <FaPlay size={9} />}
+              {isTogglingStatus ? (
+                <TfiReload size={11} className="animate-spin" />
+              ) : isActive ? (
+                <FaPause size={9} />
+              ) : (
+                <FaPlay size={9} />
+              )}
               {isActive
                 ? t('dataProductExecution.pause') || 'Pause'
                 : t('dataProductExecution.resume') || 'Resume'}
@@ -523,7 +661,6 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
 
         {/* Row 2: stat cards */}
         <div className="grid grid-cols-4 divide-x divide-gray-100">
-
           {/* Schedule */}
           <div className="px-5 py-4 flex flex-col gap-1">
             <span className="flex items-center gap-1.5 text-[11px] font-semibold text-gray-400 uppercase tracking-wide">
@@ -543,7 +680,9 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
             </span>
             {latestRun ? (
               <div className="flex items-center gap-2 flex-wrap">
-                <span className={`inline-flex items-center gap-1 text-[12px] font-medium px-2 py-0.5 rounded-full ring-1 ring-inset ${latestCfg?.badge}`}>
+                <span
+                  className={`inline-flex items-center gap-1 text-[12px] font-medium px-2 py-0.5 rounded-full ring-1 ring-inset ${latestCfg?.badge}`}
+                >
                   {latestRun.state}
                 </span>
                 <span className="text-[13px] text-gray-500">
@@ -579,7 +718,6 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
               </span>
             </span>
           </div>
-
         </div>
       </div>
 
@@ -599,7 +737,9 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder={t('dataProductExecution.searchPlaceholder') || 'Search runs…'}
+              placeholder={
+                t('dataProductExecution.searchPlaceholder') || 'Search runs…'
+              }
               className="w-48 pl-9 pr-9 py-1.5 text-sm border border-gray-200 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-gray-50 focus:bg-white text-gray-700 placeholder-gray-400 transition-all duration-150"
             />
             {searchInput && (
@@ -648,9 +788,11 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
         <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden min-h-[340px] flex items-center justify-center shadow-sm">
           <div className="flex flex-col items-center text-center max-w-[380px] px-6">
             <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center mb-6">
-              {isSearching
-                ? <FaSearch className="w-8 h-8 text-primary" />
-                : <FaHistory className="w-8 h-8 text-primary" />}
+              {isSearching ? (
+                <FaSearch className="w-8 h-8 text-primary" />
+              ) : (
+                <FaHistory className="w-8 h-8 text-primary" />
+              )}
             </div>
             <h3
               className="text-[22px] font-semibold text-gray-900 mb-3"
@@ -660,18 +802,24 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
                 ? `No runs match "${searchTerm}"`
                 : stateFilter !== 'all'
                   ? `No ${stateFilter} runs`
-                  : t('dataProductExecution.noExecutionsTitle') || 'No executions yet'}
+                  : t('dataProductExecution.noExecutionsTitle') ||
+                    'No executions yet'}
             </h3>
             <p className="text-[14px] text-gray-500 leading-6 mb-6">
               {isSearching
                 ? 'Try a different keyword or clear the search to see all runs.'
                 : stateFilter !== 'all'
                   ? `There are no runs with status "${stateFilter}". Try a different filter.`
-                  : t('dataProductExecution.noExecutionsDesc') || 'Click Run Now above to trigger the first execution of this data product.'}
+                  : t('dataProductExecution.noExecutionsDesc') ||
+                    'Click Run Now above to trigger the first execution of this data product.'}
             </p>
-            {(isSearching || stateFilter !== 'all') ? (
+            {isSearching || stateFilter !== 'all' ? (
               <button
-                onClick={isSearching ? handleClearSearch : () => handleFilterChange('all')}
+                onClick={
+                  isSearching
+                    ? handleClearSearch
+                    : () => handleFilterChange('all')
+                }
                 className="flex items-center gap-2 h-10 px-5 bg-primary hover:bg-primary-600 text-white text-[13px] font-medium rounded-xl transition-colors"
               >
                 {isSearching ? 'Clear search' : 'Show all runs'}
@@ -716,27 +864,53 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
             <div className="flex items-center gap-1">
               {visiblePages[0] > 1 && (
                 <>
-                  <button onClick={() => setPage(1)} className="w-7 h-7 flex items-center justify-center rounded border border-gray-200 text-xs text-gray-600 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-colors">
+                  <button
+                    onClick={() => setPage(1)}
+                    className="w-7 h-7 flex items-center justify-center rounded border border-gray-200 text-xs text-gray-600 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-colors"
+                  >
                     1
                   </button>
-                  {visiblePages[0] > 2 && <span className="w-7 text-center text-gray-400 text-xs">…</span>}
+                  {visiblePages[0] > 2 && (
+                    <span className="w-7 text-center text-gray-400 text-xs">
+                      …
+                    </span>
+                  )}
                 </>
               )}
-              <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className="w-7 h-7 flex items-center justify-center rounded border border-gray-200 text-gray-500 hover:bg-primary/5 hover:text-primary hover:border-primary/30 disabled:opacity-40 disabled:cursor-not-allowed text-xs transition-colors">
+              <button
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page === 1}
+                className="w-7 h-7 flex items-center justify-center rounded border border-gray-200 text-gray-500 hover:bg-primary/5 hover:text-primary hover:border-primary/30 disabled:opacity-40 disabled:cursor-not-allowed text-xs transition-colors"
+              >
                 ‹
               </button>
               {visiblePages.map((p) => (
-                <button key={p} onClick={() => setPage(p)} className={`w-7 h-7 flex items-center justify-center rounded border text-xs font-medium transition-colors ${p === page ? 'bg-primary text-white border-primary' : 'border-gray-200 text-gray-600 hover:bg-primary/5 hover:text-primary hover:border-primary/30'}`}>
+                <button
+                  key={p}
+                  onClick={() => setPage(p)}
+                  className={`w-7 h-7 flex items-center justify-center rounded border text-xs font-medium transition-colors ${p === page ? 'bg-primary text-white border-primary' : 'border-gray-200 text-gray-600 hover:bg-primary/5 hover:text-primary hover:border-primary/30'}`}
+                >
                   {p}
                 </button>
               ))}
-              <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="w-7 h-7 flex items-center justify-center rounded border border-gray-200 text-gray-500 hover:bg-primary/5 hover:text-primary hover:border-primary/30 disabled:opacity-40 disabled:cursor-not-allowed text-xs transition-colors">
+              <button
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+                className="w-7 h-7 flex items-center justify-center rounded border border-gray-200 text-gray-500 hover:bg-primary/5 hover:text-primary hover:border-primary/30 disabled:opacity-40 disabled:cursor-not-allowed text-xs transition-colors"
+              >
                 ›
               </button>
               {visiblePages[visiblePages.length - 1] < totalPages && (
                 <>
-                  {visiblePages[visiblePages.length - 1] < totalPages - 1 && <span className="w-7 text-center text-gray-400 text-xs">…</span>}
-                  <button onClick={() => setPage(totalPages)} className="w-7 h-7 flex items-center justify-center rounded border border-gray-200 text-xs text-gray-600 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-colors">
+                  {visiblePages[visiblePages.length - 1] < totalPages - 1 && (
+                    <span className="w-7 text-center text-gray-400 text-xs">
+                      …
+                    </span>
+                  )}
+                  <button
+                    onClick={() => setPage(totalPages)}
+                    className="w-7 h-7 flex items-center justify-center rounded border border-gray-200 text-xs text-gray-600 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-colors"
+                  >
                     {totalPages}
                   </button>
                 </>

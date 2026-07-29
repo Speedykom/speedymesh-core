@@ -20,6 +20,7 @@ import { useMeQuery } from '@modules/auth/auth';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { useSelector } from 'react-redux';
 import { selectMenuVisibility } from '@/common/redux/SidebarSlice';
+import { isModuleEnabled } from '@/common/utils/modules';
 
 const ICON_MAP: Record<string, LucideIcon> = {
   '/speedymesh/home.png': House,
@@ -53,6 +54,7 @@ export const MenuData = [
         icon: '/speedymesh/graph.png',
         scope: 'dashboard:read',
         requiresMembership: true,
+        module: 'dashboards',
       },
       {
         title: 'charts',
@@ -60,6 +62,7 @@ export const MenuData = [
         icon: '/speedymesh/chart.png',
         scope: 'chart:read',
         requiresMembership: true,
+        module: 'charts',
       },
       {
         title: 'dataProducts',
@@ -67,6 +70,7 @@ export const MenuData = [
         icon: '/speedymesh/mdi.png',
         scope: 'data-product:read',
         requiresMembership: true,
+        module: 'data-products',
       },
       {
         title: 'dataContracts',
@@ -74,6 +78,7 @@ export const MenuData = [
         icon: '/speedymesh/tasks.png',
         scope: 'data-contract:read',
         requiresMembership: true,
+        module: 'data-contracts',
       },
       {
         title: 'pipelines',
@@ -81,6 +86,7 @@ export const MenuData = [
         icon: '/speedymesh/flow.png',
         scope: 'pipeline:read',
         deniedRole: ['super_admin'],
+        module: 'pipelines',
       },
       {
         title: 'accessRequests',
@@ -88,6 +94,7 @@ export const MenuData = [
         icon: '/speedymesh/tasks.png',
         scope: '',
         requiresMembership: true,
+        module: 'access-requests',
       },
     ],
   },
@@ -165,10 +172,11 @@ export const SideNavLinks = ({ isOpen }: MenuProps) => {
         <div key={group.name} className="space-y-1">
           {group.items
             .filter(
-              ({ scope, requiresMembership, deniedRole }: any) =>
+              ({ scope, requiresMembership, deniedRole, module }: any) =>
                 (scope === '' || hasPermission(scope)) &&
                 (!requiresMembership || isUserInTeamOrOrg) &&
-                (!deniedRole || !deniedRole.includes(userRealmRole || ''))
+                (!deniedRole || !deniedRole.includes(userRealmRole || '')) &&
+                (!module || isModuleEnabled(module))
             )
             .map((item) => {
               const active = isLinkActive(item.href);

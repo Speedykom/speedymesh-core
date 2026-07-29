@@ -15,7 +15,7 @@ interface EnableResponse {
   message: string;
 }
 interface ChangePasswordRequest {
-  id: string;
+  currentPassword: string;
   newPassword: string;
   confirmPassword: string;
 }
@@ -106,11 +106,11 @@ export const userApi = createApi({
       ChangePasswordResponse,
       ChangePasswordRequest
     >({
-      query: ({ id, newPassword, confirmPassword }) => ({
+      query: ({ currentPassword, newPassword, confirmPassword }) => ({
         url: `auth/password`,
         method: 'PUT',
         body: {
-          id,
+          currentPassword,
           newPassword,
           confirmPassword,
         },
@@ -143,6 +143,27 @@ export const userApi = createApi({
     getCurrentUserTeams: builder.query<UserTeamsResponse, void>({
       query: () => `/current-user-teams/`,
     }),
+    sendEmailOtp: builder.mutation<
+      { message: string },
+      { userId: string; newEmail: string; name?: string }
+    >({
+      query: (body) => ({
+        url: 'auth/email/send-otp',
+        method: 'POST',
+        body,
+      }),
+    }),
+    verifyEmailOtp: builder.mutation<
+      { message: string },
+      { userId: string; otp: string }
+    >({
+      query: (body) => ({
+        url: 'auth/email/verify-otp',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['User'],
+    }),
   }),
 });
 
@@ -160,4 +181,6 @@ export const {
   useUploadAvatarMutation,
   useGetUserAvatarQuery,
   useGetCurrentUserTeamsQuery,
+  useSendEmailOtpMutation,
+  useVerifyEmailOtpMutation,
 } = userApi;

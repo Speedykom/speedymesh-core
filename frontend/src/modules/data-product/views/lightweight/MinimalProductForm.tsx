@@ -1,32 +1,21 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import {
-  TextInput,
-  MultiSelect,
-  MultiSelectItem,
-  DatePicker,
-  Select,
-  SelectItem,
-  Textarea,
-} from '@tremor/react';
+import React, { useState, useRef, useEffect } from 'react';
+import { DatePicker, Select, SelectItem } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
-import {
-  Database,
-  TagIcon,
-  Plus,
-  Zap,
-  Users,
-  Calendar,
-  Clock,
-  Globe,
-} from 'lucide-react';
-import type { Domain, Team } from '../../interface';
+import { Tag as TagIcon, X, Loader2, Plus } from 'lucide-react';
+import type { Domain } from '../../interface';
+import { useGetTagsQuery, useCreateTagMutation } from '../../data-product';
+import { toast } from 'react-toastify';
+
+const INPUT_CLS =
+  'w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white';
+
+const TEXTAREA_CLS =
+  'w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors resize-none bg-white';
 
 interface MinimalProductFormProps {
   formData: {
     name: string;
     description: { purpose: string; limitations: string; usage: string };
-    teamData: Team;
     tags: string[];
     domain: string;
     scheduleInterval: string;
@@ -34,376 +23,357 @@ interface MinimalProductFormProps {
   };
   handleInputChange: (key: string, value: any) => void;
   errors: Record<string, string>;
-  teamsList: any;
-  tags: Array<{ id: string; name: string }>;
   domains: Domain[];
-  isDomainsLoading?: boolean;
-  handleTagDialogOpen: () => void;
+  isNameChecking?: boolean;
 }
 
 const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
   formData,
   handleInputChange,
   errors,
-  teamsList,
-  tags,
   domains,
-  isDomainsLoading,
-  handleTagDialogOpen,
+  isNameChecking,
 }) => {
   const { t } = useTranslation();
 
+  const { data: tagsData, isLoading: isTagsLoading } = useGetTagsQuery();
+  const allTags: Array<{ id: string; name: string }> =
+    tagsData && Array.isArray(tagsData.tags) ? tagsData.tags : [];
+  const [createTag] = useCreateTagMutation();
+
+  const [tagSearch, setTagSearch] = useState('');
+  const [tagDropdownOpen, setTagDropdownOpen] = useState(false);
+  const [isCreatingTag, setIsCreatingTag] = useState(false);
+  const tagDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (
+        tagDropdownRef.current &&
+        !tagDropdownRef.current.contains(e.target as Node)
+      ) {
+        setTagDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const handleTagSelect = (id: string) => {
+    if (!formData.tags.includes(id)) {
+      handleInputChange('tags', [...formData.tags, id]);
+    }
+    setTagSearch('');
+    setTagDropdownOpen(false);
+  };
+
+  const handleTagRemove = (id: string) => {
+    handleInputChange(
+      'tags',
+      formData.tags.filter((tagId) => tagId !== id)
+    );
+  };
+
+  const handleTagCreate = async () => {
+    if (!tagSearch.trim()) return;
+    setIsCreatingTag(true);
+    try {
+      const newTag = await createTag({ name: tagSearch.trim() }).unwrap();
+      if (newTag) handleInputChange('tags', [...formData.tags, newTag.id]);
+      setTagSearch('');
+      setTagDropdownOpen(false);
+    } catch {
+      toast.error(t('tagDialog.failedToCreate'));
+    } finally {
+      setIsCreatingTag(false);
+    }
+  };
+
+  const filteredTags = allTags.filter(
+    (tag) =>
+      tag.name.toLowerCase().includes(tagSearch.toLowerCase()) &&
+      !formData.tags.includes(tag.id)
+  );
+
+  const exactMatch = allTags.some(
+    (tg) => tg.name.toLowerCase() === tagSearch.toLowerCase()
+  );
+
   return (
-    <div className="space-y-6" data-testid="product-step">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-      >
-        <div className="mb-6">
-          <h2 className="text-xl font-semibold text-gray-800 mb-2 flex items-center">
-            <Zap className="w-5 h-5 text-yellow-500 mr-2" />
-            {t('lightweightProduct.productStep.title')}
-          </h2>
-          <p className="text-gray-600">
-            {t('lightweightProduct.productStep.description')}
-          </p>
+    <div className="space-y-5" data-testid="product-step">
+      {/* Product Name */}
+      <div>
+        <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
+          {t('lightweightProduct.productStep.name')}{' '}
+          <span className="text-red-500">*</span>
+        </label>
+        <div className="relative">
+          <input
+            type="text"
+            value={formData.name}
+            onChange={(e) => handleInputChange('name', e.target.value)}
+            placeholder={t('lightweightProduct.productStep.namePlaceholder')}
+            className={`${INPUT_CLS} ${errors.name ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''} ${isNameChecking ? 'pr-9' : ''}`}
+            data-testid="product-name-input"
+          />
+          {isNameChecking && (
+            <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#717171] animate-spin" />
+          )}
         </div>
+        {errors.name && (
+          <p className="mt-1 text-[12px] text-red-500">{errors.name}</p>
+        )}
+      </div>
 
-        <div className="space-y-6">
-          {/* Name */}
-          <motion.div
-            className="space-y-2"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-          >
-            <div className="flex items-center space-x-2">
-              <Database className="w-4 h-4 text-primary-600" />
-              <h3 className="font-medium text-sm text-gray-700">
-                {t('lightweightProduct.productStep.name')}
-                <span className="text-red-500 ml-1">*</span>
-              </h3>
-            </div>
-            <TextInput
-              placeholder={t('lightweightProduct.productStep.namePlaceholder')}
-              value={formData.name}
-              onChange={(e) => handleInputChange('name', e.target.value)}
-              className="transition-all duration-200 hover:border-primary-300"
-              data-testid="product-name-input"
-            />
-            {errors.name && (
-              <motion.p
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="text-red-500 text-xs"
-              >
-                {errors.name}
-              </motion.p>
-            )}
-          </motion.div>
+      {/* Description */}
+      <div className="space-y-3">
+        <p className="text-[13px] font-medium text-[#0B0B0B]">
+          {t('lightweightProduct.productStep.description')}{' '}
+          <span className="text-red-500">*</span>
+        </p>
 
-          {/* Description (purpose only UI) */}
-          <motion.div
-            className="space-y-3"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.25 }}
-          >
-            <div className="flex items-center space-x-2">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="w-4 h-4 text-primary-600"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4 6h16M4 12h16m-7 6h7"
-                />
-              </svg>
-              <h3 className="font-medium text-sm text-gray-700">
-                {t('lightweightProduct.productStep.description')}
-                <span className="text-red-500 ml-1">*</span>
-              </h3>
-            </div>
-
-            <Textarea
-              placeholder={t('dataProduct.add.descriptionPurposePlaceholder')}
-              value={formData.description?.purpose || ''}
+        {(
+          [
+            {
+              key: 'purpose' as const,
+              errorKey: 'descriptionPurpose',
+              label: t('dataContract.addDataContract.labels.purpose'),
+              placeholder: t('dataProduct.add.descriptionPurposePlaceholder'),
+              testId: 'product-description-purpose',
+            },
+            {
+              key: 'limitations' as const,
+              errorKey: 'descriptionLimitations',
+              label: t('dataContract.addDataContract.labels.limitations'),
+              placeholder: t(
+                'dataProduct.add.descriptionLimitationsPlaceholder'
+              ),
+              testId: 'product-description-limitations',
+            },
+            {
+              key: 'usage' as const,
+              errorKey: 'descriptionUsage',
+              label: t('dataContract.addDataContract.labels.usage'),
+              placeholder: t('dataProduct.add.descriptionUsagePlaceholder'),
+              testId: 'product-description-usage',
+            },
+          ] as const
+        ).map((field) => (
+          <div key={field.key}>
+            <label className="block text-[12px] font-medium text-[#717171] mb-1">
+              {field.label}
+              <span className="text-red-500 ml-0.5">*</span>
+            </label>
+            <textarea
+              value={formData.description?.[field.key] || ''}
               onChange={(e) =>
                 handleInputChange('description', {
-                  purpose: e.target.value,
-                  limitations: formData.description?.limitations ?? '',
-                  usage: formData.description?.usage ?? '',
+                  [field.key]: e.target.value,
                 })
               }
-              className="transition-all duration-200 hover:border-primary-300"
-              rows={2}
-              data-testid="product-description-purpose"
+              placeholder={field.placeholder}
+              rows={field.key === 'purpose' ? 3 : 2}
+              className={`${TEXTAREA_CLS} ${errors[field.errorKey] ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''}`}
+              data-testid={field.testId}
             />
-
-            {errors.description && (
-              <motion.p
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="text-red-500 text-xs"
-              >
-                {errors.description}
-              </motion.p>
+            {errors[field.errorKey] && (
+              <p className="mt-1 text-[12px] text-red-500">
+                {errors[field.errorKey]}
+              </p>
             )}
-          </motion.div>
-
-          {/* Schedule Date */}
-          <motion.div
-            className="space-y-2"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-          >
-            <div className="flex items-center space-x-2">
-              <Calendar className="w-4 h-4 text-primary-600" />
-              <h3 className="font-medium text-sm text-gray-700">
-                {t('lightweightProduct.productStep.scheduleDate')}
-                <span className="text-red-500 ml-1">*</span>
-              </h3>
-            </div>
-
-            <DatePicker
-              minDate={new Date()}
-              value={formData.scheduleDate}
-              onValueChange={(date) => handleInputChange('scheduleDate', date)}
-              placeholder={t('createProduct.placeholderAddDate')}
-              className="transition-all duration-200 hover:border-primary-300"
-              data-testid="product-schedule-date"
-            />
-
-            {errors.scheduleDate && (
-              <motion.p
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="text-red-500 text-xs"
-              >
-                {errors.scheduleDate}
-              </motion.p>
-            )}
-          </motion.div>
-
-          {/* Schedule Interval */}
-          <motion.div
-            className="space-y-2"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.35 }}
-          >
-            <div className="flex items-center space-x-2">
-              <Clock className="w-4 h-4 text-primary-600" />
-              <h3 className="font-medium text-sm text-gray-700">
-                {t('lightweightProduct.productStep.scheduleInterval')}
-                <span className="text-red-500 ml-1">*</span>
-              </h3>
-            </div>
-            <Select
-              value={formData.scheduleInterval || ''}
-              onValueChange={(value) =>
-                handleInputChange('scheduleInterval', value)
-              }
-              placeholder={t(
-                'lightweightProduct.productStep.schedulePlaceholder'
-              )}
-              className="transition-all duration-200 hover:border-primary-300"
-              data-testid="product-schedule-interval"
-            >
-              <SelectItem value="@once">
-                {t('schedule_intervals.once')}
-              </SelectItem>
-              <SelectItem value="@hourly">
-                {t('schedule_intervals.hourly')}
-              </SelectItem>
-              <SelectItem value="@daily">
-                {t('schedule_intervals.daily')}
-              </SelectItem>
-              <SelectItem value="@weekly">
-                {t('schedule_intervals.weekly')}
-              </SelectItem>
-              <SelectItem value="@monthly">
-                {t('schedule_intervals.monthly')}
-              </SelectItem>
-              <SelectItem value="@yearly">
-                {t('schedule_intervals.yearly')}
-              </SelectItem>
-            </Select>
-
-            {errors.scheduleInterval && (
-              <motion.p
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="text-red-500 text-xs"
-              >
-                {errors.scheduleInterval}
-              </motion.p>
-            )}
-          </motion.div>
-
-          {/* Domain */}
-          <motion.div
-            className="space-y-2"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-          >
-            <div className="flex items-center space-x-2">
-              <Globe className="w-4 h-4 text-primary-600" />
-              <h3 className="font-medium text-sm text-gray-700">
-                {t('lightweightProduct.productStep.domain')}
-                <span className="text-red-500 ml-1">*</span>
-              </h3>
-            </div>
-
-            <Select
-              value={formData.domain || ''}
-              onValueChange={(value) => handleInputChange('domain', value)}
-              placeholder={t(
-                'lightweightProduct.productStep.domainPlaceholder'
-              )}
-              className="transition-all duration-200 hover:border-primary-300"
-              data-testid="product-domain-select"
-              disabled={!!isDomainsLoading}
-            >
-              {(domains || []).map((d) => (
-                <SelectItem key={d.id} value={d.id}>
-                  {d.name}
-                </SelectItem>
-              ))}
-            </Select>
-
-            {errors.domain && (
-              <motion.p
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="text-red-500 text-xs"
-              >
-                {errors.domain}
-              </motion.p>
-            )}
-          </motion.div>
-
-          {/* Team */}
-          <motion.div
-            className="space-y-2"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.45 }}
-          >
-            <div className="flex items-center space-x-2">
-              <Users className="w-4 h-4 text-primary-600" />
-              <h3 className="font-medium text-sm text-gray-700">
-                {t('lightweightProduct.productStep.team')}
-                <span className="text-red-500 ml-1">*</span>
-              </h3>
-            </div>
-            <Select
-              value={formData.teamData.id}
-              onValueChange={(value) => {
-                const selectedTeam = teamsList?.teams.find(
-                  (team: Team) => team.id === value
-                );
-                handleInputChange(
-                  'teamData',
-                  selectedTeam || { id: '', name: '' }
-                );
-              }}
-              placeholder={t('lightweightProduct.productStep.teamPlaceholder')}
-              className="transition-all duration-200 hover:border-primary-300"
-              data-testid="product-team-select"
-            >
-              {teamsList?.teams.map((team: Team) => (
-                <SelectItem key={team.id} value={team.id}>
-                  {team.name}
-                </SelectItem>
-              ))}
-            </Select>
-            {errors.team && (
-              <motion.p
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="text-red-500 text-xs"
-              >
-                {errors.team}
-              </motion.p>
-            )}
-          </motion.div>
-
-          {/* Tags */}
-          <motion.div
-            className="space-y-2"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 }}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <TagIcon className="w-4 h-4 text-primary-600" />
-                <h3 className="font-medium text-sm text-gray-700">
-                  {t('lightweightProduct.productStep.tags')}
-                  <span className="text-red-500 ml-1">*</span>
-                </h3>
-              </div>
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="flex items-center space-x-1 px-3 py-1 text-xs bg-primary-100 text-primary-700 rounded-full hover:bg-primary-200 transition-colors duration-200"
-                onClick={handleTagDialogOpen}
-                data-testid="product-add-tag"
-              >
-                <Plus className="w-3 h-3" />
-                <span>{t('lightweightProduct.productStep.addNewTag')}</span>
-              </motion.button>
-            </div>
-            <MultiSelect
-              value={formData.tags}
-              onValueChange={(values) => handleInputChange('tags', values)}
-              placeholder={t('lightweightProduct.productStep.tagsPlaceholder')}
-              className="transition-all duration-200 hover:border-primary-300"
-              data-testid="product-tags-multiselect"
-            >
-              {tags.map((tag) => (
-                <MultiSelectItem key={tag.id} value={tag.id}>
-                  {tag.name}
-                </MultiSelectItem>
-              ))}
-            </MultiSelect>
-            {errors.tags && (
-              <motion.p
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="text-red-500 text-xs"
-              >
-                {errors.tags}
-              </motion.p>
-            )}
-          </motion.div>
-        </div>
-
-        <div className="mt-6 bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-          <div className="flex items-start">
-            <div className="flex-shrink-0">
-              <Zap className="h-5 w-5 text-yellow-400" />
-            </div>
-            <div className="ml-3">
-              <h3 className="text-sm font-medium text-yellow-800">
-                {t('lightweightProduct.productStep.tipTitle')}
-              </h3>
-              <div className="mt-2 text-sm text-yellow-700">
-                <p>{t('lightweightProduct.productStep.tipDescription')}</p>
-              </div>
-            </div>
           </div>
+        ))}
+      </div>
+
+      {/* Schedule Date + Interval — 2-col */}
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
+            {t('lightweightProduct.productStep.scheduleDate')}{' '}
+            <span className="text-red-500">*</span>
+          </label>
+          <DatePicker
+            minDate={new Date()}
+            value={formData.scheduleDate}
+            onValueChange={(date) => handleInputChange('scheduleDate', date)}
+            placeholder={t('createProduct.placeholderAddDate')}
+            data-testid="product-schedule-date"
+          />
+          {errors.scheduleDate && (
+            <p className="mt-1 text-[12px] text-red-500">
+              {errors.scheduleDate}
+            </p>
+          )}
         </div>
-      </motion.div>
+
+        <div>
+          <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
+            {t('lightweightProduct.productStep.scheduleInterval')}{' '}
+            <span className="text-red-500">*</span>
+          </label>
+          <Select
+            value={formData.scheduleInterval || ''}
+            onValueChange={(value) =>
+              handleInputChange('scheduleInterval', value)
+            }
+            placeholder={t(
+              'lightweightProduct.productStep.schedulePlaceholder'
+            )}
+            data-testid="product-schedule-interval"
+          >
+            <SelectItem value="@once">
+              {t('schedule_intervals.once')}
+            </SelectItem>
+            <SelectItem value="@hourly">
+              {t('schedule_intervals.hourly')}
+            </SelectItem>
+            <SelectItem value="@daily">
+              {t('schedule_intervals.daily')}
+            </SelectItem>
+            <SelectItem value="@weekly">
+              {t('schedule_intervals.weekly')}
+            </SelectItem>
+            <SelectItem value="@monthly">
+              {t('schedule_intervals.monthly')}
+            </SelectItem>
+            <SelectItem value="@yearly">
+              {t('schedule_intervals.yearly')}
+            </SelectItem>
+          </Select>
+          {errors.scheduleInterval && (
+            <p className="mt-1 text-[12px] text-red-500">
+              {errors.scheduleInterval}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Domain */}
+      <div>
+        <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
+          {t('lightweightProduct.productStep.domain')}{' '}
+          <span className="text-red-500">*</span>
+        </label>
+        <Select
+          value={formData.domain || ''}
+          onValueChange={(value) => handleInputChange('domain', value)}
+          placeholder={t('lightweightProduct.productStep.domainPlaceholder')}
+          data-testid="product-domain-select"
+        >
+          {(domains || []).map((d) => (
+            <SelectItem key={d.id} value={d.id}>
+              {d.name}
+            </SelectItem>
+          ))}
+        </Select>
+        {errors.domain && (
+          <p className="mt-1 text-[12px] text-red-500">{errors.domain}</p>
+        )}
+      </div>
+
+      {/* Tags combobox */}
+      <div>
+        <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
+          {t('lightweightProduct.productStep.tags')}{' '}
+          <span className="text-red-500">*</span>
+        </label>
+
+        {/* Selected tag pills */}
+        {formData.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mb-2">
+            {formData.tags.map((tagId) => {
+              const tagObj = allTags.find((tg) => tg.id === tagId);
+              return (
+                <span
+                  key={tagId}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#56A09A]/10 text-[#56A09A] rounded-full text-[12px] font-medium"
+                >
+                  <TagIcon className="w-3 h-3" />
+                  {tagObj?.name ?? tagId}
+                  <button
+                    type="button"
+                    onClick={() => handleTagRemove(tagId)}
+                    className="hover:text-red-500 transition-colors ml-0.5"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+        )}
+
+        <div ref={tagDropdownRef} className="relative">
+          <input
+            type="text"
+            value={tagSearch}
+            onChange={(e) => {
+              setTagSearch(e.target.value);
+              setTagDropdownOpen(true);
+            }}
+            onFocus={() => setTagDropdownOpen(true)}
+            placeholder={t('lightweightProduct.productStep.tagsPlaceholder')}
+            className={`${INPUT_CLS} ${errors.tags ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''}`}
+            data-testid="product-tags-multiselect"
+          />
+
+          {tagDropdownOpen && (
+            <div className="absolute z-20 w-full mt-1 bg-white border border-[#EBE6E8] rounded-[8px] shadow-lg max-h-44 overflow-y-auto">
+              {isTagsLoading ? (
+                <div className="flex items-center gap-2 px-3 py-2 text-[13px] text-[#717171]">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  {t('common.loading')}
+                </div>
+              ) : (
+                <>
+                  {filteredTags.map((tag) => (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        handleTagSelect(tag.id);
+                      }}
+                      className="w-full text-left px-3 py-2 text-[13px] text-[#0B0B0B] hover:bg-[#56A09A]/5 transition-colors flex items-center gap-2"
+                    >
+                      <TagIcon className="w-3.5 h-3.5 text-[#56A09A]" />
+                      {tag.name}
+                    </button>
+                  ))}
+                  {tagSearch.trim() && !exactMatch && (
+                    <button
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        handleTagCreate();
+                      }}
+                      disabled={isCreatingTag}
+                      className="w-full text-left px-3 py-2 text-[13px] text-[#56A09A] font-medium hover:bg-[#56A09A]/5 transition-colors flex items-center gap-2 border-t border-[#EBE6E8]"
+                    >
+                      {isCreatingTag ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Plus className="w-3.5 h-3.5" />
+                      )}
+                      {t('lightweightProduct.productStep.addNewTag')} &ldquo;
+                      {tagSearch.trim()}&rdquo;
+                    </button>
+                  )}
+                  {filteredTags.length === 0 && !tagSearch.trim() && (
+                    <p className="px-3 py-2 text-[13px] text-[#717171]">
+                      {t('lightweightProduct.productStep.tagsPlaceholder')}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        {errors.tags && (
+          <p className="mt-1 text-[12px] text-red-500">{errors.tags}</p>
+        )}
+      </div>
     </div>
   );
 };

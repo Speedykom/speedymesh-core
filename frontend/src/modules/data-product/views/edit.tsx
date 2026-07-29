@@ -1,5 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   TextInput,
   Select,
@@ -12,7 +11,6 @@ import {
 import Drawer from '../../../common/components/ui/Drawer';
 import { useTranslation } from 'react-i18next';
 import {
-  dataProductApi,
   useUpdateDataProductMutation,
   useGetTagsQuery,
   useListDomainsQuery,
@@ -22,10 +20,8 @@ import {
   DataProductCreateUpdateRequest,
   Description,
   Domain,
-  Team,
 } from '../interface';
 import { toast } from 'react-toastify';
-import { useDispatch } from 'react-redux';
 import TagDialog from './TagDialog';
 
 interface EditDataProductProps {
@@ -45,7 +41,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   formDataInput,
 }) => {
   const { t } = useTranslation();
-  const [currentPage, setCurrentPage] = useState(1);
   const [updateDataProduct] = useUpdateDataProductMutation();
 
   // Fetch tags and allow tag creation
@@ -59,9 +54,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   } = useListDomainsQuery();
   const [createTag] = useCreateTagMutation();
   const [isTagDialogOpen, setIsTagDialogOpen] = useState(false);
-
   const handleTagDialogOpen = () => setIsTagDialogOpen(true);
-  const handleTagDialogClose = () => setIsTagDialogOpen(false);
 
   const handleNewTagCreate = async (newTagName: string) => {
     try {
@@ -88,8 +81,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   });
 
   const handleOnClose = () => {
-    setCurrentPage(1);
-    setSelectedContractId('');
     onClose();
   };
 
@@ -100,8 +91,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     domain: '',
   });
 
-  const [callout, setCallout] = useState({ index: -1, valid: false });
-  const calloutRef = useRef<HTMLDivElement | null>(null);
   const dataProductAccessType = formDataInput.access_type;
   useEffect(() => {
     if (formDataInput) {
@@ -116,7 +105,11 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
         },
         access_type: formDataInput.access_type || '',
         tags: Array.isArray(formDataInput.tags)
-          ? formDataInput.tags.map((v: any) => String(v))
+          ? formDataInput.tags.map((v: any) =>
+              typeof v === 'object' && v !== null
+                ? String(v.id ?? v)
+                : String(v)
+            )
           : [],
         domain: formDataInput.domain || '',
       }));
@@ -144,60 +137,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     }));
   };
 
-  const validatePage1 = () => {
-    let valid = true;
-    const newErrors: typeof errors = {
-      access_type: '',
-      description: '',
-      tags: '',
-      domain: '',
-    };
-
-    if (
-      !formData.description.purpose &&
-      !formData.description.limitations &&
-      !formData.description.usage
-    ) {
-      newErrors.description = t('errors.descriptionRequired');
-      valid = false;
-    }
-
-    if (formData.tags.length === 0) {
-      newErrors.tags = t('errors.tagsRequired');
-      valid = false;
-    }
-
-    setErrors(newErrors);
-    return valid;
-  };
-
-  const handlePageChange = (pageNumber: number) => {
-    if (pageNumber === 2 && !validatePage1()) return;
-    setCurrentPage(pageNumber);
-  };
-
-  const handleClickOutside = (event: MouseEvent) => {
-    if (
-      calloutRef.current &&
-      !calloutRef.current.contains(event.target as Node) &&
-      !document.querySelector('.tremor-drawer')?.contains(event.target as Node)
-    ) {
-      setCallout({ index: -1, valid: false });
-    }
-  };
-
-  useEffect(() => {
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, []);
-
-  const [selectedContractId, setSelectedContractId] = useState<string | null>(
-    ''
-  );
-  const dispatch = useDispatch();
-
   const handleSubmit = () => {
     try {
       const newDataProduct: Partial<DataProductCreateUpdateRequest> = {
@@ -213,68 +152,31 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       updateDataProduct({ id: formData.id, data: newDataProduct })
         .then((response: any) => {
           if (response.data) {
-            toast.success('Data Product modified!', {
+            toast.success(t('createProduct.editSuccess'), {
               position: 'top-right',
-              autoClose: 5000,
-              hideProgressBar: false,
-              closeOnClick: true,
-              pauseOnHover: true,
-              draggable: true,
-              progress: undefined,
-              theme: 'light',
             });
             handleOnClose();
-            dispatch(
-              dataProductApi.util.updateQueryData(
-                'listDataProducts',
-                undefined,
-                (draft: any) => {
-                  Object.assign(draft, response);
-                }
-              )
-            );
           } else {
-            toast.error(response.error.message, {
-              position: 'top-right',
-              autoClose: 5000,
-              hideProgressBar: false,
-              closeOnClick: true,
-              pauseOnHover: true,
-              draggable: true,
-              progress: undefined,
-              theme: 'light',
-            });
+            toast.error(
+              (response as any).error?.data?.message ||
+                (response as any).error?.message ||
+                t('createProduct.editFailed'),
+              { position: 'top-right' }
+            );
           }
         })
         .catch((error: any) => {
-          toast.error(error.message, {
-            position: 'top-right',
-            autoClose: 5000,
-            hideProgressBar: false,
-            closeOnClick: true,
-            pauseOnHover: true,
-            draggable: true,
-            progress: undefined,
-            theme: 'light',
-          });
+          toast.error(
+            error?.data?.message ||
+              error?.message ||
+              t('createProduct.editFailed'),
+            { position: 'top-right' }
+          );
         });
     } catch (err) {
-      toast.error('Error', {
-        position: 'top-right',
-        autoClose: 5000,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-        theme: 'light',
-      });
+      toast.error(t('createProduct.editFailed'), { position: 'top-right' });
     }
   };
-
-  if (isTagsLoading) {
-    return <div>Loading tags...</div>;
-  }
 
   return (
     <Drawer
@@ -283,209 +185,189 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       title={t('createProduct.editDataTitle')}
       placement="right"
       footer={
-        <div className="mt-4 flex justify-between px-4 py-2 bg-white border-t border-gray-200">
-          {currentPage === 1 && (
-            <div className="w-full flex">
-              <div className="ml-auto flex gap-2">
-                {/* <Button
-                  className="px-7 font-normal h-8"
-                  onClick={() => handlePageChange(currentPage + 1)}
-                >
-                  {t('dataProduct.add.nextButton')}
-                </Button> */}
-                <Button className="px-7 font-normal h-8" onClick={handleSubmit}>
-                  {t('createProduct.fin')}
-                </Button>
-              </div>
-            </div>
-          )}
+        <div className="mt-4 flex justify-end px-4 py-2 bg-white border-t border-gray-200">
+          <Button className="px-7 font-normal h-8" onClick={handleSubmit}>
+            {t('createProduct.fin')}
+          </Button>
         </div>
       }
     >
       <div className="w-96 px-3">
         <div className="flex-grow">
-          {currentPage === 1 && (
-            <>
-              <div className="top-6 space-y-2">
-                <p className="text-gray-500">
-                  {t('createProduct.editDataDesc')}
+          <div className="top-6 space-y-2">
+            <p className="text-gray-500">{t('createProduct.editDataDesc')}</p>
+          </div>
+          <div className="space-y-2">
+            <div className="mt-8 space-y-2">
+              <h3 className="font-medium text-sm text-gray-600">
+                {t('dataProduct.add.name')}
+                <span className="text-red-500">
+                  {t('dataProduct.add.starIndicator')}
+                </span>
+              </h3>
+              <TextInput
+                className="bg-gray-100 cursor-not-allowed opacity-80"
+                value={formData.name}
+                placeholder={t('dataProduct.add.name')}
+                readOnly
+              />
+            </div>
+            <div className="space-y-2">
+              <h3 className="font-medium text-sm text-gray-600">
+                {t('dataProduct.add.description')}
+                <span className="text-red-500">
+                  {t('dataProduct.add.starIndicator')}
+                </span>
+              </h3>
+
+              {/* Purpose */}
+              <Textarea
+                value={formData.description.purpose}
+                onChange={(e) =>
+                  handleInputChange('description', {
+                    purpose: e.target.value,
+                  })
+                }
+                className="resize-none"
+                placeholder={t('dataProduct.add.descriptionPurposePlaceholder')}
+              />
+              {errors.description && (
+                <p className="text-red-500 text-xs mt-1">
+                  {errors.description}
                 </p>
-              </div>
-              <div className="space-y-2">
-                <div className="mt-8 space-y-2">
-                  <h3 className="font-medium text-sm text-gray-600">
-                    {t('dataProduct.add.name')}
-                    <span className="text-red-500">
-                      {t('dataProduct.add.starIndicator')}
-                    </span>
-                  </h3>
-                  <TextInput
-                    className="bg-gray-100 cursor-not-allowed opacity-80"
-                    value={formData.name}
-                    placeholder={t('dataProduct.add.name')}
-                    readOnly
-                  />
-                </div>
-                <div className="space-y-2">
-                  <h3 className="font-medium text-sm text-gray-600">
-                    {t('dataProduct.add.description')}
-                    <span className="text-red-500">
-                      {t('dataProduct.add.starIndicator')}
-                    </span>
-                  </h3>
+              )}
 
-                  {/* Purpose */}
-                  <Textarea
-                    value={formData.description.purpose}
-                    onChange={(e) =>
-                      handleInputChange('description', {
-                        purpose: e.target.value,
-                      })
-                    }
-                    className="resize-none"
-                    placeholder={t(
-                      'dataProduct.add.descriptionPurposePlaceholder'
-                    )}
-                  />
-                  {errors.description && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.description}
-                    </p>
-                  )}
-
-                  {/* Limitations */}
-                  <Textarea
-                    value={formData.description.limitations}
-                    onChange={(e) =>
-                      handleInputChange('description', {
-                        limitations: e.target.value,
-                      })
-                    }
-                    className="resize-none"
-                    placeholder={t(
-                      'dataProduct.add.descriptionLimitationsPlaceholder'
-                    )}
-                  />
-
-                  {/* Usage */}
-                  <Textarea
-                    value={formData.description.usage}
-                    onChange={(e) =>
-                      handleInputChange('description', {
-                        usage: e.target.value,
-                      })
-                    }
-                    className="resize-none"
-                    placeholder={t(
-                      'dataProduct.add.descriptionUsagePlaceholder'
-                    )}
-                  />
-                </div>
-                {dataProductAccessType !== 'public' && (
-                  <div className="space-y-2">
-                    <h3 className="font-medium text-sm text-gray-600">
-                      {t('dataProduct.add.accessType')}
-                      <span className="text-red-500">
-                        {t('dataProduct.add.starIndicator')}
-                      </span>
-                    </h3>
-                    <Select
-                      value={formData.access_type}
-                      onValueChange={(value) =>
-                        handleInputChange('access_type', value)
-                      }
-                    >
-                      <SelectItem value="public">
-                        {t('accessType.public')}
-                      </SelectItem>
-                      {dataProductAccessType !== 'teamonly' && (
-                        <SelectItem value="private">
-                          {t('accessType.private')}
-                        </SelectItem>
-                      )}
-                      <SelectItem value="teamonly">
-                        {t('accessType.teamOnly')}
-                      </SelectItem>
-                    </Select>
-                    {errors.access_type && (
-                      <p className="text-red-500 text-xs mt-1">
-                        {errors.access_type}
-                      </p>
-                    )}
-                  </div>
+              {/* Limitations */}
+              <Textarea
+                value={formData.description.limitations}
+                onChange={(e) =>
+                  handleInputChange('description', {
+                    limitations: e.target.value,
+                  })
+                }
+                className="resize-none"
+                placeholder={t(
+                  'dataProduct.add.descriptionLimitationsPlaceholder'
                 )}
-                <div className="space-y-2">
-                  <h3 className="font-medium text-sm text-gray-600">
-                    {t('dataProduct.add.domain')}
-                    <span className="text-red-500">
-                      {t('dataProduct.add.starIndicator')}
-                    </span>
-                  </h3>
-                  {isDomainsLoading ? (
-                    <p>{t('common.loading')}</p>
-                  ) : domainsError ? (
-                    <p className="text-red-500">
-                      {t('dataProduct.add.failedToLoadDomains')}
-                    </p>
-                  ) : (
-                    <Select
-                      value={formData.domain}
-                      onValueChange={(value) =>
-                        handleInputChange('domain', value)
-                      }
-                      placeholder={t('dataProduct.add.selectDomain')}
-                    >
-                      {domains?.map((domain: Domain) => (
-                        <SelectItem key={domain.id} value={domain.id}>
-                          {domain.name}
-                        </SelectItem>
-                      ))}
-                    </Select>
-                  )}
-                  {errors.domain && (
-                    <p className="text-red-500 text-xs mt-1">{errors.domain}</p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <h3 className="font-medium text-sm text-gray-600 flex items-center justify-between">
-                    {t('dataProduct.add.tags')}
-                    <Button
-                      variant="light"
-                      className="text-sm"
-                      onClick={handleTagDialogOpen}
-                    >
-                      <span>{t('dataProduct.add.addNewTag')}</span>
-                    </Button>
-                  </h3>
-                  <MultiSelect
-                    value={formData.tags}
-                    onValueChange={(values) =>
-                      handleInputChange('tags', values)
-                    }
-                  >
-                    {tags.map((tag) => (
-                      <MultiSelectItem
-                        key={String(tag.id)}
-                        value={String(tag.id)}
-                      >
-                        {tag.name}
-                      </MultiSelectItem>
-                    ))}
-                  </MultiSelect>
+              />
 
-                  {errors.tags && (
-                    <p className="text-red-500 text-xs mt-1">{errors.tags}</p>
+              {/* Usage */}
+              <Textarea
+                value={formData.description.usage}
+                onChange={(e) =>
+                  handleInputChange('description', {
+                    usage: e.target.value,
+                  })
+                }
+                className="resize-none"
+                placeholder={t('dataProduct.add.descriptionUsagePlaceholder')}
+              />
+            </div>
+            {dataProductAccessType !== 'public' && (
+              <div className="space-y-2">
+                <h3 className="font-medium text-sm text-gray-600">
+                  {t('dataProduct.add.accessType')}
+                  <span className="text-red-500">
+                    {t('dataProduct.add.starIndicator')}
+                  </span>
+                </h3>
+                <Select
+                  value={formData.access_type}
+                  onValueChange={(value) =>
+                    handleInputChange('access_type', value)
+                  }
+                >
+                  <SelectItem value="public">
+                    {t('accessType.public')}
+                  </SelectItem>
+                  {dataProductAccessType !== 'teamonly' && (
+                    <SelectItem value="private">
+                      {t('accessType.private')}
+                    </SelectItem>
                   )}
-                </div>
+                  <SelectItem value="teamonly">
+                    {t('accessType.teamOnly')}
+                  </SelectItem>
+                </Select>
+                {errors.access_type && (
+                  <p className="text-red-500 text-xs mt-1">
+                    {errors.access_type}
+                  </p>
+                )}
               </div>
-            </>
-          )}
+            )}
+            <div className="space-y-2">
+              <h3 className="font-medium text-sm text-gray-600">
+                {t('dataProduct.add.domain')}
+                <span className="text-red-500">
+                  {t('dataProduct.add.starIndicator')}
+                </span>
+              </h3>
+              {isDomainsLoading ? (
+                <p>{t('common.loading')}</p>
+              ) : domainsError ? (
+                <p className="text-red-500">
+                  {t('dataProduct.add.failedToLoadDomains')}
+                </p>
+              ) : (
+                <Select
+                  value={formData.domain}
+                  onValueChange={(value) => handleInputChange('domain', value)}
+                  placeholder={t('dataProduct.add.selectDomain')}
+                >
+                  {domains?.map((domain: Domain) => (
+                    <SelectItem key={domain.id} value={domain.id}>
+                      {domain.name}
+                    </SelectItem>
+                  ))}
+                </Select>
+              )}
+              {errors.domain && (
+                <p className="text-red-500 text-xs mt-1">{errors.domain}</p>
+              )}
+            </div>
+            <div className="space-y-2">
+              <h3 className="font-medium text-sm text-gray-600 flex items-center justify-between">
+                {t('dataProduct.add.tags')}
+                <Button
+                  variant="light"
+                  className="text-sm"
+                  onClick={handleTagDialogOpen}
+                >
+                  <span>{t('dataProduct.add.addNewTag')}</span>
+                </Button>
+              </h3>
+              {isTagsLoading ? (
+                <div className="h-9 flex items-center text-sm text-gray-400">
+                  {t('common.loading')}
+                </div>
+              ) : (
+                <MultiSelect
+                  value={formData.tags}
+                  onValueChange={(values) => handleInputChange('tags', values)}
+                >
+                  {tags.map((tag) => (
+                    <MultiSelectItem
+                      key={String(tag.id)}
+                      value={String(tag.id)}
+                    >
+                      {tag.name}
+                    </MultiSelectItem>
+                  ))}
+                </MultiSelect>
+              )}
+
+              {errors.tags && (
+                <p className="text-red-500 text-xs mt-1">{errors.tags}</p>
+              )}
+            </div>
+          </div>
         </div>
       </div>
       {isTagDialogOpen && (
         <TagDialog
           isOpen={isTagDialogOpen}
-          onClose={handleTagDialogClose}
+          onClose={() => setIsTagDialogOpen(false)}
           onCreate={handleNewTagCreate}
         />
       )}

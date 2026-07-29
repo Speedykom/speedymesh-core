@@ -93,7 +93,10 @@ export const processApi = createApi({
       }),
       invalidatesTags: ['process'],
     }),
-    cancelProcessRun: builder.mutation<void, { dag_id: string; dag_run_id: string }>({
+    cancelProcessRun: builder.mutation<
+      void,
+      { dag_id: string; dag_run_id: string }
+    >({
       query: ({ dag_id, dag_run_id }) => ({
         url: `/process/${dag_id}/dagRuns/${dag_run_id}`,
         method: 'PATCH',

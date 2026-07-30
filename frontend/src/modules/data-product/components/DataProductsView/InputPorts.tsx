@@ -7,21 +7,29 @@ interface InputPortProps {
   dataProduct: DataProduct;
 }
 
-function StatusBadge({ label, color }: { label: string; color: 'green' | 'amber' | 'red' | 'blue' }) {
+function StatusBadge({
+  label,
+  color,
+}: {
+  label: string;
+  color: 'green' | 'amber' | 'red' | 'blue';
+}) {
   const styles = {
     green: 'bg-green-50 text-green-700 border-green-200',
     amber: 'bg-amber-50 text-amber-700 border-amber-200',
-    red:   'bg-red-50 text-red-600 border-red-200',
-    blue:  'bg-blue-50 text-blue-700 border-blue-200',
+    red: 'bg-red-50 text-red-600 border-red-200',
+    blue: 'bg-blue-50 text-blue-700 border-blue-200',
   };
   const dotStyles = {
     green: 'bg-green-500',
     amber: 'bg-amber-500',
-    red:   'bg-red-500',
-    blue:  'bg-blue-500',
+    red: 'bg-red-500',
+    blue: 'bg-blue-500',
   };
   return (
-    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${styles[color]}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${styles[color]}`}
+    >
       <span className={`w-1.5 h-1.5 rounded-full ${dotStyles[color]}`} />
       {label}
     </span>
@@ -32,15 +40,27 @@ function RunStatusBadge({ status }: { status: string | null | undefined }) {
   if (!status) return <span className="text-sm text-[#717171]">—</span>;
   const s = status.toLowerCase();
   if (s === 'success') return <StatusBadge color="green" label="Success" />;
-  if (s === 'running')  return <StatusBadge color="blue"  label="Running" />;
-  if (s === 'failed')   return <StatusBadge color="red"   label="Failed"  />;
-  return <span className="text-sm font-medium text-[#0b0b0b] capitalize">{status}</span>;
+  if (s === 'running') return <StatusBadge color="blue" label="Running" />;
+  if (s === 'failed') return <StatusBadge color="red" label="Failed" />;
+  return (
+    <span className="text-sm font-medium text-[#0b0b0b] capitalize">
+      {status}
+    </span>
+  );
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function Row({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="px-6 py-4 flex flex-col gap-1.5">
-      <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">{label}</p>
+      <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
+        {label}
+      </p>
       {children}
     </div>
   );
@@ -85,26 +105,32 @@ function Skeleton() {
 
 export default function InputPorts({ dataProduct }: InputPortProps) {
   const { t } = useTranslation();
-  const { data: dagData, isLoading } = useGetDagByIdQuery(dataProduct.data_pipeline, {
-    skip: !dataProduct.data_pipeline,
-  });
+  const { data: dagData, isLoading } = useGetDagByIdQuery(
+    dataProduct.data_pipeline,
+    {
+      skip: !dataProduct.data_pipeline,
+    }
+  );
 
   const isPaused = dagData?.is_paused ?? dagData?.status;
   const connectionStatus = !dagData
-    ? { label: t('inputPorts.notConnected'), color: 'red'   as const }
+    ? { label: t('inputPorts.notConnected'), color: 'red' as const }
     : isPaused === false
-    ? { label: t('inputPorts.connected'),    color: 'green' as const }
-    : isPaused === true
-    ? { label: t('inputPorts.paused'),       color: 'amber' as const }
-    : { label: t('inputPorts.unknown'),      color: 'red'   as const };
+      ? { label: t('inputPorts.connected'), color: 'green' as const }
+      : isPaused === true
+        ? { label: t('inputPorts.paused'), color: 'amber' as const }
+        : { label: t('inputPorts.unknown'), color: 'red' as const };
 
   const scheduleValue = dagData?.schedule_interval?.value;
 
-  const nextRun = dagData?.next_dagrun == null
-    ? t('dataProductDetails.nextExecutionOnceText')
-    : new Date(dagData.next_dagrun).toLocaleDateString(undefined, {
-        year: 'numeric', month: 'long', day: 'numeric',
-      });
+  const nextRun =
+    dagData?.next_dagrun == null
+      ? t('dataProductDetails.nextExecutionOnceText')
+      : new Date(dagData.next_dagrun).toLocaleDateString(undefined, {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+        });
 
   if (!dataProduct.data_pipeline) {
     return (
@@ -113,7 +139,10 @@ export default function InputPorts({ dataProduct }: InputPortProps) {
           <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
             <Cable className="w-12 h-12 text-teal-600" />
           </div>
-          <h3 className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4" style={{ letterSpacing: '-0.6px' }}>
+          <h3
+            className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
+            style={{ letterSpacing: '-0.6px' }}
+          >
             {t('inputPorts.noPipelineTitle')}
           </h3>
           <p className="text-[15px] text-[#6b7280] leading-6">
@@ -131,7 +160,9 @@ export default function InputPorts({ dataProduct }: InputPortProps) {
       {/* Context callout */}
       <div className="flex items-start gap-3 px-4 py-3 bg-teal-50 border border-teal-100 rounded-lg">
         <Info className="w-4 h-4 text-teal-600 flex-shrink-0 mt-0.5" />
-        <p className="text-sm text-teal-800 leading-relaxed">{t('inputPorts.helpText')}</p>
+        <p className="text-sm text-teal-800 leading-relaxed">
+          {t('inputPorts.helpText')}
+        </p>
       </div>
 
       {/* Pipeline section */}
@@ -140,10 +171,15 @@ export default function InputPorts({ dataProduct }: InputPortProps) {
         <div className="bg-white border border-[#ebe6e8] rounded-lg divide-y divide-[#ebe6e8]">
           <div className="grid grid-cols-2 divide-x divide-[#ebe6e8]">
             <Row label={t('inputPorts.name')}>
-              <p className="text-sm font-semibold text-[#0b0b0b]">{dataProduct.data_pipeline}</p>
+              <p className="text-sm font-semibold text-[#0b0b0b]">
+                {dataProduct.data_pipeline}
+              </p>
             </Row>
             <Row label={t('inputPorts.status')}>
-              <StatusBadge label={connectionStatus.label} color={connectionStatus.color} />
+              <StatusBadge
+                label={connectionStatus.label}
+                color={connectionStatus.color}
+              />
             </Row>
           </div>
         </div>
@@ -155,7 +191,9 @@ export default function InputPorts({ dataProduct }: InputPortProps) {
         <div className="bg-white border border-[#ebe6e8] rounded-lg divide-y divide-[#ebe6e8]">
           <div className="grid grid-cols-2 divide-x divide-[#ebe6e8]">
             <Row label={t('inputPorts.schedule')}>
-              <p className="text-sm font-semibold text-[#0b0b0b] font-mono">{scheduleValue || '—'}</p>
+              <p className="text-sm font-semibold text-[#0b0b0b] font-mono">
+                {scheduleValue || '—'}
+              </p>
             </Row>
             <Row label={t('inputPorts.nextRun')}>
               <p className="text-sm font-semibold text-[#0b0b0b]">{nextRun}</p>

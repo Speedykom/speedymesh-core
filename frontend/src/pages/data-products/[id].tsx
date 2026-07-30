@@ -6,7 +6,19 @@ import {
   TableBody,
   TableCell,
 } from '@tremor/react';
-import { ArrowLeft, BarChart3, CalendarDays, Clock, Database, HardDrive, Layers, Share2, Tag, Trash2, User, Users } from 'lucide-react';
+import {
+  ArrowLeft,
+  CalendarDays,
+  Clock,
+  Database,
+  HardDrive,
+  Layers,
+  Share2,
+  Tag,
+  Trash2,
+  User,
+  Users,
+} from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { useEffect, useState, useRef } from 'react';
@@ -148,13 +160,11 @@ export default function DataProductDetailsPage() {
   const productId = Array.isArray(id) ? id[0] : id;
   const shareButtonRef = useRef<HTMLButtonElement>(null);
 
-  const {
-    data: hasDataResp,
-    isLoading: hasDataLoading,
-  } = useGetDataProductHasDataQuery(
-    { dataProductId: productId || '' },
-    { skip: !productId }
-  );
+  const { data: hasDataResp, isLoading: hasDataLoading } =
+    useGetDataProductHasDataQuery(
+      { dataProductId: productId || '' },
+      { skip: !productId }
+    );
 
   const showDataProductDeleteConfirmModal = (
     productId: string,
@@ -197,13 +207,10 @@ export default function DataProductDetailsPage() {
       ? t('dataProductDetails.nextExecutionOnceText')
       : new Date(dagData.next_dagrun).toLocaleDateString();
 
-  const {
-    data: datasourceInfo,
-    isLoading: dsInfoLoading,
-  } = useGetDatasourceInfoQuery(
-    dataProduct?.name ?? '',
-    { skip: !dataProduct?.name }
-  );
+  const { data: datasourceInfo, isLoading: dsInfoLoading } =
+    useGetDatasourceInfoQuery(dataProduct?.name ?? '', {
+      skip: !dataProduct?.name,
+    });
   const dsInfo = datasourceInfo as any;
 
   const {
@@ -268,14 +275,19 @@ export default function DataProductDetailsPage() {
       nextQuery.tab = DATA_PRODUCT_TAB_QUERY_VALUES.governance;
     } else if (nextQuery.tab) {
       delete nextQuery.tab;
-      router.replace({ pathname: router.pathname, query: nextQuery }, undefined, { shallow: true });
+      router.replace(
+        { pathname: router.pathname, query: nextQuery },
+        undefined,
+        { shallow: true }
+      );
       return;
     } else {
       return;
     }
-    router.replace({ pathname: router.pathname, query: nextQuery }, undefined, { shallow: true });
+    router.replace({ pathname: router.pathname, query: nextQuery }, undefined, {
+      shallow: true,
+    });
   };
-
 
   useEffect(() => {
     if (productError?.status === 404 || productError?.status === 401) {
@@ -488,7 +500,9 @@ export default function DataProductDetailsPage() {
               <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
                 {t('dataProductDetails.firstCardOwnerLabel')}
               </p>
-              <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">{ownerName}</p>
+              <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">
+                {ownerName}
+              </p>
             </div>
           </div>
 
@@ -500,7 +514,9 @@ export default function DataProductDetailsPage() {
               <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
                 {t('dataProductDetails.thirdCardTotalConsumersLabel')}
               </p>
-              <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">{dataProduct.consumers}</p>
+              <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">
+                {dataProduct.consumers}
+              </p>
             </div>
           </div>
 
@@ -512,7 +528,9 @@ export default function DataProductDetailsPage() {
               <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
                 {t('dataProductDetails.secondCardScheduleIntervalLabel')}
               </p>
-              <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug font-mono">{scheduleInterval ?? '—'}</p>
+              <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug font-mono">
+                {scheduleInterval ?? '—'}
+              </p>
             </div>
           </div>
 
@@ -524,7 +542,9 @@ export default function DataProductDetailsPage() {
               <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
                 {t('dataProductDetails.secondCardNextExecutionLabel')}
               </p>
-              <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">{formattedNextExecution}</p>
+              <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">
+                {formattedNextExecution}
+              </p>
             </div>
           </div>
         </div>
@@ -533,7 +553,10 @@ export default function DataProductDetailsPage() {
         {dsInfoLoading ? (
           <div className="grid grid-cols-3 gap-3">
             {[...Array(3)].map((_, i) => (
-              <div key={i} className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3 animate-pulse">
+              <div
+                key={i}
+                className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3 animate-pulse"
+              >
                 <div className="w-8 h-8 bg-gray-100 rounded-lg" />
                 <div>
                   <div className="h-2.5 w-16 bg-gray-200 rounded mb-2" />
@@ -554,7 +577,9 @@ export default function DataProductDetailsPage() {
                   <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
                     {t('analyticsDataModel.segmentCount') || 'Segments'}
                   </p>
-                  <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">{dsInfo.segments_count ?? '—'}</p>
+                  <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">
+                    {dsInfo.segments_count ?? '—'}
+                  </p>
                 </div>
               </div>
 
@@ -567,7 +592,9 @@ export default function DataProductDetailsPage() {
                     {t('analyticsDataModel.totalSize') || 'Total Size'}
                   </p>
                   <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">
-                    {dsInfo.total_size != null ? formatBytes(dsInfo.total_size) : '—'}
+                    {dsInfo.total_size != null
+                      ? formatBytes(dsInfo.total_size)
+                      : '—'}
                   </p>
                 </div>
               </div>
@@ -580,7 +607,9 @@ export default function DataProductDetailsPage() {
                   <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
                     {t('analyticsDataModel.createdAt') || 'Created At'}
                   </p>
-                  <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">{dsInfo.properties?.created ?? '—'}</p>
+                  <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">
+                    {dsInfo.properties?.created ?? '—'}
+                  </p>
                 </div>
               </div>
             </div>
@@ -594,7 +623,8 @@ export default function DataProductDetailsPage() {
                 <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-2">
                   {t('analyticsDataModel.dimensions') || 'Dimensions'}
                 </p>
-                {Array.isArray(dsInfo.last_segment?.dimensions) && dsInfo.last_segment.dimensions.length > 0 ? (
+                {Array.isArray(dsInfo.last_segment?.dimensions) &&
+                dsInfo.last_segment.dimensions.length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
                     {dsInfo.last_segment.dimensions.map((dim: string) => (
                       <span
@@ -620,12 +650,21 @@ export default function DataProductDetailsPage() {
             {tabBtn('inputPorts', t('dataProductDetails.firstTabInputPorts'))}
             {tabBtn('outputPorts', t('dataProductDetails.firstTabOutputPorts'))}
             {tabBtn('data', t('dataProductDetails.firstTabData'))}
-            {previewAllowed && tabBtn('preview', t('dataProductDetails.preview') || 'Preview')}
-            {(isOwner() || isEditor() || isConsumer()) && tabBtn('execution', t('dataProductDetails.secondTabExecution'))}
-            {(isOwner() || isEditor() || isConsumer()) && tabBtn('charts', t('dataProductDetails.secondTabChart'))}
-            {(isOwner() || isEditor()) && tabBtn('auditTrail', t('dataProductDetails.firstTabAuditTrail'))}
-            {(isOwner() || isEditor()) && tabBtn('governance', t('dataProductDetails.firstTabGovernance'))}
-            {isOwner() && tabBtn('accessRequests', t('dataProductDetails.firstTabAccessRequestHistory'))}
+            {previewAllowed &&
+              tabBtn('preview', t('dataProductDetails.preview') || 'Preview')}
+            {(isOwner() || isEditor() || isConsumer()) &&
+              tabBtn('execution', t('dataProductDetails.secondTabExecution'))}
+            {(isOwner() || isEditor() || isConsumer()) &&
+              tabBtn('charts', t('dataProductDetails.secondTabChart'))}
+            {(isOwner() || isEditor()) &&
+              tabBtn('auditTrail', t('dataProductDetails.firstTabAuditTrail'))}
+            {(isOwner() || isEditor()) &&
+              tabBtn('governance', t('dataProductDetails.firstTabGovernance'))}
+            {isOwner() &&
+              tabBtn(
+                'accessRequests',
+                t('dataProductDetails.firstTabAccessRequestHistory')
+              )}
           </div>
         </div>
 
@@ -638,11 +677,17 @@ export default function DataProductDetailsPage() {
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.2 }}
           >
-            {activeTab === 'general' && <GeneralDataProducts dataProduct={dataProduct} />}
-            {activeTab === 'inputPorts' && <InputPorts dataProduct={dataProduct} />}
-            {activeTab === 'outputPorts' && <OutputPorts dataProduct={dataProduct} />}
-            {activeTab === 'data' && (
-              hasDataLoading ? (
+            {activeTab === 'general' && (
+              <GeneralDataProducts dataProduct={dataProduct} />
+            )}
+            {activeTab === 'inputPorts' && (
+              <InputPorts dataProduct={dataProduct} />
+            )}
+            {activeTab === 'outputPorts' && (
+              <OutputPorts dataProduct={dataProduct} />
+            )}
+            {activeTab === 'data' &&
+              (hasDataLoading ? (
                 <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
                   <div className="w-8 h-8 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
                 </div>
@@ -652,11 +697,16 @@ export default function DataProductDetailsPage() {
                     <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
                       <Database className="w-12 h-12 text-teal-600" />
                     </div>
-                    <h3 className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4" style={{ letterSpacing: '-0.6px' }}>
-                      {t('dataProductDetails.dataTabReadyTitle') || 'Data Available'}
+                    <h3
+                      className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
+                      style={{ letterSpacing: '-0.6px' }}
+                    >
+                      {t('dataProductDetails.dataTabReadyTitle') ||
+                        'Data Available'}
                     </h3>
                     <p className="text-[15px] text-[#6b7280] leading-6 mb-6">
-                      {t('dataProductDetails.dataTabReadyDesc') || 'Records have been ingested into this data product.'}
+                      {t('dataProductDetails.dataTabReadyDesc') ||
+                        'Records have been ingested into this data product.'}
                     </p>
                   </div>
                 </div>
@@ -666,24 +716,43 @@ export default function DataProductDetailsPage() {
                     <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
                       <Database className="w-12 h-12 text-teal-600" />
                     </div>
-                    <h3 className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4" style={{ letterSpacing: '-0.6px' }}>
-                      {t('dataProductDetails.dataTabEmptyTitle') || 'No Data Available'}
+                    <h3
+                      className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
+                      style={{ letterSpacing: '-0.6px' }}
+                    >
+                      {t('dataProductDetails.dataTabEmptyTitle') ||
+                        'No Data Available'}
                     </h3>
                     <p className="text-[15px] text-[#6b7280] leading-6">
-                      {t('dataProductDetails.dataTabEmptyDesc') || 'Data will appear here once the pipeline has run and records have been ingested into this data product.'}
+                      {t('dataProductDetails.dataTabEmptyDesc') ||
+                        'Data will appear here once the pipeline has run and records have been ingested into this data product.'}
                     </p>
                   </div>
                 </div>
-              )
+              ))}
+            {activeTab === 'preview' && previewAllowed && (
+              <DataProductPreviewTab dataProductId={productId as string} />
             )}
-            {activeTab === 'preview' && previewAllowed && <DataProductPreviewTab dataProductId={productId as string} />}
-            {activeTab === 'execution' && (isOwner() || isEditor() || isConsumer()) && <ExecutionHistory dagId={dataProduct.name} />}
-            {activeTab === 'charts' && (isOwner() || isEditor() || isConsumer()) && (
-              <Charts createChartUrl={process?.dataset_url ?? null} dagId={dataProduct.name} />
+            {activeTab === 'execution' &&
+              (isOwner() || isEditor() || isConsumer()) && (
+                <ExecutionHistory dagId={dataProduct.name} />
+              )}
+            {activeTab === 'charts' &&
+              (isOwner() || isEditor() || isConsumer()) && (
+                <Charts
+                  createChartUrl={process?.dataset_url ?? null}
+                  dagId={dataProduct.name}
+                />
+              )}
+            {activeTab === 'auditTrail' && (isOwner() || isEditor()) && (
+              <AuditTrail dataProduct={dataProduct} />
             )}
-            {activeTab === 'auditTrail' && (isOwner() || isEditor()) && <AuditTrail dataProduct={dataProduct} />}
-            {activeTab === 'governance' && (isOwner() || isEditor()) && <GovernanceDataProductsTab />}
-            {activeTab === 'accessRequests' && isOwner() && <AccessRequestHistoryTab dpId={dataProduct.id} />}
+            {activeTab === 'governance' && (isOwner() || isEditor()) && (
+              <GovernanceDataProductsTab />
+            )}
+            {activeTab === 'accessRequests' && isOwner() && (
+              <AccessRequestHistoryTab dpId={dataProduct.id} />
+            )}
           </motion.div>
         </AnimatePresence>
       </div>

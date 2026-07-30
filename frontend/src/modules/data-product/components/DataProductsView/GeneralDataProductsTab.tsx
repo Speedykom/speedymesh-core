@@ -1,9 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect } from 'react';
-import type {
-  DataProduct,
-  Tag,
-} from '@/modules/data-product/interface';
+import type { DataProduct, Tag } from '@/modules/data-product/interface';
 import {
   dataProductApi,
   useGetTagsQuery,
@@ -102,11 +99,23 @@ export default function GeneralDataProducts({
         {dataProduct.description ? (
           <div className="border-t border-[#ebe6e8] divide-y divide-[#ebe6e8]">
             {[
-              { label: t('dataProductDetails.descriptionPurpose'),    value: dataProduct.description.purpose },
-              { label: t('dataProductDetails.descriptionLimitations'), value: dataProduct.description.limitations },
-              { label: t('dataProductDetails.descriptionUsage'),      value: dataProduct.description.usage },
+              {
+                label: t('dataProductDetails.descriptionPurpose'),
+                value: dataProduct.description.purpose,
+              },
+              {
+                label: t('dataProductDetails.descriptionLimitations'),
+                value: dataProduct.description.limitations,
+              },
+              {
+                label: t('dataProductDetails.descriptionUsage'),
+                value: dataProduct.description.usage,
+              },
             ].map(({ label, value }) => (
-              <div key={label} className="pt-4 pb-4 flex flex-col gap-1.5 last:pb-0">
+              <div
+                key={label}
+                className="pt-4 pb-4 flex flex-col gap-1.5 last:pb-0"
+              >
                 <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
                   {label}
                 </p>
@@ -117,7 +126,9 @@ export default function GeneralDataProducts({
             ))}
           </div>
         ) : (
-          <p className="text-sm text-[#717171] border-t border-[#ebe6e8] pt-4">—</p>
+          <p className="text-sm text-[#717171] border-t border-[#ebe6e8] pt-4">
+            —
+          </p>
         )}
       </div>
 
@@ -126,7 +137,9 @@ export default function GeneralDataProducts({
         <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
           {t('common.lastUpdate') || 'Last Update'}
         </p>
-        <p className="text-sm font-semibold text-[#0b0b0b]">{formattedLastUpdate}</p>
+        <p className="text-sm font-semibold text-[#0b0b0b]">
+          {formattedLastUpdate}
+        </p>
       </div>
 
       {/* Row 4: TAGS — only rendered when there are tags */}

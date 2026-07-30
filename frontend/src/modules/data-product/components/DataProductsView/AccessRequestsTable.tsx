@@ -49,7 +49,13 @@ function VisibilityBadge({ visibility }: { visibility: string }) {
   );
 }
 
-function RequesterAvatar({ firstName, lastName }: { firstName: string; lastName: string }) {
+function RequesterAvatar({
+  firstName,
+  lastName,
+}: {
+  firstName: string;
+  lastName: string;
+}) {
   const initials =
     (firstName?.[0]?.toUpperCase() ?? '') +
     (lastName?.[0]?.toUpperCase() ?? '');
@@ -185,7 +191,9 @@ export default function AccessRequestsTable() {
                   <TableCell className="py-3 px-4">
                     <div className="flex items-center gap-2">
                       <button
-                        onClick={() => e.id && handleRequestDecision(e.id, 'APPROVED')}
+                        onClick={() =>
+                          e.id && handleRequestDecision(e.id, 'APPROVED')
+                        }
                         disabled={isUpdating}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary hover:bg-primary/90 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
@@ -197,7 +205,9 @@ export default function AccessRequestsTable() {
                         {t('dataProductsGovernance.approveBtn')}
                       </button>
                       <button
-                        onClick={() => e.id && handleRequestDecision(e.id, 'DENIED')}
+                        onClick={() =>
+                          e.id && handleRequestDecision(e.id, 'DENIED')
+                        }
                         disabled={isUpdating}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-red-200 text-red-600 bg-white hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >

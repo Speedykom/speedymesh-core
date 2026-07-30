@@ -33,7 +33,9 @@ export default function CreateChartButton({
   return (
     <button
       disabled={!state.hasDatasetUrl}
-      onClick={() => state.createChartUrl && window.open(state.createChartUrl, '_blank')}
+      onClick={() =>
+        state.createChartUrl && window.open(state.createChartUrl, '_blank')
+      }
       className="flex items-center gap-2 h-10 px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] font-medium rounded-xl transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <BarChart2 className="w-4 h-4" />

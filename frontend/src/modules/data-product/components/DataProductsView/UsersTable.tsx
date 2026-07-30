@@ -21,20 +21,21 @@ interface UsersTableProps {
   isLoading: boolean;
 }
 
-const PERMISSION_STYLES: Record<string, { label: string; className: string }> = {
-  own: {
-    label: 'Owner',
-    className: 'bg-purple-50 text-purple-700 border border-purple-200',
-  },
-  edit: {
-    label: 'Editor',
-    className: 'bg-blue-50 text-blue-700 border border-blue-200',
-  },
-  consume: {
-    label: 'Consumer',
-    className: 'bg-green-50 text-green-700 border border-green-200',
-  },
-};
+const PERMISSION_STYLES: Record<string, { label: string; className: string }> =
+  {
+    own: {
+      label: 'Owner',
+      className: 'bg-purple-50 text-purple-700 border border-purple-200',
+    },
+    edit: {
+      label: 'Editor',
+      className: 'bg-blue-50 text-blue-700 border border-blue-200',
+    },
+    consume: {
+      label: 'Consumer',
+      className: 'bg-green-50 text-green-700 border border-green-200',
+    },
+  };
 
 function PermissionBadge({ permission }: { permission: string }) {
   const cfg = PERMISSION_STYLES[permission.toLowerCase()] ?? {

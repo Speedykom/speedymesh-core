@@ -90,7 +90,9 @@ export default function GovernanceDataProductsTab() {
                 {!isUsersLoading && canViewAccessRequests && (
                   <div className="flex flex-col gap-3">
                     <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
-                      {t('dataProductsGovernance.accessManagementAccessRequestsLabel')}
+                      {t(
+                        'dataProductsGovernance.accessManagementAccessRequestsLabel'
+                      )}
                     </p>
                     <AccessRequestsTable />
                   </div>

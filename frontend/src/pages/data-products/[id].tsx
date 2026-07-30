@@ -370,7 +370,7 @@ export default function DataProductDetailsPage() {
 
   return (
     <Layout>
-      <TopBar route="" />
+      <TopBar />
       <AccessManagementDataProductDialog
         isAccessManagementDialogOpen={isAccessManagementDialogOpen}
         setIsAccessManagementDialogOpen={setIsAccessManagementDialogOpen}

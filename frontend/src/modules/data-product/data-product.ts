@@ -32,6 +32,7 @@ export const dataProductApi: any = createApi({
     'ValidationHistory',
     'Exposure',
     'Domain',
+    'Permissions',
   ],
   endpoints: (builder) => ({
     listDataProducts: builder.query<
@@ -75,7 +76,7 @@ export const dataProductApi: any = createApi({
         method: 'POST',
         body: dataProduct,
       }),
-      invalidatesTags: [{ type: 'DataProduct', id: 'LIST' }],
+      invalidatesTags: [{ type: 'DataProduct', id: 'LIST' }, 'Permissions'],
     }),
     createLightweightDataProduct: builder.mutation<
       {
@@ -91,7 +92,7 @@ export const dataProductApi: any = createApi({
         method: 'POST',
         body: dataProduct,
       }),
-      invalidatesTags: [{ type: 'DataProduct', id: 'LIST' }],
+      invalidatesTags: [{ type: 'DataProduct', id: 'LIST' }, 'Permissions'],
     }),
     checkDagStatus: builder.mutation<
       {
@@ -150,6 +151,7 @@ export const dataProductApi: any = createApi({
     }),
     getDataProductsPermissions: builder.query<DataProductPermission[], void>({
       query: () => '/dataproduct/permissions/',
+      providesTags: ['Permissions'],
     }),
     getDataProductPermissionsById: builder.query<DataProductPermission, string>(
       {

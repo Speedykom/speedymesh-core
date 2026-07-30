@@ -140,7 +140,7 @@ class KeycloakMiddleware(MiddlewareMixin):
         try:
             user_permissions = keycloak.get_permissions(token,
                                                              method_token_info=method_validate_token.lower(),
-                                                             validate=False,
+                                                             validate=True,
                                                             #  key=client_public_key,
                                                             #   options={"verify_aud": False}
                                                             )

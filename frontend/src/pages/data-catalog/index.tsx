@@ -121,7 +121,9 @@ export default function DataCatalogPage() {
   const { t, i18n } = useTranslation();
 
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [domainFilter, setDomainFilter] = useState('');
+  const [tagsFilter, setTagsFilter] = useState<string[]>([]);
   const [page, setPage] = useState(1);
 
   const [requestModalProduct, setRequestModalProduct] =
@@ -133,9 +135,16 @@ export default function DataCatalogPage() {
   const [selectedPurpose, setSelectedPurpose] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const { data: productsData } = useListDataProductsCatalogQuery({
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const { data: productsData, isLoading, isFetching } = useListDataProductsCatalogQuery({
     page,
-    search,
+    search: debouncedSearch,
+    domain: domainFilter,
+    tags: tagsFilter.join(','),
   });
   const { data: permissionsData } = useGetDataProductsPermissionsQuery();
   const { data: myAccessRequests, refetch: refetchMyAccessRequests } =
@@ -189,7 +198,7 @@ export default function DataCatalogPage() {
   const btnBase =
     'w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
 
-  const activeFiltersCount = domainFilter ? 1 : 0;
+  const activeFiltersCount = (domainFilter ? 1 : 0) + tagsFilter.length;
 
   const pendingIds = useMemo(
     () =>
@@ -208,11 +217,6 @@ export default function DataCatalogPage() {
         ?.scopes?.includes(scope),
     [permissionsData]
   );
-
-  const filtered = useMemo(() => {
-    if (!domainFilter) return products;
-    return products.filter((p) => p.domain === domainFilter);
-  }, [products, domainFilter]);
 
   const getOwnerName = (p: DataProduct) =>
     p.team?.members?.find((m: any) => m.role === 'owner')?.name || 'Unknown';
@@ -326,6 +330,7 @@ export default function DataCatalogPage() {
             activeCount={activeFiltersCount}
             onClear={() => {
               setDomainFilter('');
+              setTagsFilter([]);
               setPage(1);
             }}
             sections={[
@@ -340,24 +345,68 @@ export default function DataCatalogPage() {
                 options: [
                   { value: '', label: t('dataCatalog.allDomains') },
                   ...(domains ?? []).map((d: Domain) => ({
-                    value: d.name,
+                    value: d.id,
                     label: d.name,
                   })),
                 ],
               },
+              ...((tagsData as any)?.tags?.length
+                ? [
+                    {
+                      type: 'chip-group-multi' as const,
+                      label: t('dataCatalog.tagsLabel', { defaultValue: 'Tags' }),
+                      value: tagsFilter,
+                      onChange: (v: string[]) => {
+                        setTagsFilter(v);
+                        setPage(1);
+                      },
+                      options: ((tagsData as any)?.tags ?? []).map((tag: any) => ({
+                        value: tag.id,
+                        label: tag.name,
+                      })),
+                    },
+                  ]
+                : []),
             ]}
           />
         </div>
 
         {/* ── Results count ── */}
-        {filtered.length > 0 && (
+        {!isLoading && !isFetching && totalCount > 0 && (
           <p className="text-[14px] text-[#6b7280]">
-            {t('dataCatalog.showingAll', { count: filtered.length })}
+            {t('dataCatalog.showingAll', { count: totalCount })}
           </p>
         )}
 
         {/* ── Grid / Empty state ── */}
-        {filtered.length === 0 ? (
+        {isLoading || isFetching ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div
+                key={i}
+                className="bg-white border border-[#e5e7eb] rounded-[12px] p-5 flex flex-col gap-4 animate-pulse"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex-1">
+                    <div className="h-4 bg-[#f3f4f6] rounded w-3/4 mb-2" />
+                    <div className="h-3 bg-[#f3f4f6] rounded w-full" />
+                  </div>
+                </div>
+                <div className="border-t border-[#f3f4f6] pt-4 flex flex-col gap-3">
+                  {[0, 1, 2].map((j) => (
+                    <div key={j} className="flex items-center justify-between">
+                      <div className="h-3 bg-[#f3f4f6] rounded w-1/4" />
+                      <div className="h-3 bg-[#f3f4f6] rounded w-1/3" />
+                    </div>
+                  ))}
+                </div>
+                <div className="border-t border-[#f3f4f6] pt-4 mt-auto">
+                  <div className="h-[42px] bg-[#f3f4f6] rounded-[8px]" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : products.length === 0 ? (
           <EmptyState
             icon={Database}
             title={
@@ -373,7 +422,7 @@ export default function DataCatalogPage() {
           />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filtered.map((product) => {
+            {products.map((product) => {
               const canView = hasPermission(product.id, DataProductScope.view);
               const canConsume = hasPermission(
                 product.id,

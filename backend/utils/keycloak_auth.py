@@ -3,7 +3,6 @@ from keycloak import KeycloakAdmin, KeycloakOpenID, KeycloakUMA, KeycloakOpenIDC
 from django.conf import settings
 from typing import Any, Dict, Union
 from core.user_id import get_current_user_id as get_current_user_id_thread, get_current_user_name
-import jwt
 from rest_framework.response import Response
 from rest_framework import status
 import re
@@ -208,7 +207,6 @@ def retrieve_current_user_id(request):
 
         token = parts[1]
 
-        config = settings.KEYCLOAK_CONFIG
         keycloak_openid = get_keycloak_openid(request)
         try:
             decoded = keycloak_openid.decode_token(
@@ -221,9 +219,8 @@ def retrieve_current_user_id(request):
             )
             return decoded.get("sub")
         except Exception:
-            logger.warning("JWKS validation failed, falling back to unverified decode")
-            decoded = jwt.decode(token, options={"verify_signature": False})
-            return decoded.get("sub")
+            logger.warning("Token validation failed; rejecting request")
+            return None
     except Exception:
         return None
 

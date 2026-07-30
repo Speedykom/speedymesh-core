@@ -1,7 +1,10 @@
 import type { OrganizationResponse } from '@/modules/admin/interface';
 import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
 import { EmptyState } from '@/common/components/ui/EmptyState';
-import { FilterPanel, type FilterSection } from '@/common/components/ui/FilterPanel';
+import {
+  FilterPanel,
+  type FilterSection,
+} from '@/common/components/ui/FilterPanel';
 import { useTranslation } from 'react-i18next';
 import {
   Plus,
@@ -107,7 +110,11 @@ export default function TeamManagement({
     if (statusFilter !== 'all') {
       const hasAdmin = !!team.attributes?.team_admin?.[0];
       const hasPendingInvite = !!team.pending_invitation?.email;
-      const status = hasAdmin ? 'active' : hasPendingInvite ? 'awaitingAdmin' : 'noAdmin';
+      const status = hasAdmin
+        ? 'active'
+        : hasPendingInvite
+          ? 'awaitingAdmin'
+          : 'noAdmin';
       if (status !== statusFilter) return false;
     }
     if (memberFilter !== 'all') {
@@ -125,11 +132,16 @@ export default function TeamManagement({
   const teamCounts = {
     total: teams.length,
     active: teams.filter((t) => !!t.attributes?.team_admin?.[0]).length,
-    awaitingAdmin: teams.filter((t) => !t.attributes?.team_admin?.[0] && !!t.pending_invitation?.email).length,
-    noAdmin: teams.filter((t) => !t.attributes?.team_admin?.[0] && !t.pending_invitation?.email).length,
+    awaitingAdmin: teams.filter(
+      (t) => !t.attributes?.team_admin?.[0] && !!t.pending_invitation?.email
+    ).length,
+    noAdmin: teams.filter(
+      (t) => !t.attributes?.team_admin?.[0] && !t.pending_invitation?.email
+    ).length,
   };
 
-  const activeFiltersCount = (statusFilter !== 'all' ? 1 : 0) + (memberFilter !== 'all' ? 1 : 0);
+  const activeFiltersCount =
+    (statusFilter !== 'all' ? 1 : 0) + (memberFilter !== 'all' ? 1 : 0);
 
   const totalPages = Math.ceil(filteredTeams.length / PAGE_SIZE);
   const startIdx = (currentPage - 1) * PAGE_SIZE;
@@ -386,10 +398,30 @@ export default function TeamManagement({
       value: statusFilter,
       onChange: setStatusFilter,
       options: [
-        { value: 'all', label: t('adminsManagement.filter_all'), count: teamCounts.total, dot: null },
-        { value: 'active', label: t('teamsPage.filterModal.active'), count: teamCounts.active, dot: '#059669' },
-        { value: 'awaitingAdmin', label: t('teamsPage.filterModal.awaitingAdmin'), count: teamCounts.awaitingAdmin, dot: '#d97706' },
-        { value: 'noAdmin', label: t('teamsPage.filterModal.noAdmin'), count: teamCounts.noAdmin, dot: '#9ca3af' },
+        {
+          value: 'all',
+          label: t('adminsManagement.filter_all'),
+          count: teamCounts.total,
+          dot: null,
+        },
+        {
+          value: 'active',
+          label: t('teamsPage.filterModal.active'),
+          count: teamCounts.active,
+          dot: '#059669',
+        },
+        {
+          value: 'awaitingAdmin',
+          label: t('teamsPage.filterModal.awaitingAdmin'),
+          count: teamCounts.awaitingAdmin,
+          dot: '#d97706',
+        },
+        {
+          value: 'noAdmin',
+          label: t('teamsPage.filterModal.noAdmin'),
+          count: teamCounts.noAdmin,
+          dot: '#9ca3af',
+        },
       ],
     },
     {
@@ -453,7 +485,10 @@ export default function TeamManagement({
         <FilterPanel
           sections={filterSections}
           activeCount={activeFiltersCount}
-          onClear={() => { setStatusFilter('all'); setMemberFilter('all'); }}
+          onClear={() => {
+            setStatusFilter('all');
+            setMemberFilter('all');
+          }}
           label={t('teamsPage.filters')}
           clearLabel={t('adminsManagement.filterClear')}
         />

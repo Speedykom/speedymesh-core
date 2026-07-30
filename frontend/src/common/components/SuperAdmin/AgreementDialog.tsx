@@ -52,7 +52,10 @@ export default function AgreementDialog({
                 {/* Header */}
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Dialog.Title as="h3" className="text-lg font-semibold text-gray-900">
+                    <Dialog.Title
+                      as="h3"
+                      className="text-lg font-semibold text-gray-900"
+                    >
                       {t('OrgMap.agreementDetails')}
                     </Dialog.Title>
                     <span className="px-2 py-0.5 text-xs bg-primary/10 text-primary rounded-full font-semibold">
@@ -138,7 +141,9 @@ export default function AgreementDialog({
                               </p>
                               <p className="text-xs text-gray-700 font-medium mt-0.5">
                                 {agreement.creation_date
-                                  ? new Date(agreement.creation_date).toLocaleDateString()
+                                  ? new Date(
+                                      agreement.creation_date
+                                    ).toLocaleDateString()
                                   : '—'}
                               </p>
                             </div>

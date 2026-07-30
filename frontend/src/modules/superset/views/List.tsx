@@ -49,8 +49,10 @@ export const DashboardList = () => {
       );
     }
 
-    if (statusFilter === 'published') results = results.filter((d) => d.published);
-    else if (statusFilter === 'draft') results = results.filter((d) => !d.published);
+    if (statusFilter === 'published')
+      results = results.filter((d) => d.published);
+    else if (statusFilter === 'draft')
+      results = results.filter((d) => !d.published);
 
     if (showOnlyFavorites)
       results = results.filter((d) => favoriteStatuses[d.id]);
@@ -82,7 +84,10 @@ export const DashboardList = () => {
   ]);
 
   const hasActiveFilters =
-    !!localSearch || statusFilter !== 'all' || showOnlyFavorites || sortBy !== 'default';
+    !!localSearch ||
+    statusFilter !== 'all' ||
+    showOnlyFavorites ||
+    sortBy !== 'default';
 
   const clearAll = () => {
     setLocalSearch('');
@@ -171,8 +176,13 @@ export const DashboardList = () => {
         </button>
 
         <FilterPanel
-          activeCount={(statusFilter !== 'all' ? 1 : 0) + (sortBy !== 'default' ? 1 : 0)}
-          onClear={() => { setStatusFilter('all'); setSortBy('default'); }}
+          activeCount={
+            (statusFilter !== 'all' ? 1 : 0) + (sortBy !== 'default' ? 1 : 0)
+          }
+          onClear={() => {
+            setStatusFilter('all');
+            setSortBy('default');
+          }}
           label={t('adminsManagement.filtersBtn')}
           clearLabel={t('adminsManagement.filterClear')}
           sections={[
@@ -182,9 +192,24 @@ export const DashboardList = () => {
               value: statusFilter,
               onChange: (v) => setStatusFilter(v as StatusFilter),
               options: [
-                { value: 'all',       label: t('dashboardFeature.filterAll'),       count: dashboardCounts.all,       dot: null },
-                { value: 'published', label: t('dashboardFeature.filterPublished'), count: dashboardCounts.published, dot: '#059669' },
-                { value: 'draft',     label: t('dashboardFeature.filterDraft'),     count: dashboardCounts.draft,     dot: '#9ca3af' },
+                {
+                  value: 'all',
+                  label: t('dashboardFeature.filterAll'),
+                  count: dashboardCounts.all,
+                  dot: null,
+                },
+                {
+                  value: 'published',
+                  label: t('dashboardFeature.filterPublished'),
+                  count: dashboardCounts.published,
+                  dot: '#059669',
+                },
+                {
+                  value: 'draft',
+                  label: t('dashboardFeature.filterDraft'),
+                  count: dashboardCounts.draft,
+                  dot: '#9ca3af',
+                },
               ],
             },
             {
@@ -192,7 +217,11 @@ export const DashboardList = () => {
               label: t('charts.sortLabel') || 'Sort by',
               value: sortBy,
               onChange: (v) => setSortBy(v as SortOption),
-              options: SORT_OPTIONS.map(({ value, label }) => ({ value, label, dot: null })),
+              options: SORT_OPTIONS.map(({ value, label }) => ({
+                value,
+                label,
+                dot: null,
+              })),
             },
           ]}
         />

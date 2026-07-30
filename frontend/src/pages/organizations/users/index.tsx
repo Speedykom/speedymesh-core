@@ -76,7 +76,7 @@ function TeamViewOfTeamAdmin() {
         />
       )}
 
-      <div className="p-6 max-w-7xl mx-auto">
+      <div>
         <PageHeading
           title={t('teamDetails.teamDetails')}
           subtitle="Manage your team and members"

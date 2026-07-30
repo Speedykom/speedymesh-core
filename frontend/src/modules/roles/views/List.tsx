@@ -55,7 +55,7 @@ export const RoleList = () => {
   };
 
   return (
-    <div className="">
+    <div>
       <nav className="mb-5 flex justify-between items-center">
         <div>
           <h2 className="text-3xl">App Roles</h2>

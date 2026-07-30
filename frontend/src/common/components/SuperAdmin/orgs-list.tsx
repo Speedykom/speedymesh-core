@@ -402,7 +402,7 @@ export default function OrganizationList() {
     ) : null;
 
   return (
-    <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
+    <div className="h-full flex flex-col overflow-visible gap-6">
       <CreateOrgModal
         isOpen={createModalOpen}
         onClose={() => setCreateModalOpen(false)}

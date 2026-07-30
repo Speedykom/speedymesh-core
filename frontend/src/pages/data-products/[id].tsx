@@ -343,7 +343,7 @@ export default function DataProductDetailsPage() {
         />
       </div>
 
-      <div className="mx-2">
+      <div>
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center my-4 gap-4">
           <div className="flex items-center space-x-2 flex-wrap gap-y-2">
             <motion.button

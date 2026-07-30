@@ -562,7 +562,6 @@ function formatMonthLabel(yyyyMM: string, locale: string): string {
   }).format(d);
 }
 
-
 function ActivityFeed({
   activities,
   isLoading,
@@ -595,9 +594,7 @@ function ActivityFeed({
           {noActivityLabel}
         </p>
       ) : (
-        <div
-          className="flex flex-col"
-        >
+        <div className="flex flex-col">
           {activities.map((activity, idx) => {
             const meta = EVENT_META[activity.event_type] ?? DEFAULT_EVENT_META;
             const isLast = idx === activities.length - 1;
@@ -636,9 +633,7 @@ function ActivityFeed({
       )}
 
       {!isLoading && activities.length > 0 && (
-        <div
-          className="mt-8 text-center pb-2"
-        >
+        <div className="mt-8 text-center pb-2">
           <a
             href="#"
             className="text-[13.5px] font-medium text-[#5ca69e] hover:underline flex items-center justify-center gap-1"
@@ -720,13 +715,9 @@ function SuperAdminDashboard() {
   return (
     <Layout>
       <TopBar />
-      <div
-        className={`text-[#1f2937] antialiased ${inter.className}`}
-      >
+      <div className={`text-[#1f2937] antialiased ${inter.className}`}>
         <div>
-          <header
-            className="mb-8"
-          >
+          <header className="mb-8">
             <PageHeading
               title={t('homeDashboard.title')}
               subtitle={t('homeDashboard.welcomeBack')}
@@ -735,13 +726,9 @@ function SuperAdminDashboard() {
           </header>
 
           {/* KPI Cards */}
-          <div
-            className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6"
-          >
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
             {/* Total Organisations */}
-            <div
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default">
               <div className="h-[52px] bg-[#5ca69e] flex items-center px-5 text-white">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -778,9 +765,7 @@ function SuperAdminDashboard() {
             </div>
 
             {/* Active Users */}
-            <div
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default">
               <div className="h-[52px] bg-[#00426b] flex items-center px-5 text-white">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -810,9 +795,7 @@ function SuperAdminDashboard() {
             </div>
 
             {/* Pending Invitations */}
-            <div
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default">
               <div className="h-[52px] bg-[#f5a200] flex items-center px-5 text-white">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -840,9 +823,7 @@ function SuperAdminDashboard() {
             </div>
 
             {/* Organisation Admins */}
-            <div
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default">
               <div className="h-[52px] bg-[#655dfc] flex items-center px-5 text-white">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -870,9 +851,7 @@ function SuperAdminDashboard() {
           </div>
 
           {/* Growth Chart */}
-          <div
-            className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6"
-          >
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6">
             <div className="px-6 py-5 border-b border-gray-100">
               <h2 className="text-[17px] font-medium text-gray-900">
                 {t('homeDashboard.chartTitle')}
@@ -891,9 +870,7 @@ function SuperAdminDashboard() {
           </div>
 
           {/* Recent Activity */}
-          <div
-            className="bg-white rounded-xl border border-gray-200 shadow-sm"
-          >
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
             <div className="p-6">
               <h2 className="text-[17px] font-medium text-gray-900 mb-6">
                 {t('homeDashboard.recentActivity')}
@@ -970,9 +947,7 @@ function OrgAdminDashboard() {
       <TopBar />
       <div className="font-sans text-[#1f2937] antialiased">
         <div>
-          <header
-            className="mb-8"
-          >
+          <header className="mb-8">
             <PageHeading
               title={t('orgDashboard.title')}
               subtitle={t('orgDashboard.welcomeBack')}
@@ -980,13 +955,9 @@ function OrgAdminDashboard() {
             />
           </header>
 
-          <div
-            className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6"
-          >
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
             {/* Teams in Organisation */}
-            <div
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default">
               <div className="h-[52px] bg-[#5ca69e] flex items-center px-5 text-white">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -1016,9 +987,7 @@ function OrgAdminDashboard() {
             </div>
 
             {/* Active Members */}
-            <div
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default">
               <div className="h-[52px] bg-[#00426b] flex items-center px-5 text-white">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -1046,9 +1015,7 @@ function OrgAdminDashboard() {
             </div>
 
             {/* Pending Invitations */}
-            <div
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default">
               <div className="h-[52px] bg-[#f5a200] flex items-center px-5 text-white">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -1076,9 +1043,7 @@ function OrgAdminDashboard() {
             </div>
 
             {/* Team Admins Appointed */}
-            <div
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default">
               <div className="h-[52px] bg-[#655dfc] flex items-center px-5 text-white">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -1107,9 +1072,7 @@ function OrgAdminDashboard() {
             </div>
           </div>
 
-          <div
-            className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6"
-          >
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6">
             <div className="px-6 py-5 border-b border-gray-100">
               <h2 className="text-[17px] font-medium text-gray-900">
                 {t('orgDashboard.chartTitle')}
@@ -1127,9 +1090,7 @@ function OrgAdminDashboard() {
             </div>
           </div>
 
-          <div
-            className="bg-white rounded-xl border border-gray-200 shadow-sm"
-          >
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
             <div className="p-6">
               <h2 className="text-[17px] font-medium text-gray-900 mb-6">
                 {t('orgDashboard.recentActivity')}
@@ -1288,9 +1249,7 @@ function TeamAdminDashboard() {
       <TopBar />
       <div className="font-sans text-[#1f2937] antialiased">
         <div>
-          <header
-            className="mb-8"
-          >
+          <header className="mb-8">
             <PageHeading
               title={t('teamDashboard.title')}
               subtitle={t('teamDashboard.welcomeBack')}
@@ -1298,12 +1257,8 @@ function TeamAdminDashboard() {
             />
           </header>
 
-          <div
-            className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6"
-          >
-            <div
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default">
               <div className="h-[52px] bg-[#5ca69e] flex items-center px-5 text-white">
                 <Workflow size={20} />
               </div>
@@ -1317,9 +1272,7 @@ function TeamAdminDashboard() {
               </div>
             </div>
 
-            <div
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default">
               <div className="h-[52px] bg-[#00426b] flex items-center px-5 text-white">
                 <Database size={20} />
               </div>
@@ -1333,9 +1286,7 @@ function TeamAdminDashboard() {
               </div>
             </div>
 
-            <div
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default">
               <div className="h-[52px] bg-[#f5a200] flex items-center px-5 text-white">
                 <FileCheck size={20} />
               </div>
@@ -1349,9 +1300,7 @@ function TeamAdminDashboard() {
               </div>
             </div>
 
-            <div
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default">
               <div className="h-[52px] bg-[#655dfc] flex items-center px-5 text-white">
                 <KeyRound size={20} />
               </div>
@@ -1367,9 +1316,7 @@ function TeamAdminDashboard() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-6">
-            <div
-              className="lg:col-span-3 bg-white rounded-xl border border-gray-200 shadow-sm"
-            >
+            <div className="lg:col-span-3 bg-white rounded-xl border border-gray-200 shadow-sm">
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('teamDashboard.chartTitle')}
@@ -1387,9 +1334,7 @@ function TeamAdminDashboard() {
               </div>
             </div>
 
-            <div
-              className="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm"
-            >
+            <div className="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm">
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('teamDashboard.quickStats')}
@@ -1418,9 +1363,7 @@ function TeamAdminDashboard() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div
-              className="bg-white rounded-xl border border-gray-200 shadow-sm"
-            >
+            <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('teamDashboard.inboundTitle')}
@@ -1557,9 +1500,7 @@ function TeamAdminDashboard() {
               </div>
             </div>
 
-            <div
-              className="bg-white rounded-xl border border-gray-200 shadow-sm"
-            >
+            <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('teamDashboard.recentActivity')}
@@ -1687,9 +1628,7 @@ function StandardUserDashboard() {
       <TopBar />
       <div className="font-sans text-[#1f2937] antialiased">
         <div>
-          <header
-            className="mb-8"
-          >
+          <header className="mb-8">
             <PageHeading
               title={t('userDashboard.title')}
               subtitle={t('userDashboard.welcomeBack', { name: '' }).replace(
@@ -1701,12 +1640,8 @@ function StandardUserDashboard() {
           </header>
 
           {/* KPI Cards */}
-          <div
-            className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6"
-          >
-            <div
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default">
               <div className="h-[52px] bg-[#5ca69e] flex items-center px-5 text-white">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -1732,9 +1667,7 @@ function StandardUserDashboard() {
               </div>
             </div>
 
-            <div
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default">
               <div className="h-[52px] bg-[#00426b] flex items-center px-5 text-white">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -1762,9 +1695,7 @@ function StandardUserDashboard() {
               </div>
             </div>
 
-            <div
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default">
               <div className="h-[52px] bg-[#f5a200] flex items-center px-5 text-white">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -1791,9 +1722,7 @@ function StandardUserDashboard() {
               </div>
             </div>
 
-            <div
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
-            >
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default">
               <div className="h-[52px] bg-[#655dfc] flex items-center px-5 text-white">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -1824,9 +1753,7 @@ function StandardUserDashboard() {
 
           {/* Chart + Access Overview */}
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-6">
-            <div
-              className="lg:col-span-3 bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden"
-            >
+            <div className="lg:col-span-3 bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden">
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('userDashboard.chartTitle')}
@@ -1844,9 +1771,7 @@ function StandardUserDashboard() {
               </div>
             </div>
 
-            <div
-              className="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm"
-            >
+            <div className="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm">
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('userDashboard.accessOverviewTitle')}
@@ -1876,9 +1801,7 @@ function StandardUserDashboard() {
 
           {/* Sent Access Requests + DataHub */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div
-              className="bg-white rounded-xl border border-gray-200 shadow-sm"
-            >
+            <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('userDashboard.sentRequestsTitle')}
@@ -1976,9 +1899,7 @@ function StandardUserDashboard() {
             </div>
 
             {/* DataHub — Static */}
-            <div
-              className="bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden"
-            >
+            <div className="bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden">
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('userDashboard.dataHubTitle')}

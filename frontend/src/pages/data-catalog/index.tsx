@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
+import { Unauthorized } from '@/common/components/ui/Unauth';
+import { usePermission } from '@/common/hooks/use-permission';
 import Link from 'next/link';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
@@ -28,6 +30,7 @@ import {
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
+import { useMeQuery } from '@modules/auth/auth';
 import {
   DataProduct,
   DataProductPermission,
@@ -119,6 +122,9 @@ function InlineSelect({
 
 export default function DataCatalogPage() {
   const { t, i18n } = useTranslation();
+  const { hasPermission: hasPagePermission } = usePermission();
+  const { data: userData, isLoading: userLoading } = useMeQuery('');
+  const isMemberOfTeamOrOrg = userData?.team_org_membership;
 
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -292,6 +298,23 @@ export default function DataCatalogPage() {
   };
 
   const purposes = i18n.language === 'fr' ? PURPOSES_FR : PURPOSES_EN;
+
+  if (userLoading) return <p>{t('common.loading')}</p>;
+
+  if (!hasPagePermission('data-product:read') || !isMemberOfTeamOrOrg) {
+    return (
+      <Layout>
+        <TopBar />
+        {!isMemberOfTeamOrOrg && (
+          <p className="text-center text-red-500 mt-4 max-w-md mx-auto">
+            Some elements may not be visible due to limited access. You are not
+            assigned to any organization or team!
+          </p>
+        )}
+        <Unauthorized />
+      </Layout>
+    );
+  }
 
   return (
     <Layout>

@@ -104,7 +104,7 @@ export default function DataContractsList() {
   );
 
   return (
-    <div className="min-h-full px-8 py-6">
+    <div className="min-h-full">
       {/* ── Page title ── */}
       <PageHeading
         title={t('dataContract.pageTitle') || 'Data Contracts'}

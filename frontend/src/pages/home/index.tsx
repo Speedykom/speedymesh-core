@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
@@ -563,29 +562,6 @@ function formatMonthLabel(yyyyMM: string, locale: string): string {
   }).format(d);
 }
 
-const cardContainer = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.08, delayChildren: 0.15 } },
-};
-
-const cardItem = {
-  hidden: { opacity: 0, y: 24 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' } },
-};
-
-const activityContainer = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.09, delayChildren: 0.85 } },
-};
-
-const activityItem = {
-  hidden: { opacity: 0, x: -16 },
-  visible: {
-    opacity: 1,
-    x: 0,
-    transition: { duration: 0.38, ease: 'easeOut' },
-  },
-};
 
 function ActivityFeed({
   activities,
@@ -619,19 +595,15 @@ function ActivityFeed({
           {noActivityLabel}
         </p>
       ) : (
-        <motion.div
+        <div
           className="flex flex-col"
-          variants={activityContainer}
-          initial="hidden"
-          animate="visible"
         >
           {activities.map((activity, idx) => {
             const meta = EVENT_META[activity.event_type] ?? DEFAULT_EVENT_META;
             const isLast = idx === activities.length - 1;
             return (
-              <motion.div
+              <div
                 key={activity.id}
-                variants={activityItem}
                 className={`flex items-start gap-4 py-5 ${isLast ? 'last:border-0 last:pb-0' : 'border-b border-gray-100'}`}
               >
                 <div
@@ -657,18 +629,15 @@ function ActivityFeed({
                     {formatRelativeTime(activity.timestamp, i18n.language)}
                   </p>
                 </div>
-              </motion.div>
+              </div>
             );
           })}
-        </motion.div>
+        </div>
       )}
 
       {!isLoading && activities.length > 0 && (
-        <motion.div
+        <div
           className="mt-8 text-center pb-2"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.15, duration: 0.4 }}
         >
           <a
             href="#"
@@ -690,7 +659,7 @@ function ActivityFeed({
               <path d="m12 5 7 7-7 7" />
             </svg>
           </a>
-        </motion.div>
+        </div>
       )}
     </>
   );
@@ -752,33 +721,25 @@ function SuperAdminDashboard() {
     <Layout>
       <TopBar />
       <div
-        className={`-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 text-[#1f2937] antialiased ${inter.className}`}
+        className={`text-[#1f2937] antialiased ${inter.className}`}
       >
-        <div className="max-w-[1120px] mx-auto">
-          <motion.header
+        <div>
+          <header
             className="mb-8"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: 'easeOut' }}
           >
             <PageHeading
               title={t('homeDashboard.title')}
               subtitle={t('homeDashboard.welcomeBack')}
               className="mb-0"
             />
-          </motion.header>
+          </header>
 
           {/* KPI Cards */}
-          <motion.div
+          <div
             className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6"
-            variants={cardContainer}
-            initial="hidden"
-            animate="visible"
           >
             {/* Total Organisations */}
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+            <div
               className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
             >
               <div className="h-[52px] bg-[#5ca69e] flex items-center px-5 text-white">
@@ -814,12 +775,10 @@ function SuperAdminDashboard() {
                   {t('homeDashboard.totalOrganisations')}
                 </div>
               </div>
-            </motion.div>
+            </div>
 
             {/* Active Users */}
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+            <div
               className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
             >
               <div className="h-[52px] bg-[#00426b] flex items-center px-5 text-white">
@@ -848,12 +807,10 @@ function SuperAdminDashboard() {
                   {t('homeDashboard.activeUsers')}
                 </div>
               </div>
-            </motion.div>
+            </div>
 
             {/* Pending Invitations */}
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+            <div
               className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
             >
               <div className="h-[52px] bg-[#f5a200] flex items-center px-5 text-white">
@@ -880,12 +837,10 @@ function SuperAdminDashboard() {
                   {t('homeDashboard.pendingInvitations')}
                 </div>
               </div>
-            </motion.div>
+            </div>
 
             {/* Organisation Admins */}
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+            <div
               className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
             >
               <div className="h-[52px] bg-[#655dfc] flex items-center px-5 text-white">
@@ -911,15 +866,12 @@ function SuperAdminDashboard() {
                   {t('homeDashboard.organisationAdmins')}
                 </div>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
 
           {/* Growth Chart */}
-          <motion.div
+          <div
             className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6"
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: 'easeOut', delay: 0.5 }}
           >
             <div className="px-6 py-5 border-b border-gray-100">
               <h2 className="text-[17px] font-medium text-gray-900">
@@ -936,14 +888,11 @@ function SuperAdminDashboard() {
                 isLoading={monthlyLoading}
               />
             </div>
-          </motion.div>
+          </div>
 
           {/* Recent Activity */}
-          <motion.div
+          <div
             className="bg-white rounded-xl border border-gray-200 shadow-sm"
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: 'easeOut', delay: 0.62 }}
           >
             <div className="p-6">
               <h2 className="text-[17px] font-medium text-gray-900 mb-6">
@@ -956,7 +905,7 @@ function SuperAdminDashboard() {
                 noActivityLabel={t('homeDashboard.noRecentActivity')}
               />
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </Layout>
@@ -1019,31 +968,23 @@ function OrgAdminDashboard() {
   return (
     <Layout>
       <TopBar />
-      <div className="-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 font-sans text-[#1f2937] antialiased">
-        <div className="max-w-[1120px] mx-auto">
-          <motion.header
+      <div className="font-sans text-[#1f2937] antialiased">
+        <div>
+          <header
             className="mb-8"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: 'easeOut' }}
           >
             <PageHeading
               title={t('orgDashboard.title')}
               subtitle={t('orgDashboard.welcomeBack')}
               className="mb-0"
             />
-          </motion.header>
+          </header>
 
-          <motion.div
+          <div
             className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6"
-            variants={cardContainer}
-            initial="hidden"
-            animate="visible"
           >
             {/* Teams in Organisation */}
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+            <div
               className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
             >
               <div className="h-[52px] bg-[#5ca69e] flex items-center px-5 text-white">
@@ -1072,12 +1013,10 @@ function OrgAdminDashboard() {
                   {t('orgDashboard.teamsInOrganisation')}
                 </div>
               </div>
-            </motion.div>
+            </div>
 
             {/* Active Members */}
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+            <div
               className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
             >
               <div className="h-[52px] bg-[#00426b] flex items-center px-5 text-white">
@@ -1104,12 +1043,10 @@ function OrgAdminDashboard() {
                   {t('orgDashboard.activeMembers')}
                 </div>
               </div>
-            </motion.div>
+            </div>
 
             {/* Pending Invitations */}
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+            <div
               className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
             >
               <div className="h-[52px] bg-[#f5a200] flex items-center px-5 text-white">
@@ -1136,12 +1073,10 @@ function OrgAdminDashboard() {
                   {t('orgDashboard.pendingInvitations')}
                 </div>
               </div>
-            </motion.div>
+            </div>
 
             {/* Team Admins Appointed */}
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+            <div
               className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
             >
               <div className="h-[52px] bg-[#655dfc] flex items-center px-5 text-white">
@@ -1169,14 +1104,11 @@ function OrgAdminDashboard() {
                   {t('orgDashboard.teamAdminsAppointed')}
                 </div>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
 
-          <motion.div
+          <div
             className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6"
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: 'easeOut', delay: 0.5 }}
           >
             <div className="px-6 py-5 border-b border-gray-100">
               <h2 className="text-[17px] font-medium text-gray-900">
@@ -1193,13 +1125,10 @@ function OrgAdminDashboard() {
                 isLoading={monthlyLoading}
               />
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
+          <div
             className="bg-white rounded-xl border border-gray-200 shadow-sm"
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: 'easeOut', delay: 0.62 }}
           >
             <div className="p-6">
               <h2 className="text-[17px] font-medium text-gray-900 mb-6">
@@ -1212,7 +1141,7 @@ function OrgAdminDashboard() {
                 noActivityLabel={t('orgDashboard.noRecentActivity')}
               />
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </Layout>
@@ -1357,30 +1286,22 @@ function TeamAdminDashboard() {
   return (
     <Layout>
       <TopBar />
-      <div className="-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 font-sans text-[#1f2937] antialiased">
-        <div className="max-w-[1120px] mx-auto">
-          <motion.header
+      <div className="font-sans text-[#1f2937] antialiased">
+        <div>
+          <header
             className="mb-8"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: 'easeOut' }}
           >
             <PageHeading
               title={t('teamDashboard.title')}
               subtitle={t('teamDashboard.welcomeBack')}
               className="mb-0"
             />
-          </motion.header>
+          </header>
 
-          <motion.div
+          <div
             className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6"
-            variants={cardContainer}
-            initial="hidden"
-            animate="visible"
           >
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+            <div
               className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
             >
               <div className="h-[52px] bg-[#5ca69e] flex items-center px-5 text-white">
@@ -1394,11 +1315,9 @@ function TeamAdminDashboard() {
                   {t('teamDashboard.activePipelines')}
                 </div>
               </div>
-            </motion.div>
+            </div>
 
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+            <div
               className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
             >
               <div className="h-[52px] bg-[#00426b] flex items-center px-5 text-white">
@@ -1412,11 +1331,9 @@ function TeamAdminDashboard() {
                   {t('teamDashboard.dataProducts')}
                 </div>
               </div>
-            </motion.div>
+            </div>
 
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+            <div
               className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
             >
               <div className="h-[52px] bg-[#f5a200] flex items-center px-5 text-white">
@@ -1430,11 +1347,9 @@ function TeamAdminDashboard() {
                   {t('teamDashboard.dataContracts')}
                 </div>
               </div>
-            </motion.div>
+            </div>
 
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+            <div
               className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
             >
               <div className="h-[52px] bg-[#655dfc] flex items-center px-5 text-white">
@@ -1448,15 +1363,12 @@ function TeamAdminDashboard() {
                   {t('teamDashboard.pendingAccessRequests')}
                 </div>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-6">
-            <motion.div
+            <div
               className="lg:col-span-3 bg-white rounded-xl border border-gray-200 shadow-sm"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.5 }}
             >
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
@@ -1473,13 +1385,10 @@ function TeamAdminDashboard() {
                   isLoading={monthlyLoading}
                 />
               </div>
-            </motion.div>
+            </div>
 
-            <motion.div
+            <div
               className="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.58 }}
             >
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
@@ -1505,15 +1414,12 @@ function TeamAdminDashboard() {
                   </div>
                 ))}
               </div>
-            </motion.div>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <motion.div
+            <div
               className="bg-white rounded-xl border border-gray-200 shadow-sm"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.66 }}
             >
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
@@ -1649,13 +1555,10 @@ function TeamAdminDashboard() {
                   </div>
                 )}
               </div>
-            </motion.div>
+            </div>
 
-            <motion.div
+            <div
               className="bg-white rounded-xl border border-gray-200 shadow-sm"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.72 }}
             >
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
@@ -1673,7 +1576,7 @@ function TeamAdminDashboard() {
                   noActivityLabel={t('teamDashboard.noRecentActivity')}
                 />
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </div>
@@ -1782,13 +1685,10 @@ function StandardUserDashboard() {
   return (
     <Layout>
       <TopBar />
-      <div className="-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 font-sans text-[#1f2937] antialiased">
-        <div className="max-w-[1120px] mx-auto">
-          <motion.header
+      <div className="font-sans text-[#1f2937] antialiased">
+        <div>
+          <header
             className="mb-8"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: 'easeOut' }}
           >
             <PageHeading
               title={t('userDashboard.title')}
@@ -1798,18 +1698,13 @@ function StandardUserDashboard() {
               )}
               className="mb-0"
             />
-          </motion.header>
+          </header>
 
           {/* KPI Cards */}
-          <motion.div
+          <div
             className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6"
-            variants={cardContainer}
-            initial="hidden"
-            animate="visible"
           >
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+            <div
               className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
             >
               <div className="h-[52px] bg-[#5ca69e] flex items-center px-5 text-white">
@@ -1835,11 +1730,9 @@ function StandardUserDashboard() {
                   {t('userDashboard.myDataProducts')}
                 </div>
               </div>
-            </motion.div>
+            </div>
 
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+            <div
               className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
             >
               <div className="h-[52px] bg-[#00426b] flex items-center px-5 text-white">
@@ -1867,11 +1760,9 @@ function StandardUserDashboard() {
                   {t('userDashboard.productsICanAccess')}
                 </div>
               </div>
-            </motion.div>
+            </div>
 
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+            <div
               className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
             >
               <div className="h-[52px] bg-[#f5a200] flex items-center px-5 text-white">
@@ -1898,11 +1789,9 @@ function StandardUserDashboard() {
                   {t('userDashboard.pendingAccessRequests')}
                 </div>
               </div>
-            </motion.div>
+            </div>
 
-            <motion.div
-              variants={cardItem}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+            <div
               className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
             >
               <div className="h-[52px] bg-[#655dfc] flex items-center px-5 text-white">
@@ -1930,16 +1819,13 @@ function StandardUserDashboard() {
                   {t('userDashboard.myActivePipelines')}
                 </div>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
 
           {/* Chart + Access Overview */}
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-6">
-            <motion.div
+            <div
               className="lg:col-span-3 bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.5 }}
             >
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
@@ -1956,13 +1842,10 @@ function StandardUserDashboard() {
                   isLoading={monthlyLoading}
                 />
               </div>
-            </motion.div>
+            </div>
 
-            <motion.div
+            <div
               className="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.58 }}
             >
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
@@ -1988,16 +1871,13 @@ function StandardUserDashboard() {
                   </div>
                 ))}
               </div>
-            </motion.div>
+            </div>
           </div>
 
           {/* Sent Access Requests + DataHub */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <motion.div
+            <div
               className="bg-white rounded-xl border border-gray-200 shadow-sm"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.66 }}
             >
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
@@ -2093,14 +1973,11 @@ function StandardUserDashboard() {
                     </div>
                   )}
               </div>
-            </motion.div>
+            </div>
 
             {/* DataHub — Static */}
-            <motion.div
+            <div
               className="bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.72 }}
             >
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
@@ -2199,7 +2076,7 @@ function StandardUserDashboard() {
                   {t('userDashboard.dataHubExplore')}
                 </a>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </div>

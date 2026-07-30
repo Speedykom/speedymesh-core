@@ -344,7 +344,7 @@ export default function DataProductList() {
   const handleCloseModal = () => setModalOpen(false);
 
   return (
-    <div className="min-h-screen bg-gray-50/30">
+    <>
       <AnimatePresence>
         {isCreatingProduct && (
           <motion.div
@@ -425,7 +425,7 @@ export default function DataProductList() {
         )}
       </AnimatePresence>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div>
         <PageHeading
           title={t('topbar.dataProducts')}
           subtitle={t('dataProduct.list.description')}
@@ -825,6 +825,6 @@ export default function DataProductList() {
         isModalOpen={isModalOpen}
         handleCloseModal={handleCloseModal}
       />
-    </div>
+    </>
   );
 }

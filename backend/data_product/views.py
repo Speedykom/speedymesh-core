@@ -65,6 +65,7 @@ from data_contract.models import DataContract
 from .models import DataProduct, ValidationResult, AccessToken, ExposedDataProduct
 from .serializers import (
     DataProductSerializer,
+    CatalogDataProductSerializer,
     ValidationResultSerializer,
     AccessTokenSerializer,
     AccessTokenListSerializer,
@@ -174,9 +175,14 @@ class AirflowInstance:
 
 class DataProductCatalogView(APIView):
     """
-    Catalog listing — no Keycloak resource scope required.
-    Returns all data products so authenticated users can discover and request access.
+    Catalog listing — requires data-product:read scope (consistent with the
+    frontend nav restriction in Menu.tsx). Returns only public data products
+    outside the requesting user's own teams so they can discover and request
+    access. Private and team-only products are excluded. Only discovery fields
+    are serialised; sensitive pipeline/port/consumer data is excluded.
     """
+
+    keycloak_scopes = {"GET": "data-product:read"}
 
     def get(self, request):
         current_user = get_current_user(request)
@@ -186,12 +192,22 @@ class DataProductCatalogView(APIView):
         page_number = request.GET.get("page", 1)
         search_query = request.GET.get("search", "").lower()
         tags_param = request.GET.get("tags", "")
+        domain_param = request.GET.get("domain", "")
         tags = [t for t in tags_param.split(",") if t] if tags_param else []
         user_team_ids = [str(t) for t in current_user.get("teams", [])]
-        data_products = DataProduct.objects.exclude(team__id__in=user_team_ids)
+        # Only public products are discoverable in the catalog; private/team-only
+        # products are excluded to avoid exposing restricted resources.
+        data_products = (
+            DataProduct.objects
+            .filter(access_type="public")
+            .exclude(team__id__in=user_team_ids)
+        )
 
         if search_query:
             data_products = data_products.filter(name__icontains=search_query)
+
+        if domain_param:
+            data_products = data_products.filter(domain=domain_param)
 
         for tag_id in tags:
             data_products = data_products.filter(tags__id=tag_id)
@@ -205,7 +221,7 @@ class DataProductCatalogView(APIView):
         except EmptyPage:
             page = paginator.page(paginator.num_pages)
 
-        serializer = DataProductSerializer(page, many=True)
+        serializer = CatalogDataProductSerializer(page, many=True)
         return Response(
             {
                 "resources": serializer.data,

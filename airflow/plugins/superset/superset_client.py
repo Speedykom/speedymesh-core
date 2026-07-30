@@ -67,6 +67,13 @@ class SupersetClient:
             }
             create_response = requests.post(url = create_db_url, headers = self.authorize({}, True), json = create_db_body)
             if create_response.status_code >= 400:
+                # Superset enforces uniqueness on database_name and every DAG's
+                # prepare_db creates the same connection concurrently, so a
+                # parallel run may have won between the lookup above and this
+                # POST. Re-read before failing instead of aborting the DAG.
+                raced = self.get_db_ids(name)
+                if raced is not None:
+                    return raced
                 raise RuntimeError("Unable to establish DB link from Superset")
             create_result = create_response.json()
             return create_result["id"]

@@ -17,6 +17,7 @@ import {
   useRevokeExposureMutation,
 } from '@/modules/data-product/data-product';
 import { useTranslation } from 'react-i18next';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 
 interface ShareDataProductModalProps {
   isOpen: boolean;
@@ -246,10 +247,7 @@ export default function ShareDataProductModal({
 
             {isLoadingExposures && (
               <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
-                <span className="ml-2 text-sm text-gray-600">
-                  {t('dataProduct.share.loadingExposures')}
-                </span>
+                <PageLoader />
               </div>
             )}
 

@@ -45,6 +45,7 @@ import type {
 import { useGetCurrentUserTeamsQuery, userApi } from '@modules/user/user';
 import { useListDataContractsQuery } from '@/modules/data-contract/data-contract';
 import type { DataContract } from '@/modules/data-contract/interface';
+import { InlineLoader } from '@/common/components/ui/PageLoader';
 
 interface AddDataProductProps {
   isOpen: boolean;
@@ -871,9 +872,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       <span className="text-red-500">*</span>
                     </label>
                     {isDomainsLoading ? (
-                      <p className="text-[13px] text-[#717171]">
-                        {t('common.loading')}
-                      </p>
+                      <InlineLoader />
                     ) : domainsError ? (
                       <p className="text-[13px] text-red-500">
                         {t('dataProduct.add.failedToLoadDomains')}

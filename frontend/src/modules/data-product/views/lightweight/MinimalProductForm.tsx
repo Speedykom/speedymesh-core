@@ -320,9 +320,8 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
           {tagDropdownOpen && (
             <div className="absolute z-20 w-full mt-1 bg-white border border-[#EBE6E8] rounded-[8px] shadow-lg max-h-44 overflow-y-auto">
               {isTagsLoading ? (
-                <div className="flex items-center gap-2 px-3 py-2 text-[13px] text-[#717171]">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  {t('common.loading')}
+                <div className="flex items-center justify-center px-3 py-3">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#56a09a]" />
                 </div>
               ) : (
                 <>

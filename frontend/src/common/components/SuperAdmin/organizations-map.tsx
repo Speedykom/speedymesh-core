@@ -2,6 +2,7 @@
 
 import { useGetOrganizationsMapQuery } from '@/modules/admin/admin';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import {
   ReactFlow,
   Controls,
@@ -271,9 +272,8 @@ export default function OrganizationsMap() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center h-[500px] bg-[#f9fafb] rounded-[14px] gap-3">
-        <div className="inline-block animate-spin h-8 w-8 border-4 border-[#56a09a]/20 border-t-[#56a09a] rounded-full" />
-        <p className="text-[14px] text-[#6b7280]">{t('OrgMap.loadingMap')}</p>
+      <div className="flex items-center justify-center py-12">
+        <PageLoader />
       </div>
     );
   }

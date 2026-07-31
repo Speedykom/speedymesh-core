@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 
 export const MyPipelines = () => {
   const router = useRouter();
@@ -202,8 +203,8 @@ export const MyPipelines = () => {
     if (pipelines.length === 0) {
       if (isFetching) {
         return (
-          <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[#56a09a]" />
+          <div className="flex items-center justify-center py-12">
+            <PageLoader />
           </div>
         );
       }

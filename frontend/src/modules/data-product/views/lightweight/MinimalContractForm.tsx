@@ -215,9 +215,8 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
           </label>
 
           {isContractsLoading ? (
-            <div className="flex items-center gap-2 py-4 text-[13px] text-[#717171]">
+            <div className="flex items-center gap-2 py-4">
               <div className="w-4 h-4 border-2 border-[#56A09A] border-t-transparent rounded-full animate-spin" />
-              {t('common.loading')}
             </div>
           ) : (
             <>

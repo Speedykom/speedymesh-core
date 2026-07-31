@@ -34,6 +34,7 @@ import { useUpdateAccessRequestMutation } from '@/modules/data-product/data-prod
 import type { ActivityItem } from '@/modules/superadmin-dashboard/interface';
 import { inter } from '@/lib/typography';
 import { Workflow, Database, FileCheck, KeyRound } from 'lucide-react';
+import { Loading } from '@/common/components/ui/Loading';
 
 function useCountUp(target: number, duration = 900, delay = 0) {
   const [value, setValue] = useState(0);
@@ -2006,18 +2007,10 @@ function StandardUserDashboard() {
 }
 
 export default function Home() {
-  const { t } = useTranslation();
   const { data: rolesData, isLoading: rolesLoading } = useGetUserRolesQuery();
 
   if (rolesLoading) {
-    return (
-      <Layout>
-        <TopBar />
-        <div className="flex items-center justify-center h-full py-24">
-          <p className="text-gray-500">{t('common.loading')}</p>
-        </div>
-      </Layout>
-    );
+    return <Loading />;
   }
 
   const isSuperAdmin = rolesData?.roles?.includes('super_admin');

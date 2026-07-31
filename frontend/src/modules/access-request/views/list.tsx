@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -1033,7 +1034,7 @@ export default function AccessRequestList() {
           >
             {incomingLoading ? (
               <div className="flex items-center justify-center py-20">
-                <div className="w-6 h-6 border-2 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
+                <PageLoader />
               </div>
             ) : filteredIncoming.length === 0 ? (
               <EmptyState
@@ -1117,7 +1118,7 @@ export default function AccessRequestList() {
           >
             {myLoading ? (
               <div className="flex items-center justify-center py-20">
-                <div className="w-6 h-6 border-2 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
+                <PageLoader />
               </div>
             ) : filteredMy.length === 0 ? (
               <EmptyState

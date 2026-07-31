@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
+import { InlineLoader } from '@/common/components/ui/PageLoader';
 import { Edit } from 'lucide-react';
 import type {
   DataProduct,
@@ -20,7 +21,11 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
   });
 
   if (isLoading) {
-    return <div className="text-gray-600 p-4">{t('auditTrail.loading')}</div>;
+    return (
+      <div className="p-4">
+        <InlineLoader />
+      </div>
+    );
   }
 
   const versions = data?.versions || [];

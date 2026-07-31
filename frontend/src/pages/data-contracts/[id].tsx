@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import TopBar from '@/common/components/layout/TopBar';
 import PageHeading from '@/common/components/ui/PageHeading';
+import { Loading } from '@/common/components/ui/Loading';
 import { YamlPreview } from '@/modules/data-contract/components/yamlPreview';
 
 const STATUS_BADGE: Record<string, { bg: string; text: string }> = {
@@ -177,18 +178,7 @@ export default function ContractDetailsPage() {
   ];
 
   if (isLoading || isLoadingVersions) {
-    return (
-      <Layout>
-        <div className="flex justify-center items-center h-full">
-          <div className="flex items-center gap-3 text-[#56A09A]">
-            <Loader2 className="w-8 h-8 animate-spin" />
-            <div className="text-xl font-medium">
-              {t('dataContractDetails.loading')}
-            </div>
-          </div>
-        </div>
-      </Layout>
-    );
+    return <Loading />;
   }
 
   if (error || yamlVersionError) {

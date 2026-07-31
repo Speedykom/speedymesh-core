@@ -12,7 +12,7 @@ export default function OrganizationDetails() {
   return (
     <Layout>
       <TopBar />
-      <div className="p-6 max-w-7xl mx-auto">
+      <div>
         <PageHeading
           title={t('teamsPage.title')}
           subtitle={t('teamsPage.subtitle')}

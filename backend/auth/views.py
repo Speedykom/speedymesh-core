@@ -1,5 +1,4 @@
 from datetime import datetime, timedelta
-import requests
 import os
 import jwt
 import logging
@@ -31,7 +30,7 @@ from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.backends import default_backend
 from base64 import b64decode
 from utils.env_configs import (
-    BASE_URL, APP_REALM, REST_REDIRECT_URI, PASSWORD_RESET_SIGNING_KEY)
+    REST_REDIRECT_URI, PASSWORD_RESET_SIGNING_KEY)
 
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_admin
 from hop.views import redis_client_for_hop
@@ -467,22 +466,15 @@ class KeyCloakLoginAPI(APIView):
         Endpoint for refreshing and updating Keycloak access token
         """
         refresh_token = request.data.get("refresh_token", None)
-        form_data = {
-            "client_id": os.getenv("CLIENT_ID"),
-            "client_secret": os.getenv("CLIENT_SECRET"),
-            "grant_type": "refresh_token",
-            "refresh_token": refresh_token
-        }
+        if not refresh_token:
+            return Response({"result": "refresh_token required"}, status=status.HTTP_400_BAD_REQUEST)
 
-        res = requests.post(f"{BASE_URL}/realms/{APP_REALM}/protocol/openid-connect/token",
-                            data=form_data)
-
-        if res.status_code == 200:
-
-            data = res.json()
-            return Response(data, status=status.HTTP_200_OK)
-
-        return Response({"result": "Failed to get access token."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            keycloak = get_keycloak_openid(request)
+            token = keycloak.refresh_token(refresh_token)
+            return Response(token, status=status.HTTP_200_OK)
+        except Exception:
+            return Response({"result": "Failed to refresh access token."}, status=status.HTTP_400_BAD_REQUEST)
 
         
 class IsKeycloakAuthenticated(BasePermission):

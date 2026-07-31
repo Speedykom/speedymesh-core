@@ -3,7 +3,6 @@ import time
 import threading
 import docker
 
-from hop import manager
 from utils.keycloak_auth import get_active_session_user_ids, get_user_id_by_username
 
 SESSION_LOST_PREFIX = "hop_session_lost:"
@@ -69,8 +68,8 @@ def _run_cleanup(redis_client) -> None:
             grace = get_inactivity_timeout()
             now = time.time()
 
-            client = manager.get_client()
-            containers = manager.list_hop_containers(client, running_only=True)
+            client = docker.from_env()
+            containers = client.containers.list(filters={"label": "hop_instance"})
 
             for container in containers:
                 hop_label = container.labels.get("hop_instance", "")
@@ -99,7 +98,8 @@ def _run_cleanup(redis_client) -> None:
                 if sessionless_for >= grace:
                     print(f"[hop cleanup] removing {container.name} (sessionless {sessionless_for:.0f}s >= {grace}s)")
                     try:
-                        manager.stop_container(container, remove=True)
+                        container.stop()
+                        container.remove()
                         redis_client.delete(key)
                         print(f"[hop cleanup] removed container {container.name}")
                     except docker.errors.NotFound:

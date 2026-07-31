@@ -9,7 +9,6 @@ from datetime import datetime, timedelta
 
 import docker
 import jwt
-import requests
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
@@ -28,7 +27,7 @@ from core.settings import EMAIL_HOST_USER
 from hop.views import provision_hop_instance, redis_client_for_hop
 from mailer.sender import SendMail
 from mailer.templates.verify_email import verifyEmailTemplateView
-from utils.env_configs import APP_REALM, BASE_URL, PASSWORD_RESET_SIGNING_KEY, REST_REDIRECT_URI
+from utils.env_configs import PASSWORD_RESET_SIGNING_KEY, REST_REDIRECT_URI
 from utils.keycloak_auth import (
     get_keycloak_admin,
     get_keycloak_openid,
@@ -456,20 +455,15 @@ class KeyCloakLoginAPI(APIView):
         Endpoint for refreshing and updating Keycloak access token
         """
         refresh_token = request.data.get("refresh_token", None)
-        form_data = {
-            "client_id": os.getenv("CLIENT_ID"),
-            "client_secret": os.getenv("CLIENT_SECRET"),
-            "grant_type": "refresh_token",
-            "refresh_token": refresh_token,
-        }
+        if not refresh_token:
+            return Response({"result": "refresh_token required"}, status=status.HTTP_400_BAD_REQUEST)
 
-        res = requests.post(f"{BASE_URL}/realms/{APP_REALM}/protocol/openid-connect/token", data=form_data)
-
-        if res.status_code == 200:
-            data = res.json()
-            return Response(data, status=status.HTTP_200_OK)
-
-        return Response({"result": "Failed to get access token."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            keycloak = get_keycloak_openid(request)
+            token = keycloak.refresh_token(refresh_token)
+            return Response(token, status=status.HTTP_200_OK)
+        except Exception:
+            return Response({"result": "Failed to refresh access token."}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class IsKeycloakAuthenticated(BasePermission):

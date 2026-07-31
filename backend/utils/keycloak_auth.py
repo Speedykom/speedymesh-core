@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Dict, Union
 
-import jwt
 from django.conf import settings
 from keycloak import KeycloakAdmin, KeycloakOpenID, KeycloakOpenIDConnection, KeycloakUMA
 from keycloak.exceptions import KeycloakPostError
@@ -225,9 +224,8 @@ def retrieve_current_user_id(request):
             )
             return decoded.get("sub")
         except Exception:
-            logger.warning("JWKS validation failed, falling back to unverified decode")
-            decoded = jwt.decode(token, options={"verify_signature": False})
-            return decoded.get("sub")
+            logger.warning("Token validation failed; rejecting request")
+            return None
     except Exception:
         return None
 

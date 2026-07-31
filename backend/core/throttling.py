@@ -71,7 +71,11 @@ class KeycloakScopedRateThrottle(ScopedRateThrottle):
 
 @sync_and_async_middleware
 def TooManyRequestsWatcher(get_response):
-    """Log a warning once per window when 429 responses exceed the threshold."""
+    """Log a warning once per window when 429 responses exceed the threshold.
+
+    The count is an in-memory variable, and it stores the count per-process. 
+    TODO: If we want to count across all processes, we could use a cache/store.
+    """
     warn_after = settings.TOO_MANY_REQUESTS_WARN_AFTER
     window = settings.TOO_MANY_REQUESTS_WARN_WINDOW_SECONDS
 

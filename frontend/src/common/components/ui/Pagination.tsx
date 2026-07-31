@@ -20,55 +20,56 @@ export type PaginationProps = {
 };
 
 function getPageNumbers(
-  ge: number,
-totalPages: number,
-  xPageButtons: number
+  page: number,
+  totalPages: number,
+  maxButtons: number
 ): (number | '...')[] {
-if (totalPages <= maxPageButtons) {
-    rn Array.from({ length: totalPages }, (_, i) => i + 1);
-  
-const pages: (number | '...')[] = [1];
-   (page > 3) pages.push('...');
-const start = Math.max(2, page - 1);
-  nst end = Math.min(totalPages - 1, page + 1);
-for (let i = start; i <= end; i++) pages.push(i);
-   (page < totalPages - 2) pages.push('...');
-pages.push(totalPages);
-  turn pages;
+  if (totalPages <= maxButtons) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+
+  const pages: (number | '...')[] = [1];
+  if (page > 3) pages.push('...');
+  const start = Math.max(2, page - 1);
+  const end = Math.min(totalPages - 1, page + 1);
+  for (let i = start; i <= end; i++) pages.push(i);
+  if (page < totalPages - 2) pages.push('...');
+  pages.push(totalPages);
+  return pages;
 }
 
-export defualt function Pagination({
-    currentPage,
-    totalItems,
-    pageSize,
-    onPageChange,
-    pageSizeOptions,
-    onPageSizeChange,
-    variant = 'numbered',
-    showSummary = true,
-    isLoading = false,
-    maxPageButtons = 7,
-    className = '',
-    }: PaginationProps) {
-        const { t } = useTranslation();
+export default function Pagination({
+  currentPage,
+  totalItems,
+  pageSize,
+  onPageChange,
+  pageSizeOptions,
+  onPageSizeChange,
+  variant = 'numbered',
+  showSummary = true,
+  isLoading = false,
+  maxPageButtons = 7,
+  className = '',
+}: PaginationProps) {
+  const { t } = useTranslation();
 
-        const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
-        const isFirstPage = currentPage <= 1;
-        const isLastPage = currentPage >= totalPages;
-        const disabled = isLoading || totalItems === 0;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const isFirstPage = currentPage <= 1;
+  const isLastPage = currentPage >= totalPages;
+  const disabled = isLoading || totalItems === 0;
 
-        if (totalItems === 0) return null;
+  if (totalItems === 0) return null;
 
-        const start = (currentPage - 1) * pageSize + 1;
-        const end = Math.min(currentPage * pageSize, totalItems);
+  const start = (currentPage - 1) * pageSize + 1;
+  const end = Math.min(currentPage * pageSize, totalItems);
 
-        const goTo = (page: number) => {
-            const clamped = Math.min(Math.max(1, page), totalPages);
-            if (clamped !== currentPage) onPageChange(clamped);
-        };
+  const goTo = (page: number) => {
+    const clamped = Math.min(Math.max(1, page), totalPages);
+    if (clamped !== currentPage) onPageChange(clamped);
+  };
 
-        const btnBase =
-        'w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
+  const btnBase =
+    'w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
   const btnIdle =
     'border border-gray-200 bg-white text-gray-500 hover:border-primary hover:text-primary';
   const btnActive = 'bg-primary text-white border border-primary';
@@ -128,27 +129,26 @@ export defualt function Pagination({
   const numberedControls = (
     <div className="hidden sm:flex items-center gap-1">
       {prevButton}
-      {getPageNumbers(currentPage, totalPages, maxPageButtons).map(
-        (p, i) =>
-          p === '...' ? (
-            <span
-              key={`ellipsis-${i}`}
-              className="w-9 h-9 flex items-center justify-center text-[13px] text-gray-400"
-            >
-              …
-            </span>
-          ) : (
-            <button
-              key={p}
-              type="button"
-              className={`${btnBase} ${p === currentPage ? btnActive : btnIdle}`}
-              disabled={disabled}
-              onClick={() => goTo(p)}
-              aria-current={p === currentPage ? 'page' : undefined}
-            >
-              {p}
-            </button>
-          )
+      {getPageNumbers(currentPage, totalPages, maxPageButtons).map((p, i) =>
+        p === '...' ? (
+          <span
+            key={`ellipsis-${i}`}
+            className="w-9 h-9 flex items-center justify-center text-[13px] text-gray-400"
+          >
+            …
+          </span>
+        ) : (
+          <button
+            key={p}
+            type="button"
+            className={`${btnBase} ${p === currentPage ? btnActive : btnIdle}`}
+            disabled={disabled}
+            onClick={() => goTo(p)}
+            aria-current={p === currentPage ? 'page' : undefined}
+          >
+            {p}
+          </button>
+        )
       )}
       {nextButton}
     </div>

@@ -6,4 +6,4 @@ class DataproductConfig(AppConfig):
     name = "data_product"
 
     def ready(self):
-        pass
+        import data_product.signals  # noqa: F401

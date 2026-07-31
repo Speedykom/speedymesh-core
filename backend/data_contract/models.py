@@ -23,3 +23,6 @@ class DataContract(models.Model):
 
     class Meta:
         db_table = "datacontract_datacontract"
+
+    def __str__(self):
+        return f"{self.name} (v{self.version})"

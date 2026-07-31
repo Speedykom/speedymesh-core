@@ -28,7 +28,7 @@ def trigger_keycloak_resource_creation(data_product, user_id):
                     "creator": user_id,
                 },
             }
-            resource_set = keycloak_uma.resource_set_create(resource)
+            keycloak_uma.resource_set_create(resource)
 
         except Exception:
             logging.exception(f"[async keycloak setup] failed for DataProduct {data_product.id}")

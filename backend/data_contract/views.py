@@ -74,7 +74,7 @@ def validate_and_format_yaml(yaml_content: str) -> str:
         formatted_yaml = yaml.dump(yaml_data, sort_keys=False, default_flow_style=False)
         return formatted_yaml
     except yaml.YAMLError as yaml_error:
-        raise ValueError(f"Invalid YAML format: {str(yaml_error)}")
+        raise ValueError(f"Invalid YAML format: {str(yaml_error)}") from yaml_error
 
 
 class DataContractViewSet(ViewSet):

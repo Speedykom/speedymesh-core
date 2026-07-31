@@ -44,7 +44,7 @@ class DashboardStatsView(APIView):
             user_count = sum(1 for u in all_users if u.get("enabled", False))
 
             try:
-                org_admin_role = keycloak_admin.get_realm_role("organization_admin")
+                keycloak_admin.get_realm_role("organization_admin")
                 org_admins = keycloak_admin.get_realm_role_members("organization_admin")
                 admin_count = len(org_admins)
             except Exception:

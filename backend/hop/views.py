@@ -331,7 +331,7 @@ def trigger_start_hop_next_user(notify=False):
     next_user_id = waiting_queue.popleft()
     try:
         assigned_hop_id = get_assigned_instance(next_user_id)
-    except:
+    except Exception:
         return None, None
 
     start_hop_container(next_user_id, assigned_hop_id)

@@ -14,8 +14,6 @@ from supersets import views as superset_view
 from team import views as team_view
 from users import views as users_view
 
-from . import views
-
 urlpatterns = [
     path("datahub/", datahub_view.DatahubView.as_view()),
     path("map/", organizations_view.OrganizationMap.as_view()),

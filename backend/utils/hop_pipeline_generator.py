@@ -75,7 +75,7 @@ def create_hop_pipeline(pipeline_path, minio_paths, name, schema_fields=None):
         input_transforms.append(parquet_input)
 
     # Output
-    output = _create_output(pipeline, "Write data to parquet file", name, 1000, 100 + (len(input_transforms) - 1) * 100)
+    _create_output(pipeline, "Write data to parquet file", name, 1000, 100 + (len(input_transforms) - 1) * 100)
 
     _add_notepads(pipeline, len(input_transforms))
 

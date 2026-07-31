@@ -10,7 +10,7 @@ def check_pipeline_validity(name, user_id=None):
     valid_pipeline = False
     check_text = "ValidationFailed"
     # Download the pipeline in /tmp
-    f = client.fget_object("pipelines", f"/pipelines-created/{user_id}/{name}/{name}.hpl", file_path=f"/tmp/{name}.hpl")
+    client.fget_object("pipelines", f"/pipelines-created/{user_id}/{name}/{name}.hpl", file_path=f"/tmp/{name}.hpl")
     # Read the .hpl file
     with open(f"/tmp/{name}.hpl", "r") as file:
         xml_data = file.read()

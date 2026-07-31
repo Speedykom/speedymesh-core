@@ -69,7 +69,7 @@ class EditAccessProcess:
                     time.sleep(self.retry_interval)
                 else:
                     logging.error(f"Failed to write to {self.file} after {self.max_retries} attempts.")
-                    raise Exception(f"Failed to edit file {self.file} after {self.max_retries} attempts.")
+                    raise Exception(f"Failed to edit file {self.file} after {self.max_retries} attempts.") from e
 
     def remote_request_edit(self, payload):
         for attempt in range(self.max_retries):
@@ -86,7 +86,7 @@ class EditAccessProcess:
                 if attempt < self.max_retries - 1:
                     time.sleep(self.retry_interval)
                 else:
-                    raise Exception(f"Failed to edit file {self.file} after {self.max_retries} attempts.")
+                    raise Exception(f"Failed to edit file {self.file} after {self.max_retries} attempts.") from None
 
 
 class PipelineListView(APIView):
@@ -281,7 +281,7 @@ class PipelineListView(APIView):
                     container = dockerClient.containers.get("hop-server")
                     command = f"/opt/hop/hop-encrypt.sh -hop {password}"
                     result = container.exec_run(command)
-                except:
+                except Exception:
                     pipeline.delete()  # Cleanup on failure
                     return Response(
                         {"status": "error", "message": "Docker container error"},
@@ -306,7 +306,7 @@ class PipelineListView(APIView):
                     client.put_object(
                         "pipelines", hpl_file_path, data=updated_bytes_io, length=length, content_type="application/xml"
                     )
-                except:
+                except Exception:
                     pipeline.delete()  # Cleanup on failure
                     return Response(
                         {"status": "error", "message": "Updating file in Minio failed"},
@@ -1007,7 +1007,7 @@ class PipelineUploadExternalFilesView(APIView):
                     local_file.write(chunk)
 
             object_name = f"external_files/{user_id}/{name}"
-            result = client.put_object(
+            client.put_object(
                 bucket_name="pipelines",
                 object_name=object_name,
                 data=open(local_save_path, "rb"),
@@ -1099,7 +1099,7 @@ class PipelineDeleteView(APIView):
         # Check Minio first
         minio_exists = True
         try:
-            hpl_meta_data = client.stat_object("pipelines", hpl_object_name)
+            client.stat_object("pipelines", hpl_object_name)
         except Exception:
             minio_exists = False
 

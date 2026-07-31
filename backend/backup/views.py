@@ -542,7 +542,7 @@ class BackupFilesView(APIView):
                     files_by_service = data.get("files_by_service", {})
                     # Best-effort ensure each list is sorted by date desc
                     try:
-                        for k, v in files_by_service.items():
+                        for v in files_by_service.values():
                             if isinstance(v, list):
                                 v.sort(key=lambda x: x.get("date", ""), reverse=True)
                     except Exception:

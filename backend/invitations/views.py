@@ -5,6 +5,7 @@ from email.mime.image import MIMEImage
 from django.conf import settings as django_settings
 from django.core.mail import EmailMessage
 from django.db import transaction
+from django.db.models import QuerySet
 from jinja2 import Template
 from rest_framework import status
 from rest_framework.response import Response

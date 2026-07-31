@@ -225,7 +225,7 @@ class ProcessView(ViewSet):
                     {"status": "failed", "message": "Internal Server Error"},
                     status=airflow_dags_response.status_code,
                 )
-        except:
+        except Exception:
             return Response(
                 {"status": "failed", "message": "Internal Server Error"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -459,8 +459,8 @@ class ProcessView(ViewSet):
             dag["last_parsed_time"],
             dag["next_dagrun"],
             dataset_info_success,
-            dataset_info[0] if dataset_info != None else None,
-            dataset_info[1] if dataset_info != None else None,
+            dataset_info[0] if dataset_info is not None else None,
+            dataset_info[1] if dataset_info is not None else None,
         ).__dict__
 
         return augmentedDag
@@ -532,7 +532,7 @@ class ProcessView(ViewSet):
         if not success:
             return Response({"status": "failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         return Response(
-            {"status": "success", "dataset": None if dataset == None else {"id": dataset[0], "url": dataset[1]}},
+            {"status": "success", "dataset": None if dataset is None else {"id": dataset[0], "url": dataset[1]}},
             status=status.HTTP_200_OK,
         )
 

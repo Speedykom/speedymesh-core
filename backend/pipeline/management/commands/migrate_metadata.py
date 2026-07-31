@@ -117,7 +117,7 @@ class Command(BaseCommand):
                         continue
 
                     # Create new Pipeline record
-                    pipeline = Pipeline.objects.create(
+                    Pipeline.objects.create(
                         owner_id=user_id,
                         name=name,
                         minio_path=obj.object_name,

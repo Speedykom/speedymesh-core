@@ -672,7 +672,6 @@ class AccessRequestsDataProducts(APIView):
         current_user = get_current_user(request)
         if current_user is None:
             return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
-        user_id = current_user["id"]
 
         keycloak_admin = get_keycloak_admin()
 
@@ -744,7 +743,6 @@ class AccessRequestHistory(APIView):
     )
     def get(self, request, dp_id):
         """Get all access requests history for a data product"""
-        current_user = get_current_user(request)
         if not user_has_dp_permission(request, dp_id, DataProductScope.OWN):
             return JsonResponse({"message": "Unauthorized"}, status=403)
 

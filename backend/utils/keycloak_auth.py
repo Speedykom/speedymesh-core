@@ -182,7 +182,7 @@ def get_keycloak_openid(request=None) -> KeycloakOpenID:
         client_id = config["KEYCLOAK_CLIENT_ID"]
         realm = config["KEYCLOAK_REALM"]
     except KeyError:
-        raise Exception("KEYCLOAK_SERVER_URL, KEYCLOAK_CLIENT_ID or KEYCLOAK_REALM not found.")
+        raise Exception("KEYCLOAK_SERVER_URL, KEYCLOAK_CLIENT_ID or KEYCLOAK_REALM not found.") from None
 
     client_secret_key = config.get("KEYCLOAK_CLIENT_SECRET_KEY", None)
 
@@ -213,7 +213,6 @@ def retrieve_current_user_id(request):
 
         token = parts[1]
 
-        config = settings.KEYCLOAK_CONFIG
         keycloak_openid = get_keycloak_openid(request)
         try:
             decoded = keycloak_openid.decode_token(
@@ -539,7 +538,8 @@ def get_user_id_by_username(username: str):
         return None
 
 
-def get_user_dp_permissions(request, data_product_id="", scopes: list[DataProductScope] = []):
+def get_user_dp_permissions(request, data_product_id="", scopes: list[DataProductScope] = None):
+    scopes = scopes if scopes is not None else []
     try:
         auth_header = request.META.get("HTTP_AUTHORIZATION").split()
         token = auth_header[1] if len(auth_header) == 2 else auth_header[0]

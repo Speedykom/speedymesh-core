@@ -44,6 +44,9 @@ class DataProduct(models.Model):
         db_table = "dataproduct_dataproduct"
         indexes = [GinIndex(fields=["team"], name="dataprod_team_gin")]
 
+    def __str__(self):
+        return self.name
+
     @property
     def owner_id(self) -> str:
         team = self.team or {}
@@ -99,6 +102,9 @@ class AccessToken(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField()
 
+    def __str__(self):
+        return self.token_name or str(self.id)
+
     def save(self, *args, **kwargs):
         if not self.expires_at:
             from django.utils.timezone import now
@@ -143,6 +149,9 @@ class ExposedDataProduct(models.Model):
     class Meta:
         db_table = "exposed_data_products"
         unique_together = ["data_product_id", "is_active"]
+
+    def __str__(self):
+        return self.exposure_name or str(self.data_product_id)
 
     def save(self, *args, **kwargs):
         if not self.expires_at and self.duration != "forever":
@@ -270,6 +279,9 @@ class DataspaceTransfer(models.Model):
 
     class Meta:
         db_table = "dataproduct_dataspacetransfer"
+
+    def __str__(self):
+        return f"DataspaceTransfer({self.provider_pid}, {self.state})"
 
     # ── State-transition seam ────────────────────────────────────────────────
     # The adapter/backend owns transfer-state progression as it materializes

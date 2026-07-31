@@ -6,7 +6,7 @@ from utils.keycloak_auth import get_keycloak_openid
 
 try:
     from threading import local
-except:
+except ImportError:
     from django.utils._threading_local import local
 
 _log = logging.getLogger("KeycloakImpersonationMiddleware")

@@ -19,7 +19,9 @@ from django.core.asgi import get_asgi_application
 
 django_asgi_app = get_asgi_application()
 
-from core.routing import websocket_urlpatterns
+# Must be imported after get_asgi_application() so Django apps are populated
+# before routing pulls in consumers that touch models.
+from core.routing import websocket_urlpatterns  # noqa: E402
 
 if settings.DEBUG:
     import debugpy

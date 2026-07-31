@@ -82,7 +82,7 @@ class UserListView(APIView):
             keycloak_admin = get_keycloak_admin()
             users = keycloak_admin.get_users({})
             return Response(users, status=status.HTTP_200_OK)
-        except:
+        except Exception:
             return Response({"errorMessage": "Unable to retrieve users."}, status=status.HTTP_400_BAD_REQUEST)
 
     def send_welcome_email(self, user, current_language):
@@ -656,11 +656,6 @@ class UserAvatarView(APIView):
         if not uploaded_file:
             return HttpResponseBadRequest("No file uploaded.")
         try:
-            keycloak_admin = get_keycloak_admin()
-            # Fetch the current user data to preserve existing attributes
-            current_user_data = keycloak_admin.get_user(user_id)
-            current_attributes = current_user_data.get("attributes", {})
-
             bucket_name = "avatars"
             prefix = f"{user_id}/"
             object_name = f"{prefix}avatar"  # Always use the same object name
@@ -680,9 +675,6 @@ class UserAvatarView(APIView):
                 metadata={"uploaded": f"{datetime.now(timezone.utc)}"},
             )
 
-            # Update the avatar URL in the current attributes
-
-            # Update the user's data in Keycloak with all preserved attributes
             cache_key = f"user_avatar_{user_id}"
             cache.delete(cache_key)
 

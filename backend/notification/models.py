@@ -20,8 +20,11 @@ class Notification(models.Model):
     deleted_at = models.DateTimeField(null=True, blank=True)
 
     objects = NotificationManager()
-    all_objects = models.Manager()
+    all_objects = models.Manager()  # noqa: DJ012 -- ruff misreads a 2nd manager after a custom one as a field
 
     class Meta:
         ordering = ["-created_at"]
         db_table = "notifications"
+
+    def __str__(self):
+        return f"Notification({self.id}, {self.title})"

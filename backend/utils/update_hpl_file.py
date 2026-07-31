@@ -43,7 +43,7 @@ def update_cohis_pipeline_template(xml_content, cohis_token, cohis_datasets):
     try:
         root = ET.fromstring(xml_content)
     except ET.ParseError as e:
-        raise ValueError(f"Invalid XML content: {e}")
+        raise ValueError(f"Invalid XML content: {e}") from e
 
     # Update pipeline parameters
     parameters = root.find("info/parameters")

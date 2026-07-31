@@ -91,4 +91,4 @@ class DataProductYamlGenerator:
             self.yaml.dump(yaml_data, output_stream)
             return output_stream.getvalue()
         except Exception as e:
-            raise ValueError(f"Failed to generate YAML: {e}")
+            raise ValueError(f"Failed to generate YAML: {e}") from e

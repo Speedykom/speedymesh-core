@@ -42,6 +42,9 @@ class UserInvitation(models.Model):
     class Meta:
         ordering = ["-created_at"]
 
+    def __str__(self):
+        return f"Invitation({self.invited_email}, {self.invited_role}, {self.status})"
+
     def save(self, *args, **kwargs):
         if not self.token:
             self.token = secrets.token_urlsafe(32)
@@ -51,6 +54,3 @@ class UserInvitation(models.Model):
 
     def is_expired(self):
         return now() > self.expires_at
-
-    def __str__(self):
-        return f"Invitation({self.invited_email}, {self.invited_role}, {self.status})"

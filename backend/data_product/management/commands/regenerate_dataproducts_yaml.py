@@ -46,7 +46,7 @@ class Command(BaseCommand):
         except S3Error as e:
             msg = f"MinIO error while ensuring bucket '{bucket_name}': {e}"
             logger.error(msg)
-            raise SystemExit(msg)
+            raise SystemExit(msg) from e
 
         generator = DataProductYamlGenerator()
         queryset = DataProduct.objects.all().order_by("id")

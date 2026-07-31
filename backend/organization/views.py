@@ -1,9 +1,5 @@
-import logging
-
-from rest_framework.views import APIView
-
-logger = logging.getLogger(__name__)
 import json
+import logging
 from enum import Enum
 
 from django.http import JsonResponse
@@ -12,6 +8,7 @@ from drf_yasg.utils import swagger_auto_schema
 from keycloak.exceptions import KeycloakPostError
 from rest_framework import status
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from access_request.models import AccessRequest
 from data_contract.models import DataContract
@@ -23,6 +20,8 @@ from utils.keycloak_auth import (
     retrieve_current_user_id,
 )
 from utils.policy_team_manager import can_remove_from_group
+
+logger = logging.getLogger(__name__)
 
 
 # Create your views here.
@@ -113,7 +112,6 @@ class OrganizationsView(APIView):
             name : string : name of the organization
             admin_id : uuid : id of the user that will be the manager of the organization
         """
-        current_user = request.current_user
         keycloak_admin = get_keycloak_admin()
 
         try:

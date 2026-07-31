@@ -82,7 +82,6 @@ class RequestIDMiddleware:
         # local variables (passwords, tokens). We short-circuit with a body that
         # carries only the correlation id, so nothing sensitive is emitted.
         return JsonResponse(
-            {"detail": "Internal server error",
-             "request_id": getattr(request, "request_id", "-")},
+            {"detail": "Internal server error", "request_id": getattr(request, "request_id", "-")},
             status=500,
         )

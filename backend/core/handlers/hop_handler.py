@@ -1,7 +1,9 @@
-from .base import BaseHandler
+from hop.instances import container_threads, user_instances
 from hop.views import trigger_start_hop_next_user
-from hop.instances import waiting_queue, user_instances, container_threads
 from utils.docker_container_manager import stop_docker_container
+
+from .base import BaseHandler
+
 
 class HopHandler(BaseHandler):
     async def handle_user_left(self, payload):
@@ -14,17 +16,17 @@ class HopHandler(BaseHandler):
             if self.user_id in container_threads:
                 del container_threads[self.user_id]
             stop_docker_container(container_identifier)
-            
+
             print(f"User removed from user instances: {self.user_id}")
-            
+
             next_user_id, assigned_hop_id = trigger_start_hop_next_user()
             if next_user_id:
                 await self.channel_layer.group_send(
-                    f'user_{next_user_id}',
+                    f"user_{next_user_id}",
                     {
-                        'type': 'hop_message',
-                        'message': {
-                            'type': 'HOP_INSTANCE_AVAILABLE',
-                        }
-                    }
+                        "type": "hop_message",
+                        "message": {
+                            "type": "HOP_INSTANCE_AVAILABLE",
+                        },
+                    },
                 )

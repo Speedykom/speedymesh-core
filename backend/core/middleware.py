@@ -16,22 +16,24 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-import re
+import asyncio
 import logging
-from django.conf import settings
-from django.http.response import JsonResponse
-from django.utils.deprecation import MiddlewareMixin
-from rest_framework.exceptions import PermissionDenied, AuthenticationFailed, NotAuthenticated
-from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid
+import re
 import time
 from collections import deque
-import asyncio
+
+from django.conf import settings
+from django.http.response import JsonResponse
 from django.utils.decorators import sync_and_async_middleware
+from django.utils.deprecation import MiddlewareMixin
+from rest_framework.exceptions import AuthenticationFailed, NotAuthenticated, PermissionDenied
+
+from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid
 
 logger = logging.getLogger(__name__)
 
-class KeycloakMiddleware(MiddlewareMixin):
 
+class KeycloakMiddleware(MiddlewareMixin):
     def __init__(self, get_response):
         """
         :param get_response:
@@ -55,14 +57,12 @@ class KeycloakMiddleware(MiddlewareMixin):
             return self._client_authz_settings
         try:
             config = settings.KEYCLOAK_CONFIG
-            client_id = config['KEYCLOAK_CLIENT_ID']
+            client_id = config["KEYCLOAK_CLIENT_ID"]
             keycloak_admin = get_keycloak_admin()
             clients = keycloak_admin.get_clients()
-            client = next((c for c in clients if c['clientId'] == client_id), None)
+            client = next((c for c in clients if c["clientId"] == client_id), None)
             if client:
-                self._client_authz_settings = keycloak_admin.get_client_authz_settings(
-                    client_id=client['id']
-                )
+                self._client_authz_settings = keycloak_admin.get_client_authz_settings(client_id=client["id"])
                 self._client_authz_loaded = True  # cache only a successful load
             else:
                 logger.error("Client '%s' not found in Keycloak realm", client_id)
@@ -88,23 +88,24 @@ class KeycloakMiddleware(MiddlewareMixin):
         :return:
         """
 
-        if hasattr(settings, 'KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS'):
-            path = request.path_info.lstrip('/')
+        if hasattr(settings, "KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS"):
+            path = request.path_info.lstrip("/")
 
-            if any(re.match(m, path) for m in
-                   settings.KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS):
-                logger.debug('** exclude path found, skipping')
+            if any(re.match(m, path) for m in settings.KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS):
+                logger.debug("** exclude path found, skipping")
                 return None
 
         try:
             view_scopes = view_func.cls.keycloak_scopes
-        except AttributeError as e:
-            logger.debug('Allowing free acesss, since no authorization configuration (keycloak_scopes) found for this request route :%s',request)
+        except AttributeError:
+            logger.debug(
+                "Allowing free acesss, since no authorization configuration (keycloak_scopes) found for this request route :%s",
+                request,
+            )
             return None
 
-        if 'HTTP_AUTHORIZATION' not in request.META:
-            return JsonResponse({"detail": NotAuthenticated.default_detail},
-                                status=NotAuthenticated.status_code)
+        if "HTTP_AUTHORIZATION" not in request.META:
+            return JsonResponse({"detail": NotAuthenticated.default_detail}, status=NotAuthenticated.status_code)
 
         keycloak = get_keycloak_openid(request)
         authz_settings = self._get_client_authz_settings()
@@ -120,33 +121,37 @@ class KeycloakMiddleware(MiddlewareMixin):
             )
         keycloak.authorization.load_config(authz_settings)
         config = settings.KEYCLOAK_CONFIG
-        default_access = config.get('KEYCLOAK_DEFAULT_ACCESS', "DENY")
-        method_validate_token = config.get('KEYCLOAK_METHOD_VALIDATE_TOKEN', "INTROSPECT")
+        default_access = config.get("KEYCLOAK_DEFAULT_ACCESS", "DENY")
+        method_validate_token = config.get("KEYCLOAK_METHOD_VALIDATE_TOKEN", "INTROSPECT")
         # This public key is commented since by default, the decode_token method will use the same method public_key() to generate the key
         # client_public_key = "-----BEGIN PUBLIC KEY-----\n" + keycloak.public_key() + "\n-----END PUBLIC KEY-----"
 
-        auth_header = request.META.get('HTTP_AUTHORIZATION').split()
+        auth_header = request.META.get("HTTP_AUTHORIZATION").split()
         token = auth_header[1] if len(auth_header) == 2 else auth_header[0]
 
         # Get default if method is not defined.
-        required_scope = view_scopes.get(request.method, None) \
-            if view_scopes.get(request.method, None) else view_scopes.get('DEFAULT', None)
+        required_scope = (
+            view_scopes.get(request.method, None)
+            if view_scopes.get(request.method, None)
+            else view_scopes.get("DEFAULT", None)
+        )
 
         # DEFAULT scope not found and DEFAULT_ACCESS is DENY
-        if not required_scope and default_access == 'DENY':
-            return JsonResponse({"detail": PermissionDenied.default_detail},
-                                status=PermissionDenied.status_code)
+        if not required_scope and default_access == "DENY":
+            return JsonResponse({"detail": PermissionDenied.default_detail}, status=PermissionDenied.status_code)
 
         try:
-            user_permissions = keycloak.get_permissions(token,
-                                                             method_token_info=method_validate_token.lower(),
-                                                             validate=False,
-                                                            #  key=client_public_key,
-                                                            #   options={"verify_aud": False}
-                                                            )
-        except Exception as e :
-            return JsonResponse({"detail": AuthenticationFailed.default_detail},
-                                status=AuthenticationFailed.status_code)
+            user_permissions = keycloak.get_permissions(
+                token,
+                method_token_info=method_validate_token.lower(),
+                validate=False,
+                #  key=client_public_key,
+                #   options={"verify_aud": False}
+            )
+        except Exception:
+            return JsonResponse(
+                {"detail": AuthenticationFailed.default_detail}, status=AuthenticationFailed.status_code
+            )
 
         has_scope_permission = False
         for perm in user_permissions:
@@ -157,13 +162,13 @@ class KeycloakMiddleware(MiddlewareMixin):
             # Add to userinfo to the view
             try:
                 request.userinfo = keycloak.userinfo(token)
-            except Exception as e:
-                return JsonResponse({"detail": AuthenticationFailed.default_detail},
-                                    status=AuthenticationFailed.status_code)
+            except Exception:
+                return JsonResponse(
+                    {"detail": AuthenticationFailed.default_detail}, status=AuthenticationFailed.status_code
+                )
         else:
             # User Permission Denied
-            return JsonResponse({"detail": PermissionDenied.default_detail},
-                                status=PermissionDenied.status_code)
+            return JsonResponse({"detail": PermissionDenied.default_detail}, status=PermissionDenied.status_code)
 
 
 class AppControlMiddleware:
@@ -173,17 +178,15 @@ class AppControlMiddleware:
     def __call__(self, request):
         app_name = self._get_app_from_path(request.path)
         if app_name and app_name not in settings.ENABLED_APPS:
-            return JsonResponse(
-                {"error": f"{app_name.replace('_', ' ').title()} service is disabled"},
-                status=503
-            )
+            return JsonResponse({"error": f"{app_name.replace('_', ' ').title()} service is disabled"}, status=503)
         return self.get_response(request)
 
     def _get_app_from_path(self, path):
         for app in settings.CONTROLLABLE_APPS:
-            if path.startswith(f'/api/{app}/'):
+            if path.startswith(f"/api/{app}/"):
                 return app
         return None
+
 
 @sync_and_async_middleware
 def TooManyRequestsWatcher(get_response):
@@ -205,8 +208,8 @@ def TooManyRequestsWatcher(get_response):
             if len(recent) >= 10 and now - last_warned[0] >= 30:
                 last_warned[0] = now
                 logger.warning(
-                    "High 429 rate: %d throttled responses in the last 30s "
-                    "(clients exceeding rate limits).", len(recent),
+                    "High 429 rate: %d throttled responses in the last 30s (clients exceeding rate limits).",
+                    len(recent),
                 )
 
     async def async_middleware(request):

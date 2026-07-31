@@ -1,14 +1,26 @@
-import sys
 import os
-import environ
+import sys
 from pathlib import Path
+
+import environ
 from django.core.management.utils import get_random_secret_key
 
 # --- Disable Prometheus during management commands ---
-MANAGEMENT_COMMANDS = {'makemigrations', 'migrate', 'showmigrations', 'createsuperuser', 'collectstatic', 'test', 'create_predefined_domains', 'create_predefined_tags', 'regenerate_dataproducts_yaml', 'regenerate_datacontracts_yaml'}
+MANAGEMENT_COMMANDS = {
+    "makemigrations",
+    "migrate",
+    "showmigrations",
+    "createsuperuser",
+    "collectstatic",
+    "test",
+    "create_predefined_domains",
+    "create_predefined_tags",
+    "regenerate_dataproducts_yaml",
+    "regenerate_datacontracts_yaml",
+}
 
 if len(sys.argv) > 1 and sys.argv[1] in MANAGEMENT_COMMANDS:
-    os.environ['ENABLE_PROMETHEUS'] = 'false'
+    os.environ["ENABLE_PROMETHEUS"] = "false"
     PROMETHEUS_EXPORT_MIGRATIONS = False
 else:
     PROMETHEUS_EXPORT_MIGRATIONS = True
@@ -17,12 +29,8 @@ env = environ.Env()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-HOP_FILES_DIR = os.path.abspath(
-    os.path.join(BASE_DIR, os.getenv("HOP_TEMPLATE_PATH", ""))
-)
-COPY_HOP_FILES_DIR = os.path.abspath(
-    os.path.join(BASE_DIR, os.getenv("HOP_PIPELINE_PATH", ""))
-)
+HOP_FILES_DIR = os.path.abspath(os.path.join(BASE_DIR, os.getenv("HOP_TEMPLATE_PATH", "")))
+COPY_HOP_FILES_DIR = os.path.abspath(os.path.join(BASE_DIR, os.getenv("HOP_PIPELINE_PATH", "")))
 
 COHIS_BASE_URL = os.getenv("COHIS_BASE_URL", "https://portal.example.org/api/")
 
@@ -37,16 +45,13 @@ SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", get_random_secret_key())
 DEBUG = True
 
 ALLOWED_HOSTS = ["*"]
-CORS_ORIGIN_WHITELIST = os.getenv(
-    "CORS_ORIGIN_WHITELIST", "http://localhost:3000,http://localhost:8000"
-).split(",")
+CORS_ORIGIN_WHITELIST = os.getenv("CORS_ORIGIN_WHITELIST", "http://localhost:3000,http://localhost:8000").split(",")
 
 CONTROLLABLE_APPS = {
-    'ai_model': 'AI_MODEL_ENABLED',
+    "ai_model": "AI_MODEL_ENABLED",
 }
 ENABLED_APPS = [
-    app_name for app_name, env_var in CONTROLLABLE_APPS.items()
-    if os.getenv(env_var, 'false').lower() == 'true'
+    app_name for app_name, env_var in CONTROLLABLE_APPS.items() if os.getenv(env_var, "false").lower() == "true"
 ]
 # Application definition
 
@@ -131,19 +136,19 @@ TEMPLATES = [
 ]
 
 SWAGGER_SETTINGS = {
-    'SECURITY_DEFINITIONS': {
-        'Bearer': {
-            'type': 'apiKey',
-            'name': 'Authorization',
-            'in': 'header',
-            'description': 'JWT Authorization header using the Bearer scheme. Example: "Bearer your_token_here"',
+    "SECURITY_DEFINITIONS": {
+        "Bearer": {
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header",
+            "description": 'JWT Authorization header using the Bearer scheme. Example: "Bearer your_token_here"',
         }
     },
-    'USE_SESSION_AUTH': False,
-    'DEFAULT_MODEL_RENDERING': 'example',
-    'DOC_EXPANSION': 'none',
-    'VALIDATOR_URL': None,
-    'JSON_EDITOR': True,
+    "USE_SESSION_AUTH": False,
+    "DEFAULT_MODEL_RENDERING": "example",
+    "DOC_EXPANSION": "none",
+    "VALIDATOR_URL": None,
+    "JSON_EDITOR": True,
 }
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
@@ -306,9 +311,7 @@ KEYCLOAK_CONFIG = {
     "KEYCLOAK_DEFAULT_ACCESS": "ALLOW",  # DENY or ALLOW
     "KEYCLOAK_METHOD_VALIDATE_TOKEN": "DECODE",
     "KEYCLOAK_SERVER_URL": os.getenv("KEYCLOAK_SERVER_URL"),
-    "KEYCLOAK_INTERNAL_SERVER_URL": os.getenv(
-        "BASE_URL"
-    ),  # @todo : rename env var BASE_URL
+    "KEYCLOAK_INTERNAL_SERVER_URL": os.getenv("BASE_URL"),  # @todo : rename env var BASE_URL
     "KEYCLOAK_CLIENT_SECRET_KEY": os.getenv("CLIENT_SECRET"),
     "KEYCLOAK_ADMIN_USERNAME": os.getenv("KEYCLOAK_ADMIN_USERNAME"),
     "KEYCLOAK_ADMIN_PASSWORD": os.getenv("KEYCLOAK_ADMIN_PASSWORD"),
@@ -362,4 +365,4 @@ CHANNEL_LAYERS = {
 
 APPEND_SLASH = False
 PROMETHEUS_METRICS_EXPORT_PORT = 8128
-PROMETHEUS_METRICS_EXPORT_ADDRESS = '0.0.0.0'
+PROMETHEUS_METRICS_EXPORT_ADDRESS = "0.0.0.0"

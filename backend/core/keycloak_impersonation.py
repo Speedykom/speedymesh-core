@@ -1,14 +1,17 @@
-from core.user_id import get_current_user_name
 import logging
 import os
+
+from core.user_id import get_current_user_name
 from utils.keycloak_auth import get_keycloak_openid
+
 try:
     from threading import local
 except:
     from django.utils._threading_local import local
 
-_log = logging.getLogger('KeycloakImpersonationMiddleware')
+_log = logging.getLogger("KeycloakImpersonationMiddleware")
 _thread_locals = local()
+
 
 class KeycloakImpersonationMiddleware:
     def __init__(self, get_response):
@@ -20,7 +23,7 @@ class KeycloakImpersonationMiddleware:
         return response
 
     def log_out_impersonated_sessions(self):
-        sessions = getattr(_thread_locals, 'keycloak_sessions', None)
+        sessions = getattr(_thread_locals, "keycloak_sessions", None)
         if not sessions:
             return
         _log.debug("Logging out of %d impersonation sessions after request", len(sessions))
@@ -28,6 +31,7 @@ class KeycloakImpersonationMiddleware:
         for session in sessions:
             oid.logout(session)
         _thread_locals.keycloak_sessions = []
+
 
 def get_auth_token(requested_subject=None):
     keycloak = get_keycloak_openid()
@@ -37,7 +41,7 @@ def get_auth_token(requested_subject=None):
         client_id=os.getenv("APP_CLIENT_ID") or os.getenv("CLIENT_ID"),
         client_secret=os.getenv("CLIENT_SECRET"),
         requested_subject=subject,
-        requested_token_type="urn:ietf:params:oauth:token-type:refresh_token"
+        requested_token_type="urn:ietf:params:oauth:token-type:refresh_token",
     )
     sessions = getattr(_thread_locals, "keycloak_sessions", [])
     sessions.append(tokens["refresh_token"])

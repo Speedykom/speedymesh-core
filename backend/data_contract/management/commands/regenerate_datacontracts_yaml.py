@@ -7,8 +7,8 @@ from django.utils import timezone
 from minio.error import S3Error
 
 from data_contract.models import DataContract
-from utils.yaml_generator import DataContractYamlGenerator
 from utils.minio import client
+from utils.yaml_generator import DataContractYamlGenerator
 
 logger = logging.getLogger(__name__)
 
@@ -40,11 +40,7 @@ class Command(BaseCommand):
         # Ensure bucket exists (or create it)
         try:
             if not client.bucket_exists(bucket_name):
-                self.stdout.write(
-                    self.style.WARNING(
-                        f"Bucket '{bucket_name}' does not exist. Creating it..."
-                    )
-                )
+                self.stdout.write(self.style.WARNING(f"Bucket '{bucket_name}' does not exist. Creating it..."))
                 client.make_bucket(bucket_name)
         except S3Error as e:
             msg = f"MinIO error while ensuring bucket '{bucket_name}': {e}"
@@ -60,9 +56,7 @@ class Command(BaseCommand):
             return
 
         self.stdout.write(
-            self.style.MIGRATE_HEADING(
-                f"Regenerating YAML for {total} DataContract(s) into bucket '{bucket_name}'..."
-            )
+            self.style.MIGRATE_HEADING(f"Regenerating YAML for {total} DataContract(s) into bucket '{bucket_name}'...")
         )
 
         success_count = 0
@@ -97,9 +91,7 @@ class Command(BaseCommand):
 
                 success_count += 1
                 self.stdout.write(
-                    self.style.SUCCESS(
-                        f"[{idx}/{total}] Regenerated YAML for DataContract {dc_label} -> {object_name}"
-                    )
+                    self.style.SUCCESS(f"[{idx}/{total}] Regenerated YAML for DataContract {dc_label} -> {object_name}")
                 )
 
             except S3Error as e:
@@ -142,7 +134,6 @@ class Command(BaseCommand):
                 return str(member["userID"])
         # No owner found
         return None
-
 
     def _build_object_name(self, owner_key: str, data_contract) -> str:
         """

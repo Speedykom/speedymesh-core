@@ -1,17 +1,17 @@
-from datetime import datetime, date
-import requests
 import os
 import re
-import logging
-from typing import List, Tuple, Union, Optional
-from drf_yasg.utils import swagger_auto_schema
+from typing import List
+
+import requests
 from drf_yasg import openapi
-from rest_framework.viewsets import ViewSet
-from rest_framework.views import APIView
-from rest_framework.response import Response
+from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
-from utils.keycloak_auth import get_current_user, get_keycloak_admin
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework.viewsets import ViewSet
+
 from utils.audit_logger import audit_logger
+from utils.keycloak_auth import get_current_user
 
 
 class AirflowInstance:
@@ -36,7 +36,7 @@ class Dag:
         status,
         description,
         last_parsed_time,
-        next_dagrun
+        next_dagrun,
     ):
         self.name = name
         self.dag_id = dag_id
@@ -66,6 +66,7 @@ class BackupView(ViewSet):
             Method: GET
             *** This method returns details of a specific dag ***
     """
+
     @swagger_auto_schema(
         operation_summary="List backup DAGs",
         operation_description="Returns all backup DAGs from Airflow. Only accessible to super_admins.",
@@ -81,10 +82,7 @@ class BackupView(ViewSet):
         try:
             current_user = get_current_user(request)
             if "super_admin" not in current_user["roles"]:
-                return Response(
-                    {"status": "failed", "message": "Forbidden"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"status": "failed", "message": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
 
             # Validate Airflow base URL configuration
             if not AirflowInstance.url or not str(AirflowInstance.url).startswith(("http://", "https://")):
@@ -103,7 +101,9 @@ class BackupView(ViewSet):
             url = f"{AirflowInstance.url}/dags"
             params = {"dag_id_pattern": query} if query else {}
 
-            airflow_dags_response = requests.get(url, auth=(AirflowInstance.username, AirflowInstance.password), params=params)
+            airflow_dags_response = requests.get(
+                url, auth=(AirflowInstance.username, AirflowInstance.password), params=params
+            )
 
             if airflow_dags_response.ok:
                 airflow_json = airflow_dags_response.json().get("dags", [])
@@ -122,7 +122,9 @@ class BackupView(ViewSet):
 
                 return Response({"dags": backups}, status=status.HTTP_200_OK)
             else:
-                return Response({"status": "failed", "message": "Internal Server Error"}, status=airflow_dags_response.status_code)
+                return Response(
+                    {"status": "failed", "message": "Internal Server Error"}, status=airflow_dags_response.status_code
+                )
 
         except Exception as e:
             return Response({"status": "failed", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -142,9 +144,7 @@ class BackupView(ViewSet):
         """
         route = f"{AirflowInstance.url}/dags/{dag_id}"
 
-        airflow_response = requests.get(
-            route, auth=(AirflowInstance.username, AirflowInstance.password)
-        )
+        airflow_response = requests.get(route, auth=(AirflowInstance.username, AirflowInstance.password))
         is_paused = airflow_response.json()["is_paused"]
 
         airflow_response = requests.patch(
@@ -171,9 +171,11 @@ class BackupView(ViewSet):
                 return None
 
             start_date = airflow_start_date_response.json().get("start_date", None)
-            schedule_interval = dag.get("schedule_interval", {}).get("value", "@once") if dag.get("schedule_interval") else "@once"
+            schedule_interval = (
+                dag.get("schedule_interval", {}).get("value", "@once") if dag.get("schedule_interval") else "@once"
+            )
             status = not dag.get("is_paused", True)
-            active =  dag.get("is_active", True)
+            active = dag.get("is_active", True)
             next_dagrun = dag.get("next_dagrun", None)
 
             augmentedDag = {
@@ -191,7 +193,7 @@ class BackupView(ViewSet):
 
             return augmentedDag
 
-        except Exception as e:
+        except Exception:
             return None
 
     def _get_latest_dag_run_status(self, dag_id):
@@ -210,10 +212,11 @@ class BackupView(ViewSet):
                 return None
 
             # Sort dagRuns by execution date
-            dag_runs = sorted(dag_runs, key=lambda x: x['execution_date'], reverse=True)
-            return dag_runs[0].get('state') if dag_runs else None
-        except Exception as e:
+            dag_runs = sorted(dag_runs, key=lambda x: x["execution_date"], reverse=True)
+            return dag_runs[0].get("state") if dag_runs else None
+        except Exception:
             return None
+
 
 class BackupRunView(ViewSet):
     """
@@ -225,6 +228,7 @@ class BackupRunView(ViewSet):
             Method: POST
             *** This method creates a dag-run: run the dag ***
     """
+
     @swagger_auto_schema(
         operation_summary="List backup DAG runs",
         operation_description="Returns the last 5 DAG runs for a given backup DAG.",
@@ -266,8 +270,11 @@ class BackupRunView(ViewSet):
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
             properties={
-                'backup_date': openapi.Schema(type=openapi.TYPE_STRING, description='Date of the backup to restore (YYYY-MM-DD). Only valid for restore DAGs.'),
-            }
+                "backup_date": openapi.Schema(
+                    type=openapi.TYPE_STRING,
+                    description="Date of the backup to restore (YYYY-MM-DD). Only valid for restore DAGs.",
+                ),
+            },
         ),
         responses={
             201: openapi.Response(description="DAG run triggered successfully"),
@@ -302,7 +309,10 @@ class BackupRunView(ViewSet):
                     )
                 # Validate format
                 if not re.match(r"^\d{4}-\d{2}-\d{2}$", backup_date):
-                    return Response({"status": "failed", "message": "Invalid backup_date format. Expected YYYY-MM-DD"}, status=status.HTTP_400_BAD_REQUEST)
+                    return Response(
+                        {"status": "failed", "message": "Invalid backup_date format. Expected YYYY-MM-DD"},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
                 # Validate file existence in known backup directory (best-effort)
                 service = BackupFilesView.SERVICE_DIR_MAP.get(dag_id)  # type: ignore[attr-defined]
                 if service:
@@ -310,12 +320,13 @@ class BackupRunView(ViewSet):
                     # Only validate if directory is accessible from this service
                     if base_dir and os.path.isdir(base_dir):
                         pattern = re.compile(service["pattern"])  # type: ignore[index]
-                        expected_candidates = [
-                            name for name in os.listdir(base_dir) if pattern.match(name)
-                        ]
+                        expected_candidates = [name for name in os.listdir(base_dir) if pattern.match(name)]
                         date_exists = any(item for item in expected_candidates if backup_date in item)
                         if not date_exists:
-                            return Response({"status": "failed", "message": f"Backup for date {backup_date} not found."}, status=status.HTTP_400_BAD_REQUEST)
+                            return Response(
+                                {"status": "failed", "message": f"Backup for date {backup_date} not found."},
+                                status=status.HTTP_400_BAD_REQUEST,
+                            )
                 payload["conf"]["backup_date"] = backup_date
 
             airflow_response = requests.post(
@@ -328,11 +339,11 @@ class BackupRunView(ViewSet):
                 # Log audit event (optional requirement)
                 try:
                     audit_logger.log_event(
-                        event_type='SYSTEM_RESTORE_TRIGGERED',
-                        resource_type='backup',
-                        resource_id=str(dag_id or 'unknown'),
+                        event_type="SYSTEM_RESTORE_TRIGGERED",
+                        resource_type="backup",
+                        resource_id=str(dag_id or "unknown"),
                         request=request,
-                        metadata={"dag_id": dag_id, "backup_date": backup_date}
+                        metadata={"dag_id": dag_id, "backup_date": backup_date},
                     )
                 except Exception:
                     pass
@@ -357,9 +368,7 @@ class BackupRunView(ViewSet):
         },
     )
     def retrieve(self, request, dag_id=None, dag_run_id=None):
-        route = (
-            f"{AirflowInstance.url}/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances"
-        )
+        route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances"
         airflow_response = requests.get(
             route,
             auth=(AirflowInstance.username, AirflowInstance.password),
@@ -402,9 +411,12 @@ class BackupRunView(ViewSet):
             if airflow_response.ok:
                 return Response({"log": airflow_response.text}, status=status.HTTP_200_OK)
             else:
-                return Response({"status": "failed", "message": "Failed to fetch task log"}, status=airflow_response.status_code)
+                return Response(
+                    {"status": "failed", "message": "Failed to fetch task log"}, status=airflow_response.status_code
+                )
         except Exception as e:
             return Response({"status": "failed", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 
 class BackupFilesView(APIView):
     """
@@ -416,32 +428,70 @@ class BackupFilesView(APIView):
     SERVICE_DIR_MAP = {
         "restore_airflow_db": {
             "env": "AIRFLOW_BACKUP_DIR",
-            "default": os.path.normpath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "..", "backups", "airflow_db", "backup_airflow")),
+            "default": os.path.normpath(
+                os.path.join(
+                    os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+                    "..",
+                    "backups",
+                    "airflow_db",
+                    "backup_airflow",
+                )
+            ),
             "pattern": r"backup_(\d{4}-\d{2}-\d{2})_airflow_db\.tar\.gz",
         },
         "restore_keycloak_db": {
             "env": "KEYCLOAK_BACKUP_DIR",
-            "default": os.path.normpath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "..", "backups", "keycloak_db", "backup_keycloak")),
+            "default": os.path.normpath(
+                os.path.join(
+                    os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+                    "..",
+                    "backups",
+                    "keycloak_db",
+                    "backup_keycloak",
+                )
+            ),
             "pattern": r"backup_(\d{4}-\d{2}-\d{2})_keycloak-pg\.tar\.gz",
         },
         "restore_backend_db": {
             "env": "BACKEND_BACKUP_DIR",
-            "default": os.path.normpath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "..", "backups", "backend_db", "backup_backend")),
+            "default": os.path.normpath(
+                os.path.join(
+                    os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+                    "..",
+                    "backups",
+                    "backend_db",
+                    "backup_backend",
+                )
+            ),
             "pattern": r"backup_(\d{4}-\d{2}-\d{2})_backend_db\.tar\.gz",
         },
         "restore_minio_db": {
             "env": "MINIO_BACKUP_DIR",
-            "default": os.path.normpath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "..", "backups", "minio_db", "backup_minio")),
+            "default": os.path.normpath(
+                os.path.join(
+                    os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+                    "..",
+                    "backups",
+                    "minio_db",
+                    "backup_minio",
+                )
+            ),
             "pattern": r"backup_(\d{4}-\d{2}-\d{2})_minio_db\.tar\.gz",
         },
         "restore_superset_db": {
             "env": "SUPERSET_BACKUP_DIR",
-            "default": os.path.normpath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "..", "backups", "superset_db", "backup_superset")),
+            "default": os.path.normpath(
+                os.path.join(
+                    os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+                    "..",
+                    "backups",
+                    "superset_db",
+                    "backup_superset",
+                )
+            ),
             "pattern": r"backup_(\d{4}-\d{2}-\d{2})_superset_db\.tar\.gz",
         },
     }
-
-
 
     @swagger_auto_schema(
         operation_summary="List available backup files for all services",
@@ -451,25 +501,30 @@ class BackupFilesView(APIView):
             200: openapi.Schema(
                 type=openapi.TYPE_OBJECT,
                 properties={
-                    'files_by_service': openapi.Schema(
+                    "files_by_service": openapi.Schema(
                         type=openapi.TYPE_OBJECT,
                         additional_properties=openapi.Schema(
                             type=openapi.TYPE_ARRAY,
                             items=openapi.Schema(
                                 type=openapi.TYPE_OBJECT,
                                 properties={
-                                    'filename': openapi.Schema(type=openapi.TYPE_STRING, description='Backup filename'),
-                                    'date': openapi.Schema(type=openapi.TYPE_STRING, description='Date extracted from filename in YYYY-MM-DD'),
-                                    'path': openapi.Schema(type=openapi.TYPE_STRING, description='Absolute path on the backups container')
-                                }
-                            )
+                                    "filename": openapi.Schema(type=openapi.TYPE_STRING, description="Backup filename"),
+                                    "date": openapi.Schema(
+                                        type=openapi.TYPE_STRING,
+                                        description="Date extracted from filename in YYYY-MM-DD",
+                                    ),
+                                    "path": openapi.Schema(
+                                        type=openapi.TYPE_STRING, description="Absolute path on the backups container"
+                                    ),
+                                },
+                            ),
                         ),
-                        description='Mapping of service key to its list of backup files (sorted by date desc)'
+                        description="Mapping of service key to its list of backup files (sorted by date desc)",
                     )
-                }
+                },
             ),
-            403: openapi.Response(description='Forbidden'),
-            500: openapi.Response(description='Internal error')
+            403: openapi.Response(description="Forbidden"),
+            500: openapi.Response(description="Internal error"),
         },
         security=[{"Bearer": []}],
     )
@@ -512,11 +567,13 @@ class BackupFilesView(APIView):
                                 continue
                             date_str = m.group(1)
                             full_path = os.path.join(base_dir, name)
-                            items.append({
-                                "filename": name,
-                                "date": date_str,
-                                "path": full_path,
-                            })
+                            items.append(
+                                {
+                                    "filename": name,
+                                    "date": date_str,
+                                    "path": full_path,
+                                }
+                            )
                         items.sort(key=lambda x: x["date"], reverse=True)
                 except Exception:
                     items = []
@@ -525,4 +582,3 @@ class BackupFilesView(APIView):
             return Response({"files_by_service": files_by_service}, status=status.HTTP_200_OK)
         except Exception as e:
             return Response({"status": "failed", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-

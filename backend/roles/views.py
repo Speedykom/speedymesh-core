@@ -1,20 +1,23 @@
-import os
-import requests
-from rest_framework.response import Response
-from rest_framework.views import APIView
+from django.conf import settings
+from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
 from rest_framework.permissions import AllowAny
-from utils.keycloak_auth import get_keycloak_admin
-from django.conf import settings
-from drf_yasg.utils import swagger_auto_schema
-from drf_yasg import openapi
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
-#Api to create and list all roles
+from utils.keycloak_auth import get_keycloak_admin
+
+
+# Api to create and list all roles
 class RoleApiView(APIView):
-    permission_classes = [AllowAny, ]
-    
+    permission_classes = [
+        AllowAny,
+    ]
+
     """_api view to get client roles_
     """
+
     @swagger_auto_schema(
         operation_summary="List realm roles",
         operation_description="Returns all Keycloak realm roles.",
@@ -23,18 +26,21 @@ class RoleApiView(APIView):
     )
     def get(self, request, *args, **kwargs):
         """
-        Endpoint for listing to keycloak client role 
+        Endpoint for listing to keycloak client role
         """
         try:
             keycloak_admin = get_keycloak_admin()
             realm_roles = keycloak_admin.get_realm_roles()
             return Response(realm_roles, status=status.HTTP_200_OK)
-        except Exception as err:
-            return Response({'errorMessage': 'Unable to retrieve the roles'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except Exception:
+            return Response(
+                {"errorMessage": "Unable to retrieve the roles"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
     """
     API view to update Keycloak client role
     """
+
     @swagger_auto_schema(
         operation_summary="Update a realm role",
         operation_description="Updates the name and/or description of the specified Keycloak client role.",
@@ -42,9 +48,9 @@ class RoleApiView(APIView):
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
             properties={
-                'name': openapi.Schema(type=openapi.TYPE_STRING),
-                'description': openapi.Schema(type=openapi.TYPE_STRING),
-            }
+                "name": openapi.Schema(type=openapi.TYPE_STRING),
+                "description": openapi.Schema(type=openapi.TYPE_STRING),
+            },
         ),
         responses={
             200: "Role updated",
@@ -53,7 +59,7 @@ class RoleApiView(APIView):
     )
     def put(self, request, *args, **kwargs):
         """
-        Endpoint for updating keycloak client role 
+        Endpoint for updating keycloak client role
         """
         form_data = {
             "name": request.data.get("name", None),
@@ -62,9 +68,8 @@ class RoleApiView(APIView):
 
         try:
             keycloak_admin = get_keycloak_admin()
-            client_id = keycloak_admin.get_client_id(settings.KEYCLOAK_CONFIG['KEYCLOAK_CLIENT_ID'])
-            keycloak_admin.update_client_role(client_role_id=client_id, role_name=kwargs['name'], payload=form_data)
-            return Response({'message': 'Role update was successful'}, status=status.HTTP_200_OK)
-        except Exception as err:
-            return Response({'errorMessage': 'Unable to update the role'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
+            client_id = keycloak_admin.get_client_id(settings.KEYCLOAK_CONFIG["KEYCLOAK_CLIENT_ID"])
+            keycloak_admin.update_client_role(client_role_id=client_id, role_name=kwargs["name"], payload=form_data)
+            return Response({"message": "Role update was successful"}, status=status.HTTP_200_OK)
+        except Exception:
+            return Response({"errorMessage": "Unable to update the role"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

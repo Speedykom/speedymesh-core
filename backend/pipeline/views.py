@@ -20,6 +20,7 @@ import pyclamd
 import time
 import logging
 from datetime import datetime, timedelta
+from hop.instances import user_instances
 from urllib.parse import urljoin
 from utils.decrypt_password import decrypt_password
 from utils.update_hpl_file import update_hpl_file_password, update_hpl_file_data, update_cohis_pipeline_template

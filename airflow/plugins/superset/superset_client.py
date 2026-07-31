@@ -67,16 +67,36 @@ class SupersetClient:
             }
             create_response = requests.post(url = create_db_url, headers = self.authorize({}, True), json = create_db_body)
             if create_response.status_code >= 400:
-                # Superset enforces uniqueness on database_name and every DAG's
-                # prepare_db creates the same connection concurrently, so a
-                # parallel run may have won between the lookup above and this
-                # POST. Re-read before failing instead of aborting the DAG.
-                raced = self.get_db_ids(name)
-                if raced is not None:
-                    return raced
-                raise RuntimeError("Unable to establish DB link from Superset")
+                # Only a uniqueness conflict is a recoverable race: Superset
+                # enforces unique database_name and every DAG's prepare_db creates
+                # the same connection concurrently, so a parallel run may have won
+                # between the lookup above and this POST. Any other error (e.g. a
+                # bad connection string, which Superset also returns as 422) must
+                # surface, not be masked by re-reading a same-named DB.
+                if self._is_name_conflict(create_response):
+                    raced = self.get_db_ids(name)
+                    if raced is not None:
+                        return raced
+                raise RuntimeError(
+                    "Unable to establish DB link from Superset: {} {}".format(
+                        create_response.status_code, create_response.text[:200]
+                    )
+                )
             create_result = create_response.json()
             return create_result["id"]
+
+    @staticmethod
+    def _is_name_conflict(response) -> bool:
+        """True only when the response is Superset's unique-database_name
+        conflict. Keyed on the message, not the status code, because Superset
+        also returns 422 for unrelated validation errors (e.g. a bad URI)."""
+        try:
+            body = (response.text or "").lower()
+        except Exception:
+            body = ""
+        if "already exists" in body or "already exist" in body:
+            return True
+        return getattr(response, "status_code", None) == 409
 
     def find_dataset(self, name: str, db_name: Union[str, int]) -> Union[Tuple[int, str], None]:
         db_id = self.get_db_ids(db_name)

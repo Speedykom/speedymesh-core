@@ -32,9 +32,7 @@ export default function AccessRequests() {
       <TopBar />
       <Layout>
         {isMemberOfTeamOrOrg ? (
-          <div className="w-full p-4 md:p-6">
-            <AccessRequestsList />
-          </div>
+          <AccessRequestsList />
         ) : (
           <div className="w-full min-h-screen">
             <div className="w-full bg-amber-50 border-b border-amber-200 p-4">

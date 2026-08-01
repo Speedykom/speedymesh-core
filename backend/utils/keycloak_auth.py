@@ -9,7 +9,7 @@ import re
 from data_product.models import DataProduct
 from enum import Enum
 from keycloak.uma_permissions import Resource, Scope
-from keycloak.exceptions import KeycloakPostError
+from keycloak.exceptions import KeycloakPostError, KeycloakGetError, raise_error_from_response
 import logging
 logger = logging.getLogger(__name__)
 
@@ -490,8 +490,27 @@ def get_active_session_user_ids():
     keycloak_admin = get_keycloak_admin()
     client_id = get_client_id()
     try:
-        sessions = keycloak_admin.get_client_all_sessions(client_id)
-        return {session['userId'] for session in sessions}
+        # Keycloak caps this endpoint at `max` sessions per call (server default
+        # 100), and python-keycloak's get_client_all_sessions passes no paging,
+        # so it silently truncates once more than 100 sessions exist (e.g. while
+        # provisioning is in progress). A genuinely-active user missing from
+        # this set makes the hop reaper treat them as sessionless and kill their
+        # workspace, so page through every session explicitly.
+        conn = keycloak_admin.connection
+        base = f"admin/realms/{conn.realm_name}/clients/{client_id}/user-sessions"
+        page = 100
+        first = 0
+        user_ids = set()
+        while True:
+            response = conn.raw_get(f"{base}?first={first}&max={page}")
+            batch = raise_error_from_response(response, KeycloakGetError)
+            if not batch:
+                break
+            user_ids.update(session["userId"] for session in batch)
+            if len(batch) < page:
+                break
+            first += page
+        return user_ids
     except Exception:
         logger.exception("Failed to fetch sessions from Keycloak")
         return None

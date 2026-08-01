@@ -232,7 +232,7 @@ export default function ContractDetailsPage() {
           refetch={refetch}
         />
       ) : (
-        <div className="min-h-full px-8 py-6 flex flex-col gap-6">
+        <div className="min-h-full flex flex-col gap-6">
           {/* ── Back link ── */}
           <button
             onClick={() => router.push('/data-contracts')}

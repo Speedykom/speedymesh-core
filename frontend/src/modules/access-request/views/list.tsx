@@ -892,7 +892,7 @@ export default function AccessRequestList() {
   };
 
   return (
-    <div className="min-h-full px-8 py-6 space-y-6">
+    <div className="min-h-full space-y-6">
       {/* Page heading */}
       <PageHeading
         title={t('accessRequestList.title')}

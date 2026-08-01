@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { useUploadPipelineMutation } from '../pipeline';
 import { useTranslation } from 'react-i18next';
 import { UploadCloud, CheckCircle2, FileText, AlertCircle } from 'lucide-react';
+import { getUploadErrorMessage } from '@/common/utils/uploadError';
 
 interface UploadPipelineProps {
   hideModal: () => void;
@@ -66,9 +67,11 @@ export const UploadPipeline = ({ hideModal, refetch }: UploadPipelineProps) => {
           setSubmitError(t('pipeline.upload.alreadyExists'));
         } else {
           setSubmitError(
-            res.error.data?.detail ||
-              res.error.data?.message ||
-              t('pipeline.upload.fileUpload.error')
+            getUploadErrorMessage(
+              res.error,
+              t,
+              'pipeline.upload.fileUpload.error'
+            )
           );
         }
         return;

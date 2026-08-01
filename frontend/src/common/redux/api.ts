@@ -7,6 +7,9 @@ import {
 import getConfig from 'next/config';
 import router from 'next/router';
 import secureLocalStorage from 'react-secure-storage';
+import { toast } from 'react-toastify';
+import i18n from '../../i18n';
+import { logger } from '../utils/logger';
 
 const { publicRuntimeConfig } = getConfig();
 
@@ -75,6 +78,19 @@ export const baseQuery: BaseQueryFn<
   }
 
   if (result.error) {
+    const supportCode = result.meta?.response?.headers.get('X-Request-ID');
+    const status = result.error.status;
+
+    logger.error('API request failed', {
+      endpoint: api.endpoint,
+      status,
+      supportCode: supportCode || undefined,
+    });
+
+    if (supportCode && (typeof status !== 'number' || status >= 500)) {
+      toast.error(i18n.t('apiError.supportCode', { code: supportCode }));
+    }
+
     if (result.error.status === 401) {
       api.dispatch({
         payload: undefined,

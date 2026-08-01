@@ -22,6 +22,7 @@ import { EditDataContract } from '../../modules/data-contract/views/edit';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { RollbackButton } from '@/modules/data-contract/components/RollbackButton';
 import { useListDataProductsQuery } from '@/modules/data-product/data-product';
+import { logger } from '@/common/utils/logger';
 import {
   ArrowLeft,
   Edit3,
@@ -143,7 +144,7 @@ export default function ContractDetailsPage() {
       router.push('/data-contracts');
     } catch (err) {
       // eslint-disable-next-line no-console
-      console.error(err);
+      logger.error(err);
     }
   };
 

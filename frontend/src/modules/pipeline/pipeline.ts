@@ -9,6 +9,7 @@ import type {
   TemplateList,
 } from './interface';
 import { processApi } from '../process/process';
+import { logger } from '@/common/utils/logger';
 export type MergeProductPayload = {
   name: string;
   schema: Record<string, string>; // { fieldName: hopTypeString }
@@ -149,7 +150,7 @@ export const pipelineApi = createApi({
           dispatch(processApi.util.invalidateTags(['process']));
         } catch (error) {
           // eslint-disable-next-line no-console
-          console.error(error);
+          logger.error(error);
         }
       },
     }),

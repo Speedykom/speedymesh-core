@@ -17,6 +17,7 @@ import { useEffect } from 'react';
 import { useHopInstancesCheckoutQuery } from '@/modules/pipeline/hop';
 import { SearchProvider } from '@/common/contexts/SearchContext';
 import { ErrorBoundary } from '@/common/components/ErrorBoundary';
+import { logger } from '@/common/utils/logger';
 
 function HopInstancesPoller() {
   // please note that this polling does not affect the system or perform any harmful actions
@@ -34,7 +35,7 @@ function HopInstancesPoller() {
 
   useEffect(() => {
     // eslint-disable-next-line no-console
-    console.log(data);
+    logger.debug('Hop instance poll completed', { hasData: Boolean(data) });
   }, [data]);
 
   return null;

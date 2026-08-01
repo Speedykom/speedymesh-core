@@ -2647,5 +2647,9 @@
     "description": "An unexpected error occurred while rendering this page. You can reload to try again or go back to the home page.",
     "reload": "Reload",
     "home": "Go to home"
+  },
+  "apiError": {
+    "supportCode": "Something went wrong. Support code: {{code}}",
+    "supportCodeLabel": "Support code"
   }
 }

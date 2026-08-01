@@ -10,6 +10,7 @@ import { useListDataProductsQuery } from '@/modules/data-product/data-product';
 import { Eye, Trash2, AlertTriangle, ScrollText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
+import { logger } from '@/common/utils/logger';
 
 interface ContractCardProps {
   id: string;
@@ -66,7 +67,7 @@ export default function ContractCard({
       );
     } catch (error) {
       // eslint-disable-next-line no-console
-      console.error(error);
+      logger.error(error);
       toast.error(t('dataContract.deleteDataContract.deleteDataContractError'));
     }
   };

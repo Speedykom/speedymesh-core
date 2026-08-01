@@ -1,3 +1,7 @@
+import logging
+
+logger = logging.getLogger(__name__)
+
 from rest_framework.views import APIView
 from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
 from utils.policy_team_manager import add_user_to_policy_team
@@ -226,8 +230,7 @@ class UsersView(APIView):
                 return JsonResponse({"user_id": user_id})
 
         except Exception as e:
-            import traceback
-            print("Error traceback:", traceback.format_exc())
+            logger.exception("Failed to create user")
             return JsonResponse(
                 {"error": "An unexpected error occurred.", "type": str(e.__class__.__name__), "details": str(e)},
                 status=500,

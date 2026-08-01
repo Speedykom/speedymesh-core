@@ -13,6 +13,8 @@ from rest_framework.parsers import MultiPartParser
 from django.core.cache import cache
 from datetime import datetime, timezone
 import logging
+
+logger = logging.getLogger(__name__)
 from django.http import StreamingHttpResponse, HttpResponseBadRequest, HttpResponseNotFound, HttpResponseServerError
 import pyclamd
 import smtplib
@@ -113,8 +115,8 @@ class UserListView(APIView):
                 smtp_server.login(sender, password)
                 smtp_server.sendmail(sender, recipients, msg.as_string())
             return True
-        except Exception as e:
-            logging.error(f"failed to send welcome email: {str(e)}")
+        except Exception:
+            logger.exception("Failed to send welcome email")
             return False
 
     @swagger_auto_schema(
@@ -211,8 +213,8 @@ class UserListView(APIView):
                         user_id=user_id,
                         roles=[role]
                     )
-                except Exception as e:
-                    logging.error(f"role assign failure ... {str(e)}")
+                except Exception:
+                    logger.exception("Failed to assign role")
 
             user = {
                 "id": user_id,
@@ -249,7 +251,7 @@ class UserListView(APIView):
             )
 
         except Exception as e:
-            logging.error(f"error user creation.. {str(e)}")
+            logger.exception("Failed to create user")
             return Response(
                 {
                     'error': 'user creation failure',
@@ -635,7 +637,7 @@ class UserAvatarView(APIView):
             response["Content-Disposition"] = f'inline; filename="{object_name}"'
             return response
         except Exception as err:
-            logging.error(f"Error retrieving avatar: {err}")
+            logger.exception("Failed to retrieve avatar")
             return HttpResponseServerError(f"Error: {err}")
 
 
@@ -663,7 +665,7 @@ class UserAvatarView(APIView):
         cd = pyclamd.ClamdNetworkSocket(host="clamav", port=3310)
         scan_result = cd.scan_stream(uploaded_file.read())
         if scan_result is not None:
-            logging.error(f"Malicious File Upload in Avatar : {scan_result}")
+            logger.error(f"Malicious File Upload in Avatar : {scan_result}")
             return Response({'errorMessage': f'Malicious File Upload: {scan_result}'}, status=status.HTTP_400_BAD_REQUEST)
         # seeking to 0 in the uploaded_file because scan_stream does not release the pointer 
         uploaded_file.seek(0)
@@ -703,5 +705,5 @@ class UserAvatarView(APIView):
 
             return Response({'message': 'Avatar uploaded successfully'}, status=status.HTTP_200_OK)
         except Exception as err:
-            logging.error(f"Unable to update the user avatar: {str(err)}")
+            logger.exception("Failed to update user avatar")
             return Response({'errorMessage': f'Unable to update the user avatar: {str(err)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

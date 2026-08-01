@@ -1,4 +1,7 @@
+import logging
 import xml.etree.ElementTree as ET
+
+logger = logging.getLogger(__name__)
 
 def update_hpl_file_password(xml_content, encryptedPassword):
     root = ET.fromstring(xml_content)
@@ -21,7 +24,7 @@ def update_hpl_file_data(xml_content, dataElements, period, orgUnitLevel):
             for line in data.findall('line'):
                 item = line.find("item")
                 if item is not None and item.text:
-                    print(f"Item text before: {item.text}")
+                    logger.debug("Updating HPL data source item")
                     if all(sub in item.text for sub in ["dx", "pe", "ou:LEVEL-"]):
                         updated_url = (
                                         item.text
@@ -30,7 +33,7 @@ def update_hpl_file_data(xml_content, dataElements, period, orgUnitLevel):
                                         .replace("<orgUnitLevel>", orgUnitLevel)
                                     )
                         item.text = updated_url
-                        print(f"Item text after: {item.text}")
+                        logger.debug("Updated HPL data source item")
                         found = True
                         break 
     return ET.tostring(root, encoding="unicode")

@@ -270,8 +270,8 @@ def get_assigned_instance(identifier = ''):
         return assigned_hop_id
       else:
         waiting_queue.append(identifier)
-        print(f"User {identifier} has been added to the waiting queue.")
-        print(f"Waiting queue: {waiting_queue}")
+        logger.info("User added to the Hop waiting queue")
+        logger.debug("Hop waiting queue contains %d users", len(waiting_queue))
         
         raise Exception("No available instances. You have been added to the queue.")
 
@@ -454,10 +454,10 @@ def provision_hop_instance(username, user_id):
                 if container.status != 'running':
                     container.start()
                 else:
-                    print(f"container {container.name} is already running")
+                    logger.info(f"container {container.name} is already running")
             else:
                 # container doesn't exist => create a new one
-                print(f"Creating new container with hop_instance: {hop_instance_string}")
+                logger.info(f"Creating new container with hop_instance: {hop_instance_string}")
                 is_new_container = True
 
                 # no free port means every Hop slot is taken; refuse rather than
@@ -526,9 +526,9 @@ def provision_hop_instance(username, user_id):
             download_result = container.exec_run(download_commonsNetJar_cmd)
 
             if download_result.exit_code != 0:
-                print(f"failed to  download FTP jar: {download_result.output.decode()}")
+                logger.error("Failed to download MinIO FTP package")
             else:
-                print("minio FTP package jar downloaded successfully")
+                logger.info("minio FTP package jar downloaded successfully")
 
             project_root = "/usr/local/tomcat/webapps/ROOT/config/projects"
             project_path = f"{project_root}/default"
@@ -552,9 +552,9 @@ def provision_hop_instance(username, user_id):
             ftp_download_cmd = f"cd {external_files_path} && wget -r -nd \"ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/\""
             download_result = container.exec_run(f"bash -c '{ftp_download_cmd}'")
             if download_result.exit_code != 0:
-                print(f"failed to download external files from FTP: {download_result.output.decode()}")
+                logger.error("Failed to download external files from FTP")
             else:
-                print("external files downloaded successfully from FTP")
+                logger.info("external files downloaded successfully from FTP")
 
             container.restart()
 
@@ -802,11 +802,11 @@ class HopInstancesCheckout(APIView):
     try:
       all_items = redis_client_for_hop.lrange(redis_queue_name, 0, -1)
       all_items = [item.decode('utf-8') if isinstance(item, bytes) else item for item in all_items]
-    except Exception as e:
-      print(f"redis connection error: {e}")
+    except Exception:
+      logger.exception("Failed to read Hop queue from Redis")
       return JsonResponse({"status": "error", "message": "redis connection failed"}, status=500)
     
-    print("all items in queue:", all_items)
+    logger.debug("Hop queue contains %d items", len(all_items))
     
     client = docker.from_env()
     
@@ -836,7 +836,7 @@ class HopInstancesCheckout(APIView):
         if number_of_running_hop_instances < MAX_RUNNING_INSTANCES:
             # example of queued item: hop_instance_of_dhia
             queued_item = redis_client_for_hop.rpop(redis_queue_name)
-            print(f"popped apache hop instance: {queued_item}")
+            logger.info(f"popped apache hop instance: {queued_item}")
             
             if not queued_item:
                 return Response({'status': 'no hop instance available in queue'}, status=200)
@@ -856,9 +856,9 @@ class HopInstancesCheckout(APIView):
                 container = existing_container
                 if container.status != "running":
                     container.start()
-                    print(f"container restarted with hop_instance: {queued_item}")
+                    logger.info(f"container restarted with hop_instance: {queued_item}")
                 else:
-                    print(f"container already running with hop_instance: {queued_item}")
+                    logger.info(f"container already running with hop_instance: {queued_item}")
             else:
                 assigned_port = None
                 hop_instance_used_ports = set()
@@ -926,9 +926,9 @@ class HopInstancesCheckout(APIView):
                     download_commonsNetJar_cmd = "wget -O /usr/local/tomcat/webapps/ROOT/WEB-INF/lib/commons-net-3.8.0.jar https://repo1.maven.org/maven2/commons-net/commons-net/3.8.0/commons-net-3.8.0.jar" 
                     download_result = container.exec_run(download_commonsNetJar_cmd) 
                     if download_result.exit_code != 0: 
-                        print(f"failed to minio FTP jar: {download_result.output.decode()}") 
+                        logger.error("Failed to download MinIO FTP package")
                     else: 
-                        print("minio FTP package jar downloaded successfully")
+                        logger.info("minio FTP package jar downloaded successfully")
                     
                     project_path = f"/usr/local/tomcat/webapps/ROOT/config/projects/default"
                     container.exec_run(f"mkdir -p {project_path}")
@@ -958,12 +958,12 @@ class HopInstancesCheckout(APIView):
                     ftp_download_cmd = f"cd {external_files_path} && wget -r -nd \"ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/\""
                     download_result = container.exec_run(f"bash -c '{ftp_download_cmd}'")
                     if download_result.exit_code != 0:
-                        print(f"failed to download external files from FTP: {download_result.output.decode()}")
+                        logger.error("Failed to download external files from FTP")
                     else:
-                        print("external files downloaded successfully from FTP")
+                        logger.info("external files downloaded successfully from FTP")
                     container.restart()
 
-                    print(f"container started with name: {container.name}, hop_instance: {queued_item}")
+                    logger.info(f"container started with name: {container.name}, hop_instance: {queued_item}")
     except Exception as e:
         # restore the claimed queue item so the user isn't silently dropped;
         # a container already created under this hop_instance label is picked up

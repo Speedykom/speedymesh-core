@@ -1,3 +1,7 @@
+import logging
+
+logger = logging.getLogger(__name__)
+
 from .base import BaseHandler
 from hop.views import trigger_start_hop_next_user
 from hop.instances import waiting_queue, user_instances, container_threads
@@ -15,7 +19,7 @@ class HopHandler(BaseHandler):
                 del container_threads[self.user_id]
             stop_docker_container(container_identifier)
             
-            print(f"User removed from user instances: {self.user_id}")
+            logger.info("User removed from Hop instances")
             
             next_user_id, assigned_hop_id = trigger_start_hop_next_user()
             if next_user_id:

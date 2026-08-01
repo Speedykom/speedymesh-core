@@ -1,3 +1,7 @@
+import logging
+
+logger = logging.getLogger(__name__)
+
 from functools import wraps
 from rest_framework.response import Response
 from rest_framework import status
@@ -35,9 +39,8 @@ def team_org_membership_required(func):
             # User has at least one team/org, allow access
             return func(self, request, *args, **kwargs)
             
-        except Exception as e:
-            # Log the error for debugging
-            print(f"Error in team_org_membership_required decorator: {str(e)}")
+        except Exception:
+            logger.exception("Failed to verify team or organization membership")
             return Response(
                 {"error": "An error occurred while verifying team/organization membership"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR

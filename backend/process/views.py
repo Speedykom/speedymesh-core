@@ -3,6 +3,8 @@ import requests
 import os
 import re
 import logging
+
+logger = logging.getLogger(__name__)
 from rest_framework.viewsets import ViewSet
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -324,13 +326,13 @@ class ProcessView(ViewSet):
             if airflow_response.ok:
                 return Response({"status": "success"}, status=status.HTTP_201_CREATED)
             else:
-                logging.error(f"Airflow API failed: {airflow_response.status_code} {airflow_response.text}")
+                logger.error(f"Airflow API failed: {airflow_response.status_code} {airflow_response.text}")
                 return Response(
                     {"status": "failed", "message": "Internal Server Error"},
                     status=airflow_response.status_code,
                 )
         except Exception as e:
-            logging.error(f"Error occurred: {str(e)}")
+            logger.exception("Failed to create process")
             return Response(
                 {"status": "failed", "message": "Internal Server Error"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -723,4 +725,3 @@ class ProcessRunView(ViewSet):
                 return Response({"status": "failed", "message": "Failed to fetch task log"}, status=airflow_response.status_code)
         except Exception as e:
             return Response({"status": "failed", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-

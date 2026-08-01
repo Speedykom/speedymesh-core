@@ -1,4 +1,7 @@
+import logging
 import requests
+
+logger = logging.getLogger(__name__)
 import os
 import pandas as pd
 import pyarrow.parquet as pq
@@ -113,8 +116,8 @@ class DataProductAssistantView(ViewSet):
                 if not obj.object_name.endswith('/') and obj.object_name.lower().endswith(extensions):
                     files.append(obj.object_name)
             return files
-        except S3Error as e:
-            print(f"Error reading from MinIO: {e}")
+        except S3Error:
+            logger.exception("Failed to read AI model input from MinIO")
             return None
     def read_parquet(self, file_obj):
         table = pq.read_table(file_obj)

@@ -56,17 +56,17 @@ class EditAccessProcess:
             try:
                 with open(self.file, "w") as config:
                     config.write(payload)
-                logging.info(f"File {self.file} successfully written.")
+                logger.info(f"File {self.file} successfully written.")
                 break
 
             except (OSError, IOError) as e:
-                logging.error(f"Error writing to file {self.file}: {str(e)}")
+                logger.error(f"Error writing to file {self.file}: {str(e)}")
 
                 if attempt < self.max_retries - 1:
-                    logging.info(f"Retrying to write to {self.file} in {self.retry_interval} seconds...")
+                    logger.info(f"Retrying to write to {self.file} in {self.retry_interval} seconds...")
                     time.sleep(self.retry_interval)
                 else:
-                    logging.error(f"Failed to write to {self.file} after {self.max_retries} attempts.")
+                    logger.error(f"Failed to write to {self.file} after {self.max_retries} attempts.")
                     raise Exception(f"Failed to edit file {self.file} after {self.max_retries} attempts.")
 
     def remote_request_edit(self, payload):
@@ -312,19 +312,19 @@ class PipelineListView(APIView):
                     # Import COHIS API function
                     from shared_datasets.cohis_api import download_parquet_file_content
                     
-                    print(f"DEBUG: Starting COHIS integration for {len(cohis_datasets)} datasets: {cohis_datasets}")
+                    logger.debug("Starting connector integration for %d datasets", len(cohis_datasets))
                     if cohis_base_url:
-                        print(f"DEBUG: Using custom COHIS base URL: {cohis_base_url}")
+                        logger.debug("Using configured connector base URL")
                     
                     downloaded_files = []
                     
                     # Download each parquet file from COHIS
                     for cohis_dataset in cohis_datasets:
-                        print(f"DEBUG: Processing dataset: {cohis_dataset}")
+                        logger.debug("Processing connector dataset")
                         
                         # Download the parquet file from COHIS with optional custom URL
                         file_content = download_parquet_file_content(cohis_token, cohis_dataset, cohis_base_url)
-                        print(f"DEBUG: Downloaded file content for {cohis_dataset}, size: {len(file_content)} bytes")
+                        logger.debug("Downloaded connector file content (%d bytes)", len(file_content))
                         
                         # Save the parquet file to MinIO in the pipeline folder
                         parquet_file_path = f"{pipeline_folder}{cohis_dataset}"
@@ -339,7 +339,7 @@ class PipelineListView(APIView):
                             length=len(file_content),
                             content_type="application/octet-stream"
                         )
-                        print(f"DEBUG: Saved parquet file to: {parquet_file_path}")
+                        logger.debug("Saved connector parquet file")
                         downloaded_files.append(cohis_dataset)
                     
                     # Update the pipeline template with COHIS parameters
@@ -356,10 +356,10 @@ class PipelineListView(APIView):
                         length=length,
                         content_type="application/xml"
                     )
-                    print(f"DEBUG: Updated pipeline template successfully with {len(downloaded_files)} files")
+                    logger.debug("Updated pipeline template with %d files", len(downloaded_files))
                     
                 except Exception as e:
-                    print(f"DEBUG: COHIS integration error: {str(e)}")
+                    logger.exception("Connector integration failed")
                     import traceback
                     traceback.print_exc()
                     pipeline.delete()  # Cleanup on failure
@@ -472,7 +472,7 @@ class MergePipelineCreateView(APIView):
                     break
             
             if not hop_instance:
-                print(f"no container found with hop_instance label: {hop_instance_string}")
+                logger.info(f"no container found with hop_instance label: {hop_instance_string}")
                 return Response(
                     {"status": "Fail", "message": "user's hop instance not found"},
                     status=status.HTTP_404_NOT_FOUND,
@@ -581,11 +581,11 @@ class PipelineDetailView(APIView):
             ftp.login(minio_access_key, minio_secret_key)
             ftp.quit()
             
-            print(f"FTP connection to {minio_host} successful")
+            logger.info(f"FTP connection to {minio_host} successful")
             return True
             
-        except Exception as e:
-            print(f"FTP connection to {minio_host} failed: {e}")
+        except Exception:
+            logger.exception("FTP connection failed")
             return False
 
     @swagger_auto_schema(
@@ -619,7 +619,7 @@ class PipelineDetailView(APIView):
             minio_host = os.getenv("MINIO_HOST")
             
             if not all([minio_access_key, minio_secret_key, minio_host]):
-                print("minio configuration incomplete, skipping file operations")
+                logger.info("minio configuration incomplete, skipping file operations")
                 ftp_available = False
             else:
                 ftp_available = self.check_ftp_connectivity(minio_host, minio_access_key, minio_secret_key)
@@ -632,7 +632,7 @@ class PipelineDetailView(APIView):
                     
                     edit_hop = EditAccessProcess(file=remote_file)
                     edit_hop.remote_request_edit(payload)
-                    print("successfully opened pipeline in hop web UI")
+                    logger.info("successfully opened pipeline in hop web UI")
                     
                     hop_client = docker.from_env()
                     
@@ -645,28 +645,28 @@ class PipelineDetailView(APIView):
                             break
                     
                     if not user_hop_container:
-                        print(f"no container found with hop_instance label: {hop_instance_string}")
+                        logger.info(f"no container found with hop_instance label: {hop_instance_string}")
                     elif user_hop_container.status != 'running':
-                        print(f"container with hop_instance {hop_instance_string} is not running (status: {user_hop_container.status})")
+                        logger.info(f"container with hop_instance {hop_instance_string} is not running (status: {user_hop_container.status})")
                     else:
                         hop_container_response = user_hop_container.exec_run(
                             f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_ftp}/pipelines/opened-pipelines/{user_id}/data-orch.list"
                         )
                         
                         if hop_container_response.exit_code != 0:
-                            print(f"could not update data-orch.list => curl exit code: {hop_container_response.exit_code}")
+                            logger.warning("Could not update data orchestration list (exit code %d)", hop_container_response.exit_code)
 
                         # Download external files
                         wget_response = user_hop_container.exec_run(
                             f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/ -P /files/external_files/"
                         )    
                         if wget_response.exit_code != 0:
-                            print(f"Warning: External files download failed => wget exit code: {wget_response.exit_code}")
+                            logger.warning("External files download failed (exit code %d)", wget_response.exit_code)
                             
-                except Exception as file_error:
-                    print(f"Warning: File operations failed: {file_error}")
+                except Exception:
+                    logger.exception("Pipeline file operations failed")
             else:
-                print("FTP service is down or unreachable, skipping all file operations")
+                logger.info("FTP service is down or unreachable, skipping all file operations")
             
             response_data = {
                 "name": pipeline.name,
@@ -854,7 +854,7 @@ class PipelineUploadView(APIView):
         cd = pyclamd.ClamdNetworkSocket(host="clamav", port=3310)
         scan_result = cd.scan_stream(uploaded_file.read())
         if scan_result is not None:
-            logging.error(f"Malicious Pipeline uploaded : {scan_result}")
+            logger.error(f"Malicious Pipeline uploaded : {scan_result}")
             return Response({'errorMessage': f'Malicious File Upload: {scan_result}'}, status=status.HTTP_400_BAD_REQUEST)
         # seeking to 0 in the uploaded_file because scan_stream does not release the pointer
             return Response(
@@ -1002,7 +1002,7 @@ class PipelineUploadExternalFilesView(APIView):
         cd = pyclamd.ClamdNetworkSocket(host="clamav", port=3310)
         scan_result = cd.scan_stream(uploaded_file.read())
         if scan_result is not None:
-            logging.error(f"Malicious Pipeline uploaded: {scan_result}")
+            logger.error(f"Malicious Pipeline uploaded: {scan_result}")
             return Response(
                 {"errorMessage": f"Malicious File Upload: {scan_result}"},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -1040,7 +1040,7 @@ class PipelineUploadExternalFilesView(APIView):
                     break
             
             if not hop_instance:
-                print(f"no container found with hop_instance label: {hop_instance_string}")
+                logger.info(f"no container found with hop_instance label: {hop_instance_string}")
                 return Response(
                     {"status": "Fail", "message": "user's hop instance not found"},
                     status=status.HTTP_404_NOT_FOUND,
@@ -1056,12 +1056,12 @@ class PipelineUploadExternalFilesView(APIView):
                 ftp_download_cmd = f"cd {external_files_path} && wget -r -nd -N \"ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/external_files/{user_id}/\""            
                 download_result = hop_instance.exec_run(f"bash -c '{ftp_download_cmd}'")
                 if download_result.exit_code != 0:
-                    print(f"failed to download external files from FTP: {download_result.output.decode()}")
+                    logger.error("Failed to download external files from FTP")
                 else:
-                    print("external files downloaded successfully from ftp")
+                    logger.info("external files downloaded successfully from ftp")
             return Response({"status": "success"}, status=status.HTTP_200_OK)
         except Exception as e:
-            logging.error(f"Error uploading file: {str(e)}")
+            logger.exception("Failed to upload pipeline external files")
             return Response(
                 {"status": "Fail", "message": "Error processing the uploaded file"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -1140,7 +1140,7 @@ class PipelineDeleteView(APIView):
                     CopySource("pipelines", hpl_object_name),
                 )
             except Exception as e:
-                logging.error(f"Backup failed for pipeline {name}: {str(e)}")
+                logger.exception("Pipeline backup failed")
                 return Response(
                     {
                         "status": "error",
@@ -1170,8 +1170,8 @@ class PipelineDeleteView(APIView):
                         version_id=obj.version_id
                     )
                 success_response["minio_deleted"] = True
-            except Exception as e:
-                logging.error(f"Error deleting from Minio: {str(e)}")
+            except Exception:
+                logger.exception("Failed to delete pipeline from MinIO")
                 # Don't return here, still try to delete from PostgreSQL if it exists
 
         # Delete from PostgreSQL if exists
@@ -1190,8 +1190,8 @@ class PipelineDeleteView(APIView):
                 
                 pipeline.delete()
                 success_response["postgres_deleted"] = True
-            except Exception as e:
-                logging.error(f"Error deleting from PostgreSQL: {str(e)}")
+            except Exception:
+                logger.exception("Failed to delete pipeline from PostgreSQL")
                 # If Minio deletion succeeded but PostgreSQL failed, this is a critical error
                 if success_response["minio_deleted"]:
                     return Response(

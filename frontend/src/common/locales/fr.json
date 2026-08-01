@@ -1876,7 +1876,8 @@
         "uploadPipelineFile": "Télécharger le fichier du pipeline de données",
         "error": "Échec du téléchargement du fichier",
         "errorInvalidType": "Seuls les fichiers .hpl de pipeline de données sont pris en charge.",
-        "errorTooManyFiles": "Veuillez télécharger un seul fichier."
+        "errorTooManyFiles": "Veuillez télécharger un seul fichier.",
+        "virusScanUnavailable": "L'analyse antivirus est indisponible, le téléversement a donc été rejeté. Veuillez réessayer plus tard."
       },
       "pipelineName": "Nom du Pipeline de Données",
       "alreadyExists": "Un pipeline avec ce nom existe déjà. Veuillez choisir un nom différent."

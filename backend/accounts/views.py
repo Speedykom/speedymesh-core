@@ -14,7 +14,7 @@ from django.core.cache import cache
 from datetime import datetime, timezone
 import logging
 from django.http import StreamingHttpResponse, HttpResponseBadRequest, HttpResponseNotFound, HttpResponseServerError
-import pyclamd
+from utils.clamav import scan_file_for_viruses, virus_scan_unavailable_response, ClamAVScanError
 import smtplib
 from email.mime.text import MIMEText
 from jinja2 import Template
@@ -642,11 +642,12 @@ class UserAvatarView(APIView):
 
     @swagger_auto_schema(
         operation_summary="Upload user avatar",
-        operation_description="Uploads a new avatar image for a specific user to MinIO. Runs a virus scan before storing.",
+        operation_description="Uploads a new avatar image for a specific user to MinIO. Runs a virus scan before storing when ClamAV is enabled.",
         tags=["Users"],
         responses={
             200: "Avatar uploaded successfully",
             400: "Bad request or malicious file detected",
+            503: "Virus scanning enabled but unavailable",
             500: "Upload failed",
         }
     )
@@ -660,12 +661,14 @@ class UserAvatarView(APIView):
 
         uploaded_file = request.FILES.get("uploadedFile")
 
-        cd = pyclamd.ClamdNetworkSocket(host="clamav", port=3310)
-        scan_result = cd.scan_stream(uploaded_file.read())
+        try:
+            scan_result = scan_file_for_viruses(uploaded_file)
+        except ClamAVScanError:
+            return virus_scan_unavailable_response()
         if scan_result is not None:
             logging.error(f"Malicious File Upload in Avatar : {scan_result}")
             return Response({'errorMessage': f'Malicious File Upload: {scan_result}'}, status=status.HTTP_400_BAD_REQUEST)
-        # seeking to 0 in the uploaded_file because scan_stream does not release the pointer 
+        # seeking to 0 in the uploaded_file because scan_stream does not release the pointer
         uploaded_file.seek(0)
 
         if not uploaded_file:

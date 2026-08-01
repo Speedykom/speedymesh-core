@@ -48,6 +48,10 @@ ENABLED_APPS = [
     app_name for app_name, env_var in CONTROLLABLE_APPS.items()
     if os.getenv(env_var, 'false').lower() == 'true'
 ]
+# CLAMAV configuration
+CLAMAV_ENABLED = os.getenv("CLAMAV_ENABLED", "false").lower() == "true"
+CLAMAV_HOST = os.getenv("CLAMAV_HOST", "clamav")
+CLAMAV_PORT = int(os.getenv("CLAMAV_PORT", "3310"))
 # Application definition
 
 INSTALLED_APPS = [

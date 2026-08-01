@@ -16,7 +16,7 @@ from utils.audit_logger import log_pipeline_created, log_pipeline_deleted
 from utils.hop_pipeline_generator import generate_hop_pipeline
 from rest_framework.parsers import MultiPartParser
 from .validator import check_pipeline_validity
-import pyclamd
+from utils.clamav import scan_file_for_viruses, virus_scan_unavailable_response, ClamAVScanError
 import time
 import logging
 from datetime import datetime, timedelta
@@ -841,6 +841,7 @@ class PipelineUploadView(APIView):
             200: "Upload successful",
             400: "Validation error or malicious file",
             409: "Pipeline already exists",
+            503: "Virus scanning enabled but unavailable",
             500: "Internal server error",
         },
     )
@@ -851,16 +852,13 @@ class PipelineUploadView(APIView):
         description = request.data.get("description")
         uploaded_file = request.FILES.get("uploadedFile")
 
-        cd = pyclamd.ClamdNetworkSocket(host="clamav", port=3310)
-        scan_result = cd.scan_stream(uploaded_file.read())
+        try:
+            scan_result = scan_file_for_viruses(uploaded_file)
+        except ClamAVScanError:
+            return virus_scan_unavailable_response()
         if scan_result is not None:
             logging.error(f"Malicious Pipeline uploaded : {scan_result}")
             return Response({'errorMessage': f'Malicious File Upload: {scan_result}'}, status=status.HTTP_400_BAD_REQUEST)
-        # seeking to 0 in the uploaded_file because scan_stream does not release the pointer
-            return Response(
-                {"errorMessage": f"Malicious File Upload: {scan_result}"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
         # seeking to 0 in the uploaded_file because scan_stream does not release the pointer
         uploaded_file.seek(0)
 
@@ -950,7 +948,7 @@ class PipelineUploadExternalFilesView(APIView):
             200: "File uploaded successfully",
             400: "Validation error or malicious file",
             404: "Hop instance not found",
-            503: "Hop instance not running",
+            503: "Hop instance not running, or virus scanning enabled but unavailable (see 'code')",
             500: "Internal server error",
         },
     )
@@ -999,8 +997,10 @@ class PipelineUploadExternalFilesView(APIView):
         local_save_path = f"/hop/pipelines/external_files/{name}"
 
         # Scan the file for viruses
-        cd = pyclamd.ClamdNetworkSocket(host="clamav", port=3310)
-        scan_result = cd.scan_stream(uploaded_file.read())
+        try:
+            scan_result = scan_file_for_viruses(uploaded_file)
+        except ClamAVScanError:
+            return virus_scan_unavailable_response()
         if scan_result is not None:
             logging.error(f"Malicious Pipeline uploaded: {scan_result}")
             return Response(

@@ -21,6 +21,7 @@ import type {
   PipelineData,
 } from '@/modules/pipeline/interface';
 import { useDropzone, type FileWithPath } from 'react-dropzone';
+import { getUploadErrorMessage } from '@/common/utils/uploadError';
 
 const INPUT_CLS =
   'w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white';
@@ -163,6 +164,9 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
     setUploadError(null);
     const newStatuses: Record<string, string> = {};
     const newProgress: Record<string, number> = {};
+    // first server-supplied reason, so a rejected scan is not hidden behind the
+    // generic "Upload Error" summary
+    let serverError: string | null = null;
     acceptedFiles.forEach((f) => {
       newProgress[f.name] = 0;
     });
@@ -196,7 +200,10 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
             }));
             setUploadProgress((p) => ({ ...p, [file.name]: 100 }));
             return ok;
-          } catch {
+          } catch (err) {
+            serverError =
+              serverError ??
+              getUploadErrorMessage(err, t, 'hopUploadModal.uploadError');
             newStatuses[file.name] = 'error';
             setFileStatuses((p) => ({ ...p, [file.name]: 'error' }));
             return false;
@@ -206,7 +213,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
       if (results.every((r) => r.status === 'fulfilled' && r.value === true)) {
         toast.success(t('pipeline.upload.fileUpload.success'));
       } else {
-        setUploadError(t('hopUploadModal.uploadError'));
+        setUploadError(serverError ?? t('hopUploadModal.uploadError'));
       }
     } finally {
       window.clearInterval(interval);

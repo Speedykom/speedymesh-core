@@ -207,9 +207,9 @@ def retrieve_current_user_id(request):
 
         token = parts[1]
 
-        expected_audience = settings.KEYCLOAK_CONFIG.get("KEYCLOAK_CLIENT_ID")
-        if not expected_audience:
-            logger.warning("Token validation failed; expected audience is not configured")
+        expected_client_id = settings.KEYCLOAK_CONFIG.get("KEYCLOAK_CLIENT_ID")
+        if not expected_client_id:
+            logger.warning("Token validation failed; expected client id is not configured")
             return None
 
         keycloak_openid = get_keycloak_openid(request)
@@ -219,9 +219,21 @@ def retrieve_current_user_id(request):
                 validate=True,
                 check_claims={
                     "exp": None,
-                    "aud": expected_audience,
+                    "azp": expected_client_id,
                 },
             )
+            audience = decoded.get("aud")
+            if isinstance(audience, str):
+                valid_audience = bool(audience)
+            else:
+                valid_audience = (
+                    isinstance(audience, list)
+                    and bool(audience)
+                    and all(isinstance(value, str) and value for value in audience)
+                )
+            if not valid_audience:
+                logger.warning("Token validation failed; audience is missing or malformed")
+                return None
             return decoded.get("sub")
         except Exception:
             logger.warning("Token validation failed; rejecting request")

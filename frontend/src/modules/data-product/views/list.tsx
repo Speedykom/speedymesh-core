@@ -404,7 +404,7 @@ export default function DataProductList() {
     'w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
 
   return (
-    <div className="min-h-full px-8 py-6">
+    <div className="min-h-full">
       <AnimatePresence>
         {isCreatingProduct && (
           <motion.div

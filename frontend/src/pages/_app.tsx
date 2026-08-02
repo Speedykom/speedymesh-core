@@ -17,6 +17,7 @@ import { useEffect } from 'react';
 import { useHopInstancesCheckoutQuery } from '@/modules/pipeline/hop';
 import { SearchProvider } from '@/common/contexts/SearchContext';
 import { ErrorBoundary } from '@/common/components/ErrorBoundary';
+import { BreadcrumbsProvider } from '@/common/hooks/use-breadcrumbs';
 
 function HopInstancesPoller() {
   // please note that this polling does not affect the system or perform any harmful actions
@@ -54,10 +55,12 @@ function CsrApp({ Component, pageProps }: AppProps) {
             <AuthProvider>
               <I18nextProvider i18n={i18n}>
                 <WebSocketProvider>
-                  <HopInstancesPoller />
-                  <div className={inter.className}>
-                    <Component {...pageProps} />
-                  </div>
+                  <BreadcrumbsProvider>
+                    <HopInstancesPoller />
+                    <div className={inter.className}>
+                      <Component {...pageProps} />
+                    </div>
+                  </BreadcrumbsProvider>
                 </WebSocketProvider>
               </I18nextProvider>
               <ToastContainer />

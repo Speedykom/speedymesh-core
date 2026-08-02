@@ -3,7 +3,6 @@ import logging
 
 from channels.generic.websocket import AsyncWebsocketConsumer
 
-from .handlers.hop_handler import HopHandler
 from .handlers.notification_handler import NotificationHandler
 
 
@@ -14,7 +13,6 @@ class Consumer(AsyncWebsocketConsumer):
         self.data_product_groups = set()
 
         # Initialize handlers
-        self.hop_handler = HopHandler(self)
         self.notification_handler = NotificationHandler(self)
 
         # Adding user to personal room
@@ -32,16 +30,12 @@ class Consumer(AsyncWebsocketConsumer):
         for group in self.data_product_groups:
             await self.channel_layer.group_discard(group, self.channel_name)
 
-        await self.hop_handler.cleanup_user_instance()
-
     async def receive(self, text_data):
         data = json.loads(text_data)
         message_type = data.get("type")
         payload = data.get("payload", {})
 
-        if message_type.startswith("HOP_"):
-            await self.hop_handler.handle_message(message_type[4:], payload)
-        elif message_type.startswith("NOTIFICATION_"):
+        if message_type.startswith("NOTIFICATION_"):
             await self.notification_handler.handle_message(message_type[13:], payload)
         elif message_type == "SUBSCRIBE_DATA_PRODUCT":
             # Frontend requests to join a data-product group

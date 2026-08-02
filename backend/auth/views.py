@@ -7,7 +7,6 @@ from base64 import b64decode
 from binascii import unhexlify
 from datetime import datetime, timedelta
 
-import docker
 import jwt
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import padding
@@ -24,6 +23,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.settings import EMAIL_HOST_USER
+from hop import manager
 from hop.views import provision_hop_instance, redis_client_for_hop
 from mailer.sender import SendMail
 from mailer.templates.verify_email import verifyEmailTemplateView
@@ -310,11 +310,11 @@ class Logout(APIView):
 
         if username:
             try:
-                client = docker.from_env()
-                label_value = f"hop_instance_of_{username}"
-                for container in client.containers.list(all=True, filters={"label": f"hop_instance={label_value}"}):
-                    container.stop(timeout=0)
-                    container.remove(force=True)
+                client = manager.get_client()
+                label = manager.hop_instance_label(username)
+                for container in manager.list_hop_containers(client):
+                    if container.labels.get(manager.HOP_INSTANCE_LABEL) == label:
+                        manager.stop_container(container, remove=True, force=True, timeout=0)
             except Exception as e:
                 logger.warning("logout: hop container cleanup failed for %s: %s", username, e)
 

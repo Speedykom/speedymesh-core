@@ -207,14 +207,19 @@ def retrieve_current_user_id(request):
 
         token = parts[1]
 
+        expected_audience = settings.KEYCLOAK_CONFIG.get("KEYCLOAK_CLIENT_ID")
+        if not expected_audience:
+            logger.warning("Token validation failed; expected audience is not configured")
+            return None
+
         keycloak_openid = get_keycloak_openid(request)
         try:
             decoded = keycloak_openid.decode_token(
                 token,
                 validate=True,
                 check_claims={
-                    "exp": {"essential": True},
-                    "aud": {"essential": False},
+                    "exp": None,
+                    "aud": expected_audience,
                 },
             )
             return decoded.get("sub")

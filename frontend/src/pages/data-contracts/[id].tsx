@@ -22,6 +22,7 @@ import { EditDataContract } from '../../modules/data-contract/views/edit';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { RollbackButton } from '@/modules/data-contract/components/RollbackButton';
 import { useListDataProductsQuery } from '@/modules/data-product/data-product';
+import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
 import {
   ArrowLeft,
   Edit3,
@@ -68,6 +69,8 @@ export default function ContractDetailsPage() {
   } = useGetDataContractQuery(contractId || '', {
     skip: !contractId,
   });
+
+  useSetLastBreadcrumb(contract?.name);
 
   const owner = contract?.team.find(
     (member: TeamMember) => member.role === 'owner'

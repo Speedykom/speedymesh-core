@@ -43,6 +43,7 @@ import ShareDataProductModal from '@/modules/data-product/components/ShareDataPr
 import EditDataProduct from '@/modules/data-product/views/edit';
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
+import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
 import getConfig from 'next/config';
 
 const { publicRuntimeConfig } = getConfig();
@@ -182,6 +183,8 @@ export default function DataProductDetailsPage() {
   const process = (processResponse?.dags as DagDetails[])?.find(
     (dag) => dag.dag_id === dataProduct?.name
   );
+
+  useSetLastBreadcrumb(dataProduct?.name);
 
   const handleCancel = () => {
     hideModal();

@@ -10,7 +10,7 @@ import {
   TableBody,
   TableCell,
 } from '@tremor/react';
-import { BarChart3, Share2 } from 'lucide-react';
+import { BarChart3, Share2, Pencil } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
 import { BackButton } from '@/common/components/ui/BackButton';
 import PageHeading from '@/common/components/ui/PageHeading';
@@ -38,6 +38,7 @@ import { useGetUserRolesQuery } from '@modules/user/user';
 import type { DagDetails } from '@/modules/process/interface';
 import { useModal } from '@/common/hooks/use-modal';
 import { Delete } from '@/modules/data-product/views/delete';
+import EditDataProduct from '@/modules/data-product/views/edit';
 import { motion, AnimatePresence } from 'framer-motion';
 import TopBar from '@/common/components/layout/TopBar';
 import ShareDataProductModal from '@/modules/data-product/components/ShareDataProduct';
@@ -136,6 +137,7 @@ export default function DataProductDetailsPage() {
   const [isAccessManagementDialogOpen, setIsAccessManagementDialogOpen] =
     useState<boolean>(false);
 
+  const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
   const [isShareUIVisible, setIsShareUIVisible] = useState<boolean>(false);
 
   const productId = Array.isArray(id) ? id[0] : id;
@@ -437,6 +439,21 @@ export default function DataProductDetailsPage() {
 
             {(isOwner() || isEditor()) && (
               <motion.button
+                onClick={() => setIsEditOpen(true)}
+                className="flex items-center gap-2 px-4 py-2 rounded-md bg-primary text-white hover:bg-primary/90 hover:shadow-md transition-all duration-200 ease-in-out text-sm font-medium"
+                whileHover={{ scale: 1.02, y: -1 }}
+                whileTap={{ scale: 0.98 }}
+                title={t('createProduct.editDataTitle')}
+              >
+                <Pencil className="h-4 w-4" />
+                <span className="hidden sm:inline">
+                  {t('createProduct.editDataTitle')}
+                </span>
+              </motion.button>
+            )}
+
+            {(isOwner() || isEditor()) && (
+              <motion.button
                 ref={shareButtonRef}
                 data-share-button
                 onClick={handleShareExternally}
@@ -492,6 +509,14 @@ export default function DataProductDetailsPage() {
               </Button>
             )}
           </motion.div>
+
+          {(isOwner() || isEditor()) && dataProduct && (
+            <EditDataProduct
+              isOpen={isEditOpen}
+              onClose={() => setIsEditOpen(false)}
+              formDataInput={dataProduct}
+            />
+          )}
         </div>
         <AnimatePresence>
         </AnimatePresence>

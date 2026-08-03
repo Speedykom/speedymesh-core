@@ -31,6 +31,7 @@ import {
   ChevronRight,
   Database,
 } from 'lucide-react';
+import GridListToggle from '@/common/components/ui/GridListToggle';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import PageHeading from '@/common/components/ui/PageHeading';
@@ -46,7 +47,13 @@ import {
 import getConfig from 'next/config';
 import secureLocalStorage from 'react-secure-storage';
 
-function GrantedProductCard({ resourceId }: { resourceId: string }) {
+function GrantedProductCard({
+  resourceId,
+  variant = 'grid',
+}: {
+  resourceId: string;
+  variant?: 'grid' | 'list';
+}) {
   const { data: product, isLoading } = useGetDataProductQuery(resourceId, {
     skip: !resourceId,
   });
@@ -80,6 +87,7 @@ function GrantedProductCard({ resourceId }: { resourceId: string }) {
       tags={[]}
       productId={product.id}
       disabled={false}
+      variant={variant}
     />
   );
 }
@@ -98,6 +106,7 @@ export default function DataProductList() {
 
   const [filter, setFilter] = useState('all');
   const [activeTab, setActiveTab] = useState('2');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isLightweightSidebarOpen, setLightweightSidebarOpen] = useState(false);
@@ -546,6 +555,8 @@ export default function DataProductList() {
           </button>
         )}
 
+        <GridListToggle value={viewMode} onChange={setViewMode} />
+
         {/* Filters dropdown */}
         <FilterPanel
           label={t('dataProduct.list.filtersButton', {
@@ -709,9 +720,19 @@ export default function DataProductList() {
       {activeTab === 'granted' &&
         (grantedProducts.length > 0 ? (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div
+              className={
+                viewMode === 'grid'
+                  ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+                  : 'flex flex-col gap-3'
+              }
+            >
               {grantedPageItems.map((req) => (
-                <GrantedProductCard key={req.id} resourceId={req.resource.id} />
+                <GrantedProductCard
+                  key={req.id}
+                  resourceId={req.resource.id}
+                  variant={viewMode}
+                />
               ))}
             </div>
 
@@ -792,7 +813,13 @@ export default function DataProductList() {
       {activeTab !== 'granted' &&
         (currentItems.length > 0 ? (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div
+              className={
+                viewMode === 'grid'
+                  ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+                  : 'flex flex-col gap-3'
+              }
+            >
               {currentItems.map((product) => {
                 const canView = hasPermission(product, DataProductScope.view);
                 const canConsume = hasPermission(
@@ -842,6 +869,7 @@ export default function DataProductList() {
                         ? () => toggleProductSelection(product)
                         : undefined
                     }
+                    variant={viewMode}
                   />
                 );
               })}

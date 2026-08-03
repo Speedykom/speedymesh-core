@@ -33,6 +33,7 @@ import {
 } from '@/modules/user/user';
 import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
+import Pagination from '@/common/components/ui/Pagination';
 
 const ROLE_INVITE_PERMISSIONS: Record<string, string[]> = {
   super_admin: ['organization_admin'],
@@ -2004,7 +2005,6 @@ export default function AccountsPage() {
   const [cancelInvitation] = useCancelInvitationMutation();
   const [resendInvitation] = useResendInvitationMutation();
   const pendingInvitations = invitationsData?.invitations ?? [];
-  const totalInvPages = Math.ceil(pendingInvitations.length / INV_PAGE_SIZE);
   const pagedInvitations = pendingInvitations.slice(
     (invCurrentPage - 1) * INV_PAGE_SIZE,
     invCurrentPage * INV_PAGE_SIZE
@@ -2037,7 +2037,6 @@ export default function AccountsPage() {
   }, [data?.users]);
 
   const totalUsers = filteredUsers.length;
-  const totalPages = Math.ceil(totalUsers / PAGE_SIZE);
   const pagedUsers = filteredUsers.slice(
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE
@@ -2050,23 +2049,6 @@ export default function AccountsPage() {
   useEffect(() => {
     setInvCurrentPage(1);
   }, [activeTab]);
-
-  const pageButtons = useMemo(() => {
-    if (totalPages <= 7)
-      return Array.from({ length: totalPages }, (_, i) => i + 1);
-    const pages: (number | '...')[] = [1];
-    if (currentPage > 3) pages.push('...');
-    for (
-      let p = Math.max(2, currentPage - 1);
-      p <= Math.min(totalPages - 1, currentPage + 1);
-      p++
-    ) {
-      pages.push(p);
-    }
-    if (currentPage < totalPages - 2) pages.push('...');
-    pages.push(totalPages);
-    return pages;
-  }, [totalPages, currentPage]);
 
   const userColumns = useMemo(
     () =>
@@ -2333,77 +2315,13 @@ export default function AccountsPage() {
               />
 
               {pendingInvitations.length > 0 && (
-                <div className="border-t border-gray-100 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white">
-                  <div className="text-[13px] sm:text-[14px] text-gray-500 order-2 sm:order-1">
-                    {t('usersView.pagination', {
-                      from: (invCurrentPage - 1) * INV_PAGE_SIZE + 1,
-                      to: Math.min(
-                        invCurrentPage * INV_PAGE_SIZE,
-                        pendingInvitations.length
-                      ),
-                      total: pendingInvitations.length,
-                    })}
-                  </div>
-                  {totalInvPages > 1 && (
-                    <div className="flex items-center gap-2 order-1 sm:order-2">
-                      <button
-                        onClick={() =>
-                          setInvCurrentPage((p) => Math.max(1, p - 1))
-                        }
-                        disabled={invCurrentPage === 1}
-                        className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-400 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="m15 18-6-6 6-6" />
-                        </svg>
-                      </button>
-                      {Array.from(
-                        { length: totalInvPages },
-                        (_, i) => i + 1
-                      ).map((p) => (
-                        <button
-                          key={p}
-                          onClick={() => setInvCurrentPage(p)}
-                          className={`w-[34px] h-[34px] flex items-center justify-center rounded-lg text-[14px] font-medium transition-colors ${p === invCurrentPage ? 'bg-[#5ca69e] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50'}`}
-                        >
-                          {p}
-                        </button>
-                      ))}
-                      <button
-                        onClick={() =>
-                          setInvCurrentPage((p) =>
-                            Math.min(totalInvPages, p + 1)
-                          )
-                        }
-                        disabled={invCurrentPage === totalInvPages}
-                        className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="m9 18 6-6-6-6" />
-                        </svg>
-                      </button>
-                    </div>
-                  )}
+                <div className="border-t border-gray-100 px-4 sm:px-6 py-4 bg-white">
+                  <Pagination
+                    currentPage={invCurrentPage}
+                    totalItems={pendingInvitations.length}
+                    pageSize={INV_PAGE_SIZE}
+                    onPageChange={setInvCurrentPage}
+                  />
                 </div>
               )}
             </div>
@@ -2436,78 +2354,13 @@ export default function AccountsPage() {
               }
             />
 
-            <div className="border-t border-gray-100 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white">
-              <div className="text-[13px] sm:text-[14px] text-gray-500 order-2 sm:order-1">
-                {totalUsers > 0
-                  ? t('usersView.pagination', {
-                      from: (currentPage - 1) * PAGE_SIZE + 1,
-                      to: Math.min(currentPage * PAGE_SIZE, totalUsers),
-                      total: totalUsers,
-                    })
-                  : null}
-              </div>
-              {totalPages > 1 && (
-                <div className="flex items-center gap-2 order-1 sm:order-2">
-                  <button
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    disabled={currentPage === 1}
-                    className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-400 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="m15 18-6-6 6-6" />
-                    </svg>
-                  </button>
-                  {pageButtons.map((p, i) =>
-                    p === '...' ? (
-                      <span
-                        key={`ellipsis-${i}`}
-                        className="w-[34px] h-[34px] flex items-center justify-center text-gray-400 text-[14px]"
-                      >
-                        …
-                      </span>
-                    ) : (
-                      <button
-                        key={p}
-                        onClick={() => setCurrentPage(p)}
-                        className={`w-[34px] h-[34px] flex items-center justify-center rounded-lg text-[14px] font-medium transition-colors ${p === currentPage ? 'bg-[#5ca69e] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50'}`}
-                      >
-                        {p}
-                      </button>
-                    )
-                  )}
-                  <button
-                    onClick={() =>
-                      setCurrentPage((p) => Math.min(totalPages, p + 1))
-                    }
-                    disabled={currentPage === totalPages}
-                    className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="m9 18 6-6-6-6" />
-                    </svg>
-                  </button>
-                </div>
-              )}
+            <div className="border-t border-gray-100 px-4 sm:px-6 py-4 bg-white">
+              <Pagination
+                currentPage={currentPage}
+                totalItems={totalUsers}
+                pageSize={PAGE_SIZE}
+                onPageChange={setCurrentPage}
+              />
             </div>
           </div>
         )}

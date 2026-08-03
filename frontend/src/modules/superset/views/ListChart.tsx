@@ -586,7 +586,7 @@ const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
   }
 
   return (
-    <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
+    <div className="h-full flex flex-col overflow-visible gap-6">
       {/* ── Header ── */}
       <div className="flex items-start justify-between flex-wrap gap-4">
         {!filterByDagId && (

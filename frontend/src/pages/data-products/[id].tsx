@@ -13,6 +13,7 @@ import {
   Database,
   HardDrive,
   Layers,
+  Pencil,
   Share2,
   Tag,
   Trash2,
@@ -20,7 +21,6 @@ import {
   Users,
 } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
-import PageHeading from '@/common/components/ui/PageHeading';
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/modules/data-product/components/DataProductsView/GeneralDataProductsTab';
@@ -51,6 +51,7 @@ import { Delete } from '@/modules/data-product/views/delete';
 import { motion, AnimatePresence } from 'framer-motion';
 import TopBar from '@/common/components/layout/TopBar';
 import ShareDataProductModal from '@/modules/data-product/components/ShareDataProduct';
+import EditDataProduct from '@/modules/data-product/views/edit';
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 import getConfig from 'next/config';
@@ -156,6 +157,7 @@ export default function DataProductDetailsPage() {
   const [isAccessManagementDialogOpen, setIsAccessManagementDialogOpen] =
     useState<boolean>(false);
   const [isShareUIVisible, setIsShareUIVisible] = useState<boolean>(false);
+  const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
 
   const productId = Array.isArray(id) ? id[0] : id;
   const shareButtonRef = useRef<HTMLButtonElement>(null);
@@ -245,11 +247,6 @@ export default function DataProductDetailsPage() {
     (r) =>
       r.resource.id === productId &&
       (r.status === 'PENDING' || r.status === 'APPROVED')
-  );
-
-  const canOpenGovernanceTab = Boolean(
-    permissionData?.scopes?.includes(DataProductScope.own) ||
-      permissionData?.scopes?.includes(DataProductScope.edit)
   );
 
   const previewAllowed = Boolean(
@@ -440,6 +437,19 @@ export default function DataProductDetailsPage() {
             {/* Action buttons */}
             <div className="flex items-center gap-2 shrink-0">
               {(isOwner() || isEditor()) && (
+                <button
+                  onClick={() => setIsEditOpen(true)}
+                  className="flex items-center gap-2 h-9 px-3 border border-[#ebe6e8] rounded-md bg-white text-sm font-medium text-[#0b0b0b] shadow-sm hover:bg-gray-50 transition-colors duration-200"
+                  title={t('createProduct.editDataTitle')}
+                >
+                  <Pencil className="h-4 w-4" />
+                  <span className="hidden sm:inline">
+                    {t('createProduct.editDataTitle')}
+                  </span>
+                </button>
+              )}
+
+              {(isOwner() || isEditor()) && (
                 <>
                   <button
                     ref={shareButtonRef}
@@ -478,6 +488,14 @@ export default function DataProductDetailsPage() {
                   <Trash2 className="h-4 w-4" />
                   {t('dataProductDetails.deleteButton')}
                 </button>
+              )}
+
+              {(isOwner() || isEditor()) && dataProduct && (
+                <EditDataProduct
+                  isOpen={isEditOpen}
+                  onClose={() => setIsEditOpen(false)}
+                  formDataInput={dataProduct}
+                />
               )}
             </div>
           </div>

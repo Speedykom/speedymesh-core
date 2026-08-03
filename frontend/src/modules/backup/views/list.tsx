@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Button,
   Card,
   Table,
   TableBody,
@@ -14,10 +13,10 @@ import {
   useCreateDagRunMutation,
   useToggleBackupStatusMutation,
 } from '../backup';
-import { DagDetailsResponse } from '../interface';
 import { useTranslation } from 'react-i18next';
 import BackupCard from '../components/BackupCard';
 import { toast } from 'react-toastify';
+import Pagination from '@/common/components/ui/Pagination';
 
 export default function BackupList() {
   const { t } = useTranslation();
@@ -35,62 +34,22 @@ export default function BackupList() {
     setCurrentPageDisabled(1);
   };
 
+  const setCurrentPage = (page: number) => {
+    if (showDisabled) {
+      setCurrentPageDisabled(page);
+    } else {
+      setCurrentPageEnabled(page);
+    }
+  };
+
   const enabledBackups = data?.dags?.filter((dag) => dag.status === true);
   const disabledBackups = data?.dags?.filter((dag) => dag.status === false);
   const backupsToShow = showDisabled ? disabledBackups : enabledBackups;
   const backupsToShowLength = backupsToShow?.length || 0;
-  const totalPages = Math.ceil(backupsToShowLength / defaultPageSize);
   const currentPage = showDisabled ? currentPageDisabled : currentPageEnabled;
   const startIndex = (currentPage - 1) * defaultPageSize;
   const endIndex = currentPage * defaultPageSize;
   const paginatedBackups = backupsToShow?.slice(startIndex, endIndex);
-
-  const renderPagination = (backupList: DagDetailsResponse) => {
-    if (!defaultPageSize || !backupList || backupList?.dags?.length === 0)
-      return null;
-
-    const startItem = Math.min(startIndex + 1, backupsToShowLength);
-    const endItem = Math.min(endIndex, backupsToShowLength);
-
-    return (
-      <div className="flex justify-end items-center mt-4">
-        <div className="mr-4">
-          {t('pagination.showing')} {startItem} – {endItem} {t('pagination.of')}{' '}
-          {backupsToShowLength}
-        </div>
-        <div className="flex">
-          <Button
-            className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 mx-2"
-            size="xs"
-            disabled={backupsToShowLength === 0 || currentPage === 1}
-            onClick={() => {
-              if (showDisabled) {
-                setCurrentPageDisabled(currentPageDisabled - 1);
-              } else {
-                setCurrentPageEnabled(currentPageEnabled - 1);
-              }
-            }}
-          >
-            &larr; {t('pagination.prev')}
-          </Button>
-          <Button
-            className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 mx-2"
-            size="xs"
-            disabled={backupsToShowLength === 0 || currentPage === totalPages}
-            onClick={() => {
-              if (showDisabled) {
-                setCurrentPageDisabled(currentPageDisabled + 1);
-              } else {
-                setCurrentPageEnabled(currentPageEnabled + 1);
-              }
-            }}
-          >
-            {t('pagination.next')} &rarr;
-          </Button>
-        </div>
-      </div>
-    );
-  };
 
   const [createDagRun] = useCreateDagRunMutation();
   const [toggleBackupStatus] = useToggleBackupStatusMutation();
@@ -180,7 +139,15 @@ export default function BackupList() {
                   />
                 </TableBody>
               </Table>
-              <div className="py-1">{renderPagination(data)}</div>
+              <div className="py-1">
+                <Pagination
+                  currentPage={currentPage}
+                  totalItems={backupsToShowLength}
+                  pageSize={defaultPageSize}
+                  onPageChange={setCurrentPage}
+                  variant="simple"
+                />
+              </div>
             </Card>
           )
         )}

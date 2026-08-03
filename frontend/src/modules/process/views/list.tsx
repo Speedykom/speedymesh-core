@@ -3,7 +3,7 @@ import { Button } from '@tremor/react';
 import { Loader } from '@/common/components/ui/Loader';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useGetProcessQuery } from '../process';
-import { DagDetails, DagDetailsResponse } from '../interface';
+import { DagDetails } from '../interface';
 import ProcessCard from '../components/ProcessCard';
 import { AddProcess } from './add';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
@@ -11,6 +11,7 @@ import { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
 import { useTranslation } from 'react-i18next';
 import { Switch } from '@tremor/react';
 import PageHeading from '@/common/components/ui/PageHeading';
+import Pagination from '@/common/components/ui/Pagination';
 
 export default function ProcessChainList() {
   const { hasPermission } = usePermission();
@@ -38,56 +39,9 @@ export default function ProcessChainList() {
     setShowDisabled(!showDisabled);
   };
 
-  const renderPagination = (processChainList: DagDetailsResponse) => {
-    if (
-      !defaultPageSize ||
-      !processChainList ||
-      processChainList?.dags?.length == 0
-    )
-      return null;
-
-    var processChainToShowLength = 0;
-    if (showDisabled) {
-      processChainToShowLength = processChainList?.dags?.length;
-    } else {
-      processChainToShowLength = processChainList.dags.filter(
-        (dag) => dag.status == false
-      ).length;
-    }
-
-    const totalPages = Math.ceil(processChainToShowLength / defaultPageSize);
-    const startItem = (currentPage - 1) * defaultPageSize + 1;
-    const endItem = Math.min(
-      currentPage * defaultPageSize,
-      processChainToShowLength
-    );
-    return (
-      <div className="flex justify-end items-center mt-4">
-        <div className="mr-4">
-          {t('pagination.showing')} {startItem} – {endItem} {t('pagination.of')}{' '}
-          {processChainToShowLength}
-        </div>
-        <div className="flex">
-          <Button
-            className="bg-primary hover:bg-green-900 border-0 text-white font-bold py-2 px-4 focus:outline-none focus:shadow-outline cursor-pointer mr-2"
-            size="xs"
-            disabled={currentPage === 1}
-            onClick={() => setCurrentPage(currentPage - 1)}
-          >
-            &larr; {t('pagination.prev')}
-          </Button>
-          <Button
-            className="bg-primary hover:bg-green-900 border-0 text-white font-bold py-2 px-4 focus:outline-none focus:shadow-outline cursor-pointer"
-            size="xs"
-            disabled={currentPage === totalPages}
-            onClick={() => setCurrentPage(currentPage + 1)}
-          >
-            {t('pagination.next')} &rarr;
-          </Button>
-        </div>
-      </div>
-    );
-  };
+  const processChainToShowLength = showDisabled
+    ? (data?.dags?.length ?? 0)
+    : (data?.dags?.filter((dag) => dag.status === false).length ?? 0);
 
   const renderProcessChainData = (processChainList: DagDetails[]) => {
     var processChainToShow = null;
@@ -178,7 +132,13 @@ export default function ProcessChainList() {
         {isSuccess && pipelineList && (
           <div>
             {renderProcessChainData(data?.dags)}
-            {renderPagination(data)}
+            <Pagination
+              currentPage={currentPage}
+              totalItems={processChainToShowLength}
+              pageSize={defaultPageSize}
+              onPageChange={setCurrentPage}
+              variant="simple"
+            />
           </div>
         )}
       </div>

@@ -109,6 +109,7 @@ export default function Pagination({
       disabled={disabled || isFirstPage}
       onClick={() => goTo(currentPage - 1)}
       aria-label={t('pagination.prev')}
+      data-testid="pagination-prev"
     >
       &larr;
     </button>
@@ -121,6 +122,7 @@ export default function Pagination({
       disabled={disabled || isLastPage}
       onClick={() => goTo(currentPage + 1)}
       aria-label={t('pagination.next')}
+      data-testid="pagination-next"
     >
       &rarr;
     </button>

@@ -6,21 +6,14 @@ import {
   type FilterSection,
 } from '@/common/components/ui/FilterPanel';
 import { useTranslation } from 'react-i18next';
-import {
-  Plus,
-  Edit3,
-  Trash2,
-  Search,
-  Users,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react';
+import { Plus, Edit3, Trash2, Search, Users } from 'lucide-react';
 
 const PAGE_SIZE = 10;
 import DeleteTeamModal from './delete-team';
 import { useState, useEffect } from 'react';
 import CreateTeamModal from './sidebars/add-team';
 import EditTeam from './sidebars/edit-team';
+import Pagination from '@/common/components/ui/Pagination';
 
 type TeamRow = OrganizationResponse['teams'][number];
 
@@ -143,32 +136,8 @@ export default function TeamManagement({
   const activeFiltersCount =
     (statusFilter !== 'all' ? 1 : 0) + (memberFilter !== 'all' ? 1 : 0);
 
-  const totalPages = Math.ceil(filteredTeams.length / PAGE_SIZE);
   const startIdx = (currentPage - 1) * PAGE_SIZE;
   const pagedTeams = filteredTeams.slice(startIdx, startIdx + PAGE_SIZE);
-  const startItem = filteredTeams.length > 0 ? startIdx + 1 : 0;
-  const endItem = Math.min(startIdx + PAGE_SIZE, filteredTeams.length);
-
-  const getPageNumbers = (): (number | '...')[] => {
-    const pages: (number | '...')[] = [];
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      pages.push(1);
-      if (currentPage > 3) pages.push('...');
-      for (
-        let i = Math.max(2, currentPage - 1);
-        i <= Math.min(totalPages - 1, currentPage + 1);
-        i++
-      ) {
-        pages.push(i);
-      }
-      if (currentPage < totalPages - 2) pages.push('...');
-      pages.push(totalPages);
-    }
-    return pages;
-  };
-
   const columns: Column<TeamRow>[] = [
     {
       key: 'team',
@@ -333,64 +302,6 @@ export default function TeamManagement({
     },
   ];
 
-  const paginationFooter =
-    filteredTeams.length > 0 ? (
-      <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100">
-        <p className="text-[13px] text-[#6b7280]">
-          {t('pagination.showing')}{' '}
-          <span className="font-medium text-[#1f2937]">
-            {startItem}–{endItem}
-          </span>{' '}
-          {t('pagination.of')}{' '}
-          <span className="font-medium text-[#1f2937]">
-            {filteredTeams.length}
-          </span>{' '}
-          {t('pagination.results')}
-        </p>
-
-        <div className="flex items-center gap-1">
-          <button
-            className="w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            disabled={currentPage === 1}
-            onClick={() => setCurrentPage((p) => p - 1)}
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-
-          {getPageNumbers().map((p, i) =>
-            p === '...' ? (
-              <span
-                key={`ellipsis-${i}`}
-                className="w-9 h-9 flex items-center justify-center text-[13px] text-[#6b7280]"
-              >
-                …
-              </span>
-            ) : (
-              <button
-                key={p}
-                onClick={() => setCurrentPage(p)}
-                className={`w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors ${
-                  p === currentPage
-                    ? 'bg-primary text-white border border-primary'
-                    : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-primary hover:text-primary'
-                }`}
-              >
-                {p}
-              </button>
-            )
-          )}
-
-          <button
-            className="w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            disabled={currentPage === totalPages || totalPages === 0}
-            onClick={() => setCurrentPage((p) => p + 1)}
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-    ) : null;
-
   const filterSections: FilterSection[] = [
     {
       type: 'radio-list',
@@ -516,7 +427,15 @@ export default function TeamManagement({
           rows={pagedTeams}
           rowKey={(item) => item.id}
           minWidthClass="min-w-[820px]"
-          footer={paginationFooter}
+          footer={
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filteredTeams.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setCurrentPage}
+              className="px-4 py-3 border-t border-gray-100"
+            />
+          }
         />
       )}
     </div>

@@ -27,8 +27,6 @@ import {
   Loader2,
   CheckCircle,
   Search,
-  ChevronLeft,
-  ChevronRight,
   Database,
 } from 'lucide-react';
 import { EmptyState } from '@/common/components/ui/EmptyState';
@@ -44,6 +42,7 @@ import {
 } from '../interface';
 import getConfig from 'next/config';
 import secureLocalStorage from 'react-secure-storage';
+import Pagination from '@/common/components/ui/Pagination';
 
 function GrantedProductCard({ resourceId }: { resourceId: string }) {
   const { data: product, isLoading } = useGetDataProductQuery(resourceId, {
@@ -148,7 +147,6 @@ export default function DataProductList() {
 
   const PAGE_SIZE = 6;
   const grantedTotalCount = grantedProducts.length;
-  const grantedTotalPages = Math.ceil(grantedTotalCount / PAGE_SIZE) || 1;
   const grantedPageItems = grantedProducts.slice(
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE
@@ -374,33 +372,6 @@ export default function DataProductList() {
   const thirdTabCount = isOrgAdmin
     ? ((orgTabCount as any)?.total_count ?? 0)
     : ((teamTabCount as any)?.total_count ?? 0);
-
-  const totalPages = Math.ceil(serverTotalCount / 6) || 1;
-
-  const activeTotalPages =
-    activeTab === 'granted' ? grantedTotalPages : totalPages;
-
-  const getPageNumbers = () => {
-    const pages: (number | '...')[] = [];
-    if (activeTotalPages <= 7) {
-      for (let i = 1; i <= activeTotalPages; i++) pages.push(i);
-    } else {
-      pages.push(1);
-      if (currentPage > 3) pages.push('...');
-      for (
-        let i = Math.max(2, currentPage - 1);
-        i <= Math.min(activeTotalPages - 1, currentPage + 1);
-        i++
-      )
-        pages.push(i);
-      if (currentPage < activeTotalPages - 2) pages.push('...');
-      pages.push(activeTotalPages);
-    }
-    return pages;
-  };
-
-  const btnBase =
-    'w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
 
   return (
     <div className="min-h-full px-8 py-6">
@@ -717,61 +688,13 @@ export default function DataProductList() {
                 <GrantedProductCard key={req.id} resourceId={req.resource.id} />
               ))}
             </div>
-
-            {grantedTotalCount > PAGE_SIZE && (
-              <div className="flex items-center justify-between mt-6">
-                <p className="text-[13px] text-[#6b7280]">
-                  {t('pagination.showing')}{' '}
-                  <span className="font-medium text-[#1f2937]">
-                    {(currentPage - 1) * PAGE_SIZE + 1}–
-                    {Math.min(currentPage * PAGE_SIZE, grantedTotalCount)}
-                  </span>{' '}
-                  {t('pagination.of')}{' '}
-                  <span className="font-medium text-[#1f2937]">
-                    {grantedTotalCount}
-                  </span>{' '}
-                  {t('pagination.results')}
-                </p>
-                <div className="flex items-center gap-1">
-                  <button
-                    className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
-                    disabled={currentPage === 1}
-                    onClick={() => setCurrentPage((p) => p - 1)}
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  {getPageNumbers().map((p, i) =>
-                    p === '...' ? (
-                      <span
-                        key={`e-${i}`}
-                        className="w-9 h-9 flex items-center justify-center text-[13px] text-[#6b7280]"
-                      >
-                        …
-                      </span>
-                    ) : (
-                      <button
-                        key={p}
-                        onClick={() => setCurrentPage(p)}
-                        className={`${btnBase} ${
-                          p === currentPage
-                            ? 'bg-[#56a09a] text-white border border-[#56a09a]'
-                            : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-[#56a09a] hover:text-[#56a09a]'
-                        }`}
-                      >
-                        {p}
-                      </button>
-                    )
-                  )}
-                  <button
-                    className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
-                    disabled={currentPage === grantedTotalPages}
-                    onClick={() => setCurrentPage((p) => p + 1)}
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            )}
+            <Pagination
+              currentPage={currentPage}
+              totalItems={grantedTotalCount}
+              pageSize={PAGE_SIZE}
+              onPageChange={setCurrentPage}
+              className="mt-6"
+            />
           </>
         ) : (
           <EmptyState
@@ -851,60 +774,13 @@ export default function DataProductList() {
             </div>
 
             {/* Pagination */}
-            {serverTotalCount > 6 && (
-              <div className="flex items-center justify-between mt-6">
-                <p className="text-[13px] text-[#6b7280]">
-                  {t('pagination.showing')}{' '}
-                  <span className="font-medium text-[#1f2937]">
-                    {(currentPage - 1) * 6 + 1}–
-                    {Math.min(currentPage * 6, serverTotalCount)}
-                  </span>{' '}
-                  {t('pagination.of')}{' '}
-                  <span className="font-medium text-[#1f2937]">
-                    {serverTotalCount}
-                  </span>{' '}
-                  {t('pagination.results')}
-                </p>
-                <div className="flex items-center gap-1">
-                  <button
-                    className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
-                    disabled={currentPage === 1}
-                    onClick={() => setCurrentPage((p) => p - 1)}
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  {getPageNumbers().map((p, i) =>
-                    p === '...' ? (
-                      <span
-                        key={`e-${i}`}
-                        className="w-9 h-9 flex items-center justify-center text-[13px] text-[#6b7280]"
-                      >
-                        …
-                      </span>
-                    ) : (
-                      <button
-                        key={p}
-                        onClick={() => setCurrentPage(p)}
-                        className={`${btnBase} ${
-                          p === currentPage
-                            ? 'bg-[#56a09a] text-white border border-[#56a09a]'
-                            : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-[#56a09a] hover:text-[#56a09a]'
-                        }`}
-                      >
-                        {p}
-                      </button>
-                    )
-                  )}
-                  <button
-                    className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
-                    disabled={currentPage === activeTotalPages}
-                    onClick={() => setCurrentPage((p) => p + 1)}
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            )}
+            <Pagination
+              currentPage={currentPage}
+              totalItems={serverTotalCount}
+              pageSize={PAGE_SIZE}
+              onPageChange={setCurrentPage}
+              className="mt-6"
+            />
           </>
         ) : (
           /* Empty state — tab-aware */

@@ -27,6 +27,7 @@ import {
   useGetProcessQuery,
 } from '../../../process/process';
 import { DagRun } from '@/modules/process/interface';
+import Pagination from '@/common/components/ui/Pagination';
 
 const PAGE_SIZE = 5;
 const SEARCH_FETCH_LIMIT = 100;
@@ -97,19 +98,6 @@ const formatScheduleLabel = (interval: any): string => {
   const val: string = interval?.value ?? '';
   if (!val || val === 'None' || val === 'null' || val === 'none') return '—';
   return val;
-};
-
-const getVisiblePages = (currentPage: number, totalPages: number): number[] => {
-  const maxVisible = 5;
-  if (totalPages <= maxVisible)
-    return Array.from({ length: totalPages }, (_, i) => i + 1);
-  let start = Math.max(1, currentPage - 2);
-  let end = start + maxVisible - 1;
-  if (end > totalPages) {
-    end = totalPages;
-    start = Math.max(1, end - maxVisible + 1);
-  }
-  return Array.from({ length: end - start + 1 }, (_, i) => start + i);
 };
 
 // ─── Status config ────────────────────────────────────────────────────────────
@@ -457,7 +445,6 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
   const totalEntries = isSearching
     ? filteredRuns.length
     : (data?.total_entries ?? 0);
-  const totalPages = Math.ceil(totalEntries / PAGE_SIZE);
   const globalOffset = (page - 1) * PAGE_SIZE;
   const trueTotal = isSearching
     ? (searchData?.total_entries ?? 0)
@@ -591,7 +578,6 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
     );
   }
 
-  const visiblePages = getVisiblePages(page, totalPages);
   const latestCfg = latestRun ? getStatusConfig(latestRun.state) : null;
 
   return (
@@ -854,71 +840,12 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
       )}
 
       {/* ── Pagination ───────────────────────────────────────────────────────── */}
-      {totalEntries > 0 && (
-        <div className="flex items-center justify-between pt-1">
-          <span className="text-xs text-gray-500">
-            {`Showing ${globalOffset + 1}–${Math.min(globalOffset + PAGE_SIZE, totalEntries)} of ${totalEntries}${isSearching ? ' matching' : ''} runs`}
-          </span>
-
-          {totalPages > 1 && (
-            <div className="flex items-center gap-1">
-              {visiblePages[0] > 1 && (
-                <>
-                  <button
-                    onClick={() => setPage(1)}
-                    className="w-7 h-7 flex items-center justify-center rounded border border-gray-200 text-xs text-gray-600 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-colors"
-                  >
-                    1
-                  </button>
-                  {visiblePages[0] > 2 && (
-                    <span className="w-7 text-center text-gray-400 text-xs">
-                      …
-                    </span>
-                  )}
-                </>
-              )}
-              <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-                className="w-7 h-7 flex items-center justify-center rounded border border-gray-200 text-gray-500 hover:bg-primary/5 hover:text-primary hover:border-primary/30 disabled:opacity-40 disabled:cursor-not-allowed text-xs transition-colors"
-              >
-                ‹
-              </button>
-              {visiblePages.map((p) => (
-                <button
-                  key={p}
-                  onClick={() => setPage(p)}
-                  className={`w-7 h-7 flex items-center justify-center rounded border text-xs font-medium transition-colors ${p === page ? 'bg-primary text-white border-primary' : 'border-gray-200 text-gray-600 hover:bg-primary/5 hover:text-primary hover:border-primary/30'}`}
-                >
-                  {p}
-                </button>
-              ))}
-              <button
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page === totalPages}
-                className="w-7 h-7 flex items-center justify-center rounded border border-gray-200 text-gray-500 hover:bg-primary/5 hover:text-primary hover:border-primary/30 disabled:opacity-40 disabled:cursor-not-allowed text-xs transition-colors"
-              >
-                ›
-              </button>
-              {visiblePages[visiblePages.length - 1] < totalPages && (
-                <>
-                  {visiblePages[visiblePages.length - 1] < totalPages - 1 && (
-                    <span className="w-7 text-center text-gray-400 text-xs">
-                      …
-                    </span>
-                  )}
-                  <button
-                    onClick={() => setPage(totalPages)}
-                    className="w-7 h-7 flex items-center justify-center rounded border border-gray-200 text-xs text-gray-600 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-colors"
-                  >
-                    {totalPages}
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-        </div>
-      )}
+      <Pagination
+        currentPage={page}
+        totalItems={totalEntries}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+      />
     </div>
   );
 }

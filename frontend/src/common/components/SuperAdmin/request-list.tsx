@@ -12,15 +12,24 @@ import {
   TableBody,
   Button,
 } from '@tremor/react';
-import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import { toast } from 'react-toastify';
+import React, { useState, useEffect } from 'react';
+import Pagination, { DEFAULT_PAGE_SIZE } from '../ui/Pagination';
 
 export default function RequestList() {
   const { t } = useTranslation();
   const { data, refetch } = useListRequestsQuery();
   const [updateRequest] = useUpdateAccessRequestMutation();
+  const [currentPage, setCurrentPage] = useState(1);
+  const requests = data?.access_requests ?? [];
+  const startIdx = (currentPage - 1) * DEFAULT_PAGE_SIZE;
+  const pagedRequests = requests.slice(startIdx, startIdx + DEFAULT_PAGE_SIZE);
+
+  useEffect(() => {
+    const maxPage = Math.max(1, Math.ceil(requests.length / DEFAULT_PAGE_SIZE));
+    if (currentPage > maxPage) setCurrentPage(maxPage);
+  }, [requests.length, currentPage]);
 
   const handleRequestDecision = async (
     requestId: string,
@@ -55,7 +64,7 @@ export default function RequestList() {
             {t('requestList.header')}
           </h1>
           <Badge className="font-normal bg-[#F9F5FF] border-[#E4E7EC] border-[1px] text-[#6941C6] ">
-            {data?.access_requests?.length} {t('requestList.users')}
+            {requests.length} {t('requestList.users')}
           </Badge>
         </div>
         <Table className="mt-5">
@@ -79,7 +88,7 @@ export default function RequestList() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {data?.access_requests?.map((item: AccessRequest) => (
+            {pagedRequests.map((item: AccessRequest) => (
               <TableRow key={item.id}>
                 <TableCell>
                   <div className="flex flex-row gap-x-2 items-center">
@@ -120,28 +129,13 @@ export default function RequestList() {
             ))}
           </TableBody>
         </Table>
-        <div className="min-w-5xl flex justify-between flex-row mt-2 px-4">
-          <button className="flex flex-row gap-x-1 items-center px-2 py-1 border-[1px] border-[#D0D5DD] rounded-md">
-            <FaArrowLeft className="text-accent" />
-            <div className="font-medium text-accent">
-              {t('pagination.prev')}
-            </div>
-          </button>
-          <div className="flex flex-row gap-x-5">
-            <div className="cursor-pointer font-bold">1</div>
-            <div className="cursor-pointer">2</div>
-            <div className="cursor-pointer">3</div>
-            <div>...</div>
-            <div className="cursor-pointer">8</div>
-            <div className="cursor-pointer">9</div>
-            <div className="cursor-pointer">10</div>
-          </div>
-          <button className="flex flex-row gap-x-1 items-center px-2 py-1 border-[1px] border-[#D0D5DD] rounded-md">
-            <div className="font-medium text-accent">
-              {t('pagination.next')}
-            </div>
-            <FaArrowRight className="text-accent" />
-          </button>
+        <div className="px-4 mt-2">
+          <Pagination
+            currentPage={currentPage}
+            totalItems={requests.length}
+            pageSize={DEFAULT_PAGE_SIZE}
+            onPageChange={setCurrentPage}
+          />
         </div>
       </Card>
     </div>

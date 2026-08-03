@@ -1,4 +1,8 @@
+import logging
+
 from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_current_user_organizations
+
+logger = logging.getLogger(__name__)
 
 class CurrentUserMiddleware:
     def __init__(self, get_response):
@@ -23,7 +27,9 @@ class CurrentUserMiddleware:
             else:
                 current_user_roles = keycloak_admin.get_composite_realm_roles_of_user(current_user_id)
                 roles_names = [role["name"] for role in current_user_roles] if current_user_roles else []
-                user_name = keycloak_admin.get_user(current_user_id).get("username", "")
+                kc_user = keycloak_admin.get_user(current_user_id)
+                user_name = kc_user.get("username", "")
+                full_name = f"{kc_user.get('firstName', '')} {kc_user.get('lastName', '')}".strip()
                 # Safety check to handle if user groups retrieval fails or returns empty
                 user_groups = keycloak_admin.get_user_groups(current_user_id)
                 if user_groups:
@@ -34,17 +40,19 @@ class CurrentUserMiddleware:
                         for org in get_current_user_organizations(current_user_id)
                     ]
                 else:
-                    team = ""
+                    team = []
                     team_org_membership = False
                     organization_names = []
 
                 request.current_user = {
                     "id": current_user_id,
                     "username": user_name,
+                    "name": full_name or user_name,
                     "roles": roles_names,
                     "teams": team,
                     "team_org_membership": team_org_membership,
                     "organization_names": organization_names,
                 }
         except Exception:
-            request.current_user = None 
+            logger.error("CurrentUserMiddleware: failed to build user context", exc_info=True)
+            request.current_user = None

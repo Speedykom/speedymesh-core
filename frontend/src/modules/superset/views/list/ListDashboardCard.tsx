@@ -60,7 +60,8 @@ const ListDashboardCard = ({
   }, [fetchedThumbnail]);
 
   const getIsFavorite = (id: number) =>
-    favoriteStatus?.result.find((fav: FavoriteDashboardResult) => fav.id === id)?.value;
+    favoriteStatus?.result.find((fav: FavoriteDashboardResult) => fav.id === id)
+      ?.value;
 
   useEffect(() => {
     if (data?.id && favoriteStatus?.result) {
@@ -88,17 +89,25 @@ const ListDashboardCard = ({
     t('dashboardFeature.notAvailable');
 
   return (
-    <div
-      className="group relative bg-white rounded-2xl border border-gray-100 flex flex-col overflow-hidden shadow-sm transition-all duration-300 hover:shadow-xl hover:border-teal-200/60 hover:-translate-y-0.5"
-    >
+    <div className="group relative bg-white rounded-2xl border border-gray-100 flex flex-col overflow-hidden shadow-sm transition-all duration-300 hover:shadow-xl hover:border-teal-200/60 hover:-translate-y-0.5">
       {/* ── Thumbnail hero ── */}
-      <div className="relative h-44 overflow-hidden bg-gradient-to-br from-teal-50 to-gray-100 cursor-pointer"
-           onClick={() => window.open(`${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/superset/dashboard/${data?.id}/`, '_blank')}>
+      <div
+        className="relative h-44 overflow-hidden bg-gradient-to-br from-teal-50 to-gray-100 cursor-pointer"
+        onClick={() =>
+          window.open(
+            `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/superset/dashboard/${data?.id}/`,
+            '_blank'
+          )
+        }
+      >
         <img
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
           src={thumbnailUrl ?? '/dashboard-card-fallback.svg'}
           alt={data?.dashboard_title || 'dashboard'}
-          onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/dashboard-card-fallback.svg'; }}
+          onError={(e) => {
+            (e.currentTarget as HTMLImageElement).src =
+              '/dashboard-card-fallback.svg';
+          }}
         />
         {/* bottom gradient */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent pointer-events-none" />
@@ -127,10 +136,11 @@ const ListDashboardCard = ({
               : 'bg-white/90 hover:bg-white text-gray-400 hover:text-yellow-400'
           }`}
         >
-          {isFavorite
-            ? <StarSolid className="w-4 h-4 text-white" />
-            : <StarOutline className="w-4 h-4" />
-          }
+          {isFavorite ? (
+            <StarSolid className="w-4 h-4 text-white" />
+          ) : (
+            <StarOutline className="w-4 h-4" />
+          )}
         </button>
 
         {/* hover: view hint */}
@@ -147,14 +157,21 @@ const ListDashboardCard = ({
         {/* type chip */}
         <div className="inline-flex items-center gap-1.5 self-start px-2.5 py-1 rounded-full bg-teal-50 border border-teal-100 text-teal-700">
           <LayoutDashboard className="w-3 h-3" />
-          <span className="text-[11px] font-semibold tracking-wide uppercase">Dashboard</span>
+          <span className="text-[11px] font-semibold tracking-wide uppercase">
+            Dashboard
+          </span>
         </div>
 
         {/* title */}
         <h3
           className="text-[16px] font-bold leading-snug text-gray-900 line-clamp-2 cursor-pointer hover:text-teal-700 transition-colors"
           title={data?.dashboard_title}
-          onClick={() => window.open(`${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/superset/dashboard/${data?.id}/`, '_blank')}
+          onClick={() =>
+            window.open(
+              `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/superset/dashboard/${data?.id}/`,
+              '_blank'
+            )
+          }
         >
           {data?.dashboard_title}
         </h3>
@@ -173,13 +190,19 @@ const ListDashboardCard = ({
           {data?.changed_on_delta_humanized && (
             <div className="flex items-center gap-2 text-[13px] text-gray-500">
               <Clock className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
-              <span>{t('dashboardFeature.updatedAgo')} {data.changed_on_delta_humanized}</span>
+              <span>
+                {t('dashboardFeature.updatedAgo')}{' '}
+                {data.changed_on_delta_humanized}
+              </span>
             </div>
           )}
           {data?.created_on_delta_humanized && (
             <div className="flex items-center gap-2 text-[13px] text-gray-500">
               <CalendarDays className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
-              <span>{t('dashboardFeature.created')} {data.created_on_delta_humanized}</span>
+              <span>
+                {t('dashboardFeature.created')}{' '}
+                {data.created_on_delta_humanized}
+              </span>
             </div>
           )}
         </div>
@@ -188,7 +211,12 @@ const ListDashboardCard = ({
       {/* ── Footer ── */}
       <div className="px-5 pb-5 pt-3 mt-auto">
         <button
-          onClick={() => window.open(`${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/superset/dashboard/${data?.id}/`, '_blank')}
+          onClick={() =>
+            window.open(
+              `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/superset/dashboard/${data?.id}/`,
+              '_blank'
+            )
+          }
           className="w-full flex items-center justify-center gap-2 h-9 bg-teal-600 hover:bg-teal-700 text-white text-[14px] font-medium rounded-xl transition-colors"
         >
           <ExternalLink className="w-4 h-4" />

@@ -9,6 +9,7 @@ import { toast } from 'react-toastify';
 import { OrgFormFields } from './shared/OrgFormFields';
 import { type AdminSelectorResult, EMPTY_ADMIN_RESULT } from './shared/AdminSelector';
 import { ModalShell } from '@/common/components/ui/ModalShell';
+import { EMAIL_RE } from './shared/types';
 
 interface CreateOrgModalProps {
   isOpen: boolean;
@@ -28,7 +29,6 @@ export default function CreateOrgModal({ isOpen, onClose }: CreateOrgModalProps)
   const [checkEmailAvailability, { isLoading: isCheckingEmail }] = useCheckEmailAvailabilityMutation();
 
   const isLoading = isCreating || isSending || isCheckingEmail;
-  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const isInviteInvalid =
     adminResult.mode === 'invite' &&
     (!adminResult.email.trim() || !EMAIL_RE.test(adminResult.email.trim()));

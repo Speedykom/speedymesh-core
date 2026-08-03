@@ -12,6 +12,7 @@ import {
   useListTeamsQuery,
   useSendInvitationMutation,
   useCreateTeamMutation,
+  useCreateOrganizationMutation,
   useCancelInvitationMutation,
   useResendInvitationMutation,
 } from '@/modules/admin/admin';
@@ -25,6 +26,7 @@ import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
 import { InlineCreator } from '@/common/components/SuperAdmin/shared/InlineCreator';
 import { ActionCard } from '@/common/components/SuperAdmin/shared/ActionCard';
 import { ModalShell } from '@/common/components/ui/ModalShell';
+import { EMAIL_RE } from '@/common/components/SuperAdmin/shared/types';
 
 const ROLE_INVITE_PERMISSIONS: Record<string, string[]> = {
   super_admin: ['organization_admin'],
@@ -468,6 +470,7 @@ function InviteUserModal({
 }) {
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
+  const [emailFormatError, setEmailFormatError] = useState('');
   const role = allowedRoles[0] ?? '';
   const [targetId, setTargetId] = useState('');
   const [message, setMessage] = useState('');
@@ -483,8 +486,10 @@ function InviteUserModal({
   const [pendingNewTeam, setPendingNewTeam] = useState(false);
   const [isCreatingTeam, setIsCreatingTeam] = useState(false);
   const [teamError, setTeamError] = useState('');
+  const [isCreatingOrg, setIsCreatingOrg] = useState(false);
   const [sendInvitation, { isLoading }] = useSendInvitationMutation();
   const [createTeam] = useCreateTeamMutation();
+  const [createOrganization] = useCreateOrganizationMutation();
 
   const { data: orgsRaw } = useListOrganizationsQuery();
   const { data: teamsRaw } = useListTeamsQuery();
@@ -547,6 +552,10 @@ function InviteUserModal({
 
   const handleSend = async () => {
     if (!email || !role) return;
+    if (!EMAIL_RE.test(email.trim())) {
+      setEmailFormatError(t('usersView.inviteModal.invalidEmail'));
+      return;
+    }
     if (showOrgSelector && !targetId) {
       setOrgError(t('usersView.inviteModal.orgRequired'));
       return;
@@ -556,6 +565,19 @@ function InviteUserModal({
     setTeamError('');
 
     let resolvedTargetId = targetId;
+
+    if (targetId === '__new_org__') {
+      setIsCreatingOrg(true);
+      try {
+        const result = await createOrganization({ body: { name: pendingOrgName } }).unwrap();
+        resolvedTargetId = result.id;
+      } catch (err: any) {
+        setOrgError(t('usersView.inviteModal.errorOrgCreate'));
+        setIsCreatingOrg(false);
+        return;
+      }
+      setIsCreatingOrg(false);
+    }
 
     if (targetId === '__new_team__') {
       setIsCreatingTeam(true);
@@ -581,7 +603,7 @@ function InviteUserModal({
         target_id?: string;
         message?: string;
       } = { email, role, lang };
-      if (resolvedTargetId && resolvedTargetId !== '__new_team__') payload.target_id = resolvedTargetId;
+      if (resolvedTargetId && resolvedTargetId !== '__new_team__' && resolvedTargetId !== '__new_org__') payload.target_id = resolvedTargetId;
       if (message.trim()) payload.message = message.trim();
       await sendInvitation(payload).unwrap();
       onSuccess(email);
@@ -619,7 +641,7 @@ function InviteUserModal({
           </button>
           <button
             onClick={handleSend}
-            disabled={isLoading || isCreatingTeam || !email || orgMode === 'create' || teamMode === 'create' || (showOrgSelector && !targetId)}
+            disabled={isLoading || isCreatingTeam || isCreatingOrg || !email || !!emailFormatError || !EMAIL_RE.test(email.trim()) || orgMode === 'create' || teamMode === 'create' || (showOrgSelector && !targetId)}
             className="px-5 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading ? t('usersView.inviteModal.sending') : t('usersView.inviteModal.send')}
@@ -666,12 +688,25 @@ function InviteUserModal({
                 onChange={(e) => {
                   setEmail(e.target.value);
                   setApiError('');
+                  if (emailFormatError) setEmailFormatError('');
                 }}
-                className="block w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm transition-shadow"
+                onBlur={() => {
+                  const trimmed = email.trim();
+                  if (trimmed && !EMAIL_RE.test(trimmed)) {
+                    setEmailFormatError(t('usersView.inviteModal.invalidEmail'));
+                  } else {
+                    setEmailFormatError('');
+                  }
+                }}
+                className={`block w-full pl-10 pr-4 py-2.5 bg-white border rounded-lg text-[14px] text-gray-900 outline-none placeholder-gray-400 shadow-sm transition-shadow ${
+                  emailFormatError
+                    ? 'border-red-400 focus:border-red-400 focus:ring-1 focus:ring-red-300'
+                    : 'border-gray-200 focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e]'
+                }`}
               />
             </div>
-            {apiError && (
-              <p className="text-[12.5px] text-red-500 mt-1.5">{apiError}</p>
+            {(emailFormatError || apiError) && (
+              <p className="text-[12.5px] text-red-500 mt-1.5">{emailFormatError || apiError}</p>
             )}
           </div>
 
@@ -786,7 +821,8 @@ function InviteUserModal({
               ) : (
                 <InlineCreator
                   type="org"
-                  onCreated={(id, name) => { setTargetId(id); setPendingOrgName(name); setPendingNewOrg(true); setOrgMode(null); }}
+                  deferred
+                  onCreated={(_, name) => { setTargetId('__new_org__'); setPendingOrgName(name); setPendingNewOrg(true); setOrgMode(null); }}
                   onCancel={() => setOrgMode(null)}
                 />
               )}

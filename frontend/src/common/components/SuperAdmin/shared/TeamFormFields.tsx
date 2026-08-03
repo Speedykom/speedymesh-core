@@ -4,7 +4,7 @@ import { AdminSelector, type AdminSelectorResult } from './AdminSelector';
 export interface CurrentAdmin {
   id: string;
   fullName: string;
-  email: string;
+  email?: string;
 }
 
 export interface TeamFormFieldsProps {
@@ -88,9 +88,11 @@ export function TeamFormFields({
               <p className="text-[13.5px] font-semibold text-blue-700 truncate">
                 {currentAdmin.fullName}
               </p>
-              <p className="text-[13px] text-blue-500 truncate">
-                {currentAdmin.email}
-              </p>
+              {currentAdmin.email && (
+                <p className="text-[13px] text-blue-500 truncate">
+                  {currentAdmin.email}
+                </p>
+              )}
             </div>
           </div>
         </div>

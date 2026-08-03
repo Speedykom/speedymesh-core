@@ -38,11 +38,11 @@ export function OrgFormFields({
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <label className="text-[14px] leading-5 text-[#111827]">
+    <div className="space-y-4">
+      <div>
+        <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
           {t('createOrgModal.orgNameLabel')}{' '}
-          <span className="text-[#fb2c36]">*</span>
+          <span className="text-red-500">*</span>
         </label>
         {isLoadingOrg ? (
           <div className="h-[42px] rounded-lg bg-gray-100 animate-pulse" />
@@ -52,11 +52,11 @@ export function OrgFormFields({
             value={orgName}
             onChange={(e) => onOrgNameChange(e.target.value)}
             placeholder={t('createOrgModal.orgNamePlaceholder')}
-            className="w-full px-[16px] py-[13px] border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#111827] placeholder-[rgba(10,10,10,0.45)] outline-none focus:border-[#56a09a] focus:ring-1 focus:ring-[#56a09a] transition-colors"
+            className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#56a09a] focus:ring-1 focus:ring-[#56a09a] placeholder-gray-400 shadow-sm transition-shadow"
           />
         )}
         {orgNameError && (
-          <span className="text-[13px] text-[#ef4444]">{orgNameError}</span>
+          <p className="text-[12.5px] text-red-500 mt-1.5">{orgNameError}</p>
         )}
       </div>
 
@@ -89,6 +89,7 @@ export function OrgFormFields({
       <AdminSelector
         variant="org"
         label={currentAdmin ? t('editOrgSidebar.changeAdminLabel') : t('createOrgModal.selectAdminLabel')}
+        required={!currentAdmin}
         onChange={onAdminChange}
         emailError={emailError}
         currentAdminId={currentAdmin?.id}

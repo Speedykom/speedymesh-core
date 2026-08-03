@@ -9,6 +9,7 @@ import { toast } from 'react-toastify';
 import { OrgFormFields, type CurrentOrgAdmin } from '../shared/OrgFormFields';
 import { type AdminSelectorResult, EMPTY_ADMIN_RESULT } from '../shared/AdminSelector';
 import { ModalShell } from '@/common/components/ui/ModalShell';
+import { EMAIL_RE } from '../shared/types';
 
 interface EditOrgModalProps {
   isOpen: boolean;
@@ -63,6 +64,7 @@ export default function EditOrgModal({ isOpen, onClose, orgId }: EditOrgModalPro
 
     if (adminResult.mode === 'invite') {
       if (!adminResult.email.trim()) { setEmailError(t('createOrgModal.emailRequired')); return; }
+      if (!EMAIL_RE.test(adminResult.email.trim())) { setEmailError(t('usersView.inviteModal.invalidEmail')); return; }
       setEmailError('');
 
       try {
@@ -135,7 +137,6 @@ export default function EditOrgModal({ isOpen, onClose, orgId }: EditOrgModalPro
   };
 
   const isLoading = isUpdating || isSending;
-  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const submitDisabled =
     isLoading ||
     orgName.trim().length < 3 ||

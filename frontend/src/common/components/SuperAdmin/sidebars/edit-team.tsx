@@ -9,6 +9,7 @@ import { toast } from 'react-toastify';
 import { TeamFormFields, type CurrentAdmin } from '../shared/TeamFormFields';
 import { type AdminSelectorResult, EMPTY_ADMIN_RESULT } from '../shared/AdminSelector';
 import { ModalShell } from '@/common/components/ui/ModalShell';
+import { EMAIL_RE } from '../shared/types';
 
 export default function EditTeamModal({
   isOpen,
@@ -66,6 +67,7 @@ export default function EditTeamModal({
 
     if (adminResult.mode === 'invite') {
       if (!adminResult.email.trim()) { setInviteEmailError(t('createOrgModal.emailRequired')); return; }
+      if (!EMAIL_RE.test(adminResult.email.trim())) { setInviteEmailError(t('usersView.inviteModal.invalidEmail')); return; }
       setInviteEmailError('');
 
       try {
@@ -140,7 +142,6 @@ export default function EditTeamModal({
   };
 
   const isLoading = isUpdating || isSending;
-  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const submitDisabled =
     isLoading ||
     teamName.trim().length < 3 ||

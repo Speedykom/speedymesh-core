@@ -87,7 +87,7 @@ export function AdminSelector({
         selectDesc: t('createOrgModal.selectExistingAdminDesc'),
         invite: t('createOrgModal.inviteNewAdmin'),
         inviteDesc: t('createOrgModal.inviteNewAdminDesc'),
-        cancel: t('editTeamSidebar.cancelChange'),
+        cancel: t('editOrgSidebar.cancelChange'),
       }
     : {
         select: t('editTeamSidebar.selectExistingUser'),
@@ -98,10 +98,10 @@ export function AdminSelector({
       };
 
   const userSelectLabels = {
-    placeholder: t('addTeamSidebar.selectUser'),
+    placeholder: isOrg ? t('addOrgSidebar.selectUser') : t('addTeamSidebar.selectUser'),
     search: t('addTeamSidebar.searchForUsers'),
     loading: t('editTeamSidebar.loading'),
-    noUsers: t('addTeamSidebar.noUsersFound'),
+    noUsers: isOrg ? t('addOrgSidebar.noUsersFound') : t('addTeamSidebar.noUsersFound'),
     disabled: t('editTeamSidebar.disabled'),
     available: t('editTeamSidebar.available'),
     adminOf: (team: string) => t('editTeamSidebar.adminOf', { team }),

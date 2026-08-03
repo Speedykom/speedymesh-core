@@ -8,9 +8,10 @@ import {
   useDeleteTeamMutation,
   useSendInvitationMutation,
 } from '@/modules/admin/admin';
-import { TeamFormFields, type CurrentAdmin } from '../shared/TeamFormFields';
+import { TeamFormFields } from '../shared/TeamFormFields';
 import { type AdminSelectorResult, EMPTY_ADMIN_RESULT } from '../shared/AdminSelector';
 import { ModalShell } from '@/common/components/ui/ModalShell';
+import { EMAIL_RE } from '../shared/types';
 
 export default function CreateTeamModal({
   isOpen,
@@ -23,8 +24,6 @@ export default function CreateTeamModal({
 }) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-
-  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const [createTeam, { isLoading }] = useCreateTeamMutation();
   const [deleteTeam] = useDeleteTeamMutation();
   const [sendInvitation, { isLoading: isSendingInvite }] = useSendInvitationMutation();

@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Mail } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { EMAIL_RE } from './types';
 
 export interface InviteAdminFieldsProps {
   email: string;

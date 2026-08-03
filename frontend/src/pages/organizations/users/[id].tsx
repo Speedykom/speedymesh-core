@@ -1,4 +1,5 @@
 import Layout from '@/common/components/layout/Layout';
+import PageHeading from '@/common/components/ui/PageHeading';
 import AddTeamMember from '@/common/components/SuperAdmin/sidebars/add-team-member';
 import EditTeamMember from '@/common/components/SuperAdmin/sidebars/edit-team-member';
 import TeamMemberManagement from '@/common/components/SuperAdmin/team-member-management';
@@ -50,7 +51,7 @@ function TeamDetailsPage() {
 
   return (
     <Layout>
-      <TopBar route="" />
+      <TopBar />
       <div
         className={`fixed inset-y-0 right-0 z-[10001] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
           sidebar.addMember ? 'translate-x-0 w-96' : 'translate-x-full w-0'
@@ -88,8 +89,8 @@ function TeamDetailsPage() {
         />
       )}
 
-      <div className="p-6 max-w-7xl mx-auto">
-        <div className="flex flex-row items-center justify-between py-4 mb-6">
+      <div>
+        <div className="py-4 mb-6">
           <button
             onClick={handleGoBack}
             className="inline-flex items-center px-4 py-2 text-primary font-medium text-sm hover:bg-primary/10 rounded-lg transition-all duration-200 gap-x-2 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
@@ -97,9 +98,10 @@ function TeamDetailsPage() {
             <ArrowLeft size={20} />
             {t('pagination.back')}
           </button>
-          <div className="text-2xl font-bold text-primary">
-            {t('teamDetails.teamDetails')}
-          </div>
+          <PageHeading
+            title={t('teamDetails.teamDetails')}
+            className="mt-4 mb-0"
+          />
         </div>
 
         <div className="flex flex-row items-center justify-between mb-6">

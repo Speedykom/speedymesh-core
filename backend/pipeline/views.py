@@ -20,7 +20,6 @@ import pyclamd
 import time
 import logging
 from datetime import datetime, timedelta
-from hop.instances import user_instances
 from urllib.parse import urljoin
 from utils.decrypt_password import decrypt_password
 from utils.update_hpl_file import update_hpl_file_password, update_hpl_file_data, update_cohis_pipeline_template
@@ -128,9 +127,10 @@ class PipelineListView(APIView):
             if search_term:
                 queryset = queryset.filter(name__icontains=search_term)
             if filter_field and filter_value:
-                # dynamic filter
-                filter_kwargs = {filter_field: filter_value}
-                queryset = queryset.filter(**filter_kwargs)
+                if filter_field.endswith('__ne'):
+                    queryset = queryset.exclude(**{filter_field[:-4]: filter_value})
+                else:
+                    queryset = queryset.filter(**{filter_field: filter_value})
             queryset = queryset.order_by('-created')
             
             # Handle pagination
@@ -541,6 +541,18 @@ class MergePipelineCreateView(APIView):
                 {"status": "Fail", "message": str(e)},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+
+
+class PipelineCheckNameView(APIView):
+    keycloak_scopes = {"GET": "pipeline:read"}
+
+    def get(self, request):
+        name = (request.query_params.get("name") or "").strip()
+        if not name:
+            return Response({"valid": False, "exists": False}, status=status.HTTP_200_OK)
+        user_id = get_current_user_id(request)
+        exists = Pipeline.objects.filter(owner_id=user_id, name__iexact=name).exists()
+        return Response({"valid": not exists, "exists": exists}, status=status.HTTP_200_OK)
 
 
 class PipelineDetailView(APIView):

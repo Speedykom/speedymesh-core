@@ -188,6 +188,15 @@ class DataspacePublication(models.Model):
         max_length=20, choices=Status.choices, default=Status.PENDING_APPROVAL
     )
     policy_template_ref = models.CharField(max_length=255, blank=True, default="")
+    policy_content = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text=(
+            "Full ODRL policy document (JSON-LD). When set, this is returned verbatim "
+            "by GET /assets/{id}/policy. When empty, a minimal policy is generated from "
+            "policy_template_ref."
+        ),
+    )
     visibility = models.CharField(
         max_length=10, choices=Visibility.choices, default=Visibility.LISTED
     )

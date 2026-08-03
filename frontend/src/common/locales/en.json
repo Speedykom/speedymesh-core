@@ -531,7 +531,8 @@
     "tryAdjustingDateRange": "Try adjusting your date range or clear the filter",
     "viewDetails": "View Data Contract",
     "visualizationType": "Visualization Type",
-    "tryDifferentSearch": "Try adjusting your search or filter criteria."
+    "tryDifferentSearch": "Try adjusting your search or filter criteria.",
+    "categoryLabel": "Chart Type"
   },
   "cohisIntegration": {
     "baseUrl": "Base URL",
@@ -566,7 +567,8 @@
     "validate": "Validate",
     "validating": "Validating...",
     "checking": "checking...",
-    "notSet": "Not Set"
+    "notSet": "Not Set",
+    "lastUpdate": "Last Update"
   },
   "contractCard": {
     "typeBadge": "Data Contract",
@@ -1184,7 +1186,9 @@
       "tooltips": {
         "copyUrl": "Copy URL",
         "openInNewTab": "Open in new tab"
-      }
+      },
+      "noDataYet": "This data product has no data yet. Run its pipeline (or seed the parquet) before exposing it externally.",
+      "genericError": "Something went wrong. Please try again."
     },
     "edit": {
       "teamOnlyToPrivateNotAllowed": "You cannot change a Team Only data product to Private. Only change to Public is allowed."
@@ -1275,7 +1279,9 @@
     "viewLogs": "View Logs",
     "checkingDataForModel": "Checking data availability for the data model..",
     "noDataForDataModel": "No data available yet to display the data model.",
-    "dataModelError": "Unable to load the data model at the moment."
+    "dataModelError": "Unable to load the data model at the moment.",
+    "dataTabReadyTitle": "Data Available",
+    "dataTabReadyDesc": "Records have been ingested into this data product."
   },
   "dataProductExecution": {
     "controlProcess": "Control the execution process:",
@@ -1534,11 +1540,10 @@
     "usage": "Usage",
     "pipelineSection": "Pipeline",
     "executionSection": "Execution",
-    "connected": "Connected",
     "paused": "Paused",
-    "notConnected": "Not Connected",
     "unknown": "Unknown",
-    "helpText": "The input port shows how raw data enters this product — it links to the upstream pipeline responsible for ingesting and delivering data for processing."
+    "helpText": "The input port shows how raw data enters this product — it links to the upstream pipeline responsible for ingesting and delivering data for processing.",
+    "pipelineNotFound": "Pipeline not found"
   },
   "learnMore": {
     "learnMoreText": "Learn More about SpeedyMesh"
@@ -1881,7 +1886,7 @@
     "schemaSection": "Schema",
     "noContractLinked": "No data contract linked",
     "contractError": "Could not load contract",
-    "helpText": "Output ports expose this product's data through formal contracts that define the schema, version, and access rules that consumers must respect."
+    "helpText": "Output ports expose this Data Product's data through formal Data Contracts that define the schema, version, and access rules consumers must respect."
   },
   "pagination": {
     "back": "Previous Page",

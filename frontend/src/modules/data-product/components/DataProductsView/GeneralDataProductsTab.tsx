@@ -70,23 +70,25 @@ export default function GeneralDataProducts({
 
   return (
     <section className="flex flex-col gap-4">
-      {/* Row 1: DATA PIPELINE | ACCESS TYPE */}
+      {/* Row 1: ACCESS TYPE | LAST UPDATE
+          Data Pipeline intentionally removed — it has its own tab (Input
+          Ports) that surfaces the same reference plus richer context. */}
       <div className="grid grid-cols-2 gap-4">
-        <div className="bg-white border border-[#ebe6e8] rounded-lg p-6 flex flex-col gap-2">
-          <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
-            {t('dataProductDetails.secondCardDataPipelineLabel')}
-          </p>
-          <p className="text-sm font-semibold text-[#0b0b0b]">
-            {dataProduct.data_pipeline || '—'}
-          </p>
-        </div>
-
         <div className="bg-white border border-[#ebe6e8] rounded-lg p-6 flex flex-col gap-2">
           <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
             {t('dataProductDetails.firstCardAccessTypeLabel')}
           </p>
           <p className="text-sm font-semibold text-[#0b0b0b] capitalize">
             {dataProduct.access_type || '—'}
+          </p>
+        </div>
+
+        <div className="bg-white border border-[#ebe6e8] rounded-lg p-6 flex flex-col gap-2">
+          <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
+            {t('common.lastUpdate')}
+          </p>
+          <p className="text-sm font-semibold text-[#0b0b0b]">
+            {formattedLastUpdate}
           </p>
         </div>
       </div>
@@ -132,17 +134,7 @@ export default function GeneralDataProducts({
         )}
       </div>
 
-      {/* Row 3: LAST UPDATE */}
-      <div className="bg-white border border-[#ebe6e8] rounded-lg p-6 flex flex-col gap-2">
-        <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
-          {t('common.lastUpdate') || 'Last Update'}
-        </p>
-        <p className="text-sm font-semibold text-[#0b0b0b]">
-          {formattedLastUpdate}
-        </p>
-      </div>
-
-      {/* Row 4: TAGS — only rendered when there are tags */}
+      {/* Row 3: TAGS — only rendered when there are tags */}
       {dataProductTags.length > 0 && (
         <div className="bg-white border border-[#ebe6e8] rounded-lg p-6 flex flex-col gap-3">
           <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">

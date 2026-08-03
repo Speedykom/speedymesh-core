@@ -90,15 +90,7 @@ function FieldTable({
   );
 }
 
-function ContractPortCard({
-  contractId,
-  index,
-  total,
-}: {
-  contractId: string;
-  index: number;
-  total: number;
-}) {
+function ContractPortCard({ contractId }: { contractId: string }) {
   const { t } = useTranslation();
   const {
     data: contract,
@@ -109,8 +101,7 @@ function ContractPortCard({
   if (!contractId) {
     return (
       <div className="bg-white border border-[#ebe6e8] rounded-lg px-6 py-4 text-sm text-[#717171]">
-        {t('outputPorts.portLabel')} {index + 1} —{' '}
-        {t('outputPorts.noContractLinked')}
+        {t('outputPorts.portLabel')} — {t('outputPorts.noContractLinked')}
       </div>
     );
   }
@@ -138,8 +129,7 @@ function ContractPortCard({
       <div className="bg-white border border-red-100 rounded-lg overflow-hidden">
         <div className="px-6 py-3 bg-red-50 border-b border-red-100">
           <span className="text-xs font-semibold text-red-700 uppercase tracking-wide">
-            {t('outputPorts.portLabel')} {index + 1} {t('outputPorts.of')}{' '}
-            {total}
+            {t('outputPorts.portLabel')}
           </span>
         </div>
         <div className="px-6 py-4 text-sm text-red-600">
@@ -155,10 +145,18 @@ function ContractPortCard({
     version,
     status,
     description,
-    schema,
-    servers,
+    schema: rawSchema,
     contractCreatedTs,
   } = contract as DataContract;
+
+  // ODCS-style contracts occasionally store `schema` as an array of schema
+  // objects (one per object/table). Older/imported contracts land in the
+  // DB in that shape and the backend rollback endpoint already reduces to
+  // `schema[0]` when it sees a list — mirror that here so the detail page
+  // reads consistently regardless of which shape the contract was created in.
+  const schema = Array.isArray(rawSchema)
+    ? (rawSchema[0] as DataContract['schema'] | undefined)
+    : rawSchema;
 
   const createdDate = contractCreatedTs
     ? new Date(contractCreatedTs).toLocaleDateString(undefined, {
@@ -171,14 +169,17 @@ function ContractPortCard({
   const hasDescription =
     description?.purpose || description?.usage || description?.limitations;
   const hasSchema = !!schema;
-  const hasServers = servers && servers.length > 0;
 
   return (
     <div className="bg-white border border-[#ebe6e8] rounded-lg overflow-hidden">
-      {/* Port header */}
+      {/* Port header
+          Architecturally each Data Product currently exposes a single Data
+          Contract, so we render just "Output Port" without an "of N" counter.
+          If we ever support multiple contracts, thread the index+total back
+          in as "Port {index+1} of {total}". */}
       <div className="px-6 py-3 bg-[#f9fafb] border-b border-[#ebe6e8] flex items-center justify-between">
         <span className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
-          {t('outputPorts.portLabel')} {index + 1} {t('outputPorts.of')} {total}
+          {t('outputPorts.portLabel')}
         </span>
         {status && <StatusBadge status={status} />}
       </div>
@@ -257,39 +258,11 @@ function ContractPortCard({
           </>
         )}
 
-        {/* Access endpoints */}
-        {hasServers && (
-          <>
-            <SectionLabel label={t('outputPorts.accessEndpoints')} />
-            <Row label={t('outputPorts.servers')}>
-              <div className="flex flex-col gap-2">
-                {servers.map((server, i) => {
-                  const type = Object.keys(server)[0];
-                  const val = server[type];
-                  return (
-                    <div
-                      key={i}
-                      className="flex items-center gap-3 px-3 py-2.5 bg-[#f5f3f4] border border-[#ebe6e8] rounded-lg"
-                    >
-                      <span className="px-2 py-0.5 text-xs font-semibold bg-white border border-[#ebe6e8] rounded capitalize text-[#0b0b0b] shrink-0">
-                        {type}
-                      </span>
-                      <span className="text-xs font-mono text-[#717171] break-all">
-                        {[
-                          val?.host,
-                          val?.port ? `:${val.port}` : null,
-                          val?.database ? `/${val.database}` : null,
-                        ]
-                          .filter(Boolean)
-                          .join('') || '—'}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </Row>
-          </>
-        )}
+        {/* Access endpoints — intentionally hidden.
+            The `servers` field is not yet populated from real contract
+            metadata end-to-end, so exposing it in the UI would misrepresent
+            what the platform actually supports. Re-enable this block once
+            the backend surfaces real endpoint info. */}
       </div>
     </div>
   );
@@ -339,8 +312,6 @@ export default function OutputPorts({ dataProduct }: OutputPortsProps) {
           <ContractPortCard
             key={port.dataContractId || index}
             contractId={port.dataContractId || ''}
-            index={index}
-            total={ports.length}
           />
         ))
       )}

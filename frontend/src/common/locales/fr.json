@@ -527,7 +527,8 @@
     "tryAdjustingDateRange": "Essayez d'ajuster votre plage de dates ou effacez le filtre",
     "viewDetails": "Voir le Contrat",
     "visualizationType": "Type de Visualisation",
-    "tryDifferentSearch": "Essayez un terme de recherche différent ou ajustez vos filtres."
+    "tryDifferentSearch": "Essayez un terme de recherche différent ou ajustez vos filtres.",
+    "categoryLabel": "Type de graphique"
   },
   "cohisIntegration": {
     "baseUrl": "URL de base",
@@ -562,7 +563,8 @@
     "validate": "Valider",
     "validating": "validation...",
     "checking": "vérification...",
-    "notSet": "Non défini"
+    "notSet": "Non défini",
+    "lastUpdate": "Dernière mise à jour"
   },
   "contractCard": {
     "typeBadge": "Contrat de données",
@@ -1180,7 +1182,9 @@
       "tooltips": {
         "copyUrl": "Copier l'URL",
         "openInNewTab": "Ouvrir dans un nouvel onglet"
-      }
+      },
+      "noDataYet": "Ce produit de données n'a pas encore de données. Lancez son pipeline (ou seedez le fichier parquet) avant de l'exposer.",
+      "genericError": "Une erreur est survenue. Veuillez réessayer."
     },
     "edit": {
       "teamOnlyToPrivateNotAllowed": "Vous ne pouvez pas changer un produit de données 'Équipe Seulement' en 'Privé'. Seul le passage à 'Public' est autorisé."
@@ -1275,7 +1279,9 @@
     "viewLogs": "Voir les journaux (logs)",
     "checkingDataForModel": "Vérification de la disponibilité des données pour le modèle de données...",
     "noDataForDataModel": "Aucune donnée disponible pour afficher le modèle de données.",
-    "dataModelError": "Impossible de charger le modèle de données actuellement."
+    "dataModelError": "Impossible de charger le modèle de données actuellement.",
+    "dataTabReadyTitle": "Données disponibles",
+    "dataTabReadyDesc": "Des enregistrements ont été ingérés dans ce produit de données."
   },
   "dataProductExecution": {
     "controlProcess": "Contrôlez le processus d'exécution:",
@@ -1534,11 +1540,10 @@
     "usage": "Utilisation",
     "pipelineSection": "Pipeline",
     "executionSection": "Exécution",
-    "connected": "Connecté",
     "paused": "En pause",
-    "notConnected": "Non connecté",
     "unknown": "Inconnu",
-    "helpText": "Le port d'entrée montre comment les données brutes entrent dans ce produit — il est lié au pipeline en amont responsable de l'ingestion et de la livraison des données."
+    "helpText": "Le port d'entrée montre comment les données brutes entrent dans ce produit — il est lié au pipeline en amont responsable de l'ingestion et de la livraison des données.",
+    "pipelineNotFound": "Pipeline introuvable"
   },
   "learnMore": {
     "learnMoreText": "Savoir plus à propos de SpeedyMesh"
@@ -1812,7 +1817,7 @@
     "schemaSection": "Schéma",
     "noContractLinked": "Aucun contrat de données lié",
     "contractError": "Impossible de charger le contrat",
-    "helpText": "Les ports de sortie exposent les données de ce produit via des contrats formels définissant le schéma, la version et les règles d'accès que les consommateurs doivent respecter."
+    "helpText": "Les ports de sortie exposent les données de ce Data Product via des Data Contracts formels qui définissent le schéma, la version et les règles d'accès que les consommateurs doivent respecter."
   },
   "pagination": {
     "back": "Page Précédente",

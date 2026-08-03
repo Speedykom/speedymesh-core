@@ -112,25 +112,19 @@ export default function InputPorts({ dataProduct }: InputPortProps) {
     }
   );
 
+  // Only surface a status badge when something is diagnostically off. The
+  // happy path (DAG registered in Airflow + not paused) intentionally shows
+  // no badge to keep the panel quiet — Last Run Status still carries the
+  // per-run signal below.
   const isPaused = dagData?.is_paused ?? dagData?.status;
-  const connectionStatus = !dagData
-    ? { label: t('inputPorts.notConnected'), color: 'red' as const }
-    : isPaused === false
-      ? { label: t('inputPorts.connected'), color: 'green' as const }
+  const connectionStatus: { label: string; color: 'red' | 'amber' } | null =
+    !isLoading && !dagData
+      ? { label: t('inputPorts.pipelineNotFound'), color: 'red' }
       : isPaused === true
-        ? { label: t('inputPorts.paused'), color: 'amber' as const }
-        : { label: t('inputPorts.unknown'), color: 'red' as const };
-
-  const scheduleValue = dagData?.schedule_interval?.value;
-
-  const nextRun =
-    dagData?.next_dagrun == null
-      ? t('dataProductDetails.nextExecutionOnceText')
-      : new Date(dagData.next_dagrun).toLocaleDateString(undefined, {
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-        });
+        ? { label: t('inputPorts.paused'), color: 'amber' }
+        : dagData && isPaused == null
+          ? { label: t('inputPorts.unknown'), color: 'red' }
+          : null;
 
   if (!dataProduct.data_pipeline) {
     return (
@@ -165,40 +159,32 @@ export default function InputPorts({ dataProduct }: InputPortProps) {
         </p>
       </div>
 
-      {/* Pipeline section */}
+      {/* Pipeline section — Schedule / Next Run intentionally omitted:
+          they're already shown in the header stat bar. */}
       <div>
         <SectionLabel label={t('inputPorts.pipelineSection')} />
         <div className="bg-white border border-[#ebe6e8] rounded-lg divide-y divide-[#ebe6e8]">
-          <div className="grid grid-cols-2 divide-x divide-[#ebe6e8]">
+          {connectionStatus ? (
+            <div className="grid grid-cols-2 divide-x divide-[#ebe6e8]">
+              <Row label={t('inputPorts.name')}>
+                <p className="text-sm font-semibold text-[#0b0b0b]">
+                  {dataProduct.data_pipeline}
+                </p>
+              </Row>
+              <Row label={t('inputPorts.status')}>
+                <StatusBadge
+                  label={connectionStatus.label}
+                  color={connectionStatus.color}
+                />
+              </Row>
+            </div>
+          ) : (
             <Row label={t('inputPorts.name')}>
               <p className="text-sm font-semibold text-[#0b0b0b]">
                 {dataProduct.data_pipeline}
               </p>
             </Row>
-            <Row label={t('inputPorts.status')}>
-              <StatusBadge
-                label={connectionStatus.label}
-                color={connectionStatus.color}
-              />
-            </Row>
-          </div>
-        </div>
-      </div>
-
-      {/* Execution section */}
-      <div>
-        <SectionLabel label={t('inputPorts.executionSection')} />
-        <div className="bg-white border border-[#ebe6e8] rounded-lg divide-y divide-[#ebe6e8]">
-          <div className="grid grid-cols-2 divide-x divide-[#ebe6e8]">
-            <Row label={t('inputPorts.schedule')}>
-              <p className="text-sm font-semibold text-[#0b0b0b] font-mono">
-                {scheduleValue || '—'}
-              </p>
-            </Row>
-            <Row label={t('inputPorts.nextRun')}>
-              <p className="text-sm font-semibold text-[#0b0b0b]">{nextRun}</p>
-            </Row>
-          </div>
+          )}
           <Row label={t('inputPorts.lastRunStatus')}>
             <RunStatusBadge status={dagData?.latest_dag_run_status} />
           </Row>

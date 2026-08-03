@@ -79,6 +79,18 @@ function UserAvatar({ username }: { username: string }) {
 export default function UsersTable({ data, isLoading }: UsersTableProps) {
   const { t } = useTranslation();
 
+  // `view` is not treated as an explicit grant here: anyone on the platform
+  // is effectively a viewer of a public product, so listing them in the
+  // governance table would drown the meaningful roles (Owner / Editor /
+  // Consumer). Strip `view` from each user's permission list, then drop any
+  // user who no longer has any explicit permission left.
+  const rows = (data ?? [])
+    .map((u) => ({
+      ...u,
+      permissions: u.permissions.filter((p) => p.toLowerCase() !== 'view'),
+    }))
+    .filter((u) => u.permissions.length > 0);
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[200px]">
@@ -87,7 +99,7 @@ export default function UsersTable({ data, isLoading }: UsersTableProps) {
     );
   }
 
-  if (!data || data.length === 0) {
+  if (rows.length === 0) {
     return (
       <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[300px] flex items-center justify-center">
         <div className="flex flex-col items-center text-center w-[380px] px-4">
@@ -130,7 +142,7 @@ export default function UsersTable({ data, isLoading }: UsersTableProps) {
         </TableHead>
 
         <TableBody>
-          {data.map((user: DataProductUserInstance, k: number) => (
+          {rows.map((user: DataProductUserInstance, k: number) => (
             <TableRow
               key={k}
               className="border-t border-[#e5e7eb] hover:bg-[#f9fafb] transition-colors duration-150"

@@ -146,7 +146,11 @@ export default function DataCatalogPage() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  const { data: productsData, isLoading, isFetching } = useListDataProductsCatalogQuery({
+  const {
+    data: productsData,
+    isLoading,
+    isFetching,
+  } = useListDataProductsCatalogQuery({
     page,
     search: debouncedSearch,
     domain: domainFilter,
@@ -228,7 +232,11 @@ export default function DataCatalogPage() {
     p.team?.members?.find((m: any) => m.role === 'owner')?.name || 'Unknown';
 
   useEffect(() => {
-    if (!isStandardUser && consumerChoice === 'TEAM' && teamsData?.teams?.length) {
+    if (
+      !isStandardUser &&
+      consumerChoice === 'TEAM' &&
+      teamsData?.teams?.length
+    ) {
       setSelectedTeam(teamsData.teams[0].id);
     }
   }, [isStandardUser, consumerChoice, teamsData]);
@@ -377,16 +385,20 @@ export default function DataCatalogPage() {
                 ? [
                     {
                       type: 'chip-group-multi' as const,
-                      label: t('dataCatalog.tagsLabel', { defaultValue: 'Tags' }),
+                      label: t('dataCatalog.tagsLabel', {
+                        defaultValue: 'Tags',
+                      }),
                       value: tagsFilter,
                       onChange: (v: string[]) => {
                         setTagsFilter(v);
                         setPage(1);
                       },
-                      options: ((tagsData as any)?.tags ?? []).map((tag: any) => ({
-                        value: tag.id,
-                        label: tag.name,
-                      })),
+                      options: ((tagsData as any)?.tags ?? []).map(
+                        (tag: any) => ({
+                          value: tag.id,
+                          label: tag.name,
+                        })
+                      ),
                     },
                   ]
                 : []),
@@ -743,13 +755,19 @@ export default function DataCatalogPage() {
                           value: 'TEAM' as const,
                           Icon: Users,
                           label: t('dataCatalog.requestAccessModal.scopeTeam'),
-                          sub: t('dataCatalog.requestAccessModal.scopeTeamDesc'),
+                          sub: t(
+                            'dataCatalog.requestAccessModal.scopeTeamDesc'
+                          ),
                         },
                         {
                           value: 'SINGLE_USER' as const,
                           Icon: User,
-                          label: t('dataCatalog.requestAccessModal.scopePersonal'),
-                          sub: t('dataCatalog.requestAccessModal.scopePersonalDesc'),
+                          label: t(
+                            'dataCatalog.requestAccessModal.scopePersonal'
+                          ),
+                          sub: t(
+                            'dataCatalog.requestAccessModal.scopePersonalDesc'
+                          ),
                         },
                       ] as const
                     ).map(({ value, Icon, label, sub }) => (

@@ -19,6 +19,7 @@ import { useGetChartsQuery } from '../../superset/superset';
 import MediaQuery from 'react-responsive';
 import Link from 'next/link';
 import getConfig from 'next/config';
+import { isModuleEnabled } from '@/common/config/modules';
 
 interface ModalProps {
   handleCancel: () => void;
@@ -54,6 +55,7 @@ export const Delete = ({
   } = useGetChartsQuery('');
   const [associatedCharts, setAssociatedCharts] = useState<any[]>([]);
   const { publicRuntimeConfig } = getConfig();
+  const moduleIsEnabled = isModuleEnabled('superset');
 
   useEffect(() => {
     if (isChartsSuccess) {
@@ -97,82 +99,90 @@ export const Delete = ({
             )}
           </div>
 
-          {isChartsSuccess && associatedCharts.length > 0 && (
-            <Card className="bg-white mt-4">
-              <Table>
-                <TableHead>
-                  <TableRow>
-                    <TableHeaderCell>{t('charts.chartTitle')}</TableHeaderCell>
-                    <MediaQuery minWidth={768}>
+          {moduleIsEnabled &&
+            isChartsSuccess &&
+            associatedCharts.length > 0 && (
+              <Card className="bg-white mt-4">
+                <Table>
+                  <TableHead>
+                    <TableRow>
                       <TableHeaderCell>
-                        {t('charts.visualizationType')}
+                        {t('charts.chartTitle')}
                       </TableHeaderCell>
-                    </MediaQuery>
-                    <MediaQuery minWidth={1090}>
-                      <TableHeaderCell>{t('charts.dataset')}</TableHeaderCell>
-                    </MediaQuery>
-                    <MediaQuery minWidth={1220}>
-                      <TableHeaderCell>{t('charts.createdBy')}</TableHeaderCell>
-                    </MediaQuery>
-                    <MediaQuery minWidth={1350}>
-                      <TableHeaderCell>{t('charts.createdOn')}</TableHeaderCell>
-                      <TableHeaderCell>
-                        {t('charts.modifiedBy')}
-                      </TableHeaderCell>
-                    </MediaQuery>
-                    <TableHeaderCell className="text-right">
-                      {t('charts.lastModified')}
-                    </TableHeaderCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {associatedCharts.map((chart) => (
-                    <TableRow key={chart.id}>
-                      <TableCell>
-                        <Link
-                          style={{ textDecoration: 'underline' }}
-                          href={`${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}${chart.slice_url || '#'}`}
-                          target="_blank"
-                        >
-                          {chart.slice_name}
-                        </Link>
-                      </TableCell>
                       <MediaQuery minWidth={768}>
-                        <TableCell>{chart.viz_type}</TableCell>
+                        <TableHeaderCell>
+                          {t('charts.visualizationType')}
+                        </TableHeaderCell>
                       </MediaQuery>
                       <MediaQuery minWidth={1090}>
-                        <TableCell>{chart.datasource_name_text}</TableCell>
+                        <TableHeaderCell>{t('charts.dataset')}</TableHeaderCell>
                       </MediaQuery>
                       <MediaQuery minWidth={1220}>
-                        <TableCell>
-                          {chart.created_by?.first_name}{' '}
-                          {chart.created_by?.last_name}
-                        </TableCell>
+                        <TableHeaderCell>
+                          {t('charts.createdBy')}
+                        </TableHeaderCell>
                       </MediaQuery>
                       <MediaQuery minWidth={1350}>
+                        <TableHeaderCell>
+                          {t('charts.createdOn')}
+                        </TableHeaderCell>
+                        <TableHeaderCell>
+                          {t('charts.modifiedBy')}
+                        </TableHeaderCell>
+                      </MediaQuery>
+                      <TableHeaderCell className="text-right">
+                        {t('charts.lastModified')}
+                      </TableHeaderCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {associatedCharts.map((chart) => (
+                      <TableRow key={chart.id}>
                         <TableCell>
+                          <Link
+                            style={{ textDecoration: 'underline' }}
+                            href={`${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}${chart.slice_url || '#'}`}
+                            target="_blank"
+                          >
+                            {chart.slice_name}
+                          </Link>
+                        </TableCell>
+                        <MediaQuery minWidth={768}>
+                          <TableCell>{chart.viz_type}</TableCell>
+                        </MediaQuery>
+                        <MediaQuery minWidth={1090}>
+                          <TableCell>{chart.datasource_name_text}</TableCell>
+                        </MediaQuery>
+                        <MediaQuery minWidth={1220}>
+                          <TableCell>
+                            {chart.created_by?.first_name}{' '}
+                            {chart.created_by?.last_name}
+                          </TableCell>
+                        </MediaQuery>
+                        <MediaQuery minWidth={1350}>
+                          <TableCell>
+                            {translateTimeDelta(
+                              chart.created_on_delta_humanized,
+                              t
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {chart.changed_by?.first_name}{' '}
+                            {chart.changed_by?.last_name}
+                          </TableCell>
+                        </MediaQuery>
+                        <TableCell className="justify-end">
                           {translateTimeDelta(
-                            chart.created_on_delta_humanized,
+                            chart.changed_on_delta_humanized,
                             t
                           )}
                         </TableCell>
-                        <TableCell>
-                          {chart.changed_by?.first_name}{' '}
-                          {chart.changed_by?.last_name}
-                        </TableCell>
-                      </MediaQuery>
-                      <TableCell className="justify-end">
-                        {translateTimeDelta(
-                          chart.changed_on_delta_humanized,
-                          t
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </Card>
-          )}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Card>
+            )}
 
           <div>
             <p className="mt-12 text-gray-500">

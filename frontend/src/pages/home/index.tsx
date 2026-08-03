@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
+import { isModuleEnabled } from '@/common/config/modules';
 import GrowthChart, {
   ChartSeries,
 } from '@/modules/home/components/GrowthChart';
@@ -1899,18 +1900,19 @@ function StandardUserDashboard() {
             </div>
 
             {/* DataHub — Static */}
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden">
-              <div className="px-6 py-5 border-b border-gray-100">
-                <h2 className="text-[17px] font-medium text-gray-900">
-                  {t('userDashboard.dataHubTitle')}
-                </h2>
-                <p className="text-[13px] text-gray-500 mt-0.5">
-                  {t('userDashboard.dataHubSubtitle')}
-                </p>
-              </div>
-              <div className="divide-y divide-gray-100">
-                {dataHubProducts.map((product) => (
-                  <div key={product.name} className="px-5 py-4">
+            {isModuleEnabled('datahub') && (
+              <div className="bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden">
+                <div className="px-6 py-5 border-b border-gray-100">
+                  <h2 className="text-[17px] font-medium text-gray-900">
+                    {t('userDashboard.dataHubTitle')}
+                  </h2>
+                  <p className="text-[13px] text-gray-500 mt-0.5">
+                    {t('userDashboard.dataHubSubtitle')}
+                  </p>
+                </div>
+                <div className="divide-y divide-gray-100">
+                  {dataHubProducts.map((product) => (
+                    <div key={product.name} className="px-5 py-4">
                     {/* Tags row */}
                     <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
                       <span

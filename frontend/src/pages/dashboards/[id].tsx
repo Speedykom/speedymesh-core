@@ -9,6 +9,7 @@ import {
   useEnableDashboardMutation,
   useGenerateGuestTokenMutation,
 } from '@/modules/superset/superset';
+import { isModuleEnabled } from '@/common/config/modules';
 
 const { publicRuntimeConfig } = getConfig();
 
@@ -51,7 +52,7 @@ export default function SupersetDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  if (!hasPermission('dashboard:read')) {
+  if (!isModuleEnabled('superset') || !hasPermission('dashboard:read')) {
     return <Unauthorized />;
   }
 

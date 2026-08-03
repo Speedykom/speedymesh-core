@@ -5,6 +5,7 @@ import { usePermission } from '@/common/hooks/use-permission';
 import { DashboardList } from '@/modules/superset/views/List';
 import { useMeQuery } from '@modules/auth/auth';
 import { useTranslation } from 'react-i18next';
+import { isModuleEnabled } from '@/common/config/modules';
 
 export default function Dashboard() {
   const { t } = useTranslation();
@@ -17,7 +18,9 @@ export default function Dashboard() {
 
   return (
     <Layout>
-      {hasPermission('dashboard:read') && isMemberOfTeamOrOrg ? (
+      {isModuleEnabled('superset') &&
+      hasPermission('dashboard:read') &&
+      isMemberOfTeamOrOrg ? (
         <>
           <TopBar />
           <DashboardList />

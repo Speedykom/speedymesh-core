@@ -5,6 +5,7 @@ import { usePermission } from '@/common/hooks/use-permission';
 import { ChartList } from '@/modules/superset/views/ListChart';
 import { useMeQuery } from '@modules/auth/auth';
 import { useTranslation } from 'react-i18next';
+import { isModuleEnabled } from '@/common/config/modules';
 
 export default function Charts() {
   const { t } = useTranslation();
@@ -17,7 +18,9 @@ export default function Charts() {
 
   return (
     <Layout>
-      {hasPermission('chart:read') && isMemberOfTeamOrOrg ? (
+      {isModuleEnabled('superset') &&
+      hasPermission('chart:read') &&
+      isMemberOfTeamOrOrg ? (
         <>
           <TopBar />
           <ChartList />

@@ -3,6 +3,7 @@ import { FiPieChart } from 'react-icons/fi';
 import { useGetDatasetInfoQuery } from '@/modules/process/process';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isModuleEnabled } from '@/common/config/modules';
 
 interface createChartButtonProps {
   createChartUrl: string | null;
@@ -22,8 +23,9 @@ export default function CreateChartButton({
     hasDatasetUrl: !!createChartUrl,
   });
 
+  const moduleEnabled = isModuleEnabled('superset');
   const { data, isSuccess, isLoading } = useGetDatasetInfoQuery(dagId, {
-    skip: state.hasDatasetUrl,
+    skip: !moduleEnabled || state.hasDatasetUrl,
     pollingInterval: 5_000,
   });
   if (isSuccess && !isLoading && data.dataset?.url) {
@@ -39,7 +41,7 @@ export default function CreateChartButton({
     <Button
       variant="primary"
       icon={FiPieChart}
-      disabled={!state.hasDatasetUrl}
+      disabled={!moduleEnabled || !state.hasDatasetUrl}
       onClick={() => openSupersetWithNewChart(state.createChartUrl as string)}
     >
       {t('charts.addChart')}

@@ -1,6 +1,7 @@
 import React from 'react';
 import type { AnimationControls } from 'framer-motion';
 import { usePermission } from '@/common/hooks/use-permission';
+import { isModuleEnabled } from '@/common/config/modules';
 import { useTranslation } from 'react-i18next';
 import {
   House,
@@ -53,6 +54,7 @@ export const MenuData = [
         icon: '/speedymesh/graph.png',
         scope: 'dashboard:read',
         requiresMembership: true,
+        module: 'superset',
       },
       {
         title: 'charts',
@@ -60,6 +62,7 @@ export const MenuData = [
         icon: '/speedymesh/chart.png',
         scope: 'chart:read',
         requiresMembership: true,
+        module: 'superset',
       },
       {
         title: 'dataProducts',
@@ -165,7 +168,8 @@ export const SideNavLinks = ({ isOpen }: MenuProps) => {
         <div key={group.name} className="space-y-1">
           {group.items
             .filter(
-              ({ scope, requiresMembership, deniedRole }: any) =>
+              ({ scope, requiresMembership, deniedRole, module }: any) =>
+                (!module || isModuleEnabled(module)) &&
                 (scope === '' || hasPermission(scope)) &&
                 (!requiresMembership || isUserInTeamOrOrg) &&
                 (!deniedRole || !deniedRole.includes(userRealmRole || ''))

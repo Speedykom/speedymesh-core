@@ -1,6 +1,7 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
 import {
+  ResetPasswordRequest,
   ResetRequest,
   SerialUser,
   User,
@@ -102,6 +103,23 @@ export const userApi = createApi({
         body,
       }),
     }),
+    verifyResetToken: builder.mutation<{ valid: boolean }, { token: string }>({
+      query: (body) => ({
+        url: '/auth/request-verify',
+        method: 'PATCH',
+        body,
+      }),
+    }),
+    confirmResetPassword: builder.mutation<
+      { message: string },
+      ResetPasswordRequest
+    >({
+      query: (body) => ({
+        url: 'auth/password',
+        method: 'POST',
+        body,
+      }),
+    }),
     changePassword: builder.mutation<
       ChangePasswordResponse,
       ChangePasswordRequest
@@ -176,6 +194,8 @@ export const {
   useEnableUserMutation,
   useAddUserMutation,
   useResetPasswordMutation,
+  useVerifyResetTokenMutation,
+  useConfirmResetPasswordMutation,
   useModifyUserMutation,
   useChangePasswordMutation,
   useUploadAvatarMutation,

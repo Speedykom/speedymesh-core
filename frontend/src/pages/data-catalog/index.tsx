@@ -354,8 +354,6 @@ export default function DataCatalogPage() {
             />
           </div>
 
-          <GridListToggle value={viewMode} onChange={setViewMode} />
-
           <FilterPanel
             label={t('dataCatalog.filtersTitle')}
             clearLabel={t('common.clear', { defaultValue: 'Clear' })}
@@ -405,6 +403,8 @@ export default function DataCatalogPage() {
                 : []),
             ]}
           />
+
+          <GridListToggle value={viewMode} onChange={setViewMode} />
         </div>
 
         {/* ── Results count ── */}

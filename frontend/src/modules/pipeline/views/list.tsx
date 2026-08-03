@@ -369,8 +369,6 @@ export const MyPipelines = () => {
           </>
         )}
 
-        <GridListToggle value={viewMode} onChange={setViewMode} />
-
         <FilterPanel
           activeCount={selectedFilter ? 1 : 0}
           onClear={() => {
@@ -419,6 +417,8 @@ export const MyPipelines = () => {
             },
           ]}
         />
+
+        <GridListToggle value={viewMode} onChange={setViewMode} />
       </div>
 
       {renderCards()}

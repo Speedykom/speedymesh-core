@@ -555,8 +555,6 @@ export default function DataProductList() {
           </button>
         )}
 
-        <GridListToggle value={viewMode} onChange={setViewMode} />
-
         {/* Filters dropdown */}
         <FilterPanel
           label={t('dataProduct.list.filtersButton', {
@@ -633,6 +631,8 @@ export default function DataProductList() {
               : []),
           ]}
         />
+
+        <GridListToggle value={viewMode} onChange={setViewMode} />
       </div>
 
       {/* Merge mode banner */}

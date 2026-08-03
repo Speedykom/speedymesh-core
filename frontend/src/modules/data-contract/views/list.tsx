@@ -141,8 +141,6 @@ export default function DataContractsList() {
           {t('dataContract.addDataContract.createContractButton') ||
             'Create Data Contract'}
         </button>
-        <GridListToggle value={viewMode} onChange={setViewMode} />
-
         <FilterPanel
           activeCount={statusFilter !== 'all' ? 1 : 0}
           onClear={() => setStatusFilter('all')}
@@ -183,6 +181,8 @@ export default function DataContractsList() {
             },
           ]}
         />
+
+        <GridListToggle value={viewMode} onChange={setViewMode} />
       </div>
 
       {/* ── Tabs ── */}

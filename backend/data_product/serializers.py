@@ -16,26 +16,64 @@ class DataProductSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = DataProduct
-        fields = '__all__'
+        fields = [
+            "id",
+            "api_version",
+            "kind",
+            "name",
+            "version",
+            "description",
+            "creation_date",
+            "last_update",
+            "output_ports",
+            "input_ports",
+            "consumers",
+            "data_pipeline",
+            "organization",
+            "team",
+            "domain",
+            "access_type",
+            "enable_preview",
+            "metadata",
+            "is_published_to_dataspace",
+            "tags",
+        ]
+
+        # team and organization carry ownership
+
         read_only_fields = (
             "id",
             "api_version",
             "kind",
             "creation_date",
             "is_published_to_dataspace",
+            "organization",
+            "team",
         )
         extra_kwargs = {
         }
-        
-    def validate_team(self, value):
-        team = value or {}
-        members = team.get("members") or []
-        owners = [m for m in members if (m or {}).get("role") == "owner"]
-        if len(owners) != 1:
-            raise serializers.ValidationError("team.members must contain exactly one member with role='owner'.")
-        if not owners[0].get("id"):
-            raise serializers.ValidationError("owner member must include an 'id'.")
-        return value
+
+class CatalogDataProductSerializer(serializers.ModelSerializer):
+    """Minimal serializer for the public catalog — omits sensitive pipeline/port/consumer fields."""
+
+    tags = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
+
+    class Meta:
+        model = DataProduct
+        fields = [
+            "id",
+            "name",
+            "version",
+            "description",
+            "creation_date",
+            "last_update",
+            "domain",
+            "access_type",
+            "enable_preview",
+            "team",
+            "tags",
+        ]
+
 
 class LightweightDataProductSerializer(serializers.ModelSerializer):
     """Serializer for creating lightweight data products with minimal required fields.
@@ -106,6 +144,8 @@ class ValidationResultSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class AccessTokenSerializer(serializers.ModelSerializer):
+    """Used only for the create() response — this is the one place token_value
+    is returned, since it is not retrievable afterwards (write-once)."""
     class Meta:
         model = AccessToken
         fields = ['id', 'owner_id', 'data_product_id', 'token_name', 'token_value', 'download_url', 'created_at', 'expires_at']
@@ -117,7 +157,16 @@ class AccessTokenSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("lifespan must be between 1 second and 24 hours.")
         return data
 
+
+class AccessTokenListSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AccessToken
+        fields = ['id', 'owner_id', 'data_product_id', 'token_name', 'download_url', 'created_at', 'expires_at']
+        read_only_fields = fields
+
+
 class ExposedDataProductSerializer(serializers.ModelSerializer):
+    """Used only for the create() response — token_value is write-once."""
     is_expired = serializers.ReadOnlyField()
     is_accessible = serializers.ReadOnlyField()
     
@@ -125,11 +174,11 @@ class ExposedDataProductSerializer(serializers.ModelSerializer):
         model = ExposedDataProduct
         fields = [
             'id', 'owner_id', 'data_product_id', 'data_product_name', 'token_value', 'exposure_name',
-            'duration', 'created_at', 'expires_at', 'is_active', 'file_size', 
+            'duration', 'created_at', 'expires_at', 'is_active', 'file_size',
             'file_name', 'is_expired', 'is_accessible'
         ]
         read_only_fields = [
-            'id', 'token_value', 'created_at', 'expires_at', 'file_size', 
+            'id', 'token_value', 'created_at', 'expires_at', 'file_size',
             'file_name', 'is_expired', 'is_accessible'
         ]
     
@@ -137,6 +186,20 @@ class ExposedDataProductSerializer(serializers.ModelSerializer):
         if value not in ['30m', '24h', '1w', 'forever']:
             raise serializers.ValidationError("Invalid duration choice.")
         return value
+
+
+class ExposedDataProductListSerializer(serializers.ModelSerializer):
+    is_expired = serializers.ReadOnlyField()
+    is_accessible = serializers.ReadOnlyField()
+
+    class Meta:
+        model = ExposedDataProduct
+        fields = [
+            'id', 'owner_id', 'data_product_id', 'data_product_name', 'exposure_name',
+            'duration', 'created_at', 'expires_at', 'is_active', 'file_size',
+            'file_name', 'is_expired', 'is_accessible'
+        ]
+        read_only_fields = fields
 
 
 class FileMetadataSerializer(serializers.Serializer):

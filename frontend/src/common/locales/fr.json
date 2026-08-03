@@ -1574,7 +1574,38 @@
     "LoginBtn": "Connexion",
     "WelcomeMessage": "Bienvenue sur SpeedyMesh",
     "WelcomeText": "Une plateforme sécurisée et évolutive pour le partage décentralisé de données.",
-    "WelcomeText2": "Conçue pour la confiance, l’interopérabilité et la collaboration intersectorielle."
+    "WelcomeText2": "Conçue pour la confiance, l’interopérabilité et la collaboration intersectorielle.",
+    "ForgotPassword": "Mot de passe oublié ?"
+  },
+  "forgotPassword": {
+    "request": {
+      "title": "Réinitialisez votre mot de passe",
+      "subtitle": "Saisissez l’adresse e-mail associée à votre compte et nous vous enverrons un lien pour réinitialiser votre mot de passe.",
+      "emailLabel": "Adresse e-mail",
+      "emailPlaceholder": "hello@speedykom.de",
+      "submitBtn": "Envoyer le lien",
+      "successTitle": "Vérifiez votre e-mail",
+      "successText": "Si un compte existe pour cette adresse e-mail, nous avons envoyé un lien pour réinitialiser votre mot de passe.",
+      "backToLogin": "Retour à la connexion",
+      "genericError": "Impossible d’envoyer le lien de réinitialisation. Veuillez réessayer."
+    },
+    "reset": {
+      "title": "Définir un nouveau mot de passe",
+      "newPasswordLabel": "Nouveau mot de passe",
+      "newPasswordPlaceholder": "Entrez le nouveau mot de passe",
+      "confirmPasswordLabel": "Confirmez le nouveau mot de passe",
+      "confirmPasswordPlaceholder": "Ressaisissez le nouveau mot de passe",
+      "submitBtn": "Réinitialiser le mot de passe",
+      "tooShort": "Le mot de passe doit contenir au moins 8 caractères",
+      "mismatch": "Les mots de passe ne correspondent pas",
+      "genericError": "Impossible de réinitialiser le mot de passe. Veuillez réessayer.",
+      "expiredTitle": "Ce lien a expiré",
+      "expiredText": "Votre lien de réinitialisation a expiré ou a déjà été utilisé. Demandez-en un nouveau ci-dessous.",
+      "requestNewLink": "Demander un nouveau lien",
+      "successTitle": "Mot de passe mis à jour",
+      "successText": "Votre mot de passe a été réinitialisé avec succès. Vous pouvez maintenant vous connecter.",
+      "goToLogin": "Aller à la connexion"
+    }
   },
   "managementSidebarMenu": {
     "managementBtn": "Gestion",

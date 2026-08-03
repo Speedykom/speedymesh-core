@@ -1574,7 +1574,38 @@
     "LoginBtn": "Login",
     "WelcomeMessage": "Welcome to SpeedyMesh",
     "WelcomeText": "A secure and scalable platform for decentralized data sharing.",
-    "WelcomeText2": "Built for trust, interoperability, and cross-sector collaboration."
+    "WelcomeText2": "Built for trust, interoperability, and cross-sector collaboration.",
+    "ForgotPassword": "Forgot password?"
+  },
+  "forgotPassword": {
+    "request": {
+      "title": "Reset your password",
+      "subtitle": "Enter the email address linked to your account and we'll send you a link to reset your password.",
+      "emailLabel": "Email address",
+      "emailPlaceholder": "hello@speedykom.de",
+      "submitBtn": "Send reset link",
+      "successTitle": "Check your email",
+      "successText": "If an account exists for that email address, we've sent a link to reset your password.",
+      "backToLogin": "Back to login",
+      "genericError": "Unable to send the reset link. Please try again."
+    },
+    "reset": {
+      "title": "Set a new password",
+      "newPasswordLabel": "New password",
+      "newPasswordPlaceholder": "Enter new password",
+      "confirmPasswordLabel": "Confirm new password",
+      "confirmPasswordPlaceholder": "Re-enter new password",
+      "submitBtn": "Reset password",
+      "tooShort": "Password must be at least 8 characters",
+      "mismatch": "Passwords do not match",
+      "genericError": "Unable to reset the password. Please try again.",
+      "expiredTitle": "This link has expired",
+      "expiredText": "Your password reset link has expired or has already been used. Request a new one below.",
+      "requestNewLink": "Request new link",
+      "successTitle": "Password updated",
+      "successText": "Your password has been reset successfully. You can now log in.",
+      "goToLogin": "Go to login"
+    }
   },
   "managementSidebarMenu": {
     "managementBtn": "Management",

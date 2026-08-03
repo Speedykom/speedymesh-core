@@ -21,7 +21,7 @@ export default function OrganizationDetails() {
   return (
     <Layout>
       <TopBar />
-      <div className="p-6 max-w-7xl mx-auto">
+      <div>
         <div className="py-4 mb-6">
           <button
             onClick={handleGoBack}

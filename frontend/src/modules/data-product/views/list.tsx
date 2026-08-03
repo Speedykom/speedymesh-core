@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
+import PageHeading from '@/common/components/ui/PageHeading';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetTagsQuery } from '../data-product';
 import { useSearch } from '@/common/contexts/SearchContext';
@@ -375,7 +376,6 @@ export default function DataProductList() {
 
   return (
     <div className="min-h-full px-8 py-6">
-      {/* Creation success overlay */}
       <AnimatePresence>
         {isCreatingProduct && (
           <motion.div
@@ -448,15 +448,11 @@ export default function DataProductList() {
         )}
       </AnimatePresence>
 
-      {/* Page title */}
-      <div className="mb-6">
-        <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-          {t('dataProduct.list.title', { defaultValue: 'Data Products' })}
-        </h1>
-        <p className="text-[16px] text-[#6b7280] leading-6">
-          {t('dataProduct.list.description')}
-        </p>
-      </div>
+      <PageHeading
+        title={t('topbar.dataProducts')}
+        subtitle={t('dataProduct.list.description')}
+        className="mb-6"
+      />
 
       {/* Search + action buttons */}
       <div className="flex items-center gap-3 mb-5">

@@ -238,7 +238,9 @@ export default function DataProductDetailsPage() {
 
   useEffect(() => {
     if (productError?.status === 404 || productError?.status === 401) {
-      router.push('/data-products');
+      router.push(
+        router.query.from === 'catalog' ? '/data-catalog' : '/data-products'
+      );
     }
   }, [productError, router]);
 
@@ -343,11 +345,17 @@ export default function DataProductDetailsPage() {
         />
       </div>
 
-      <div className="mx-2">
+      <div>
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center my-4 gap-4">
           <div className="flex items-center space-x-2 flex-wrap gap-y-2">
             <motion.button
-              onClick={() => router.push('/data-products')}
+              onClick={() =>
+                router.push(
+                  router.query.from === 'catalog'
+                    ? '/data-catalog'
+                    : '/data-products'
+                )
+              }
               className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:bg-gray-200 rounded-lg transition-all duration-200 ease-in-out"
               title={t('dataProduct.backTitle')}
               whileHover={{ scale: 1.02 }}

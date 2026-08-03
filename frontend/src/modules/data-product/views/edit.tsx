@@ -42,8 +42,13 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   const dispatch = useDispatch();
 
   const { data: tagsData, isLoading: isTagsLoading } = useGetTagsQuery();
-  const tags: Tag[] = tagsData && Array.isArray(tagsData.tags) ? tagsData.tags : [];
-  const { data: domains, isLoading: isDomainsLoading, error: domainsError } = useListDomainsQuery();
+  const tags: Tag[] =
+    tagsData && Array.isArray(tagsData.tags) ? tagsData.tags : [];
+  const {
+    data: domains,
+    isLoading: isDomainsLoading,
+    error: domainsError,
+  } = useListDomainsQuery();
 
   const [updateDataProduct] = useUpdateDataProductMutation();
   const [createTag] = useCreateTagMutation();
@@ -66,7 +71,10 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (tagDropdownRef.current && !tagDropdownRef.current.contains(e.target as Node)) {
+      if (
+        tagDropdownRef.current &&
+        !tagDropdownRef.current.contains(e.target as Node)
+      ) {
         setTagDropdownOpen(false);
       }
     };
@@ -79,7 +87,11 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       setFormData({
         id: formDataInput.id || '',
         name: formDataInput.name || '',
-        description: (formDataInput.description as Description) || { purpose: '', limitations: '', usage: '' },
+        description: (formDataInput.description as Description) || {
+          purpose: '',
+          limitations: '',
+          usage: '',
+        },
         access_type: formDataInput.access_type || '',
         domain: formDataInput.domain || '',
         tags: Array.isArray(formDataInput.tags)
@@ -91,7 +103,10 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {
     if (key === 'description') {
-      setFormData((prev) => ({ ...prev, description: { ...prev.description, ...value } }));
+      setFormData((prev) => ({
+        ...prev,
+        description: { ...prev.description, ...value },
+      }));
     } else {
       setFormData((prev) => ({ ...prev, [key]: value }));
     }
@@ -106,7 +121,10 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   };
 
   const handleTagRemove = (id: string) => {
-    handleInputChange('tags', formData.tags.filter((tagId) => tagId !== id));
+    handleInputChange(
+      'tags',
+      formData.tags.filter((tagId) => tagId !== id)
+    );
   };
 
   const handleTagCreate = async () => {
@@ -131,8 +149,11 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   );
 
   const isFormValid =
-    !!(formData.description.purpose || formData.description.limitations || formData.description.usage) &&
-    !!formData.domain;
+    !!(
+      formData.description.purpose ||
+      formData.description.limitations ||
+      formData.description.usage
+    ) && !!formData.domain;
 
   const handleClose = () => {
     setTagSearch('');
@@ -152,14 +173,21 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
         domain: formData.domain,
       };
 
-      const response: any = await updateDataProduct({ id: formData.id, data: payload });
+      const response: any = await updateDataProduct({
+        id: formData.id,
+        data: payload,
+      });
       if (response.data) {
         toast.success('Data Product modified!');
         handleClose();
         dispatch(
-          dataProductApi.util.updateQueryData('listDataProducts', undefined, (draft: any) => {
-            Object.assign(draft, response);
-          })
+          dataProductApi.util.updateQueryData(
+            'listDataProducts',
+            undefined,
+            (draft: any) => {
+              Object.assign(draft, response);
+            }
+          )
         );
       } else {
         toast.error(response.error?.message || 'Update failed');
@@ -195,7 +223,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                   {t('createProduct.editDataTitle')}
                 </h2>
                 <div className="flex items-center gap-2">
-                  <span className="text-[12px] font-medium text-[#717171]">Data Product :</span>
+                  <span className="text-[12px] font-medium text-[#717171]">
+                    Data Product :
+                  </span>
                   <span className="inline-flex items-center px-2.5 py-1 bg-[#56A09A]/10 text-[#56A09A] rounded-full text-[12px] font-semibold max-w-xs truncate">
                     {formData.name}
                   </span>
@@ -215,7 +245,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 <FileText className="w-[18px] h-[18px] text-[#56A09A]" />
               </div>
               <div>
-                <p className="text-[14px] font-semibold text-[#0B0B0B] leading-5">Edit Data Product</p>
+                <p className="text-[14px] font-semibold text-[#0B0B0B] leading-5">
+                  Edit Data Product
+                </p>
                 <p className="text-[12px] text-[#717171] leading-4 mt-0.5">
                   Update the description, access type, domain, and tags.
                 </p>
@@ -227,24 +259,33 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
               {/* Description */}
               <div className="space-y-4">
                 <p className="text-[13px] font-medium text-[#0B0B0B]">
-                  {t('dataProduct.add.description')} <span className="text-red-500">*</span>
+                  {t('dataProduct.add.description')}{' '}
+                  <span className="text-red-500">*</span>
                 </p>
                 {(
                   [
                     {
                       key: 'purpose' as const,
                       label: t('dataContract.addDataContract.labels.purpose'),
-                      placeholder: t('dataProduct.add.descriptionPurposePlaceholder'),
+                      placeholder: t(
+                        'dataProduct.add.descriptionPurposePlaceholder'
+                      ),
                     },
                     {
                       key: 'limitations' as const,
-                      label: t('dataContract.addDataContract.labels.limitations'),
-                      placeholder: t('dataProduct.add.descriptionLimitationsPlaceholder'),
+                      label: t(
+                        'dataContract.addDataContract.labels.limitations'
+                      ),
+                      placeholder: t(
+                        'dataProduct.add.descriptionLimitationsPlaceholder'
+                      ),
                     },
                     {
                       key: 'usage' as const,
                       label: t('dataContract.addDataContract.labels.usage'),
-                      placeholder: t('dataProduct.add.descriptionUsagePlaceholder'),
+                      placeholder: t(
+                        'dataProduct.add.descriptionUsagePlaceholder'
+                      ),
                     },
                   ] as const
                 ).map((field) => (
@@ -255,7 +296,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                     <textarea
                       value={formData.description[field.key]}
                       onChange={(e) =>
-                        handleInputChange('description', { [field.key]: e.target.value })
+                        handleInputChange('description', {
+                          [field.key]: e.target.value,
+                        })
                       }
                       placeholder={field.placeholder}
                       rows={3}
@@ -269,14 +312,17 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
               {dataProductAccessType !== 'public' && (
                 <div>
                   <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
-                    {t('dataProduct.add.accessType')} <span className="text-red-500">*</span>
+                    {t('dataProduct.add.accessType')}{' '}
+                    <span className="text-red-500">*</span>
                   </label>
                   <div className="flex gap-2">
                     {(
                       [
                         'public',
                         'teamonly',
-                        ...(dataProductAccessType !== 'teamonly' ? ['private'] : []),
+                        ...(dataProductAccessType !== 'teamonly'
+                          ? ['private']
+                          : []),
                       ] as string[]
                     ).map((type) => {
                       const labels: Record<string, string> = {
@@ -307,10 +353,13 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
               {/* Domain */}
               <div>
                 <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
-                  {t('dataProduct.add.domain')} <span className="text-red-500">*</span>
+                  {t('dataProduct.add.domain')}{' '}
+                  <span className="text-red-500">*</span>
                 </label>
                 {isDomainsLoading ? (
-                  <p className="text-[13px] text-[#717171]">{t('common.loading')}</p>
+                  <p className="text-[13px] text-[#717171]">
+                    {t('common.loading')}
+                  </p>
                 ) : domainsError ? (
                   <p className="text-[13px] text-red-500">
                     {t('dataProduct.add.failedToLoadDomains')}
@@ -318,7 +367,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 ) : (
                   <Select
                     value={formData.domain}
-                    onValueChange={(value) => handleInputChange('domain', value)}
+                    onValueChange={(value) =>
+                      handleInputChange('domain', value)
+                    }
                     placeholder={t('dataProduct.add.selectDomain')}
                   >
                     {domains?.map((domain: Domain) => (
@@ -397,7 +448,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                           ))}
                           {tagSearch.trim() &&
                             !tags.some(
-                              (tg) => tg.name.toLowerCase() === tagSearch.toLowerCase()
+                              (tg) =>
+                                tg.name.toLowerCase() ===
+                                tagSearch.toLowerCase()
                             ) && (
                               <button
                                 type="button"

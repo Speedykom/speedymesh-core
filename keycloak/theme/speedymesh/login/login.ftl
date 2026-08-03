@@ -1,5 +1,5 @@
 <#import "template.ftl" as layout>
-<@layout.registrationLayout displayInfo=social.displayInfo displayRequiredFields=(realm.password && social.providers??); section>
+<@layout.registrationLayout displayInfo=social.displayInfo displayRequiredFields=(realm.password && social.providers??) displayMessage=false; section>
     <#if section = "header">
         ${msg("doLogIn")}
     <#elseif section = "form">
@@ -188,7 +188,7 @@
 
                         <#if realm.resetPasswordAllowed>
                             <div class="text-right" style="margin-top:-4px;">
-                                <a tabindex="5" href="${url.loginResetCredentialsUrl}"
+                                <a tabindex="5" href="<#if client?? && client.baseUrl?has_content>${client.baseUrl}/forgot-password<#else>${url.loginResetCredentialsUrl}</#if>"
                                     class="text-sm text-teal-600 hover:text-teal-700 font-medium">
                                     ${msg("doForgotPassword")}
                                 </a>

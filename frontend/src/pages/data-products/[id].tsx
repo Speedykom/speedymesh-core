@@ -38,10 +38,10 @@ import { useGetUserRolesQuery } from '@modules/user/user';
 import type { DagDetails } from '@/modules/process/interface';
 import { useModal } from '@/common/hooks/use-modal';
 import { Delete } from '@/modules/data-product/views/delete';
-import EditDataProduct from '@/modules/data-product/views/edit';
 import { motion, AnimatePresence } from 'framer-motion';
 import TopBar from '@/common/components/layout/TopBar';
 import ShareDataProductModal from '@/modules/data-product/components/ShareDataProduct';
+import EditDataProduct from '@/modules/data-product/views/edit';
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 import getConfig from 'next/config';
@@ -137,8 +137,8 @@ export default function DataProductDetailsPage() {
   const [isAccessManagementDialogOpen, setIsAccessManagementDialogOpen] =
     useState<boolean>(false);
 
-  const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
   const [isShareUIVisible, setIsShareUIVisible] = useState<boolean>(false);
+  const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
 
   const productId = Array.isArray(id) ? id[0] : id;
   const shareButtonRef = useRef<HTMLButtonElement>(null);
@@ -344,7 +344,7 @@ export default function DataProductDetailsPage() {
         />
       </div>
 
-      <div className="mx-2">
+      <div>
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center my-4 gap-4">
           <div className="flex items-center space-x-2 flex-wrap gap-y-2">
             <BackButton

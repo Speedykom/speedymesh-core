@@ -29,65 +29,6 @@ body {
   opacity: 0;
 }
 
-/* ── Pipeline card hover stroke animation ── */
-@property --entity-card-angle {
-  syntax: '<angle>';
-  initial-value: 135deg;
-  inherits: false;
-}
-
-.entity-card {
-  position: relative;
-  transition:
-    transform 0.25s ease,
-    box-shadow 0.25s ease;
-}
-
-.entity-card > * {
-  position: relative;
-  z-index: 1;
-}
-
-.entity-card::before {
-  content: '';
-  position: absolute;
-  inset: -1.5px;
-  border-radius: 10px;
-  padding: 1.5px;
-  pointer-events: none;
-  background: conic-gradient(
-    from var(--entity-card-angle),
-    transparent 0%,
-    #56a09a 20%,
-    #a8d5d1 35%,
-    transparent 50%
-  );
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  animation: entity-card-stroke-spin 1.8s linear infinite paused;
-}
-
-.entity-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 28px rgba(86, 160, 154, 0.12);
-}
-
-.entity-card:hover::before {
-  opacity: 1;
-  animation-play-state: running;
-}
-
-@keyframes entity-card-stroke-spin {
-  to {
-    --entity-card-angle: 495deg;
-  }
-}
-
 .react-datepicker-wrapper {
   width: 100%;
 }

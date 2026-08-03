@@ -18,7 +18,8 @@ export interface EntityCardPrimaryAction {
 }
 
 interface EntityCardProps {
-  typeBadge?: { icon: React.ReactNode; label: string };
+  /** Optional hero region rendered above the title (e.g. thumbnail, chart preview). Grid variant only. */
+  hero?: React.ReactNode;
   title: string;
   titleBadges?: React.ReactNode;
   headerAction?: React.ReactNode;
@@ -37,7 +38,7 @@ interface EntityCardProps {
 }
 
 export default function EntityCard({
-  typeBadge,
+  hero,
   title,
   titleBadges,
   headerAction,
@@ -55,19 +56,32 @@ export default function EntityCard({
   variant = 'grid',
 }: EntityCardProps) {
   const hasActions = !!(primaryAction || secondaryAction);
+  const isInteractive = !!onClick && !disabled;
 
-  const baseClass = `entity-card bg-white border rounded-[8px]
-    ${isSelected ? 'border-blue-500 bg-blue-50' : 'border-[#ebe6e8]'}
-    ${disabled ? 'opacity-60 cursor-not-allowed' : ''}
-    ${className}`;
+  const baseClass = [
+    'entity-card group bg-white border rounded-[8px] shadow-sm transition-all duration-300 overflow-hidden',
+    isSelected
+      ? 'border-[#56a09a] bg-[#f0fdfb] shadow-[0_0_0_4px_rgba(86,160,154,0.15)]'
+      : 'border-[#e5e7eb]',
+    disabled ? 'opacity-60 cursor-not-allowed' : '',
+    isInteractive && !isSelected
+      ? 'hover:shadow-xl hover:border-[#56a09a]/40 hover:-translate-y-0.5'
+      : '',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   if (variant === 'list') {
     return (
-      <div className={`${baseClass} flex flex-row items-center px-[22px] py-4 gap-6 min-h-[68px]`}>
+      <div
+        className={`${baseClass} flex flex-row items-center px-6 py-4 gap-6 min-h-[72px] ${isInteractive ? 'cursor-pointer' : ''}`}
+        onClick={isInteractive ? onClick : undefined}
+      >
         {/* Title + status */}
-        <div className="flex items-center gap-3 w-[220px] flex-shrink-0 min-w-0">
+        <div className="flex items-center gap-3 w-[240px] flex-shrink-0 min-w-0">
           <h3
-            className="text-[15px] font-bold text-[#0b0b0b] truncate"
+            className="text-[15px] font-semibold text-[#0b0b0b] truncate"
             title={title}
           >
             {title}
@@ -86,8 +100,8 @@ export default function EntityCard({
         <div className="flex items-center gap-6 flex-1 min-w-0 overflow-hidden">
           {metadata.map((item, i) => (
             <p key={i} className="text-[13px] whitespace-nowrap flex-shrink-0">
-              <span className="font-bold text-[#0b0b0b]">{item.label}:</span>{' '}
-              <span className="text-[#717171]">{item.value}</span>
+              <span className="text-[#6b7280]">{item.label}:</span>{' '}
+              <span className="text-[#0b0b0b] font-medium">{item.value}</span>
             </p>
           ))}
         </div>
@@ -97,9 +111,12 @@ export default function EntityCard({
           <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
             {primaryAction && (
               <button
-                onClick={primaryAction.onClick}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  primaryAction.onClick();
+                }}
                 disabled={disabled}
-                className="flex items-center gap-2 h-8 px-4 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[13px] font-medium rounded-[6px] transition-colors disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
+                className="flex items-center gap-2 h-9 px-4 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[13px] font-medium rounded-[6px] transition-colors disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 {primaryAction.icon}
                 {primaryAction.label}
@@ -112,23 +129,18 @@ export default function EntityCard({
     );
   }
 
+  const hasBelowTitleContent = !!children || metadata.length > 0;
+
   return (
     <div className={`${baseClass} flex flex-col`}>
+      {/* ── Hero (thumbnail, chart preview, etc.) ── */}
+      {hero && <div className="relative">{hero}</div>}
+
       {/* ── Body ── */}
       <div
-        className={`px-[22px] pt-[22px] flex flex-col gap-3 ${onClick && !disabled ? 'cursor-pointer' : ''}`}
-        onClick={!disabled ? onClick : undefined}
+        className={`px-[22px] ${hero ? 'pt-4' : 'pt-[22px]'} flex flex-col gap-4 ${isInteractive ? 'cursor-pointer' : ''}`}
+        onClick={isInteractive ? onClick : undefined}
       >
-        {/* Type badge */}
-        {typeBadge && (
-          <div className="inline-flex items-center gap-1.5 self-start px-2.5 py-1 rounded-full bg-[#f0fdfb] border border-[#ccede9] text-[#56a09a]">
-            <span className="w-3 h-3 flex items-center justify-center">
-              {typeBadge.icon}
-            </span>
-            <span className="text-[11px] font-semibold">{typeBadge.label}</span>
-          </div>
-        )}
-
         {/* Title row */}
         <div className="flex items-start justify-between gap-3 min-w-0">
           <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -154,19 +166,31 @@ export default function EntityCard({
           </div>
         </div>
 
+        {/* Accent bar — draws from left to right on hover, matches old dashboards/charts feel */}
+        {hasBelowTitleContent && (
+          <div
+            className="h-0.5 rounded-full bg-[#56a09a] w-8 opacity-40 group-hover:w-16 group-hover:opacity-90 transition-all duration-500 ease-out"
+            aria-hidden
+          />
+        )}
+
         {/* Extra slot (e.g. validation error box) */}
         {children}
 
-        {/* Metadata */}
+        {/* Metadata — two-column grid: labels align, values align */}
         {metadata.length > 0 && (
-          <div className="space-y-2">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
             {metadata.map((item, i) => (
-              <p key={i} className="text-[14px] leading-5">
-                <span className="font-bold text-[#0b0b0b]">{item.label}:</span>{' '}
-                <span className="text-[#717171]">{item.value}</span>
-              </p>
+              <React.Fragment key={i}>
+                <dt className="text-[13px] text-[#6b7280] leading-5 whitespace-nowrap">
+                  {item.label}
+                </dt>
+                <dd className="text-[14px] text-[#0b0b0b] font-medium leading-5 min-w-0 truncate">
+                  {item.value}
+                </dd>
+              </React.Fragment>
             ))}
-          </div>
+          </dl>
         )}
       </div>
 
@@ -175,7 +199,10 @@ export default function EntityCard({
         <div className="px-[22px] pb-[22px] pt-4 mt-auto flex items-center gap-2">
           {primaryAction && (
             <button
-              onClick={primaryAction.onClick}
+              onClick={(e) => {
+                e.stopPropagation();
+                primaryAction.onClick();
+              }}
               disabled={disabled}
               className="flex-1 flex items-center justify-center gap-2 h-9 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] font-medium rounded-[6px] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >

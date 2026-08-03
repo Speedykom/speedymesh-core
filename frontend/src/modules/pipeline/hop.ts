@@ -22,5 +22,6 @@ export const hopApi = createApi({
 export const {
   useGetHopAvailabilityQuery,
   useLazyRetryHopWorkspaceQuery,
+  useLazyHopInstancesCheckoutQuery,
   useHopInstancesCheckoutQuery,
 } = hopApi;

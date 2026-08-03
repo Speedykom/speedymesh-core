@@ -14,7 +14,8 @@ import '@xyflow/react/dist/style.css';
 import { inter } from '@/lib/typography';
 import { WebSocketProvider } from '../common/websocket/WebSocketProvider';
 import { useEffect } from 'react';
-import { useHopInstancesCheckoutQuery } from '@/modules/pipeline/hop';
+import { useLazyHopInstancesCheckoutQuery } from '@/modules/pipeline/hop';
+import { getHopCheckoutPollDelay } from '@/modules/pipeline/hop-polling';
 import { SearchProvider } from '@/common/contexts/SearchContext';
 import { ErrorBoundary } from '@/common/components/ErrorBoundary';
 import { BreadcrumbsProvider } from '@/common/hooks/use-breadcrumbs';
@@ -23,20 +24,36 @@ function HopInstancesPoller() {
   // please note that this polling does not affect the system or perform any harmful actions
   // it only checks whether the logged in user has a running hop instance (docker container)
   // the process follows a queue and specific conditions, for more details please refer to the documentation ...
-  const { data, refetch } = useHopInstancesCheckoutQuery();
+  const [checkoutHopInstances] = useLazyHopInstancesCheckoutQuery();
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      refetch();
-    }, 15000);
+    let cancelled = false;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    let consecutiveFailures = 0;
 
-    return () => clearInterval(interval);
-  }, [refetch]);
+    const poll = async () => {
+      try {
+        await checkoutHopInstances().unwrap();
+        consecutiveFailures = 0;
+      } catch {
+        consecutiveFailures += 1;
+      }
 
-  useEffect(() => {
-    // eslint-disable-next-line no-console
-    console.log(data);
-  }, [data]);
+      if (!cancelled) {
+        timeout = setTimeout(
+          () => void poll(),
+          getHopCheckoutPollDelay(consecutiveFailures)
+        );
+      }
+    };
+
+    void poll();
+
+    return () => {
+      cancelled = true;
+      if (timeout !== undefined) clearTimeout(timeout);
+    };
+  }, [checkoutHopInstances]);
 
   return null;
 }

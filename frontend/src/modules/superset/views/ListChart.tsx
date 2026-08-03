@@ -617,7 +617,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
               type: 'radio-list' as const,
               label: t('charts.sortLabel') || 'Sort by',
               value: sortBy,
-              onChange: (v) => setSortBy(v as ChartSortOption),
+              onChange: (v: string) => setSortBy(v as ChartSortOption),
               options: SORT_OPTIONS.map(({ value, label }) => ({
                 value,
                 label,

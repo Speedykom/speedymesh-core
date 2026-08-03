@@ -12,6 +12,7 @@ import {
   Users,
   Building2,
   UsersRound,
+  Globe,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -55,6 +56,13 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         href: '/charts',
         icon: BarChart2,
         scope: 'chart:read',
+        requiresMembership: true,
+      },
+      {
+        title: 'dataCatalog',
+        href: '/data-catalog',
+        icon: '/speedymesh/catalog.png',
+        scope: 'data-product:read',
         requiresMembership: true,
       },
       {
@@ -140,8 +148,12 @@ export const SideNavLinks = ({ isOpen }: { isOpen: boolean }) => {
 
   const showManagementSection = filteredManagementLinks.length > 0;
 
-  const isLinkActive = (href: string) =>
-    router.pathname === href || router.pathname.startsWith(`${href}/`);
+  const fromCatalog = router.query.from === 'catalog';
+  const isLinkActive = (href: string) => {
+    if (href === '/data-catalog' && fromCatalog) return true;
+    if (href === '/data-products' && fromCatalog) return false;
+    return router.pathname === href || router.pathname.startsWith(`${href}/`);
+  };
 
   const isMenuVisible = useSelector(selectMenuVisibility);
   if (!isMenuVisible) return null;

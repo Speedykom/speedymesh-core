@@ -59,14 +59,16 @@ export default function EntityCard({
   const isInteractive = !!onClick && !disabled;
 
   const baseClass = [
-    'entity-card group bg-white border rounded-[8px] shadow-sm transition-all duration-300 overflow-hidden',
+    'entity-card group bg-white border rounded-[8px] shadow-sm transition-all duration-300',
     isSelected
       ? 'border-[#56a09a] bg-[#f0fdfb] shadow-[0_0_0_4px_rgba(86,160,154,0.15)]'
       : 'border-[#e5e7eb]',
-    disabled ? 'opacity-60 cursor-not-allowed' : '',
-    isInteractive && !isSelected
-      ? 'hover:shadow-xl hover:border-[#56a09a]/40 hover:-translate-y-0.5'
-      : '',
+    disabled
+      ? 'opacity-60 cursor-not-allowed'
+      : !isSelected
+        ? 'hover:shadow-[0_10px_30px_-8px_rgba(86,160,154,0.35)] hover:border-[#56a09a]/40'
+        : '',
+    isInteractive ? 'hover:-translate-y-0.5' : '',
     className,
   ]
     .filter(Boolean)
@@ -134,7 +136,9 @@ export default function EntityCard({
   return (
     <div className={`${baseClass} flex flex-col`}>
       {/* ── Hero (thumbnail, chart preview, etc.) ── */}
-      {hero && <div className="relative">{hero}</div>}
+      {hero && (
+        <div className="relative overflow-hidden rounded-t-[8px]">{hero}</div>
+      )}
 
       {/* ── Body ── */}
       <div

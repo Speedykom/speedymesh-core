@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import {
-  ArrowLeft,
   RefreshCw,
   Maximize2,
   Minimize2,
@@ -17,6 +16,7 @@ import {
 } from '../hop';
 import { useGetPipelineQuery, useUpdatePipelineMutation } from '../pipeline';
 import { toast } from 'react-toastify';
+import { BackButton } from '@/common/components/ui/BackButton';
 
 interface HopUIProps {
   name: string;
@@ -258,13 +258,10 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
     return (
       <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
         {/* Breadcrumb */}
-        <button
+        <BackButton
+          label={t('pipeline.backToPipelines')}
           onClick={navigateToPipelines}
-          className="flex items-center gap-1.5 text-[13px] text-[#56a09a] hover:text-[#4a908a] transition-colors w-fit"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          {t('pipeline.backToPipelines')}
-        </button>
+        />
 
         {renderPageHeader()}
 
@@ -289,13 +286,6 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
           >
             <RefreshCw className="w-4 h-4" />
             {t('pipeline.refresh')}
-          </button>
-          <button
-            onClick={navigateToPipelines}
-            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#374151] hover:bg-gray-50 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {t('pipeline.backToPipelines')}
           </button>
         </div>
       </div>
@@ -351,13 +341,10 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
       {!isFullscreen && (
         <>
           {/* Breadcrumb */}
-          <button
+          <BackButton
+            label={t('pipeline.backToPipelines')}
             onClick={navigateToPipelines}
-            className="flex items-center gap-1.5 text-[13px] text-[#56a09a] hover:text-[#4a908a] transition-colors w-fit"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            {t('pipeline.backToPipelines')}
-          </button>
+          />
 
           {/* Title + action buttons */}
           {renderPageHeader()}
@@ -534,13 +521,10 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
                   <RefreshCw className="w-4 h-4" />
                   {t('pipeline.refresh')}
                 </button>
-                <button
+                <BackButton
+                  label={t('pipeline.backToPipelines')}
                   onClick={navigateToPipelines}
-                  className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#374151] hover:bg-gray-50 transition-colors"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  {t('pipeline.backToPipelines')}
-                </button>
+                />
               </div>
             )}
           </div>
@@ -567,13 +551,11 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
             {t('pipeline.refresh')}
           </button>
 
-          <button
+          <BackButton
+            label={t('pipeline.backToPipelines')}
             onClick={navigateToPipelines}
-            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-white/90 hover:bg-white border border-[#e5e7eb] text-[14px] text-[#374151] shadow-md backdrop-blur-sm transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {t('pipeline.backToPipelines')}
-          </button>
+            className="h-[40px] px-5 rounded-[10px] bg-white/90 hover:!text-[#4a908a] border border-[#e5e7eb] shadow-md backdrop-blur-sm"
+          />
 
           <button
             onClick={() => setIsFullscreen(false)}

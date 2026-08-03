@@ -239,7 +239,9 @@ export default function DataProductDetailsPage() {
 
   useEffect(() => {
     if (productError?.status === 404 || productError?.status === 401) {
-      router.push('/data-products');
+      router.push(
+        router.query.from === 'catalog' ? '/data-catalog' : '/data-products'
+      );
     }
   }, [productError, router]);
 
@@ -349,7 +351,13 @@ export default function DataProductDetailsPage() {
           <div className="flex items-center space-x-2 flex-wrap gap-y-2">
             <BackButton
               label={t('dataProduct.backTitle')}
-              onClick={() => router.push('/data-products')}
+              onClick={() =>
+                router.push(
+                  router.query.from === 'catalog'
+                    ? '/data-catalog'
+                    : '/data-products'
+                )
+              }
             />
             <PageHeading title={dataProduct.name} className="mb-0 ml-4" />
             <div className="flex items-center space-x-2 ml-4">

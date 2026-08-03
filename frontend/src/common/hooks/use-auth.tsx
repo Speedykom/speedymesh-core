@@ -29,6 +29,8 @@ const UNPROTECTED_ROUTES = [
   '/shared-data-products/[id]',
   '/shared/[id]',
   '/register',
+  '/forgot-password',
+  '/users/reset-password',
 ];
 
 const isUnprotectedRoute = (pathname: string): boolean => {

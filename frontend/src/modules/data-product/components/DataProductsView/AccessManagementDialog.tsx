@@ -1,9 +1,8 @@
-import { Button, Card, Select, SelectItem } from '@tremor/react';
+import { Button, Select, SelectItem } from '@tremor/react';
 import type React from 'react';
 import { useState, useEffect } from 'react';
 import Modal from 'react-modal';
-import { FaUserCircle } from 'react-icons/fa';
-import { HiUserGroup } from 'react-icons/hi';
+import { Users, User } from 'lucide-react';
 import { Slide, toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { useRequestAccessMutation } from '@/modules/data-product/data-product';
@@ -32,7 +31,7 @@ const PurposesFR: Array<string> = [
   'Assurance qualité',
   'Études de marché',
   'Utilisation éducative',
-  'Projets d’innovation',
+  "Projets d'innovation",
 ];
 const PurposesEN: Array<string> = [
   'Research',
@@ -124,6 +123,27 @@ export default function AccessManagementDataProductDialog({
     }
   }, [isTeamAdmin, consumerChoice, teamsList]);
 
+  // Values are kept as string literals to stay compatible with the
+  // ConsumerChoice type. Data catalog uses the same pattern.
+  const options = [
+    ...(isTeamAdmin
+      ? [
+          {
+            value: 'TEAM' as const,
+            Icon: Users,
+            label: t('accessManagement.team'),
+            sub: t('accessManagement.teamDesc'),
+          },
+        ]
+      : []),
+    {
+      value: 'SINGLE_USER' as const,
+      Icon: User,
+      label: t('accessManagement.user'),
+      sub: t('accessManagement.dataProductDesc'),
+    },
+  ];
+
   return (
     <Modal
       isOpen={isAccessManagementDialogOpen}
@@ -163,126 +183,114 @@ export default function AccessManagementDataProductDialog({
                 {t('accessManagement.requestAccessDesc4')}
               </p>
             </div>
-          </div>
-          <div className="space-y-3">
-            <div className="flex flex-row justify-between items-center">
-              <p className="text-gray-500 text-sm font-medium">
-                {t('accessManagement.consumer')}
-              </p>
-              <p className="text-gray-500 text-sm font-medium">
-                {t('accessManagement.required')}
-              </p>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-x-4 gap-y-4 justify-center">
-              {isTeamAdmin && (
-                <motion.div
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className={`flex-1 min-w-0 ${
-                    consumerChoice === 'TEAM'
-                      ? 'border-blue-600 ring-2 ring-blue-600'
-                      : 'border-gray-200'
-                  } border-2 rounded-lg transition-all duration-200 ease-in-out cursor-pointer`}
-                  onClick={() => setConsumerChoice('TEAM')}
-                >
-                  <Card className="h-full p-4 flex flex-col items-center text-center">
-                    <div className="border-dashed h-full w-full border-gray-400 border-[1px] rounded px-3 py-5 flex flex-col items-center justify-center">
-                      <FaUserCircle size={50} className="text-gray-700 mb-3" />
-                      <p className="text-lg font-semibold text-gray-800">
-                        {t('accessManagement.team')}
-                      </p>
-                      <p className="text-xs text-gray-500 italic mt-1">
-                        {t('accessManagement.teamDesc')}
-                      </p>
-                    </div>
-                  </Card>
-                </motion.div>
-              )}
-              <motion.div
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className={`flex-1 min-w-0 ${
-                  consumerChoice === 'SINGLE_USER'
-                    ? 'border-blue-600 ring-2 ring-blue-600'
-                    : 'border-gray-200'
-                } border-2 rounded-lg transition-all duration-200 ease-in-out cursor-pointer`}
-                onClick={() => setConsumerChoice('SINGLE_USER')}
-              >
-                <Card className="h-full p-4 flex flex-col items-center text-center">
-                  <div className="border-dashed h-full w-full border-gray-400 border-[1px] rounded px-3 py-5 flex flex-col items-center justify-center">
-                    <HiUserGroup size={50} className="text-gray-700 mb-3" />
-                    <p className="text-lg font-semibold text-gray-800">
-                      {t('accessManagement.user')}
-                    </p>
-                    <p className="text-xs text-gray-500 italic mt-1">
-                      {t('accessManagement.dataProductDesc')}
-                    </p>
+
+            {/* Consumer type selector — only shown when there's a real choice */}
+            {isTeamAdmin && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-[13px] font-medium text-[#0B0B0B]">
+                    {t('accessManagement.consumer')}
+                  </p>
+                  <p className="text-[12px] text-gray-400">
+                    {t('accessManagement.required')}
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  {options.map(({ value, Icon, label, sub }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setConsumerChoice(value)}
+                      className={`flex items-start gap-3 p-4 rounded-[10px] border-2 text-left transition-all duration-150 ${
+                        consumerChoice === value
+                          ? 'border-[#56A09A] bg-[#56A09A]/5'
+                          : 'border-[#EBE6E8] bg-white hover:border-[#56A09A]/40 hover:bg-[#FAFAFA]'
+                      }`}
+                    >
+                      <div
+                        className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center ${
+                          consumerChoice === value
+                            ? 'bg-[#56A09A]/15 text-[#56A09A]'
+                            : 'bg-[#F3F4F6] text-[#717171]'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <p
+                          className={`text-[13px] font-semibold leading-5 ${
+                            consumerChoice === value
+                              ? 'text-[#56A09A]'
+                              : 'text-[#0B0B0B]'
+                          }`}
+                        >
+                          {label}
+                        </p>
+                        <p className="text-[11px] text-[#717171] leading-4 mt-0.5">
+                          {sub}
+                        </p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Auto-selected team pill — shown when team admin picks Team */}
+                {consumerChoice === 'TEAM' && teamsList?.teams?.[0] && (
+                  <div className="flex items-center gap-2 px-3.5 py-2.5 bg-[#56A09A]/5 border border-[#56A09A]/20 rounded-lg">
+                    <Users className="w-4 h-4 text-[#56A09A] flex-shrink-0" />
+                    <span className="text-[13px] font-medium text-[#56A09A]">
+                      {teamsList.teams[0].name}
+                    </span>
+                    <span className="text-[11px] text-gray-400 ml-auto">
+                      {t('accessManagement.teamHit')}
+                    </span>
                   </div>
-                </Card>
-              </motion.div>
-            </div>
-          </div>
-          {consumerChoice === 'TEAM' && isTeamAdmin ? (
+                )}
+              </div>
+            )}
+
+            {/* Purpose */}
             <div className="space-y-2">
               <div className="flex flex-row justify-between items-center">
                 <p className="text-gray-700 text-sm font-medium">
-                  {t('accessManagement.team')}
+                  {t('accessManagement.purpose')}
                 </p>
                 <p className="text-gray-700 text-sm font-medium">
                   {t('accessManagement.required')}
                 </p>
               </div>
               <div>
+                {i18n.language === 'fr' ? (
+                  <Select
+                    defaultValue=""
+                    placeholder={t('accessManagement.purposePlaceholder')}
+                    onValueChange={(value) => setSelectedPurpose(value)} // Ensure purpose is set for FR as well
+                    className="border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                  >
+                    {PurposesFR.map((e, k) => (
+                      <SelectItem value={e} key={k}>
+                        {e}
+                      </SelectItem>
+                    ))}
+                  </Select>
+                ) : (
+                  <Select
+                    defaultValue=""
+                    placeholder={t('accessManagement.purposePlaceholder')}
+                    onValueChange={(value) => setSelectedPurpose(value)}
+                    className="border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                  >
+                    {PurposesEN.map((e, k) => (
+                      <SelectItem value={e} key={k}>
+                        {e}
+                      </SelectItem>
+                    ))}
+                  </Select>
+                )}
                 <p className="text-gray-500 text-xs py-1">
-                  {teamsList?.teams?.[0]?.name}
-                </p>
-
-                <p className="text-gray-500 text-xs py-1">
-                  {t('accessManagement.teamHit')}
+                  {t('accessManagement.purposePlaceholder')}
                 </p>
               </div>
-            </div>
-          ) : null}
-          <div className="space-y-2">
-            <div className="flex flex-row justify-between items-center">
-              <p className="text-gray-700 text-sm font-medium">
-                {t('accessManagement.purpose')}
-              </p>
-              <p className="text-gray-700 text-sm font-medium">
-                {t('accessManagement.required')}
-              </p>
-            </div>
-            <div>
-              {i18n.language === 'fr' ? (
-                <Select
-                  defaultValue=""
-                  placeholder={t('accessManagement.purposePlaceholder')}
-                  onValueChange={(value) => setSelectedPurpose(value)} // Ensure purpose is set for FR as well
-                  className="border-gray-300 focus:border-blue-500 focus:ring-blue-500"
-                >
-                  {PurposesFR.map((e, k) => (
-                    <SelectItem value={e} key={k}>
-                      {e}
-                    </SelectItem>
-                  ))}
-                </Select>
-              ) : (
-                <Select
-                  defaultValue=""
-                  placeholder={t('accessManagement.purposePlaceholder')}
-                  onValueChange={(value) => setSelectedPurpose(value)}
-                  className="border-gray-300 focus:border-blue-500 focus:ring-blue-500"
-                >
-                  {PurposesEN.map((e, k) => (
-                    <SelectItem value={e} key={k}>
-                      {e}
-                    </SelectItem>
-                  ))}
-                </Select>
-              )}
-              <p className="text-gray-500 text-xs py-1">
-                {t('accessManagement.purposePlaceholder')}
-              </p>
             </div>
           </div>
         </div>

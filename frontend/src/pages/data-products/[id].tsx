@@ -288,7 +288,9 @@ export default function DataProductDetailsPage() {
 
   useEffect(() => {
     if (productError?.status === 404 || productError?.status === 401) {
-      router.push('/data-products');
+      router.push(
+        router.query.from === 'catalog' ? '/data-catalog' : '/data-products'
+      );
     }
   }, [productError, router]);
 
@@ -380,7 +382,13 @@ export default function DataProductDetailsPage() {
         <div className="flex flex-col gap-2">
           {/* Breadcrumb */}
           <button
-            onClick={() => router.push('/data-products')}
+            onClick={() =>
+              router.push(
+                router.query.from === 'catalog'
+                  ? '/data-catalog'
+                  : '/data-products'
+              )
+            }
             className="flex items-center gap-1.5 w-fit text-sm font-medium text-[#717171] hover:text-[#0b0b0b] transition-colors duration-200"
             title={t('dataProduct.backTitle')}
           >

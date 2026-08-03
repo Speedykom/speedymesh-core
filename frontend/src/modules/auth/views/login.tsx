@@ -3,6 +3,7 @@
 import { useAuth } from '@/common/hooks/use-auth';
 import { Button } from '@tremor/react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 
 export default function LoginForm() {
@@ -35,6 +36,12 @@ export default function LoginForm() {
           >
             {t('login.LoginBtn')}
           </Button>
+          <Link
+            href="/forgot-password"
+            className="block text-primary text-sm font-medium hover:underline"
+          >
+            {t('login.ForgotPassword')}
+          </Link>
         </div>
         <div>
           <Image
@@ -77,6 +84,12 @@ export default function LoginForm() {
           >
             {t('login.LoginBtn')}
           </Button>
+          <Link
+            href="/forgot-password"
+            className="block text-primary text-sm font-medium hover:underline"
+          >
+            {t('login.ForgotPassword')}
+          </Link>
         </div>
       </div>
     </>

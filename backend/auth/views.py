@@ -507,6 +507,7 @@ class IsKeycloakAuthenticated(BasePermission):
 
 
 class PasswordAPI(APIView):
+    throttle_scope = 'auth'
 
     def get_permissions(self):
         if self.request.method == 'POST':
@@ -546,6 +547,9 @@ class PasswordAPI(APIView):
 
         if not newPassword or newPassword != confirmPassword:
             return Response({'errorMessage': 'Invalid password'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if len(newPassword) < 8:
+            return Response({'errorMessage': 'Password must be at least 8 characters'}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
             if not token or not isinstance(token, str):
@@ -661,6 +665,7 @@ class ResetPasswordAPI(APIView):
     API view to reset users password
     """
     permission_classes = [AllowAny, ]
+    throttle_scope = 'auth'
 
     @swagger_auto_schema(
         tags=["Auth"],

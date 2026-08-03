@@ -18,7 +18,7 @@ import OrgAdminOrganisationSection from '@/common/components/Profile/OrgAdminOrg
 const ProfileShell = ({ children }: { children: React.ReactNode }) => {
   const { t } = useTranslation();
   return (
-    <div className="max-w-4xl mx-auto py-8 px-6">
+    <div>
       <PageHeading
         title={t('user.profile.title')}
         subtitle={t('user.profile.subtitle')}

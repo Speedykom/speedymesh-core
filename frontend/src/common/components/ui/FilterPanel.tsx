@@ -30,10 +30,63 @@ export type FilterSection =
       options: ChipItem[];
     }
   | {
+      type: 'chip-group-multi';
+      label: string;
+      value: string[];
+      onChange: (v: string[]) => void;
+      options: ChipItem[];
+    }
+  | {
       type: 'custom';
       label: string;
       content: React.ReactNode;
     };
+
+function ChipButtonGroup({
+  options,
+  isActive,
+  onSelect,
+  activeBadgeStyle = 'solid',
+}: {
+  options: ChipItem[];
+  isActive: (value: string) => boolean;
+  onSelect: (value: string) => void;
+  activeBadgeStyle?: 'solid' | 'translucent';
+}) {
+  return (
+    <div className="flex flex-wrap gap-[6px]">
+      {options.map((opt) => {
+        const active = isActive(opt.value);
+        return (
+          <button
+            key={opt.value}
+            onClick={() => onSelect(opt.value)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[13px] border transition-colors ${
+              active
+                ? 'bg-[#56a09a] text-white border-[#56a09a]'
+                : 'bg-white text-[#374151] border-[#e5e7eb] hover:border-[#56a09a] hover:text-[#56a09a]'
+            }`}
+          >
+            {opt.label}
+            {opt.count !== undefined && (
+              <span
+                className={`text-[12px] px-1.5 py-0.5 rounded-full ${
+                  active
+                    ? activeBadgeStyle === 'translucent'
+                      ? 'bg-white/30 text-white'
+                      : 'bg-[#56a09a] text-white'
+                    : 'bg-[#f3f4f6] text-[#6b7280]'
+                }`}
+              >
+                {opt.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 interface FilterPanelProps {
   sections: FilterSection[];
@@ -150,32 +203,25 @@ export function FilterPanel({
                     </div>
                   )}
                   {section.type === 'chip-group' && (
-                    <div className="flex flex-wrap gap-[6px]">
-                      {section.options.map((opt) => (
-                        <button
-                          key={opt.value}
-                          onClick={() => section.onChange(opt.value)}
-                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[13px] border transition-colors ${
-                            section.value === opt.value
-                              ? 'bg-[#56a09a] text-white border-[#56a09a]'
-                              : 'bg-white text-[#374151] border-[#e5e7eb] hover:border-[#56a09a] hover:text-[#56a09a]'
-                          }`}
-                        >
-                          {opt.label}
-                          {opt.count !== undefined && (
-                            <span
-                              className={`text-[12px] px-1.5 py-0.5 rounded-full ${
-                                section.value === opt.value
-                                  ? 'bg-[#56a09a] text-white'
-                                  : 'bg-[#f3f4f6] text-[#6b7280]'
-                              }`}
-                            >
-                              {opt.count}
-                            </span>
-                          )}
-                        </button>
-                      ))}
-                    </div>
+                    <ChipButtonGroup
+                      options={section.options}
+                      isActive={(v) => section.value === v}
+                      onSelect={section.onChange}
+                    />
+                  )}
+                  {section.type === 'chip-group-multi' && (
+                    <ChipButtonGroup
+                      options={section.options}
+                      isActive={(v) => section.value.includes(v)}
+                      onSelect={(v) =>
+                        section.onChange(
+                          section.value.includes(v)
+                            ? section.value.filter((x) => x !== v)
+                            : [...section.value, v]
+                        )
+                      }
+                      activeBadgeStyle="translucent"
+                    />
                   )}
                   {section.type === 'custom' && section.content}
                 </div>

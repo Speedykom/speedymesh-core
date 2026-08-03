@@ -1,5 +1,5 @@
 import React from 'react';
-import { Lock, Clock, Eye, Database } from 'lucide-react';
+import { Lock, Clock, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
 import EntityCard from '@/common/components/ui/EntityCard';
@@ -169,10 +169,6 @@ export default function CatalogCard({
   return (
     <EntityCard
       variant={variant}
-      typeBadge={{
-        icon: <Database className="w-3.5 h-3.5" />,
-        label: t('dataCatalog.typeBadge', { defaultValue: 'Data Product' }),
-      }}
       title={name}
       titleBadges={titleBadges}
       metadata={metadata}

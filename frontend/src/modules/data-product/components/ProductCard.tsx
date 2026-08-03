@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, Trash2, Check, MousePointerClick, Database } from 'lucide-react';
+import { Eye, Trash2, Check, MousePointerClick } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
 import EntityCard from '@/common/components/ui/EntityCard';
@@ -176,10 +176,6 @@ export default function ProductCard({
     <div data-testid="dp-card">
       <EntityCard
         variant={variant}
-        typeBadge={{
-          icon: <Database className="w-3.5 h-3.5" />,
-          label: t('dataProduct.typeBadge', { defaultValue: 'Data Product' }),
-        }}
         title={disabled ? '···' : title}
         status={
           statusLabel && statusStyle

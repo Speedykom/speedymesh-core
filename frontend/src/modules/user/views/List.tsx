@@ -165,7 +165,6 @@ export const UserList = () => {
   }, [data?.users, selectedStatus]);
 
   const totalUsers = filteredUsers.length;
-  const totalPages = Math.ceil(totalUsers / usersPerPage);
   const currentUsers = filteredUsers.slice(
     (currentPage - 1) * usersPerPage,
     currentPage * usersPerPage

@@ -1,4 +1,5 @@
 import type { ReactNode, ElementType } from 'react';
+import { motion } from 'framer-motion';
 
 interface BaseProps {
   label: string;
@@ -29,12 +30,15 @@ const Skeleton = ({ className }: { className: string }) => (
   <span className={`inline-block animate-pulse rounded bg-gray-200 ${className}`} />
 );
 
+const hoverAnimation = { y: -3, transition: { duration: 0.2 } };
+
 export function StatCard(props: StatCardProps) {
   const { label, loading = false, className = '' } = props;
 
   if (props.variant === 'bar') {
     return (
-      <div
+      <motion.div
+        whileHover={hoverAnimation}
         className={`flex items-center justify-between p-4 rounded-lg border border-gray-100 ${className}`}
         style={{ borderLeftWidth: '4px', borderLeftColor: props.borderColor }}
       >
@@ -46,7 +50,7 @@ export function StatCard(props: StatCardProps) {
             {props.value}
           </span>
         )}
-      </div>
+      </motion.div>
     );
   }
 
@@ -54,7 +58,10 @@ export function StatCard(props: StatCardProps) {
 
   if (variant === 'hero') {
     return (
-      <div className={`bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 ${className}`}>
+      <motion.div
+        whileHover={hoverAnimation}
+        className={`bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 ${className}`}
+      >
         <div className={`w-8 h-8 rounded-lg flex items-center justify-center mb-3 ${accent}`}>
           <Icon className="w-4 h-4" />
         </div>
@@ -66,12 +73,15 @@ export function StatCard(props: StatCardProps) {
           </p>
         )}
         <p className="text-[12px] text-gray-500 mt-1.5">{label}</p>
-      </div>
+      </motion.div>
     );
   }
 
   return (
-    <div className={`bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 flex items-center gap-4 ${className}`}>
+    <motion.div
+      whileHover={hoverAnimation}
+      className={`bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 flex items-center gap-4 ${className}`}
+    >
       <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${accent}`}>
         <Icon className="w-[18px] h-[18px]" />
       </div>
@@ -83,6 +93,6 @@ export function StatCard(props: StatCardProps) {
         )}
         <p className="text-xs text-gray-500 mt-0.5">{label}</p>
       </div>
-    </div>
+    </motion.div>
   );
 }

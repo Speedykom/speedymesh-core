@@ -791,7 +791,7 @@ function SuperAdminDashboard() {
             initial="hidden"
             animate="visible"
           >
-            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+            <motion.div variants={cardItem}>
               <StatCard
                 variant="hero"
                 label={t('homeDashboard.totalOrganisations')}
@@ -802,7 +802,7 @@ function SuperAdminDashboard() {
               />
             </motion.div>
 
-            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+            <motion.div variants={cardItem}>
               <StatCard
                 variant="hero"
                 label={t('homeDashboard.activeUsers')}
@@ -813,7 +813,7 @@ function SuperAdminDashboard() {
               />
             </motion.div>
 
-            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+            <motion.div variants={cardItem}>
               <StatCard
                 variant="hero"
                 label={t('homeDashboard.pendingInvitations')}
@@ -824,7 +824,7 @@ function SuperAdminDashboard() {
               />
             </motion.div>
 
-            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+            <motion.div variants={cardItem}>
               <StatCard
                 variant="hero"
                 label={t('homeDashboard.organisationAdmins')}
@@ -962,7 +962,7 @@ function OrgAdminDashboard() {
             initial="hidden"
             animate="visible"
           >
-            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+            <motion.div variants={cardItem}>
               <StatCard
                 variant="hero"
                 label={t('orgDashboard.teamsInOrganisation')}
@@ -973,7 +973,7 @@ function OrgAdminDashboard() {
               />
             </motion.div>
 
-            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+            <motion.div variants={cardItem}>
               <StatCard
                 variant="hero"
                 label={t('orgDashboard.activeMembers')}
@@ -984,7 +984,7 @@ function OrgAdminDashboard() {
               />
             </motion.div>
 
-            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+            <motion.div variants={cardItem}>
               <StatCard
                 variant="hero"
                 label={t('orgDashboard.pendingInvitations')}
@@ -995,7 +995,7 @@ function OrgAdminDashboard() {
               />
             </motion.div>
 
-            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+            <motion.div variants={cardItem}>
               <StatCard
                 variant="hero"
                 label={t('orgDashboard.teamAdminsAppointed')}
@@ -1213,7 +1213,7 @@ function TeamAdminDashboard() {
             initial="hidden"
             animate="visible"
           >
-            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+            <motion.div variants={cardItem}>
               <StatCard
                 variant="hero"
                 label={t('teamDashboard.activePipelines')}
@@ -1224,7 +1224,7 @@ function TeamAdminDashboard() {
               />
             </motion.div>
 
-            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+            <motion.div variants={cardItem}>
               <StatCard
                 variant="hero"
                 label={t('teamDashboard.dataProducts')}
@@ -1235,7 +1235,7 @@ function TeamAdminDashboard() {
               />
             </motion.div>
 
-            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+            <motion.div variants={cardItem}>
               <StatCard
                 variant="hero"
                 label={t('teamDashboard.dataContracts')}
@@ -1246,7 +1246,7 @@ function TeamAdminDashboard() {
               />
             </motion.div>
 
-            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+            <motion.div variants={cardItem}>
               <StatCard
                 variant="hero"
                 label={t('teamDashboard.pendingAccessRequests')}
@@ -1607,7 +1607,7 @@ function StandardUserDashboard() {
             initial="hidden"
             animate="visible"
           >
-            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+            <motion.div variants={cardItem}>
               <StatCard
                 variant="hero"
                 label={t('userDashboard.myDataProducts')}
@@ -1618,7 +1618,7 @@ function StandardUserDashboard() {
               />
             </motion.div>
 
-            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+            <motion.div variants={cardItem}>
               <StatCard
                 variant="hero"
                 label={t('userDashboard.productsICanAccess')}
@@ -1629,7 +1629,7 @@ function StandardUserDashboard() {
               />
             </motion.div>
 
-            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+            <motion.div variants={cardItem}>
               <StatCard
                 variant="hero"
                 label={t('userDashboard.pendingAccessRequests')}
@@ -1640,7 +1640,7 @@ function StandardUserDashboard() {
               />
             </motion.div>
 
-            <motion.div variants={cardItem} whileHover={{ y: -3, transition: { duration: 0.2 } }}>
+            <motion.div variants={cardItem}>
               <StatCard
                 variant="hero"
                 label={t('userDashboard.myActivePipelines')}

@@ -50,6 +50,28 @@ class DataProductSerializer(serializers.ModelSerializer):
         extra_kwargs = {}
 
 
+class CatalogDataProductSerializer(serializers.ModelSerializer):
+    """Minimal serializer for the public catalog — omits sensitive pipeline/port/consumer fields."""
+
+    tags = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
+
+    class Meta:
+        model = DataProduct
+        fields = [
+            "id",
+            "name",
+            "version",
+            "description",
+            "creation_date",
+            "last_update",
+            "domain",
+            "access_type",
+            "enable_preview",
+            "team",
+            "tags",
+        ]
+
+
 class LightweightDataProductSerializer(serializers.ModelSerializer):
     """Serializer for creating lightweight data products with minimal required fields.
     Accepts a data_contract_id to fetch the contract server-side. For backward compatibility,

@@ -1,6 +1,12 @@
 from django.urls import path
 
-from .views import DataProductAccessViewSet, DataProductViewSet, UsersAccessOnDataProductView, ValidationResultsView
+from .views import (
+    DataProductAccessViewSet,
+    DataProductCatalogView,
+    DataProductViewSet,
+    UsersAccessOnDataProductView,
+    ValidationResultsView,
+)
 
 urlpatterns = [
     # Check uniqueness of DataProduct name
@@ -15,6 +21,8 @@ urlpatterns = [
         DataProductViewSet.as_view({"get": "get_data_product_permissions"}),
         name="data-product-permissions",
     ),
+    # Public catalog endpoint — no Keycloak scope required
+    path("/catalog/", DataProductCatalogView.as_view(), name="data-product-catalog"),
     # List all DataProducts or create a new one
     path("", DataProductViewSet.as_view({"get": "list", "post": "create"}), name="data-products-list"),
     # Create a lightweight data product

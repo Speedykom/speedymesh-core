@@ -1388,7 +1388,7 @@ class DHIS2View(APIView):
             context=DHIS2_PASSWORD_CONTEXT,
         )
         try:
-            response = requests.get(url, auth=(username, password))
+            response = requests.get(url, auth=(username, password), allow_redirects=False)
             response.raise_for_status()
             return response.json()
         except requests.exceptions.RequestException as e:

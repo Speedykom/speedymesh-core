@@ -65,6 +65,7 @@ from data_contract.models import DataContract
 from .models import DataProduct, ValidationResult, AccessToken, ExposedDataProduct
 from .serializers import (
     DataProductSerializer,
+    CatalogDataProductSerializer,
     ValidationResultSerializer,
     AccessTokenSerializer,
     AccessTokenListSerializer,
@@ -171,6 +172,68 @@ class AirflowInstance:
     url = os.getenv("AIRFLOW_API")
     username = os.getenv("AIRFLOW_USER")
     password = os.getenv("AIRFLOW_PASSWORD")
+
+class DataProductCatalogView(APIView):
+    """
+    Catalog listing — requires data-product:read scope (consistent with the
+    frontend nav restriction in Menu.tsx). Returns only public data products
+    outside the requesting user's own teams so they can discover and request
+    access. Private and team-only products are excluded. Only discovery fields
+    are serialised; sensitive pipeline/port/consumer data is excluded.
+    """
+
+    keycloak_scopes = {"GET": "data-product:read"}
+
+    def get(self, request):
+        current_user = get_current_user(request)
+        if current_user is None:
+            return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
+
+        page_number = request.GET.get("page", 1)
+        search_query = request.GET.get("search", "").lower()
+        tags_param = request.GET.get("tags", "")
+        domain_param = request.GET.get("domain", "")
+        tags = [t for t in tags_param.split(",") if t] if tags_param else []
+        user_team_ids = [str(t) for t in current_user.get("teams", [])]
+        # Only public products are discoverable in the catalog; private/team-only
+        # products are excluded to avoid exposing restricted resources.
+        data_products = (
+            DataProduct.objects
+            .filter(access_type="public")
+            .exclude(team__id__in=user_team_ids)
+        )
+
+        if search_query:
+            data_products = data_products.filter(name__icontains=search_query)
+
+        if domain_param:
+            data_products = data_products.filter(domain=domain_param)
+
+        for tag_id in tags:
+            data_products = data_products.filter(tags__id=tag_id)
+
+        data_products = data_products.order_by("-creation_date").distinct()
+        paginator = Paginator(data_products, 6)
+        try:
+            page = paginator.page(page_number)
+        except PageNotAnInteger:
+            page = paginator.page(1)
+        except EmptyPage:
+            page = paginator.page(paginator.num_pages)
+
+        serializer = CatalogDataProductSerializer(page, many=True)
+        return Response(
+            {
+                "resources": serializer.data,
+                "page": page.number,
+                "total_pages": paginator.num_pages,
+                "total_count": paginator.count,
+                "has_next": page.has_next(),
+                "has_previous": page.has_previous(),
+            },
+            status=status.HTTP_200_OK,
+        )
+
 
 class DataProductViewSet(ViewSet):
     """
@@ -298,7 +361,9 @@ class DataProductViewSet(ViewSet):
             )
         elif tab_filter == "3":
             team_ids = [str(t) for t in current_user.get("teams", [])]
-            data_products = data_products.filter(team__id__in=team_ids)
+            data_products = data_products.filter(team__id__in=team_ids).exclude(
+                team__members__contains=[{"role": "owner", "id": str(current_user["id"])}]
+            )
         elif tab_filter == "4":
             org_names = current_user.get("organization_names", [])
             if org_names:

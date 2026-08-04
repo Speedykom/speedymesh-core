@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/router';
 import {
   Search,
   Plus,
@@ -6,6 +7,7 @@ import {
   ChevronRight,
   FileText,
 } from 'lucide-react';
+import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { useSelector } from 'react-redux';
 import ContractCard from '../components/ContractCard';
@@ -30,6 +32,7 @@ export default function DataContractsList() {
   const [successAction, setSuccessAction] = useState<
     'create' | 'delete' | null
   >(null);
+  const [statusFilter, setStatusFilter] = useState('all');
   const { t } = useTranslation();
   const currentUserId = useSelector(selectCurrentUserId);
   const router = useRouter();
@@ -52,6 +55,10 @@ export default function DataContractsList() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router.query.deleted]);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter, activeTab]);
+
   // @ts-ignore
   const { data, isLoading } = useListDataContractsQuery({
     searchName: searchQuery,
@@ -67,7 +74,18 @@ export default function DataContractsList() {
     (c) =>
       !c.team?.some((m) => m.role === 'owner' && m.userID === currentUserId)
   );
-  const contracts = activeTab === 'mine' ? myContracts : sharedContracts;
+  const tabContracts = activeTab === 'mine' ? myContracts : sharedContracts;
+  const contracts =
+    statusFilter === 'all'
+      ? tabContracts
+      : tabContracts.filter((c) => c.status === statusFilter);
+
+  const statusCounts = {
+    all: tabContracts.length,
+    active: tabContracts.filter((c) => c.status === 'active').length,
+    draft: tabContracts.filter((c) => c.status === 'draft').length,
+    deprecated: tabContracts.filter((c) => c.status === 'deprecated').length,
+  };
 
   const totalPages = Math.ceil(contracts.length / PAGE_SIZE);
   const startIdx = (currentPage - 1) * PAGE_SIZE;
@@ -77,6 +95,7 @@ export default function DataContractsList() {
 
   const handleTabChange = (tab: Tab) => {
     setActiveTab(tab);
+    setStatusFilter('all');
     setCurrentPage(1);
   };
 
@@ -104,7 +123,7 @@ export default function DataContractsList() {
   );
 
   return (
-    <div className="min-h-full px-8 py-6">
+    <div className="min-h-full">
       {/* ── Page title ── */}
       <PageHeading
         title={t('dataContract.pageTitle') || 'Data Contracts'}
@@ -114,7 +133,7 @@ export default function DataContractsList() {
         }
       />
 
-      {/* ── Search bar + Create button (same row) ── */}
+      {/* ── Search bar + Filter + Create button ── */}
       <div className="flex items-center gap-3 mb-5">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9ca3af] pointer-events-none" />
@@ -139,6 +158,47 @@ export default function DataContractsList() {
           {t('dataContract.addDataContract.createContractButton') ||
             'Create Data Contract'}
         </button>
+
+        <FilterPanel
+          activeCount={statusFilter !== 'all' ? 1 : 0}
+          onClear={() => setStatusFilter('all')}
+          label={t('adminsManagement.filtersBtn')}
+          clearLabel={t('adminsManagement.filterClear')}
+          sections={[
+            {
+              type: 'radio-list',
+              label: t('adminsManagement.filterStatus'),
+              value: statusFilter,
+              onChange: setStatusFilter,
+              options: [
+                {
+                  value: 'all',
+                  label: t('adminsManagement.filter_all'),
+                  count: statusCounts.all,
+                  dot: null,
+                },
+                {
+                  value: 'active',
+                  label: t('dataContract.addDataContract.status.active'),
+                  count: statusCounts.active,
+                  dot: '#059669',
+                },
+                {
+                  value: 'draft',
+                  label: t('dataContract.addDataContract.status.draft'),
+                  count: statusCounts.draft,
+                  dot: '#9ca3af',
+                },
+                {
+                  value: 'deprecated',
+                  label: t('dataContract.addDataContract.status.deprecated'),
+                  count: statusCounts.deprecated,
+                  dot: '#d97706',
+                },
+              ],
+            },
+          ]}
+        />
       </div>
 
       {/* ── Tabs ── */}

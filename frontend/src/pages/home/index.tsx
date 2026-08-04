@@ -589,20 +589,6 @@ const cardItem = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' } },
 };
 
-const activityContainer = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.09, delayChildren: 0.85 } },
-};
-
-const activityItem = {
-  hidden: { opacity: 0, x: -16 },
-  visible: {
-    opacity: 1,
-    x: 0,
-    transition: { duration: 0.38, ease: 'easeOut' },
-  },
-};
-
 function ActivityFeed({
   activities,
   isLoading,
@@ -635,19 +621,13 @@ function ActivityFeed({
           {noActivityLabel}
         </p>
       ) : (
-        <motion.div
-          className="flex flex-col"
-          variants={activityContainer}
-          initial="hidden"
-          animate="visible"
-        >
+        <div className="flex flex-col">
           {activities.map((activity, idx) => {
             const meta = EVENT_META[activity.event_type] ?? DEFAULT_EVENT_META;
             const isLast = idx === activities.length - 1;
             return (
-              <motion.div
+              <div
                 key={activity.id}
-                variants={activityItem}
                 className={`flex items-start gap-4 py-5 ${isLast ? 'last:border-0 last:pb-0' : 'border-b border-gray-100'}`}
               >
                 <div
@@ -673,19 +653,14 @@ function ActivityFeed({
                     {formatRelativeTime(activity.timestamp, i18n.language)}
                   </p>
                 </div>
-              </motion.div>
+              </div>
             );
           })}
-        </motion.div>
+        </div>
       )}
 
       {!isLoading && activities.length > 0 && (
-        <motion.div
-          className="mt-8 text-center pb-2"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.15, duration: 0.4 }}
-        >
+        <div className="mt-8 text-center pb-2">
           <a
             href="#"
             className="text-[13.5px] font-medium text-[#5ca69e] hover:underline flex items-center justify-center gap-1"
@@ -706,7 +681,7 @@ function ActivityFeed({
               <path d="m12 5 7 7-7 7" />
             </svg>
           </a>
-        </motion.div>
+        </div>
       )}
     </>
   );
@@ -767,22 +742,15 @@ function SuperAdminDashboard() {
   return (
     <Layout>
       <TopBar />
-      <div
-        className={`-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 text-[#1f2937] antialiased ${inter.className}`}
-      >
-        <div className="max-w-[1120px] mx-auto">
-          <motion.header
-            className="mb-8"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: 'easeOut' }}
-          >
+      <div className={`text-[#1f2937] antialiased ${inter.className}`}>
+        <div>
+          <header className="mb-8">
             <PageHeading
               title={t('homeDashboard.title')}
               subtitle={t('homeDashboard.welcomeBack')}
               className="mb-0"
             />
-          </motion.header>
+          </header>
 
           {/* KPI Cards */}
           <motion.div
@@ -837,12 +805,7 @@ function SuperAdminDashboard() {
           </motion.div>
 
           {/* Growth Chart */}
-          <motion.div
-            className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6"
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: 'easeOut', delay: 0.5 }}
-          >
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6">
             <div className="px-6 py-5 border-b border-gray-100">
               <h2 className="text-[17px] font-medium text-gray-900">
                 {t('homeDashboard.chartTitle')}
@@ -858,15 +821,10 @@ function SuperAdminDashboard() {
                 isLoading={monthlyLoading}
               />
             </div>
-          </motion.div>
+          </div>
 
           {/* Recent Activity */}
-          <motion.div
-            className="bg-white rounded-xl border border-gray-200 shadow-sm"
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: 'easeOut', delay: 0.62 }}
-          >
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
             <div className="p-6">
               <h2 className="text-[17px] font-medium text-gray-900 mb-6">
                 {t('homeDashboard.recentActivity')}
@@ -878,7 +836,7 @@ function SuperAdminDashboard() {
                 noActivityLabel={t('homeDashboard.noRecentActivity')}
               />
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </Layout>
@@ -941,20 +899,15 @@ function OrgAdminDashboard() {
   return (
     <Layout>
       <TopBar />
-      <div className="-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 font-sans text-[#1f2937] antialiased">
-        <div className="max-w-[1120px] mx-auto">
-          <motion.header
-            className="mb-8"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: 'easeOut' }}
-          >
+      <div className="font-sans text-[#1f2937] antialiased">
+        <div>
+          <header className="mb-8">
             <PageHeading
               title={t('orgDashboard.title')}
               subtitle={t('orgDashboard.welcomeBack')}
               className="mb-0"
             />
-          </motion.header>
+          </header>
 
           <motion.div
             className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6"
@@ -1007,12 +960,7 @@ function OrgAdminDashboard() {
             </motion.div>
           </motion.div>
 
-          <motion.div
-            className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6"
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: 'easeOut', delay: 0.5 }}
-          >
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6">
             <div className="px-6 py-5 border-b border-gray-100">
               <h2 className="text-[17px] font-medium text-gray-900">
                 {t('orgDashboard.chartTitle')}
@@ -1028,14 +976,9 @@ function OrgAdminDashboard() {
                 isLoading={monthlyLoading}
               />
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            className="bg-white rounded-xl border border-gray-200 shadow-sm"
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: 'easeOut', delay: 0.62 }}
-          >
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
             <div className="p-6">
               <h2 className="text-[17px] font-medium text-gray-900 mb-6">
                 {t('orgDashboard.recentActivity')}
@@ -1047,7 +990,7 @@ function OrgAdminDashboard() {
                 noActivityLabel={t('orgDashboard.noRecentActivity')}
               />
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </Layout>
@@ -1192,20 +1135,15 @@ function TeamAdminDashboard() {
   return (
     <Layout>
       <TopBar />
-      <div className="-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 font-sans text-[#1f2937] antialiased">
-        <div className="max-w-[1120px] mx-auto">
-          <motion.header
-            className="mb-8"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: 'easeOut' }}
-          >
+      <div className="font-sans text-[#1f2937] antialiased">
+        <div>
+          <header className="mb-8">
             <PageHeading
               title={t('teamDashboard.title')}
               subtitle={t('teamDashboard.welcomeBack')}
               className="mb-0"
             />
-          </motion.header>
+          </header>
 
           <motion.div
             className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6"
@@ -1259,12 +1197,7 @@ function TeamAdminDashboard() {
           </motion.div>
 
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-6">
-            <motion.div
-              className="lg:col-span-3 bg-white rounded-xl border border-gray-200 shadow-sm"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.5 }}
-            >
+            <div className="lg:col-span-3 bg-white rounded-xl border border-gray-200 shadow-sm">
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('teamDashboard.chartTitle')}
@@ -1280,14 +1213,9 @@ function TeamAdminDashboard() {
                   isLoading={monthlyLoading}
                 />
               </div>
-            </motion.div>
+            </div>
 
-            <motion.div
-              className="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.58 }}
-            >
+            <div className="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm">
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('teamDashboard.quickStats')}
@@ -1305,16 +1233,11 @@ function TeamAdminDashboard() {
                   />
                 ))}
               </div>
-            </motion.div>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <motion.div
-              className="bg-white rounded-xl border border-gray-200 shadow-sm"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.66 }}
-            >
+            <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('teamDashboard.inboundTitle')}
@@ -1449,14 +1372,9 @@ function TeamAdminDashboard() {
                   </div>
                 )}
               </div>
-            </motion.div>
+            </div>
 
-            <motion.div
-              className="bg-white rounded-xl border border-gray-200 shadow-sm"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.72 }}
-            >
+            <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('teamDashboard.recentActivity')}
@@ -1473,7 +1391,7 @@ function TeamAdminDashboard() {
                   noActivityLabel={t('teamDashboard.noRecentActivity')}
                 />
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </div>
@@ -1582,14 +1500,9 @@ function StandardUserDashboard() {
   return (
     <Layout>
       <TopBar />
-      <div className="-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 font-sans text-[#1f2937] antialiased">
-        <div className="max-w-[1120px] mx-auto">
-          <motion.header
-            className="mb-8"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: 'easeOut' }}
-          >
+      <div className="font-sans text-[#1f2937] antialiased">
+        <div>
+          <header className="mb-8">
             <PageHeading
               title={t('userDashboard.title')}
               subtitle={t('userDashboard.welcomeBack', { name: '' }).replace(
@@ -1598,7 +1511,7 @@ function StandardUserDashboard() {
               )}
               className="mb-0"
             />
-          </motion.header>
+          </header>
 
           {/* KPI Cards */}
           <motion.div
@@ -1654,12 +1567,7 @@ function StandardUserDashboard() {
 
           {/* Chart + Access Overview */}
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-6">
-            <motion.div
-              className="lg:col-span-3 bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.5 }}
-            >
+            <div className="lg:col-span-3 bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden">
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('userDashboard.chartTitle')}
@@ -1675,14 +1583,9 @@ function StandardUserDashboard() {
                   isLoading={monthlyLoading}
                 />
               </div>
-            </motion.div>
+            </div>
 
-            <motion.div
-              className="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.58 }}
-            >
+            <div className="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm">
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('userDashboard.accessOverviewTitle')}
@@ -1700,17 +1603,12 @@ function StandardUserDashboard() {
                   />
                 ))}
               </div>
-            </motion.div>
+            </div>
           </div>
 
           {/* Sent Access Requests + DataHub */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <motion.div
-              className="bg-white rounded-xl border border-gray-200 shadow-sm"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.66 }}
-            >
+            <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('userDashboard.sentRequestsTitle')}
@@ -1805,15 +1703,10 @@ function StandardUserDashboard() {
                     </div>
                   )}
               </div>
-            </motion.div>
+            </div>
 
             {/* DataHub — Static */}
-            <motion.div
-              className="bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.72 }}
-            >
+            <div className="bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden">
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('userDashboard.dataHubTitle')}
@@ -1911,7 +1804,7 @@ function StandardUserDashboard() {
                   {t('userDashboard.dataHubExplore')}
                 </a>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </div>

@@ -3170,7 +3170,7 @@
   "loginTheme": "speedymesh",
   "emailTheme": "speedymesh",
   "eventsEnabled": true,
-  "eventsListeners": ["jboss-logging", "custom-event-listener"],
+  "eventsListeners": ["jboss-logging"],
   "enabledEventTypes": [
     "CLIENT_ROLE_MAPPING",
     "REALM_ROLE_MAPPING",

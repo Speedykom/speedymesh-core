@@ -1,4 +1,5 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useState, useEffect } from 'react';
+import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { Dialog, Transition } from '@headlessui/react';
 import {
   Eye,
@@ -9,6 +10,7 @@ import {
   Clock,
   ChevronRight,
   AlertTriangle,
+  Search,
 } from 'lucide-react';
 import Link from 'next/link';
 import { EmptyState } from '@/common/components/ui/EmptyState';
@@ -746,6 +748,8 @@ function SentRequestDetailModal({
 export default function AccessRequestList() {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'received' | 'sent'>('received');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [localSearch, setLocalSearch] = useState('');
   const [selectedRequest, setSelectedRequest] =
     useState<IncomingAccessRequest | null>(null);
   const [selectedSentRequest, setSelectedSentRequest] =
@@ -764,6 +768,11 @@ export default function AccessRequestList() {
   const pendingCount = incomingRequests.filter(
     (r) => r.status === 'PENDING'
   ).length;
+
+  useEffect(() => {
+    setStatusFilter('all');
+    setLocalSearch('');
+  }, [activeTab]);
 
   const [decideRequest, { isLoading: isDeciding }] =
     useDecideAccessRequestMutation();
@@ -802,6 +811,35 @@ export default function AccessRequestList() {
     (r) => r.status === 'PENDING'
   ).length;
 
+  const q = localSearch.toLowerCase();
+  const filteredIncoming = incomingRequests
+    .filter((r) => statusFilter === 'all' || r.status === statusFilter)
+    .filter(
+      (r) =>
+        !q ||
+        `${r.user.first_name} ${r.user.last_name}`.toLowerCase().includes(q) ||
+        r.data_product.toLowerCase().includes(q) ||
+        (r.user.username || '').toLowerCase().includes(q)
+    );
+  const filteredMy = myRequests
+    .filter((r) => statusFilter === 'all' || r.status === statusFilter)
+    .filter(
+      (r) =>
+        !q ||
+        r.resource.name.toLowerCase().includes(q) ||
+        (r.owner_name || '').toLowerCase().includes(q)
+    );
+
+  const activeRequests: { status: string }[] =
+    activeTab === 'received' ? incomingRequests : myRequests;
+  const statusCounts = {
+    all: activeRequests.length,
+    PENDING: activeRequests.filter((r) => r.status === 'PENDING').length,
+    APPROVED: activeRequests.filter((r) => r.status === 'APPROVED').length,
+    DENIED: activeRequests.filter((r) => r.status === 'DENIED').length,
+  };
+  const filterActiveCount = statusFilter !== 'all' ? 1 : 0;
+
   const [revokeAccess, { isLoading: isRevoking }] =
     useRevokeAccessRequestMutation();
 
@@ -828,7 +866,7 @@ export default function AccessRequestList() {
   };
 
   return (
-    <div className="min-h-full px-8 py-6 space-y-6">
+    <div className="min-h-full space-y-6">
       {/* Page heading */}
       <PageHeading
         title={t('accessRequestList.title')}
@@ -865,6 +903,66 @@ export default function AccessRequestList() {
           value={myPendingCount}
           icon={Clock}
           accent="bg-amber-50 text-amber-600"
+        />
+      </div>
+
+      {/* Search + Filter row */}
+      <div className="flex items-center gap-3">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9ca3af] pointer-events-none" />
+          <input
+            type="text"
+            value={localSearch}
+            onChange={(e) => setLocalSearch(e.target.value)}
+            placeholder={
+              activeTab === 'received'
+                ? t('accessRequestList.searchPlaceholder.received') ||
+                  'Search by requester or data product…'
+                : t('accessRequestList.searchPlaceholder.sent') ||
+                  'Search by data product or owner…'
+            }
+            className="w-full h-[41px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors"
+          />
+        </div>
+        <FilterPanel
+          activeCount={filterActiveCount}
+          onClear={() => setStatusFilter('all')}
+          label={t('adminsManagement.filtersBtn')}
+          clearLabel={t('adminsManagement.filterClear')}
+          sections={[
+            {
+              type: 'radio-list',
+              label: t('adminsManagement.filterStatus'),
+              value: statusFilter,
+              onChange: setStatusFilter,
+              options: [
+                {
+                  value: 'all',
+                  label: t('adminsManagement.filter_all'),
+                  count: statusCounts.all,
+                  dot: null,
+                },
+                {
+                  value: 'PENDING',
+                  label: t('accessRequestList.statusPill.pending'),
+                  count: statusCounts.PENDING,
+                  dot: '#d97706',
+                },
+                {
+                  value: 'APPROVED',
+                  label: t('accessRequestList.statusPill.approved'),
+                  count: statusCounts.APPROVED,
+                  dot: '#059669',
+                },
+                {
+                  value: 'DENIED',
+                  label: t('accessRequestList.statusPill.declined'),
+                  count: statusCounts.DENIED,
+                  dot: '#dc2626',
+                },
+              ],
+            },
+          ]}
         />
       </div>
 
@@ -915,7 +1013,7 @@ export default function AccessRequestList() {
               <div className="flex items-center justify-center py-20">
                 <div className="w-6 h-6 border-2 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
               </div>
-            ) : incomingRequests.length === 0 ? (
+            ) : filteredIncoming.length === 0 ? (
               <EmptyState
                 icon={Inbox}
                 title={t('accessRequestList.emptyState.noReceivedRequests')}
@@ -935,7 +1033,7 @@ export default function AccessRequestList() {
                   </tr>
                 </thead>
                 <tbody>
-                  {incomingRequests.map((req, k) => (
+                  {filteredIncoming.map((req, k) => (
                     <motion.tr
                       key={req.id}
                       initial={{ opacity: 0 }}
@@ -999,7 +1097,7 @@ export default function AccessRequestList() {
               <div className="flex items-center justify-center py-20">
                 <div className="w-6 h-6 border-2 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
               </div>
-            ) : myRequests.length === 0 ? (
+            ) : filteredMy.length === 0 ? (
               <EmptyState
                 icon={Send}
                 title={t('accessRequestList.emptyState.noSentRequests')}
@@ -1017,7 +1115,7 @@ export default function AccessRequestList() {
                   </tr>
                 </thead>
                 <tbody>
-                  {myRequests.map((req, k) => (
+                  {filteredMy.map((req, k) => (
                     <motion.tr
                       key={req.id}
                       initial={{ opacity: 0 }}

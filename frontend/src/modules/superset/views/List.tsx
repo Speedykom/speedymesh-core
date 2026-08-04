@@ -114,7 +114,7 @@ export const DashboardList = () => {
   const isEmpty = filteredDashboards.length === 0 && !isFetching;
 
   return (
-    <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
+    <div className="h-full flex flex-col overflow-visible gap-6">
       {/* ── Header ── */}
       <PageHeading
         title={t('topbar.supersetDashboards')}

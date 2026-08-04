@@ -79,8 +79,8 @@ class AccessRequest(models.Model):
     )
     response_notes = models.TextField(
         blank=True,
-        default="",
-        help_text="Optional notes added by the approver/decliner when making a decision.",
+        default='',
+        help_text="Optional notes from the reviewer when approving or denying.",
     )
     status = models.CharField(
         max_length=20,

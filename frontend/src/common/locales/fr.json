@@ -1376,7 +1376,9 @@
     "lastRun": "Dernier run",
     "totalRuns": "Total des runs",
     "noExecutionsTitle": "Aucune exécution",
-    "noExecutionsDesc": "Cliquez sur Exécuter maintenant pour déclencher la première exécution de ce produit de données."
+    "noExecutionsDesc": "Cliquez sur Exécuter maintenant pour déclencher la première exécution de ce produit de données.",
+    "viewLogs": "Journaux",
+    "noLogs": "Aucune sortie de journal disponible pour cette tâche."
   },
   "dataProductHistory": {
     "loading": "Chargement...",

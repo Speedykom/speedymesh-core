@@ -1376,7 +1376,9 @@
     "lastRun": "Last run",
     "totalRuns": "Total runs",
     "noExecutionsTitle": "No executions yet",
-    "noExecutionsDesc": "Click Run Now above to trigger the first execution of this data product."
+    "noExecutionsDesc": "Click Run Now above to trigger the first execution of this data product.",
+    "viewLogs": "Logs",
+    "noLogs": "No log output available for this task."
   },
   "dataProductHistory": {
     "loading": "Loading...",

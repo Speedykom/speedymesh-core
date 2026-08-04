@@ -15,6 +15,7 @@ import {
   FaPlay,
   FaPause,
   FaHistory,
+  FaTerminal,
 } from 'react-icons/fa';
 import { MdSchedule, MdPlayArrow } from 'react-icons/md';
 import { HiOutlineHashtag } from 'react-icons/hi';
@@ -25,8 +26,11 @@ import {
   useCancelProcessRunMutation,
   useToggleProcessStatusMutation,
   useGetProcessQuery,
+  useGetTaskLogQuery,
 } from '../../../process/process';
 import { DagRun } from '@/modules/process/interface';
+import CopyLogsButton from './CopyLogsButton';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 
 const PAGE_SIZE = 5;
 const SEARCH_FETCH_LIMIT = 100;
@@ -177,6 +181,61 @@ const TaskStatusIcon = ({ state }: { state: string }) => {
   }
 };
 
+// ─── TaskLogsPanel ───────────────────────────────────────────────────────────
+
+function TaskLogsPanel({
+  dagId,
+  dagRunId,
+  taskId,
+}: {
+  dagId: string;
+  dagRunId: string;
+  taskId: string;
+}) {
+  const { t } = useTranslation();
+  const { data, isLoading, isError } = useGetTaskLogQuery({
+    dag_id: dagId,
+    dag_run_id: dagRunId,
+    task_id: taskId,
+  });
+
+  if (isLoading)
+    return (
+      <div className="flex items-center gap-2 py-3 px-4 text-gray-400 text-xs">
+        <TfiReload size={12} className="animate-spin" />
+        {t('dataProductExecution.log') || 'Log'}…
+      </div>
+    );
+  if (isError)
+    return (
+      <div className="py-3 px-4 text-red-500 text-xs">
+        {t('dataProductExecution.errorLoadingHistory') ||
+          'Failed to load logs.'}
+      </div>
+    );
+
+  const log = data?.log ?? '';
+
+  return (
+    <div className="bg-gray-900 rounded-md mx-4 my-2 overflow-hidden">
+      <div className="flex items-center justify-between px-3 py-2 border-b border-gray-700">
+        <span className="text-xs font-mono text-gray-400">
+          {t('dataProductExecution.logDetails') || 'Log — '}
+          {taskId}
+        </span>
+        {log && <CopyLogsButton logs={log} />}
+      </div>
+      <pre className="px-3 py-3 text-xs text-gray-200 font-mono whitespace-pre-wrap max-h-72 overflow-y-auto leading-relaxed">
+        {log || (
+          <span className="text-gray-500 italic">
+            {t('dataProductExecution.noSteps') || 'No log output.'}
+          </span>
+        )}
+      </pre>
+    </div>
+  );
+}
+
 // ─── ExecutionRow ─────────────────────────────────────────────────────────────
 
 function ExecutionRow({
@@ -198,6 +257,7 @@ function ExecutionRow({
 }) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
+  const [openLogsTaskId, setOpenLogsTaskId] = useState<string | null>(null);
   const cfg = getStatusConfig(run.state);
   const duration = formatDuration(run.start_date, run.end_date, run.state);
   const isRerunningThis = rerunningId === run.dag_run_id;
@@ -322,32 +382,62 @@ function ExecutionRow({
                   <th className="px-4 py-2 text-left text-xs font-semibold text-gray-400">
                     {t('dataProductExecution.executionDate') || 'Started At'}
                   </th>
+                  <th className="px-4 py-2" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {tasks.map((task, i) => (
-                  <tr
-                    key={task.task_id}
-                    className="hover:bg-white/70 transition-colors"
-                  >
-                    <td className="px-6 py-2.5 text-gray-400 text-xs">
-                      {i + 1}
-                    </td>
-                    <td className="px-4 py-2.5 font-medium text-gray-700">
-                      {task.task_id}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <span
-                        className={`inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full ring-1 ring-inset ${taskBadgeStyle(task.state)}`}
-                      >
-                        <TaskStatusIcon state={task.state} />
-                        {task.state}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5 text-gray-500 text-xs">
-                      {task.start_date ? formatDateTime(task.start_date) : '—'}
-                    </td>
-                  </tr>
+                  <React.Fragment key={task.task_id}>
+                    <tr className="hover:bg-white/70 transition-colors">
+                      <td className="px-6 py-2.5 text-gray-400 text-xs">
+                        {i + 1}
+                      </td>
+                      <td className="px-4 py-2.5 font-medium text-gray-700">
+                        {task.task_id}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <span
+                          className={`inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full ring-1 ring-inset ${taskBadgeStyle(task.state)}`}
+                        >
+                          <TaskStatusIcon state={task.state} />
+                          {task.state}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5 text-gray-500 text-xs">
+                        {task.start_date
+                          ? formatDateTime(task.start_date)
+                          : '—'}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <button
+                          onClick={() =>
+                            setOpenLogsTaskId((prev) =>
+                              prev === task.task_id ? null : task.task_id
+                            )
+                          }
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium border rounded transition-colors ${
+                            openLogsTaskId === task.task_id
+                              ? 'bg-gray-800 text-white border-gray-800'
+                              : 'border-gray-200 text-gray-600 bg-white hover:bg-gray-50'
+                          }`}
+                        >
+                          <FaTerminal size={10} />
+                          {t('dataProductExecution.log') || 'Logs'}
+                        </button>
+                      </td>
+                    </tr>
+                    {openLogsTaskId === task.task_id && (
+                      <tr>
+                        <td colSpan={5} className="bg-gray-50/30">
+                          <TaskLogsPanel
+                            dagId={dagId}
+                            dagRunId={run.dag_run_id}
+                            taskId={task.task_id}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
                 ))}
               </tbody>
             </table>
@@ -421,15 +511,16 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
 
   const isSearching = searchTerm.length > 0;
 
-  const { data, isLoading, isError, refetch } = useGetProcessHistoryByIdQuery(
-    {
-      dag_id: dagId,
-      limit: PAGE_SIZE,
-      offset: (page - 1) * PAGE_SIZE,
-      ...(stateFilter !== 'all' ? { state: stateFilter } : {}),
-    },
-    { skip: isSearching }
-  );
+  const { data, isLoading, isError, error, refetch } =
+    useGetProcessHistoryByIdQuery(
+      {
+        dag_id: dagId,
+        limit: PAGE_SIZE,
+        offset: (page - 1) * PAGE_SIZE,
+        ...(stateFilter !== 'all' ? { state: stateFilter } : {}),
+      },
+      { skip: isSearching }
+    );
 
   const { data: searchData, isFetching: searchFetching } =
     useGetProcessHistoryByIdQuery(
@@ -582,6 +673,23 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
   }
 
   if (!isSearching && isError) {
+    const status = (error as any)?.status;
+    // 500 most likely means no Airflow DAG exists for this data product yet.
+    // Show a friendly empty state instead of a generic error banner.
+    if (status === 500 || status === 404) {
+      return (
+        <EmptyState
+          icon={FaHistory}
+          title={
+            t('dataProductExecution.noExecutionsTitle') || 'No executions yet'
+          }
+          description={
+            t('dataProductExecution.rerunError') ||
+            'No pipeline is configured for this data product. Attach a pipeline to start tracking executions.'
+          }
+        />
+      );
+    }
     return (
       <div className="flex items-center justify-center gap-2 h-40 text-red-500 text-sm">
         <FaExclamationCircle />
@@ -784,58 +892,47 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
           <TfiReload size={24} className="animate-spin text-primary" />
         </div>
       ) : runs.length === 0 ? (
-        /* ── Empty state (matches dashboard/charts pattern) ─────────────── */
-        <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden min-h-[340px] flex items-center justify-center shadow-sm">
-          <div className="flex flex-col items-center text-center max-w-[380px] px-6">
-            <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center mb-6">
-              {isSearching ? (
-                <FaSearch className="w-8 h-8 text-primary" />
-              ) : (
-                <FaHistory className="w-8 h-8 text-primary" />
-              )}
-            </div>
-            <h3
-              className="text-[22px] font-semibold text-gray-900 mb-3"
-              style={{ letterSpacing: '-0.3px' }}
+        <EmptyState
+          icon={isSearching ? FaSearch : FaHistory}
+          title={
+            isSearching
+              ? `No runs match "${searchTerm}"`
+              : stateFilter !== 'all'
+                ? `No ${stateFilter} runs`
+                : t('dataProductExecution.noExecutionsTitle') ||
+                  'No executions yet'
+          }
+          description={
+            isSearching
+              ? 'Try a different keyword or clear the search to see all runs.'
+              : stateFilter !== 'all'
+                ? `There are no runs with status "${stateFilter}". Try a different filter.`
+                : t('dataProductExecution.noExecutionsDesc') ||
+                  'Click Run Now above to trigger the first execution of this data product.'
+          }
+        >
+          {isSearching || stateFilter !== 'all' ? (
+            <button
+              onClick={
+                isSearching
+                  ? handleClearSearch
+                  : () => handleFilterChange('all')
+              }
+              className="flex items-center gap-2 h-10 px-5 bg-primary hover:bg-primary-600 text-white text-[13px] font-medium rounded-xl transition-colors"
             >
-              {isSearching
-                ? `No runs match "${searchTerm}"`
-                : stateFilter !== 'all'
-                  ? `No ${stateFilter} runs`
-                  : t('dataProductExecution.noExecutionsTitle') ||
-                    'No executions yet'}
-            </h3>
-            <p className="text-[14px] text-gray-500 leading-6 mb-6">
-              {isSearching
-                ? 'Try a different keyword or clear the search to see all runs.'
-                : stateFilter !== 'all'
-                  ? `There are no runs with status "${stateFilter}". Try a different filter.`
-                  : t('dataProductExecution.noExecutionsDesc') ||
-                    'Click Run Now above to trigger the first execution of this data product.'}
-            </p>
-            {isSearching || stateFilter !== 'all' ? (
-              <button
-                onClick={
-                  isSearching
-                    ? handleClearSearch
-                    : () => handleFilterChange('all')
-                }
-                className="flex items-center gap-2 h-10 px-5 bg-primary hover:bg-primary-600 text-white text-[13px] font-medium rounded-xl transition-colors"
-              >
-                {isSearching ? 'Clear search' : 'Show all runs'}
-              </button>
-            ) : (
-              <button
-                onClick={handleRunNow}
-                disabled={isRunningNow}
-                className="flex items-center gap-2 h-10 px-5 bg-primary hover:bg-primary-600 text-white text-[13px] font-medium rounded-xl transition-colors disabled:opacity-60"
-              >
-                <FaPlay size={10} />
-                {t('dataProductExecution.run') || 'Run Now'}
-              </button>
-            )}
-          </div>
-        </div>
+              {isSearching ? 'Clear search' : 'Show all runs'}
+            </button>
+          ) : (
+            <button
+              onClick={handleRunNow}
+              disabled={isRunningNow}
+              className="flex items-center gap-2 h-10 px-5 bg-primary hover:bg-primary-600 text-white text-[13px] font-medium rounded-xl transition-colors disabled:opacity-60"
+            >
+              <FaPlay size={10} />
+              {t('dataProductExecution.run') || 'Run Now'}
+            </button>
+          )}
+        </EmptyState>
       ) : (
         <div className="flex flex-col gap-2">
           {runs.map((run, index) => (

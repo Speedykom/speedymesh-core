@@ -11,8 +11,11 @@ import {
   CalendarDays,
   Clock,
   Database,
+  Eye,
   HardDrive,
+  KeyRound,
   Layers,
+  Lock,
   Pencil,
   Share2,
   Tag,
@@ -25,7 +28,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/modules/data-product/components/DataProductsView/GeneralDataProductsTab';
 import { useTranslation } from 'react-i18next';
-import AccessManagementDataProductDialog from '@/modules/data-product/components/DataProductsView/AccessManagementDialog';
+import { RequestAccessModal } from '@/modules/data-product/components/RequestAccessModal';
 import GovernanceDataProductsTab from '@/modules/data-product/components/DataProductsView/GovernanceDataProductsTab';
 import InputPorts from '@/modules/data-product/components/DataProductsView/InputPorts';
 import OutputPorts from '@/modules/data-product/components/DataProductsView/OutputPorts';
@@ -250,7 +253,7 @@ export default function DataProductDetailsPage() {
   const isPrivate = dataProduct?.access_type === 'private';
   const isTeamOnly = dataProduct?.access_type === 'teamonly';
 
-  const { data: myRequestsData } = useGetMyAccessRequestsQuery();
+  const { data: myRequestsData, refetch: refetchMyAccessRequests } = useGetMyAccessRequestsQuery();
   const existingRequest = myRequestsData?.requests?.find(
     (r) =>
       r.resource.id === productId &&
@@ -376,11 +379,10 @@ export default function DataProductDetailsPage() {
   return (
     <Layout>
       <TopBar />
-      <AccessManagementDataProductDialog
-        isAccessManagementDialogOpen={isAccessManagementDialogOpen}
-        setIsAccessManagementDialogOpen={setIsAccessManagementDialogOpen}
-        isTeamAdmin={isTeamAdmin}
-        requestInfo={dataProduct}
+      <RequestAccessModal
+        product={isAccessManagementDialogOpen ? dataProduct : null}
+        onClose={() => setIsAccessManagementDialogOpen(false)}
+        onSuccess={refetchMyAccessRequests}
       />
 
       <div className="px-8 py-6 flex flex-col gap-6 min-w-0 w-full">
@@ -425,27 +427,6 @@ export default function DataProductDetailsPage() {
                 </span>
               )}
 
-              {/* Request access / status */}
-              {isPublic && !isOwner() && !isEditor() && !isConsumer() && (
-                <>
-                  {existingRequest?.status === 'PENDING' ? (
-                    <span className="px-3 py-1 text-xs font-medium rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
-                      {t('accessManagement.requestPending')}
-                    </span>
-                  ) : existingRequest?.status === 'APPROVED' ? (
-                    <span className="px-3 py-1 text-xs font-medium rounded-full bg-green-50 text-green-700 border border-green-200 shrink-0">
-                      {t('accessManagement.accessGranted')}
-                    </span>
-                  ) : (
-                    <button
-                      onClick={() => setIsAccessManagementDialogOpen(true)}
-                      className="flex items-center h-7 px-3 text-xs font-medium rounded-md bg-primary text-white hover:bg-primary/90 transition-colors duration-200 shrink-0"
-                    >
-                      {t('accessManagement.requestAccessBtn')}
-                    </button>
-                  )}
-                </>
-              )}
             </div>
 
             {/* Action buttons */}
@@ -521,6 +502,91 @@ export default function DataProductDetailsPage() {
             </p>
           )}
         </div>
+
+        {/* Access status banner — color tracks the current request state */}
+        {isPublic && !isOwner() && !isEditor() && !isConsumer() && (
+          <div
+            className={`flex items-center justify-between gap-4 px-5 py-3.5 rounded-xl border transition-colors duration-300 ${
+              existingRequest?.status === 'PENDING'
+                ? 'bg-amber-50/50 border-amber-200/60'
+                : existingRequest?.status === 'APPROVED'
+                ? 'bg-green-50/50 border-green-200/60'
+                : 'bg-[#56a09a]/[0.05] border-[#56a09a]/20'
+            }`}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                  existingRequest?.status === 'PENDING'
+                    ? 'bg-amber-100/80'
+                    : existingRequest?.status === 'APPROVED'
+                    ? 'bg-green-100/80'
+                    : 'bg-[#56a09a]/10'
+                }`}
+              >
+                {existingRequest?.status === 'PENDING' ? (
+                  <Clock className="w-4 h-4 text-amber-500" />
+                ) : existingRequest?.status === 'APPROVED' ? (
+                  <Eye className="w-4 h-4 text-green-600" />
+                ) : dataProduct?.enable_preview ? (
+                  <Eye className="w-4 h-4 text-[#56a09a]" />
+                ) : (
+                  <Lock className="w-4 h-4 text-[#56a09a]" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p
+                  className={`text-sm font-semibold ${
+                    existingRequest?.status === 'PENDING'
+                      ? 'text-amber-800'
+                      : existingRequest?.status === 'APPROVED'
+                      ? 'text-green-800'
+                      : 'text-[#2d6b66]'
+                  }`}
+                >
+                  {dataProduct?.enable_preview
+                    ? t('accessManagement.previewAccessTitle') || 'Preview access'
+                    : t('accessManagement.noAccessTitle') || 'Access required'}
+                </p>
+                <p
+                  className={`text-xs mt-0.5 ${
+                    existingRequest?.status === 'PENDING'
+                      ? 'text-amber-600'
+                      : existingRequest?.status === 'APPROVED'
+                      ? 'text-green-600'
+                      : 'text-[#3d8a84]'
+                  }`}
+                >
+                  {dataProduct?.enable_preview
+                    ? t('accessManagement.previewAccessDesc') ||
+                      'You can browse the data preview. Request full access to unlock execution history, charts, and more.'
+                    : t('accessManagement.noAccessDesc') ||
+                      "Request access to explore this data product's full capabilities."}
+                </p>
+              </div>
+            </div>
+            <div className="shrink-0">
+              {existingRequest?.status === 'PENDING' ? (
+                <span className="flex items-center gap-2 h-9 px-4 text-sm font-medium rounded-lg bg-amber-100 text-amber-800 border border-amber-300/70">
+                  <Clock className="w-4 h-4" />
+                  {t('accessManagement.requestPending')}
+                </span>
+              ) : existingRequest?.status === 'APPROVED' ? (
+                <span className="flex items-center gap-2 h-9 px-4 text-sm font-medium rounded-lg bg-green-100 text-green-800 border border-green-300/70">
+                  {t('accessManagement.accessGranted')}
+                </span>
+              ) : (
+                <button
+                  onClick={() => setIsAccessManagementDialogOpen(true)}
+                  className="flex items-center gap-2 h-9 px-4 text-sm font-medium rounded-lg bg-[#56a09a] text-white hover:bg-[#4a908a] transition-colors duration-200"
+                >
+                  <KeyRound className="w-4 h-4" />
+                  {t('accessManagement.requestAccessBtn')}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Summary stat bar */}
         <div className="grid grid-cols-4 gap-3">

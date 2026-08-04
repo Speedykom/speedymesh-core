@@ -7,7 +7,7 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Building2, Users, ChevronDown, X } from 'lucide-react';
+import { Building2, Users, ChevronDown, X, Mail, User } from 'lucide-react';
 import InviteFormFields from '@/common/components/SuperAdmin/InviteFormFields';
 import { isValidEmail } from '@/common/utils/formValidators';
 import { EmptyState } from '@/common/components/ui/EmptyState';

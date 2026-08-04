@@ -88,7 +88,9 @@ const Modal: React.FC<ModalProps> = ({
                     {title}
                   </h2>
                   {subtitle && (
-                    <p className="text-[13.5px] text-gray-500 mt-1">{subtitle}</p>
+                    <p className="text-[13.5px] text-gray-500 mt-1">
+                      {subtitle}
+                    </p>
                   )}
                 </div>
                 <button

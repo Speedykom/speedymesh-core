@@ -795,7 +795,8 @@ function SuperAdminDashboard() {
               <StatCard
                 variant="hero"
                 label={t('homeDashboard.totalOrganisations')}
-                value={statsLoading ? '—' : orgCount}
+                value={orgCount}
+                loading={statsLoading}
                 icon={Building2}
                 accent="bg-primary/10 text-primary"
               />
@@ -805,7 +806,8 @@ function SuperAdminDashboard() {
               <StatCard
                 variant="hero"
                 label={t('homeDashboard.activeUsers')}
-                value={statsLoading ? '—' : userCount}
+                value={userCount}
+                loading={statsLoading}
                 icon={Users}
                 accent="bg-[#00426b]/10 text-[#00426b]"
               />
@@ -815,7 +817,8 @@ function SuperAdminDashboard() {
               <StatCard
                 variant="hero"
                 label={t('homeDashboard.pendingInvitations')}
-                value={statsLoading ? '—' : pendingCount}
+                value={pendingCount}
+                loading={statsLoading}
                 icon={Clock}
                 accent="bg-amber-50 text-amber-600"
               />
@@ -825,7 +828,8 @@ function SuperAdminDashboard() {
               <StatCard
                 variant="hero"
                 label={t('homeDashboard.organisationAdmins')}
-                value={statsLoading ? '—' : adminCount}
+                value={adminCount}
+                loading={statsLoading}
                 icon={Shield}
                 accent="bg-[#655dfc]/10 text-[#655dfc]"
               />
@@ -962,7 +966,8 @@ function OrgAdminDashboard() {
               <StatCard
                 variant="hero"
                 label={t('orgDashboard.teamsInOrganisation')}
-                value={statsLoading ? '—' : teamCount}
+                value={teamCount}
+                loading={statsLoading}
                 icon={Users}
                 accent="bg-primary/10 text-primary"
               />
@@ -972,7 +977,8 @@ function OrgAdminDashboard() {
               <StatCard
                 variant="hero"
                 label={t('orgDashboard.activeMembers')}
-                value={statsLoading ? '—' : memberCount}
+                value={memberCount}
+                loading={statsLoading}
                 icon={User}
                 accent="bg-[#00426b]/10 text-[#00426b]"
               />
@@ -982,7 +988,8 @@ function OrgAdminDashboard() {
               <StatCard
                 variant="hero"
                 label={t('orgDashboard.pendingInvitations')}
-                value={statsLoading ? '—' : pendingCount}
+                value={pendingCount}
+                loading={statsLoading}
                 icon={Clock}
                 accent="bg-amber-50 text-amber-600"
               />
@@ -992,7 +999,8 @@ function OrgAdminDashboard() {
               <StatCard
                 variant="hero"
                 label={t('orgDashboard.teamAdminsAppointed')}
-                value={statsLoading ? '—' : teamAdminCount}
+                value={teamAdminCount}
+                loading={statsLoading}
                 icon={MessageSquareText}
                 accent="bg-[#655dfc]/10 text-[#655dfc]"
               />
@@ -1209,7 +1217,8 @@ function TeamAdminDashboard() {
               <StatCard
                 variant="hero"
                 label={t('teamDashboard.activePipelines')}
-                value={statsLoading ? '—' : pipelineCount}
+                value={pipelineCount}
+                loading={statsLoading}
                 icon={Workflow}
                 accent="bg-primary/10 text-primary"
               />
@@ -1219,7 +1228,8 @@ function TeamAdminDashboard() {
               <StatCard
                 variant="hero"
                 label={t('teamDashboard.dataProducts')}
-                value={statsLoading ? '—' : productCount}
+                value={productCount}
+                loading={statsLoading}
                 icon={Database}
                 accent="bg-[#00426b]/10 text-[#00426b]"
               />
@@ -1229,7 +1239,8 @@ function TeamAdminDashboard() {
               <StatCard
                 variant="hero"
                 label={t('teamDashboard.dataContracts')}
-                value={statsLoading ? '—' : contractCount}
+                value={contractCount}
+                loading={statsLoading}
                 icon={FileCheck}
                 accent="bg-amber-50 text-amber-600"
               />
@@ -1239,7 +1250,8 @@ function TeamAdminDashboard() {
               <StatCard
                 variant="hero"
                 label={t('teamDashboard.pendingAccessRequests')}
-                value={statsLoading ? '—' : pendingCount}
+                value={pendingCount}
+                loading={statsLoading}
                 icon={KeyRound}
                 accent="bg-[#655dfc]/10 text-[#655dfc]"
               />
@@ -1287,7 +1299,8 @@ function TeamAdminDashboard() {
                     key={row.label}
                     variant="bar"
                     label={row.label}
-                    value={statsLoading ? '—' : row.value}
+                    value={row.value}
+                loading={statsLoading}
                     borderColor={row.borderColor}
                   />
                 ))}
@@ -1598,7 +1611,8 @@ function StandardUserDashboard() {
               <StatCard
                 variant="hero"
                 label={t('userDashboard.myDataProducts')}
-                value={statsLoading ? '—' : myDataProducts}
+                value={myDataProducts}
+                loading={statsLoading}
                 icon={Package}
                 accent="bg-primary/10 text-primary"
               />
@@ -1608,7 +1622,8 @@ function StandardUserDashboard() {
               <StatCard
                 variant="hero"
                 label={t('userDashboard.productsICanAccess')}
-                value={statsLoading ? '—' : productsCanAccess}
+                value={productsCanAccess}
+                loading={statsLoading}
                 icon={Globe}
                 accent="bg-[#00426b]/10 text-[#00426b]"
               />
@@ -1618,7 +1633,8 @@ function StandardUserDashboard() {
               <StatCard
                 variant="hero"
                 label={t('userDashboard.pendingAccessRequests')}
-                value={statsLoading ? '—' : pendingCount}
+                value={pendingCount}
+                loading={statsLoading}
                 icon={Bell}
                 accent="bg-amber-50 text-amber-600"
               />
@@ -1628,7 +1644,8 @@ function StandardUserDashboard() {
               <StatCard
                 variant="hero"
                 label={t('userDashboard.myActivePipelines')}
-                value={statsLoading ? '—' : activeCount}
+                value={activeCount}
+                loading={statsLoading}
                 icon={BarChart3}
                 accent="bg-[#655dfc]/10 text-[#655dfc]"
               />
@@ -1677,7 +1694,8 @@ function StandardUserDashboard() {
                     key={row.label}
                     variant="bar"
                     label={row.label}
-                    value={statsLoading ? '—' : row.value}
+                    value={row.value}
+                loading={statsLoading}
                     borderColor={row.borderColor}
                   />
                 ))}

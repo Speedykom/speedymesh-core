@@ -72,4 +72,5 @@ export type OAuthParams = {
   code: string;
   state: string;
   session_state: string;
+  redirect_uri?: string;
 };

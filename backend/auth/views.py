@@ -25,7 +25,6 @@ from rest_framework.views import APIView
 from rest_framework import status
 from django.http import JsonResponse
 from django.conf import settings
-from utils.aead import decrypt_text, encrypt_text
 from utils.env_configs import (
     BASE_URL, APP_REALM, REST_REDIRECT_URI, PASSWORD_RESET_SIGNING_KEY)
 
@@ -42,8 +41,6 @@ PASSWORD_RESET_TOKEN_TTL = timedelta(minutes=30)
 
 
 logger = logging.getLogger(__name__)
-KEYCLOAK_CURRENT_PASSWORD_CONTEXT = "password:keycloak:current"
-KEYCLOAK_PASSWORD_CONTEXT = "password:keycloak"
 
 class KeycloakTokenAPI(APIView):
     permission_classes = [AllowAny]
@@ -736,12 +733,11 @@ class PasswordAPI(APIView):
     @swagger_auto_schema(
         tags=["Auth"],
         operation_summary="Change user password",
-        operation_description="Update a Keycloak user's password. Passwords must be sent over HTTPS.",
+        operation_description="Update the authenticated user's Keycloak password. Passwords must be sent over HTTPS.",
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=['id', 'currentPassword', 'newPassword', 'confirmPassword'],
+            required=['currentPassword', 'newPassword', 'confirmPassword'],
             properties={
-                'id': openapi.Schema(type=openapi.TYPE_STRING, description="Keycloak user ID"),
                 'currentPassword': openapi.Schema(type=openapi.TYPE_STRING, description="Current password"),
                 'newPassword': openapi.Schema(type=openapi.TYPE_STRING, description="New password"),
                 'confirmPassword': openapi.Schema(type=openapi.TYPE_STRING, description="Must match newPassword"),
@@ -757,14 +753,21 @@ class PasswordAPI(APIView):
         """
         Endpoint for changing Keycloak password.
 
-        Password transport is protected by HTTPS. Within the backend, values
-        are wrapped in authenticated-encryption envelopes until the Keycloak
-        boundary needs plaintext.
+        Password transport is protected end to end by HTTPS; these values
+        live only for the duration of this request, so no additional
+        server-side encryption is applied to them.
         """
         new_password = request.data.get("newPassword")
         confirm_password = request.data.get("confirmPassword")
         current_password = request.data.get("currentPassword")
-        user_id = request.data.get("id")
+
+        userinfo = getattr(request, "userinfo", None)
+        user_id = userinfo.get("sub") if userinfo else None
+        if not user_id:
+            return JsonResponse(
+                {'errorMessage': 'Unable to identify authenticated user'},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
 
         if not current_password:
             return JsonResponse(
@@ -776,43 +779,18 @@ class PasswordAPI(APIView):
                 {'errorMessage': 'Passwords do not match'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        if not user_id:
-            return JsonResponse(
-                {'errorMessage': 'User ID is required'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
 
         try:
-            current_password_envelope = encrypt_text(
-                current_password,
-                context=KEYCLOAK_CURRENT_PASSWORD_CONTEXT,
-            )
-            new_password_envelope = encrypt_text(
-                new_password,
-                context=KEYCLOAK_PASSWORD_CONTEXT,
-            )
-            current_password = None
-            new_password = None
-            confirm_password = None
             keycloak_admin = get_keycloak_admin()
             try:
                 username = keycloak_admin.get_user(user_id).get("username")
-                get_keycloak_openid(request).token(
-                    username,
-                    decrypt_text(
-                        current_password_envelope,
-                        context=KEYCLOAK_CURRENT_PASSWORD_CONTEXT,
-                    ),
-                )
+                get_keycloak_openid(request).token(username, current_password)
             except KeycloakAuthenticationError:
                 return JsonResponse({'errorMessage': 'Current password is incorrect'}, status=status.HTTP_400_BAD_REQUEST)
 
             keycloak_admin.set_user_password(
                 user_id=user_id,
-                password=decrypt_text(
-                    new_password_envelope,
-                    context=KEYCLOAK_PASSWORD_CONTEXT,
-                ),
+                password=new_password,
                 temporary=False,
             )
 

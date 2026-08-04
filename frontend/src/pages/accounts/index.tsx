@@ -25,7 +25,7 @@ import {
 import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
 import { InlineCreator } from '@/common/components/SuperAdmin/shared/InlineCreator';
 import { ActionCard } from '@/common/components/SuperAdmin/shared/ActionCard';
-import { ModalShell } from '@/common/components/ui/Modal';
+import Modal from '@/common/components/ui/Modal';
 import { EMAIL_RE } from '@/common/components/SuperAdmin/shared/types';
 
 const ROLE_INVITE_PERMISSIONS: Record<string, string[]> = {
@@ -640,7 +640,7 @@ function InviteUserModal({
   const showTeamSelectorForAdmin = role === 'team_admin';
 
   return (
-    <ModalShell
+    <Modal
       isOpen
       onClose={onClose}
       title={t('usersView.inviteModal.title')}
@@ -982,7 +982,7 @@ function InviteUserModal({
           </div>
         )}
       </div>
-    </ModalShell>
+    </Modal>
   );
 }
 

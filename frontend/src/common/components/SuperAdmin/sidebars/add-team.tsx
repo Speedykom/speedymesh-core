@@ -13,7 +13,7 @@ import {
   type AdminSelectorResult,
   EMPTY_ADMIN_RESULT,
 } from '../shared/AdminSelector';
-import { ModalShell } from '@/common/components/ui/Modal';
+import Modal from '@/common/components/ui/Modal';
 import { EMAIL_RE } from '../shared/types';
 
 export default function CreateTeamModal({
@@ -144,7 +144,7 @@ export default function CreateTeamModal({
   }
 
   return (
-    <ModalShell
+    <Modal
       isOpen={isOpen}
       onClose={onClose}
       title={t('createTeamModal.title')}
@@ -202,6 +202,6 @@ export default function CreateTeamModal({
         pendingBannerDesc={t('createTeamModal.pendingDesc')}
         onlyUnassigned
       />
-    </ModalShell>
+    </Modal>
   );
 }

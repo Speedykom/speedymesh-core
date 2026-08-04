@@ -11,7 +11,7 @@ import {
   type AdminSelectorResult,
   EMPTY_ADMIN_RESULT,
 } from '../shared/AdminSelector';
-import { ModalShell } from '@/common/components/ui/Modal';
+import Modal from '@/common/components/ui/Modal';
 import { EMAIL_RE } from '../shared/types';
 
 export default function EditTeamModal({
@@ -183,7 +183,7 @@ export default function EditTeamModal({
       (!adminResult.email.trim() || !EMAIL_RE.test(adminResult.email.trim())));
 
   return (
-    <ModalShell
+    <Modal
       isOpen={isOpen}
       onClose={handleClose}
       title={t('editTeamSidebar.editTeamLabel')}
@@ -235,6 +235,6 @@ export default function EditTeamModal({
         inviteNote={currentAdmin ? t('editTeamSidebar.inviteNote') : undefined}
         excludeTeamId={selectedTeam ?? undefined}
       />
-    </ModalShell>
+    </Modal>
   );
 }

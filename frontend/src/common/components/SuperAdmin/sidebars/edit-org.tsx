@@ -11,7 +11,7 @@ import {
   type AdminSelectorResult,
   EMPTY_ADMIN_RESULT,
 } from '../shared/AdminSelector';
-import { ModalShell } from '@/common/components/ui/Modal';
+import Modal from '@/common/components/ui/Modal';
 import { EMAIL_RE } from '../shared/types';
 
 interface EditOrgModalProps {
@@ -178,7 +178,7 @@ export default function EditOrgModal({
       (!adminResult.email.trim() || !EMAIL_RE.test(adminResult.email.trim())));
 
   return (
-    <ModalShell
+    <Modal
       isOpen={isOpen}
       onClose={handleClose}
       title={t('editOrgSidebar.editOrgLabel')}
@@ -230,6 +230,6 @@ export default function EditOrgModal({
         inviteNote={currentAdmin ? t('editOrgSidebar.inviteNote') : undefined}
         excludeOrgId={orgId ?? undefined}
       />
-    </ModalShell>
+    </Modal>
   );
 }

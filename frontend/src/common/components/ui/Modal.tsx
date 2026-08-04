@@ -117,5 +117,4 @@ const Modal: React.FC<ModalProps> = ({
   );
 };
 
-export { Modal as ModalShell };
 export default Modal;

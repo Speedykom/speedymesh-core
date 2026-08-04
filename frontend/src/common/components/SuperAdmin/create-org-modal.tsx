@@ -11,7 +11,7 @@ import {
   type AdminSelectorResult,
   EMPTY_ADMIN_RESULT,
 } from './shared/AdminSelector';
-import { ModalShell } from '@/common/components/ui/Modal';
+import Modal from '@/common/components/ui/Modal';
 import { EMAIL_RE } from './shared/types';
 
 interface CreateOrgModalProps {
@@ -147,7 +147,7 @@ export default function CreateOrgModal({
   };
 
   return (
-    <ModalShell
+    <Modal
       isOpen={isOpen}
       onClose={handleClose}
       title={t('createOrgModal.title')}
@@ -193,6 +193,6 @@ export default function CreateOrgModal({
         }}
         emailError={emailError}
       />
-    </ModalShell>
+    </Modal>
   );
 }

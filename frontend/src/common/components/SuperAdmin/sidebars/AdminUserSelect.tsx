@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Search } from 'lucide-react';
-import { useListUsersWithTeamRolesQuery, useListUsersWithRolesQuery } from '@/modules/admin/admin';
+import {
+  useListUsersWithTeamRolesQuery,
+  useListUsersWithRolesQuery,
+} from '@/modules/admin/admin';
 
 export interface AdminUser {
   id: string;
@@ -49,8 +52,12 @@ export default function AdminUserSelect({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
 
-  const { data: teamData, isLoading: isTeamLoading } = useListUsersWithTeamRolesQuery(undefined, { skip: variant === 'org' });
-  const { data: orgData, isLoading: isOrgLoading } = useListUsersWithRolesQuery(undefined, { skip: variant !== 'org' });
+  const { data: teamData, isLoading: isTeamLoading } =
+    useListUsersWithTeamRolesQuery(undefined, { skip: variant === 'org' });
+  const { data: orgData, isLoading: isOrgLoading } = useListUsersWithRolesQuery(
+    undefined,
+    { skip: variant !== 'org' }
+  );
 
   const data = variant === 'org' ? orgData : teamData;
   const isLoading = variant === 'org' ? isOrgLoading : isTeamLoading;
@@ -67,7 +74,8 @@ export default function AdminUserSelect({
     return () => document.removeEventListener('mousedown', onDoc);
   }, []);
 
-  const isAssigned = (u: AdminUser) => !!(u.team?.id && u.team.id !== excludeTeamId);
+  const isAssigned = (u: AdminUser) =>
+    !!(u.team?.id && u.team.id !== excludeTeamId);
 
   const filteredUsers = useMemo(() => {
     const q = query.toLowerCase();
@@ -122,7 +130,9 @@ export default function AdminUserSelect({
               </li>
             ) : filteredUsers.length > 0 ? (
               filteredUsers.map((user) => {
-                const assignedTeam = isAssigned(user) ? user.team?.name : undefined;
+                const assignedTeam = isAssigned(user)
+                  ? user.team?.name
+                  : undefined;
                 return (
                   <li
                     key={user.id}

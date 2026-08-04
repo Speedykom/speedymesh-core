@@ -79,7 +79,9 @@ export function OrgFormFields({
                 {currentAdmin.fullName}
               </p>
               {currentAdmin.email && (
-                <p className="text-[13px] text-blue-500 truncate">{currentAdmin.email}</p>
+                <p className="text-[13px] text-blue-500 truncate">
+                  {currentAdmin.email}
+                </p>
               )}
             </div>
           </div>
@@ -88,7 +90,11 @@ export function OrgFormFields({
 
       <AdminSelector
         variant="org"
-        label={currentAdmin ? t('editOrgSidebar.changeAdminLabel') : t('createOrgModal.selectAdminLabel')}
+        label={
+          currentAdmin
+            ? t('editOrgSidebar.changeAdminLabel')
+            : t('createOrgModal.selectAdminLabel')
+        }
         required={!currentAdmin}
         onChange={onAdminChange}
         emailError={emailError}

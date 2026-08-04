@@ -7,7 +7,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { OrgFormFields, type CurrentOrgAdmin } from '../shared/OrgFormFields';
-import { type AdminSelectorResult, EMPTY_ADMIN_RESULT } from '../shared/AdminSelector';
+import {
+  type AdminSelectorResult,
+  EMPTY_ADMIN_RESULT,
+} from '../shared/AdminSelector';
 import { ModalShell } from '@/common/components/ui/ModalShell';
 import { EMAIL_RE } from '../shared/types';
 
@@ -17,11 +20,17 @@ interface EditOrgModalProps {
   orgId: string | null;
 }
 
-export default function EditOrgModal({ isOpen, onClose, orgId }: EditOrgModalProps) {
+export default function EditOrgModal({
+  isOpen,
+  onClose,
+  orgId,
+}: EditOrgModalProps) {
   const { t } = useTranslation();
 
-  const [updateOrganization, { isLoading: isUpdating }] = useUpdateOrganizationMutation();
-  const [sendInvitation, { isLoading: isSending }] = useSendInvitationMutation();
+  const [updateOrganization, { isLoading: isUpdating }] =
+    useUpdateOrganizationMutation();
+  const [sendInvitation, { isLoading: isSending }] =
+    useSendInvitationMutation();
 
   const { data, isLoading: isOrgLoading } = useGetOrganizationQuery(
     { id: orgId ?? '' },
@@ -33,14 +42,16 @@ export default function EditOrgModal({ isOpen, onClose, orgId }: EditOrgModalPro
     if (!u) return undefined;
     return {
       id: u.id,
-      fullName: `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || u.username || '',
+      fullName:
+        `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || u.username || '',
       email: u.email,
     };
   }, [data]);
 
   const [orgName, setOrgName] = useState('');
   const [orgNameError, setOrgNameError] = useState('');
-  const [adminResult, setAdminResult] = useState<AdminSelectorResult>(EMPTY_ADMIN_RESULT);
+  const [adminResult, setAdminResult] =
+    useState<AdminSelectorResult>(EMPTY_ADMIN_RESULT);
   const [emailError, setEmailError] = useState('');
 
   useEffect(() => {
@@ -54,17 +65,32 @@ export default function EditOrgModal({ isOpen, onClose, orgId }: EditOrgModalPro
     setEmailError('');
   };
 
-  const handleClose = () => { reset(); onClose(); };
+  const handleClose = () => {
+    reset();
+    onClose();
+  };
 
   const handleSubmit = async () => {
     const trimmed = orgName.trim();
-    if (!trimmed) { setOrgNameError(t('editOrgSidebar.orgNameRequired')); return; }
-    if (trimmed.length < 3) { setOrgNameError(t('editOrgSidebar.orgNameMinLength', { minLength: 3 })); return; }
+    if (!trimmed) {
+      setOrgNameError(t('editOrgSidebar.orgNameRequired'));
+      return;
+    }
+    if (trimmed.length < 3) {
+      setOrgNameError(t('editOrgSidebar.orgNameMinLength', { minLength: 3 }));
+      return;
+    }
     setOrgNameError('');
 
     if (adminResult.mode === 'invite') {
-      if (!adminResult.email.trim()) { setEmailError(t('createOrgModal.emailRequired')); return; }
-      if (!EMAIL_RE.test(adminResult.email.trim())) { setEmailError(t('usersView.inviteModal.invalidEmail')); return; }
+      if (!adminResult.email.trim()) {
+        setEmailError(t('createOrgModal.emailRequired'));
+        return;
+      }
+      if (!EMAIL_RE.test(adminResult.email.trim())) {
+        setEmailError(t('usersView.inviteModal.invalidEmail'));
+        return;
+      }
       setEmailError('');
 
       try {
@@ -86,15 +112,19 @@ export default function EditOrgModal({ isOpen, onClose, orgId }: EditOrgModalPro
           role: 'organization_admin',
           target_id: orgId ?? undefined,
           lang: adminResult.lang,
-          ...(adminResult.message.trim() ? { message: adminResult.message.trim() } : {}),
+          ...(adminResult.message.trim()
+            ? { message: adminResult.message.trim() }
+            : {}),
         }).unwrap();
         toast.success(t('editOrgSidebar.successMessageWithInvite'));
       } catch (err: any) {
         const errorMsg: string = err?.data?.error?.toLowerCase() ?? '';
         toast.warning(
-          errorMsg.includes('pending') ? t('editOrgSidebar.invitePending')
-            : err?.status === 409 ? t('editOrgSidebar.inviteEmailExists')
-            : t('editOrgSidebar.inviteFailed')
+          errorMsg.includes('pending')
+            ? t('editOrgSidebar.invitePending')
+            : err?.status === 409
+              ? t('editOrgSidebar.inviteEmailExists')
+              : t('editOrgSidebar.inviteFailed')
         );
       }
       handleClose();
@@ -106,7 +136,10 @@ export default function EditOrgModal({ isOpen, onClose, orgId }: EditOrgModalPro
       try {
         await updateOrganization({
           id: orgId ?? '',
-          body: { organization_name: trimmed, organization_admin: adminResult.userId } as any,
+          body: {
+            organization_name: trimmed,
+            organization_admin: adminResult.userId,
+          } as any,
         }).unwrap();
         toast.success(t('editOrgSidebar.successMessage'));
         handleClose();
@@ -166,7 +199,9 @@ export default function EditOrgModal({ isOpen, onClose, orgId }: EditOrgModalPro
             disabled={submitDisabled}
             className="px-5 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isLoading ? t('editOrgSidebar.updatingBtn') : t('editOrgSidebar.updateBtn')}
+            {isLoading
+              ? t('editOrgSidebar.updatingBtn')
+              : t('editOrgSidebar.updateBtn')}
           </button>
         </>
       }
@@ -177,7 +212,9 @@ export default function EditOrgModal({ isOpen, onClose, orgId }: EditOrgModalPro
           setOrgName(v);
           const trimmed = v.trim();
           if (trimmed.length > 0 && trimmed.length < 3) {
-            setOrgNameError(t('editOrgSidebar.orgNameMinLength', { minLength: 3 }));
+            setOrgNameError(
+              t('editOrgSidebar.orgNameMinLength', { minLength: 3 })
+            );
           } else {
             setOrgNameError('');
           }

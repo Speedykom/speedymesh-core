@@ -61,7 +61,9 @@ export function InviteAdminFields({
           />
         </div>
         {displayEmailError && (
-          <p className="text-[12.5px] text-red-500 mt-1.5">{displayEmailError}</p>
+          <p className="text-[12.5px] text-red-500 mt-1.5">
+            {displayEmailError}
+          </p>
         )}
       </div>
 

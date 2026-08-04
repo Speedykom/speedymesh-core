@@ -7,7 +7,10 @@ import {
 } from '@/modules/admin/admin';
 import { toast } from 'react-toastify';
 import { OrgFormFields } from './shared/OrgFormFields';
-import { type AdminSelectorResult, EMPTY_ADMIN_RESULT } from './shared/AdminSelector';
+import {
+  type AdminSelectorResult,
+  EMPTY_ADMIN_RESULT,
+} from './shared/AdminSelector';
 import { ModalShell } from '@/common/components/ui/ModalShell';
 import { EMAIL_RE } from './shared/types';
 
@@ -16,17 +19,24 @@ interface CreateOrgModalProps {
   onClose: () => void;
 }
 
-export default function CreateOrgModal({ isOpen, onClose }: CreateOrgModalProps) {
+export default function CreateOrgModal({
+  isOpen,
+  onClose,
+}: CreateOrgModalProps) {
   const { t } = useTranslation();
 
   const [orgName, setOrgName] = useState('');
   const [orgNameError, setOrgNameError] = useState('');
-  const [adminResult, setAdminResult] = useState<AdminSelectorResult>(EMPTY_ADMIN_RESULT);
+  const [adminResult, setAdminResult] =
+    useState<AdminSelectorResult>(EMPTY_ADMIN_RESULT);
   const [emailError, setEmailError] = useState('');
 
-  const [createOrganization, { isLoading: isCreating }] = useCreateOrganizationMutation();
-  const [sendInvitation, { isLoading: isSending }] = useSendInvitationMutation();
-  const [checkEmailAvailability, { isLoading: isCheckingEmail }] = useCheckEmailAvailabilityMutation();
+  const [createOrganization, { isLoading: isCreating }] =
+    useCreateOrganizationMutation();
+  const [sendInvitation, { isLoading: isSending }] =
+    useSendInvitationMutation();
+  const [checkEmailAvailability, { isLoading: isCheckingEmail }] =
+    useCheckEmailAvailabilityMutation();
 
   const isLoading = isCreating || isSending || isCheckingEmail;
   const isInviteInvalid =
@@ -47,8 +57,14 @@ export default function CreateOrgModal({ isOpen, onClose }: CreateOrgModalProps)
 
   const handleSubmit = async () => {
     const trimmedName = orgName.trim();
-    if (!trimmedName) { setOrgNameError(t('addOrgSidebar.orgName')); return; }
-    if (trimmedName.length < 3) { setOrgNameError(t('addOrgSidebar.orgNameMinLength')); return; }
+    if (!trimmedName) {
+      setOrgNameError(t('addOrgSidebar.orgName'));
+      return;
+    }
+    if (trimmedName.length < 3) {
+      setOrgNameError(t('addOrgSidebar.orgNameMinLength'));
+      return;
+    }
     setOrgNameError('');
 
     if (adminResult.mode === 'invite' && !adminResult.email.trim()) {
@@ -63,9 +79,16 @@ export default function CreateOrgModal({ isOpen, onClose }: CreateOrgModalProps)
         return;
       }
       try {
-        const { exists } = await checkEmailAvailability(adminResult.email.trim()).unwrap();
-        if (exists) { setEmailError(t('createOrgModal.emailAlreadyExists')); return; }
-      } catch { /* fall through */ }
+        const { exists } = await checkEmailAvailability(
+          adminResult.email.trim()
+        ).unwrap();
+        if (exists) {
+          setEmailError(t('createOrgModal.emailAlreadyExists'));
+          return;
+        }
+      } catch {
+        /* fall through */
+      }
     }
 
     let orgId: string;
@@ -78,7 +101,10 @@ export default function CreateOrgModal({ isOpen, onClose }: CreateOrgModalProps)
             : {}),
         },
       }).unwrap();
-      if (response.validation?.includes('already exist') || response.error?.includes('already exists')) {
+      if (
+        response.validation?.includes('already exist') ||
+        response.error?.includes('already exists')
+      ) {
         setOrgNameError(t('organizationDetails.organizationNameAlreadyExists'));
         return;
       }
@@ -95,7 +121,9 @@ export default function CreateOrgModal({ isOpen, onClose }: CreateOrgModalProps)
           role: 'organization_admin',
           target_id: orgId,
           lang: adminResult.lang,
-          ...(adminResult.message.trim() ? { message: adminResult.message.trim() } : {}),
+          ...(adminResult.message.trim()
+            ? { message: adminResult.message.trim() }
+            : {}),
         }).unwrap();
         toast.success(t('createOrgModal.successMessageWithInvite'));
       } catch (err: any) {
@@ -103,9 +131,11 @@ export default function CreateOrgModal({ isOpen, onClose }: CreateOrgModalProps)
         const hasPendingInvite = errorMsg.includes('pending invitation');
         const userExists = err?.status === 409 && !hasPendingInvite;
         toast.warning(
-          hasPendingInvite ? t('createOrgModal.orgCreatedInvitePending')
-            : userExists ? t('createOrgModal.orgCreatedInviteEmailExists')
-            : t('createOrgModal.orgCreatedInviteFailed')
+          hasPendingInvite
+            ? t('createOrgModal.orgCreatedInvitePending')
+            : userExists
+              ? t('createOrgModal.orgCreatedInviteEmailExists')
+              : t('createOrgModal.orgCreatedInviteFailed')
         );
       }
     } else {
@@ -138,7 +168,9 @@ export default function CreateOrgModal({ isOpen, onClose }: CreateOrgModalProps)
             disabled={isLoading || orgName.trim().length < 3 || isInviteInvalid}
             className="px-5 py-2.5 rounded-lg bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {isLoading ? t('createOrgModal.creatingBtn') : t('createOrgModal.createBtn')}
+            {isLoading
+              ? t('createOrgModal.creatingBtn')
+              : t('createOrgModal.createBtn')}
           </button>
         </>
       }

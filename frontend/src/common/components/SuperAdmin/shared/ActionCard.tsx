@@ -8,7 +8,13 @@ interface ActionCardProps {
   onClick: () => void;
 }
 
-export function ActionCard({ icon, title, description, color, onClick }: ActionCardProps) {
+export function ActionCard({
+  icon,
+  title,
+  description,
+  color,
+  onClick,
+}: ActionCardProps) {
   const [hovered, setHovered] = useState(false);
 
   return (
@@ -30,8 +36,12 @@ export function ActionCard({ icon, title, description, color, onClick }: ActionC
         <span style={{ color }}>{icon}</span>
       </div>
       <div className="min-w-0">
-        <p className="text-[13px] font-semibold text-gray-700 leading-tight">{title}</p>
-        <p className="text-[11.5px] text-gray-400 mt-0.5 leading-tight">{description}</p>
+        <p className="text-[13px] font-semibold text-gray-700 leading-tight">
+          {title}
+        </p>
+        <p className="text-[11.5px] text-gray-400 mt-0.5 leading-tight">
+          {description}
+        </p>
       </div>
     </button>
   );

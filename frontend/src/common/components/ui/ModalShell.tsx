@@ -46,7 +46,10 @@ export function ModalShell({
     <div
       className={`fixed inset-0 z-[10000] flex items-center justify-center px-4 py-6 transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
     >
-      <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={handleClose} />
+      <div
+        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+        onClick={handleClose}
+      />
       <div
         className={`relative bg-white rounded-2xl shadow-xl w-full max-h-[calc(100vh-3rem)] flex flex-col transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
         style={{ maxWidth }}
@@ -55,7 +58,9 @@ export function ModalShell({
         <div className="px-6 pt-6 pb-4 border-b border-gray-100 flex-shrink-0 rounded-t-2xl bg-white overflow-hidden">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 className="text-[18px] font-semibold text-gray-900 leading-tight">{title}</h2>
+              <h2 className="text-[18px] font-semibold text-gray-900 leading-tight">
+                {title}
+              </h2>
               {subtitle && (
                 <p className="text-[13.5px] text-gray-500 mt-1">{subtitle}</p>
               )}

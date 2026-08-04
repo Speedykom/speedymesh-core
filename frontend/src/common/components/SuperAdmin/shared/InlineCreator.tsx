@@ -25,7 +25,8 @@ export function InlineCreator({
   deferred = false,
 }: InlineCreatorProps) {
   const { t } = useTranslation();
-  const [createOrganization, { isLoading: isCreatingOrg }] = useCreateOrganizationMutation();
+  const [createOrganization, { isLoading: isCreatingOrg }] =
+    useCreateOrganizationMutation();
   const [createTeam, { isLoading: isCreatingTeam }] = useCreateTeamMutation();
 
   const [name, setName] = useState('');
@@ -36,7 +37,10 @@ export function InlineCreator({
   const trimmed = name.trim();
 
   const nameTaken = useMemo(
-    () => !isOrg && !!trimmed && existingTeamNames.some((n) => n.toLowerCase() === trimmed.toLowerCase()),
+    () =>
+      !isOrg &&
+      !!trimmed &&
+      existingTeamNames.some((n) => n.toLowerCase() === trimmed.toLowerCase()),
     [isOrg, trimmed, existingTeamNames]
   );
 
@@ -64,11 +68,23 @@ export function InlineCreator({
 
   const handleCreate = async () => {
     if (!trimmed) {
-      setError(t(isOrg ? 'addOrgSidebar.orgName' : 'addTeamSidebar.managementValidationFields.teamName'));
+      setError(
+        t(
+          isOrg
+            ? 'addOrgSidebar.orgName'
+            : 'addTeamSidebar.managementValidationFields.teamName'
+        )
+      );
       return;
     }
     if (trimmed.length < 3) {
-      setError(t(isOrg ? 'addOrgSidebar.orgNameMinLength' : 'addTeamSidebar.teamNameMinLength'));
+      setError(
+        t(
+          isOrg
+            ? 'addOrgSidebar.orgNameMinLength'
+            : 'addTeamSidebar.teamNameMinLength'
+        )
+      );
       return;
     }
     if (nameTaken) return;
@@ -81,7 +97,9 @@ export function InlineCreator({
 
     try {
       if (isOrg) {
-        const result = await createOrganization({ body: { name: trimmed } }).unwrap();
+        const result = await createOrganization({
+          body: { name: trimmed },
+        }).unwrap();
         onCreated(result.id, trimmed);
       } else {
         const result = await createTeam({
@@ -95,8 +113,16 @@ export function InlineCreator({
       const msg: string = (err?.data?.error ?? '').toLowerCase();
       setError(
         msg.includes('already exists')
-          ? t(isOrg ? 'usersView.inviteModal.errorOrgExists' : 'usersView.inviteModal.errorTeamExists')
-          : t(isOrg ? 'usersView.inviteModal.errorOrgCreate' : 'addTeamSidebar.errors.unexpectedError')
+          ? t(
+              isOrg
+                ? 'usersView.inviteModal.errorOrgExists'
+                : 'usersView.inviteModal.errorTeamExists'
+            )
+          : t(
+              isOrg
+                ? 'usersView.inviteModal.errorOrgCreate'
+                : 'addTeamSidebar.errors.unexpectedError'
+            )
       );
     }
   };
@@ -105,13 +131,19 @@ export function InlineCreator({
   const bgColor = `${config.color}14`;
 
   return (
-    <div className="mt-3 rounded-xl overflow-hidden" style={{ border: `1px solid ${borderColor}` }}>
+    <div
+      className="mt-3 rounded-xl overflow-hidden"
+      style={{ border: `1px solid ${borderColor}` }}
+    >
       <div
         className="flex items-center gap-2 px-4 py-2.5 border-b"
         style={{ background: bgColor, borderColor: borderColor }}
       >
         <config.Icon size={13} style={{ color: config.color }} />
-        <span className="text-[12px] font-semibold uppercase tracking-wide" style={{ color: config.color }}>
+        <span
+          className="text-[12px] font-semibold uppercase tracking-wide"
+          style={{ color: config.color }}
+        >
           {config.header}
         </span>
       </div>
@@ -129,7 +161,13 @@ export function InlineCreator({
               setName(v);
               const tr = v.trim();
               if (tr.length > 0 && tr.length < 3) {
-                setError(t(isOrg ? 'addOrgSidebar.orgNameMinLength' : 'addTeamSidebar.teamNameMinLength'));
+                setError(
+                  t(
+                    isOrg
+                      ? 'addOrgSidebar.orgNameMinLength'
+                      : 'addTeamSidebar.teamNameMinLength'
+                  )
+                );
               } else {
                 setError('');
               }
@@ -159,16 +197,34 @@ export function InlineCreator({
           />
           {/* Live validation hint for both org and team */}
           {trimmed.length > 0 && (
-            <p className={`text-[12px] flex items-center gap-1.5 ${nameTaken ? 'text-red-500' : trimmed.length >= 3 ? 'text-green-600' : 'text-amber-500'}`}>
-              <span className={`inline-block w-1.5 h-1.5 rounded-full flex-shrink-0 ${nameTaken ? 'bg-red-500' : trimmed.length >= 3 ? 'bg-green-500' : 'bg-amber-400'}`} />
+            <p
+              className={`text-[12px] flex items-center gap-1.5 ${nameTaken ? 'text-red-500' : trimmed.length >= 3 ? 'text-green-600' : 'text-amber-500'}`}
+            >
+              <span
+                className={`inline-block w-1.5 h-1.5 rounded-full flex-shrink-0 ${nameTaken ? 'bg-red-500' : trimmed.length >= 3 ? 'bg-green-500' : 'bg-amber-400'}`}
+              />
               {nameTaken
-                ? t(isOrg ? 'usersView.inviteModal.errorOrgExists' : 'usersView.inviteModal.errorTeamExists')
+                ? t(
+                    isOrg
+                      ? 'usersView.inviteModal.errorOrgExists'
+                      : 'usersView.inviteModal.errorTeamExists'
+                  )
                 : trimmed.length < 3
-                  ? t(isOrg ? 'addOrgSidebar.orgNameMinLength' : 'addTeamSidebar.teamNameMinLength')
-                  : t(isOrg ? 'usersView.inviteModal.orgNameAvailable' : 'usersView.inviteModal.teamNameAvailable')}
+                  ? t(
+                      isOrg
+                        ? 'addOrgSidebar.orgNameMinLength'
+                        : 'addTeamSidebar.teamNameMinLength'
+                    )
+                  : t(
+                      isOrg
+                        ? 'usersView.inviteModal.orgNameAvailable'
+                        : 'usersView.inviteModal.teamNameAvailable'
+                    )}
             </p>
           )}
-          {error && trimmed.length === 0 && <p className="text-[12px] text-red-500">{error}</p>}
+          {error && trimmed.length === 0 && (
+            <p className="text-[12px] text-red-500">{error}</p>
+          )}
         </div>
 
         <div className="flex gap-2 mt-3">

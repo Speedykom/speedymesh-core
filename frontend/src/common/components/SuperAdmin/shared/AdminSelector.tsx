@@ -78,7 +78,14 @@ export function AdminSelector({
     setEmail('');
     setMessage('');
     setLang('EN');
-    onChange({ mode: newMode, userId: null, username: '', email: '', message: '', lang: 'EN' });
+    onChange({
+      mode: newMode,
+      userId: null,
+      username: '',
+      email: '',
+      message: '',
+      lang: 'EN',
+    });
   };
 
   const labels = isOrg
@@ -98,10 +105,14 @@ export function AdminSelector({
       };
 
   const userSelectLabels = {
-    placeholder: isOrg ? t('addOrgSidebar.selectUser') : t('addTeamSidebar.selectUser'),
+    placeholder: isOrg
+      ? t('addOrgSidebar.selectUser')
+      : t('addTeamSidebar.selectUser'),
     search: t('addTeamSidebar.searchForUsers'),
     loading: t('editTeamSidebar.loading'),
-    noUsers: isOrg ? t('addOrgSidebar.noUsersFound') : t('addTeamSidebar.noUsersFound'),
+    noUsers: isOrg
+      ? t('addOrgSidebar.noUsersFound')
+      : t('addTeamSidebar.noUsersFound'),
     disabled: t('editTeamSidebar.disabled'),
     available: t('editTeamSidebar.available'),
     adminOf: (team: string) => t('editTeamSidebar.adminOf', { team }),
@@ -165,23 +176,38 @@ export function AdminSelector({
         <div className="space-y-3 p-4 border border-gray-200 rounded-xl bg-gray-50">
           {showPendingBanner && pendingBannerTitle && (
             <div className="bg-blue-50 border border-blue-100 rounded-lg p-3">
-              <p className="text-sm font-medium text-blue-700">{pendingBannerTitle}</p>
+              <p className="text-sm font-medium text-blue-700">
+                {pendingBannerTitle}
+              </p>
               {pendingBannerDesc && (
-                <p className="text-xs text-blue-600 mt-0.5">{pendingBannerDesc}</p>
+                <p className="text-xs text-blue-600 mt-0.5">
+                  {pendingBannerDesc}
+                </p>
               )}
             </div>
           )}
           <InviteAdminFields
             email={email}
-            onEmailChange={(v) => { setEmail(v); emit({ email: v }); }}
+            onEmailChange={(v) => {
+              setEmail(v);
+              emit({ email: v });
+            }}
             emailError={emailError}
             message={message}
-            onMessageChange={(v) => { setMessage(v); emit({ message: v }); }}
+            onMessageChange={(v) => {
+              setMessage(v);
+              emit({ message: v });
+            }}
             lang={lang}
-            onLangChange={(v) => { setLang(v); emit({ lang: v }); }}
+            onLangChange={(v) => {
+              setLang(v);
+              emit({ lang: v });
+            }}
           />
           {inviteNote && (
-            <p className="text-[12.5px] text-gray-400 leading-relaxed">{inviteNote}</p>
+            <p className="text-[12.5px] text-gray-400 leading-relaxed">
+              {inviteNote}
+            </p>
           )}
         </div>
       )}

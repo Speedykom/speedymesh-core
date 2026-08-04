@@ -9,7 +9,10 @@ import {
   useSendInvitationMutation,
 } from '@/modules/admin/admin';
 import { TeamFormFields } from '../shared/TeamFormFields';
-import { type AdminSelectorResult, EMPTY_ADMIN_RESULT } from '../shared/AdminSelector';
+import {
+  type AdminSelectorResult,
+  EMPTY_ADMIN_RESULT,
+} from '../shared/AdminSelector';
 import { ModalShell } from '@/common/components/ui/ModalShell';
 import { EMAIL_RE } from '../shared/types';
 
@@ -26,12 +29,17 @@ export default function CreateTeamModal({
   const router = useRouter();
   const [createTeam, { isLoading }] = useCreateTeamMutation();
   const [deleteTeam] = useDeleteTeamMutation();
-  const [sendInvitation, { isLoading: isSendingInvite }] = useSendInvitationMutation();
+  const [sendInvitation, { isLoading: isSendingInvite }] =
+    useSendInvitationMutation();
 
-  const [createdTeam, setCreatedTeam] = useState<{ name: string; id: string } | null>(null);
+  const [createdTeam, setCreatedTeam] = useState<{
+    name: string;
+    id: string;
+  } | null>(null);
   const [teamName, setTeamName] = useState('');
   const [teamNameError, setTeamNameError] = useState('');
-  const [adminResult, setAdminResult] = useState<AdminSelectorResult>(EMPTY_ADMIN_RESULT);
+  const [adminResult, setAdminResult] =
+    useState<AdminSelectorResult>(EMPTY_ADMIN_RESULT);
   const [inviteEmailError, setInviteEmailError] = useState('');
 
   useEffect(() => {
@@ -46,17 +54,27 @@ export default function CreateTeamModal({
 
   const handleSubmit = async () => {
     const trimmedName = teamName.trim();
-    if (!trimmedName) { setTeamNameError(t('addTeamSidebar.managementValidationFields.teamName')); return; }
-    if (trimmedName.length < 3) { setTeamNameError(t('addTeamSidebar.teamNameMinLength')); return; }
+    if (!trimmedName) {
+      setTeamNameError(t('addTeamSidebar.managementValidationFields.teamName'));
+      return;
+    }
+    if (trimmedName.length < 3) {
+      setTeamNameError(t('addTeamSidebar.teamNameMinLength'));
+      return;
+    }
     setTeamNameError('');
 
-    if (!organization_name) { toast.error(t('addTeamSidebar.errors.unexpectedError')); return; }
+    if (!organization_name) {
+      toast.error(t('addTeamSidebar.errors.unexpectedError'));
+      return;
+    }
 
     let newTeamId = '';
     try {
       const result = await createTeam({
         team_name: trimmedName,
-        team_admin_id: adminResult.mode === 'existing' ? (adminResult.userId ?? '') : '',
+        team_admin_id:
+          adminResult.mode === 'existing' ? (adminResult.userId ?? '') : '',
         organization_name,
       }).unwrap();
       newTeamId = result?.created_group?.id ?? '';
@@ -77,11 +95,18 @@ export default function CreateTeamModal({
           role: 'team_admin',
           target_id: newTeamId,
           message: adminResult.message || undefined,
-          lang: adminResult.lang || i18n.language?.toUpperCase().slice(0, 2) || 'EN',
+          lang:
+            adminResult.lang ||
+            i18n.language?.toUpperCase().slice(0, 2) ||
+            'EN',
         }).unwrap();
       } catch (err: any) {
-        try { await deleteTeam({ id: newTeamId }).unwrap(); } catch {}
-        toast.error(err?.data?.error || t('addTeamSidebar.errors.unexpectedError'));
+        try {
+          await deleteTeam({ id: newTeamId }).unwrap();
+        } catch {}
+        toast.error(
+          err?.data?.error || t('addTeamSidebar.errors.unexpectedError')
+        );
         return;
       }
     }
@@ -105,7 +130,10 @@ export default function CreateTeamModal({
             {t('createTeamModal.successDesc', { name: createdTeam.name })}
           </p>
           <button
-            onClick={() => { router.push('/organizations/teams'); onClose(); }}
+            onClick={() => {
+              router.push('/organizations/teams');
+              onClose();
+            }}
             className="w-full px-4 py-2.5 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors"
           >
             {t('createTeamModal.viewUserBtn')}
@@ -140,11 +168,14 @@ export default function CreateTeamModal({
               teamName.trim().length < 3 ||
               (adminResult.mode === 'existing' && !adminResult.userId) ||
               (adminResult.mode === 'invite' &&
-                (!adminResult.email.trim() || !EMAIL_RE.test(adminResult.email.trim())))
+                (!adminResult.email.trim() ||
+                  !EMAIL_RE.test(adminResult.email.trim())))
             }
             className="px-5 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {isLoading || isSendingInvite ? t('createTeamModal.creating') : t('createTeamModal.createBtn')}
+            {isLoading || isSendingInvite
+              ? t('createTeamModal.creating')
+              : t('createTeamModal.createBtn')}
           </button>
         </>
       }

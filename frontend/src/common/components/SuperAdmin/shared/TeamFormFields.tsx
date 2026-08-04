@@ -101,7 +101,11 @@ export function TeamFormFields({
       {/* Admin assignment */}
       <AdminSelector
         variant="team"
-        label={currentAdmin ? t('editTeamSidebar.changeAdminLabel') : t('createTeamModal.selectAdminLabel')}
+        label={
+          currentAdmin
+            ? t('editTeamSidebar.changeAdminLabel')
+            : t('createTeamModal.selectAdminLabel')
+        }
         required={!currentAdmin}
         onChange={onAdminChange}
         emailError={emailError}

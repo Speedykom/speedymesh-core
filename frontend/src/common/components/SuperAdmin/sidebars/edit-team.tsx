@@ -7,7 +7,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { TeamFormFields, type CurrentAdmin } from '../shared/TeamFormFields';
-import { type AdminSelectorResult, EMPTY_ADMIN_RESULT } from '../shared/AdminSelector';
+import {
+  type AdminSelectorResult,
+  EMPTY_ADMIN_RESULT,
+} from '../shared/AdminSelector';
 import { ModalShell } from '@/common/components/ui/ModalShell';
 import { EMAIL_RE } from '../shared/types';
 
@@ -23,7 +26,8 @@ export default function EditTeamModal({
   const { t } = useTranslation();
 
   const [updateTeam, { isLoading: isUpdating }] = useUpdateTeamMutation();
-  const [sendInvitation, { isLoading: isSending }] = useSendInvitationMutation();
+  const [sendInvitation, { isLoading: isSending }] =
+    useSendInvitationMutation();
 
   const { data: teamData, isLoading: isTeamLoading } = useListTeamQuery(
     selectedTeam ?? '',
@@ -40,7 +44,8 @@ export default function EditTeamModal({
 
   const [teamName, setTeamName] = useState('');
   const [teamNameError, setTeamNameError] = useState('');
-  const [adminResult, setAdminResult] = useState<AdminSelectorResult>(EMPTY_ADMIN_RESULT);
+  const [adminResult, setAdminResult] =
+    useState<AdminSelectorResult>(EMPTY_ADMIN_RESULT);
   const [inviteEmailError, setInviteEmailError] = useState('');
 
   useEffect(() => {
@@ -61,13 +66,27 @@ export default function EditTeamModal({
 
   const handleSubmit = async () => {
     const trimmed = teamName.trim();
-    if (!trimmed) { setTeamNameError(t('editTeamSidebar.teamNameRequired')); return; }
-    if (trimmed.length < 3) { setTeamNameError(t('editTeamSidebar.teamNameMinLength', { minLength: 3 })); return; }
+    if (!trimmed) {
+      setTeamNameError(t('editTeamSidebar.teamNameRequired'));
+      return;
+    }
+    if (trimmed.length < 3) {
+      setTeamNameError(
+        t('editTeamSidebar.teamNameMinLength', { minLength: 3 })
+      );
+      return;
+    }
     setTeamNameError('');
 
     if (adminResult.mode === 'invite') {
-      if (!adminResult.email.trim()) { setInviteEmailError(t('createOrgModal.emailRequired')); return; }
-      if (!EMAIL_RE.test(adminResult.email.trim())) { setInviteEmailError(t('usersView.inviteModal.invalidEmail')); return; }
+      if (!adminResult.email.trim()) {
+        setInviteEmailError(t('createOrgModal.emailRequired'));
+        return;
+      }
+      if (!EMAIL_RE.test(adminResult.email.trim())) {
+        setInviteEmailError(t('usersView.inviteModal.invalidEmail'));
+        return;
+      }
       setInviteEmailError('');
 
       try {
@@ -80,7 +99,11 @@ export default function EditTeamModal({
         }).unwrap();
       } catch (err: any) {
         const msg: string = (err?.data?.error ?? '').toLowerCase();
-        toast.error(msg.includes('already exists') ? t('editTeamSidebar.teamNameExists') : t('editTeamSidebar.errorMessage'));
+        toast.error(
+          msg.includes('already exists')
+            ? t('editTeamSidebar.teamNameExists')
+            : t('editTeamSidebar.errorMessage')
+        );
         return;
       }
 
@@ -90,15 +113,19 @@ export default function EditTeamModal({
           role: 'team_admin',
           target_id: selectedTeam ?? undefined,
           lang: adminResult.lang,
-          ...(adminResult.message.trim() ? { message: adminResult.message.trim() } : {}),
+          ...(adminResult.message.trim()
+            ? { message: adminResult.message.trim() }
+            : {}),
         }).unwrap();
         toast.success(t('editTeamSidebar.successMessageWithInvite'));
       } catch (err: any) {
         const errorMsg: string = err?.data?.error?.toLowerCase() ?? '';
         toast.warning(
-          errorMsg.includes('pending') ? t('editTeamSidebar.invitePending')
-            : err?.status === 409 ? t('editTeamSidebar.inviteEmailExists')
-            : t('editTeamSidebar.inviteFailed')
+          errorMsg.includes('pending')
+            ? t('editTeamSidebar.invitePending')
+            : err?.status === 409
+              ? t('editTeamSidebar.inviteEmailExists')
+              : t('editTeamSidebar.inviteFailed')
         );
       }
       handleClose();
@@ -117,9 +144,11 @@ export default function EditTeamModal({
       } catch (err: any) {
         const lower: string = (err?.data?.error ?? '').toLowerCase();
         toast.error(
-          lower.includes('already exists') ? t('editTeamSidebar.teamNameExists')
-            : lower.includes('already a team') ? t('editTeamSidebar.adminAlreadyOwnsTeam')
-            : t('editTeamSidebar.errorMessage')
+          lower.includes('already exists')
+            ? t('editTeamSidebar.teamNameExists')
+            : lower.includes('already a team')
+              ? t('editTeamSidebar.adminAlreadyOwnsTeam')
+              : t('editTeamSidebar.errorMessage')
         );
       }
       return;
@@ -137,7 +166,11 @@ export default function EditTeamModal({
       handleClose();
     } catch (err: any) {
       const msg: string = (err?.data?.error ?? '').toLowerCase();
-      toast.error(msg.includes('already exists') ? t('editTeamSidebar.teamNameExists') : t('editTeamSidebar.errorMessage'));
+      toast.error(
+        msg.includes('already exists')
+          ? t('editTeamSidebar.teamNameExists')
+          : t('editTeamSidebar.errorMessage')
+      );
     }
   };
 
@@ -171,7 +204,9 @@ export default function EditTeamModal({
             disabled={submitDisabled}
             className="px-5 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isLoading ? t('editTeamSidebar.updatingBtn') : t('editTeamSidebar.updateBtn')}
+            {isLoading
+              ? t('editTeamSidebar.updatingBtn')
+              : t('editTeamSidebar.updateBtn')}
           </button>
         </>
       }
@@ -182,7 +217,9 @@ export default function EditTeamModal({
           setTeamName(v);
           const trimmed = v.trim();
           if (trimmed.length > 0 && trimmed.length < 3) {
-            setTeamNameError(t('editTeamSidebar.teamNameMinLength', { minLength: 3 }));
+            setTeamNameError(
+              t('editTeamSidebar.teamNameMinLength', { minLength: 3 })
+            );
           } else {
             setTeamNameError('');
           }

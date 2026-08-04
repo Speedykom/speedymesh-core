@@ -209,14 +209,7 @@ def retrieve_current_user_id(request):
 
         keycloak_openid = get_keycloak_openid(request)
         try:
-            decoded = keycloak_openid.decode_token(
-                token,
-                validate=True,
-                check_claims={
-                    "exp": {"essential": True},
-                    "aud": {"essential": False},
-                },
-            )
+            decoded = keycloak_openid.decode_token(token, validate=True)
             return decoded.get("sub")
         except Exception:
             logger.warning("Token validation failed; rejecting request")

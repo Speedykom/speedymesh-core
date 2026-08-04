@@ -11,7 +11,7 @@ import {
   type AdminSelectorResult,
   EMPTY_ADMIN_RESULT,
 } from '../shared/AdminSelector';
-import { ModalShell } from '@/common/components/ui/ModalShell';
+import { ModalShell } from '@/common/components/ui/Modal';
 import { EMAIL_RE } from '../shared/types';
 
 interface EditOrgModalProps {

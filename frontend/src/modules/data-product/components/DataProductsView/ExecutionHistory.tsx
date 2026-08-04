@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { TfiReload } from 'react-icons/tfi';
 import {
@@ -8,7 +9,6 @@ import {
   FaExclamationCircle,
   FaRedo,
   FaChevronDown,
-  FaChevronRight,
   FaSearch,
   FaTimes,
   FaClock,
@@ -278,18 +278,9 @@ function ExecutionRow({
   return (
     <div className="rounded-lg bg-white overflow-hidden transition-all hover:shadow-md border border-gray-200">
       <div
-        className="flex items-center gap-3 px-4 py-3.5 cursor-pointer hover:bg-primary/5 transition-colors select-none"
+        className="flex items-center gap-3 px-4 py-3.5 cursor-pointer hover:bg-primary/5 transition-colors select-none group/row"
         onClick={() => setExpanded((e) => !e)}
       >
-        <span
-          className={`shrink-0 transition-colors ${expanded ? 'text-primary' : 'text-gray-300'}`}
-        >
-          {expanded ? (
-            <FaChevronDown size={10} />
-          ) : (
-            <FaChevronRight size={10} />
-          )}
-        </span>
         <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${cfg.dot}`} />
         <span className="font-semibold text-gray-800 text-sm w-24 shrink-0 font-mono tracking-tight">
           {runLabel}
@@ -353,6 +344,13 @@ function ExecutionRow({
             ? t('dataProductExecution.running') || 'Running...'
             : t('dataProductExecution.rerun') || 'Rerun'}
         </button>
+        <motion.span
+          animate={{ rotate: expanded ? 180 : 0 }}
+          transition={{ duration: 0.2 }}
+          className={`shrink-0 transition-colors ${expanded ? 'text-primary' : 'text-gray-400 group-hover/row:text-primary'}`}
+        >
+          <FaChevronDown size={11} />
+        </motion.span>
       </div>
 
       {expanded && (

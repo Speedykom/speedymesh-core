@@ -2,18 +2,26 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import UsersTable from './UsersTable';
 import AccessRequestsTable from './AccessRequestsTable';
+import AccessHistoryTable from './AccessRequestHistoryTab';
 import { useSelector } from 'react-redux';
 import { useRouter } from 'next/router';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetDataProductUsersQuery } from '@/modules/data-product/data-product';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronDown, ShieldCheck } from 'lucide-react';
+import { ChevronDown, ShieldCheck, History } from 'lucide-react';
 
-export default function GovernanceDataProductsTab() {
+interface GovernanceDataProductsTabProps {
+  dpId?: string;
+}
+
+export default function GovernanceDataProductsTab({
+  dpId,
+}: GovernanceDataProductsTabProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const currentUser = useSelector(selectCurrentUser);
   const [accordionOpen, setAccordionOpen] = useState(true);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [canViewAccessRequests, setCanViewAccessRequests] = useState(false);
 
   const {
@@ -102,6 +110,53 @@ export default function GovernanceDataProductsTab() {
           )}
         </AnimatePresence>
       </motion.div>
+
+      {/* Access Request History — owner only */}
+      {canViewAccessRequests && dpId && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, delay: 0.05 }}
+          className="bg-white border border-[#ebe6e8] rounded-lg overflow-hidden"
+        >
+          <button
+            onClick={() => setHistoryOpen((v) => !v)}
+            className="w-full flex items-center justify-between px-5 py-4 hover:bg-[#f9fafb] transition-colors duration-150"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center shrink-0">
+                <History className="w-4 h-4 text-blue-600" />
+              </div>
+              <span className="text-sm font-semibold text-[#0b0b0b]">
+                {t('dataProductDetails.firstTabAccessRequestHistory')}
+              </span>
+            </div>
+            <motion.div
+              animate={{ rotate: historyOpen ? 180 : 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              <ChevronDown className="h-4 w-4 text-[#717171]" />
+            </motion.div>
+          </button>
+
+          <AnimatePresence initial={false}>
+            {historyOpen && (
+              <motion.div
+                key="history-body"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="overflow-hidden"
+              >
+                <div className="border-t border-[#ebe6e8] px-5 py-5">
+                  <AccessHistoryTable dpId={dpId} />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+      )}
     </section>
   );
 }

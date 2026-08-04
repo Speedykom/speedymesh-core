@@ -103,7 +103,7 @@ MIDDLEWARE = [
     "core.middleware.AppControlMiddleware",
     "core.user_id.UserIdMiddleware",
     "django.middleware.gzip.GZipMiddleware",
-    "core.middleware.TooManyRequestsWatcher",
+    "core.throttling.TooManyRequestsWatcher",
 ]
 
 # Conditionally add django_prometheus (only in dev and prod environments)
@@ -278,6 +278,12 @@ TESTING = ("test" in sys.argv) or ("pytest" in sys.modules)
 if TESTING:
     REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = []
 
+# TooManyRequestsWatcher middleware: warn after N 429s within W seconds, per process.
+TOO_MANY_REQUESTS_WARN_AFTER = int(os.getenv("TOO_MANY_REQUESTS_WARN_AFTER", "10"))
+TOO_MANY_REQUESTS_WARN_WINDOW_SECONDS = float(
+    os.getenv("TOO_MANY_REQUESTS_WARN_WINDOW_SECONDS", "30")
+)
+
 CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_CREDENTIALS = True
 
@@ -304,7 +310,7 @@ KEYCLOAK_CONFIG = {
     "KEYCLOAK_REALM": os.getenv("KEYCLOAK_REALM"),
     "KEYCLOAK_CLIENT_ID": os.getenv("CLIENT_ID"),
     "KEYCLOAK_DEFAULT_ACCESS": "ALLOW",  # DENY or ALLOW
-    "KEYCLOAK_METHOD_VALIDATE_TOKEN": "DECODE",
+    "KEYCLOAK_METHOD_VALIDATE_TOKEN": "INTROSPECT",
     "KEYCLOAK_SERVER_URL": os.getenv("KEYCLOAK_SERVER_URL"),
     "KEYCLOAK_INTERNAL_SERVER_URL": os.getenv(
         "BASE_URL"

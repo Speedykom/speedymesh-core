@@ -11,7 +11,6 @@ import smtplib
 from email.mime.text import MIMEText
 from jinja2 import Template
 from .constants import *
-from django.core.exceptions import ObjectDoesNotExist
 from uuid import UUID
 from keycloak.exceptions import KeycloakError
 from rest_framework.response import Response
@@ -35,6 +34,21 @@ from access_request.notification_metadata import (
 
 
 logger = logging.getLogger(__name__)
+
+
+def _get_cached_keycloak_value(cache, key, loader):
+    cache_key = str(key)
+    if cache_key not in cache:
+        try:
+            cache[cache_key] = (True, loader(cache_key))
+        except Exception as error:
+            cache[cache_key] = (False, error)
+
+    loaded, value = cache[cache_key]
+    if not loaded:
+        raise value
+    return value
+
 
 class AccessRequests(APIView):
 
@@ -63,20 +77,35 @@ class AccessRequests(APIView):
         except ValueError:
             return JsonResponse({"message": "invalid uuid (request access id)"}, status=400)
 
-        access_requests = AccessRequest.objects.filter(
-            resource_team=team_uuid
-        ).order_by('-created_at')
+        access_requests = list(
+            AccessRequest.objects.filter(
+                resource_team=team_uuid
+            ).order_by('-created_at')
+        )
+        data_products = DataProduct.objects.in_bulk(
+            {access_request.resource for access_request in access_requests}
+        )
+        user_cache = {}
+        group_cache = {}
 
         result = []
 
         for access_request in access_requests:
             try:
-                user = keycloak_admin.get_user(access_request.requester)
+                user = _get_cached_keycloak_value(
+                    user_cache,
+                    access_request.requester,
+                    keycloak_admin.get_user,
+                )
 
                 if access_request.access_scope == AccessRequest.AccessScope.TEAM:
                     user_team = access_request.requester_team_name or ""
                 else:
-                    user_groups = keycloak_admin.get_user_groups(user["id"])
+                    user_groups = _get_cached_keycloak_value(
+                        group_cache,
+                        user["id"],
+                        keycloak_admin.get_user_groups,
+                    )
                     user_team = user_groups[0]["name"] if user_groups else ""
 
                 user_data = {
@@ -86,22 +115,21 @@ class AccessRequests(APIView):
                     "team": user_team,
                 }
 
-                try:
-                    data_product = DataProduct.objects.get(id=access_request.resource)
-                    result.append({
-                        "id": str(access_request.id),
-                        "user": user_data,
-                        "data_product": data_product.name,
-                        "data_product_id": str(data_product.id),
-                        "purpose": access_request.purpose,
-                        "status": access_request.status,
-                        "access_scope": access_request.access_scope,
-                        "created_at": access_request.created_at.strftime("%Y-%m-%d") if access_request.created_at else None,
-                        "response_notes": access_request.response_notes or "",
-                        "updated_at": access_request.updated_at.strftime("%Y-%m-%d") if access_request.updated_at else None,
-                    })
-                except ObjectDoesNotExist:
+                data_product = data_products.get(access_request.resource)
+                if data_product is None:
                     continue
+                result.append({
+                    "id": str(access_request.id),
+                    "user": user_data,
+                    "data_product": data_product.name,
+                    "data_product_id": str(data_product.id),
+                    "purpose": access_request.purpose,
+                    "status": access_request.status,
+                    "access_scope": access_request.access_scope,
+                    "created_at": access_request.created_at.strftime("%Y-%m-%d") if access_request.created_at else None,
+                    "response_notes": access_request.response_notes or "",
+                    "updated_at": access_request.updated_at.strftime("%Y-%m-%d") if access_request.updated_at else None,
+                })
 
             except KeycloakError:
                 continue
@@ -548,15 +576,21 @@ class UserAccessRequests(APIView):
 
             all_requests = list(user_requests) + list(team_requests)
             unique_requests = {req.id: req for req in all_requests}.values()
+            data_products = DataProduct.objects.in_bulk(
+                {req.resource for req in unique_requests if req.resource}
+            )
 
             keycloak_admin = get_keycloak_admin()
+            user_cache = {}
 
             for req in unique_requests:
                 try:
                     if not req.resource:
                         continue
 
-                    data_product = DataProduct.objects.get(id=req.resource)
+                    data_product = data_products.get(req.resource)
+                    if data_product is None:
+                        continue
 
                     requester_info = {
                         "type": "user",
@@ -566,7 +600,11 @@ class UserAccessRequests(APIView):
 
                     if req.access_scope == 'SINGLE_USER':
                         try:
-                            user = keycloak_admin.get_user(req.requester)
+                            user = _get_cached_keycloak_value(
+                                user_cache,
+                                req.requester,
+                                keycloak_admin.get_user,
+                            )
                             requester_info = {
                                 "type": "user",
                                 "name": f"{user.get('firstName', '')} {user.get('lastName', '')}".strip() or "Unknown User",
@@ -583,7 +621,11 @@ class UserAccessRequests(APIView):
 
                     owner_name = ""
                     try:
-                        owner_user = keycloak_admin.get_user(str(data_product.owner_id))
+                        owner_user = _get_cached_keycloak_value(
+                            user_cache,
+                            data_product.owner_id,
+                            keycloak_admin.get_user,
+                        )
                         owner_name = f"{owner_user.get('firstName', '')} {owner_user.get('lastName', '')}".strip()
                     except Exception:
                         pass

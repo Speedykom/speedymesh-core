@@ -15,6 +15,27 @@ superset fab create-admin \
 superset db upgrade
 superset init
 
+# SPEED-730: re-point {product}_consumer roles from the removed Druid datasets
+# to the live ClickHouse datasets (idempotent; repairs existing installs).
+# Best-effort — must NEVER block Superset startup, so it runs in its own
+# try/except and the heredoc is neutralised for `set -e` with `|| true`.
+python - <<'EOF' || true
+import logging
+
+logging.basicConfig(level=logging.INFO)
+try:
+    from superset.app import create_app
+    from config.migrations import migrate_consumer_roles_to_clickhouse
+
+    app = create_app()
+    with app.app_context():
+        migrate_consumer_roles_to_clickhouse()
+except Exception:  # noqa: BLE001 — never let a best-effort repair abort boot
+    logging.getLogger(__name__).exception(
+        "SPEED-730 consumer-role migration failed; continuing Superset startup"
+    )
+EOF
+
 # Initialize Flask-Session with Redis
 python - <<EOF
 from flask_session import Session

@@ -41,6 +41,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import TopBar from '@/common/components/layout/TopBar';
 import ShareDataProductModal from '@/modules/data-product/components/ShareDataProduct';
 import EditDataProduct from '@/modules/data-product/views/edit';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 import getConfig from 'next/config';
@@ -137,6 +138,7 @@ export default function DataProductDetailsPage() {
 
   const [isShareUIVisible, setIsShareUIVisible] = useState<boolean>(false);
   const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
+  const [successAction, setSuccessAction] = useState<'update' | null>(null);
 
   const productId = Array.isArray(id) ? id[0] : id;
   const shareButtonRef = useRef<HTMLButtonElement>(null);
@@ -508,6 +510,18 @@ export default function DataProductDetailsPage() {
               isOpen={isEditOpen}
               onClose={() => setIsEditOpen(false)}
               formDataInput={dataProduct}
+              onSuccess={() => setSuccessAction('update')}
+            />
+          )}
+
+          {successAction && (
+            <ConfirmationModal
+              variant="success"
+              solidIcon
+              title={t(`dataProduct.actionSuccess.${successAction}`)}
+              message={t(`dataProduct.actionSuccess.${successAction}Message`)}
+              confirmLabel={t('dataProduct.actionSuccess.close')}
+              onClose={() => setSuccessAction(null)}
             />
           )}
         </div>

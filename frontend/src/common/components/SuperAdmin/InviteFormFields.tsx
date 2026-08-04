@@ -62,13 +62,17 @@ export default function InviteFormFields({
         </label>
         <textarea
           value={message}
-          onChange={(e) => onMessageChange(e.target.value.slice(0, MAX_MESSAGE))}
+          onChange={(e) =>
+            onMessageChange(e.target.value.slice(0, MAX_MESSAGE))
+          }
           disabled={disabled}
           placeholder={t('usersView.inviteModal.messagePlaceholder')}
           rows={3}
           className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm transition-shadow resize-none disabled:opacity-50"
         />
-        <p className={`text-[12px] mt-1 ${message.length >= MAX_MESSAGE ? 'text-red-500' : message.length >= MAX_MESSAGE * 0.8 ? 'text-amber-500' : 'text-gray-400'}`}>
+        <p
+          className={`text-[12px] mt-1 ${message.length >= MAX_MESSAGE ? 'text-red-500' : message.length >= MAX_MESSAGE * 0.8 ? 'text-amber-500' : 'text-gray-400'}`}
+        >
           {t('usersView.inviteModal.characters', {
             count: message.length,
             max: MAX_MESSAGE,

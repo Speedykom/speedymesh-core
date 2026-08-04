@@ -3,14 +3,13 @@ from keycloak import KeycloakAdmin, KeycloakOpenID, KeycloakUMA, KeycloakOpenIDC
 from django.conf import settings
 from typing import Any, Dict, Union
 from core.user_id import get_current_user_id as get_current_user_id_thread, get_current_user_name
-import jwt
 from rest_framework.response import Response
 from rest_framework import status
 import re
 from data_product.models import DataProduct
 from enum import Enum
 from keycloak.uma_permissions import Resource, Scope
-from keycloak.exceptions import KeycloakPostError
+from keycloak.exceptions import KeycloakPostError, KeycloakGetError, raise_error_from_response
 import logging
 logger = logging.getLogger(__name__)
 
@@ -208,22 +207,13 @@ def retrieve_current_user_id(request):
 
         token = parts[1]
 
-        config = settings.KEYCLOAK_CONFIG
         keycloak_openid = get_keycloak_openid(request)
         try:
-            decoded = keycloak_openid.decode_token(
-                token,
-                validate=True,
-                check_claims={
-                    "exp": {"essential": True},
-                    "aud": {"essential": False},
-                },
-            )
+            decoded = keycloak_openid.decode_token(token, validate=True)
             return decoded.get("sub")
         except Exception:
-            logger.warning("JWKS validation failed, falling back to unverified decode")
-            decoded = jwt.decode(token, options={"verify_signature": False})
-            return decoded.get("sub")
+            logger.warning("Token validation failed; rejecting request")
+            return None
     except Exception:
         return None
 
@@ -493,8 +483,27 @@ def get_active_session_user_ids():
     keycloak_admin = get_keycloak_admin()
     client_id = get_client_id()
     try:
-        sessions = keycloak_admin.get_client_all_sessions(client_id)
-        return {session['userId'] for session in sessions}
+        # Keycloak caps this endpoint at `max` sessions per call (server default
+        # 100), and python-keycloak's get_client_all_sessions passes no paging,
+        # so it silently truncates once more than 100 sessions exist (e.g. while
+        # provisioning is in progress). A genuinely-active user missing from
+        # this set makes the hop reaper treat them as sessionless and kill their
+        # workspace, so page through every session explicitly.
+        conn = keycloak_admin.connection
+        base = f"admin/realms/{conn.realm_name}/clients/{client_id}/user-sessions"
+        page = 100
+        first = 0
+        user_ids = set()
+        while True:
+            response = conn.raw_get(f"{base}?first={first}&max={page}")
+            batch = raise_error_from_response(response, KeycloakGetError)
+            if not batch:
+                break
+            user_ids.update(session["userId"] for session in batch)
+            if len(batch) < page:
+                break
+            first += page
+        return user_ids
     except Exception as e:
         print(f"Error fetching sessions from Keycloak: {e}")
         return None

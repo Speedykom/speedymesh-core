@@ -146,7 +146,10 @@ export default function AddTeamMember({
 
           <InviteFormFields
             email={inviteEmail}
-            onEmailChange={(v) => { setInviteEmail(v); setEmailError(''); }}
+            onEmailChange={(v) => {
+              setInviteEmail(v);
+              setEmailError('');
+            }}
             emailError={emailError}
             message={inviteMessage}
             onMessageChange={setInviteMessage}

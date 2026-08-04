@@ -277,7 +277,10 @@ export default function CreateTeamModal({
 
                   <InviteFormFields
                     email={inviteEmail}
-                    onEmailChange={(v) => { setInviteEmail(v); setInviteEmailError(''); }}
+                    onEmailChange={(v) => {
+                      setInviteEmail(v);
+                      setInviteEmailError('');
+                    }}
                     emailError={inviteEmailError}
                     message={inviteMessage}
                     onMessageChange={setInviteMessage}

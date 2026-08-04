@@ -16,7 +16,15 @@ import { useTranslation } from 'react-i18next';
 import AgreementEdge from './AgreementEdge';
 import AgreementDialog from './AgreementDialog';
 import { useCallback, useMemo, useState } from 'react';
-import { Building2, Database, FileText, Link2, Search, X, ArrowUpRight } from 'lucide-react';
+import {
+  Building2,
+  Database,
+  FileText,
+  Link2,
+  Search,
+  X,
+  ArrowUpRight,
+} from 'lucide-react';
 
 interface Organization {
   id: string;
@@ -153,7 +161,12 @@ export default function OrganizationsMap() {
       },
       selected: selectedOrg?.id === org.id,
     }));
-  }, [filteredOrganizations, nodePositions, selectedOrg?.id, orgAgreementCounts]);
+  }, [
+    filteredOrganizations,
+    nodePositions,
+    selectedOrg?.id,
+    orgAgreementCounts,
+  ]);
 
   const edges: Edge[] = useMemo(() => {
     if (!data) return [];
@@ -293,9 +306,13 @@ export default function OrganizationsMap() {
       {/* Toolbar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
-          <h2 className="text-[16px] font-medium text-[#111827]">{t('OrgMap.networkTitle')}</h2>
+          <h2 className="text-[16px] font-medium text-[#111827]">
+            {t('OrgMap.networkTitle')}
+          </h2>
           <span className="px-2 py-0.5 text-[12px] bg-[#eff6f5] text-[#56a09a] rounded-full font-semibold">
-            {t('OrgMap.organizationsCount', { count: filteredOrganizations.length })}
+            {t('OrgMap.organizationsCount', {
+              count: filteredOrganizations.length,
+            })}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -337,8 +354,16 @@ export default function OrganizationsMap() {
               <EmptyState
                 variant="flat"
                 icon={Building2}
-                title={searchTerm ? t('OrgMap.noResults') : t('OrgMap.noOrganizations')}
-                description={searchTerm ? t('OrgMap.noResultsDescription') : t('OrgMap.noOrganizationsDescription')}
+                title={
+                  searchTerm
+                    ? t('OrgMap.noResults')
+                    : t('OrgMap.noOrganizations')
+                }
+                description={
+                  searchTerm
+                    ? t('OrgMap.noResultsDescription')
+                    : t('OrgMap.noOrganizationsDescription')
+                }
               />
               {searchTerm && (
                 <button
@@ -363,7 +388,12 @@ export default function OrganizationsMap() {
               proOptions={{ hideAttribution: true }}
             >
               <Controls showZoom showFitView showInteractive={false} />
-              <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#e5e7eb" />
+              <Background
+                variant={BackgroundVariant.Dots}
+                gap={20}
+                size={1}
+                color="#e5e7eb"
+              />
             </ReactFlow>
           )}
         </div>
@@ -381,18 +411,29 @@ export default function OrganizationsMap() {
                     </span>
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[14px] font-medium text-[#111827] truncate">{selectedOrg.name}</p>
-                    <p className="text-[11px] text-[#9ca3af] font-mono truncate">{selectedOrg.path}</p>
+                    <p className="text-[14px] font-medium text-[#111827] truncate">
+                      {selectedOrg.name}
+                    </p>
+                    <p className="text-[11px] text-[#9ca3af] font-mono truncate">
+                      {selectedOrg.path}
+                    </p>
                   </div>
                 </div>
               </div>
               <div className="flex-1 overflow-y-auto p-4 space-y-4">
                 <div>
                   <p className="text-[11px] font-semibold text-[#9ca3af] uppercase tracking-wide mb-2">
-                    {t('OrgMap.agreementsSection', { count: selectedOrgAgreements.reduce((s, ag) => s + ag.count, 0) })}
+                    {t('OrgMap.agreementsSection', {
+                      count: selectedOrgAgreements.reduce(
+                        (s, ag) => s + ag.count,
+                        0
+                      ),
+                    })}
                   </p>
                   {selectedOrgAgreements.length === 0 ? (
-                    <p className="text-[13px] text-[#9ca3af] italic">{t('OrgMap.noAgreementsYet')}</p>
+                    <p className="text-[13px] text-[#9ca3af] italic">
+                      {t('OrgMap.noAgreementsYet')}
+                    </p>
                   ) : (
                     <div className="space-y-1.5">
                       {selectedOrgAgreements.map((ag, i) => {
@@ -442,17 +483,46 @@ export default function OrganizationsMap() {
               </p>
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  { icon: Building2, label: t('dataContract.consumers'),  value: organizations.length, iconCls: 'text-[#56a09a] bg-[#eff6f5]' },
-                  { icon: Link2,     label: t('OrgMap.agreements'),        value: totalAgreements,      iconCls: 'text-[#56a09a] bg-[#eff6f5]' },
-                  { icon: Database,  label: t('menu.dataProducts'),        value: data_product_count,   iconCls: 'text-blue-600 bg-blue-50' },
-                  { icon: FileText,  label: t('menu.dataContracts'),       value: data_contract_count,  iconCls: 'text-purple-600 bg-purple-50' },
+                  {
+                    icon: Building2,
+                    label: t('dataContract.consumers'),
+                    value: organizations.length,
+                    iconCls: 'text-[#56a09a] bg-[#eff6f5]',
+                  },
+                  {
+                    icon: Link2,
+                    label: t('OrgMap.agreements'),
+                    value: totalAgreements,
+                    iconCls: 'text-[#56a09a] bg-[#eff6f5]',
+                  },
+                  {
+                    icon: Database,
+                    label: t('menu.dataProducts'),
+                    value: data_product_count,
+                    iconCls: 'text-blue-600 bg-blue-50',
+                  },
+                  {
+                    icon: FileText,
+                    label: t('menu.dataContracts'),
+                    value: data_contract_count,
+                    iconCls: 'text-purple-600 bg-purple-50',
+                  },
                 ].map(({ icon: Icon, label, value, iconCls }) => (
-                  <div key={label} className="rounded-[12px] border border-[#e5e7eb] bg-[#f9fafb] p-3">
-                    <div className={`w-8 h-8 rounded-[8px] flex items-center justify-center mb-2 ${iconCls}`}>
+                  <div
+                    key={label}
+                    className="rounded-[12px] border border-[#e5e7eb] bg-[#f9fafb] p-3"
+                  >
+                    <div
+                      className={`w-8 h-8 rounded-[8px] flex items-center justify-center mb-2 ${iconCls}`}
+                    >
                       <Icon size={15} />
                     </div>
-                    <p className="text-[20px] font-normal text-[#111827] leading-none">{value}</p>
-                    <p className="text-[11px] text-[#6b7280] mt-1 leading-tight">{label}</p>
+                    <p className="text-[20px] font-normal text-[#111827] leading-none">
+                      {value}
+                    </p>
+                    <p className="text-[11px] text-[#6b7280] mt-1 leading-tight">
+                      {label}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -463,11 +533,15 @@ export default function OrganizationsMap() {
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-0.5 bg-[#56a09a] rounded-full" />
-                    <span className="text-[13px] text-[#6b7280]">{t('OrgMap.activeAgreement')}</span>
+                    <span className="text-[13px] text-[#6b7280]">
+                      {t('OrgMap.activeAgreement')}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-px border-t-2 border-dashed border-[#a8c8c5]" />
-                    <span className="text-[13px] text-[#6b7280]">{t('OrgMap.previewAgreement')}</span>
+                    <span className="text-[13px] text-[#6b7280]">
+                      {t('OrgMap.previewAgreement')}
+                    </span>
                   </div>
                 </div>
               </div>

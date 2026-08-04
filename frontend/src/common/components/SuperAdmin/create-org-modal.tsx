@@ -223,7 +223,10 @@ export default function CreateOrgModal({
                 </div>
                 <InviteFormFields
                   email={email}
-                  onEmailChange={(v) => { setEmail(v); setEmailError(''); }}
+                  onEmailChange={(v) => {
+                    setEmail(v);
+                    setEmailError('');
+                  }}
                   emailError={emailError}
                   message={message}
                   onMessageChange={setMessage}

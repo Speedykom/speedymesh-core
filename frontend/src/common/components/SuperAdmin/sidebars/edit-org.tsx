@@ -375,7 +375,10 @@ export default function EditOrgModal({
               <div className="space-y-3 p-4 border border-gray-200 rounded-xl bg-gray-50">
                 <InviteFormFields
                   email={inviteEmail}
-                  onEmailChange={(v) => { setInviteEmail(v); setInviteEmailError(''); }}
+                  onEmailChange={(v) => {
+                    setInviteEmail(v);
+                    setInviteEmailError('');
+                  }}
                   emailError={inviteEmailError}
                   message={inviteMessage}
                   onMessageChange={setInviteMessage}

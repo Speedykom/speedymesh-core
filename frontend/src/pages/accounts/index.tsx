@@ -739,7 +739,11 @@ function InviteUserModal({
 
           <InviteFormFields
             email={email}
-            onEmailChange={(v) => { setEmail(v); setEmailError(''); setApiError(''); }}
+            onEmailChange={(v) => {
+              setEmail(v);
+              setEmailError('');
+              setApiError('');
+            }}
             emailError={emailError}
             message={message}
             onMessageChange={setMessage}
@@ -1903,7 +1907,9 @@ export default function AccountsPage() {
   const [deleteTarget, setDeleteTarget] = useState<UserTarget | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
+  const [filterStatus, setFilterStatus] = useState<
+    'all' | 'active' | 'inactive'
+  >('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [invCurrentPage, setInvCurrentPage] = useState(1);
 
@@ -2051,7 +2057,6 @@ export default function AccountsPage() {
     );
   }
 
-
   return (
     <Layout>
       <TopBar />
@@ -2106,7 +2111,7 @@ export default function AccountsPage() {
         />
       )}
 
-      <div className="max-w-[1200px] mx-auto">
+      <div>
         <PageHeading
           title={t('menu.accounts')}
           subtitle={t('usersView.description')}
@@ -2180,11 +2185,27 @@ export default function AccountsPage() {
                   type: 'radio-list',
                   label: t('usersView.filters.accountStatus'),
                   value: filterStatus,
-                  onChange: (v) => setFilterStatus(v as 'all' | 'active' | 'inactive'),
+                  onChange: (v) =>
+                    setFilterStatus(v as 'all' | 'active' | 'inactive'),
                   options: [
-                    { value: 'all',      label: t('adminsManagement.filter_all'), count: statusCounts.all,      dot: null },
-                    { value: 'active',   label: t('usersView.filters.active'),    count: statusCounts.active,   dot: '#059669' },
-                    { value: 'inactive', label: t('usersView.filters.inactive'),  count: statusCounts.inactive, dot: '#9ca3af' },
+                    {
+                      value: 'all',
+                      label: t('adminsManagement.filter_all'),
+                      count: statusCounts.all,
+                      dot: null,
+                    },
+                    {
+                      value: 'active',
+                      label: t('usersView.filters.active'),
+                      count: statusCounts.active,
+                      dot: '#059669',
+                    },
+                    {
+                      value: 'inactive',
+                      label: t('usersView.filters.inactive'),
+                      count: statusCounts.inactive,
+                      dot: '#9ca3af',
+                    },
                   ],
                 },
               ]}

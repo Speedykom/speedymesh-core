@@ -504,6 +504,7 @@ export default function DataProductList() {
         <button
           onClick={openSidebar}
           disabled={isCreatingProduct}
+          data-testid="dp-open-add"
           className="flex items-center gap-2 h-[40px] px-5 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus className="w-4 h-4" />

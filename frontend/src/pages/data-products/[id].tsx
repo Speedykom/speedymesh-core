@@ -508,7 +508,7 @@ export default function DataProductDetailsPage() {
           <div
             className={`flex items-center justify-between gap-4 px-5 py-3.5 rounded-xl border transition-colors duration-300 ${
               existingRequest?.status === 'PENDING'
-                ? 'bg-amber-50/50 border-amber-200/60'
+                ? 'bg-orange-50 border-orange-200'
                 : existingRequest?.status === 'APPROVED'
                 ? 'bg-green-50/50 border-green-200/60'
                 : 'bg-[#56a09a]/[0.05] border-[#56a09a]/20'
@@ -518,14 +518,14 @@ export default function DataProductDetailsPage() {
               <div
                 className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                   existingRequest?.status === 'PENDING'
-                    ? 'bg-amber-100/80'
+                    ? 'bg-orange-100'
                     : existingRequest?.status === 'APPROVED'
                     ? 'bg-green-100/80'
                     : 'bg-[#56a09a]/10'
                 }`}
               >
                 {existingRequest?.status === 'PENDING' ? (
-                  <Clock className="w-4 h-4 text-amber-500" />
+                  <Clock className="w-4 h-4 text-orange-600" />
                 ) : existingRequest?.status === 'APPROVED' ? (
                   <Eye className="w-4 h-4 text-green-600" />
                 ) : dataProduct?.enable_preview ? (
@@ -538,7 +538,7 @@ export default function DataProductDetailsPage() {
                 <p
                   className={`text-sm font-semibold ${
                     existingRequest?.status === 'PENDING'
-                      ? 'text-amber-800'
+                      ? 'text-orange-700'
                       : existingRequest?.status === 'APPROVED'
                       ? 'text-green-800'
                       : 'text-[#2d6b66]'
@@ -551,7 +551,7 @@ export default function DataProductDetailsPage() {
                 <p
                   className={`text-xs mt-0.5 ${
                     existingRequest?.status === 'PENDING'
-                      ? 'text-amber-600'
+                      ? 'text-orange-600'
                       : existingRequest?.status === 'APPROVED'
                       ? 'text-green-600'
                       : 'text-[#3d8a84]'
@@ -567,7 +567,7 @@ export default function DataProductDetailsPage() {
             </div>
             <div className="shrink-0">
               {existingRequest?.status === 'PENDING' ? (
-                <span className="flex items-center gap-2 h-9 px-4 text-sm font-medium rounded-lg bg-amber-100 text-amber-800 border border-amber-300/70">
+                <span className="flex items-center gap-2 h-9 px-4 text-sm font-medium rounded-lg bg-orange-50 text-orange-600 border border-orange-200">
                   <Clock className="w-4 h-4" />
                   {t('accessManagement.requestPending')}
                 </span>

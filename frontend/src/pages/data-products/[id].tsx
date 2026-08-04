@@ -27,11 +27,11 @@ import GeneralDataProducts from '@/modules/data-product/components/DataProductsV
 import { useTranslation } from 'react-i18next';
 import AccessManagementDataProductDialog from '@/modules/data-product/components/DataProductsView/AccessManagementDialog';
 import GovernanceDataProductsTab from '@/modules/data-product/components/DataProductsView/GovernanceDataProductsTab';
-import AccessRequestHistoryTab from '@/modules/data-product/components/DataProductsView/AccessRequestHistoryTab';
 import InputPorts from '@/modules/data-product/components/DataProductsView/InputPorts';
 import OutputPorts from '@/modules/data-product/components/DataProductsView/OutputPorts';
 import AuditTrail from '@/modules/data-product/components/DataProductsView/AuditTrail';
 import ExecutionHistory from '@/modules/data-product/components/DataProductsView/ExecutionHistory';
+import ValidationTab from '@/modules/data-product/components/DataProductsView/ValidationTab';
 import Charts from '@/modules/process/components/StepperElements/Charts';
 import {
   useGetDataProductPermissionsByIdQuery,
@@ -56,6 +56,7 @@ import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 import getConfig from 'next/config';
 import { DATA_PRODUCT_TAB_QUERY_VALUES } from '@/common/constants/notificationTargets';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 
 const { publicRuntimeConfig } = getConfig();
 
@@ -65,7 +66,13 @@ function formatBytes(n: number): string {
   if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
   return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
-function DataProductPreviewTab({ dataProductId }: { dataProductId: string }) {
+function DataProductPreviewTab({
+  dataProductId,
+  hideMeta,
+}: {
+  dataProductId: string;
+  hideMeta?: boolean;
+}) {
   const { data, isLoading, error } = useGetDataProductPreviewQuery({
     id: dataProductId,
   });
@@ -93,10 +100,12 @@ function DataProductPreviewTab({ dataProductId }: { dataProductId: string }) {
 
   return (
     <div className="mt-2">
-      <p className="text-xs text-gray-600 mb-2">
-        {t('dataProductDetails.previewMeta') ||
-          'Showing first 10 rows (masked where sensitive).'}
-      </p>
+      {!hideMeta && (
+        <p className="text-xs text-gray-600 mb-2">
+          {t('dataProductDetails.previewMeta') ||
+            'Showing first 10 rows (masked where sensitive).'}
+        </p>
+      )}
       <div
         className="overflow-auto max-h-[60vh] border rounded-md bg-white text-black"
         data-testid="preview-table"
@@ -141,12 +150,11 @@ export type TabId =
   | 'inputPorts'
   | 'outputPorts'
   | 'data'
-  | 'preview'
   | 'execution'
   | 'charts'
+  | 'validation'
   | 'auditTrail'
-  | 'governance'
-  | 'accessRequests';
+  | 'governance';
 
 export default function DataProductDetailsPage() {
   const { showModal, hideModal } = useModal();
@@ -249,13 +257,11 @@ export default function DataProductDetailsPage() {
       (r.status === 'PENDING' || r.status === 'APPROVED')
   );
 
-  const previewAllowed = Boolean(
-    dataProduct?.enable_preview &&
-      isPublic &&
-      !isOwner() &&
-      !isEditor() &&
-      !isConsumer()
-  );
+  const dataTabVisible =
+    isOwner() ||
+    isEditor() ||
+    isConsumer() ||
+    Boolean(dataProduct?.enable_preview && isPublic);
 
   const handleShareExternally = () => {
     setIsShareUIVisible(!isShareUIVisible);
@@ -669,33 +675,37 @@ export default function DataProductDetailsPage() {
           </>
         ) : null}
 
-        {/* Unified tab bar */}
+        {/* Unified tab bar
+            Access control matrix:
+              Viewer  (no role, public product):   General · Input Ports · Output Ports
+              Viewer  (enable_preview=true):       + Data
+              Consumer:                            + Data · Execution · Charts · Validation
+              Editor:                              + Audit Trail · Governance
+              Owner:                               (same as Editor) */}
         <div className="w-full overflow-x-auto border-b border-[#ebe6e8]">
           <div className="flex items-stretch">
+            {/* Visible to all roles */}
             {tabBtn('general', t('dataProductDetails.firstTabGeneral'))}
             {tabBtn('inputPorts', t('dataProductDetails.firstTabInputPorts'))}
             {tabBtn('outputPorts', t('dataProductDetails.firstTabOutputPorts'))}
-            {/* The Data tab shows the produced dataset itself and only makes
-                sense for users who can actually consume it (owner / editor /
-                consumer). Pure viewers on a public product see the Preview
-                tab instead when preview is enabled by the owner. */}
-            {(isOwner() || isEditor() || isConsumer()) &&
+            {/* Data tab: consumers+ and public viewers with preview enabled */}
+            {dataTabVisible &&
               tabBtn('data', t('dataProductDetails.firstTabData'))}
-            {previewAllowed &&
-              tabBtn('preview', t('dataProductDetails.preview') || 'Preview')}
+            {/* Consumer and above */}
             {(isOwner() || isEditor() || isConsumer()) &&
               tabBtn('execution', t('dataProductDetails.secondTabExecution'))}
             {(isOwner() || isEditor() || isConsumer()) &&
               tabBtn('charts', t('dataProductDetails.secondTabChart'))}
+            {(isOwner() || isEditor() || isConsumer()) &&
+              tabBtn(
+                'validation',
+                t('dataProductDetails.fourthCardDataContractLabel')
+              )}
+            {/* Editor and above */}
             {(isOwner() || isEditor()) &&
               tabBtn('auditTrail', t('dataProductDetails.firstTabAuditTrail'))}
             {(isOwner() || isEditor()) &&
               tabBtn('governance', t('dataProductDetails.firstTabGovernance'))}
-            {isOwner() &&
-              tabBtn(
-                'accessRequests',
-                t('dataProductDetails.firstTabAccessRequestHistory')
-              )}
           </div>
         </div>
 
@@ -718,53 +728,41 @@ export default function DataProductDetailsPage() {
               <OutputPorts dataProduct={dataProduct} />
             )}
             {activeTab === 'data' &&
-              (isOwner() || isEditor() || isConsumer()) &&
-              (hasDataLoading ? (
-                <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
-                  <div className="w-8 h-8 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
-                </div>
-              ) : hasDataResp?.has_data ? (
-                <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
-                  <div className="flex flex-col items-center text-center w-[437px] px-4">
-                    <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
-                      <Database className="w-12 h-12 text-teal-600" />
-                    </div>
-                    <h3
-                      className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
-                      style={{ letterSpacing: '-0.6px' }}
-                    >
-                      {t('dataProductDetails.dataTabReadyTitle') ||
-                        'Data Available'}
-                    </h3>
-                    <p className="text-[15px] text-[#6b7280] leading-6 mb-6">
-                      {t('dataProductDetails.dataTabReadyDesc') ||
-                        'Records have been ingested into this data product.'}
-                    </p>
+              dataTabVisible &&
+              (isOwner() || isEditor() || isConsumer() ? (
+                hasDataLoading ? (
+                  <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
+                    <div className="w-8 h-8 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
                   </div>
-                </div>
+                ) : hasDataResp?.has_data ? (
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs text-gray-500">
+                        {t('dataProductDetails.previewMeta') ||
+                          'Showing first 10 rows (masked where sensitive).'}
+                      </p>
+                    </div>
+                    <DataProductPreviewTab
+                      dataProductId={productId as string}
+                      hideMeta
+                    />
+                  </div>
+                ) : (
+                  <EmptyState
+                    icon={Database}
+                    title={
+                      t('dataProductDetails.dataTabEmptyTitle') ||
+                      'No Data Available'
+                    }
+                    description={
+                      t('dataProductDetails.dataTabEmptyDesc') ||
+                      'Data will appear here once the pipeline has run and records have been ingested into this data product.'
+                    }
+                  />
+                )
               ) : (
-                <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
-                  <div className="flex flex-col items-center text-center w-[437px] px-4">
-                    <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
-                      <Database className="w-12 h-12 text-teal-600" />
-                    </div>
-                    <h3
-                      className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
-                      style={{ letterSpacing: '-0.6px' }}
-                    >
-                      {t('dataProductDetails.dataTabEmptyTitle') ||
-                        'No Data Available'}
-                    </h3>
-                    <p className="text-[15px] text-[#6b7280] leading-6">
-                      {t('dataProductDetails.dataTabEmptyDesc') ||
-                        'Data will appear here once the pipeline has run and records have been ingested into this data product.'}
-                    </p>
-                  </div>
-                </div>
+                <DataProductPreviewTab dataProductId={productId as string} />
               ))}
-            {activeTab === 'preview' && previewAllowed && (
-              <DataProductPreviewTab dataProductId={productId as string} />
-            )}
             {activeTab === 'execution' &&
               (isOwner() || isEditor() || isConsumer()) && (
                 <ExecutionHistory dagId={dataProduct.name} />
@@ -776,14 +774,15 @@ export default function DataProductDetailsPage() {
                   dagId={dataProduct.name}
                 />
               )}
+            {activeTab === 'validation' &&
+              (isOwner() || isEditor() || isConsumer()) && (
+                <ValidationTab dataProductId={productId as string} />
+              )}
             {activeTab === 'auditTrail' && (isOwner() || isEditor()) && (
               <AuditTrail dataProduct={dataProduct} />
             )}
             {activeTab === 'governance' && (isOwner() || isEditor()) && (
-              <GovernanceDataProductsTab />
-            )}
-            {activeTab === 'accessRequests' && isOwner() && (
-              <AccessRequestHistoryTab dpId={dataProduct.id} />
+              <GovernanceDataProductsTab dpId={dataProduct.id} />
             )}
           </motion.div>
         </AnimatePresence>

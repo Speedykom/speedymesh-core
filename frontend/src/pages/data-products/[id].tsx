@@ -301,10 +301,16 @@ export default function DataProductDetailsPage() {
   }, [productError, router]);
 
   useEffect(() => {
-    if (router.query.tab === DATA_PRODUCT_TAB_QUERY_VALUES.governance) {
+    const canViewGovernance =
+      permissionData?.scopes?.includes(DataProductScope.own) ||
+      permissionData?.scopes?.includes(DataProductScope.edit);
+    if (
+      router.query.tab === DATA_PRODUCT_TAB_QUERY_VALUES.governance &&
+      canViewGovernance
+    ) {
       setActiveTab('governance');
     }
-  }, [router.query.tab]);
+  }, [router.query.tab, permissionData]);
 
   if (productLoading) {
     return (

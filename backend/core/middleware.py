@@ -23,10 +23,6 @@ from django.http.response import JsonResponse
 from django.utils.deprecation import MiddlewareMixin
 from rest_framework.exceptions import PermissionDenied, AuthenticationFailed, NotAuthenticated
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid
-import time
-from collections import deque
-import asyncio
-from django.utils.decorators import sync_and_async_middleware
 
 logger = logging.getLogger(__name__)
 
@@ -185,41 +181,3 @@ class AppControlMiddleware:
             if path.startswith(f'/api/{app}/'):
                 return app
         return None
-
-@sync_and_async_middleware
-def TooManyRequestsWatcher(get_response):
-    # Observability only. 429 is now an expected application response — the API
-    # rate limits (SPEED-659) deliberately return it — so a burst of 429s must
-    # NOT kill the process: doing so let any client that trips a throttle force a
-    # backend restart loop. We record the burst as a rate-limited warning; if we
-    # ever want restart-on-overload it must key off health/memory metrics, not
-    # client-visible 429 responses.
-    error_log = deque(maxlen=64)
-    last_warned = [0.0]
-
-    def handle_429(response):
-        if response.status_code == 429:
-            now = time.time()
-            error_log.append(now)
-            recent = [t for t in error_log if now - t < 30]
-            # at most one warning every 30s so the log itself can't be flooded
-            if len(recent) >= 10 and now - last_warned[0] >= 30:
-                last_warned[0] = now
-                logger.warning(
-                    "High 429 rate: %d throttled responses in the last 30s "
-                    "(clients exceeding rate limits).", len(recent),
-                )
-
-    async def async_middleware(request):
-        response = await get_response(request)
-        handle_429(response)
-        return response
-
-    def sync_middleware(request):
-        response = get_response(request)
-        handle_429(response)
-        return response
-
-    if asyncio.iscoroutinefunction(get_response):
-        return async_middleware
-    return sync_middleware

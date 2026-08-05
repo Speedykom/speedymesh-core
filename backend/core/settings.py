@@ -26,9 +26,11 @@ COPY_HOP_FILES_DIR = os.path.abspath(
 
 COHIS_BASE_URL = os.getenv("COHIS_BASE_URL", "https://portal.example.org/api/")
 
+# Outbound allowlist for the DHIS2 proxy. "*" allows any host resolving to a
+# public address; an empty value denies all outbound requests (fail closed).
 DHIS2_ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.getenv("DHIS2_ALLOWED_HOSTS", "play.dhis2.org").split(",")
+    host.strip().lower()
+    for host in os.getenv("DHIS2_ALLOWED_HOSTS", "").split(",")
     if host.strip()
 ]
 

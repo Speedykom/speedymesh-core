@@ -32,7 +32,6 @@ import {
 } from '@/modules/data-product/interface';
 import { RequestAccessModal } from '@/modules/data-product/components/RequestAccessModal';
 
-
 export default function DataCatalogPage() {
   const { t, i18n } = useTranslation();
   const { hasPermission: hasPagePermission } = usePermission();

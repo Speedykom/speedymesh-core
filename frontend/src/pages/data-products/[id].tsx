@@ -249,7 +249,8 @@ export default function DataProductDetailsPage() {
   const isPrivate = dataProduct?.access_type === 'private';
   const isTeamOnly = dataProduct?.access_type === 'teamonly';
 
-  const { data: myRequestsData, refetch: refetchMyAccessRequests } = useGetMyAccessRequestsQuery();
+  const { data: myRequestsData, refetch: refetchMyAccessRequests } =
+    useGetMyAccessRequestsQuery();
   const existingRequest = myRequestsData?.requests?.find(
     (r) =>
       r.resource.id === productId &&
@@ -422,7 +423,6 @@ export default function DataProductDetailsPage() {
                   {t('accessType.teamOnly')}
                 </span>
               )}
-
             </div>
 
             {/* Action buttons */}
@@ -506,8 +506,8 @@ export default function DataProductDetailsPage() {
               existingRequest?.status === 'PENDING'
                 ? 'bg-orange-50 border-orange-200'
                 : existingRequest?.status === 'APPROVED'
-                ? 'bg-green-50/50 border-green-200/60'
-                : 'bg-[#56a09a]/[0.05] border-[#56a09a]/20'
+                  ? 'bg-green-50/50 border-green-200/60'
+                  : 'bg-[#56a09a]/[0.05] border-[#56a09a]/20'
             }`}
           >
             <div className="flex items-center gap-3 min-w-0">
@@ -516,8 +516,8 @@ export default function DataProductDetailsPage() {
                   existingRequest?.status === 'PENDING'
                     ? 'bg-orange-100'
                     : existingRequest?.status === 'APPROVED'
-                    ? 'bg-green-100/80'
-                    : 'bg-[#56a09a]/10'
+                      ? 'bg-green-100/80'
+                      : 'bg-[#56a09a]/10'
                 }`}
               >
                 {existingRequest?.status === 'PENDING' ? (
@@ -536,12 +536,13 @@ export default function DataProductDetailsPage() {
                     existingRequest?.status === 'PENDING'
                       ? 'text-orange-700'
                       : existingRequest?.status === 'APPROVED'
-                      ? 'text-green-800'
-                      : 'text-[#2d6b66]'
+                        ? 'text-green-800'
+                        : 'text-[#2d6b66]'
                   }`}
                 >
                   {dataProduct?.enable_preview
-                    ? t('accessManagement.previewAccessTitle') || 'Preview access'
+                    ? t('accessManagement.previewAccessTitle') ||
+                      'Preview access'
                     : t('accessManagement.noAccessTitle') || 'Access required'}
                 </p>
                 <p
@@ -549,8 +550,8 @@ export default function DataProductDetailsPage() {
                     existingRequest?.status === 'PENDING'
                       ? 'text-orange-600'
                       : existingRequest?.status === 'APPROVED'
-                      ? 'text-green-600'
-                      : 'text-[#3d8a84]'
+                        ? 'text-green-600'
+                        : 'text-[#3d8a84]'
                   }`}
                 >
                   {dataProduct?.enable_preview

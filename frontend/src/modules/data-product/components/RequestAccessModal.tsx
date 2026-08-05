@@ -119,7 +119,11 @@ export function RequestAccessModal({
   }, [product, isStandardUser]);
 
   useEffect(() => {
-    if (!isStandardUser && consumerChoice === 'TEAM' && teamsData?.teams?.length) {
+    if (
+      !isStandardUser &&
+      consumerChoice === 'TEAM' &&
+      teamsData?.teams?.length
+    ) {
       setSelectedTeam(teamsData.teams[0].id);
     }
   }, [isStandardUser, consumerChoice, teamsData]);
@@ -145,7 +149,9 @@ export function RequestAccessModal({
     }
     setSubmitting(true);
     try {
-      const selectedTeamObj = teamsData?.teams?.find((t) => t.id === selectedTeam);
+      const selectedTeamObj = teamsData?.teams?.find(
+        (t) => t.id === selectedTeam
+      );
       await requestAccess({
         id: product.id,
         access_scope: consumerChoice,
@@ -236,8 +242,12 @@ export function RequestAccessModal({
                       {
                         value: 'SINGLE_USER' as const,
                         Icon: User,
-                        label: t('dataCatalog.requestAccessModal.scopePersonal'),
-                        sub: t('dataCatalog.requestAccessModal.scopePersonalDesc'),
+                        label: t(
+                          'dataCatalog.requestAccessModal.scopePersonal'
+                        ),
+                        sub: t(
+                          'dataCatalog.requestAccessModal.scopePersonalDesc'
+                        ),
                       },
                     ] as const
                   ).map(({ value, Icon, label, sub }) => (
@@ -288,7 +298,9 @@ export function RequestAccessModal({
               <InlineSelect
                 value={selectedPurpose}
                 onChange={setSelectedPurpose}
-                placeholder={t('dataCatalog.requestAccessModal.purposePlaceholder')}
+                placeholder={t(
+                  'dataCatalog.requestAccessModal.purposePlaceholder'
+                )}
                 options={purposes.map((p) => ({ label: p, value: p }))}
               />
             </div>

@@ -2236,7 +2236,7 @@
             "decisionStrategy": "AFFIRMATIVE",
             "config": {
               "scopes": "[\"data-contract:delete\",\"data-contract:read\",\"data-contract:update\",\"data-contract:add\"]",
-              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\"]"
             }
           },
           {

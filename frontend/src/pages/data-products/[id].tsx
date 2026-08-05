@@ -437,11 +437,11 @@ export default function DataProductDetailsPage() {
                 <button
                   onClick={() => setIsEditOpen(true)}
                   className="flex items-center gap-2 h-9 px-3 border border-[#ebe6e8] rounded-md bg-white text-sm font-medium text-[#0b0b0b] shadow-sm hover:bg-gray-50 transition-colors duration-200"
-                  title={t('createProduct.editDataTitle')}
+                  title={t('dataProductDetails.editButton')}
                 >
                   <Pencil className="h-4 w-4" />
                   <span className="hidden sm:inline">
-                    {t('createProduct.editDataTitle')}
+                    {t('dataProductDetails.editButton')}
                   </span>
                 </button>
               )}

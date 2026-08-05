@@ -603,6 +603,7 @@ class TeamUsers(APIView):
 
 
 class CurrentUserTeamsView(APIView):
+    # super_admin_policy only => so DenySuperAdmin is still required here.
     permission_classes = [DenySuperAdmin]
     keycloak_scopes = {
         "GET": "team:read",

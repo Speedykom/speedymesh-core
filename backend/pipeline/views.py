@@ -37,7 +37,6 @@ from utils.keycloak_auth import get_user_by_id
 import magic
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
-from utils.decorators import DenySuperAdmin
 
 from .validator import check_pipeline_validity
 
@@ -443,7 +442,6 @@ class PipelineListView(APIView):
 
 
 class MergePipelineCreateView(APIView):
-    permission_classes = [DenySuperAdmin]
     keycloak_scopes = {
         "POST": "pipeline:add",
     }

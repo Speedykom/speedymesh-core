@@ -1592,20 +1592,12 @@
     "noPipelineTitle": "Aucun pipeline connecté",
     "noPipelineDesc": "Ce produit de données n'a pas encore de pipeline d'entrée lié. Connectez un pipeline de données pour commencer à ingérer des données.",
     "type": "Type",
-    "status": "Statut",
-    "schedule": "Planification",
-    "nextRun": "Prochaine exécution",
-    "lastRunStatus": "Statut de la dernière exécution",
     "dataSources": "Sources de données",
     "sourceSystem": "Système source",
     "limitations": "Limitations",
     "usage": "Utilisation",
     "pipelineSection": "Pipeline",
-    "executionSection": "Exécution",
-    "paused": "En pause",
-    "unknown": "Inconnu",
-    "helpText": "Le port d'entrée montre comment les données brutes entrent dans ce produit — il est lié au pipeline en amont responsable de l'ingestion et de la livraison des données.",
-    "pipelineNotFound": "Pipeline introuvable"
+    "helpText": "Le port d'entrée montre comment les données brutes entrent dans ce produit — il est lié au pipeline en amont responsable de l'ingestion et de la livraison des données."
   },
   "learnMore": {
     "learnMoreText": "Savoir plus à propos de SpeedyMesh"

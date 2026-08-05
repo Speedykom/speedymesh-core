@@ -1,53 +1,11 @@
 import type { DataProduct } from '@/modules/data-product/interface';
-import { useGetDagByIdQuery } from '@/modules/process/process';
+import { useGetPipelineQuery } from '@/modules/pipeline/pipeline';
 import { useTranslation } from 'react-i18next';
 import { Cable, Info } from 'lucide-react';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 
 interface InputPortProps {
   dataProduct: DataProduct;
-}
-
-function StatusBadge({
-  label,
-  color,
-}: {
-  label: string;
-  color: 'green' | 'amber' | 'red' | 'blue';
-}) {
-  const styles = {
-    green: 'bg-green-50 text-green-700 border-green-200',
-    amber: 'bg-amber-50 text-amber-700 border-amber-200',
-    red: 'bg-red-50 text-red-600 border-red-200',
-    blue: 'bg-blue-50 text-blue-700 border-blue-200',
-  };
-  const dotStyles = {
-    green: 'bg-green-500',
-    amber: 'bg-amber-500',
-    red: 'bg-red-500',
-    blue: 'bg-blue-500',
-  };
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${styles[color]}`}
-    >
-      <span className={`w-1.5 h-1.5 rounded-full ${dotStyles[color]}`} />
-      {label}
-    </span>
-  );
-}
-
-function RunStatusBadge({ status }: { status: string | null | undefined }) {
-  if (!status) return <span className="text-sm text-[#717171]">—</span>;
-  const s = status.toLowerCase();
-  if (s === 'success') return <StatusBadge color="green" label="Success" />;
-  if (s === 'running') return <StatusBadge color="blue" label="Running" />;
-  if (s === 'failed') return <StatusBadge color="red" label="Failed" />;
-  return (
-    <span className="text-sm font-medium text-[#0b0b0b] capitalize">
-      {status}
-    </span>
-  );
 }
 
 function Row({
@@ -79,26 +37,12 @@ function Skeleton() {
   return (
     <div className="flex flex-col gap-6 animate-pulse">
       <div className="bg-white border border-[#ebe6e8] rounded-lg divide-y divide-[#ebe6e8]">
-        <div className="grid grid-cols-3 divide-x divide-[#ebe6e8]">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="px-6 py-4 flex flex-col gap-2">
-              <div className="h-3 bg-[#f5f3f4] rounded w-20" />
-              <div className="h-4 bg-[#f5f3f4] rounded w-32" />
-            </div>
-          ))}
-        </div>
-        <div className="grid grid-cols-2 divide-x divide-[#ebe6e8]">
-          {[0, 1].map((i) => (
-            <div key={i} className="px-6 py-4 flex flex-col gap-2">
-              <div className="h-3 bg-[#f5f3f4] rounded w-20" />
-              <div className="h-4 bg-[#f5f3f4] rounded w-28" />
-            </div>
-          ))}
-        </div>
-        <div className="px-6 py-4 flex flex-col gap-2">
-          <div className="h-3 bg-[#f5f3f4] rounded w-24" />
-          <div className="h-5 bg-[#f5f3f4] rounded-full w-24" />
-        </div>
+        {[0, 1].map((i) => (
+          <div key={i} className="px-6 py-4 flex flex-col gap-2">
+            <div className="h-3 bg-[#f5f3f4] rounded w-20" />
+            <div className="h-4 bg-[#f5f3f4] rounded w-48" />
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -106,26 +50,10 @@ function Skeleton() {
 
 export default function InputPorts({ dataProduct }: InputPortProps) {
   const { t } = useTranslation();
-  const { data: dagData, isLoading } = useGetDagByIdQuery(
+  const { data: pipelineData, isLoading } = useGetPipelineQuery(
     dataProduct.data_pipeline,
-    {
-      skip: !dataProduct.data_pipeline,
-    }
+    { skip: !dataProduct.data_pipeline }
   );
-
-  // Only surface a status badge when something is diagnostically off. The
-  // happy path (DAG registered in Airflow + not paused) intentionally shows
-  // no badge to keep the panel quiet — Last Run Status still carries the
-  // per-run signal below.
-  const isPaused = dagData?.is_paused ?? dagData?.status;
-  const connectionStatus: { label: string; color: 'red' | 'amber' } | null =
-    !isLoading && !dagData
-      ? { label: t('inputPorts.pipelineNotFound'), color: 'red' }
-      : isPaused === true
-        ? { label: t('inputPorts.paused'), color: 'amber' }
-        : dagData && isPaused == null
-          ? { label: t('inputPorts.unknown'), color: 'red' }
-          : null;
 
   if (!dataProduct.data_pipeline) {
     return (
@@ -149,34 +77,23 @@ export default function InputPorts({ dataProduct }: InputPortProps) {
         </p>
       </div>
 
-      {/* Pipeline section — Schedule / Next Run intentionally omitted:
-          they're already shown in the header stat bar. */}
+      {/* Pipeline section — this is the Hop pipeline itself (a step run on
+          the Apache Hop server), not the Airflow DAG. Execution/run status
+          belongs to the Data Product's own Execution tab, not here — showing
+          DAG-level state alongside the pipeline's identity was conflating
+          two different things. */}
       <div>
         <SectionLabel label={t('inputPorts.pipelineSection')} />
         <div className="bg-white border border-[#ebe6e8] rounded-lg divide-y divide-[#ebe6e8]">
-          {connectionStatus ? (
-            <div className="grid grid-cols-2 divide-x divide-[#ebe6e8]">
-              <Row label={t('inputPorts.name')}>
-                <p className="text-sm font-semibold text-[#0b0b0b]">
-                  {dataProduct.data_pipeline}
-                </p>
-              </Row>
-              <Row label={t('inputPorts.status')}>
-                <StatusBadge
-                  label={connectionStatus.label}
-                  color={connectionStatus.color}
-                />
-              </Row>
-            </div>
-          ) : (
-            <Row label={t('inputPorts.name')}>
-              <p className="text-sm font-semibold text-[#0b0b0b]">
-                {dataProduct.data_pipeline}
-              </p>
-            </Row>
-          )}
-          <Row label={t('inputPorts.lastRunStatus')}>
-            <RunStatusBadge status={dagData?.latest_dag_run_status} />
+          <Row label={t('inputPorts.name')}>
+            <p className="text-sm font-semibold text-[#0b0b0b]">
+              {dataProduct.data_pipeline}
+            </p>
+          </Row>
+          <Row label={t('inputPorts.desc')}>
+            <p className="text-sm text-[#717171] leading-relaxed">
+              {pipelineData?.description || '—'}
+            </p>
           </Row>
         </div>
       </div>

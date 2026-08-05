@@ -1592,20 +1592,12 @@
     "noPipelineTitle": "No Pipeline Connected",
     "noPipelineDesc": "This data product has no input pipeline linked yet. Connect a data pipeline to start ingesting data.",
     "type": "Type",
-    "status": "Status",
-    "schedule": "Schedule",
-    "nextRun": "Next Run",
-    "lastRunStatus": "Last Run Status",
     "dataSources": "Data Sources",
     "sourceSystem": "Source System",
     "limitations": "Limitations",
     "usage": "Usage",
     "pipelineSection": "Pipeline",
-    "executionSection": "Execution",
-    "paused": "Paused",
-    "unknown": "Unknown",
-    "helpText": "The input port shows how raw data enters this product — it links to the upstream pipeline responsible for ingesting and delivering data for processing.",
-    "pipelineNotFound": "Pipeline not found"
+    "helpText": "The input port shows how raw data enters this product — it links to the upstream pipeline responsible for ingesting and delivering data for processing."
   },
   "learnMore": {
     "learnMoreText": "Learn More about SpeedyMesh"

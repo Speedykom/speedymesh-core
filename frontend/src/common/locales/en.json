@@ -1308,6 +1308,7 @@
     "lastValidated": "Last Validated At :",
     "logsModalTitle": "Validation Logs",
     "nextExecutionOnceText": "Executed Once",
+    "noLogsAvailable": "No log output available for this validation run.",
     "noValidationHistory": "No validation history available",
     "noValidationResult": "No validation results available",
     "reason": "Reason : ",

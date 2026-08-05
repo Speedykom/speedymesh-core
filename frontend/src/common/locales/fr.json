@@ -1308,6 +1308,7 @@
     "lastValidated": "Dernière Validation le :",
     "logsModalTitle": "Journaux (logs) de validation",
     "nextExecutionOnceText": "Exécuté une seule fois",
+    "noLogsAvailable": "Aucune sortie de journal disponible pour cette validation.",
     "noValidationHistory": "Aucun historique de validation disponible",
     "noValidationResult": "Aucun résultat de validation disponible",
     "reason": "Raison : ",

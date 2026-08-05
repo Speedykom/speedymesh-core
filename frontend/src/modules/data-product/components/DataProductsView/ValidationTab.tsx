@@ -10,6 +10,7 @@ import {
   ChevronRight,
   ClipboardList,
   ShieldCheck,
+  Terminal,
 } from 'lucide-react';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -18,6 +19,7 @@ import {
   useGetValidationHistoryQuery,
 } from '@/modules/data-product/data-product';
 import type { ValidationResult } from '@/modules/data-product/interface';
+import CopyLogsButton from './CopyLogsButton';
 
 interface ValidationTabProps {
   dataProductId: string;
@@ -137,9 +139,55 @@ function ChecksTable({ result }: { result: ValidationResult }) {
   );
 }
 
+function LogsToggleButton({
+  open,
+  onClick,
+}: {
+  open: boolean;
+  onClick: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <button
+      onClick={onClick}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium border rounded transition-colors ${
+        open
+          ? 'bg-gray-800 text-white border-gray-800'
+          : 'border-[#ebe6e8] text-[#717171] bg-white hover:bg-[#f9fafb]'
+      }`}
+    >
+      <Terminal size={12} />
+      {t('dataProductDetails.viewLogs')}
+    </button>
+  );
+}
+
+function ValidationLogsPanel({ logs }: { logs: unknown }) {
+  const { t } = useTranslation();
+  const text = logs ? JSON.stringify(logs, null, 2) : '';
+  return (
+    <div className="bg-gray-900 rounded-md mx-4 my-2 overflow-hidden">
+      <div className="flex items-center justify-between px-3 py-2 border-b border-gray-700">
+        <span className="text-xs font-mono text-gray-400">
+          {t('dataProductDetails.logsModalTitle')}
+        </span>
+        {text && <CopyLogsButton logs={text} />}
+      </div>
+      <pre className="px-3 py-3 text-xs text-gray-200 font-mono whitespace-pre-wrap max-h-72 overflow-y-auto leading-relaxed">
+        {text || (
+          <span className="text-gray-500 italic">
+            {t('dataProductDetails.noLogsAvailable')}
+          </span>
+        )}
+      </pre>
+    </div>
+  );
+}
+
 function HistoryRow({ entry }: { entry: ValidationResult }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [logsOpen, setLogsOpen] = useState(false);
   const key = normaliseResult(entry.result);
   const cfg = RESULT_CONFIG[key];
 
@@ -172,11 +220,24 @@ function HistoryRow({ entry }: { entry: ValidationResult }) {
         <td className="px-4 py-3 text-xs text-[#717171]">
           {t('dataProductDetails.viewChecks')}
         </td>
+        <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+          <LogsToggleButton
+            open={logsOpen}
+            onClick={() => setLogsOpen((v) => !v)}
+          />
+        </td>
       </tr>
       {open && (
         <tr>
-          <td colSpan={6} className="px-6 py-4 bg-[#f9fafb]">
+          <td colSpan={7} className="px-6 py-4 bg-[#f9fafb]">
             <ChecksTable result={entry} />
+          </td>
+        </tr>
+      )}
+      {logsOpen && (
+        <tr>
+          <td colSpan={7} className="bg-[#f9fafb]">
+            <ValidationLogsPanel logs={entry.details?.logs} />
           </td>
         </tr>
       )}
@@ -187,6 +248,7 @@ function HistoryRow({ entry }: { entry: ValidationResult }) {
 export default function ValidationTab({ dataProductId }: ValidationTabProps) {
   const { t } = useTranslation();
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [showLatestLogs, setShowLatestLogs] = useState(false);
 
   const {
     data: latest,
@@ -286,6 +348,10 @@ export default function ValidationTab({ dataProductId }: ValidationTabProps) {
             <span className="text-xs text-[#717171]">
               {formatDateTime(latest.timestamp_end || latest.timestamp_start)}
             </span>
+            <LogsToggleButton
+              open={showLatestLogs}
+              onClick={() => setShowLatestLogs((v) => !v)}
+            />
           </div>
         </div>
 
@@ -307,6 +373,8 @@ export default function ValidationTab({ dataProductId }: ValidationTabProps) {
 
           <ChecksTable result={latest} />
         </div>
+
+        {showLatestLogs && <ValidationLogsPanel logs={latest.details?.logs} />}
       </motion.div>
 
       {/* Validation history accordion */}
@@ -381,6 +449,7 @@ export default function ValidationTab({ dataProductId }: ValidationTabProps) {
                         <th className="px-4 py-2.5 text-left text-xs font-semibold text-[#717171] uppercase tracking-wide">
                           {t('dataProductDetails.historyChecks')}
                         </th>
+                        <th className="w-8" />
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#ebe6e8]">

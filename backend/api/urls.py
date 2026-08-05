@@ -12,7 +12,6 @@ from organization import views as organizations_view
 from team import views as team_view
 from access_request import views as access_request_view
 from users import views as users_view
-from datahub import views as datahub_view
 from data_product.views import DataProductTokenViewSet
 from data_product.views import DataProductExposureViewSet, PublicDataProductViewSet
 
@@ -23,7 +22,6 @@ from hop.views import GetSingleHopAPIView, HopProxyAPIView, NewHopAPIView, HopIn
 
 
 urlpatterns = [
-    path("datahub/", datahub_view.DatahubView.as_view()),
     path("map/", organizations_view.OrganizationMap.as_view()),
 
     ## ---------------------- Auth Endpoints -----------------------------------
@@ -184,8 +182,6 @@ urlpatterns = [
     # ---------------------- Policy Team Management Endpoints ------------------
     path("policy-team/", include("policy_team.urls")),
     
-  # ---------------------- Backup Management Endpoints -----------------
-    path("backup/", include("backup.urls")),
     path("shared-datasets/", include("shared_datasets.urls")),
     
     # ---------------------- Audit Log Endpoints --------------------------------
@@ -198,7 +194,7 @@ urlpatterns = [
     path("dashboard/", include("dashboard.urls")),
 
 ]
-  # ---------------------- Controlled Apps Endpoints (AI MODEL) -----------------
+# ---------------------- Controlled App Endpoints -----------------
 for app_name in settings.ENABLED_APPS:
     urlpatterns.append(
         path(f'{app_name}/', include(f'{app_name}.urls'))

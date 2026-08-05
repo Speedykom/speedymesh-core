@@ -50,10 +50,12 @@ CORS_ORIGIN_WHITELIST = env.list(
 
 CONTROLLABLE_APPS = {
     'ai_model': 'AI_MODEL_ENABLED',
+    'datahub': 'DATAHUB_ENABLED',
+    'backup': 'BACKUP_ENABLED',
 }
 ENABLED_APPS = [
     app_name for app_name, env_var in CONTROLLABLE_APPS.items()
-    if os.getenv(env_var, 'false').lower() == 'true'
+    if os.getenv(env_var, 'false').lower() in {'1', 'true'}
 ]
 # Application definition
 
@@ -85,8 +87,6 @@ INSTALLED_APPS = [
     "access_request",
     "organization",
     "policy_team",
-    "backup",
-    "datahub",
     "shared_datasets",
     "audit_log",
     "invitations",

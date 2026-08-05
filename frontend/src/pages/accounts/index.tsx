@@ -7,7 +7,8 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Building2, Users, ChevronDown } from 'lucide-react';
+import { Building2, Users, ChevronDown, User, Mail } from 'lucide-react';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { Unauthorized } from '@/common/components/ui/Unauth';
@@ -31,6 +32,7 @@ import {
   useGetCurrentUserTeamsQuery,
 } from '@/modules/user/user';
 import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
+import { FilterPanel } from '@/common/components/ui/FilterPanel';
 
 const ROLE_INVITE_PERMISSIONS: Record<string, string[]> = {
   super_admin: ['organization_admin'],
@@ -1115,198 +1117,6 @@ function InviteUserModal({
   );
 }
 
-function FiltersModal({
-  onClose,
-  onApply,
-  initialActive,
-  initialInactive,
-  initialOrg,
-  initialTeam,
-  isSuperAdmin,
-}: {
-  onClose: () => void;
-  onApply: (
-    active: boolean,
-    inactive: boolean,
-    org: string,
-    team: string
-  ) => void;
-  initialActive: boolean;
-  initialInactive: boolean;
-  initialOrg: string;
-  initialTeam: string;
-  isSuperAdmin: boolean;
-}) {
-  const { t } = useTranslation();
-  const { visible, close } = useModalFade(onClose);
-  const [activeChecked, setActiveChecked] = useState(initialActive);
-  const [inactiveChecked, setInactiveChecked] = useState(initialInactive);
-  const [orgFilter, setOrgFilter] = useState(initialOrg);
-  const [teamFilter, setTeamFilter] = useState(initialTeam);
-
-  const { data: orgsRaw } = useListOrganizationsQuery();
-  const { data: teamsRaw } = useListTeamsQuery();
-
-  const allOrgs = useMemo<SelectOption[]>(() => {
-    const list = (orgsRaw as any)?.organizations ?? [];
-    return list.map((o: any) => ({ value: o.name, label: o.name }));
-  }, [orgsRaw]);
-
-  const teamsForOrg = useMemo<SelectOption[]>(() => {
-    const list = (teamsRaw as any)?.teams ?? [];
-    return list
-      .filter((t: any) => !orgFilter || t.path?.split('/')?.[1] === orgFilter)
-      .map((t: any) => ({
-        value: t.name,
-        label: t.name,
-        sublabel: t.path?.split('/')?.[1] ?? '',
-      }));
-  }, [teamsRaw, orgFilter]);
-
-  return (
-    <div
-      className={`fixed inset-0 z-[10000] flex items-center justify-center px-4 transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
-    >
-      <div
-        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
-        onClick={close}
-      />
-      <div
-        className={`relative bg-white rounded-2xl shadow-xl w-full max-w-[420px] overflow-hidden transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
-      >
-        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100">
-          <h2 className="text-[17px] font-semibold text-gray-900">
-            {t('usersView.filters.title')}
-          </h2>
-          <button
-            onClick={close}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-            aria-label="Close"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M18 6 6 18" />
-              <path d="m6 6 12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <div className="px-6 py-5 border-b border-gray-100">
-          <p className="text-[13.5px] font-semibold text-gray-700 mb-4">
-            {t('usersView.filters.accountStatus')}
-          </p>
-          <div className="space-y-3">
-            {[
-              {
-                label: t('usersView.filters.active'),
-                checked: activeChecked,
-                onChange: () => setActiveChecked((v) => !v),
-              },
-              {
-                label: t('usersView.filters.inactive'),
-                checked: inactiveChecked,
-                onChange: () => setInactiveChecked((v) => !v),
-              },
-            ].map(({ label, checked, onChange }) => (
-              <label
-                key={label}
-                className="flex items-center gap-3 cursor-pointer group"
-              >
-                <div
-                  onClick={onChange}
-                  className={`w-[18px] h-[18px] rounded-[4px] border-2 flex items-center justify-center flex-shrink-0 transition-colors ${checked ? 'bg-[#5ca69e] border-[#5ca69e]' : 'border-gray-300 group-hover:border-[#5ca69e]'}`}
-                >
-                  {checked && (
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="11"
-                      height="11"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="white"
-                      strokeWidth="3.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M20 6 9 17l-5-5" />
-                    </svg>
-                  )}
-                </div>
-                <span className="text-[14px] text-gray-700 select-none">
-                  {label}
-                </span>
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <div className="px-6 py-5 border-b border-gray-100 space-y-4">
-          <div>
-            <label className="block text-[13.5px] font-semibold text-gray-700 mb-2">
-              {t('usersView.filters.organization')}
-            </label>
-            <CustomSelect
-              options={allOrgs}
-              value={orgFilter}
-              onChange={(v) => {
-                setOrgFilter(v);
-                setTeamFilter('');
-              }}
-              placeholder={t('usersView.filters.allOrganizations')}
-            />
-          </div>
-          {!isSuperAdmin && (
-            <div>
-              <label className="block text-[13.5px] font-semibold text-gray-700 mb-2">
-                {t('usersView.filters.team')}
-              </label>
-              <CustomSelect
-                options={teamsForOrg}
-                value={teamFilter}
-                onChange={setTeamFilter}
-                placeholder={t('usersView.filters.allTeams')}
-                disabled={teamsForOrg.length === 0}
-              />
-            </div>
-          )}
-        </div>
-
-        <div className="px-6 py-4 flex items-center gap-3">
-          <button
-            onClick={() => {
-              setActiveChecked(false);
-              setInactiveChecked(false);
-              setOrgFilter('');
-              setTeamFilter('');
-            }}
-            className="flex-1 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-          >
-            {t('usersView.filters.reset')}
-          </button>
-          <button
-            onClick={() => {
-              onApply(activeChecked, inactiveChecked, orgFilter, teamFilter);
-              close();
-            }}
-            className="flex-1 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm"
-          >
-            {t('usersView.filters.apply')}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function InviteSuccessModal({
   email,
   onClose,
@@ -2159,17 +1969,15 @@ export default function AccountsPage() {
     'allUsers'
   );
   const [showInviteModal, setShowInviteModal] = useState(false);
-  const [showFiltersModal, setShowFiltersModal] = useState(false);
   const [invitedEmail, setInvitedEmail] = useState('');
   const [disableTarget, setDisableTarget] = useState<UserTarget | null>(null);
   const [enableTarget, setEnableTarget] = useState<UserTarget | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<UserTarget | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterActive, setFilterActive] = useState(false);
-  const [filterInactive, setFilterInactive] = useState(false);
-  const [filterOrg, setFilterOrg] = useState('');
-  const [filterTeam, setFilterTeam] = useState('');
+  const [filterStatus, setFilterStatus] = useState<
+    'all' | 'active' | 'inactive'
+  >('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [invCurrentPage, setInvCurrentPage] = useState(1);
 
@@ -2178,7 +1986,6 @@ export default function AccountsPage() {
   const { data: roleData, isLoading: isRoleLoading } =
     useGetRealmRoleOfUserQuery();
   const currentUserRole = roleData?.user_data?.role ?? '';
-  const isSuperAdmin = currentUserRole === 'super_admin';
   const allowedRoles = ROLE_INVITE_PERMISSIONS[currentUserRole] ?? [];
   const hasContextColumn = CONTEXT_COLUMN[currentUserRole] !== null;
 
@@ -2188,8 +1995,6 @@ export default function AccountsPage() {
       ...(ROLE_SCOPE_MAP[currentUserRole]
         ? { role: ROLE_SCOPE_MAP[currentUserRole] }
         : {}),
-      ...(filterOrg ? { org: filterOrg } : {}),
-      ...(filterTeam ? { team: filterTeam } : {}),
     },
     { skip: !currentUserRole }
   );
@@ -2207,10 +2012,29 @@ export default function AccountsPage() {
 
   const filteredUsers = useMemo(() => {
     let all = data?.users ?? [];
-    if (filterActive && !filterInactive) return all.filter((u) => u.enabled);
-    if (filterInactive && !filterActive) return all.filter((u) => !u.enabled);
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      all = all.filter(
+        (u) =>
+          u.username?.toLowerCase().includes(q) ||
+          u.firstName?.toLowerCase().includes(q) ||
+          u.lastName?.toLowerCase().includes(q) ||
+          u.email?.toLowerCase().includes(q)
+      );
+    }
+    if (filterStatus === 'active') return all.filter((u) => u.enabled);
+    if (filterStatus === 'inactive') return all.filter((u) => !u.enabled);
     return all;
-  }, [data?.users, filterActive, filterInactive]);
+  }, [data?.users, searchQuery, filterStatus]);
+
+  const statusCounts = useMemo(() => {
+    const all = data?.users ?? [];
+    return {
+      all: all.length,
+      active: all.filter((u) => u.enabled).length,
+      inactive: all.filter((u) => !u.enabled).length,
+    };
+  }, [data?.users]);
 
   const totalUsers = filteredUsers.length;
   const totalPages = Math.ceil(totalUsers / PAGE_SIZE);
@@ -2221,23 +2045,11 @@ export default function AccountsPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearch, filterActive, filterInactive, filterOrg, filterTeam]);
+  }, [debouncedSearch, filterStatus]);
 
   useEffect(() => {
     setInvCurrentPage(1);
   }, [activeTab]);
-
-  const handleApplyFilters = (
-    active: boolean,
-    inactive: boolean,
-    org: string,
-    team: string
-  ) => {
-    setFilterActive(active);
-    setFilterInactive(inactive);
-    setFilterOrg(org);
-    setFilterTeam(team);
-  };
 
   const pageButtons = useMemo(() => {
     if (totalPages <= 7)
@@ -2327,17 +2139,6 @@ export default function AccountsPage() {
           currentUserRole={currentUserRole}
         />
       )}
-      {showFiltersModal && (
-        <FiltersModal
-          onClose={() => setShowFiltersModal(false)}
-          onApply={handleApplyFilters}
-          initialActive={filterActive}
-          initialInactive={filterInactive}
-          initialOrg={filterOrg}
-          initialTeam={filterTeam}
-          isSuperAdmin={isSuperAdmin}
-        />
-      )}
       {invitedEmail && (
         <InviteSuccessModal
           email={invitedEmail}
@@ -2378,7 +2179,7 @@ export default function AccountsPage() {
         />
       )}
 
-      <div className="max-w-[1200px] mx-auto">
+      <div>
         <PageHeading
           title={t('menu.accounts')}
           subtitle={t('usersView.description')}
@@ -2442,28 +2243,41 @@ export default function AccountsPage() {
             >
               {t('usersView.newUserButton')}
             </button>
-            <button
-              onClick={() => setShowFiltersModal(true)}
-              className={`flex-1 sm:flex-none border hover:bg-gray-50 px-4 py-2.5 rounded-lg text-[14px] font-medium flex items-center justify-center gap-2 transition-colors shadow-sm ${filterActive || filterInactive ? 'bg-[#eef5f4] border-[#5ca69e] text-[#5ca69e]' : 'bg-white border-gray-200 text-gray-700'}`}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-              </svg>
-              {t('usersView.filtersButton')}
-              {(filterActive || filterInactive) && (
-                <span className="w-2 h-2 rounded-full bg-[#5ca69e] flex-shrink-0" />
-              )}
-            </button>
+            <FilterPanel
+              activeCount={filterStatus !== 'all' ? 1 : 0}
+              onClear={() => setFilterStatus('all')}
+              label={t('usersView.filtersButton')}
+              clearLabel={t('adminsManagement.filterClear')}
+              sections={[
+                {
+                  type: 'radio-list',
+                  label: t('usersView.filters.accountStatus'),
+                  value: filterStatus,
+                  onChange: (v) =>
+                    setFilterStatus(v as 'all' | 'active' | 'inactive'),
+                  options: [
+                    {
+                      value: 'all',
+                      label: t('adminsManagement.filter_all'),
+                      count: statusCounts.all,
+                      dot: null,
+                    },
+                    {
+                      value: 'active',
+                      label: t('usersView.filters.active'),
+                      count: statusCounts.active,
+                      dot: '#059669',
+                    },
+                    {
+                      value: 'inactive',
+                      label: t('usersView.filters.inactive'),
+                      count: statusCounts.inactive,
+                      dot: '#9ca3af',
+                    },
+                  ],
+                },
+              ]}
+            />
           </div>
         </div>
 
@@ -2499,9 +2313,15 @@ export default function AccountsPage() {
           })}
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
-          {activeTab === 'pendingInvitations' && (
-            <>
+        {activeTab === 'pendingInvitations' ? (
+          !invitationsLoading && pendingInvitations.length === 0 ? (
+            <EmptyState
+              icon={Mail}
+              title={t('usersView.invitations.noInvitations')}
+              description={t('usersView.invitations.noInvitationsDescription')}
+            />
+          ) : (
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
               <EntityTable
                 bare
                 columns={invitationColumns}
@@ -2510,28 +2330,6 @@ export default function AccountsPage() {
                 isLoading={invitationsLoading}
                 loadingState={<PendingInvitationsSkeleton />}
                 minWidthClass="min-w-[900px]"
-                emptyState={
-                  <div className="flex flex-col items-center justify-center py-16 text-gray-400">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="40"
-                      height="40"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="mb-3"
-                    >
-                      <rect width="20" height="16" x="2" y="4" rx="2" />
-                      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                    </svg>
-                    <p className="text-[14px]">
-                      {t('usersView.invitations.noInvitations')}
-                    </p>
-                  </div>
-                }
               />
 
               {pendingInvitations.length > 0 && (
@@ -2608,123 +2406,111 @@ export default function AccountsPage() {
                   )}
                 </div>
               )}
-            </>
-          )}
+            </div>
+          )
+        ) : !isFetching && totalUsers === 0 ? (
+          <EmptyState
+            icon={User}
+            title={
+              searchQuery
+                ? t('usersView.noResults', { query: searchQuery })
+                : t('usersView.noUsers')
+            }
+            description={
+              searchQuery
+                ? t('usersView.tryDifferentSearch')
+                : t('usersView.noUsersDescription')
+            }
+          />
+        ) : (
+          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+            <EntityTable
+              bare
+              columns={userColumns}
+              rows={pagedUsers as AccountUser[]}
+              rowKey={(u) => u.id}
+              isLoading={isFetching}
+              loadingState={<AllUsersSkeleton />}
+              minWidthClass={
+                hasContextColumn ? 'min-w-[980px]' : 'min-w-[820px]'
+              }
+            />
 
-          {activeTab === 'allUsers' && (
-            <>
-              <EntityTable
-                bare
-                columns={userColumns}
-                rows={pagedUsers as AccountUser[]}
-                rowKey={(u) => u.id}
-                isLoading={isFetching}
-                loadingState={<AllUsersSkeleton />}
-                minWidthClass={
-                  hasContextColumn ? 'min-w-[980px]' : 'min-w-[820px]'
-                }
-                emptyState={
-                  <div className="flex flex-col items-center justify-center py-16 text-gray-400">
+            <div className="border-t border-gray-100 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white">
+              <div className="text-[13px] sm:text-[14px] text-gray-500 order-2 sm:order-1">
+                {totalUsers > 0
+                  ? t('usersView.pagination', {
+                      from: (currentPage - 1) * PAGE_SIZE + 1,
+                      to: Math.min(currentPage * PAGE_SIZE, totalUsers),
+                      total: totalUsers,
+                    })
+                  : null}
+              </div>
+              {totalPages > 1 && (
+                <div className="flex items-center gap-2 order-1 sm:order-2">
+                  <button
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-400 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
-                      width="40"
-                      height="40"
+                      width="16"
+                      height="16"
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
-                      strokeWidth="1.5"
+                      strokeWidth="2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      className="mb-3"
                     >
-                      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-                      <circle cx="12" cy="7" r="4" />
+                      <path d="m15 18-6-6 6-6" />
                     </svg>
-                    <p className="text-[14px]">
-                      {searchQuery
-                        ? t('usersView.noResults', { query: searchQuery })
-                        : t('usersView.noUsers')}
-                    </p>
-                  </div>
-                }
-              />
-
-              <div className="border-t border-gray-100 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white">
-                <div className="text-[13px] sm:text-[14px] text-gray-500 order-2 sm:order-1">
-                  {totalUsers > 0
-                    ? t('usersView.pagination', {
-                        from: (currentPage - 1) * PAGE_SIZE + 1,
-                        to: Math.min(currentPage * PAGE_SIZE, totalUsers),
-                        total: totalUsers,
-                      })
-                    : null}
+                  </button>
+                  {pageButtons.map((p, i) =>
+                    p === '...' ? (
+                      <span
+                        key={`ellipsis-${i}`}
+                        className="w-[34px] h-[34px] flex items-center justify-center text-gray-400 text-[14px]"
+                      >
+                        …
+                      </span>
+                    ) : (
+                      <button
+                        key={p}
+                        onClick={() => setCurrentPage(p)}
+                        className={`w-[34px] h-[34px] flex items-center justify-center rounded-lg text-[14px] font-medium transition-colors ${p === currentPage ? 'bg-[#5ca69e] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50'}`}
+                      >
+                        {p}
+                      </button>
+                    )
+                  )}
+                  <button
+                    onClick={() =>
+                      setCurrentPage((p) => Math.min(totalPages, p + 1))
+                    }
+                    disabled={currentPage === totalPages}
+                    className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="m9 18 6-6-6-6" />
+                    </svg>
+                  </button>
                 </div>
-                {totalPages > 1 && (
-                  <div className="flex items-center gap-2 order-1 sm:order-2">
-                    <button
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                      disabled={currentPage === 1}
-                      className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-400 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="m15 18-6-6 6-6" />
-                      </svg>
-                    </button>
-                    {pageButtons.map((p, i) =>
-                      p === '...' ? (
-                        <span
-                          key={`ellipsis-${i}`}
-                          className="w-[34px] h-[34px] flex items-center justify-center text-gray-400 text-[14px]"
-                        >
-                          …
-                        </span>
-                      ) : (
-                        <button
-                          key={p}
-                          onClick={() => setCurrentPage(p)}
-                          className={`w-[34px] h-[34px] flex items-center justify-center rounded-lg text-[14px] font-medium transition-colors ${p === currentPage ? 'bg-[#5ca69e] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50'}`}
-                        >
-                          {p}
-                        </button>
-                      )
-                    )}
-                    <button
-                      onClick={() =>
-                        setCurrentPage((p) => Math.min(totalPages, p + 1))
-                      }
-                      disabled={currentPage === totalPages}
-                      className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="m9 18 6-6-6-6" />
-                      </svg>
-                    </button>
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-        </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </Layout>
   );

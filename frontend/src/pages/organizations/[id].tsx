@@ -12,7 +12,7 @@ export default function OrganizationDetails() {
   const { t } = useTranslation();
   const router = useRouter();
   const id = router.query.id as string;
-  const { data: teams } = useGetOrganizationQuery({ id });
+  const { data: teams, isLoading } = useGetOrganizationQuery({ id });
 
   const handleGoBack = () => {
     router.back();
@@ -21,7 +21,7 @@ export default function OrganizationDetails() {
   return (
     <Layout>
       <TopBar />
-      <div className="p-6 max-w-7xl mx-auto">
+      <div>
         <div className="py-4 mb-6">
           <button
             onClick={handleGoBack}
@@ -90,6 +90,7 @@ export default function OrganizationDetails() {
         <TeamManagement
           teams={teams?.teams || []}
           organization_name={teams?.organization_name || ''}
+          isLoading={isLoading}
         />
       </div>
     </Layout>

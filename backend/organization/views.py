@@ -373,22 +373,22 @@ class UserRealmRole(APIView):
 
 
 class OrganizationMap(APIView):
+    keycloak_scopes = {
+        'GET': 'organization:read',
+    }
+
     @swagger_auto_schema(
         operation_summary="Get organization data map",
-        operation_description="Returns all organizations with data product/contract counts and a mapping of cross-organization approved access agreements.",
+        operation_description="Returns all organizations with data product/contract counts and a mapping of cross-organization approved access agreements. Returns an empty organizations list rather than an error when none exist.",
         tags=["Organizations"],
         responses={
             200: openapi.Response(description="Organization map with agreements"),
-            404: "No organizations found",
         },
     )
     def get(self, request):
         keycloak_admin = get_keycloak_admin()
         groups = keycloak_admin.get_groups()
-        
-        if not groups:
-            return Response({"error": "no organizations found"}, status=status.HTTP_404_NOT_FOUND)
-        
+
         # Filter out the Governance Group from organization mapping
         # as it's not a real organization
         # organization_groups = [group for group in groups 
@@ -405,11 +405,17 @@ class OrganizationMap(APIView):
         org_agreements = {}
 
         for agreement in agreements:
+            if not agreement["requester_team"] or not agreement["resource_team"]:
+                continue
+
             requester_team = keycloak_admin.get_group(str(agreement["requester_team"]))
             resource_team = keycloak_admin.get_group(str(agreement["resource_team"]))
+            if not isinstance(requester_team, dict) or not isinstance(resource_team, dict):
+                continue
+
             requester_org_name = requester_team['path'].split('/')[1]
             resource_org_name = resource_team['path'].split('/')[1]
-            
+
             org_pair = "--".join(sorted([requester_org_name, resource_org_name]))
             
             agreement_metadata = {

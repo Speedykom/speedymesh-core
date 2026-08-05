@@ -32,7 +32,6 @@ import {
 const TEAL = '#56a09a';
 const DARK = '#191c1d';
 const MUTED = '#42484c';
-const BODY = '#5c6368';
 
 /* ── animation presets ───────────────────────────────────────── */
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -131,7 +130,9 @@ function Wrap({
       id={id}
       className={`w-full py-20 ${bg === 'gray' ? 'bg-[#f5f6f7]' : 'bg-white'} ${className}`}
     >
-      <div className="max-w-[1216px] mx-auto px-5 sm:px-10 lg:px-[64px]">{children}</div>
+      <div className="max-w-[1216px] mx-auto px-5 sm:px-10 lg:px-[64px]">
+        {children}
+      </div>
     </section>
   );
 }
@@ -856,7 +857,10 @@ function FutureProof() {
               >
                 {card.title}
               </h3>
-              <p className="text-[13px] leading-[21px]" style={{ color: '#3d4949' }}>
+              <p
+                className="text-[13px] leading-[21px]"
+                style={{ color: '#3d4949' }}
+              >
                 {card.body}
               </p>
             </div>
@@ -1438,7 +1442,10 @@ function RealInfra() {
             >
               {cap.title}
             </h3>
-            <p className="text-[13px] leading-[21px]" style={{ color: '#3d4949' }}>
+            <p
+              className="text-[13px] leading-[21px]"
+              style={{ color: '#3d4949' }}
+            >
               {cap.body}
             </p>
           </motion.div>
@@ -1464,7 +1471,11 @@ function PhaseCard({
   teal?: boolean;
   white?: boolean;
 }) {
-  const bg = teal ? TEAL : white ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.6)';
+  const bg = teal
+    ? TEAL
+    : white
+      ? 'rgba(255,255,255,0.6)'
+      : 'rgba(255,255,255,0.6)';
   const border = teal ? 'none' : '1px solid rgba(188,201,200,0.2)';
   const numColor = teal ? 'rgba(255,255,255,0.35)' : 'rgba(188,201,200,0.6)';
   const titleColor = teal ? 'white' : DARK;
@@ -1500,10 +1511,7 @@ function PhaseCard({
         >
           {title}
         </h3>
-        <p
-          className="text-[13px] leading-[21px]"
-          style={{ color: bodyColor }}
-        >
+        <p className="text-[13px] leading-[21px]" style={{ color: bodyColor }}>
           {body}
         </p>
       </div>
@@ -1524,7 +1532,10 @@ function Architecture() {
           <br />
           <span style={{ color: TEAL }}>Sustainability.</span>
         </h2>
-        <p className="text-[16px] leading-[26px] max-w-[480px]" style={{ color: '#3d4949' }}>
+        <p
+          className="text-[16px] leading-[26px] max-w-[480px]"
+          style={{ color: '#3d4949' }}
+        >
           SpeedyMesh is engineered for the long term — institutions adopt it
           once and build on it for decades.
         </p>
@@ -1538,7 +1549,10 @@ function Architecture() {
           viewport={{ once: true, margin: '-80px' }}
           className="grid grid-cols-1 md:grid-cols-9 gap-4"
         >
-          <motion.div variants={staggerItem} className="col-[1/-1] md:col-[1/span_5]">
+          <motion.div
+            variants={staggerItem}
+            className="col-[1/-1] md:col-[1/span_5]"
+          >
             <PhaseCard
               num="01"
               Icon={Compass}
@@ -1546,7 +1560,10 @@ function Architecture() {
               body="Architecture, governance frameworks, and implementation roadmaps scoped to your context not a generic template."
             />
           </motion.div>
-          <motion.div variants={staggerItem} className="col-[1/-1] md:col-[6/span_4]">
+          <motion.div
+            variants={staggerItem}
+            className="col-[1/-1] md:col-[6/span_4]"
+          >
             <PhaseCard
               num="02"
               Icon={Wrench}
@@ -1555,7 +1572,10 @@ function Architecture() {
               teal
             />
           </motion.div>
-          <motion.div variants={staggerItem} className="col-[1/-1] md:col-[1/span_4]">
+          <motion.div
+            variants={staggerItem}
+            className="col-[1/-1] md:col-[1/span_4]"
+          >
             <PhaseCard
               num="03"
               Icon={GraduationCap}
@@ -1563,7 +1583,10 @@ function Architecture() {
               body="Hands-on training, local documentation, and community building so your team owns the platform completely."
             />
           </motion.div>
-          <motion.div variants={staggerItem} className="col-[1/-1] md:col-[5/span_5]">
+          <motion.div
+            variants={staggerItem}
+            className="col-[1/-1] md:col-[5/span_5]"
+          >
             <PhaseCard
               num="04"
               Icon={HeartHandshake}
@@ -1640,7 +1663,10 @@ function Footer() {
           >
             Germany HQ
           </p>
-          <p className="text-[13px] leading-[22px]" style={{ color: '#3d4949' }}>
+          <p
+            className="text-[13px] leading-[22px]"
+            style={{ color: '#3d4949' }}
+          >
             Henkestr. 91,
             <br />
             91052 Erlangen, Germany
@@ -1653,7 +1679,10 @@ function Footer() {
           >
             Tunisia Office
           </p>
-          <p className="text-[13px] leading-[22px]" style={{ color: '#3d4949' }}>
+          <p
+            className="text-[13px] leading-[22px]"
+            style={{ color: '#3d4949' }}
+          >
             Bureau B4-2, El Menzah,
             <br />
             Tunis, Tunisia

@@ -226,11 +226,8 @@ export default function DataProductDetailsPage() {
     });
   const dsInfo = datasourceInfo as any;
 
-  const {
-    data: userRoles,
-    isLoading: rolesLoading,
-    isError: rolesError,
-  } = useGetUserRolesQuery();
+  const { isLoading: rolesLoading, isError: rolesError } =
+    useGetUserRolesQuery();
 
   const {
     data: permissionData,
@@ -247,7 +244,6 @@ export default function DataProductDetailsPage() {
   const isOwner = () => hasPermission(DataProductScope.own);
   const isEditor = () => hasPermission(DataProductScope.edit);
   const isConsumer = () => hasPermission(DataProductScope.consume);
-  const isTeamAdmin = userRoles?.roles?.includes('team_admin');
 
   const isPublic = dataProduct?.access_type === 'public';
   const isPrivate = dataProduct?.access_type === 'private';

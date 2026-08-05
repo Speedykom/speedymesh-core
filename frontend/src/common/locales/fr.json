@@ -555,6 +555,7 @@
     "resultsCount": "{{count}} résultats",
     "noSearchResults": "Aucun graphique ne correspond à « {{query}} ».",
     "noChartsAvailableDescription": "Il n'y a aucun graphique à afficher pour le moment.",
+    "sortLabel": "Trier par",
     "sortDefault": "Par défaut",
     "sortTitleAsc": "Titre (A–Z)",
     "sortTitleDesc": "Titre (Z–A)",

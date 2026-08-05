@@ -20,8 +20,6 @@ import {
 import { useGetChartsQuery } from '../superset';
 import { useSearch } from '@/common/contexts/SearchContext';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
-import PageHeading from '@/common/components/ui/PageHeading';
-import { EmptyState } from '@/common/components/ui/EmptyState';
 
 type ChartItem = {
   id: number;

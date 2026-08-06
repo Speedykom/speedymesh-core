@@ -39,8 +39,14 @@ export const PageLoader = () => {
   );
 };
 
+interface InlineLoaderProps {
+  label?: string;
+}
+
 /** Small inline spinner for within-component loading (dropdowns, sections, etc.) */
-export const InlineLoader = () => (
+export const InlineLoader = ({
+  label = 'Loading…',
+}: InlineLoaderProps = {}) => (
   <div className="flex items-center gap-2 py-1">
     <div
       className="w-4 h-4 rounded-full animate-spin flex-shrink-0"
@@ -50,6 +56,6 @@ export const InlineLoader = () => (
         borderRightColor: '#56a09a',
       }}
     />
-    <span className="text-sm text-gray-400">Loading…</span>
+    <span className="text-sm text-gray-400">{label}</span>
   </div>
 );

@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Select, SelectItem } from '@tremor/react';
 import { FileText, X, Tag as TagIcon, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { InlineLoader } from '@/common/components/ui/PageLoader';
 import {
   dataProductApi,
   useUpdateDataProductMutation,
@@ -426,9 +427,8 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                   {tagDropdownOpen && (
                     <div className="absolute z-10 w-full mt-1 bg-white border border-[#EBE6E8] rounded-[8px] shadow-lg max-h-44 overflow-y-auto">
                       {isTagsLoading ? (
-                        <div className="flex items-center gap-2 px-3 py-2 text-[13px] text-[#717171]">
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          Loading tags...
+                        <div className="px-3 py-2">
+                          <InlineLoader label="Loading tags..." />
                         </div>
                       ) : (
                         <>

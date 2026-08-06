@@ -1,10 +1,5 @@
 import { useState, useEffect } from 'react';
-import {
-  Plus,
-  ChevronLeft,
-  ChevronRight,
-  FileText,
-} from 'lucide-react';
+import { Plus, ChevronLeft, ChevronRight, FileText } from 'lucide-react';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { useSelector } from 'react-redux';

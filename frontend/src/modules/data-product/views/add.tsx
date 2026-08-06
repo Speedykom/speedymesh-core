@@ -574,6 +574,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       <span className="text-red-500">*</span>
                     </label>
                     <TextInput
+                      data-testid="dp-name"
                       value={formData.name}
                       placeholder="e.g., Customer Analytics, Sales Dashboard"
                       onChange={(e) => {
@@ -630,6 +631,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                           {field.label}
                         </label>
                         <textarea
+                          data-testid={`dp-desc-${field.key}`}
                           value={formData.description[field.key]}
                           onChange={(e) =>
                             handleInputChange('description', {
@@ -655,6 +657,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       <span className="text-red-500">*</span>
                     </label>
                     <DatePicker
+                      data-testid="dp-schedule-date"
                       minDate={new Date()}
                       value={formData.scheduleDate}
                       onValueChange={(date) =>
@@ -673,6 +676,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       <span className="text-red-500">*</span>
                     </label>
                     <Select
+                      data-testid="dp-interval"
                       placeholder="Select how often to run"
                       value={formData.scheduleInterval}
                       onValueChange={(value) =>
@@ -716,6 +720,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9ca3af] pointer-events-none" />
                       <input
+                        data-testid="dp-pipeline-search"
                         type="text"
                         value={pipelineSearch}
                         onChange={(e) => setPipelineSearch(e.target.value)}
@@ -752,6 +757,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                             formData.data_pipeline === pipeline.name;
                           return (
                             <button
+                              data-testid="dp-pipeline-option"
+                              data-pipeline-name={pipeline.name}
                               key={pipeline.name}
                               type="button"
                               onClick={() =>
@@ -803,6 +810,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       <span className="text-red-500">*</span>
                     </label>
                     <Select
+                      data-testid="dp-access-type"
                       value={formData.access_type}
                       onValueChange={(value) => {
                         handleInputChange('access_type', value);
@@ -880,6 +888,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       </p>
                     ) : (
                       <Select
+                        data-testid="dp-domain"
                         value={formData.domain}
                         onValueChange={(value) =>
                           handleInputChange('domain', value)
@@ -936,6 +945,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       <div className="relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9ca3af] pointer-events-none" />
                         <input
+                          data-testid="dp-tags-search"
                           type="text"
                           value={tagSearch}
                           onChange={(e) => {
@@ -988,6 +998,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                                     {filtered.map((tag: Tag) => (
                                       <li key={tag.id}>
                                         <button
+                                          data-testid="dp-tag-option"
+                                          data-tag-name={tag.name}
                                           type="button"
                                           onMouseDown={(e) =>
                                             e.preventDefault()
@@ -1056,6 +1068,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9ca3af] pointer-events-none" />
                       <input
+                        data-testid="dp-contract-search"
                         type="text"
                         value={contractSearch}
                         onChange={(e) => setContractSearch(e.target.value)}
@@ -1093,6 +1106,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                               selectedContractId === contract.id;
                             return (
                               <button
+                                data-testid="dp-contract-option"
+                                data-contract-name={contract.name}
                                 key={contract.id}
                                 type="button"
                                 onClick={() => {

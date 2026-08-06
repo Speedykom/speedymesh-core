@@ -84,8 +84,7 @@ export const UserList = () => {
   const queryParams = useMemo(() => {
     const params: { search?: string; role?: string } = {};
 
-    if (searchQuery.trim())
-      params.search = searchQuery.trim();
+    if (searchQuery.trim()) params.search = searchQuery.trim();
     if (selectedUserType !== 'all') params.role = selectedUserType;
     return params;
   }, [searchQuery, selectedUserType]);

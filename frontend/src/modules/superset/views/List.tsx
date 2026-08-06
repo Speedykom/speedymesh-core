@@ -67,13 +67,7 @@ export const DashboardList = () => {
     }
 
     return results;
-  }, [
-    data?.result,
-    statusFilter,
-    showOnlyFavorites,
-    favoriteStatuses,
-    sortBy,
-  ]);
+  }, [data?.result, statusFilter, showOnlyFavorites, favoriteStatuses, sortBy]);
 
   const hasActiveFilters =
     !!searchQuery ||

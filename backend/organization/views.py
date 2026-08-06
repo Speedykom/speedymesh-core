@@ -374,7 +374,7 @@ class UserRealmRole(APIView):
 
 class OrganizationMap(APIView):
     keycloak_scopes = {
-        'GET': 'organization:read',
+        "GET": "organization:read",
     }
 
     @swagger_auto_schema(

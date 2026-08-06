@@ -60,7 +60,12 @@ class GetSingleHopAPIView(APIView):
     """
     Returns a single hop data in xml format
     """
-    permission_classes = [AllowAny]
+    keycloak_scopes = {
+        "GET": "pipeline:read",
+        "POST": "pipeline:update",
+        "PATCH": "pipeline:update",
+        "DELETE": "pipeline:update",
+    }
 
     @swagger_auto_schema(
         operation_summary="Get a HOP pipeline file",
@@ -161,8 +166,9 @@ class GetSingleHopAPIView(APIView):
       
 class NewHopAPIView(APIView):
   parser_classes = (MultiPartParser,)
-  permission_classes = [AllowAny]
-  throttle_scope = 'upload'
+  keycloak_scopes = {
+      "POST": "pipeline:add",
+  }
 
   def validate_file_extension(self, value):
 
@@ -500,7 +506,10 @@ class HopProxyAPIView(APIView):
     Never blocks and never exposes a half-started instance: the frontend
     mounts the Hop iframe only when the reported state is "running".
     """
-    throttle_scope = 'hop'
+    
+    keycloak_scopes = {
+        "GET": "pipeline:read",
+    }
 
     @swagger_auto_schema(
         operation_summary="Get HOP workspace state for the current user",
@@ -600,6 +609,10 @@ class HopInstancesCheckout(APIView):
   """
   all the logic behind the organized queue, polling, and hop instance lifetime is represented in this view
   """
+  keycloak_scopes = {
+      "GET": "pipeline:read",
+  }
+
   @swagger_auto_schema(
       operation_summary="Poll HOP instance queue and start next container",
       operation_description="Checks the Redis queue and starts the next HOP container instance if capacity is available.",

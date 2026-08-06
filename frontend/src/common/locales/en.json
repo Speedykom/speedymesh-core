@@ -151,6 +151,10 @@
     "requestAccessBtn": "Request Access",
     "requestPending": "Access Requested",
     "accessGranted": "Access Granted",
+    "previewAccessTitle": "Preview access",
+    "previewAccessDesc": "You can browse the data preview. Request full access to unlock execution history, charts, and more.",
+    "noAccessTitle": "Access required",
+    "noAccessDesc": "Request access to explore this data product's full capabilities.",
     "requestAccessDesc1": "You are requesting access to the data product ",
     "requestAccessDesc3": "The system will create a data usage agreement for the team ",
     "requestAccessDesc4": " to approve.",
@@ -451,6 +455,8 @@
     "lastModified": "Last Modified on",
     "loading": "Loading audit trail...",
     "noChanges": "No changes made to the data product.",
+    "noChangesTitle": "No Changes Yet",
+    "noChangesDesc": "No configuration changes have been recorded for this data product. Changes will appear here once updates are made.",
     "title": "All changes that have been performed",
     "update": "Data Product updated"
   },
@@ -553,6 +559,7 @@
     "resultsCount": "{{count}} results",
     "noSearchResults": "No charts match \"{{query}}\".",
     "noChartsAvailableDescription": "There are no charts to display yet.",
+    "sortLabel": "Sort by",
     "sortDefault": "Default",
     "sortTitleAsc": "Title (A–Z)",
     "sortTitleDesc": "Title (Z–A)",
@@ -582,7 +589,8 @@
     "tryAdjustingDateRange": "Try adjusting your date range or clear the filter",
     "viewDetails": "View Data Contract",
     "visualizationType": "Visualization Type",
-    "tryDifferentSearch": "Try adjusting your search or filter criteria."
+    "tryDifferentSearch": "Try adjusting your search or filter criteria.",
+    "categoryLabel": "Chart Type"
   },
   "cohisIntegration": {
     "baseUrl": "Base URL",
@@ -618,7 +626,8 @@
     "validate": "Validate",
     "validating": "Validating...",
     "checking": "checking...",
-    "notSet": "Not Set"
+    "notSet": "Not Set",
+    "lastUpdate": "Last Update"
   },
   "contractCard": {
     "typeBadge": "Data Contract",
@@ -1236,7 +1245,9 @@
       "tooltips": {
         "copyUrl": "Copy URL",
         "openInNewTab": "Open in new tab"
-      }
+      },
+      "noDataYet": "This data product has no data yet. Run its pipeline (or seed the parquet) before exposing it externally.",
+      "genericError": "Something went wrong. Please try again."
     },
     "edit": {
       "teamOnlyToPrivateNotAllowed": "You cannot change a Team Only data product to Private. Only change to Public is allowed."
@@ -1245,6 +1256,8 @@
   "dataProductAccessHistory": {
     "actions": "Actions",
     "date": "Date",
+    "emptyTitle": "No Access Requests",
+    "emptyDesc": "No access requests have been made for this data product yet. Approved and denied requests will appear here.",
     "loading": "Loading...",
     "purpose": "Purpose",
     "requester": "Requester",
@@ -1276,6 +1289,9 @@
     "firstCardOwnerLabel": "Owner",
     "firstTabAccessRequestHistory": "Access Request History",
     "firstTabAuditTrail": "Audit Trail",
+    "dataTabEmptyTitle": "No Data Available",
+    "dataTabEmptyDesc": "Data will appear here once the pipeline has run and records have been ingested into this data product.",
+    "firstTabData": "Data",
     "firstTabGeneral": "General",
     "firstTabGovernance": "Governance",
     "firstTabInputPorts": "Input Ports",
@@ -1292,6 +1308,7 @@
     "lastValidated": "Last Validated At :",
     "logsModalTitle": "Validation Logs",
     "nextExecutionOnceText": "Executed Once",
+    "noLogsAvailable": "No log output available for this validation run.",
     "noValidationHistory": "No validation history available",
     "noValidationResult": "No validation results available",
     "reason": "Reason : ",
@@ -1322,7 +1339,9 @@
     "viewLogs": "View Logs",
     "checkingDataForModel": "Checking data availability for the data model..",
     "noDataForDataModel": "No data available yet to display the data model.",
-    "dataModelError": "Unable to load the data model at the moment."
+    "dataModelError": "Unable to load the data model at the moment.",
+    "dataTabReadyTitle": "Data Available",
+    "dataTabReadyDesc": "Records have been ingested into this data product."
   },
   "dataProductExecution": {
     "controlProcess": "Control the execution process:",
@@ -1363,7 +1382,9 @@
     "lastRun": "Last run",
     "totalRuns": "Total runs",
     "noExecutionsTitle": "No executions yet",
-    "noExecutionsDesc": "Click Run Now above to trigger the first execution of this data product."
+    "noExecutionsDesc": "Click Run Now above to trigger the first execution of this data product.",
+    "viewLogs": "Logs",
+    "noLogs": "No log output available for this task."
   },
   "dataProductHistory": {
     "loading": "Loading...",
@@ -1400,7 +1421,9 @@
     "usersAccessRightFeature": "Access Right",
     "usersNameFeature": "Name",
     "usersOrganizationsFeature": "Organizations",
-    "usersTeamsFeature": "Teams"
+    "usersTeamsFeature": "Teams",
+    "noUsersTitle": "No Users With Access",
+    "noUsersDesc": "No users have been granted access to this data product yet."
   },
   "dataSourceSelection": {
     "pipelineUsed": "Used Data Pipeline",
@@ -1456,7 +1479,11 @@
     "successMessage": "Organization updated successfully.",
     "successMessageWithInvite": "Organization updated and invitation sent.",
     "updatingBtn": "Updating...",
-    "adminOf": "Admin · {{org}}"
+    "adminOf": "Admin · {{org}}",
+    "invitePending": "Organization updated. This email already has a pending invitation.",
+    "inviteEmailExists": "Organization updated. The email address is already in use.",
+    "inviteFailed": "Organization updated, but the invitation could not be sent.",
+    "cancelBtn": "Cancel"
   },
   "EditTeamSidebar": {
     "editTeam": "Edit Team",
@@ -1566,7 +1593,15 @@
     "link": "link",
     "location": "Location",
     "name": "Name",
-    "type": "Type"
+    "noPipelineTitle": "No Pipeline Connected",
+    "noPipelineDesc": "This data product has no input pipeline linked yet. Connect a data pipeline to start ingesting data.",
+    "type": "Type",
+    "dataSources": "Data Sources",
+    "sourceSystem": "Source System",
+    "limitations": "Limitations",
+    "usage": "Usage",
+    "pipelineSection": "Pipeline",
+    "helpText": "The input port shows how raw data enters this product — it links to the upstream pipeline responsible for ingesting and delivering data for processing."
   },
   "learnMore": {
     "learnMoreText": "Learn More about SpeedyMesh"
@@ -1886,7 +1921,31 @@
     "level6": "Community / Village"
   },
   "outputPorts": {
-    "info": "Information about the output port"
+    "info": "Information about the output port",
+    "noPortsTitle": "No Output Ports",
+    "noPortsDesc": "No output ports have been configured for this data product. Output ports define the data contract consumers subscribe to.",
+    "contractName": "Contract Name",
+    "portType": "Port Type",
+    "status": "Status",
+    "version": "Version",
+    "created": "Created",
+    "schema": "Schema Name",
+    "physicalType": "Physical Type",
+    "fields": "Fields",
+    "fieldName": "Field",
+    "fieldType": "Type",
+    "servers": "Endpoints",
+    "accessEndpoints": "Access Endpoints",
+    "limitations": "Limitations",
+    "usage": "Usage",
+    "purpose": "Purpose",
+    "portLabel": "Port",
+    "of": "of",
+    "aboutSection": "About",
+    "schemaSection": "Schema",
+    "noContractLinked": "No data contract linked",
+    "contractError": "Could not load contract",
+    "helpText": "Output ports expose this Data Product's data through formal Data Contracts that define the schema, version, and access rules consumers must respect."
   },
   "pagination": {
     "back": "Previous Page",
@@ -2351,8 +2410,9 @@
       "noteForTeamAdmin": "Team Admin invitations are for standard users only",
       "emailLabel": "Email Address",
       "emailPlaceholder": "hello@speedykom.de",
+      "invalidEmail": "Please enter a valid email address.",
       "messageLabel": "Invitation Message",
-      "optional": "(Optional)",
+      "optional": "Optional",
       "messagePlaceholder": "Add a personal message to the invitation...",
       "characters": "{{count}}/{{max}} characters",
       "roleLabel": "Role",
@@ -2362,11 +2422,17 @@
       "orgLabel": "Select Organisation",
       "orgPlaceholder": "Choose an organisation...",
       "noOrgsAvailable": "No organisations without an admin",
+      "searchOrgs": "Search organisations...",
       "createNewOrg": "Create New Organisation",
+      "selectOrgDesc": "Choose from existing organisations",
+      "createOrgDesc": "Set up a new organisation",
       "teamLabel": "Select Team",
       "teamPlaceholder": "Choose a team...",
       "noTeamsAvailable": "No teams without an admin",
+      "searchTeams": "Search teams...",
       "createNewTeam": "Create New Team",
+      "selectTeamDesc": "Choose from existing teams",
+      "createTeamDesc": "Set up a new team",
       "langLabel": "Email Language",
       "langEN": "English",
       "langFR": "French",
@@ -2380,7 +2446,9 @@
       "orgRequired": "Please select or create an organisation for this Organisation Admin.",
       "teamRequired": "Please select or create a team for this Team Admin.",
       "newTeam": "New",
+      "newOrg": "New",
       "teamNameAvailable": "Name available",
+      "orgNameAvailable": "Name available",
       "teamNamePlaceholder": "Enter team name",
       "createTeamBtn": "Create Team",
       "errorTeamExists": "A team with this name already exists in this organisation.",
@@ -2644,7 +2712,11 @@
     "subtitle": "Create a new organization and invite an administrator.",
     "successMessage": "Organization created successfully.",
     "successMessageWithInvite": "Organization created and invitation sent.",
-    "title": "Create Organization"
+    "title": "Create Organization",
+    "selectAdminLabel": "Organisation Administrator",
+    "selectExistingAdminBtn": "Select Existing Admin",
+    "selectExistingAdminDesc": "Assign an existing user",
+    "inviteNewAdminDesc": "Send an invitation by email"
   },
   "createTeamModal": {
     "backToSelection": "Back to Selection",
@@ -2665,9 +2737,11 @@
     "teamNamePlaceholder": "e.g., Engineering Team",
     "title": "Create Team",
     "viewUserBtn": "View Team",
-    "inviteAdminLabel": "Invite Administrator (Optional)",
+    "inviteAdminLabel": "Invite Administrator Optional",
     "charCounter": "{{count}}/300 characters",
-    "successDesc": "Team \"{{name}}\" has been successfully created."
+    "successDesc": "Team \"{{name}}\" has been successfully created.",
+    "selectExistingUserDesc": "Assign an existing user",
+    "inviteNewAdminDesc": "Send an invitation by email"
   },
   "editTeamSidebar": {
     "adminAlreadyOwnsTeam": "This user is already an admin of another team.",
@@ -2689,6 +2763,9 @@
     "selectUser": "Select a user",
     "successMessage": "Team updated successfully.",
     "successMessageWithInvite": "Team updated and invitation sent.",
+    "invitePending": "Team updated. This email already has a pending invitation.",
+    "inviteEmailExists": "Team updated. The email address is already in use.",
+    "inviteFailed": "Team updated, but the invitation could not be sent.",
     "teamName": "Team Name",
     "teamNameExists": "A team with this name already exists.",
     "teamNameMinLength": "Team name must be at least 3 characters long.",

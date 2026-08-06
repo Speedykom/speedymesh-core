@@ -10,7 +10,7 @@ export default function Document() {
             so the CSS variables are set before first paint (no color flash). */}
         <link
           rel="stylesheet"
-          href={`/themes/${branding.deploymentType}-theme.css`}
+          href={`/themes/${branding.theme}-theme.css`}
         />
       </Head>
       <body>

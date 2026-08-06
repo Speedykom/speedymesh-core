@@ -1,7 +1,7 @@
 {
   "appName": "SpeedyMesh",
   "appDomain": "speedymesh.io",
-  "deploymentType": "speedymesh",
+  "theme": "speedymesh",
   "logos": {
     "main": "/speedymesh/speedymesh.png",
     "favicon": "/speedymesh/favicon-speedymesh.png",

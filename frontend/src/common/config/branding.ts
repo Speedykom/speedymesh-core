@@ -15,9 +15,11 @@ export interface PartnerLogoConfig {
 export interface BrandingConfig {
   appName: string;
   appDomain: string;
-  // Selects the active theme file (public/themes/<deploymentType>-theme.css)
-  // and, more broadly, the deployment variant.
-  deploymentType: string;
+  // Visual theme key — selects the active color file
+  // (public/themes/<theme>-theme.css). This is branding only and is
+  // intentionally independent of the deployment identity (Keycloak realm,
+  // domain, DEPLOYMENT_TYPE); do not use it to derive auth/identity.
+  theme: string;
   logos: {
     main: string;
     favicon: string;
@@ -39,7 +41,7 @@ export interface BrandingConfig {
 const DEFAULTS: BrandingConfig = {
   appName: 'SpeedyMesh',
   appDomain: 'speedymesh.io',
-  deploymentType: 'speedymesh',
+  theme: 'speedymesh',
   logos: {
     main: '/speedymesh/speedymesh.png',
     favicon: '/speedymesh/favicon-speedymesh.png',
@@ -69,7 +71,7 @@ const raw = deploymentConfig as Partial<BrandingConfig>;
 export const branding: BrandingConfig = {
   appName: raw.appName ?? DEFAULTS.appName,
   appDomain: raw.appDomain ?? DEFAULTS.appDomain,
-  deploymentType: raw.deploymentType ?? DEFAULTS.deploymentType,
+  theme: raw.theme ?? DEFAULTS.theme,
   logos: { ...DEFAULTS.logos, ...(raw.logos ?? {}) },
   footer: {
     partnerLogo: {

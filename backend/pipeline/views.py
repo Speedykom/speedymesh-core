@@ -25,6 +25,7 @@ from urllib.parse import urljoin
 from utils.decrypt_password import decrypt_password
 from utils.update_hpl_file import update_hpl_file_password, update_hpl_file_data, update_cohis_pipeline_template
 from .models import Pipeline
+from django.conf import settings
 from django.core.paginator import Paginator
 from utils.keycloak_auth import get_user_by_id
 import magic
@@ -226,6 +227,23 @@ class PipelineListView(APIView):
         cohis_dataset = request.data.get("cohisDataset")
         if cohis_dataset and not cohis_datasets:
             cohis_datasets = [cohis_dataset]
+
+        # Server-side module policy: reject COHIS pipeline creation when the
+        # integration is disabled for this deployment. A COHIS create is any
+        # request carrying COHIS parameters or selecting a COHIS template
+        requests_cohis = bool(cohis_token or cohis_datasets) or (
+            bool(template) and "cohis" in template.lower()
+        )
+        if requests_cohis and not settings.COHIS_ENABLED:
+            return Response(
+                {
+                    "status": "error",
+                    "code": "COHIS_DISABLED",
+                    "message": "COHIS integration is disabled for this deployment.",
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         if not self.permitted_characters_regex.search(name):
             return Response(
                 {"status": "Fail", "message": "Pipeline name contains unpermitted characters"},
@@ -1301,6 +1319,11 @@ class TemplateView(APIView):
             if user_id:
                 user_templates = client.list_objects("pipelines", prefix=f"templates/{user_id}/")
                 pipelines_templates.extend(process_templates(user_templates, f"templates/{user_id}/"))
+
+            if not settings.COHIS_ENABLED:
+                pipelines_templates = [
+                    t for t in pipelines_templates if "cohis" not in t["name"].lower()
+                ]
 
             return Response({"status": "success", "data": pipelines_templates}, status=200)
         except Exception as e:

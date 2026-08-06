@@ -26,6 +26,8 @@ COPY_HOP_FILES_DIR = os.path.abspath(
 
 COHIS_BASE_URL = os.getenv("COHIS_BASE_URL", "https://portal.example.org/api/")
 
+COHIS_ENABLED = os.getenv("COHIS_ENABLED", "false").lower() in ("1", "true", "yes")
+
 OPERATOR_DID = os.getenv("OPERATOR_DID", "did:web:example.org")
 
 

@@ -4,7 +4,20 @@ from rest_framework import status
 from . import cohis_api
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
+from django.conf import settings
 from django.http import HttpResponse
+
+
+def _cohis_disabled_response():
+    """Server-side module policy: COHIS integration disabled for this deployment."""
+    return Response(
+        {
+            "status": "error",
+            "code": "COHIS_DISABLED",
+            "message": "COHIS integration is disabled for this deployment.",
+        },
+        status=status.HTTP_404_NOT_FOUND,
+    )
 
 class ListParquetFilesView(APIView):
     @swagger_auto_schema(
@@ -32,12 +45,15 @@ class ListParquetFilesView(APIView):
         security=[]
     )
     def get(self, request):
+        if not settings.COHIS_ENABLED:
+            return _cohis_disabled_response()
+
         token = request.query_params.get('token')
         base_url = request.query_params.get('base_url')
-        
+
         if not token:
             return Response({'error': 'Token is required as a query parameter.'}, status=status.HTTP_400_BAD_REQUEST)
-        
+
         try:
             result = cohis_api.list_user_parquet_files(token, base_url)
             return Response(result)
@@ -67,12 +83,15 @@ class DownloadParquetFileView(APIView):
         security=[]
     )
     def get(self, request, file_name):
+        if not settings.COHIS_ENABLED:
+            return _cohis_disabled_response()
+
         token = request.query_params.get('token')
         base_url = request.query_params.get('base_url')
-        
+
         if not token:
             return Response({'error': 'Token is required as a query parameter.'}, status=status.HTTP_400_BAD_REQUEST)
-        
+
         try:
             file_content = cohis_api.download_parquet_file_content(token, file_name, base_url)
             response = HttpResponse(file_content, content_type='application/octet-stream')

@@ -13,6 +13,7 @@ import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import PageHeading from '@/common/components/ui/PageHeading';
+import Tabs from '@/common/components/ui/Tabs';
 import {
   useListAccountsQuery,
   useGetRealmRoleOfUserQuery,
@@ -2281,37 +2282,26 @@ export default function AccountsPage() {
           </div>
         </div>
 
-        <div className="flex gap-5 sm:gap-8 border-b border-gray-200 mb-6 overflow-x-auto scrollbar-none">
-          {(
-            [
-              { key: 'allUsers', count: totalUsers },
-              {
-                key: 'pendingInvitations',
-                count: pendingInvitations.filter(
-                  (inv) => inv.status === 'pending'
-                ).length,
-              },
-            ] as const
-          ).map(({ key, count }) => {
-            const active = activeTab === key;
-            return (
-              <button
-                key={key}
-                onClick={() => setActiveTab(key)}
-                className={`flex items-center gap-2 sm:gap-2.5 pb-3 sm:pb-3.5 border-b-2 flex-shrink-0 transition-colors ${active ? 'border-[#5ca69e] text-[#5ca69e]' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
-              >
-                <span className="text-[13.5px] sm:text-[14.5px] font-medium">
-                  {t(`usersView.tabs.${key}`)}
-                </span>
-                <span
-                  className={`py-0.5 px-2 rounded-md text-[11px] sm:text-[12px] font-semibold ${active ? 'bg-[#eef5f4] text-[#5ca69e]' : 'bg-gray-100 text-gray-500'}`}
-                >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <Tabs
+          tabs={[
+            {
+              key: 'allUsers',
+              label: t('usersView.tabs.allUsers'),
+              count: totalUsers,
+            },
+            {
+              key: 'pendingInvitations',
+              label: t('usersView.tabs.pendingInvitations'),
+              count: pendingInvitations.filter(
+                (inv) => inv.status === 'pending'
+              ).length,
+            },
+          ]}
+          activeKey={activeTab}
+          onChange={(key) =>
+            setActiveTab(key as 'allUsers' | 'pendingInvitations')
+          }
+        />
 
         {activeTab === 'pendingInvitations' ? (
           !invitationsLoading && pendingInvitations.length === 0 ? (

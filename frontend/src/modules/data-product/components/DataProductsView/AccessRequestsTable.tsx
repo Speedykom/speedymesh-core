@@ -3,7 +3,6 @@ import {
   useUpdateAccessRequestMutation,
 } from '@/modules/data-product/data-product';
 import {
-  Button,
   Table,
   TableBody,
   TableCell,
@@ -31,10 +30,69 @@ interface DataProductRequestInstance {
   requester_team_name?: string;
 }
 
+const VISIBILITY_STYLES: Record<string, string> = {
+  public: 'bg-green-50 text-green-700 border border-green-200',
+  private: 'bg-red-50 text-red-700 border border-red-200',
+  teamonly: 'bg-blue-50 text-blue-700 border border-blue-200',
+};
+
+function VisibilityBadge({ visibility }: { visibility: string }) {
+  const key = visibility?.toLowerCase() ?? '';
+  const className =
+    VISIBILITY_STYLES[key] ?? 'bg-gray-50 text-gray-600 border border-gray-200';
+  return (
+    <span
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium capitalize ${className}`}
+    >
+      {visibility || '—'}
+    </span>
+  );
+}
+
+function RequesterAvatar({
+  firstName,
+  lastName,
+}: {
+  firstName: string;
+  lastName: string;
+}) {
+  const initials =
+    (firstName?.[0]?.toUpperCase() ?? '') +
+    (lastName?.[0]?.toUpperCase() ?? '');
+
+  const colors = [
+    'bg-teal-100 text-teal-700',
+    'bg-blue-100 text-blue-700',
+    'bg-purple-100 text-purple-700',
+    'bg-amber-100 text-amber-700',
+    'bg-rose-100 text-rose-700',
+  ];
+  const color = colors[(firstName?.charCodeAt(0) ?? 0) % colors.length];
+
+  return (
+    <span
+      className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-semibold shrink-0 ${color}`}
+    >
+      {initials || '?'}
+    </span>
+  );
+}
+
+function formatDate(dateStr?: string) {
+  if (!dateStr) return '—';
+  return new Date(dateStr).toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
 export default function AccessRequestsTable() {
   const { t } = useTranslation();
   const router = useRouter();
   const [isUpdating, setIsUpdating] = useState(false);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
+
   const { data, isLoading, error, refetch } = useGetDataProductRequestsQuery(
     { dp_id: router.query.id },
     { skip: !router.query.id, refetchOnMountOrArgChange: true }
@@ -47,6 +105,7 @@ export default function AccessRequestsTable() {
   ) => {
     if (isUpdating) return;
     setIsUpdating(true);
+    setLoadingId(requestId);
     try {
       await updateRequest({
         request_id: requestId,
@@ -57,10 +116,11 @@ export default function AccessRequestsTable() {
       toast.success(
         t(`dataProductsGovernance.${decision.toLowerCase()}Success`)
       );
-    } catch (error) {
+    } catch {
       toast.error(t('dataProductsGovernance.updateError'));
     } finally {
       setIsUpdating(false);
+      setLoadingId(null);
     }
   };
 
@@ -69,97 +129,100 @@ export default function AccessRequestsTable() {
   }
 
   return (
-    <div className="mx-auto max-w-full">
+    <div className="rounded-lg border border-[#e5e7eb] overflow-hidden">
       <Table>
         <TableHead>
-          <TableRow className="!py-0">
-            <TableHeaderCell className="text-xs text-gray-800 font-semibold">
+          <TableRow className="bg-[#f9fafb]">
+            <TableHeaderCell className="text-xs font-semibold text-[#717171] uppercase tracking-wide py-3 px-4">
               {t('dataProductsGovernance.usersNameFeature')}
             </TableHeaderCell>
-            <TableHeaderCell className="text-xs text-gray-800 font-semibold">
+            <TableHeaderCell className="text-xs font-semibold text-[#717171] uppercase tracking-wide py-3 px-4">
               {t('dataProductsGovernance.teamName')}
             </TableHeaderCell>
-            <TableHeaderCell className="text-xs text-gray-800 font-semibold">
+            <TableHeaderCell className="text-xs font-semibold text-[#717171] uppercase tracking-wide py-3 px-4">
               {t('dataProductsGovernance.purpose')}
             </TableHeaderCell>
-            <TableHeaderCell className="text-xs text-gray-800 font-semibold">
+            <TableHeaderCell className="text-xs font-semibold text-[#717171] uppercase tracking-wide py-3 px-4">
               {t('dataProductsGovernance.type')}
             </TableHeaderCell>
-            <TableHeaderCell></TableHeaderCell>
+            <TableHeaderCell className="text-xs font-semibold text-[#717171] uppercase tracking-wide py-3 px-4">
+              {t('dataProductAccessHistory.date')}
+            </TableHeaderCell>
+            <TableHeaderCell className="py-3 px-4" />
           </TableRow>
         </TableHead>
         <TableBody>
           {data.access_requests.map(
-            (e: DataProductRequestInstance, k: number) => (
-              <motion.tr
-                key={k}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2, delay: k * 0.05 }}
-                className="hover:bg-gray-50 transition-colors duration-150"
-              >
-                <TableCell className="!py-0 my-0">
-                  {e?.user?.first_name} {e?.user?.last_name}
-                </TableCell>
-                <TableCell className="!py-0 my-0">
-                  {e?.user?.team || '-'}
-                </TableCell>
-                <TableCell className="!py-2 my-0 max-w-[300px]">
-                  <p className="text-sm text-gray-700 whitespace-normal break-words">
-                    {e?.purpose || '-'}
-                  </p>
-                </TableCell>
-                <TableCell className="!py-0 my-0">{e?.visibility}</TableCell>
-                <TableCell className="text-xs space-x-1">
-                  <motion.div
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="inline-block"
-                  >
-                    <Button
-                      className="w-11 h-7 bg-primary hover:bg-primary/90 text-white transition-all duration-200 ease-in-out"
-                      size="xs"
-                      onClick={() => {
-                        if (!e.id) {
-                          return;
+            (e: DataProductRequestInstance, k: number) => {
+              const isThisLoading = loadingId === e.id;
+              return (
+                <motion.tr
+                  key={e.id ?? k}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, delay: k * 0.05 }}
+                  className="border-t border-[#e5e7eb] hover:bg-[#f9fafb] transition-colors duration-150"
+                >
+                  <TableCell className="py-3 px-4">
+                    <div className="flex items-center gap-2.5">
+                      <RequesterAvatar
+                        firstName={e.user?.first_name}
+                        lastName={e.user?.last_name}
+                      />
+                      <span className="text-sm font-medium text-[#0b0b0b]">
+                        {e.user?.first_name} {e.user?.last_name}
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="py-3 px-4 text-sm text-[#717171]">
+                    {e.requester_team_name || e.user?.team || '—'}
+                  </TableCell>
+                  <TableCell className="py-3 px-4 max-w-[260px]">
+                    <p className="text-sm text-[#717171] whitespace-normal break-words leading-relaxed">
+                      {e.purpose || '—'}
+                    </p>
+                  </TableCell>
+                  <TableCell className="py-3 px-4">
+                    <VisibilityBadge visibility={e.visibility} />
+                  </TableCell>
+                  <TableCell className="py-3 px-4 text-sm text-[#717171] whitespace-nowrap">
+                    {formatDate(e.created_at)}
+                  </TableCell>
+                  <TableCell className="py-3 px-4">
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() =>
+                          e.id && handleRequestDecision(e.id, 'APPROVED')
                         }
-                        handleRequestDecision(e.id, 'APPROVED');
-                      }}
-                      disabled={isUpdating}
-                    >
-                      <Check className="h-4 w-4" />
-                      <span className="sr-only">
+                        disabled={isUpdating}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary hover:bg-primary/90 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {isThisLoading ? (
+                          <span className="w-3 h-3 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                        ) : (
+                          <Check className="h-3.5 w-3.5" />
+                        )}
                         {t('dataProductsGovernance.approveBtn')}
-                      </span>
-                    </Button>
-                  </motion.div>
-                  <motion.div
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="inline-block"
-                  >
-                    <Button
-                      className="w-11 h-7 bg-red-600 hover:bg-red-700 text-white transition-all duration-200 ease-in-out"
-                      size="xs"
-                      variant="primary"
-                      color="red"
-                      onClick={() => {
-                        if (!e.id) {
-                          return;
+                      </button>
+                      <button
+                        onClick={() =>
+                          e.id && handleRequestDecision(e.id, 'DENIED')
                         }
-                        handleRequestDecision(e.id, 'DENIED');
-                      }}
-                      disabled={isUpdating}
-                    >
-                      <X className="h-4 w-4" />
-                      <span className="sr-only">
+                        disabled={isUpdating}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-red-200 text-red-600 bg-white hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {isThisLoading ? (
+                          <span className="w-3 h-3 border border-red-400 border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                          <X className="h-3.5 w-3.5" />
+                        )}
                         {t('dataProductsGovernance.denyBtn')}
-                      </span>
-                    </Button>
-                  </motion.div>
-                </TableCell>
-              </motion.tr>
-            )
+                      </button>
+                    </div>
+                  </TableCell>
+                </motion.tr>
+              );
+            }
           )}
         </TableBody>
       </Table>

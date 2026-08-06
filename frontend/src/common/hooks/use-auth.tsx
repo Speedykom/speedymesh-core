@@ -1,7 +1,7 @@
 import { useRouter } from 'next/router';
 
 import React, { useEffect, useRef } from 'react';
-import keycloak from '@/common/config/keycloak';
+import { loginWithKeycloak } from '@/common/config/keycloak';
 import {
   selectIsAuthenticated,
   setCredentials,
@@ -67,10 +67,8 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   }, [isAuthenticated, router]);
 
   const signInWithKeyCloak = () => {
-    keycloak.init({
-      onLoad: 'login-required',
-      redirectUri: currentUrl,
-      checkLoginIframe: false,
+    loginWithKeycloak(currentUrl).catch((error) => {
+      console.error('Keycloak sign-in failed', error);
     });
   };
 

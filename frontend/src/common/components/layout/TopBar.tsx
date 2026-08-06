@@ -33,6 +33,7 @@ import {
 import { store } from '@/common/redux/store';
 import Image from 'next/image';
 import { useWebSocket } from '@/common/websocket/WebSocketProvider';
+import { Avatar } from '@/common/components/ui/Avatar';
 
 interface LanguageOption {
   code: string;
@@ -252,21 +253,13 @@ export default function TopBar() {
                 className="inline-flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 rounded-lg p-1 hover:bg-gray-50 transition-all duration-200"
               >
                 <div className="flex items-center space-x-3">
-                  <div className="flex items-center justify-center w-8 h-8 lg:w-9 lg:h-9 rounded-full bg-primary text-white overflow-hidden shadow-md">
-                    {imageData ? (
-                      <Image
-                        src={imageData || '/placeholder.svg'}
-                        width={36}
-                        height={36}
-                        alt=""
-                        className="w-full h-full rounded-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-sm font-semibold">
-                        {username?.charAt(0).toUpperCase() || 'X'}
-                      </span>
-                    )}
-                  </div>
+                  <Avatar
+                    imageSrc={imageData}
+                    firstName={currentUser?.given_name}
+                    lastName={currentUser?.family_name}
+                    name={username}
+                    size="sm"
+                  />
                   <div className="hidden md:flex flex-col items-start">
                     <span className="font-semibold text-gray-800 text-sm">
                       {username || t('topbar.user')}
@@ -292,21 +285,13 @@ export default function TopBar() {
                 <div className="p-4 border-b border-gray-100">
                   <div className="flex items-center">
                     <div className="flex-shrink-0">
-                      <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-white overflow-hidden shadow-md">
-                        {imageData ? (
-                          <Image
-                            src={imageData || '/placeholder.svg'}
-                            width={48}
-                            height={48}
-                            alt=""
-                            className="w-full h-full rounded-full object-cover"
-                          />
-                        ) : (
-                          <span className="text-lg font-semibold">
-                            {username?.charAt(0).toUpperCase() || 'X'}
-                          </span>
-                        )}
-                      </div>
+                      <Avatar
+                        imageSrc={imageData}
+                        firstName={currentUser?.given_name}
+                        lastName={currentUser?.family_name}
+                        name={username}
+                        size="lg"
+                      />
                     </div>
                     <div className="ml-4">
                       <p className="text-sm font-semibold text-gray-800">

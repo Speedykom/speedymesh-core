@@ -2161,7 +2161,7 @@ export default function AccountsPage() {
         />
       )}
 
-      <div>
+      <div className="max-w-[1200px] mx-auto">
         <PageHeading
           title={t('menu.accounts')}
           subtitle={t('usersView.description')}

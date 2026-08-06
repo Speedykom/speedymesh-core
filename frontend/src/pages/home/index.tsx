@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
@@ -579,16 +578,6 @@ function formatMonthLabel(yyyyMM: string, locale: string): string {
   }).format(d);
 }
 
-const cardContainer = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.08, delayChildren: 0.15 } },
-};
-
-const cardItem = {
-  hidden: { opacity: 0, y: 24 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' } },
-};
-
 function ActivityFeed({
   activities,
   isLoading,
@@ -753,56 +742,43 @@ function SuperAdminDashboard() {
           </header>
 
           {/* KPI Cards */}
-          <motion.div
-            className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6"
-            variants={cardContainer}
-            initial="hidden"
-            animate="visible"
-          >
-            <motion.div variants={cardItem}>
-              <StatCard
-                variant="hero"
-                label={t('homeDashboard.totalOrganisations')}
-                value={orgCount}
-                loading={statsLoading}
-                icon={Building2}
-                accent="bg-primary/10 text-primary"
-              />
-            </motion.div>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <StatCard
+              variant="hero"
+              label={t('homeDashboard.totalOrganisations')}
+              value={orgCount}
+              loading={statsLoading}
+              icon={Building2}
+              accent="bg-primary/10 text-primary"
+            />
 
-            <motion.div variants={cardItem}>
-              <StatCard
-                variant="hero"
-                label={t('homeDashboard.activeUsers')}
-                value={userCount}
-                loading={statsLoading}
-                icon={Users}
-                accent="bg-[#00426b]/10 text-[#00426b]"
-              />
-            </motion.div>
+            <StatCard
+              variant="hero"
+              label={t('homeDashboard.activeUsers')}
+              value={userCount}
+              loading={statsLoading}
+              icon={Users}
+              accent="bg-[#00426b]/10 text-[#00426b]"
+            />
 
-            <motion.div variants={cardItem}>
-              <StatCard
-                variant="hero"
-                label={t('homeDashboard.pendingInvitations')}
-                value={pendingCount}
-                loading={statsLoading}
-                icon={Clock}
-                accent="bg-amber-50 text-amber-600"
-              />
-            </motion.div>
+            <StatCard
+              variant="hero"
+              label={t('homeDashboard.pendingInvitations')}
+              value={pendingCount}
+              loading={statsLoading}
+              icon={Clock}
+              accent="bg-amber-50 text-amber-600"
+            />
 
-            <motion.div variants={cardItem}>
-              <StatCard
-                variant="hero"
-                label={t('homeDashboard.organisationAdmins')}
-                value={adminCount}
-                loading={statsLoading}
-                icon={Shield}
-                accent="bg-[#655dfc]/10 text-[#655dfc]"
-              />
-            </motion.div>
-          </motion.div>
+            <StatCard
+              variant="hero"
+              label={t('homeDashboard.organisationAdmins')}
+              value={adminCount}
+              loading={statsLoading}
+              icon={Shield}
+              accent="bg-[#655dfc]/10 text-[#655dfc]"
+            />
+          </div>
 
           {/* Growth Chart */}
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6">
@@ -909,56 +885,43 @@ function OrgAdminDashboard() {
             />
           </header>
 
-          <motion.div
-            className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6"
-            variants={cardContainer}
-            initial="hidden"
-            animate="visible"
-          >
-            <motion.div variants={cardItem}>
-              <StatCard
-                variant="hero"
-                label={t('orgDashboard.teamsInOrganisation')}
-                value={teamCount}
-                loading={statsLoading}
-                icon={Users}
-                accent="bg-primary/10 text-primary"
-              />
-            </motion.div>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <StatCard
+              variant="hero"
+              label={t('orgDashboard.teamsInOrganisation')}
+              value={teamCount}
+              loading={statsLoading}
+              icon={Users}
+              accent="bg-primary/10 text-primary"
+            />
 
-            <motion.div variants={cardItem}>
-              <StatCard
-                variant="hero"
-                label={t('orgDashboard.activeMembers')}
-                value={memberCount}
-                loading={statsLoading}
-                icon={User}
-                accent="bg-[#00426b]/10 text-[#00426b]"
-              />
-            </motion.div>
+            <StatCard
+              variant="hero"
+              label={t('orgDashboard.activeMembers')}
+              value={memberCount}
+              loading={statsLoading}
+              icon={User}
+              accent="bg-[#00426b]/10 text-[#00426b]"
+            />
 
-            <motion.div variants={cardItem}>
-              <StatCard
-                variant="hero"
-                label={t('orgDashboard.pendingInvitations')}
-                value={pendingCount}
-                loading={statsLoading}
-                icon={Clock}
-                accent="bg-amber-50 text-amber-600"
-              />
-            </motion.div>
+            <StatCard
+              variant="hero"
+              label={t('orgDashboard.pendingInvitations')}
+              value={pendingCount}
+              loading={statsLoading}
+              icon={Clock}
+              accent="bg-amber-50 text-amber-600"
+            />
 
-            <motion.div variants={cardItem}>
-              <StatCard
-                variant="hero"
-                label={t('orgDashboard.teamAdminsAppointed')}
-                value={teamAdminCount}
-                loading={statsLoading}
-                icon={MessageSquareText}
-                accent="bg-[#655dfc]/10 text-[#655dfc]"
-              />
-            </motion.div>
-          </motion.div>
+            <StatCard
+              variant="hero"
+              label={t('orgDashboard.teamAdminsAppointed')}
+              value={teamAdminCount}
+              loading={statsLoading}
+              icon={MessageSquareText}
+              accent="bg-[#655dfc]/10 text-[#655dfc]"
+            />
+          </div>
 
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6">
             <div className="px-6 py-5 border-b border-gray-100">
@@ -1145,56 +1108,43 @@ function TeamAdminDashboard() {
             />
           </header>
 
-          <motion.div
-            className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6"
-            variants={cardContainer}
-            initial="hidden"
-            animate="visible"
-          >
-            <motion.div variants={cardItem}>
-              <StatCard
-                variant="hero"
-                label={t('teamDashboard.activePipelines')}
-                value={pipelineCount}
-                loading={statsLoading}
-                icon={Workflow}
-                accent="bg-primary/10 text-primary"
-              />
-            </motion.div>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <StatCard
+              variant="hero"
+              label={t('teamDashboard.activePipelines')}
+              value={pipelineCount}
+              loading={statsLoading}
+              icon={Workflow}
+              accent="bg-primary/10 text-primary"
+            />
 
-            <motion.div variants={cardItem}>
-              <StatCard
-                variant="hero"
-                label={t('teamDashboard.dataProducts')}
-                value={productCount}
-                loading={statsLoading}
-                icon={Database}
-                accent="bg-[#00426b]/10 text-[#00426b]"
-              />
-            </motion.div>
+            <StatCard
+              variant="hero"
+              label={t('teamDashboard.dataProducts')}
+              value={productCount}
+              loading={statsLoading}
+              icon={Database}
+              accent="bg-[#00426b]/10 text-[#00426b]"
+            />
 
-            <motion.div variants={cardItem}>
-              <StatCard
-                variant="hero"
-                label={t('teamDashboard.dataContracts')}
-                value={contractCount}
-                loading={statsLoading}
-                icon={FileCheck}
-                accent="bg-amber-50 text-amber-600"
-              />
-            </motion.div>
+            <StatCard
+              variant="hero"
+              label={t('teamDashboard.dataContracts')}
+              value={contractCount}
+              loading={statsLoading}
+              icon={FileCheck}
+              accent="bg-amber-50 text-amber-600"
+            />
 
-            <motion.div variants={cardItem}>
-              <StatCard
-                variant="hero"
-                label={t('teamDashboard.pendingAccessRequests')}
-                value={pendingCount}
-                loading={statsLoading}
-                icon={KeyRound}
-                accent="bg-[#655dfc]/10 text-[#655dfc]"
-              />
-            </motion.div>
-          </motion.div>
+            <StatCard
+              variant="hero"
+              label={t('teamDashboard.pendingAccessRequests')}
+              value={pendingCount}
+              loading={statsLoading}
+              icon={KeyRound}
+              accent="bg-[#655dfc]/10 text-[#655dfc]"
+            />
+          </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-6">
             <div className="lg:col-span-3 bg-white rounded-xl border border-gray-200 shadow-sm">
@@ -1228,7 +1178,7 @@ function TeamAdminDashboard() {
                     variant="bar"
                     label={row.label}
                     value={row.value}
-                loading={statsLoading}
+                    loading={statsLoading}
                     borderColor={row.borderColor}
                   />
                 ))}
@@ -1514,56 +1464,43 @@ function StandardUserDashboard() {
           </header>
 
           {/* KPI Cards */}
-          <motion.div
-            className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6"
-            variants={cardContainer}
-            initial="hidden"
-            animate="visible"
-          >
-            <motion.div variants={cardItem}>
-              <StatCard
-                variant="hero"
-                label={t('userDashboard.myDataProducts')}
-                value={myDataProducts}
-                loading={statsLoading}
-                icon={Package}
-                accent="bg-primary/10 text-primary"
-              />
-            </motion.div>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <StatCard
+              variant="hero"
+              label={t('userDashboard.myDataProducts')}
+              value={myDataProducts}
+              loading={statsLoading}
+              icon={Package}
+              accent="bg-primary/10 text-primary"
+            />
 
-            <motion.div variants={cardItem}>
-              <StatCard
-                variant="hero"
-                label={t('userDashboard.productsICanAccess')}
-                value={productsCanAccess}
-                loading={statsLoading}
-                icon={Globe}
-                accent="bg-[#00426b]/10 text-[#00426b]"
-              />
-            </motion.div>
+            <StatCard
+              variant="hero"
+              label={t('userDashboard.productsICanAccess')}
+              value={productsCanAccess}
+              loading={statsLoading}
+              icon={Globe}
+              accent="bg-[#00426b]/10 text-[#00426b]"
+            />
 
-            <motion.div variants={cardItem}>
-              <StatCard
-                variant="hero"
-                label={t('userDashboard.pendingAccessRequests')}
-                value={pendingCount}
-                loading={statsLoading}
-                icon={Bell}
-                accent="bg-amber-50 text-amber-600"
-              />
-            </motion.div>
+            <StatCard
+              variant="hero"
+              label={t('userDashboard.pendingAccessRequests')}
+              value={pendingCount}
+              loading={statsLoading}
+              icon={Bell}
+              accent="bg-amber-50 text-amber-600"
+            />
 
-            <motion.div variants={cardItem}>
-              <StatCard
-                variant="hero"
-                label={t('userDashboard.myActivePipelines')}
-                value={activeCount}
-                loading={statsLoading}
-                icon={BarChart3}
-                accent="bg-[#655dfc]/10 text-[#655dfc]"
-              />
-            </motion.div>
-          </motion.div>
+            <StatCard
+              variant="hero"
+              label={t('userDashboard.myActivePipelines')}
+              value={activeCount}
+              loading={statsLoading}
+              icon={BarChart3}
+              accent="bg-[#655dfc]/10 text-[#655dfc]"
+            />
+          </div>
 
           {/* Chart + Access Overview */}
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-6">
@@ -1598,7 +1535,7 @@ function StandardUserDashboard() {
                     variant="bar"
                     label={row.label}
                     value={row.value}
-                loading={statsLoading}
+                    loading={statsLoading}
                     borderColor={row.borderColor}
                   />
                 ))}

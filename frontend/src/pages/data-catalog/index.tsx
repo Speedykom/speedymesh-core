@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import { usePermission } from '@/common/hooks/use-permission';
 import Link from 'next/link';
@@ -307,7 +308,7 @@ export default function DataCatalogPage() {
 
   const purposes = i18n.language === 'fr' ? PURPOSES_FR : PURPOSES_EN;
 
-  if (userLoading) return <p>{t('common.loading')}</p>;
+  if (userLoading) return <PageLoader />;
 
   if (!hasPagePermission('data-product:read') || !isMemberOfTeamOrOrg) {
     return (

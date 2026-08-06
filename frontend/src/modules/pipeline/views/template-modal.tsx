@@ -159,8 +159,7 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
   // feature flag is enabled for this deployment.
   const templateList = (templates?.data || []).filter(
     (template) =>
-      branding.features.cohis ||
-      !template.name.toLowerCase().includes('cohis')
+      branding.features.cohis || !template.name.toLowerCase().includes('cohis')
   );
 
   return (

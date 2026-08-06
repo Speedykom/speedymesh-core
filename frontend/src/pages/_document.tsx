@@ -8,10 +8,7 @@ export default function Document() {
         <link rel="icon" type="image/png" href={branding.logos.favicon} />
         {/* Per-deployment brand color tokens. Loaded as a blocking stylesheet
             so the CSS variables are set before first paint (no color flash). */}
-        <link
-          rel="stylesheet"
-          href={`/themes/${branding.theme}-theme.css`}
-        />
+        <link rel="stylesheet" href={`/themes/${branding.theme}-theme.css`} />
       </Head>
       <body>
         <Main />

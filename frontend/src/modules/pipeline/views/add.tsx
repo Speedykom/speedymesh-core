@@ -98,8 +98,7 @@ export const AddPipeline = ({
     // COHIS handling is gated behind a deployment feature flag; when disabled,
     // every COHIS-specific branch below stays inert.
     isCohis =
-      branding.features.cohis &&
-      template.name.toLowerCase().includes('cohis');
+      branding.features.cohis && template.name.toLowerCase().includes('cohis');
   }
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {

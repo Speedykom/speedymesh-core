@@ -5,6 +5,7 @@ import {
   Trash2,
   AlertTriangle,
   Info,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -206,6 +207,14 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
     []
   );
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') requestClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  });
+
   const busy = submitting || holding;
 
   const requestClose = () => {
@@ -303,6 +312,15 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           visible ? 'translate-y-0' : 'translate-y-3'
         }`}
       >
+        <button
+          type="button"
+          onClick={requestClose}
+          disabled={busy}
+          className="absolute top-3.5 right-3.5 w-7 h-7 flex items-center justify-center rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all disabled:opacity-30"
+          aria-label="Close"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
         <div className="flex flex-col items-center px-8 pt-8 pb-7 text-center">
           <div
             className={`${

@@ -13,6 +13,7 @@ import {
   Building2,
   UsersRound,
   Globe,
+  Library,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -61,7 +62,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
       {
         title: 'dataCatalog',
         href: '/data-catalog',
-        icon: '/speedymesh/catalog.png',
+        icon: Library,
         scope: 'data-product:read',
         requiresMembership: true,
       },

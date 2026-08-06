@@ -32,7 +32,10 @@ export function Avatar({
 }: AvatarProps) {
   const [imageFailed, setImageFailed] = useState(false);
 
-  const displayName = name || [firstName, lastName].filter(Boolean).join(' ');
+  // firstName+lastName wins when present so the color seed is the full
+  // name, not a fragment — a bare `name` (e.g. first name only) would hash
+  // to a different color than the same person's full name elsewhere.
+  const displayName = [firstName, lastName].filter(Boolean).join(' ') || name;
   const initials =
     firstName || lastName
       ? getInitials(firstName, lastName)

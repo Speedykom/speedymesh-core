@@ -26,6 +26,7 @@ import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
 import { InlineCreator } from '@/common/components/SuperAdmin/shared/InlineCreator';
 import { ActionCard } from '@/common/components/SuperAdmin/shared/ActionCard';
 import Modal from '@/common/components/ui/Modal';
+import { Avatar } from '@/common/components/ui/Avatar';
 import { EMAIL_RE } from '@/common/components/SuperAdmin/shared/types';
 
 const ROLE_INVITE_PERMISSIONS: Record<string, string[]> = {
@@ -415,12 +416,6 @@ const RowActions = ({
     >
       <TrashIcon />
     </button>
-  </div>
-);
-
-const Avatar = ({ initial }: { initial: string }) => (
-  <div className="w-10 h-10 rounded-full bg-[#5ca69e] text-white flex-shrink-0 flex items-center justify-center font-medium text-[16px]">
-    {initial.toUpperCase()}
   </div>
 );
 
@@ -1744,7 +1739,11 @@ function buildUserColumns(
           `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim();
         return (
           <div className="flex items-center gap-3 min-w-0">
-            <Avatar initial={user.firstName?.[0] ?? 'U'} />
+            <Avatar
+              firstName={user.firstName}
+              lastName={user.lastName}
+              size="md"
+            />
             <div className="flex flex-col min-w-0">
               <TruncatedText
                 text={fullName}

@@ -17,6 +17,7 @@ import {
 import { useGetPipelineQuery, useUpdatePipelineMutation } from '../pipeline';
 import { toast } from 'react-toastify';
 import { BackButton } from '@/common/components/ui/BackButton';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 
 interface HopUIProps {
   name: string;
@@ -246,9 +247,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
             : 'h-full flex flex-col overflow-visible px-8 py-6 gap-6'
         }
       >
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-2 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
-        </div>
+        <PageLoader />
       </div>
     );
   }
@@ -298,7 +297,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
           <div className="relative">
             {iframeLoading && (
               <div className="absolute inset-0 flex items-center justify-center bg-white/80 z-10">
-                <div className="w-8 h-8 border-2 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
+                <PageLoader />
               </div>
             )}
             <iframe
@@ -358,9 +357,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
           <>
             {iframeLoading && (
               <div className="absolute inset-0 flex items-center justify-center bg-white/80 rounded-[14px] z-10">
-                <div className="flex items-center justify-center">
-                  <div className="w-8 h-8 border-2 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
-                </div>
+                <PageLoader />
               </div>
             )}
             <iframe
@@ -388,10 +385,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
             }
             style={isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }}
           >
-            <div className="relative w-16 h-16">
-              <div className="absolute inset-0 border-4 border-[#e0f2f1] rounded-full" />
-              <div className="absolute inset-0 border-4 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
-            </div>
+            <PageLoader />
             <p className="text-[16px] font-medium text-[#111827]">
               {t('hop.starting.title')}
             </p>

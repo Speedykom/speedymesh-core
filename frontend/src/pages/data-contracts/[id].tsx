@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import TopBar from '@/common/components/layout/TopBar';
 import PageHeading from '@/common/components/ui/PageHeading';
+import Tabs from '@/common/components/ui/Tabs';
 import { YamlPreview } from '@/modules/data-contract/components/yamlPreview';
 
 const STATUS_BADGE: Record<string, { bg: string; text: string }> = {
@@ -49,7 +50,7 @@ export default function ContractDetailsPage() {
   const router = useRouter();
   const { id } = router.query;
   const { t } = useTranslation();
-  const [selectedTab, setSelectedTab] = useState(0);
+  const [selectedTab, setSelectedTab] = useState('0');
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [deleteInput, setDeleteInput] = useState('');
   const [showEditForm, setShowEditForm] = useState(false);
@@ -165,12 +166,12 @@ export default function ContractDetailsPage() {
     STATUS_BADGE[contract?.status?.toLowerCase() ?? ''] ?? STATUS_BADGE.draft;
 
   const tabs = [
-    { id: 0, label: t('dataContractDetails.generalInformation') },
-    { id: 1, label: t('dataContractDetails.schema') },
-    { id: 2, label: t('dataContractDetails.yamlRepresentation') },
-    { id: 3, label: t('dataContractDetails.versionsTab') },
+    { key: '0', label: t('dataContractDetails.generalInformation') },
+    { key: '1', label: t('dataContractDetails.schema') },
+    { key: '2', label: t('dataContractDetails.yamlRepresentation') },
+    { key: '3', label: t('dataContractDetails.versionsTab') },
     {
-      id: 4,
+      key: '4',
       label:
         t('dataContractDetails.linkedDataProducts') || 'Linked Data Products',
     },
@@ -318,28 +319,12 @@ export default function ContractDetailsPage() {
           </div>
 
           {/* ── Tab bar (standalone, NOT inside the card) ── */}
-          <div className="border-b border-[#EBE6E8] pb-px">
-            <div className="flex items-start gap-8">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setSelectedTab(tab.id)}
-                  className={`pb-[14px] pt-3 px-1 text-[14px] font-medium leading-5 border-b-2 -mb-px transition-colors whitespace-nowrap ${
-                    selectedTab === tab.id
-                      ? 'border-[#56A09A] text-[#56A09A]'
-                      : 'border-transparent text-[#717171] hover:text-[#0B0B0B]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <Tabs tabs={tabs} activeKey={selectedTab} onChange={setSelectedTab} />
 
           {/* ── Content card (separate from tabs, with gap above) ── */}
           <div className="bg-white border border-[#EBE6E8] rounded-[8px] p-[33px] mt-6">
             {/* ── General Information ── */}
-            {selectedTab === 0 && (
+            {selectedTab === '0' && (
               <div className="flex flex-col gap-8">
                 {/* Contract Metadata — 4 bordered cells */}
                 <div className="flex flex-col gap-4">
@@ -456,7 +441,7 @@ export default function ContractDetailsPage() {
             )}
 
             {/* ── Schema Tab ── */}
-            {selectedTab === 1 && (
+            {selectedTab === '1' && (
               <div className="flex flex-col gap-6">
                 {/* Schema Fields table */}
                 <div className="flex flex-col gap-4">
@@ -729,7 +714,7 @@ export default function ContractDetailsPage() {
             )}
 
             {/* ── YAML Tab ── */}
-            {selectedTab === 2 && (
+            {selectedTab === '2' && (
               <div className="flex flex-col gap-4">
                 <h3 className="text-[18px] font-bold leading-7 text-[#0B0B0B]">
                   {t('dataContractDetails.yamlRepresentation')}
@@ -742,7 +727,7 @@ export default function ContractDetailsPage() {
             )}
 
             {/* ── Versions Tab ── */}
-            {selectedTab === 3 && (
+            {selectedTab === '3' && (
               <div className="flex flex-col gap-6">
                 {/* Header */}
                 <div className="flex items-center justify-between">
@@ -921,7 +906,7 @@ export default function ContractDetailsPage() {
             )}
 
             {/* ── Linked Data Products Tab ── */}
-            {selectedTab === 4 &&
+            {selectedTab === '4' &&
               (() => {
                 const running = consumerProducts.filter((p: any) => {
                   const at = (p.access_type ?? '').toLowerCase();

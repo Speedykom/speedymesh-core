@@ -666,6 +666,7 @@ class DataProductViewSet(ViewSet):
             log_data_product_created(
                 data_product_id=data_product.id,
                 request=request,
+                user_id=current_user["id"],
                 metadata={
                     'name': data_product.name,
                     'team': data_product.team,
@@ -1232,6 +1233,7 @@ class DataProductViewSet(ViewSet):
         log_data_product_created(
             data_product_id=data_product.id,
             request=request,
+            user_id=current_user["id"],
             metadata={
                 'name': data_product.name,
                 'team': data_product.team,

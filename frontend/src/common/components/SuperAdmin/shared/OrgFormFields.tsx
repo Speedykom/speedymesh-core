@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { AdminSelector, type AdminSelectorResult } from './AdminSelector';
+import { Avatar } from '@/common/components/ui/Avatar';
 
 export interface CurrentOrgAdmin {
   id: string;
@@ -31,11 +32,6 @@ export function OrgFormFields({
   excludeOrgId,
 }: OrgFormFieldsProps) {
   const { t } = useTranslation();
-
-  const initials = (admin: CurrentOrgAdmin) => {
-    const parts = admin.fullName.trim().split(' ').filter(Boolean);
-    return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase();
-  };
 
   return (
     <div className="space-y-4">
@@ -71,9 +67,7 @@ export function OrgFormFields({
             {t('editOrgSidebar.currentAdminLabel')}
           </label>
           <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 flex items-center gap-3">
-            <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 text-[12px] font-semibold flex-shrink-0">
-              {initials(currentAdmin)}
-            </div>
+            <Avatar name={currentAdmin.fullName} size="sm" />
             <div className="flex-1 min-w-0">
               <p className="text-[13.5px] font-semibold text-blue-700 truncate">
                 {currentAdmin.fullName}

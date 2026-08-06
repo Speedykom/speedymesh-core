@@ -27,7 +27,9 @@ interface BarVariantProps extends BaseProps {
 type StatCardProps = IconVariantProps | BarVariantProps;
 
 const Skeleton = ({ className }: { className: string }) => (
-  <span className={`inline-block animate-pulse rounded bg-gray-200 ${className}`} />
+  <span
+    className={`inline-block animate-pulse rounded bg-gray-200 ${className}`}
+  />
 );
 
 const hoverAnimation = { y: -3, transition: { duration: 0.2 } };
@@ -62,7 +64,9 @@ export function StatCard(props: StatCardProps) {
         whileHover={hoverAnimation}
         className={`bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 ${className}`}
       >
-        <div className={`w-8 h-8 rounded-lg flex items-center justify-center mb-3 ${accent}`}>
+        <div
+          className={`w-8 h-8 rounded-lg flex items-center justify-center mb-3 ${accent}`}
+        >
           <Icon className="w-4 h-4" />
         </div>
         {loading ? (
@@ -82,14 +86,18 @@ export function StatCard(props: StatCardProps) {
       whileHover={hoverAnimation}
       className={`bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 flex items-center gap-4 ${className}`}
     >
-      <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${accent}`}>
+      <div
+        className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${accent}`}
+      >
         <Icon className="w-[18px] h-[18px]" />
       </div>
       <div className="min-w-0">
         {loading ? (
           <Skeleton className="h-5 w-12 mb-1" />
         ) : (
-          <p className="text-xl font-semibold text-gray-900 leading-none truncate">{props.value}</p>
+          <p className="text-xl font-semibold text-gray-900 leading-none truncate">
+            {props.value}
+          </p>
         )}
         <p className="text-xs text-gray-500 mt-0.5">{label}</p>
       </div>

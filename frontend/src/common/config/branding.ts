@@ -1,9 +1,24 @@
 // Central accessor for per-deployment branding / white-labelling.
 //
-// Values describe the active theme.
-// Each deployment builds its own image, so branding is baked in at build time
-// (type-safe, no runtime flash). Theme configuration follows BrandingConfig below.
-const deploymentConfig: Record<string, any> = { theme: 'speedymesh' };
+// The active theme is selected at build time via the NEXT_PUBLIC_FRONTEND_THEME
+// build input (defaults to "speedymesh"). Each theme's branding lives in a
+// tracked source file under `frontend/themes/<name>/config.json` — we import
+// those directly, so nothing rewrites a tracked "active config" during a
+// deployment. Branding is baked into the image at build time (no runtime
+// flash). Theme configuration follows BrandingConfig below.
+import speedymeshTheme from '../../../themes/speedymesh/config.json';
+const dohpTheme: Record<string, any> = {};
+
+// Registry of available themes. Add an import above and an entry here to
+// introduce a new theme.
+const THEME_CONFIGS: Record<string, Partial<BrandingConfig>> = {
+  speedymesh: speedymeshTheme as Partial<BrandingConfig>,
+  dohp: dohpTheme as Partial<BrandingConfig>,
+};
+
+const DEFAULT_THEME = 'speedymesh';
+// NEXT_PUBLIC_* is inlined by Next at build time.
+const SELECTED_THEME = process.env.NEXT_PUBLIC_FRONTEND_THEME || DEFAULT_THEME;
 
 export interface PartnerLogoConfig {
   enabled: boolean;
@@ -65,7 +80,7 @@ const DEFAULTS: BrandingConfig = {
   },
 };
 
-const raw = deploymentConfig as Partial<BrandingConfig>;
+const raw = THEME_CONFIGS[SELECTED_THEME] ?? THEME_CONFIGS[DEFAULT_THEME];
 
 // Shallow-merge each section over defaults so a partial config file still works.
 export const branding: BrandingConfig = {

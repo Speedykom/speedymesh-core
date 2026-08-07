@@ -195,7 +195,7 @@ urlpatterns = [
 
 ]
 # ---------------------- Controlled App Endpoints -----------------
-for app_name in settings.ENABLED_APPS:
+for enabled_app in settings.ENABLED_APPS:
     urlpatterns.append(
-        path(f'{app_name}/', include(f'{app_name}.urls'))
+        path(f'{enabled_app}/', include(f'{enabled_app}.urls'))
     )

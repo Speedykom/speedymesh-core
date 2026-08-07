@@ -33,8 +33,6 @@ import {
 import { store } from '@/common/redux/store';
 import Image from 'next/image';
 import { useWebSocket } from '@/common/websocket/WebSocketProvider';
-import { useSearch } from '@/common/contexts/SearchContext';
-import { SearchInput } from '@/common/components/ui/SearchInput';
 
 interface LanguageOption {
   code: string;
@@ -42,11 +40,7 @@ interface LanguageOption {
   flag: string;
 }
 
-interface TopBarProps {
-  route?: string;
-}
-
-export default function TopBar({ route = '' }: TopBarProps) {
+export default function TopBar() {
   const myId = selectCurrentUserId(store.getState());
   const isSidebarExpanded = useSelector(selectSidebarExpanded);
   const sidebarPadding = isSidebarExpanded ? 'md:pl-[260px]' : 'md:pl-[70px]';
@@ -56,7 +50,6 @@ export default function TopBar({ route = '' }: TopBarProps) {
     isError,
   } = useGetUserAvatarQuery(myId ?? '', { skip: !myId });
   const [imageData, setImageData] = useState(avatarData || '');
-  const { searchQuery, setSearchQuery } = useSearch();
 
   useEffect(() => {
     if (!isLoading && !isError && avatarData) {
@@ -86,18 +79,6 @@ export default function TopBar({ route = '' }: TopBarProps) {
       flag: 'FR',
     },
   ];
-
-  const routeConfig = {
-    'data-products': {
-      hasSearch: true,
-      searchPlaceholder: t('topbar.searchDataProducts'),
-    },
-  };
-
-  const currentConfig = routeConfig[route as keyof typeof routeConfig] ?? {
-    hasSearch: false,
-    searchPlaceholder: '',
-  };
 
   const handleLogout = async () => {
     logout()
@@ -173,10 +154,6 @@ export default function TopBar({ route = '' }: TopBarProps) {
     };
   }, [showNotifications]);
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-  };
-
   const { data: roles } = useGetUserRolesQuery();
   const validRoles = [
     'super_admin',
@@ -198,21 +175,6 @@ export default function TopBar({ route = '' }: TopBarProps) {
             {t('topbar.homeTitle')}
           </h1>
         </div>
-
-        {currentConfig.hasSearch && (
-          <div className="flex-1 max-w-md mx-4 lg:mx-8">
-            <form onSubmit={handleSearchSubmit} className="relative">
-              {/* Stable identifier for the search input. */}
-              <SearchInput
-                value={searchQuery}
-                onChange={setSearchQuery}
-                placeholder={currentConfig.searchPlaceholder}
-                debounceMs={0}
-                data-testid="global-search-input"
-              />
-            </form>
-          </div>
-        )}
 
         <div className="flex items-center space-x-3 lg:space-x-4">
           <Menu as="div" className="relative inline-block text-left">

@@ -49,12 +49,12 @@ import {
 } from '@/modules/process/process';
 import { useGetUserRolesQuery } from '@modules/user/user';
 import type { DagDetails } from '@/modules/process/interface';
-import { useModal } from '@/common/hooks/use-modal';
 import { Delete } from '@/modules/data-product/views/delete';
 import { motion, AnimatePresence } from 'framer-motion';
 import TopBar from '@/common/components/layout/TopBar';
 import ShareDataProductModal from '@/modules/data-product/components/ShareDataProduct';
 import EditDataProduct from '@/modules/data-product/views/edit';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 import getConfig from 'next/config';
@@ -160,7 +160,6 @@ export type TabId =
   | 'governance';
 
 export default function DataProductDetailsPage() {
-  const { showModal, hideModal } = useModal();
   const router = useRouter();
   const { id } = router.query;
   const [activeTab, setActiveTab] = useState<TabId>('general');
@@ -169,6 +168,7 @@ export default function DataProductDetailsPage() {
     useState<boolean>(false);
   const [isShareUIVisible, setIsShareUIVisible] = useState<boolean>(false);
   const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
+  const [successAction, setSuccessAction] = useState<'update' | null>(null);
 
   const productId = Array.isArray(id) ? id[0] : id;
   const shareButtonRef = useRef<HTMLButtonElement>(null);
@@ -179,24 +179,15 @@ export default function DataProductDetailsPage() {
       { skip: !productId }
     );
 
+  const [deleteTarget, setDeleteTarget] = useState<{
+    productId: string;
+    dagId: string;
+  } | null>(null);
+
   const showDataProductDeleteConfirmModal = (
     productId: string,
     dagId: string
-  ) => {
-    showModal({
-      title: `${t('dataProduct.delete.title')}`,
-      Component: () => (
-        <div>
-          <Delete
-            productId={productId}
-            dagId={dagId}
-            hideModal={hideModal}
-            handleCancel={hideModal}
-          />
-        </div>
-      ),
-    });
-  };
+  ) => setDeleteTarget({ productId, dagId });
 
   const {
     data: dataProduct,
@@ -492,6 +483,20 @@ export default function DataProductDetailsPage() {
                   isOpen={isEditOpen}
                   onClose={() => setIsEditOpen(false)}
                   formDataInput={dataProduct}
+                  onSuccess={() => setSuccessAction('update')}
+                />
+              )}
+
+              {successAction && (
+                <ConfirmationModal
+                  variant="success"
+                  solidIcon
+                  title={t(`dataProduct.actionSuccess.${successAction}`)}
+                  message={t(
+                    `dataProduct.actionSuccess.${successAction}Message`
+                  )}
+                  confirmLabel={t('dataProduct.actionSuccess.close')}
+                  onClose={() => setSuccessAction(null)}
                 />
               )}
             </div>
@@ -856,6 +861,15 @@ export default function DataProductDetailsPage() {
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {deleteTarget && (
+        <Delete
+          productId={deleteTarget.productId}
+          dagId={deleteTarget.dagId}
+          hideModal={() => setDeleteTarget(null)}
+          handleCancel={() => setDeleteTarget(null)}
+        />
+      )}
     </Layout>
   );
 }

@@ -1,11 +1,6 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Search,
-  ChevronLeft,
-  ChevronRight,
-  Database,
-} from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, Database } from 'lucide-react';
 import GridListToggle from '@/common/components/ui/GridListToggle';
 import CatalogCard from '@/modules/data-product/components/CatalogCard';
 import { EmptyState } from '@/common/components/ui/EmptyState';

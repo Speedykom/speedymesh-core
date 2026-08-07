@@ -68,7 +68,9 @@ export default function CatalogCard({
   const gridMetadata = [
     { label: t('dataCatalog.owner'), value: ownerName },
     ...(teamName ? [{ label: t('dataCatalog.team'), value: teamName }] : []),
-    ...(domainName ? [{ label: t('dataCatalog.domain'), value: domainName }] : []),
+    ...(domainName
+      ? [{ label: t('dataCatalog.domain'), value: domainName }]
+      : []),
     ...(formattedUpdate
       ? [{ label: t('dataCatalog.updated'), value: formattedUpdate }]
       : []),
@@ -105,7 +107,9 @@ export default function CatalogCard({
   const listMetadata = [
     { label: t('dataCatalog.owner'), value: ownerName },
     ...(teamName ? [{ label: t('dataCatalog.team'), value: teamName }] : []),
-    ...(domainName ? [{ label: t('dataCatalog.domain'), value: domainName }] : []),
+    ...(domainName
+      ? [{ label: t('dataCatalog.domain'), value: domainName }]
+      : []),
     ...(formattedUpdate
       ? [{ label: t('dataCatalog.updated'), value: formattedUpdate }]
       : []),
@@ -139,7 +143,9 @@ export default function CatalogCard({
     secondaryAction = (
       <div className="flex-1 flex gap-2">
         <button
-          onClick={() => router.push(`/data-products/${productId}?from=catalog`)}
+          onClick={() =>
+            router.push(`/data-products/${productId}?from=catalog`)
+          }
           className="flex items-center justify-center w-[42px] h-[42px] rounded-[8px] border border-[#e5e7eb] text-[#6b7280] hover:bg-[#f9fafb] hover:text-[#374151] transition-colors shrink-0"
           title={t('dataCatalog.viewPreview')}
         >

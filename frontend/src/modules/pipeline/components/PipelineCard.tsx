@@ -66,21 +66,30 @@ export default function PipelineCard({
       {menuOpen && (
         <div className="absolute right-0 bottom-[42px] z-10 bg-white border border-[#e5e7eb] rounded-[10px] shadow-lg py-1">
           <button
-            onClick={() => { onUpload(); setMenuOpen(false); }}
+            onClick={() => {
+              onUpload();
+              setMenuOpen(false);
+            }}
             className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-[#1f2937] hover:bg-gray-50 transition-colors whitespace-nowrap"
           >
             <Upload className="w-4 h-4 text-[#56a09a] shrink-0" />
             {t('pipeline.actions.uploadExternalFiles')}
           </button>
           <button
-            onClick={() => { onDownload(); setMenuOpen(false); }}
+            onClick={() => {
+              onDownload();
+              setMenuOpen(false);
+            }}
             className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-[#1f2937] hover:bg-gray-50 transition-colors whitespace-nowrap"
           >
             <Download className="w-4 h-4 text-[#56a09a] shrink-0" />
             {t('dataPipelines.download')}
           </button>
           <button
-            onClick={() => { onSaveAsTemplate(); setMenuOpen(false); }}
+            onClick={() => {
+              onSaveAsTemplate();
+              setMenuOpen(false);
+            }}
             disabled={checkStatus === 'failed'}
             className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-[#1f2937] hover:bg-gray-50 transition-colors whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
           >
@@ -89,7 +98,10 @@ export default function PipelineCard({
           </button>
           <div className="h-px bg-[#e5e7eb] mx-2 my-1" />
           <button
-            onClick={() => { onDelete(); setMenuOpen(false); }}
+            onClick={() => {
+              onDelete();
+              setMenuOpen(false);
+            }}
             className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-[#ef4444] hover:bg-[#fef2f2] transition-colors whitespace-nowrap"
             data-testid="delete-button"
           >
@@ -115,7 +127,9 @@ export default function PipelineCard({
       className={menuOpen ? 'z-10' : ''}
       title={name}
       status={{
-        label: isValid ? t('dataPipelines.validB') : t('dataPipelines.invalidB'),
+        label: isValid
+          ? t('dataPipelines.validB')
+          : t('dataPipelines.invalidB'),
         className: isValid
           ? 'bg-[#dcfce7] text-[#166534]'
           : 'bg-[#fee2e2] text-[#991b1b]',

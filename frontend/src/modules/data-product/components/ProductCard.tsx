@@ -167,9 +167,7 @@ export default function ProductCard({
       );
     }
   } else {
-    secondaryAction = (
-      <div className="flex-1 h-9 rounded-[6px] bg-gray-100" />
-    );
+    secondaryAction = <div className="flex-1 h-9 rounded-[6px] bg-gray-100" />;
   }
 
   return (

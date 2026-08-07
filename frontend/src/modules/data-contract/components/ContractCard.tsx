@@ -85,7 +85,10 @@ export default function ContractCard({
         data-testid="dc-card"
         variant={variant}
         title={title}
-        status={{ label: status, style: { backgroundColor: badge.bg, color: badge.text } }}
+        status={{
+          label: status,
+          style: { backgroundColor: badge.bg, color: badge.text },
+        }}
         metadata={[
           { label: t('contractCard.owner'), value: owner?.username ?? '—' },
           { label: t('contractCard.consumers'), value: consumerCount },

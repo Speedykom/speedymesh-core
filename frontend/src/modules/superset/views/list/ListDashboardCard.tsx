@@ -157,7 +157,8 @@ const ListDashboardCard = ({
         data?.published
           ? {
               label: t('dashboardFeature.published'),
-              className: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+              className:
+                'bg-emerald-50 text-emerald-700 border border-emerald-200',
             }
           : {
               label: t('dashboardFeature.draft'),

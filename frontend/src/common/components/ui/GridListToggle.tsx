@@ -5,7 +5,10 @@ interface GridListToggleProps {
   onChange: (value: 'grid' | 'list') => void;
 }
 
-export default function GridListToggle({ value, onChange }: GridListToggleProps) {
+export default function GridListToggle({
+  value,
+  onChange,
+}: GridListToggleProps) {
   return (
     <div className="flex items-center border border-[#e5e7eb] rounded-[8px] overflow-hidden flex-shrink-0">
       <button

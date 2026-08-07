@@ -80,6 +80,32 @@
         <div id="sm-form-panel" class="flex items-center justify-center bg-white" style="padding:40px 48px;">
             <div class="login-panel w-full mx-auto" style="max-width:440px;">
 
+                <!-- Back to home -->
+                <div style="margin-bottom:24px;">
+                    <a id="sm-back-btn" href="/" style="
+                        display:inline-flex; align-items:center; gap:6px;
+                        font-size:13px; color:#6b7280; text-decoration:none;
+                        transition:color .15s;
+                    " onmouseover="this.style.color='#0d9488'" onmouseout="this.style.color='#6b7280'">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 12H5M12 5l-7 7 7 7"/>
+                        </svg>
+                        Back to home
+                    </a>
+                </div>
+                <script>
+                    (function() {
+                        try {
+                            var p = new URLSearchParams(window.location.search);
+                            var r = p.get('redirect_uri');
+                            if (r) {
+                                var u = new URL(decodeURIComponent(r));
+                                document.getElementById('sm-back-btn').href = u.origin + '/';
+                            }
+                        } catch(e) {}
+                    })();
+                </script>
+
                 <!-- Logo -->
                 <div style="margin-bottom:32px;">
                     <svg width="148" height="27" viewBox="0 0 167 30" fill="none" xmlns="http://www.w3.org/2000/svg">

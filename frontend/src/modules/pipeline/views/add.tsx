@@ -15,13 +15,11 @@ import { toast } from 'react-toastify';
 import { useForm } from 'react-hook-form';
 import {
   useCreatePipelineMutation,
-  useLazyGetRessourcesQuery,
+  useGetRessourcesMutation,
 } from '../pipeline';
 import { useTranslation } from 'react-i18next';
 import { periods } from '@/common/utils/dhis2';
 import type { Template, Period, Unit } from '../interface';
-import CryptoJS from 'crypto-js';
-import getConfig from 'next/config';
 import { ChevronLeft, Info } from 'lucide-react';
 import { useCohisIntegration } from '@/hooks/useCohisIntegration';
 import { CohisConnectionForm } from '@/components/cohis/CohisConnectionForm';
@@ -31,6 +29,7 @@ interface AddPipelineProps {
   goBack?: () => void;
   template: Template;
   refetch: () => void;
+  onSuccess?: () => void;
 }
 
 export const AddPipeline = ({
@@ -38,10 +37,11 @@ export const AddPipeline = ({
   goBack,
   template,
   refetch,
+  onSuccess,
 }: AddPipelineProps) => {
   const [selectedTabIndex, setSelectedTabIndex] = useState(0);
   const [getRessources, { isLoading: resourcesIsLoading }] =
-    useLazyGetRessourcesQuery();
+    useGetRessourcesMutation();
   const { reset, handleSubmit } = useForm({ mode: 'onChange' });
   const initialState = {
     name: '',
@@ -111,24 +111,6 @@ export const AddPipeline = ({
   const [addPipeline, { isLoading }] = useCreatePipelineMutation();
   const { t } = useTranslation();
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
-  const { publicRuntimeConfig } = getConfig();
-
-  const encryptPassword = (password: string) => {
-    try {
-      const keyHex = publicRuntimeConfig.NEXT_PUBLIC_PASSWORD_HEX_KEY;
-      const ivHex = publicRuntimeConfig.NEXT_PUBLIC_PASSWORD_IVHEX;
-      const key = CryptoJS.enc.Hex.parse(keyHex);
-      const iv = CryptoJS.enc.Hex.parse(ivHex);
-      return CryptoJS.AES.encrypt(password, key, {
-        iv,
-        mode: CryptoJS.mode.CBC,
-        padding: CryptoJS.pad.Pkcs7,
-      }).toString();
-    } catch {
-      toast.error('Error encrypting password', { position: 'top-right' });
-      return;
-    }
-  };
 
   const validateConnexion = () => {
     let valid = true;
@@ -243,19 +225,18 @@ export const AddPipeline = ({
   const onConnexion = async () => {
     if (!validateConnexion()) return;
     try {
-      const encryptedPassword = encryptPassword(formData.password);
       const [responseOrgUnits, responseDataElements] = await Promise.all([
         getRessources({
           resource: 'organisationUnitLevels',
           base_url: formData.urlName,
           username: formData.userName,
-          password: encryptedPassword,
+          password: formData.password,
         }).unwrap(),
         getRessources({
           resource: 'dataElements',
           base_url: formData.urlName,
           username: formData.userName,
-          password: encryptedPassword,
+          password: formData.password,
         }).unwrap(),
       ]);
       if (responseOrgUnits && responseDataElements) {
@@ -281,11 +262,10 @@ export const AddPipeline = ({
       template: template.name,
     };
     if (condition) {
-      const encryptedPassword = encryptPassword(formData.password);
       Object.assign(payload, {
         urlName: formData.urlName,
         userName: formData.userName,
-        password: encryptedPassword,
+        password: formData.password,
         orgUnitLevel: formData.orgUnitLevel,
         period: formData.period,
         dataElements: formData.dataElements,
@@ -318,11 +298,9 @@ export const AddPipeline = ({
         }
         return;
       }
-      toast.success(t('pipeline.add.pipelineCreatedSuccessfully'), {
-        position: 'top-right',
-      });
       cancel();
       refetch();
+      onSuccess?.();
     });
   };
 

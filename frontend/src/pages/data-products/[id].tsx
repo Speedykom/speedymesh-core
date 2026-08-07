@@ -214,10 +214,6 @@ export default function DataProductDetailsPage() {
 
   useSetLastBreadcrumb(dataProduct?.name);
 
-  const handleCancel = () => {
-    hideModal();
-  };
-
   const { data: dagData } = useGetDagByIdQuery(dataProduct?.name ?? '', {
     skip: !dataProduct?.name,
   });

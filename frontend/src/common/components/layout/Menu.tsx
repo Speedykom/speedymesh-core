@@ -12,7 +12,6 @@ import {
   Users,
   Building2,
   UsersRound,
-  Globe,
   Library,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';

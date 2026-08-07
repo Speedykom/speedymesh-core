@@ -65,12 +65,19 @@ export const MyPipelines = () => {
   });
 
   const { data: countAll } = useGetAllPipelinesQuery({ page: 1, pageSize: 1 });
-  const { data: countValid } = useGetAllPipelinesQuery({ page: 1, pageSize: 1, filter_field: 'check_text', filter_value: 'ValidPipeline' });
+  const { data: countValid } = useGetAllPipelinesQuery({
+    page: 1,
+    pageSize: 1,
+    filter_field: 'check_text',
+    filter_value: 'ValidPipeline',
+  });
 
   const pipelineCounts = {
     all: countAll?.pagination?.total_items ?? 0,
     success: countValid?.pagination?.total_items ?? 0,
-    failed: (countAll?.pagination?.total_items ?? 0) - (countValid?.pagination?.total_items ?? 0),
+    failed:
+      (countAll?.pagination?.total_items ?? 0) -
+      (countValid?.pagination?.total_items ?? 0),
   };
 
   const pipelines = data?.data || [];
@@ -470,7 +477,7 @@ export const MyPipelines = () => {
   };
 
   return (
-    <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
+    <div className="h-full flex flex-col overflow-visible gap-6">
       <PageHeading
         title={t('topbar.dataPipelines')}
         subtitle={t('dataPipelines.pageSubtitle')}
@@ -479,86 +486,92 @@ export const MyPipelines = () => {
 
       {/* ── Search + Filter + Actions ── */}
       <div className="flex items-center gap-3 mb-6">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9ca3af] pointer-events-none" />
-            <input
-              type="text"
-              value={localSearch}
-              onChange={(e) => setLocalSearch(e.target.value)}
-              placeholder={t('topbar.searchDataPipelines')}
-              className="w-full h-[41px] pl-10 pr-10 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors"
-            />
-            {isFetching && (
-              <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-[#56a09a]" />
-              </div>
-            )}
-          </div>
-
-          {hasPermission('pipeline:add') && (
-            <>
-              {/* Keep this stable element identifier. */}
-              <button
-                data-testid="create-pipeline-button"
-                onClick={showConfirmModal}
-                className="flex items-center gap-2 h-[40px] px-5 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
-              >
-                <Plus className="w-[18px] h-[18px]" />
-                {t('pipeline.actions.createPipeline')}
-              </button>
-              <button
-                onClick={() => showUploadModal()}
-                className="flex items-center gap-2 h-[40px] px-5 bg-white border border-[#e5e7eb] text-[#1f2937] text-[14px] rounded-[10px] hover:bg-gray-50 transition-colors whitespace-nowrap"
-              >
-                <Upload className="w-[18px] h-[18px]" />
-                {t('pipeline.actions.uploadPipeline')}
-              </button>
-            </>
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9ca3af] pointer-events-none" />
+          <input
+            type="text"
+            value={localSearch}
+            onChange={(e) => setLocalSearch(e.target.value)}
+            placeholder={t('topbar.searchDataPipelines')}
+            className="w-full h-[41px] pl-10 pr-10 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors"
+          />
+          {isFetching && (
+            <div className="absolute right-3 top-1/2 -translate-y-1/2">
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-[#56a09a]" />
+            </div>
           )}
+        </div>
 
-          <FilterPanel
-            activeCount={selectedFilter ? 1 : 0}
-            onClear={() => {
-              setSelectedFilter('');
-              setFilterField('');
-              setFilterValue('');
-              setCurrentPage(1);
-            }}
-            label={t('dataPipelines.filters')}
-            clearLabel={t('adminsManagement.filterClear')}
-            sections={[
-              {
-                type: 'radio-list',
-                label: t('dataPipelines.filters'),
-                value: selectedFilter,
-                onChange: (v) => {
-                  setSelectedFilter(v);
-                  if (v === 'success') {
-                    setFilterField('check_text');
-                    setFilterValue('ValidPipeline');
-                  } else if (v === 'failed') {
-                    setFilterField('check_text__ne');
-                    setFilterValue('ValidPipeline');
-                  } else {
-                    setFilterField('');
-                    setFilterValue('');
-                  }
-                  setCurrentPage(1);
-                },
-                options: FILTER_OPTIONS.map((opt) => ({
-                  value: opt.value,
-                  label: opt.label,
-                  count: opt.value === '' ? pipelineCounts.all : opt.value === 'success' ? pipelineCounts.success : pipelineCounts.failed,
-                  dot: opt.value === 'success'
+        {hasPermission('pipeline:add') && (
+          <>
+            {/* Keep this stable element identifier. */}
+            <button
+              data-testid="create-pipeline-button"
+              onClick={showConfirmModal}
+              className="flex items-center gap-2 h-[40px] px-5 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
+            >
+              <Plus className="w-[18px] h-[18px]" />
+              {t('pipeline.actions.createPipeline')}
+            </button>
+            <button
+              onClick={() => showUploadModal()}
+              className="flex items-center gap-2 h-[40px] px-5 bg-white border border-[#e5e7eb] text-[#1f2937] text-[14px] rounded-[10px] hover:bg-gray-50 transition-colors whitespace-nowrap"
+            >
+              <Upload className="w-[18px] h-[18px]" />
+              {t('pipeline.actions.uploadPipeline')}
+            </button>
+          </>
+        )}
+
+        <FilterPanel
+          activeCount={selectedFilter ? 1 : 0}
+          onClear={() => {
+            setSelectedFilter('');
+            setFilterField('');
+            setFilterValue('');
+            setCurrentPage(1);
+          }}
+          label={t('dataPipelines.filters')}
+          clearLabel={t('adminsManagement.filterClear')}
+          sections={[
+            {
+              type: 'radio-list',
+              label: t('dataPipelines.filters'),
+              value: selectedFilter,
+              onChange: (v) => {
+                setSelectedFilter(v);
+                if (v === 'success') {
+                  setFilterField('check_text');
+                  setFilterValue('ValidPipeline');
+                } else if (v === 'failed') {
+                  setFilterField('check_text__ne');
+                  setFilterValue('ValidPipeline');
+                } else {
+                  setFilterField('');
+                  setFilterValue('');
+                }
+                setCurrentPage(1);
+              },
+              options: FILTER_OPTIONS.map((opt) => ({
+                value: opt.value,
+                label: opt.label,
+                count:
+                  opt.value === ''
+                    ? pipelineCounts.all
+                    : opt.value === 'success'
+                      ? pipelineCounts.success
+                      : pipelineCounts.failed,
+                dot:
+                  opt.value === 'success'
                     ? '#059669'
                     : opt.value === 'failed'
-                    ? '#ef4444'
-                    : null,
-                })),
-              },
-            ]}
-          />
-        </div>
+                      ? '#ef4444'
+                      : null,
+              })),
+            },
+          ]}
+        />
+      </div>
 
       {renderCards()}
       {renderPagination()}

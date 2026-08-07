@@ -20,6 +20,10 @@ def _cohis_disabled_response():
     )
 
 class ListParquetFilesView(APIView):
+    keycloak_scopes = {
+        "GET": "data-product:read",
+    }
+
     @swagger_auto_schema(
         operation_summary="List available parquet datasets",
         operation_description="Lists all accessible parquet datasets for the provided token.",
@@ -61,6 +65,10 @@ class ListParquetFilesView(APIView):
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 class DownloadParquetFileView(APIView):
+    keycloak_scopes = {
+        "GET": "data-product:read",
+    }
+
     @swagger_auto_schema(
         operation_summary="Download a parquet file",
         operation_description="Downloads a specific parquet file by name for the provided token.",

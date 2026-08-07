@@ -248,7 +248,10 @@ export default function TopBar() {
 
           <Menu as="div" className="relative inline-block text-left">
             <div>
-              <Menu.Button className="inline-flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 rounded-lg p-1 hover:bg-gray-50 transition-all duration-200">
+              <Menu.Button
+                data-testid="user-menu"
+                className="inline-flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 rounded-lg p-1 hover:bg-gray-50 transition-all duration-200"
+              >
                 <div className="flex items-center space-x-3">
                   <div className="flex items-center justify-center w-8 h-8 lg:w-9 lg:h-9 rounded-full bg-primary text-white overflow-hidden shadow-md">
                     {imageData ? (
@@ -338,6 +341,7 @@ export default function TopBar() {
                   <Menu.Item>
                     {({ active }) => (
                       <button
+                        data-testid="user-logout"
                         onClick={handleLogout}
                         className={`${
                           active ? 'bg-red-50 text-red-700' : 'text-gray-700'

@@ -12,7 +12,10 @@ type OrganizationProps = {
   id: string;
 };
 
-export default function OrganizationNode({ data, selected }: OrganizationProps) {
+export default function OrganizationNode({
+  data,
+  selected,
+}: OrganizationProps) {
   const { t } = useTranslation();
   const handleClick = () => {
     if (data.onNodeClick) {
@@ -35,25 +38,45 @@ export default function OrganizationNode({ data, selected }: OrganizationProps) 
         type="source"
         position={Position.Top}
         id="top"
-        style={{ background: '#56A09A', width: 8, height: 8, border: '2px solid white' }}
+        style={{
+          background: '#56A09A',
+          width: 8,
+          height: 8,
+          border: '2px solid white',
+        }}
       />
       <Handle
         type="source"
         position={Position.Right}
         id="right"
-        style={{ background: '#56A09A', width: 8, height: 8, border: '2px solid white' }}
+        style={{
+          background: '#56A09A',
+          width: 8,
+          height: 8,
+          border: '2px solid white',
+        }}
       />
       <Handle
         type="target"
         position={Position.Bottom}
         id="bottom"
-        style={{ background: '#56A09A', width: 8, height: 8, border: '2px solid white' }}
+        style={{
+          background: '#56A09A',
+          width: 8,
+          height: 8,
+          border: '2px solid white',
+        }}
       />
       <Handle
         type="target"
         position={Position.Left}
         id="left"
-        style={{ background: '#56A09A', width: 8, height: 8, border: '2px solid white' }}
+        style={{
+          background: '#56A09A',
+          width: 8,
+          height: 8,
+          border: '2px solid white',
+        }}
       />
 
       <div className="flex items-center gap-2 p-3">
@@ -63,8 +86,12 @@ export default function OrganizationNode({ data, selected }: OrganizationProps) 
           </span>
         </div>
         <div className="min-w-0">
-          <p className="text-[10px] text-gray-400 uppercase tracking-wide">{t('OrgMap.organizationLabel')}</p>
-          <p className="text-sm font-semibold text-gray-800 truncate">{data.organization}</p>
+          <p className="text-[10px] text-gray-400 uppercase tracking-wide">
+            {t('OrgMap.organizationLabel')}
+          </p>
+          <p className="text-sm font-semibold text-gray-800 truncate">
+            {data.organization}
+          </p>
         </div>
       </div>
 

@@ -31,6 +31,41 @@ export const baseQueryWithAuthHeader = fetchBaseQuery({
   },
 });
 
+// One refresh attempt shared across concurrent 401s so we don't spam the token endpoint
+let refreshPromise: Promise<boolean> | null = null;
+
+async function tryRefreshToken(): Promise<boolean> {
+  const tokens = secureLocalStorage.getItem('tokens') as {
+    accessToken: string;
+    refreshToken: string;
+  } | null;
+
+  if (!tokens?.refreshToken) return false;
+
+  try {
+    // Route through the backend — it holds the client_secret Keycloak requires
+    const res = await fetch(
+      `${publicRuntimeConfig.NEXT_PUBLIC_BASE_URL}/api/auth/key-auth`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: tokens.refreshToken }),
+      }
+    );
+
+    if (!res.ok) return false;
+
+    const data = await res.json();
+    secureLocalStorage.setItem('tokens', {
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const baseQuery: BaseQueryFn<
   string | FetchArgs,
   unknown,
@@ -74,25 +109,35 @@ export const baseQuery: BaseQueryFn<
     }
   }
 
-  if (result.error) {
-    if (result.error.status === 401) {
-      api.dispatch({
-        payload: undefined,
-        type: 'auth/clearCredentials',
-      });
+  if (result.error?.status === 401) {
+    const sentAuthHeader =
+      !!result.meta?.request?.headers?.get('authorization');
+
+    if (sentAuthHeader) {
+      // The logout endpoint sends the refresh token itself — a 401 there means
+      // the session is already dead, so skip the refresh attempt.
+      if (api.endpoint !== 'logout') {
+        if (!refreshPromise) {
+          refreshPromise = tryRefreshToken().finally(() => {
+            refreshPromise = null;
+          });
+        }
+
+        const refreshed = await refreshPromise;
+
+        if (refreshed) {
+          // prepareHeaders will pick up the new token from secureLocalStorage
+          return baseQueryWithAuthHeader(args, api, extraOptions);
+        }
+      }
+
+      // Refresh token expired/missing or this was a logout call — end the session
+      api.dispatch({ payload: undefined, type: 'auth/clearCredentials' });
       router.push('/');
-    } /*else {
-      throw new Error(
-        result.error.data &&
-        typeof result.error.data === 'object' &&
-        'message' in result.error.data
-          ? (result.error.data.message as string)
-          : 'Unknown error'
-      );
-    }*/
-    // For non-401 errors, return the error as-is so RTK Query can handle it properly
-    // This preserves the backend error response structure
+    }
   }
+  // For non-401 errors, return the error as-is so RTK Query can handle it properly
+  // This preserves the backend error response structure
 
   return result;
 };

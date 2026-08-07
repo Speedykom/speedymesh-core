@@ -13,6 +13,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useListAccountsQuery } from '@/modules/admin/admin';
 import PageHeading from '@/common/components/ui/PageHeading';
+import { Status } from '@/common/components/ui/Status';
 import { useState, useEffect, useMemo } from 'react';
 import { CreateUserSidebar } from './addUserSidebar';
 import { DeleteUserModal } from './DeleteUserModal';
@@ -60,13 +61,6 @@ const getUserTypeIcon = (roles: string[] | undefined) => {
     return <UserCheck className="h-4 w-4 text-green-600" />;
   return <User className="h-4 w-4 text-gray-500" />;
 };
-
-const getStatusIcon = (enabled: boolean) =>
-  enabled ? (
-    <CheckCircle className="h-4 w-4 text-green-600" />
-  ) : (
-    <XCircle className="h-4 w-4 text-red-600" />
-  );
 
 const useDebounce = (value: string, delay: number) => {
   const [debouncedValue, setDebouncedValue] = useState(value);
@@ -484,21 +478,15 @@ export const UserList = () => {
                               transition={{ duration: 0.3 }}
                               className="flex items-center gap-2"
                             >
-                              <motion.div
-                                whileHover={{ scale: 1.1 }}
-                                transition={{ duration: 0.2 }}
-                              >
-                                {getStatusIcon(user.enabled)}
-                              </motion.div>
-                              {user.enabled ? (
-                                <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-                                  {t('usersView.statusBadge.active')}
-                                </span>
-                              ) : (
-                                <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
-                                  {t('usersView.statusBadge.disabled')}
-                                </span>
-                              )}
+                              <Status
+                                status={user.enabled ? 'active' : 'disabled'}
+                                label={t(
+                                  user.enabled
+                                    ? 'usersView.statusBadge.active'
+                                    : 'usersView.statusBadge.disabled'
+                                )}
+                                display="dot"
+                              />
                             </motion.div>
                           </TableCell>
                           <TableCell className="whitespace-nowrap text-sm text-gray-500">

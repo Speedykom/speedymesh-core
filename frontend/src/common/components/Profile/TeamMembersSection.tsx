@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Users, Shield } from 'lucide-react';
 import { useProfileTeam } from './useProfileTeam';
+import { Status } from '../ui/Status';
 
 const PAGE_SIZE = 5;
 
@@ -117,17 +118,11 @@ const TeamMembersSection = () => {
                     )}
                   </td>
                   <td className="px-6 py-4">
-                    <span
-                      className={`text-xs px-2.5 py-1 rounded-full font-medium ${
-                        status === 'active'
-                          ? 'bg-green-100 text-green-700'
-                          : status === 'pending'
-                            ? 'bg-yellow-100 text-yellow-700'
-                            : 'bg-red-100 text-red-700'
-                      }`}
-                    >
-                      {t(`user.profile.memberStatus.${status}`)}
-                    </span>
+                    <Status
+                      status={status}
+                      label={t(`user.profile.memberStatus.${status}`)}
+                      display="dot"
+                    />
                   </td>
                   <td className="px-6 py-4">
                     <span className="text-sm text-gray-600">

@@ -8,6 +8,7 @@ import {
   LuPause,
   LuAlertCircle,
   LuArrowRight,
+  LuLoader,
 } from 'react-icons/lu';
 
 // Vocabulary from every module currently rendering a status:
@@ -52,8 +53,8 @@ const STATUS_MAP: Record<string, StatusMeta> = {
     variant: 'warning',
     icon: <LuMoreHorizontal className={ICON_SIZE} />,
   },
-  running: { variant: 'warning' },
-  revoked: { variant: 'warning' },
+  running: { variant: 'warning', icon: <LuLoader className={ICON_SIZE} /> },
+  revoked: { variant: 'danger', icon: <LuX className={ICON_SIZE} /> },
   invited: { variant: 'warning', icon: <LuArrowRight className={ICON_SIZE} /> },
   inactive: { variant: 'danger', icon: <LuX className={ICON_SIZE} /> },
   disabled: { variant: 'danger', icon: <LuX className={ICON_SIZE} /> },

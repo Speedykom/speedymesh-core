@@ -20,6 +20,7 @@ import { toast } from 'react-toastify';
 import { skipToken } from '@reduxjs/toolkit/query/react';
 import UploadFilesModal from './upload-modal';
 import { SearchInput } from '@/common/components/ui/SearchInput';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import PageHeading from '@/common/components/ui/PageHeading';
 import {
   Plus,
@@ -50,6 +51,10 @@ export const MyPipelines = () => {
   const [filterValue, setFilterValue] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState('');
+  const [successAction, setSuccessAction] = useState<
+    'create' | 'delete' | null
+  >(null);
+  const [deletePipelineId, setDeletePipelineId] = useState<string | null>(null);
   const defaultPageSize = 6;
   const { showModal, hideModal } = useModal();
 
@@ -142,17 +147,17 @@ export const MyPipelines = () => {
     showModal({
       title: '',
       Component: () => (
-        <UploadPipeline hideModal={hideModal} refetch={refetch} />
+        <UploadPipeline
+          hideModal={hideModal}
+          refetch={refetch}
+          onSuccess={() => setSuccessAction('create')}
+        />
       ),
       props: { width: 'w-[500px]', height: 'h-auto' },
     });
 
   const showPipelineDeleteConfirmModal = (name: string) =>
-    showModal({
-      title: '',
-      Component: () => <DeletePipeline hideModal={hideModal} taskId={name} />,
-      props: { width: 'w-[560px]', height: 'h-auto' },
-    });
+    setDeletePipelineId(name);
 
   const saveAsTemplate = (name: string) => {
     savePipelineAsTemplate(name).then((res: any) => {
@@ -182,6 +187,7 @@ export const MyPipelines = () => {
             hideModal={hideModal}
             goBack={showConfirmModal}
             refetch={refetch}
+            onSuccess={() => setSuccessAction('create')}
           />
         ),
         props: { width: 'w-[660px]', height: 'h-auto' },
@@ -261,11 +267,10 @@ export const MyPipelines = () => {
                     {item.name}
                   </h3>
                   <span
-                    className={`text-[12px] font-semibold rounded-full px-3 py-1 whitespace-nowrap flex-shrink-0 mt-1 ${
-                      isValid
+                    className={`text-[12px] font-semibold rounded-full px-3 py-1 whitespace-nowrap flex-shrink-0 mt-1 ${isValid
                         ? 'bg-[#dcfce7] text-[#166534]'
                         : 'bg-[#fee2e2] text-[#991b1b]'
-                    }`}
+                      }`}
                   >
                     {isValid
                       ? t('dataPipelines.validB')
@@ -450,11 +455,10 @@ export const MyPipelines = () => {
                 key={p}
                 onClick={() => setCurrentPage(p)}
                 disabled={isFetching}
-                className={`${btnBase} ${
-                  p === page
+                className={`${btnBase} ${p === page
                     ? 'bg-[#56a09a] text-white border border-[#56a09a]'
                     : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-[#56a09a] hover:text-[#56a09a]'
-                }`}
+                  }`}
               >
                 {p}
               </button>
@@ -575,6 +579,29 @@ export const MyPipelines = () => {
         }
         uploadFail={() => toast.error(t('pipeline.upload.fileUpload.error'))}
       />
+
+      {deletePipelineId && (
+        <DeletePipeline
+          taskId={deletePipelineId}
+          hideModal={() => setDeletePipelineId(null)}
+          onDeleteSuccess={() => setSuccessAction('delete')}
+        />
+      )}
+
+      {successAction && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t(`pipeline.actionSuccess.${successAction}`)}
+          message={
+            successAction === 'create'
+              ? t('pipeline.add.pipelineCreatedSuccessfully')
+              : t('pipeline.delete.successMessage')
+          }
+          confirmLabel={t('pipeline.actionSuccess.close')}
+          onClose={() => setSuccessAction(null)}
+        />
+      )}
     </div>
   );
 };

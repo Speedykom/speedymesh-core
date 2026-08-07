@@ -92,15 +92,16 @@ class KeycloakMiddleware(MiddlewareMixin):
                 logger.debug('** exclude path found, skipping')
                 return None
 
+        if 'HTTP_AUTHORIZATION' not in request.META:
+            logger.warning("No Authorization header for %s", request.path_info)
+            return JsonResponse({"detail": NotAuthenticated.default_detail},
+                                status=NotAuthenticated.status_code)
+
         try:
             view_scopes = view_func.cls.keycloak_scopes
         except AttributeError as e:
-            logger.debug('Allowing free acesss, since no authorization configuration (keycloak_scopes) found for this request route :%s',request)
-            return None
-
-        if 'HTTP_AUTHORIZATION' not in request.META:
-            return JsonResponse({"detail": NotAuthenticated.default_detail},
-                                status=NotAuthenticated.status_code)
+            return JsonResponse({"detail": PermissionDenied.default_detail},
+                                status=PermissionDenied.status_code)
 
         keycloak = get_keycloak_openid(request)
         authz_settings = self._get_client_authz_settings()

@@ -12,16 +12,27 @@ const getKeycloak = (): Keycloak => {
   }
 
   if (!instance) {
-    instance = new Keycloak({
-      url: publicRuntimeConfig.NEXT_PUBLIC_KEYCLOAK_URL,
-      realm: publicRuntimeConfig.NEXT_PUBLIC_KEYCLOAK_REALM,
-      clientId: publicRuntimeConfig.NEXT_PUBLIC_KEYCLOAK_CLIENT_ID,
-    });
+    const url = publicRuntimeConfig.NEXT_PUBLIC_KEYCLOAK_URL;
+    const realm = publicRuntimeConfig.NEXT_PUBLIC_KEYCLOAK_REALM;
+    const clientId = publicRuntimeConfig.NEXT_PUBLIC_KEYCLOAK_CLIENT_ID;
+
+    const missing = [
+      !url && 'NEXT_PUBLIC_KEYCLOAK_URL',
+      !realm && 'NEXT_PUBLIC_KEYCLOAK_REALM',
+      !clientId && 'NEXT_PUBLIC_KEYCLOAK_CLIENT_ID',
+    ].filter(Boolean);
+
+    if (missing.length > 0) {
+      throw new Error(
+        `Keycloak is not configured, missing: ${missing.join(', ')}`
+      );
+    }
+
+    instance = new Keycloak({ url, realm, clientId });
   }
 
   return instance;
 };
-
 
 export const loginWithKeycloak = async (redirectUri: string): Promise<void> => {
   const keycloak = getKeycloak();
@@ -38,8 +49,7 @@ export const loginWithKeycloak = async (redirectUri: string): Promise<void> => {
       pkceMethod: false,
     });
   } catch (error) {
-    // Allow a retry to re-run `init()`, since a failed one leaves the instance
-    // without its OIDC endpoints and `login()` would fail too.
+    instance = null;
     initialized = false;
     throw error;
   }

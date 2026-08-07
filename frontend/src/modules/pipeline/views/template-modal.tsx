@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useGetAllTemplatesQuery } from '../pipeline';
 import type { Template } from '../interface';
 import { useTranslation } from 'react-i18next';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import {
-  Search,
   FilePlus,
   BarChart3,
   FileText,
@@ -178,17 +178,11 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
         </p>
       </div>
 
-      {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#9ca3af] pointer-events-none" />
-        <input
-          type="text"
-          placeholder={t('dataPipelines.searchForTemplate')}
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full h-[42px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors"
-        />
-      </div>
+      <SearchInput
+        value={searchQuery}
+        onChange={setSearchQuery}
+        placeholder={t('dataPipelines.searchForTemplate')}
+      />
 
       {/* Template grid */}
       <div

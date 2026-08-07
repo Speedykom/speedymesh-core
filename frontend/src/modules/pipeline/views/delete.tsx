@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { DagDetails } from '@/modules/process/interface';
 import { useDeletePipelineMutation } from '../pipeline';
 import { AlertTriangle, Trash2 } from 'lucide-react';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 
 type DeletePipelineProps = {
   hideModal: () => void;
@@ -80,7 +81,7 @@ export const DeletePipeline = ({
       {/* Loading spinner */}
       {isLoading && (
         <div className="flex items-center justify-center py-8">
-          <div className="w-8 h-8 border-2 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
+          <PageLoader />
         </div>
       )}
 

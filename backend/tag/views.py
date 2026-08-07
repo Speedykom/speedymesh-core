@@ -7,6 +7,10 @@ from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 
 class TagViewSet(viewsets.ViewSet):
+    keycloak_scopes = {
+        "GET": "data-product:read",
+        "POST": "data-product:add",
+    }
 
     @swagger_auto_schema(
         operation_summary="List all tags",

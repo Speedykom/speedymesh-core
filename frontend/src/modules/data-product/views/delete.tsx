@@ -14,7 +14,7 @@ import { useState, useEffect } from 'react';
 import { useDeleteDataProductMutation } from '../data-product';
 import { toast } from 'react-toastify';
 import router from 'next/router';
-import { Loader } from '@/common/components/ui/Loader';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import { useGetChartsQuery } from '../../superset/superset';
 import MediaQuery from 'react-responsive';
 import Link from 'next/link';
@@ -92,7 +92,7 @@ export const Delete = ({
           <div className="mt-5">
             {isChartsLoading && (
               <div className="flex h-32 items-center justify-center">
-                <Loader />
+                <PageLoader />
               </div>
             )}
           </div>

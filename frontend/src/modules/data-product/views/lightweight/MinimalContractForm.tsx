@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useListDataContractsQuery } from '@/modules/data-contract/data-contract';
 import { toast } from 'react-toastify';
+import { InlineLoader } from '@/common/components/ui/PageLoader';
 
 const INPUT_CLS =
   'w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white';
@@ -215,8 +216,8 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
           </label>
 
           {isContractsLoading ? (
-            <div className="flex items-center gap-2 py-4">
-              <div className="w-4 h-4 border-2 border-[#56A09A] border-t-transparent rounded-full animate-spin" />
+            <div className="py-4">
+              <InlineLoader />
             </div>
           ) : (
             <>

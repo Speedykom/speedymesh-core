@@ -151,6 +151,10 @@
     "requestAccessBtn": "Demander l'accès",
     "requestPending": "Accès demandé",
     "accessGranted": "Accès accordé",
+    "previewAccessTitle": "Accès en aperçu",
+    "previewAccessDesc": "Vous pouvez parcourir l'aperçu des données. Demandez un accès complet pour débloquer l'historique d'exécution, les graphiques, et plus encore.",
+    "noAccessTitle": "Accès requis",
+    "noAccessDesc": "Demandez l'accès pour explorer toutes les fonctionnalités de ce produit de données.",
     "requestAccessDesc1": "Vous demandez l'accès au produit de données ",
     "requestAccessDesc3": "Le système créera un accord d'utilisation des données pour l'équipe ",
     "requestAccessDesc4": " à approuver.",
@@ -447,6 +451,8 @@
     "lastModified": "Modifié le",
     "loading": "Chargement ...",
     "noChanges": "Pas de changements effectués pour ce produit de données.",
+    "noChangesTitle": "Aucune modification",
+    "noChangesDesc": "Aucune modification de configuration n'a été enregistrée pour ce produit de données. Les modifications apparaîtront ici une fois effectuées.",
     "title": "Toutes les modifications qui ont été effectuées",
     "update": "Produit de données mis à jour"
   },
@@ -549,6 +555,7 @@
     "resultsCount": "{{count}} résultats",
     "noSearchResults": "Aucun graphique ne correspond à « {{query}} ».",
     "noChartsAvailableDescription": "Il n'y a aucun graphique à afficher pour le moment.",
+    "sortLabel": "Trier par",
     "sortDefault": "Par défaut",
     "sortTitleAsc": "Titre (A–Z)",
     "sortTitleDesc": "Titre (Z–A)",
@@ -578,7 +585,8 @@
     "tryAdjustingDateRange": "Essayez d'ajuster votre plage de dates ou effacez le filtre",
     "viewDetails": "Voir le Contrat",
     "visualizationType": "Type de Visualisation",
-    "tryDifferentSearch": "Essayez un terme de recherche différent ou ajustez vos filtres."
+    "tryDifferentSearch": "Essayez un terme de recherche différent ou ajustez vos filtres.",
+    "categoryLabel": "Type de graphique"
   },
   "cohisIntegration": {
     "baseUrl": "URL de base",
@@ -614,7 +622,8 @@
     "validate": "Valider",
     "validating": "validation...",
     "checking": "vérification...",
-    "notSet": "Non défini"
+    "notSet": "Non défini",
+    "lastUpdate": "Dernière mise à jour"
   },
   "contractCard": {
     "typeBadge": "Contrat de données",
@@ -1232,7 +1241,9 @@
       "tooltips": {
         "copyUrl": "Copier l'URL",
         "openInNewTab": "Ouvrir dans un nouvel onglet"
-      }
+      },
+      "noDataYet": "Ce produit de données n'a pas encore de données. Lancez son pipeline (ou seedez le fichier parquet) avant de l'exposer.",
+      "genericError": "Une erreur est survenue. Veuillez réessayer."
     },
     "edit": {
       "teamOnlyToPrivateNotAllowed": "Vous ne pouvez pas changer un produit de données 'Équipe Seulement' en 'Privé'. Seul le passage à 'Public' est autorisé."
@@ -1241,6 +1252,8 @@
   "dataProductAccessHistory": {
     "actions": "Actions",
     "date": "Date",
+    "emptyTitle": "Aucune demande d'accès",
+    "emptyDesc": "Aucune demande d'accès n'a encore été faite pour ce produit de données. Les demandes approuvées et refusées apparaîtront ici.",
     "loading": "Chargement...",
     "purpose": "But",
     "requester": "Consommateur",
@@ -1276,6 +1289,9 @@
     "firstCardOwnerLabel": "Propriétaire",
     "firstTabAccessRequestHistory": "Historique des demandes d'accès",
     "firstTabAuditTrail": "Historique des modifications",
+    "dataTabEmptyTitle": "Aucune donnée disponible",
+    "dataTabEmptyDesc": "Les données apparaîtront ici une fois que le pipeline aura fonctionné et que des enregistrements auront été ingérés dans ce produit de données.",
+    "firstTabData": "Données",
     "firstTabGeneral": "Général",
     "firstTabGovernance": "Gouvernance",
     "firstTabInputPorts": "Ports d\"entrée",
@@ -1292,6 +1308,7 @@
     "lastValidated": "Dernière Validation le :",
     "logsModalTitle": "Journaux (logs) de validation",
     "nextExecutionOnceText": "Exécuté une seule fois",
+    "noLogsAvailable": "Aucune sortie de journal disponible pour cette validation.",
     "noValidationHistory": "Aucun historique de validation disponible",
     "noValidationResult": "Aucun résultat de validation disponible",
     "reason": "Raison : ",
@@ -1322,7 +1339,9 @@
     "viewLogs": "Voir les journaux (logs)",
     "checkingDataForModel": "Vérification de la disponibilité des données pour le modèle de données...",
     "noDataForDataModel": "Aucune donnée disponible pour afficher le modèle de données.",
-    "dataModelError": "Impossible de charger le modèle de données actuellement."
+    "dataModelError": "Impossible de charger le modèle de données actuellement.",
+    "dataTabReadyTitle": "Données disponibles",
+    "dataTabReadyDesc": "Des enregistrements ont été ingérés dans ce produit de données."
   },
   "dataProductExecution": {
     "controlProcess": "Contrôlez le processus d'exécution:",
@@ -1363,7 +1382,9 @@
     "lastRun": "Dernier run",
     "totalRuns": "Total des runs",
     "noExecutionsTitle": "Aucune exécution",
-    "noExecutionsDesc": "Cliquez sur Exécuter maintenant pour déclencher la première exécution de ce produit de données."
+    "noExecutionsDesc": "Cliquez sur Exécuter maintenant pour déclencher la première exécution de ce produit de données.",
+    "viewLogs": "Journaux",
+    "noLogs": "Aucune sortie de journal disponible pour cette tâche."
   },
   "dataProductHistory": {
     "loading": "Chargement...",
@@ -1400,7 +1421,9 @@
     "usersNameFeature": "Nom",
     "usersOrganizationsFeature": "Organisations",
     "usersTeamsFeature": "Équipes",
-    "revokedSuccess": "Accès révoqué avec succès"
+    "revokedSuccess": "Accès révoqué avec succès",
+    "noUsersTitle": "Aucun utilisateur avec accès",
+    "noUsersDesc": "Aucun utilisateur n'a encore été autorisé à accéder à ce produit de données."
   },
   "dataSourceSelection": {
     "pipelineUsed": "Pipeline de données utilisé",
@@ -1456,7 +1479,11 @@
     "successMessage": "Organisation mise à jour avec succès.",
     "successMessageWithInvite": "Organisation mise à jour et invitation envoyée.",
     "updatingBtn": "Mise à jour...",
-    "adminOf": "Admin · {{org}}"
+    "adminOf": "Admin · {{org}}",
+    "invitePending": "Organisation mise à jour. Cet e-mail a déjà une invitation en attente.",
+    "inviteEmailExists": "Organisation mise à jour. L'adresse e-mail est déjà utilisée.",
+    "inviteFailed": "Organisation mise à jour, mais l'invitation n'a pas pu être envoyée.",
+    "cancelBtn": "Annuler"
   },
   "EditTeamSidebar": {
     "editTeam": "Modifier l'équipe",
@@ -1566,7 +1593,15 @@
     "link": "lien",
     "location": "Emplacement",
     "name": "Nom",
-    "type": "Type"
+    "noPipelineTitle": "Aucun pipeline connecté",
+    "noPipelineDesc": "Ce produit de données n'a pas encore de pipeline d'entrée lié. Connectez un pipeline de données pour commencer à ingérer des données.",
+    "type": "Type",
+    "dataSources": "Sources de données",
+    "sourceSystem": "Système source",
+    "limitations": "Limitations",
+    "usage": "Utilisation",
+    "pipelineSection": "Pipeline",
+    "helpText": "Le port d'entrée montre comment les données brutes entrent dans ce produit — il est lié au pipeline en amont responsable de l'ingestion et de la livraison des données."
   },
   "learnMore": {
     "learnMoreText": "Savoir plus à propos de SpeedyMesh"
@@ -1817,7 +1852,31 @@
     "level6": "Communauté / Village"
   },
   "outputPorts": {
-    "info": "Informations sur le port de sortie"
+    "info": "Informations sur le port de sortie",
+    "noPortsTitle": "Aucun port de sortie",
+    "noPortsDesc": "Aucun port de sortie n'a été configuré pour ce produit de données. Les ports de sortie définissent le contrat de données auquel les consommateurs s'abonnent.",
+    "contractName": "Nom du contrat",
+    "portType": "Type de port",
+    "status": "Statut",
+    "version": "Version",
+    "created": "Créé le",
+    "schema": "Nom du schéma",
+    "physicalType": "Type physique",
+    "fields": "Champs",
+    "fieldName": "Champ",
+    "fieldType": "Type",
+    "servers": "Points d'accès",
+    "accessEndpoints": "Points d'accès",
+    "limitations": "Limitations",
+    "usage": "Utilisation",
+    "purpose": "Objectif",
+    "portLabel": "Port",
+    "of": "sur",
+    "aboutSection": "À propos",
+    "schemaSection": "Schéma",
+    "noContractLinked": "Aucun contrat de données lié",
+    "contractError": "Impossible de charger le contrat",
+    "helpText": "Les ports de sortie exposent les données de ce Data Product via des Data Contracts formels qui définissent le schéma, la version et les règles d'accès que les consommateurs doivent respecter."
   },
   "pagination": {
     "back": "Page Précédente",
@@ -2282,8 +2341,9 @@
       "noteForTeamAdmin": "Les invitations d'administrateur d'équipe sont réservées aux utilisateurs standard",
       "emailLabel": "Adresse e-mail",
       "emailPlaceholder": "hello@speedykom.de",
+      "invalidEmail": "Veuillez saisir une adresse e-mail valide.",
       "messageLabel": "Message d'invitation",
-      "optional": "(Optionnel)",
+      "optional": "Optionnel",
       "messagePlaceholder": "Ajoutez un message personnel à l'invitation...",
       "characters": "{{count}}/{{max}} caractères",
       "roleLabel": "Rôle",
@@ -2293,11 +2353,17 @@
       "orgLabel": "Sélectionner une organisation",
       "orgPlaceholder": "Choisir une organisation...",
       "noOrgsAvailable": "Aucune organisation sans administrateur",
+      "searchOrgs": "Rechercher des organisations...",
       "createNewOrg": "Créer une nouvelle organisation",
+      "selectOrgDesc": "Choisir parmi les organisations existantes",
+      "createOrgDesc": "Configurer une nouvelle organisation",
       "teamLabel": "Sélectionner une équipe",
       "teamPlaceholder": "Choisir une équipe...",
       "noTeamsAvailable": "Aucune équipe sans administrateur",
+      "searchTeams": "Rechercher des équipes...",
       "createNewTeam": "Créer une nouvelle équipe",
+      "selectTeamDesc": "Choisir parmi les équipes existantes",
+      "createTeamDesc": "Configurer une nouvelle équipe",
       "langLabel": "Langue de l'email",
       "langEN": "Anglais",
       "langFR": "Français",
@@ -2311,7 +2377,9 @@
       "orgRequired": "Veuillez sélectionner ou créer une organisation pour cet Administrateur d'organisation.",
       "teamRequired": "Veuillez sélectionner ou créer une équipe pour cet Administrateur d'équipe.",
       "newTeam": "Nouveau",
+      "newOrg": "Nouveau",
       "teamNameAvailable": "Nom disponible",
+      "orgNameAvailable": "Nom disponible",
       "teamNamePlaceholder": "Saisir le nom de l'équipe",
       "createTeamBtn": "Créer l'équipe",
       "errorTeamExists": "Une équipe portant ce nom existe déjà dans cette organisation.",
@@ -2575,7 +2643,11 @@
     "subtitle": "Créez une nouvelle organisation et invitez un administrateur.",
     "successMessage": "Organisation créée avec succès.",
     "successMessageWithInvite": "Organisation créée et invitation envoyée.",
-    "title": "Créer une organisation"
+    "title": "Créer une organisation",
+    "selectAdminLabel": "Administrateur d'organisation",
+    "selectExistingAdminBtn": "Sélectionner un admin existant",
+    "selectExistingAdminDesc": "Assigner un utilisateur existant",
+    "inviteNewAdminDesc": "Envoyer une invitation par e-mail"
   },
   "createTeamModal": {
     "backToSelection": "Retour à la sélection",
@@ -2598,7 +2670,9 @@
     "viewUserBtn": "Voir l'équipe",
     "inviteAdminLabel": "Inviter un administrateur (Optionnel)",
     "charCounter": "{{count}}/300 caractères",
-    "successDesc": "L'équipe \"{{name}}\" a été créée avec succès."
+    "successDesc": "L'équipe \"{{name}}\" a été créée avec succès.",
+    "selectExistingUserDesc": "Assigner un utilisateur existant",
+    "inviteNewAdminDesc": "Envoyer une invitation par e-mail"
   },
   "editTeamSidebar": {
     "adminAlreadyOwnsTeam": "Cet utilisateur est déjà administrateur d'une autre équipe.",
@@ -2620,6 +2694,9 @@
     "selectUser": "Sélectionner un utilisateur",
     "successMessage": "Équipe mise à jour avec succès.",
     "successMessageWithInvite": "Équipe mise à jour et invitation envoyée.",
+    "invitePending": "Équipe mise à jour. Une invitation est déjà en attente pour cet e-mail.",
+    "inviteEmailExists": "Équipe mise à jour. Cette adresse e-mail est déjà utilisée.",
+    "inviteFailed": "Équipe mise à jour, mais l'invitation n'a pas pu être envoyée.",
     "teamName": "Nom de l'équipe",
     "teamNameExists": "Une équipe avec ce nom existe déjà.",
     "teamNameMinLength": "Le nom de l'équipe doit comporter au moins 3 caractères.",

@@ -31,12 +31,12 @@ import {
   Database,
   Eye,
   AlertTriangle,
-  Loader2,
   Shield,
   Package,
 } from 'lucide-react';
 import TopBar from '@/common/components/layout/TopBar';
 import PageHeading from '@/common/components/ui/PageHeading';
+import { InlineLoader } from '@/common/components/ui/PageLoader';
 import { Loading } from '@/common/components/ui/Loading';
 import { YamlPreview } from '@/modules/data-contract/components/yamlPreview';
 
@@ -892,11 +892,10 @@ export default function ContractDetailsPage() {
                 )}
 
                 {isLoadingYamlVersion && (
-                  <div className="flex items-center justify-center py-4 gap-2">
-                    <Loader2 className="w-5 h-5 animate-spin text-[#56A09A]" />
-                    <span className="text-[14px] text-[#717171]">
-                      {t('dataContractDetails.loadingYaml')}
-                    </span>
+                  <div className="flex items-center justify-center py-4">
+                    <InlineLoader
+                      label={t('dataContractDetails.loadingYaml')}
+                    />
                   </div>
                 )}
                 {yamlVersionError && (

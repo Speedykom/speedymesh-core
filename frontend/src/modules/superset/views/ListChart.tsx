@@ -579,32 +579,16 @@ const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
   return (
     <div className="h-full flex flex-col overflow-visible gap-6">
       {/* ── Header ── */}
-      <div className="flex items-start justify-between flex-wrap gap-4">
-        {!filterByDagId && (
-          <div>
-            <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-              {t('topbar.charts')}
-            </h1>
-            <p className="text-[16px] text-[#6b7280] leading-6">
-              {t('charts.pageSubtitle')}
-            </p>
-          </div>
-        )}
-        {!filterByDagId && (
-          <button
-            onClick={() =>
-              window.open(
-                `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/add`,
-                '_blank'
-              )
-            }
-            className="flex items-center gap-2 h-10 px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] font-medium rounded-xl transition-colors shadow-sm"
-          >
-            <BarChart2 className="w-4 h-4" />
-            {t('charts.createChartBtn')}
-          </button>
-        )}
-      </div>
+      {!filterByDagId && (
+        <div>
+          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
+            {t('topbar.charts')}
+          </h1>
+          <p className="text-[16px] text-[#6b7280] leading-6">
+            {t('charts.pageSubtitle')}
+          </p>
+        </div>
+      )}
 
       {/* ── Toolbar ── */}
       <div className="flex flex-wrap items-center gap-3">
@@ -617,20 +601,21 @@ const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
           className="flex-1"
         />
 
-        {!filterByDagId && (
-          <button
-            onClick={() =>
-              window.open(
-                `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/add`,
-                '_blank'
-              )
-            }
-            className="flex items-center gap-2 h-[40px] px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
-          >
-            <BarChart2 className="w-[18px] h-[18px]" />
-            {t('charts.createChartBtn')}
-          </button>
-        )}
+        {headerAction ??
+          (!filterByDagId && (
+            <button
+              onClick={() =>
+                window.open(
+                  `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/add`,
+                  '_blank'
+                )
+              }
+              className="flex items-center gap-2 h-[40px] px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
+            >
+              <BarChart2 className="w-[18px] h-[18px]" />
+              {t('charts.createChartBtn')}
+            </button>
+          ))}
 
         <FilterPanel
           activeCount={

@@ -12,7 +12,7 @@ import {
   Users,
   Building2,
   UsersRound,
-  UserCog,
+  Globe,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -30,6 +30,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   '/speedymesh/tasks.png': FileText,
   '/speedymesh/flow.png': ChartColumn,
   '/speedymesh/user.png': Users,
+  '/speedymesh/catalog.png': Globe,
 };
 
 interface MenuProps {
@@ -60,6 +61,13 @@ export const MenuData = [
         href: '/charts',
         icon: '/speedymesh/chart.png',
         scope: 'chart:read',
+        requiresMembership: true,
+      },
+      {
+        title: 'dataCatalog',
+        href: '/data-catalog',
+        icon: '/speedymesh/catalog.png',
+        scope: 'data-product:read',
         requiresMembership: true,
       },
       {
@@ -145,8 +153,12 @@ export const SideNavLinks = ({ isOpen }: MenuProps) => {
 
   const showManagementSection = filteredManagementLinks.length > 0;
 
-  const isLinkActive = (href: string) =>
-    router.pathname === href || router.pathname.startsWith(`${href}/`);
+  const fromCatalog = router.query.from === 'catalog';
+  const isLinkActive = (href: string) => {
+    if (href === '/data-catalog' && fromCatalog) return true;
+    if (href === '/data-products' && fromCatalog) return false;
+    return router.pathname === href || router.pathname.startsWith(`${href}/`);
+  };
 
   const isMenuVisible = useSelector(selectMenuVisibility);
   if (!isMenuVisible) return null;

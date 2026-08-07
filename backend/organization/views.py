@@ -6,7 +6,7 @@ logger = logging.getLogger(__name__)
 from rest_framework.response import Response
 from rest_framework import status
 from keycloak import KeycloakOpenIDConnection
-from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_organization_admin, get_current_user_id
+from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_organization_admin, get_current_user_id, get_all_org_admins
 from utils.policy_team_manager import add_user_to_policy_team, can_remove_from_group
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
@@ -53,7 +53,11 @@ class OrganizationsView(APIView):
             #                      if group.get("name") != "Governance Group"]
             
             for group in groups:
-                group["organization_admin"] = get_organization_admin(group["id"])
+                try:
+                    members = keycloak_admin.get_group_members(group["id"])
+                    group["organization_admin"] = members[0] if members else None
+                except Exception:
+                    group["organization_admin"] = None
             data = {"organizations": groups}
             return Response(data)
         else:
@@ -130,7 +134,7 @@ class OrganizationsView(APIView):
         except KeycloakPostError as e:
             if e.response_code == 409:
                 error_message = f"organization '{org_name}' already exists."
-                return JsonResponse({"error": error_message})
+                return JsonResponse({"error": error_message}, status=409)
             return JsonResponse({"error": "An unexpected error occurred while creating the organization"}, status=500)
 
         if admin_id:
@@ -299,18 +303,21 @@ class OrganizationUsers(APIView):
     }
     
     @swagger_auto_schema(
-        operation_summary="List organization admin users",
-        operation_description="Returns all users who have the `organization_admin` realm role.",
+        operation_summary="List available organization admin users",
+        operation_description="Returns users with the `organization_admin` realm role who are not yet assigned to any organization.",
         tags=["Organizations"],
-        responses={200: openapi.Response(description="List of organization admin users")},
+        responses={200: openapi.Response(description="List of available organization admin users")},
     )
     def get(self, request):
         try:
             admin = get_keycloak_admin()
             users = admin.get_users()
+            assigned_org_admin_ids = {u["id"] for u in get_all_org_admins()}
             users_with_org_roles = []
             for user in users:
                 user_id = user["id"]
+                if user_id in assigned_org_admin_ids:
+                    continue
                 realm_roles = admin.get_realm_roles_of_user(user_id)
                 roles = [role["name"] for role in realm_roles]
                 if UserRole.ORG_ADMIN.value in roles:
@@ -369,22 +376,22 @@ class UserRealmRole(APIView):
 
 
 class OrganizationMap(APIView):
+    keycloak_scopes = {
+        "GET": "organization:read",
+    }
+
     @swagger_auto_schema(
         operation_summary="Get organization data map",
-        operation_description="Returns all organizations with data product/contract counts and a mapping of cross-organization approved access agreements.",
+        operation_description="Returns all organizations with data product/contract counts and a mapping of cross-organization approved access agreements. Returns an empty organizations list rather than an error when none exist.",
         tags=["Organizations"],
         responses={
             200: openapi.Response(description="Organization map with agreements"),
-            404: "No organizations found",
         },
     )
     def get(self, request):
         keycloak_admin = get_keycloak_admin()
         groups = keycloak_admin.get_groups()
-        
-        if not groups:
-            return Response({"error": "no organizations found"}, status=status.HTTP_404_NOT_FOUND)
-        
+
         # Filter out the Governance Group from organization mapping
         # as it's not a real organization
         # organization_groups = [group for group in groups 
@@ -401,11 +408,17 @@ class OrganizationMap(APIView):
         org_agreements = {}
 
         for agreement in agreements:
+            if not agreement["requester_team"] or not agreement["resource_team"]:
+                continue
+
             requester_team = keycloak_admin.get_group(str(agreement["requester_team"]))
             resource_team = keycloak_admin.get_group(str(agreement["resource_team"]))
+            if not isinstance(requester_team, dict) or not isinstance(resource_team, dict):
+                continue
+
             requester_org_name = requester_team['path'].split('/')[1]
             resource_org_name = resource_team['path'].split('/')[1]
-            
+
             org_pair = "--".join(sorted([requester_org_name, resource_org_name]))
             
             agreement_metadata = {

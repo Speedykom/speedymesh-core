@@ -23,11 +23,6 @@ from django.http.response import JsonResponse
 from django.utils.deprecation import MiddlewareMixin
 from rest_framework.exceptions import PermissionDenied, AuthenticationFailed, NotAuthenticated
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid
-import time
-import os
-from collections import deque
-import asyncio
-from django.utils.decorators import sync_and_async_middleware
 
 logger = logging.getLogger(__name__)
 
@@ -37,21 +32,40 @@ class KeycloakMiddleware(MiddlewareMixin):
         """
         :param get_response:
         """
-        # Initialize Keycloak
-        config = settings.KEYCLOAK_CONFIG
-        client_id = config['KEYCLOAK_CLIENT_ID']
-        keycloak_admin = get_keycloak_admin()
-        clients = keycloak_admin.get_clients()
-        client = next((c for c in clients if c['clientId'] == client_id), None)
-        if client:
-            self.client_authz_settings = keycloak_admin.get_client_authz_settings(
-                client_id=client['id']
-            )
-        else:
-            logger.error(f"Client '{client_id}' not found in Keycloak realm")
-            self.client_authz_settings = None
-        # Django
+        # Django — no network here. Talking to Keycloak in __init__ makes every
+        # worker start (and every test that loads the middleware) fail when
+        # Keycloak is briefly unavailable; the client authz settings are loaded
+        # lazily on first use and cached instead. See SPEED-656.
         self.get_response = get_response
+        self._client_authz_settings = None
+        self._client_authz_loaded = False
+
+    def _get_client_authz_settings(self):
+        """Load (once, cached) the Keycloak client authorization settings.
+
+        Returns the settings dict, or None if the client is missing or Keycloak
+        is unreachable — downstream authorization then fails closed rather than
+        the whole process crashing at startup.
+        """
+        if self._client_authz_loaded:
+            return self._client_authz_settings
+        try:
+            config = settings.KEYCLOAK_CONFIG
+            client_id = config['KEYCLOAK_CLIENT_ID']
+            keycloak_admin = get_keycloak_admin()
+            clients = keycloak_admin.get_clients()
+            client = next((c for c in clients if c['clientId'] == client_id), None)
+            if client:
+                self._client_authz_settings = keycloak_admin.get_client_authz_settings(
+                    client_id=client['id']
+                )
+                self._client_authz_loaded = True  # cache only a successful load
+            else:
+                logger.error("Client '%s' not found in Keycloak realm", client_id)
+        except Exception as e:
+            # do not cache a failure — retry on the next request
+            logger.warning("Keycloak client authz settings not available yet: %s", e)
+        return self._client_authz_settings
 
     def __call__(self, request):
         """
@@ -78,18 +92,30 @@ class KeycloakMiddleware(MiddlewareMixin):
                 logger.debug('** exclude path found, skipping')
                 return None
 
-        try:
-            view_scopes = view_func.cls.keycloak_scopes
-        except AttributeError as e:
-            logger.debug('Allowing free acesss, since no authorization configuration (keycloak_scopes) found for this request route :%s',request)
-            return None
-
         if 'HTTP_AUTHORIZATION' not in request.META:
+            logger.warning("No Authorization header for %s", request.path_info)
             return JsonResponse({"detail": NotAuthenticated.default_detail},
                                 status=NotAuthenticated.status_code)
 
+        try:
+            view_scopes = view_func.cls.keycloak_scopes
+        except AttributeError as e:
+            return JsonResponse({"detail": PermissionDenied.default_detail},
+                                status=PermissionDenied.status_code)
+
         keycloak = get_keycloak_openid(request)
-        keycloak.authorization.load_config(self.client_authz_settings)
+        authz_settings = self._get_client_authz_settings()
+        if authz_settings is None:
+            # Keycloak is unreachable or the client is missing. Fail closed with
+            # a controlled 503 instead of passing None into load_config, which
+            # raises and surfaces as an uncaught 500 on the first protected
+            # request during a Keycloak outage. See SPEED-656.
+            logger.error("Keycloak client authz settings unavailable; denying request")
+            return JsonResponse(
+                {"detail": "Identity provider unavailable, please retry."},
+                status=503,
+            )
+        keycloak.authorization.load_config(authz_settings)
         config = settings.KEYCLOAK_CONFIG
         default_access = config.get('KEYCLOAK_DEFAULT_ACCESS', "DENY")
         method_validate_token = config.get('KEYCLOAK_METHOD_VALIDATE_TOKEN', "INTROSPECT")
@@ -111,7 +137,7 @@ class KeycloakMiddleware(MiddlewareMixin):
         try:
             user_permissions = keycloak.get_permissions(token,
                                                              method_token_info=method_validate_token.lower(),
-                                                             validate=False,
+                                                             validate=True,
                                                             #  key=client_public_key,
                                                             #   options={"verify_aud": False}
                                                             )
@@ -155,30 +181,3 @@ class AppControlMiddleware:
             if path.startswith(f'/api/{app}/'):
                 return app
         return None
-
-@sync_and_async_middleware
-def TooManyRequestsWatcher(get_response):
-    error_log = deque(maxlen=20)
-
-    def handle_429(response):
-        if response.status_code == 429:
-            now = time.time()
-            error_log.append(now)
-            recent = [t for t in error_log if now - t < 30]
-            if len(recent) >= 10:
-                print("Too many 429s. Restarting container.")
-                os._exit(1)
-
-    async def async_middleware(request):
-        response = await get_response(request)
-        handle_429(response)
-        return response
-
-    def sync_middleware(request):
-        response = get_response(request)
-        handle_429(response)
-        return response
-
-    if asyncio.iscoroutinefunction(get_response):
-        return async_middleware
-    return sync_middleware

@@ -66,6 +66,11 @@ class BackupView(ViewSet):
             Method: GET
             *** This method returns details of a specific dag ***
     """
+    keycloak_scopes = {
+        "GET": "user:read",
+        "PUT": "user:add",
+    }
+
     @swagger_auto_schema(
         operation_summary="List backup DAGs",
         operation_description="Returns all backup DAGs from Airflow. Only accessible to super_admins.",
@@ -225,6 +230,11 @@ class BackupRunView(ViewSet):
             Method: POST
             *** This method creates a dag-run: run the dag ***
     """
+    keycloak_scopes = {
+        "GET": "user:read",
+        "POST": "user:add",
+    }
+
     @swagger_auto_schema(
         operation_summary="List backup DAG runs",
         operation_description="Returns the last 5 DAG runs for a given backup DAG.",
@@ -411,6 +421,9 @@ class BackupFilesView(APIView):
     List available backup files for a given service DAG (super_admin only).
     Returns a list of items with filename, date (YYYY-MM-DD), and absolute_path if available.
     """
+    keycloak_scopes = {
+        "GET": "user:read",
+    }
 
     # Map dag_id (service) to environment variables and default directories inside the repo for dev
     SERVICE_DIR_MAP = {
@@ -428,11 +441,6 @@ class BackupFilesView(APIView):
             "env": "BACKEND_BACKUP_DIR",
             "default": os.path.normpath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "..", "backups", "backend_db", "backup_backend")),
             "pattern": r"backup_(\d{4}-\d{2}-\d{2})_backend_db\.tar\.gz",
-        },
-        "restore_druid_db": {
-            "env": "DRUID_BACKUP_DIR",
-            "default": os.path.normpath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "..", "backups", "druid_db", "backup_druid")),
-            "pattern": r"backup_(\d{4}-\d{2}-\d{2})_druid_db\.tar\.gz",
         },
         "restore_minio_db": {
             "env": "MINIO_BACKUP_DIR",

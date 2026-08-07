@@ -6,6 +6,7 @@ export interface DagForm {
   pipeline: string;
   schedule_interval: string;
   description: Description;
+  date: string;
 }
 
 export interface ScheduleInterval {
@@ -21,6 +22,7 @@ export interface DagDetails {
   start_date: any;
   schedule_interval: ScheduleInterval;
   status: boolean;
+  is_paused?: boolean;
   description: Description;
   last_parsed_time: string;
   next_dagrun: string;

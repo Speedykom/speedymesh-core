@@ -151,6 +151,10 @@
     "requestAccessBtn": "Request Access",
     "requestPending": "Access Requested",
     "accessGranted": "Access Granted",
+    "previewAccessTitle": "Preview access",
+    "previewAccessDesc": "You can browse the data preview. Request full access to unlock execution history, charts, and more.",
+    "noAccessTitle": "Access required",
+    "noAccessDesc": "Request access to explore this data product's full capabilities.",
     "requestAccessDesc1": "You are requesting access to the data product ",
     "requestAccessDesc3": "The system will create a data usage agreement for the team ",
     "requestAccessDesc4": " to approve.",
@@ -183,10 +187,11 @@
     "error": "Error creating lightweight data product",
     "errors": {
       "contractNameRequired": "Contract name is required",
+      "contractNameAlreadyExists": "A data contract with this name already exists",
       "descriptionRequired": "Description is required",
       "domainRequired": "Domain is required",
       "nameRequired": "Data product name is required",
-      "nameAlreadyExists": "Data product name already exists",
+      "nameAlreadyExists": "A data product with this name already exists",
       "pipelineNotSaved": "Please save the pipeline before continuing",
       "pipelineRequired": "Please select or create a pipeline",
       "schemaRequired": "At least one schema field is required",
@@ -195,7 +200,11 @@
       "organizationRequired": "Organization is required",
       "scheduleDateRequired": "Schedule date is required",
       "scheduleIntervalRequired": "Schedule interval is required",
-      "processError": "An error occurred while creating the process chain."
+      "processError": "An error occurred while creating the process chain.",
+      "purposeRequired": "Purpose is required",
+      "limitationsRequired": "Limitations is required",
+      "usageRequired": "Usage is required",
+      "formHasErrors": "Please fix the following errors:"
     },
     "labels": {
       "contractName": "Data contract name",
@@ -205,6 +214,8 @@
       "scheduleInterval": "Schedule interval"
     },
     "loading": "Loading...",
+    "creatingContract": "Creating contract...",
+    "publishing": "Publishing...",
     "openInSupersetButton": "Open in Superset",
     "pollingStarted": "Starting pipeline and polling status...",
     "publish": "Publish",
@@ -418,8 +429,9 @@
     "filterTeams": "Filter by teams",
     "filter_all": "All",
     "filtersBtn": "Filters",
-    "noFilterResults": "No Results Found",
-    "noFilterResultsDescription": "Try adjusting your filters to find what you're looking for.",
+    "noFilterResults": "No organizations match your filters.",
+    "noSearchResults": "No organizations match \"{{query}}\".",
+    "noFilterResultsDescription": "Try adjusting your search or filter criteria.",
     "noOrganizationsDescription": "Get started by creating your first organization.",
     "noOrganizationsFound": "No Organizations Yet",
     "searchPlaceholder": "Search organizations...",
@@ -443,6 +455,8 @@
     "lastModified": "Last Modified on",
     "loading": "Loading audit trail...",
     "noChanges": "No changes made to the data product.",
+    "noChangesTitle": "No Changes Yet",
+    "noChangesDesc": "No configuration changes have been recorded for this data product. Changes will appear here once updates are made.",
     "title": "All changes that have been performed",
     "update": "Data Product updated"
   },
@@ -484,14 +498,68 @@
     "saveChanges": "Save Changes",
     "submit": "Submit"
   },
+  "dataCatalog": {
+    "title": "Data Catalog",
+    "description": "Browse and request access to data products from across the platform",
+    "searchPlaceholder": "Search by name, owner, or description...",
+    "filtersTitle": "Filters",
+    "domainLabel": "Domain",
+    "allDomains": "All Domains",
+    "accessTypeLabel": "Access Type",
+    "allAccessTypes": "All Access Types",
+    "public": "Public",
+    "private": "Private",
+    "teamOnly": "Team Only",
+    "restricted": "Restricted",
+    "showingResults": "Showing {{from}}–{{to}} of {{total}} data products",
+    "showingAll": "Showing {{count}} data products",
+    "noResults": "No data products found",
+    "noResultsDesc": "Try adjusting your search or filters.",
+    "noSearchResults": "No data products match \"{{query}}\".",
+    "tryDifferentSearch": "Try adjusting your search or filter criteria.",
+    "owner": "Owner",
+    "team": "Team",
+    "domain": "Domain",
+    "consumers": "Consumers",
+    "version": "Version",
+    "created": "Created",
+    "updated": "Updated",
+    "schedule": "Schedule",
+    "locked": "Locked",
+    "preview": "Preview",
+    "available": "Available",
+    "pending": "Pending",
+    "requestAccess": "Request Access",
+    "requestPending": "Request Pending",
+    "viewProduct": "View Product",
+    "viewPreview": "View Preview",
+    "requestAccessModal": {
+      "title": "Request Access",
+      "subtitle": "Request access to",
+      "purposeLabel": "Purpose",
+      "purposePlaceholder": "Select a purpose...",
+      "scopeLabel": "Access Scope",
+      "scopePersonal": "Personal",
+      "scopePersonalDesc": "Access will be granted only to you",
+      "scopeTeam": "Team",
+      "scopeTeamDesc": "Access will be granted to all your team members",
+      "teamLabel": "Team",
+      "teamPlaceholder": "Select a team...",
+      "submitButton": "Submit Request",
+      "cancelButton": "Cancel",
+      "successMessage": "Access request submitted successfully.",
+      "errorMessage": "Failed to submit request. Please try again."
+    }
+  },
   "charts": {
     "pageSubtitle": "Browse and manage your charts",
     "searchPlaceholder": "Search charts...",
     "categoryAll": "All",
     "clearFilters": "Clear filters",
     "resultsCount": "{{count}} results",
-    "noSearchResults": "No results found for \"{{query}}\"",
+    "noSearchResults": "No charts match \"{{query}}\".",
     "noChartsAvailableDescription": "There are no charts to display yet.",
+    "sortLabel": "Sort by",
     "sortDefault": "Default",
     "sortTitleAsc": "Title (A–Z)",
     "sortTitleDesc": "Title (Z–A)",
@@ -520,7 +588,9 @@
     "startDate": "Start Date",
     "tryAdjustingDateRange": "Try adjusting your date range or clear the filter",
     "viewDetails": "View Data Contract",
-    "visualizationType": "Visualization Type"
+    "visualizationType": "Visualization Type",
+    "tryDifferentSearch": "Try adjusting your search or filter criteria.",
+    "categoryLabel": "Chart Type"
   },
   "cohisIntegration": {
     "baseUrl": "Base URL",
@@ -546,6 +616,7 @@
     "add": "Add",
     "at": "At",
     "cancel": "Cancel",
+    "clear": "Clear",
     "close": "Close",
     "from": "from",
     "loading": "Loading...",
@@ -555,7 +626,8 @@
     "validate": "Validate",
     "validating": "Validating...",
     "checking": "checking...",
-    "notSet": "Not Set"
+    "notSet": "Not Set",
+    "lastUpdate": "Last Update"
   },
   "contractCard": {
     "typeBadge": "Data Contract",
@@ -576,6 +648,10 @@
     "DescLabel": "Description",
     "editDataDesc": "To modify a Data Product, you need to specify all the characteristics down below",
     "editDataTitle": "Edit Data Product",
+    "editDataSubtitle": "Update the description, access type, domain, and tags.",
+    "editDataLabel": "Data Product",
+    "editSuccess": "Data Product modified successfully",
+    "editFailed": "Failed to update data product",
     "FieldsLabel": "Fields",
     "fin": "Submit",
     "modelLabel": "Model",
@@ -601,7 +677,7 @@
     "searchPlaceholder": "Search dashboards...",
     "clearFilters": "Clear filters",
     "resultsCount": "{{count}} results",
-    "noSearchResults": "No results found for \"{{query}}\"",
+    "noSearchResults": "No dashboards match \"{{query}}\".",
     "noDashboardsDescription": "There are no dashboards to display yet.",
     "filterAll": "All",
     "filterPublished": "Published",
@@ -633,7 +709,9 @@
     "status": "Status",
     "typeAtLeast2Characters": "Type at least 2 characters",
     "updatedAgo": "Updated ago",
-    "viewBtn": "View"
+    "viewBtn": "View",
+    "noFavoriteDashboardsDescription": "Add dashboards to your favorites to see them here.",
+    "tryDifferentSearch": "Try adjusting your search or filter criteria."
   },
   "dashboards": {
     "createDashboardBtn": "Create New Dashboard",
@@ -878,9 +956,9 @@
     "loading": "Loading...",
     "noContractsFoundMessage": "No data contracts found",
     "noQualityChecks": "No quality checks",
-    "noSearchResults": "No results found for \"{{searchQuery}}\"",
+    "noSearchResults": "No data contracts match \"{{query}}\".",
     "getStartedCreating": "Get started by creating a new data contract.",
-    "tryDifferentSearch": "Try a different search term.",
+    "tryDifferentSearch": "Try adjusting your search or filter criteria.",
     "searchPlaceholder": "Search for data contracts by name",
     "pageTitle": "Data Contracts",
     "pageSubtitle": "Manage and explore your data contracts ecosystem.",
@@ -1018,7 +1096,10 @@
       "InvalidFilenameIncludeDatetime": "Include datetime in filename must be disabled",
       "InvalidFilenameIncludeSplit": "Include split in filename must be disabled",
       "InvalidFilenameIncludeTime": "Include time in filename must be disabled"
-    }
+    },
+    "tryDifferentSearch": "Try adjusting your search or filter criteria.",
+    "noSearchResults": "No pipelines match \"{{query}}\".",
+    "noFilterResults": "No pipelines match your filters."
   },
   "dataProduct": {
     "status": {
@@ -1084,6 +1165,14 @@
       "createdByMe": "Created By Me",
       "createdByTeam": "Created By Team",
       "createdByOrganisation": "Created By Organisation",
+      "grantedAccess": "Granted Access",
+      "noGrantedAccess": "No Granted Access Yet",
+      "noGrantedAccessDesc": "Data products for which your access request has been approved will appear here.",
+      "noProductsCreatedByMe": "You haven't created any data products yet",
+      "noProductsCreatedByTeam": "No data products from your team yet",
+      "noProductsCreatedByTeamDesc": "Data products created by your team members will appear here.",
+      "noProductsCreatedByOrg": "No data products from your organisation yet",
+      "noProductsCreatedByOrgDesc": "Data products created by members of your organisation will appear here.",
       "description": "Manage and explore your data products ecosystem",
       "errorLoadingData": "Error loading data.",
       "filterByTagsLabel": "Filter by Tags",
@@ -1092,10 +1181,11 @@
       "lightweightButton": "Create Lightweight Data Product",
       "loading": "Loading...",
       "mergeButton": "Merge",
+      "viewDataProduct": "View Data Product",
       "mergeModeActive": "Merge Mode Active",
       "mergeSelectedButton": "Merge Selected ({{count}})",
       "noDataProductsFound": "No data products found",
-      "noSearchResults": "No data products match your search for \"{{searchQuery}}\". Try adjusting your filters or search terms.",
+      "noSearchResults": "No data products match \"{{query}}\".",
       "private": "Private",
       "public": "Public",
       "resultsFoundFor": "results found for",
@@ -1103,7 +1193,9 @@
       "selectAccessTypePlaceholder": "Select access type...",
       "selectProductsToMerge": "Select {{count}} data products to merge them together",
       "team": "Team:",
-      "teamOnly": "Team Only"
+      "teamOnly": "Team Only",
+      "noSearchResultsTitle": "No data products match \"{{query}}\".",
+      "tryDifferentSearch": "Try adjusting your search or filter criteria."
     },
     "share": {
       "accessDuration": "Access Duration",
@@ -1153,7 +1245,9 @@
       "tooltips": {
         "copyUrl": "Copy URL",
         "openInNewTab": "Open in new tab"
-      }
+      },
+      "noDataYet": "This data product has no data yet. Run its pipeline (or seed the parquet) before exposing it externally.",
+      "genericError": "Something went wrong. Please try again."
     },
     "edit": {
       "teamOnlyToPrivateNotAllowed": "You cannot change a Team Only data product to Private. Only change to Public is allowed."
@@ -1162,6 +1256,8 @@
   "dataProductAccessHistory": {
     "actions": "Actions",
     "date": "Date",
+    "emptyTitle": "No Access Requests",
+    "emptyDesc": "No access requests have been made for this data product yet. Approved and denied requests will appear here.",
     "loading": "Loading...",
     "purpose": "Purpose",
     "requester": "Requester",
@@ -1193,6 +1289,9 @@
     "firstCardOwnerLabel": "Owner",
     "firstTabAccessRequestHistory": "Access Request History",
     "firstTabAuditTrail": "Audit Trail",
+    "dataTabEmptyTitle": "No Data Available",
+    "dataTabEmptyDesc": "Data will appear here once the pipeline has run and records have been ingested into this data product.",
+    "firstTabData": "Data",
     "firstTabGeneral": "General",
     "firstTabGovernance": "Governance",
     "firstTabInputPorts": "Input Ports",
@@ -1209,6 +1308,7 @@
     "lastValidated": "Last Validated At :",
     "logsModalTitle": "Validation Logs",
     "nextExecutionOnceText": "Executed Once",
+    "noLogsAvailable": "No log output available for this validation run.",
     "noValidationHistory": "No validation history available",
     "noValidationResult": "No validation results available",
     "reason": "Reason : ",
@@ -1239,7 +1339,9 @@
     "viewLogs": "View Logs",
     "checkingDataForModel": "Checking data availability for the data model..",
     "noDataForDataModel": "No data available yet to display the data model.",
-    "dataModelError": "Unable to load the data model at the moment."
+    "dataModelError": "Unable to load the data model at the moment.",
+    "dataTabReadyTitle": "Data Available",
+    "dataTabReadyDesc": "Records have been ingested into this data product."
   },
   "dataProductExecution": {
     "controlProcess": "Control the execution process:",
@@ -1280,7 +1382,9 @@
     "lastRun": "Last run",
     "totalRuns": "Total runs",
     "noExecutionsTitle": "No executions yet",
-    "noExecutionsDesc": "Click Run Now above to trigger the first execution of this data product."
+    "noExecutionsDesc": "Click Run Now above to trigger the first execution of this data product.",
+    "viewLogs": "Logs",
+    "noLogs": "No log output available for this task."
   },
   "dataProductHistory": {
     "loading": "Loading...",
@@ -1317,7 +1421,9 @@
     "usersAccessRightFeature": "Access Right",
     "usersNameFeature": "Name",
     "usersOrganizationsFeature": "Organizations",
-    "usersTeamsFeature": "Teams"
+    "usersTeamsFeature": "Teams",
+    "noUsersTitle": "No Users With Access",
+    "noUsersDesc": "No users have been granted access to this data product yet."
   },
   "dataSourceSelection": {
     "pipelineUsed": "Used Data Pipeline",
@@ -1373,7 +1479,11 @@
     "successMessage": "Organization updated successfully.",
     "successMessageWithInvite": "Organization updated and invitation sent.",
     "updatingBtn": "Updating...",
-    "adminOf": "Admin · {{org}}"
+    "adminOf": "Admin · {{org}}",
+    "invitePending": "Organization updated. This email already has a pending invitation.",
+    "inviteEmailExists": "Organization updated. The email address is already in use.",
+    "inviteFailed": "Organization updated, but the invitation could not be sent.",
+    "cancelBtn": "Cancel"
   },
   "EditTeamSidebar": {
     "editTeam": "Edit Team",
@@ -1436,6 +1546,17 @@
     "openFullScreen": "Full Screen Mode",
     "pageSubtitle": "Edit and manage your data pipeline using the Apache Hop visual editor",
     "pipelineEditor": "Pipeline Editor",
+    "queuePosition": "You are #{{position}} in line",
+    "retry": "Try again",
+    "startFailed": "Your workspace could not be started",
+    "starting": {
+      "title": "Your workspace is starting",
+      "stepPrepare": "Preparing workspace",
+      "stepEngine": "Starting the pipeline engine",
+      "stepFinish": "Syncing your files & finishing up",
+      "elapsedLabel": "Elapsed",
+      "note": "The very first start takes a few minutes while your personal environment is prepared. This page updates automatically — no need to reload."
+    },
     "waitingInQueueMessageDescription": "Please wait while we prepare your Hop instance.",
     "waitingInQueueMessageTitle": "Preparing your Hop instance..."
   },
@@ -1472,7 +1593,15 @@
     "link": "link",
     "location": "Location",
     "name": "Name",
-    "type": "Type"
+    "noPipelineTitle": "No Pipeline Connected",
+    "noPipelineDesc": "This data product has no input pipeline linked yet. Connect a data pipeline to start ingesting data.",
+    "type": "Type",
+    "dataSources": "Data Sources",
+    "sourceSystem": "Source System",
+    "limitations": "Limitations",
+    "usage": "Usage",
+    "pipelineSection": "Pipeline",
+    "helpText": "The input port shows how raw data enters this product — it links to the upstream pipeline responsible for ingesting and delivering data for processing."
   },
   "learnMore": {
     "learnMoreText": "Learn More about SpeedyMesh"
@@ -1561,7 +1690,8 @@
     "dashboard": "Dashboard",
     "dashboards": "Dashboards",
     "dataContracts": "Data Contracts",
-    "dataProducts": "Data Products",
+    "dataCatalog": "Data Catalog",
+    "dataProducts": "My Data Products",
     "home": "Home",
     "manage": "Manage",
     "pipelines": "Data Pipelines",
@@ -1608,6 +1738,10 @@
     "tabs": {
       "received": "Received",
       "sent": "Sent"
+    },
+    "searchPlaceholder": {
+      "received": "Search by requester or data product…",
+      "sent": "Search by data product or owner…"
     },
     "table": {
       "requester": "Requester",
@@ -1751,7 +1885,32 @@
     "organizationsCount": "{{count}} organization",
     "searchPlaceholder": "Search organizations and more",
     "title": "Global Organizational Map",
-    "uniqueIdentifier": "Unique Identifier of Organization"
+    "uniqueIdentifier": "Unique Identifier of Organization",
+    "noOrganizations": "No organizations yet.",
+    "noOrganizationsDescription": "No organizations have been created yet. Create an organization to get started.",
+    "noResults": "No organizations match your search.",
+    "noResultsDescription": "Try adjusting your search term.",
+    "clearSearch": "Clear Search",
+    "loadingMap": "Loading network map…",
+    "loadingError": "Failed to load organizations map",
+    "retry": "Retry",
+    "clearSelection": "Clear",
+    "sampleAgreementName": "Sample Agreement",
+    "agreementsSection": "Agreements ({{count}})",
+    "noAgreementsYet": "No agreements yet",
+    "viewOrganization": "View organization",
+    "overview": "Overview",
+    "legend": "Legend",
+    "activeAgreement": "Active agreement",
+    "previewAgreement": "Preview (no agreements yet)",
+    "samplePreview": "This is a preview of how agreements will appear",
+    "accessScope": "Access Scope",
+    "purpose": "Purpose",
+    "created": "Created",
+    "organizationLabel": "Organization",
+    "agreementCount": "{{count}} agreement",
+    "agreementCount_plural": "{{count}} agreements",
+    "agreements": "Agreements"
   },
   "orgUnits": {
     "level1": "National",
@@ -1762,7 +1921,31 @@
     "level6": "Community / Village"
   },
   "outputPorts": {
-    "info": "Information about the output port"
+    "info": "Information about the output port",
+    "noPortsTitle": "No Output Ports",
+    "noPortsDesc": "No output ports have been configured for this data product. Output ports define the data contract consumers subscribe to.",
+    "contractName": "Contract Name",
+    "portType": "Port Type",
+    "status": "Status",
+    "version": "Version",
+    "created": "Created",
+    "schema": "Schema Name",
+    "physicalType": "Physical Type",
+    "fields": "Fields",
+    "fieldName": "Field",
+    "fieldType": "Type",
+    "servers": "Endpoints",
+    "accessEndpoints": "Access Endpoints",
+    "limitations": "Limitations",
+    "usage": "Usage",
+    "purpose": "Purpose",
+    "portLabel": "Port",
+    "of": "of",
+    "aboutSection": "About",
+    "schemaSection": "Schema",
+    "noContractLinked": "No data contract linked",
+    "contractError": "Could not load contract",
+    "helpText": "Output ports expose this Data Product's data through formal Data Contracts that define the schema, version, and access rules consumers must respect."
   },
   "pagination": {
     "back": "Previous Page",
@@ -1828,7 +2011,7 @@
       "urlName": "DHIS2 Domain Name"
     },
     "advancedPipeline": "Customized Data Pipeline",
-    "backToPipelines": "Back To Data Pipelines",
+    "backToPipelines": "Back to Data Pipelines",
     "delete": {
       "active": "active",
       "cancelButton": "Cancel",
@@ -1903,7 +2086,8 @@
       "pipelineInvalidName": "Invalid characters. Data Pipeline Name must consist exclusively of alphanumeric characters, dashes, dots and underscores.",
       "pipelineNameRequired": "Data pipeline name is required",
       "urlRequired": "DHIS2 Domain Name is required",
-      "usernameRequired": "Username is required"
+      "usernameRequired": "Username is required",
+      "pipelineAlreadyExists": "A pipeline with this name already exists"
     }
   },
   "processChain": {
@@ -2192,8 +2376,8 @@
     "invitations": {
       "email": "Email",
       "role": "Role",
-      "sentDate": "Sent Date",
-      "expires": "Expires",
+      "sentDate": "Sent on",
+      "expires": "Expires on",
       "resend": "Resend",
       "cancel": "Cancel",
       "noInvitations": "No invitations sent yet.",
@@ -2202,7 +2386,8 @@
         "expired": "Expired",
         "accepted": "Accepted",
         "cancelled": "Cancelled"
-      }
+      },
+      "noInvitationsDescription": "Invitations you send to new users will appear here."
     },
     "filters": {
       "title": "Filters",
@@ -2225,8 +2410,9 @@
       "noteForTeamAdmin": "Team Admin invitations are for standard users only",
       "emailLabel": "Email Address",
       "emailPlaceholder": "hello@speedykom.de",
+      "invalidEmail": "Please enter a valid email address.",
       "messageLabel": "Invitation Message",
-      "optional": "(Optional)",
+      "optional": "Optional",
       "messagePlaceholder": "Add a personal message to the invitation...",
       "characters": "{{count}}/{{max}} characters",
       "roleLabel": "Role",
@@ -2236,11 +2422,17 @@
       "orgLabel": "Select Organisation",
       "orgPlaceholder": "Choose an organisation...",
       "noOrgsAvailable": "No organisations without an admin",
+      "searchOrgs": "Search organisations...",
       "createNewOrg": "Create New Organisation",
+      "selectOrgDesc": "Choose from existing organisations",
+      "createOrgDesc": "Set up a new organisation",
       "teamLabel": "Select Team",
       "teamPlaceholder": "Choose a team...",
       "noTeamsAvailable": "No teams without an admin",
+      "searchTeams": "Search teams...",
       "createNewTeam": "Create New Team",
+      "selectTeamDesc": "Choose from existing teams",
+      "createTeamDesc": "Set up a new team",
       "langLabel": "Email Language",
       "langEN": "English",
       "langFR": "French",
@@ -2249,9 +2441,14 @@
       "creatingOrg": "Creating...",
       "errorOrgExists": "An organisation with this name already exists.",
       "errorOrgCreate": "Failed to create organisation. Please try again.",
+      "newOrg": "New",
+      "orgNameAvailable": "Name available",
       "orgRequired": "Please select or create an organisation for this Organisation Admin.",
+      "teamRequired": "Please select or create a team for this Team Admin.",
       "newTeam": "New",
+      "newOrg": "New",
       "teamNameAvailable": "Name available",
+      "orgNameAvailable": "Name available",
       "teamNamePlaceholder": "Enter team name",
       "createTeamBtn": "Create Team",
       "errorTeamExists": "A team with this name already exists in this organisation.",
@@ -2299,7 +2496,9 @@
       "standardUser": "Standard User",
       "superAdmin": "Super Admin",
       "teamAdmin": "Team Admin"
-    }
+    },
+    "noUsersDescription": "Invite users to get started.",
+    "tryDifferentSearch": "Try adjusting your search or filter criteria."
   },
   "homeDashboard": {
     "title": "Dashboard",
@@ -2463,6 +2662,8 @@
       "handoverInProgress": "Handover in progress",
       "notAssigned": "Not assigned",
       "noResults": "No teams match your filters",
+      "noSearchResults": "No teams match \"{{query}}\".",
+      "noResultsDescription": "Try adjusting your search or filter criteria.",
       "membersCount": "{{count}} users"
     },
     "status": {
@@ -2513,7 +2714,11 @@
     "subtitle": "Create a new organization and invite an administrator.",
     "successMessage": "Organization created successfully.",
     "successMessageWithInvite": "Organization created and invitation sent.",
-    "title": "Create Organization"
+    "title": "Create Organization",
+    "selectAdminLabel": "Organisation Administrator",
+    "selectExistingAdminBtn": "Select Existing Admin",
+    "selectExistingAdminDesc": "Assign an existing user",
+    "inviteNewAdminDesc": "Send an invitation by email"
   },
   "createTeamModal": {
     "backToSelection": "Back to Selection",
@@ -2534,9 +2739,11 @@
     "teamNamePlaceholder": "e.g., Engineering Team",
     "title": "Create Team",
     "viewUserBtn": "View Team",
-    "inviteAdminLabel": "Invite Administrator (Optional)",
+    "inviteAdminLabel": "Invite Administrator Optional",
     "charCounter": "{{count}}/300 characters",
-    "successDesc": "Team \"{{name}}\" has been successfully created."
+    "successDesc": "Team \"{{name}}\" has been successfully created.",
+    "selectExistingUserDesc": "Assign an existing user",
+    "inviteNewAdminDesc": "Send an invitation by email"
   },
   "editTeamSidebar": {
     "adminAlreadyOwnsTeam": "This user is already an admin of another team.",
@@ -2558,6 +2765,9 @@
     "selectUser": "Select a user",
     "successMessage": "Team updated successfully.",
     "successMessageWithInvite": "Team updated and invitation sent.",
+    "invitePending": "Team updated. This email already has a pending invitation.",
+    "inviteEmailExists": "Team updated. The email address is already in use.",
+    "inviteFailed": "Team updated, but the invitation could not be sent.",
     "teamName": "Team Name",
     "teamNameExists": "A team with this name already exists.",
     "teamNameMinLength": "Team name must be at least 3 characters long.",
@@ -2565,5 +2775,11 @@
     "updateBtn": "Update",
     "updatingBtn": "Updating...",
     "adminOf": "Admin · {{team}}"
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "description": "An unexpected error occurred while rendering this page. You can reload to try again or go back to the home page.",
+    "reload": "Reload",
+    "home": "Go to home"
   }
 }

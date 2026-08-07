@@ -76,12 +76,12 @@ class DataContractViewSet(ViewSet):
     ViewSet for creating, retrieving, updating, and deleting DataContract objects in the DB.
     """
     
-    """keycloak_scopes = {
+    keycloak_scopes = {
         "GET": "data-contract:read",
         "PUT": "data-contract:update",
         "DELETE": "data-contract:delete",
         "POST": "data-contract:add"
-    }"""
+    }
 
     def __init__(self):
         self.notification_service = NotificationService()
@@ -118,11 +118,11 @@ class DataContractViewSet(ViewSet):
         # Case-insensitive search by name
         if active != "undefined":
             queryset = DataContractModel.objects.filter(status="active")
-            
+
             if search_name != "":
                 queryset = queryset.filter(name__icontains=search_name)
-            
-            queryset = queryset.order_by('-contractCreatedTs')[:5]
+
+            queryset = queryset.order_by('-contractCreatedTs')
             serializer = DataContractSerializer(queryset, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
 

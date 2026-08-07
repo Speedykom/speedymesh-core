@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Search } from 'lucide-react';
-import { useListUsersWithTeamRolesQuery } from '@/modules/admin/admin';
+import {
+  useListUsersWithTeamRolesQuery,
+  useListUsersWithRolesQuery,
+} from '@/modules/admin/admin';
 
 export interface AdminUser {
   id: string;
@@ -31,13 +34,10 @@ interface AdminUserSelectProps {
   excludeTeamId?: string;
   /** Only list team admins that are not assigned to any team (create flow). */
   onlyUnassigned?: boolean;
+  /** Switch to org-admin eligible users instead of team-role users. */
+  variant?: 'team' | 'org';
 }
 
-/**
- * Shared "assign team admin" dropdown used by both the create-team and
- * edit-team flows. Lists team admins from useListUsersWithTeamRolesQuery with
- * availability / disabled / "admin of <team>" badges.
- */
 export default function AdminUserSelect({
   selectedUserId,
   selectedUsername,
@@ -46,12 +46,21 @@ export default function AdminUserSelect({
   excludeUserId,
   excludeTeamId,
   onlyUnassigned,
+  variant = 'team',
 }: AdminUserSelectProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
 
-  const { data, isLoading } = useListUsersWithTeamRolesQuery();
+  const { data: teamData, isLoading: isTeamLoading } =
+    useListUsersWithTeamRolesQuery(undefined, { skip: variant === 'org' });
+  const { data: orgData, isLoading: isOrgLoading } = useListUsersWithRolesQuery(
+    undefined,
+    { skip: variant !== 'org' }
+  );
+
+  const data = variant === 'org' ? orgData : teamData;
+  const isLoading = variant === 'org' ? isOrgLoading : isTeamLoading;
   const users = useMemo(() => (data?.users || []) as AdminUser[], [data]);
 
   useEffect(() => {
@@ -65,7 +74,8 @@ export default function AdminUserSelect({
     return () => document.removeEventListener('mousedown', onDoc);
   }, []);
 
-  const isAssigned = (u: AdminUser) => !!(u.team?.id && u.team.id !== excludeTeamId);
+  const isAssigned = (u: AdminUser) =>
+    !!(u.team?.id && u.team.id !== excludeTeamId);
 
   const filteredUsers = useMemo(() => {
     const q = query.toLowerCase();

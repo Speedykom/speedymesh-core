@@ -9,11 +9,19 @@ export const hopApi = createApi({
     getHopAvailability: builder.query<any, void>({
       query: () => '/hop/',
     }),
+    // clears a stuck error state on the backend and starts a new attempt
+    retryHopWorkspace: builder.query<any, void>({
+      query: () => '/hop/?retry=1',
+    }),
     HopInstancesCheckout: builder.query<any, void>({
       query: () => '/hop/checkout/',
     }),
   }),
 });
 
-export const { useGetHopAvailabilityQuery, useHopInstancesCheckoutQuery } =
-  hopApi;
+export const {
+  useGetHopAvailabilityQuery,
+  useLazyRetryHopWorkspaceQuery,
+  useLazyHopInstancesCheckoutQuery,
+  useHopInstancesCheckoutQuery,
+} = hopApi;

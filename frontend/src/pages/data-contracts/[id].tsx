@@ -15,6 +15,7 @@ import type {
   Version,
 } from '../../modules/data-contract/interface';
 import Layout from '@/common/components/layout/Layout';
+import { BackButton } from '@/common/components/ui/BackButton';
 import { useTranslation } from 'react-i18next';
 import { Dialog, Transition } from '@headlessui/react';
 import yaml from 'js-yaml';
@@ -23,7 +24,6 @@ import { skipToken } from '@reduxjs/toolkit/query';
 import { RollbackButton } from '@/modules/data-contract/components/RollbackButton';
 import { useListDataProductsQuery } from '@/modules/data-product/data-product';
 import {
-  ArrowLeft,
   Edit3,
   Trash2,
   FileText,
@@ -36,6 +36,7 @@ import {
   Package,
 } from 'lucide-react';
 import TopBar from '@/common/components/layout/TopBar';
+import PageHeading from '@/common/components/ui/PageHeading';
 import { YamlPreview } from '@/modules/data-contract/components/yamlPreview';
 
 const STATUS_BADGE: Record<string, { bg: string; text: string }> = {
@@ -222,7 +223,7 @@ export default function ContractDetailsPage() {
 
   return (
     <Layout>
-      <TopBar route="" />
+      <TopBar />
       {showEditForm ? (
         <EditDataContract
           panelState={showEditForm}
@@ -230,23 +231,18 @@ export default function ContractDetailsPage() {
           refetch={refetch}
         />
       ) : (
-        <div className="min-h-full px-8 py-6 flex flex-col gap-6">
+        <div className="min-h-full flex flex-col gap-6">
           {/* ── Back link ── */}
-          <button
+          <BackButton
+            label={t('dataContractDetails.backTitle')}
             onClick={() => router.push('/data-contracts')}
-            className="inline-flex items-center gap-2 text-[16px] leading-6 text-[#56A09A] hover:text-[#4a908a] transition-colors w-fit"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {t('dataContractDetails.back')}
-          </button>
+          />
 
           {/* ── Page header ── */}
           <div className="flex items-start justify-between">
             {/* Left: title + meta */}
             <div className="flex flex-col gap-3">
-              <h1 className="text-[30px] font-bold leading-[36px] text-[#0B0B0B]">
-                {contract.name}
-              </h1>
+              <PageHeading title={contract.name} className="mb-0" />
               <div className="flex items-center gap-3 flex-wrap">
                 <span
                   className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 capitalize"

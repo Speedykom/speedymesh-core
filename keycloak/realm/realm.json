@@ -7,7 +7,7 @@
   "defaultSignatureAlgorithm": "RS256",
   "revokeRefreshToken": false,
   "refreshTokenMaxReuse": 0,
-  "accessTokenLifespan": 7200,
+  "accessTokenLifespan": 1800,
   "accessTokenLifespanForImplicitFlow": 3600,
   "ssoSessionIdleTimeout": 7200,
   "ssoSessionMaxLifespan": 7200,
@@ -32,19 +32,19 @@
   "registrationAllowed": false,
   "registrationEmailAsUsername": false,
   "rememberMe": true,
-  "verifyEmail": false,
+  "verifyEmail": true,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": true,
   "editUsernameAllowed": false,
-  "bruteForceProtected": false,
+  "bruteForceProtected": true,
   "permanentLockout": false,
   "maxFailureWaitSeconds": 900,
   "minimumQuickLoginWaitSeconds": 60,
   "waitIncrementSeconds": 60,
   "quickLoginCheckMilliSeconds": 1000,
   "maxDeltaTimeSeconds": 43200,
-  "failureFactor": 30,
+  "failureFactor": 5,
   "roles": {
     "realm": [
       {
@@ -105,11 +105,10 @@
         "composite": true,
         "composites": {
           "client": {
-            "realm-management": ["realm-admin"],
             "superset": ["superset_gamma"],
             "${KEYCLOAK_CLIENT_ID}": ["standard_user"],
-            "airflow": ["airflow_admin"],
-            "minio": ["consoleAdmin"]
+            "airflow": ["airflow_user"],
+            "minio": ["readonly"]
           }
         },
         "clientRole": false,
@@ -2155,7 +2154,7 @@
             "description": "",
             "type": "scope",
             "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
+            "decisionStrategy": "AFFIRMATIVE",
             "config": {
               "defaultResourceType": "",
               "applyPolicies": "[\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]",
@@ -2167,7 +2166,7 @@
             "description": "",
             "type": "scope",
             "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
+            "decisionStrategy": "AFFIRMATIVE",
             "config": {
               "defaultResourceType": "",
               "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]",
@@ -2179,7 +2178,7 @@
             "description": "",
             "type": "scope",
             "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
+            "decisionStrategy": "AFFIRMATIVE",
             "config": {
               "scopes": "[\"chart:read\"]",
               "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
@@ -2190,7 +2189,7 @@
             "description": "",
             "type": "scope",
             "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
+            "decisionStrategy": "AFFIRMATIVE",
             "config": {
               "scopes": "[\"process:delete\",\"process:run\",\"process:add\",\"process:update\",\"process:read\"]",
               "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
@@ -2201,7 +2200,7 @@
             "description": "",
             "type": "scope",
             "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
+            "decisionStrategy": "AFFIRMATIVE",
             "config": {
               "scopes": "[\"pipeline:read\",\"pipeline:update\",\"pipeline:add\",\"pipeline:delete\"]",
               "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
@@ -2212,7 +2211,7 @@
             "description": "This permission allows users to manage their own accounts.",
             "type": "scope",
             "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
+            "decisionStrategy": "AFFIRMATIVE",
             "config": {
               "scopes": "[\"user:update\",\"user:read\"]",
               "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
@@ -2223,7 +2222,7 @@
             "description": "",
             "type": "scope",
             "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
+            "decisionStrategy": "AFFIRMATIVE",
             "config": {
               "scopes": "[\"data-product:read\",\"data-product:add\",\"data-product:delete\",\"data-product:update\"]",
               "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
@@ -2234,7 +2233,7 @@
             "description": "",
             "type": "scope",
             "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
+            "decisionStrategy": "AFFIRMATIVE",
             "config": {
               "scopes": "[\"data-contract:delete\",\"data-contract:read\",\"data-contract:update\",\"data-contract:add\"]",
               "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
@@ -2256,7 +2255,7 @@
             "description": "",
             "type": "scope",
             "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
+            "decisionStrategy": "AFFIRMATIVE",
             "config": {
               "scopes": "[\"team:read\",\"team:update\",\"team:add\",\"team:remove\"]",
               "applyPolicies": "[\"organization_owner_policy\",\"super_admin_policy\"]"
@@ -3171,7 +3170,7 @@
   "loginTheme": "speedymesh",
   "emailTheme": "speedymesh",
   "eventsEnabled": true,
-  "eventsListeners": ["jboss-logging", "custom-event-listener"],
+  "eventsListeners": ["jboss-logging"],
   "enabledEventTypes": [
     "CLIENT_ROLE_MAPPING",
     "REALM_ROLE_MAPPING",

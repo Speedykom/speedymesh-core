@@ -1,16 +1,12 @@
 import React, { useState } from 'react';
-import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
-import getConfig from 'next/config';
 import { toast } from 'react-toastify';
 import { Lock, Eye, EyeOff } from 'lucide-react';
-import CryptoJS from 'crypto-js';
 import { useChangePasswordMutation } from '@/modules/user/user';
-import { selectCurrentUser } from '@/modules/auth/auth';
 
 /**
- * Reusable "Change Password" card. Self-contained (reads the current user from
- * Redux and owns its own form state), so any role's profile page can reuse it.
+ * Reusable "Change Password" card. Self-contained and owns its own form state,
+ * so any role's profile page can reuse it.
  */
 const ChangePasswordSection = () => {
   const [currentPassword, setCurrentPassword] = useState('');
@@ -20,10 +16,7 @@ const ChangePasswordSection = () => {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const currentUser = useSelector(selectCurrentUser);
   const { t } = useTranslation();
-  const { publicRuntimeConfig } = getConfig();
-  const myId = currentUser?.id || '';
 
   const [changePasswordMutation] = useChangePasswordMutation();
 
@@ -38,22 +31,10 @@ const ChangePasswordSection = () => {
       return;
     }
     try {
-      const keyHex = publicRuntimeConfig.NEXT_PUBLIC_PASSWORD_HEX_KEY;
-      const ivHex = publicRuntimeConfig.NEXT_PUBLIC_PASSWORD_IVHEX;
-      const key = CryptoJS.enc.Hex.parse(keyHex);
-      const iv = CryptoJS.enc.Hex.parse(ivHex);
-      const encrypt = (value: string) =>
-        CryptoJS.AES.encrypt(value, key, {
-          iv,
-          mode: CryptoJS.mode.CBC,
-          padding: CryptoJS.pad.Pkcs7,
-        }).toString();
-      const encryptedNewPassword = encrypt(newPassword);
       await changePasswordMutation({
-        id: myId,
-        currentPassword: encrypt(currentPassword),
-        newPassword: encryptedNewPassword,
-        confirmPassword: encryptedNewPassword,
+        currentPassword,
+        newPassword,
+        confirmPassword,
       }).unwrap();
       toast.success(t('user.profile.changePassword.passwordChangeSuccess'));
       setCurrentPassword('');

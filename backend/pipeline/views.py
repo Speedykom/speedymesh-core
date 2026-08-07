@@ -20,9 +20,8 @@ import pyclamd
 import time
 import logging
 from datetime import datetime, timedelta
-from hop.instances import user_instances
 from urllib.parse import urljoin
-from utils.decrypt_password import decrypt_password
+from utils.aead import AeadError, decrypt_text, encrypt_text
 from utils.update_hpl_file import update_hpl_file_password, update_hpl_file_data, update_cohis_pipeline_template
 from .models import Pipeline
 from django.core.paginator import Paginator
@@ -32,6 +31,8 @@ from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 
 logger = logging.getLogger(__name__)
+DHIS2_PASSWORD_CONTEXT = "password:dhis2"
+HOP_PASSWORD_CONTEXT = "password:hop"
 
 minio_url = os.getenv("MINIO_URL")
 minio_access_key = os.getenv("MINIO_ACCESS_KEY")
@@ -128,9 +129,10 @@ class PipelineListView(APIView):
             if search_term:
                 queryset = queryset.filter(name__icontains=search_term)
             if filter_field and filter_value:
-                # dynamic filter
-                filter_kwargs = {filter_field: filter_value}
-                queryset = queryset.filter(**filter_kwargs)
+                if filter_field.endswith('__ne'):
+                    queryset = queryset.exclude(**{filter_field[:-4]: filter_value})
+                else:
+                    queryset = queryset.filter(**{filter_field: filter_value})
             queryset = queryset.order_by('-created')
             
             # Handle pagination
@@ -211,7 +213,7 @@ class PipelineListView(APIView):
         name = request.data.get("name")
         description = request.data.get("description")
         template = request.data.get("template")
-        encrypted_password = request.data.get("password")
+        password = request.data.get("password")
         dataElements = request.data.get("dataElements")
         period = request.data.get("period")
         orgUnitLevel = request.data.get("orgUnitLevel")
@@ -263,14 +265,27 @@ class PipelineListView(APIView):
                     metadata_directive=REPLACE,
                 )
 
-            if encrypted_password and dataElements and period and orgUnitLevel:
-                password = decrypt_password(encrypted_password)
+            if password and dataElements and period and orgUnitLevel:
                 try:
+                    password_envelope = encrypt_text(
+                        password,
+                        context=HOP_PASSWORD_CONTEXT,
+                    )
+                    password = None
                     dockerClient = docker.from_env()
                     container = dockerClient.containers.get("hop-server")
-                    command = f"/opt/hop/hop-encrypt.sh -hop {password}"
+                    command = [
+                        "/opt/hop/hop-encrypt.sh",
+                        "-hop",
+                        decrypt_text(
+                            password_envelope,
+                            context=HOP_PASSWORD_CONTEXT,
+                        ),
+                    ]
                     result = container.exec_run(command)
-                except:
+                except AeadError:
+                    raise
+                except Exception:
                     pipeline.delete()  # Cleanup on failure
                     return Response(
                         {"status": "error", "message": "Docker container error"},
@@ -385,6 +400,17 @@ class PipelineListView(APIView):
             )
 
             return Response({"status": "success"}, status=status.HTTP_200_OK)
+        except AeadError:
+            logger.exception("Unable to process pipeline password")
+            if 'pipeline' in locals():
+                pipeline.delete()
+            return Response(
+                {
+                    "status": "error",
+                    "message": "Unable to process pipeline password",
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
         except Exception as e:
             if 'pipeline' in locals():
                 pipeline.delete()  # Cleanup on failure
@@ -394,6 +420,10 @@ class PipelineListView(APIView):
             )
             
 class MergePipelineCreateView(APIView):
+    keycloak_scopes = {
+        "POST": "pipeline:add",
+    }
+
     @swagger_auto_schema(
         operation_summary="Create a merge pipeline",
         operation_description="Creates a new merge pipeline combining two or more data products into one Hop pipeline.",
@@ -541,6 +571,18 @@ class MergePipelineCreateView(APIView):
                 {"status": "Fail", "message": str(e)},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+
+
+class PipelineCheckNameView(APIView):
+    keycloak_scopes = {"GET": "pipeline:read"}
+
+    def get(self, request):
+        name = (request.query_params.get("name") or "").strip()
+        if not name:
+            return Response({"valid": False, "exists": False}, status=status.HTTP_200_OK)
+        user_id = get_current_user_id(request)
+        exists = Pipeline.objects.filter(owner_id=user_id, name__iexact=name).exists()
+        return Response({"valid": not exists, "exists": exists}, status=status.HTTP_200_OK)
 
 
 class PipelineDetailView(APIView):
@@ -1334,65 +1376,123 @@ class TemplateView(APIView):
             )
 class DHIS2View(APIView):
     keycloak_scopes = {
-        "GET": "pipeline:read",
+        "POST": "pipeline:read",
     }
 
-    def _make_request(self, base_url, endpoint, username, password): # helper function to make http requests
+    def _make_request(
+        self,
+        base_url,
+        endpoint,
+        username,
+        password_envelope,
+    ):
         url = urljoin(base_url, endpoint)
+        password = decrypt_text(
+            password_envelope,
+            context=DHIS2_PASSWORD_CONTEXT,
+        )
         try:
-            response = requests.get(url, auth=(username, password))
+            response = requests.get(url, auth=(username, password), allow_redirects=False)
             response.raise_for_status()
             return response.json()
         except requests.exceptions.RequestException as e:
             return {"status": "error", "message": str(e)}
 
-    def get_resources(self, base_url, username, password):
+    def get_resources(self, base_url, username, password_envelope):
         endpoint = "api/resources.json"
-        return self._make_request(base_url, endpoint, username, password)
+        return self._make_request(
+            base_url,
+            endpoint,
+            username,
+            password_envelope,
+        )
 
-    def get_data_elements(self, base_url, username, password):
+    def get_data_elements(self, base_url, username, password_envelope):
         endpoint = "api/dataElements?paging=false"
-        return self._make_request(base_url, endpoint, username, password)
+        return self._make_request(
+            base_url,
+            endpoint,
+            username,
+            password_envelope,
+        )
 
-    def get_organisation_units_levels(self, base_url, username, password):
+    def get_organisation_units_levels(
+        self,
+        base_url,
+        username,
+        password_envelope,
+    ):
         endpoint = "api/organisationUnitLevels?paging=false"
-        return self._make_request(base_url, endpoint, username, password)
+        return self._make_request(
+            base_url,
+            endpoint,
+            username,
+            password_envelope,
+        )
 
     @swagger_auto_schema(
         operation_summary="Query DHIS2 resources",
         operation_description="Proxies requests to a DHIS2 instance. Supports `resource` path param: `resources`, `dataElements`, `organisationUnitLevels`.",
         tags=["Pipelines"],
-        manual_parameters=[
-            openapi.Parameter('base_url', openapi.IN_QUERY, type=openapi.TYPE_STRING, required=True),
-            openapi.Parameter('username', openapi.IN_QUERY, type=openapi.TYPE_STRING, required=True),
-            openapi.Parameter('password', openapi.IN_QUERY, type=openapi.TYPE_STRING, required=True),
-        ],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['base_url', 'username', 'password'],
+            properties={
+                'base_url': openapi.Schema(type=openapi.TYPE_STRING),
+                'username': openapi.Schema(type=openapi.TYPE_STRING),
+                'password': openapi.Schema(type=openapi.TYPE_STRING),
+            },
+        ),
         responses={
             200: openapi.Response(description="DHIS2 resource data"),
             400: "Missing or invalid params",
         },
     )
-    def get(self, request, resource : str = None): # Endpoint for querying DHIS2 resources, data elements, and organization units.
-        base_url = request.query_params.get("base_url")
-        username = request.query_params.get("username")
-        password = request.query_params.get("password")
-        password = decrypt_password(password)
+    def post(self, request, resource: str = None):
+        """Query DHIS2 without exposing credentials in a URL."""
+        base_url = request.data.get("base_url")
+        username = request.data.get("username")
+        password = request.data.get("password")
         if not base_url or not username or not password:
             return Response(
                 {"status": "error", "message": "base_url, username, and password are required"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        if resource == "resources":
-            data = self.get_resources(base_url, username, password)
-        elif resource == "dataElements":
-            data = self.get_data_elements(base_url, username, password)
-        elif resource == "organisationUnitLevels":
-            data = self.get_organisation_units_levels(base_url, username, password)
-        else:
+        resource_handlers = {
+            "resources": self.get_resources,
+            "dataElements": self.get_data_elements,
+            "organisationUnitLevels": self.get_organisation_units_levels,
+        }
+        resource_handler = resource_handlers.get(resource)
+        if resource_handler is None:
             return Response(
-                {"status": "error", "message": "Invalid resource specified"},
+                {
+                    "status": "error",
+                    "message": "Invalid resource specified",
+                },
                 status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            password_envelope = encrypt_text(
+                password,
+                context=DHIS2_PASSWORD_CONTEXT,
+            )
+            password = None
+            data = resource_handler(
+                base_url,
+                username,
+                password_envelope,
+            )
+        except AeadError:
+            logger.exception("Unable to process DHIS2 password")
+            return Response(
+                {
+                    "status": "error",
+                    "message": "Unable to process DHIS2 password",
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
         if "status" in data and data["status"] == "error":

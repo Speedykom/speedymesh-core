@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useState, Fragment } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/router';
 import {
   useGetDataContractQuery,
@@ -15,15 +15,15 @@ import type {
   Version,
 } from '../../modules/data-contract/interface';
 import Layout from '@/common/components/layout/Layout';
+import { BackButton } from '@/common/components/ui/BackButton';
 import { useTranslation } from 'react-i18next';
-import { Dialog, Transition } from '@headlessui/react';
 import yaml from 'js-yaml';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { EditDataContract } from '../../modules/data-contract/views/edit';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { RollbackButton } from '@/modules/data-contract/components/RollbackButton';
 import { useListDataProductsQuery } from '@/modules/data-product/data-product';
 import {
-  ArrowLeft,
   Edit3,
   Trash2,
   FileText,
@@ -51,7 +51,7 @@ export default function ContractDetailsPage() {
   const { t } = useTranslation();
   const [selectedTab, setSelectedTab] = useState(0);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
-  const [deleteInput, setDeleteInput] = useState('');
+  const [showUpdateSuccess, setShowUpdateSuccess] = useState(false);
   const [showEditForm, setShowEditForm] = useState(false);
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(
     null
@@ -122,25 +122,15 @@ export default function ContractDetailsPage() {
 
   const [deleteDataContract] = useDeleteDataContractMutation();
 
-  const canDelete = deleteInput.toLowerCase() === 'delete';
-
-  const openDelete = () => {
-    setDeleteInput('');
-    setShowDeleteConfirmation(true);
-  };
-
-  const closeDelete = () => {
-    setDeleteInput('');
-    setShowDeleteConfirmation(false);
-  };
+  const openDelete = () => setShowDeleteConfirmation(true);
+  const closeDelete = () => setShowDeleteConfirmation(false);
   const closeEditForm = () => setShowEditForm(false);
 
   const handleDelete = async () => {
-    if (!canDelete || !contractId) return;
+    if (!contractId) return;
     try {
       await deleteDataContract(contractId).unwrap();
-      closeDelete();
-      router.push('/data-contracts');
+      router.push('/data-contracts?deleted=1');
     } catch (err) {
       // eslint-disable-next-line no-console
       console.error(err);
@@ -229,17 +219,15 @@ export default function ContractDetailsPage() {
           panelState={showEditForm}
           closePanel={closeEditForm}
           refetch={refetch}
+          onSuccess={() => setShowUpdateSuccess(true)}
         />
       ) : (
-        <div className="min-h-full px-8 py-6 flex flex-col gap-6">
+        <div className="min-h-full flex flex-col gap-6">
           {/* ── Back link ── */}
-          <button
+          <BackButton
+            label={t('dataContractDetails.backTitle')}
             onClick={() => router.push('/data-contracts')}
-            className="inline-flex items-center gap-2 text-[16px] leading-6 text-[#56A09A] hover:text-[#4a908a] transition-colors w-fit"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {t('dataContractDetails.back')}
-          </button>
+          />
 
           {/* ── Page header ── */}
           <div className="flex items-start justify-between">
@@ -1137,99 +1125,53 @@ export default function ContractDetailsPage() {
       )}
 
       {/* ── Delete confirmation dialog ── */}
-      <Transition show={showDeleteConfirmation} as={Fragment}>
-        <Dialog
-          as="div"
-          className="fixed inset-0 z-[10000] overflow-y-auto"
+      {showDeleteConfirmation && (
+        <ConfirmationModal
+          variant="danger"
+          zIndexClassName="z-[10000]"
+          title={t('dataContract.deleteDataContract.confirmDel')}
+          detail={contract?.name}
+          warning={
+            <>
+              {t('dataContract.deleteDataContract.textDel')}{' '}
+              {t('dataContract.deleteDataContract.cannotUndo')}
+            </>
+          }
+          requireConfirmationText={t(
+            'dataContract.deleteDataContract.confirmWord'
+          )}
+          confirmationPrompt={
+            <>
+              {t('dataContract.deleteDataContract.typeToConfirm')}{' '}
+              <span className="font-semibold text-gray-700">
+                &quot;{t('dataContract.deleteDataContract.confirmWord')}&quot;
+              </span>{' '}
+              {t('dataContract.deleteDataContract.toConfirm')}
+            </>
+          }
+          confirmationPlaceholder={t(
+            'dataContract.deleteDataContract.confirmWord'
+          )}
+          confirmationMismatch={t(
+            'dataContract.deleteDataContract.nameMismatch'
+          )}
+          confirmLabel={t('dataContract.deleteDataContract.deleteButton')}
+          cancelLabel={t('dataContract.deleteDataContract.cancelButton')}
+          onConfirm={handleDelete}
           onClose={closeDelete}
-        >
-          <div className="min-h-screen px-4 flex items-center justify-center">
-            <Transition.Child
-              as={Fragment}
-              enter="ease-out duration-200"
-              enterFrom="opacity-0"
-              enterTo="opacity-100"
-              leave="ease-in duration-150"
-              leaveFrom="opacity-100"
-              leaveTo="opacity-0"
-            >
-              <Dialog.Overlay className="fixed inset-0 bg-black/40 backdrop-blur-[2px]" />
-            </Transition.Child>
-            <Transition.Child
-              as={Fragment}
-              enter="ease-out duration-200"
-              enterFrom="opacity-0 scale-95"
-              enterTo="opacity-100 scale-100"
-              leave="ease-in duration-150"
-              leaveFrom="opacity-100 scale-100"
-              leaveTo="opacity-0 scale-95"
-            >
-              <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl p-8 flex flex-col items-center text-center">
-                <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center mb-5">
-                  <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
-                    <AlertTriangle className="w-5 h-5 text-red-600" />
-                  </div>
-                </div>
-                <Dialog.Title
-                  as="h3"
-                  className="text-[20px] font-bold text-[#0B0B0B] mb-2"
-                >
-                  {t('dataContract.deleteDataContract.confirmDel')}
-                </Dialog.Title>
-                <p className="text-[14px] text-[#717171] leading-6 mb-6">
-                  {t('dataContract.deleteDataContract.textDel')}{' '}
-                  <span className="font-semibold text-[#0B0B0B]">
-                    {t('dataContract.deleteDataContract.cannotUndo')}
-                  </span>
-                </p>
-                <div className="w-full mb-6 text-left">
-                  <label className="block text-[13px] font-medium text-[#717171] mb-1.5">
-                    {t('dataContract.deleteDataContract.typeToConfirm')}{' '}
-                    <span className="font-bold text-[#0B0B0B]">
-                      &quot;delete&quot;
-                    </span>{' '}
-                    {t('dataContract.deleteDataContract.toConfirm')}
-                  </label>
-                  <input
-                    type="text"
-                    value={deleteInput}
-                    onChange={(e) => setDeleteInput(e.target.value)}
-                    onKeyDown={(e) =>
-                      e.key === 'Enter' && canDelete && handleDelete()
-                    }
-                    placeholder="delete"
-                    autoFocus
-                    className="w-full h-[42px] px-3 border border-[#EBE6E8] rounded-[8px] text-[14px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400 transition-colors"
-                  />
-                  {deleteInput.length > 0 && !canDelete && (
-                    <p className="mt-1.5 text-[12px] text-red-500">
-                      {t('dataContract.deleteDataContract.nameMismatch')}
-                    </p>
-                  )}
-                </div>
-                <div className="flex w-full gap-3">
-                  <button
-                    type="button"
-                    onClick={closeDelete}
-                    className="flex-1 h-[42px] border border-[#EBE6E8] rounded-[8px] text-[14px] font-medium text-[#717171] hover:bg-gray-50 transition-colors"
-                  >
-                    {t('dataContract.deleteDataContract.cancelButton')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleDelete}
-                    disabled={!canDelete}
-                    className="flex-1 h-[42px] bg-red-600 hover:bg-red-700 disabled:bg-red-200 disabled:cursor-not-allowed text-white rounded-[8px] text-[14px] font-medium transition-colors flex items-center justify-center gap-2"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    {t('dataContract.deleteDataContract.deleteButton')}
-                  </button>
-                </div>
-              </div>
-            </Transition.Child>
-          </div>
-        </Dialog>
-      </Transition>
+        />
+      )}
+
+      {showUpdateSuccess && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t('dataContract.actionSuccess.update')}
+          message={t('dataContract.editDataContract.successMessage')}
+          confirmLabel={t('dataContract.actionSuccess.close')}
+          onClose={() => setShowUpdateSuccess(false)}
+        />
+      )}
     </Layout>
   );
 }

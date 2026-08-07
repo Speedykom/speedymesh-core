@@ -12,23 +12,17 @@ export default function DataProductHistory() {
     return <div>Error Fetching Change History</div>;
   } else {
     return (
-      <div>
-        <Layout>
-          <div className="flex justify-between my-1">
-            <div className="flex space-x-1">
-              <p className="text-xl text-[#374151] font-[400] m-1">
-                {objectName}
-              </p>
-            </div>
-          </div>
-          <hr />
+      <Layout>
+        <div>
+          <p className="text-xl text-[#374151] font-[400] mb-4">{objectName}</p>
+          <hr className="mb-4" />
           <DifferenceViewer
             dataProductId={id as string}
             objectName={objectName as string}
             versionId={versionId as string}
           />
-        </Layout>
-      </div>
+        </div>
+      </Layout>
     );
   }
 }

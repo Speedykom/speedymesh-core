@@ -51,7 +51,6 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   const [login, { isLoading }] = useLoginMutation();
   const router = useRouter();
   const oauthRef = useRef<OAuthParams | null>(null);
-  const currentUrl = window.location.href;
   const isLoginPage = router.pathname === '/';
 
   useEffect(() => {
@@ -67,7 +66,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   }, [isAuthenticated, router]);
 
   const signInWithKeyCloak = () => {
-    loginWithKeycloak(currentUrl).catch((error) => {
+    loginWithKeycloak(`${window.location.origin}/`).catch((error) => {
       console.error('Keycloak sign-in failed', error);
     });
   };

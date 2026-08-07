@@ -31,6 +31,7 @@ class IsSuperAdmin(permissions.BasePermission):
 
 
 class DashboardStatsView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsSuperAdmin]
 
     def get(self, request):
@@ -67,6 +68,7 @@ class DashboardStatsView(APIView):
 
 
 class DashboardMonthlyStatsView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsSuperAdmin]
 
     def get(self, request):
@@ -148,6 +150,7 @@ class DashboardMonthlyStatsView(APIView):
 
 
 class DashboardRecentActivityView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsSuperAdmin]
 
     def get(self, request):
@@ -251,6 +254,7 @@ def _resolve_org_context(keycloak_admin, user_id):
 
 
 class OrgDashboardStatsView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsOrgAdmin]
 
     def get(self, request):
@@ -291,6 +295,7 @@ class OrgDashboardStatsView(APIView):
 
 
 class OrgDashboardMonthlyStatsView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsOrgAdmin]
 
     def get(self, request):
@@ -391,6 +396,7 @@ class OrgDashboardMonthlyStatsView(APIView):
 
 
 class OrgDashboardRecentActivityView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsOrgAdmin]
 
     def get(self, request):
@@ -501,6 +507,7 @@ def _resolve_team_context(keycloak_admin, user_id):
 
 
 class TeamDashboardStatsView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsTeamAdmin]
 
     def get(self, request):
@@ -591,6 +598,7 @@ class TeamDashboardStatsView(APIView):
 
 
 class TeamDashboardMonthlyStatsView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsTeamAdmin]
 
     def get(self, request):
@@ -680,6 +688,7 @@ class TeamDashboardMonthlyStatsView(APIView):
 
 
 class TeamDashboardRecentActivityView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsTeamAdmin]
 
     def get(self, request):
@@ -750,6 +759,7 @@ class TeamDashboardRecentActivityView(APIView):
 
 
 class TeamInboundAccessRequestsView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsTeamAdmin]
 
     def get(self, request):
@@ -812,6 +822,7 @@ class IsAuthenticatedUser(permissions.BasePermission):
 
 
 class UserDashboardStatsView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsAuthenticatedUser]
 
     def get(self, request):
@@ -852,6 +863,7 @@ class UserDashboardStatsView(APIView):
 
 
 class UserDashboardMonthlyStatsView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsAuthenticatedUser]
 
     def get(self, request):
@@ -929,6 +941,7 @@ class UserDashboardMonthlyStatsView(APIView):
 
 
 class UserDashboardRecentActivityView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsAuthenticatedUser]
 
     def get(self, request):

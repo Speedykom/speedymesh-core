@@ -153,13 +153,14 @@ export const pipelineApi = createApi({
         }
       },
     }),
-    getRessources: builder.query<
+    getRessources: builder.mutation<
       any,
       { resource: string; base_url: string; username: string; password: string }
     >({
       query: ({ resource, base_url, username, password }) => ({
         url: `/pipeline/dhis2/${resource}`,
-        params: { base_url, username, password },
+        method: 'POST',
+        body: { base_url, username, password },
       }),
     }),
     // COHIS Integration APIs
@@ -197,8 +198,7 @@ export const {
   useGetAllTemplatesQuery,
   useUploadTemplateMutation,
   useDeletePipelineMutation,
-  useGetRessourcesQuery,
-  useLazyGetRessourcesQuery,
+  useGetRessourcesMutation,
   useListCohisDatasetsQuery,
   useLazyListCohisDatasetsQuery,
   useDownloadCohisDatasetQuery,

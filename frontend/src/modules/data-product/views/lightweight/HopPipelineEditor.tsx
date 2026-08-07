@@ -11,8 +11,8 @@ import {
   FolderOpen,
   ChevronDown,
   RefreshCw,
-  Search,
 } from 'lucide-react';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import { toast } from 'react-toastify';
 import { HopUI } from '@/modules/pipeline/views/HopUI';
 import { useUploadExternalFilesMutation } from '@/modules/pipeline/pipeline';
@@ -376,18 +376,14 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
               <span className="text-red-500">*</span>
             </label>
 
-            {/* Search */}
-            <div className="relative mb-2">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9ca3af] pointer-events-none" />
-              <input
-                type="text"
+            <div className="mb-2">
+              <SearchInput
                 value={pipelineSearch}
-                onChange={(e) => setPipelineSearch(e.target.value)}
+                onChange={setPipelineSearch}
                 placeholder={t(
                   'lightweightProduct.pipelineStep.searchPlaceholder',
                   'Search pipelines...'
                 )}
-                className="w-full pl-9 pr-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white"
               />
             </div>
 

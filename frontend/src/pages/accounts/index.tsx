@@ -4,6 +4,7 @@ import { Building2, Users, ChevronDown, Plus, Search } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { Unauthorized } from '@/common/components/ui/Unauth';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import {
   useListAccountsQuery,
   useGetRealmRoleOfUserQuery,
@@ -1186,51 +1187,23 @@ function InviteSuccessModal({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const { visible, close } = useModalFade(onClose);
 
   return (
-    <div
-      className={`fixed inset-0 z-[10000] flex items-center justify-center px-4 transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
-    >
-      <div
-        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
-        onClick={close}
-      />
-      <div
-        className={`relative bg-white rounded-2xl shadow-xl w-full max-w-[440px] px-8 py-10 flex flex-col items-center text-center transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
-      >
-        <div className="w-16 h-16 rounded-full bg-[#5ca69e] flex items-center justify-center mb-5 shadow-md">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="28"
-            height="28"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="white"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M20 6 9 17l-5-5" />
-          </svg>
-        </div>
-        <h2 className="text-[20px] font-semibold text-gray-900 mb-2">
-          {t('usersView.successModal.title')}
-        </h2>
-        <p className="text-[14px] text-gray-500 mb-8">
+    <ConfirmationModal
+      variant="success"
+      solidIcon
+      title={t('usersView.successModal.title')}
+      message={
+        <>
           {t('usersView.successModal.descriptionStart')}{' '}
           <span className="font-medium text-gray-700">
             &ldquo;{email}&rdquo;
           </span>
-        </p>
-        <button
-          onClick={close}
-          className="w-full py-3 rounded-xl bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14.5px] font-medium transition-colors shadow-sm"
-        >
-          {t('usersView.successModal.viewUser')}
-        </button>
-      </div>
-    </div>
+        </>
+      }
+      confirmLabel={t('usersView.successModal.viewUser')}
+      onClose={onClose}
+    />
   );
 }
 
@@ -1244,106 +1217,37 @@ function DisableUserModal({
   onSuccess: () => void;
 }) {
   const { t } = useTranslation();
-  const { visible, close } = useModalFade(onClose);
-  const [confirming, setConfirming] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [disableUser] = useDisableUserMutation();
 
-  const startAction = () => {
-    setConfirming(true);
-    setProgress(0);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => setProgress(100));
-    });
-    timerRef.current = setTimeout(async () => {
-      try {
-        await disableUser(user.id).unwrap();
-        onSuccess();
-      } catch {}
-      close();
-    }, 3000);
-  };
-
-  const cancelAction = () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    setConfirming(false);
-    setProgress(0);
-  };
-
-  useEffect(
-    () => () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    },
-    []
-  );
-
   return (
-    <div
-      className={`fixed inset-0 z-[10000] flex items-center justify-center px-4 transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
-    >
-      <div
-        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
-        onClick={confirming ? cancelAction : close}
-      />
-      <div
-        className={`relative bg-white rounded-2xl shadow-xl w-full max-w-[440px] overflow-hidden transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
-      >
-        <div className="flex flex-col items-center px-8 pt-8 pb-7 text-center">
-          <div className="w-14 h-14 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center mb-4">
-            <BanIcon />
-          </div>
-          <h2 className="text-[18px] font-semibold text-gray-900 mb-2">
-            {t('usersView.disableModal.title')}
-          </h2>
-          <p className="text-[13.5px] text-gray-500 leading-relaxed mb-1">
-            {t('usersView.disableModal.description', { name: user.name })}
-          </p>
-          <p className="text-[12.5px] text-gray-400 mt-1">{user.email}</p>
-
-          {confirming ? (
-            <div className="w-full mt-7 space-y-3">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-[12.5px] text-amber-600 font-medium">
-                  {t('usersView.disableModal.confirming')}
-                </span>
-              </div>
-              <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-amber-500 rounded-full"
-                  style={{
-                    width: `${progress}%`,
-                    transition:
-                      progress === 100 ? 'width 3000ms linear' : 'none',
-                  }}
-                />
-              </div>
-              <button
-                onClick={cancelAction}
-                className="w-full mt-1 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-              >
-                {t('usersView.disableModal.cancel')}
-              </button>
-            </div>
-          ) : (
-            <div className="flex gap-3 w-full mt-7">
-              <button
-                onClick={close}
-                className="flex-1 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-              >
-                {t('usersView.disableModal.cancel')}
-              </button>
-              <button
-                onClick={startAction}
-                className="flex-1 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[14px] font-medium transition-colors shadow-sm"
-              >
-                {t('usersView.disableModal.confirm')}
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+    <ConfirmationModal
+      variant="warning"
+      icon={<BanIcon />}
+      title={t('usersView.disableModal.title')}
+      message={t('usersView.disableModal.description', { name: user.name })}
+      detail={user.email}
+      confirmLabel={t('usersView.disableModal.confirm')}
+      cancelLabel={t('usersView.disableModal.cancel')}
+      requireConfirmationText={t('usersView.disableModal.confirmWord')}
+      confirmationPrompt={
+        <>
+          {t('usersView.disableModal.typeToConfirm')}{' '}
+          <span className="font-semibold text-gray-700">
+            &quot;{t('usersView.disableModal.confirmWord')}&quot;
+          </span>{' '}
+          {t('usersView.disableModal.toConfirm')}
+        </>
+      }
+      confirmationPlaceholder={t('usersView.disableModal.confirmWord')}
+      confirmationMismatch={t('usersView.disableModal.nameMismatch')}
+      onConfirm={async () => {
+        try {
+          await disableUser(user.id).unwrap();
+          onSuccess();
+        } catch {}
+      }}
+      onClose={onClose}
+    />
   );
 }
 
@@ -1357,74 +1261,53 @@ function EnableUserModal({
   onSuccess: () => void;
 }) {
   const { t } = useTranslation();
-  const { visible, close } = useModalFade(onClose);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [enableUser] = useEnableUserMutation();
 
-  const handleConfirm = async () => {
-    setIsSubmitting(true);
-    try {
-      await enableUser(user.id).unwrap();
-      onSuccess();
-    } catch {}
-    close();
-  };
-
   return (
-    <div
-      className={`fixed inset-0 z-[10000] flex items-center justify-center px-4 transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
-    >
-      <div
-        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
-        onClick={close}
-      />
-      <div
-        className={`relative bg-white rounded-2xl shadow-xl w-full max-w-[440px] overflow-hidden transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
-      >
-        <div className="flex flex-col items-center px-8 pt-8 pb-7 text-center">
-          <div className="w-14 h-14 rounded-full bg-[#eef5f4] border border-[#5ca69e]/30 flex items-center justify-center mb-4">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#5ca69e"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-              <circle cx="12" cy="7" r="4" />
-              <path d="m16 11 2 2 4-4" />
-            </svg>
-          </div>
-          <h2 className="text-[18px] font-semibold text-gray-900 mb-2">
-            {t('usersView.enableModal.title')}
-          </h2>
-          <p className="text-[13.5px] text-gray-500 leading-relaxed mb-1">
-            {t('usersView.enableModal.description', { name: user.name })}
-          </p>
-          <p className="text-[12.5px] text-gray-400 mt-1">{user.email}</p>
-          <div className="flex gap-3 w-full mt-7">
-            <button
-              onClick={close}
-              disabled={isSubmitting}
-              className="flex-1 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
-            >
-              {t('usersView.enableModal.cancel')}
-            </button>
-            <button
-              onClick={handleConfirm}
-              disabled={isSubmitting}
-              className="flex-1 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50"
-            >
-              {t('usersView.enableModal.confirm')}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <ConfirmationModal
+      variant="success"
+      icon={
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#5ca69e"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+          <path d="m16 11 2 2 4-4" />
+        </svg>
+      }
+      title={t('usersView.enableModal.title')}
+      message={t('usersView.enableModal.description', { name: user.name })}
+      detail={user.email}
+      confirmLabel={t('usersView.enableModal.confirm')}
+      cancelLabel={t('usersView.enableModal.cancel')}
+      requireConfirmationText={t('usersView.enableModal.confirmWord')}
+      confirmationPrompt={
+        <>
+          {t('usersView.enableModal.typeToConfirm')}{' '}
+          <span className="font-semibold text-gray-700">
+            &quot;{t('usersView.enableModal.confirmWord')}&quot;
+          </span>{' '}
+          {t('usersView.enableModal.toConfirm')}
+        </>
+      }
+      confirmationPlaceholder={t('usersView.enableModal.confirmWord')}
+      confirmationMismatch={t('usersView.enableModal.nameMismatch')}
+      onConfirm={async () => {
+        try {
+          await enableUser(user.id).unwrap();
+          onSuccess();
+        } catch {}
+      }}
+      onClose={onClose}
+    />
   );
 }
 
@@ -1438,106 +1321,37 @@ function DeleteUserModal({
   onSuccess: () => void;
 }) {
   const { t } = useTranslation();
-  const { visible, close } = useModalFade(onClose);
-  const [confirming, setConfirming] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [deleteUserPermanently] = useDeleteUserPermanentlyMutation();
 
-  const startAction = () => {
-    setConfirming(true);
-    setProgress(0);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => setProgress(100));
-    });
-    timerRef.current = setTimeout(async () => {
-      try {
-        await deleteUserPermanently(user.id).unwrap();
-        onSuccess();
-      } catch {}
-      close();
-    }, 3000);
-  };
-
-  const cancelAction = () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    setConfirming(false);
-    setProgress(0);
-  };
-
-  useEffect(
-    () => () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    },
-    []
-  );
-
   return (
-    <div
-      className={`fixed inset-0 z-[10000] flex items-center justify-center px-4 transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
-    >
-      <div
-        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
-        onClick={confirming ? cancelAction : close}
-      />
-      <div
-        className={`relative bg-white rounded-2xl shadow-xl w-full max-w-[440px] overflow-hidden transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
-      >
-        <div className="flex flex-col items-center px-8 pt-8 pb-7 text-center">
-          <div className="w-14 h-14 rounded-full bg-red-50 border border-red-200 flex items-center justify-center mb-4">
-            <TrashIcon />
-          </div>
-          <h2 className="text-[18px] font-semibold text-gray-900 mb-2">
-            {t('usersView.deleteModal.title')}
-          </h2>
-          <p className="text-[13.5px] text-gray-500 leading-relaxed mb-1">
-            {t('usersView.deleteModal.description', { name: user.name })}
-          </p>
-          <p className="text-[12.5px] text-gray-400 mt-1">{user.email}</p>
-
-          {confirming ? (
-            <div className="w-full mt-7 space-y-3">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-[12.5px] text-red-500 font-medium">
-                  {t('usersView.deleteModal.confirming')}
-                </span>
-              </div>
-              <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-[#ef4444] rounded-full"
-                  style={{
-                    width: `${progress}%`,
-                    transition:
-                      progress === 100 ? 'width 3000ms linear' : 'none',
-                  }}
-                />
-              </div>
-              <button
-                onClick={cancelAction}
-                className="w-full mt-1 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-              >
-                {t('usersView.deleteModal.cancel')}
-              </button>
-            </div>
-          ) : (
-            <div className="flex gap-3 w-full mt-7">
-              <button
-                onClick={close}
-                className="flex-1 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-              >
-                {t('usersView.deleteModal.cancel')}
-              </button>
-              <button
-                onClick={startAction}
-                className="flex-1 py-2.5 rounded-lg bg-[#ef4444] hover:bg-[#dc2626] text-white text-[14px] font-medium transition-colors shadow-sm"
-              >
-                {t('usersView.deleteModal.confirm')}
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+    <ConfirmationModal
+      variant="danger"
+      icon={<TrashIcon />}
+      title={t('usersView.deleteModal.title')}
+      message={t('usersView.deleteModal.description', { name: user.name })}
+      detail={user.email}
+      confirmLabel={t('usersView.deleteModal.confirm')}
+      cancelLabel={t('usersView.deleteModal.cancel')}
+      requireConfirmationText={t('usersView.deleteModal.confirmWord')}
+      confirmationPrompt={
+        <>
+          {t('usersView.deleteModal.typeToConfirm')}{' '}
+          <span className="font-semibold text-gray-700">
+            &quot;{t('usersView.deleteModal.confirmWord')}&quot;
+          </span>{' '}
+          {t('usersView.deleteModal.toConfirm')}
+        </>
+      }
+      confirmationPlaceholder={t('usersView.deleteModal.confirmWord')}
+      confirmationMismatch={t('usersView.deleteModal.nameMismatch')}
+      onConfirm={async () => {
+        try {
+          await deleteUserPermanently(user.id).unwrap();
+          onSuccess();
+        } catch {}
+      }}
+      onClose={onClose}
+    />
   );
 }
 
@@ -2021,6 +1835,9 @@ export default function AccountsPage() {
   const [disableTarget, setDisableTarget] = useState<UserTarget | null>(null);
   const [enableTarget, setEnableTarget] = useState<UserTarget | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<UserTarget | null>(null);
+  const [successAction, setSuccessAction] = useState<
+    'delete' | 'enable' | 'disable' | null
+  >(null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterActive, setFilterActive] = useState(false);
@@ -2208,6 +2025,7 @@ export default function AccountsPage() {
           onSuccess={() => {
             refetch();
             setDisableTarget(null);
+            setSuccessAction('disable');
           }}
         />
       )}
@@ -2218,6 +2036,7 @@ export default function AccountsPage() {
           onSuccess={() => {
             refetch();
             setEnableTarget(null);
+            setSuccessAction('enable');
           }}
         />
       )}
@@ -2228,10 +2047,21 @@ export default function AccountsPage() {
           onSuccess={() => {
             refetch();
             setDeleteTarget(null);
+            setSuccessAction('delete');
             if (pagedUsers.length === 1 && currentPage > 1) {
               setCurrentPage((p) => p - 1);
             }
           }}
+        />
+      )}
+      {successAction && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t(`usersView.actionSuccess.${successAction}.title`)}
+          message={t(`usersView.actionSuccess.${successAction}.message`)}
+          confirmLabel={t('usersView.actionSuccess.close')}
+          onClose={() => setSuccessAction(null)}
         />
       )}
 

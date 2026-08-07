@@ -33,7 +33,6 @@ import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-req
 import { useUpdateAccessRequestMutation } from '@/modules/data-product/data-product';
 import type { ActivityItem } from '@/modules/superadmin-dashboard/interface';
 import { inter } from '@/lib/typography';
-import { Workflow, Database, FileCheck, KeyRound } from 'lucide-react';
 import { Status } from '@/common/components/ui/Status';
 import {
   Workflow,

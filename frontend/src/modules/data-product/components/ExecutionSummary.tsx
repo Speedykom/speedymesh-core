@@ -154,76 +154,76 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
                 'No executions yet. Run the process to see results here.'}
             </div>
           ) : (
-          <Table className="text-sm">
-            <TableHead>
-              <TableRow>
-                <TableHeaderCell className="text-center py-2">
-                  {t('dataProductExecution.executionDate')}
-                </TableHeaderCell>
-                <TableHeaderCell className="text-center py-2">
-                  {t('dataProductExecution.task')}
-                </TableHeaderCell>
-                <TableHeaderCell className="text-center py-2">
-                  {t('dataProductExecution.taskOrder')}
-                </TableHeaderCell>
-                <TableHeaderCell className="text-center py-2">
-                  {t('dataProductExecution.status')}
-                </TableHeaderCell>
-                <TableHeaderCell className="text-center py-2">
-                  {t('dataProductExecution.log')}
-                </TableHeaderCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {sortedTasks.map((task, index) => {
-                const taskStatus =
-                  task.state === 'success' ? 'success' : 'failed';
-                const statusIcon =
-                  taskStatus === 'success' ? (
-                    <LuArrowUp className="inline-block align-middle" />
-                  ) : (
-                    <LuArrowDownRight className="inline-block align-middle" />
-                  );
-                const statusText = task.state === 'success' ? 'OK' : 'NOK';
-                return (
-                  <TableRow key={task.task_id}>
-                    <TableCell className="text-center py-2">
-                      {formatDate(task.start_date)}
-                    </TableCell>
-                    <TableCell className="text-center py-2">
-                      {task.task_id || 'N/A'}
-                    </TableCell>
-                    <TableCell className="text-center py-2">
-                      <Badge className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset bg-blue-50 text-blue-900 ring-blue-500/30">
-                        <GiAerialSignal className="inline-block align-middle mr-2" />
-                        <span className="align-middle">
-                          {`${index + 1} /
+            <Table className="text-sm">
+              <TableHead>
+                <TableRow>
+                  <TableHeaderCell className="text-center py-2">
+                    {t('dataProductExecution.executionDate')}
+                  </TableHeaderCell>
+                  <TableHeaderCell className="text-center py-2">
+                    {t('dataProductExecution.task')}
+                  </TableHeaderCell>
+                  <TableHeaderCell className="text-center py-2">
+                    {t('dataProductExecution.taskOrder')}
+                  </TableHeaderCell>
+                  <TableHeaderCell className="text-center py-2">
+                    {t('dataProductExecution.status')}
+                  </TableHeaderCell>
+                  <TableHeaderCell className="text-center py-2">
+                    {t('dataProductExecution.log')}
+                  </TableHeaderCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {sortedTasks.map((task, index) => {
+                  const taskStatus =
+                    task.state === 'success' ? 'success' : 'failed';
+                  const statusIcon =
+                    taskStatus === 'success' ? (
+                      <LuArrowUp className="inline-block align-middle" />
+                    ) : (
+                      <LuArrowDownRight className="inline-block align-middle" />
+                    );
+                  const statusText = task.state === 'success' ? 'OK' : 'NOK';
+                  return (
+                    <TableRow key={task.task_id}>
+                      <TableCell className="text-center py-2">
+                        {formatDate(task.start_date)}
+                      </TableCell>
+                      <TableCell className="text-center py-2">
+                        {task.task_id || 'N/A'}
+                      </TableCell>
+                      <TableCell className="text-center py-2">
+                        <Badge className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset bg-blue-50 text-blue-900 ring-blue-500/30">
+                          <GiAerialSignal className="inline-block align-middle mr-2" />
+                          <span className="align-middle">
+                            {`${index + 1} /
                         ${allTasks.length}`}
-                        </span>
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-center py-2">
-                      <Status
-                        status={taskStatus}
-                        label={statusText}
-                        icon={statusIcon}
-                        className="min-w-[70px]"
-                      />
-                    </TableCell>
-                    <TableCell className="text-center py-2">
-                      <Button
-                        size="xs"
-                        variant="primary"
-                        onClick={() => handleLogClick(task.task_id)}
-                      >
-                        {t('dataProductExecution.log')}
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                          </span>
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-center py-2">
+                        <Status
+                          status={taskStatus}
+                          label={statusText}
+                          icon={statusIcon}
+                          className="min-w-[70px]"
+                        />
+                      </TableCell>
+                      <TableCell className="text-center py-2">
+                        <Button
+                          size="xs"
+                          variant="primary"
+                          onClick={() => handleLogClick(task.task_id)}
+                        >
+                          {t('dataProductExecution.log')}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
           )}
         </div>
 

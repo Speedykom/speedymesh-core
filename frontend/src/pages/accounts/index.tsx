@@ -25,7 +25,6 @@ import {
 } from '@/modules/user/user';
 import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
 import { Status } from '@/common/components/ui/Status';
-import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { InlineCreator } from '@/common/components/SuperAdmin/shared/InlineCreator';
 import { ActionCard } from '@/common/components/SuperAdmin/shared/ActionCard';
 import Modal from '@/common/components/ui/Modal';
@@ -1670,12 +1669,6 @@ type InvitationRow = {
   created_at: string;
   expires_at: string;
   status: string;
-};
-
-const INV_STATUS_CLASS: Record<string, string> = {
-  pending: 'bg-yellow-50 text-yellow-600 border-yellow-200',
-  accepted: 'bg-emerald-50 text-emerald-600 border-emerald-200',
-  cancelled: 'bg-red-50 text-red-500 border-red-200',
 };
 
 function buildInvitationColumns(

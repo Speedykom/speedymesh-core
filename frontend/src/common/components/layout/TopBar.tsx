@@ -92,14 +92,6 @@ export default function TopBar({ route = '' }: TopBarProps) {
       hasSearch: true,
       searchPlaceholder: t('topbar.searchDataProducts'),
     },
-    dashboards: {
-      hasSearch: true,
-      searchPlaceholder: t('topbar.searchDashboards'),
-    },
-    charts: {
-      hasSearch: true,
-      searchPlaceholder: t('topbar.searchCharts'),
-    },
   };
 
   const currentConfig = routeConfig[route as keyof typeof routeConfig] ?? {

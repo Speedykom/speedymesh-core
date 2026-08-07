@@ -26,7 +26,6 @@ import {
   Zap,
   Loader2,
   CheckCircle,
-  Search,
   ChevronLeft,
   ChevronRight,
   Database,
@@ -34,6 +33,7 @@ import {
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import PageHeading from '@/common/components/ui/PageHeading';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetTagsQuery } from '../data-product';
 import { useSearch } from '@/common/contexts/SearchContext';
@@ -88,7 +88,6 @@ export default function DataProductList() {
   const router = useRouter();
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const { searchQuery, setSearchQuery } = useSearch();
-  const [localSearch, setLocalSearch] = useState(searchQuery);
 
   const [isCreatingProduct, setIsCreatingProduct] = useState(false);
   const [creationSuccess, setCreationSuccess] = useState(false);
@@ -124,8 +123,7 @@ export default function DataProductList() {
 
   useEffect(() => {
     setCurrentPage(1);
-    setSearchQuery(localSearch);
-  }, [localSearch, setSearchQuery]);
+  }, [searchQuery]);
 
   const { data: DataProduct, isError } = useListDataProductsQuery({
     page: currentPage,
@@ -141,10 +139,10 @@ export default function DataProductList() {
       (myAccessRequests?.requests ?? []).filter(
         (r) =>
           r.status === 'APPROVED' &&
-          (!localSearch ||
-            r.resource.name.toLowerCase().includes(localSearch.toLowerCase()))
+          (!searchQuery ||
+            r.resource.name.toLowerCase().includes(searchQuery.toLowerCase()))
       ),
-    [myAccessRequests, localSearch]
+    [myAccessRequests, searchQuery]
   );
 
   const PAGE_SIZE = 6;
@@ -486,19 +484,13 @@ export default function DataProductList() {
       {/* Search + action buttons */}
       <div className="flex items-center gap-3 mb-5">
         {/* Search */}
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9ca3af] pointer-events-none" />
-          <input
-            type="text"
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
-            placeholder={t('dataProduct.list.searchPlaceholder', {
-              defaultValue: 'Search for data products by name',
-            })}
-            className="w-full h-[41px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors"
-            disabled={isCreatingProduct}
-          />
-        </div>
+        <SearchInput
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder={t('dataProduct.list.searchPlaceholder', {
+            defaultValue: 'Search for data products by name',
+          })}
+        />
 
         {/* Add New */}
         <button
@@ -774,14 +766,14 @@ export default function DataProductList() {
           <EmptyState
             icon={Database}
             title={
-              localSearch
+              searchQuery
                 ? t('dataProduct.list.noSearchResults', {
-                    query: localSearch,
+                    query: searchQuery,
                   })
                 : t('dataProduct.list.noGrantedAccess')
             }
             description={
-              localSearch
+              searchQuery
                 ? t('dataProduct.list.tryDifferentSearch')
                 : t('dataProduct.list.noGrantedAccessDesc')
             }
@@ -907,16 +899,16 @@ export default function DataProductList() {
           /* Empty state — tab-aware */
           (() => {
             const isTeamOrOrgTab = activeTab === thirdTabValue;
-            const emptyTitle = localSearch
+            const emptyTitle = searchQuery
               ? t('dataProduct.list.noSearchResults', {
-                  query: localSearch,
+                  query: searchQuery,
                 })
               : isTeamOrOrgTab && isOrgAdmin
                 ? t('dataProduct.list.noProductsCreatedByOrg')
                 : isTeamOrOrgTab
                   ? t('dataProduct.list.noProductsCreatedByTeam')
                   : t('dataProduct.list.noProductsCreatedByMe');
-            const emptyDesc = localSearch
+            const emptyDesc = searchQuery
               ? t('dataProduct.list.tryDifferentSearch', {
                   defaultValue: 'Try a different search term.',
                 })

@@ -1,7 +1,6 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Search,
   Lock,
   Clock,
   ChevronLeft,
@@ -11,6 +10,7 @@ import {
 } from 'lucide-react';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import { usePermission } from '@/common/hooks/use-permission';
 import Link from 'next/link';
@@ -38,7 +38,6 @@ export default function DataCatalogPage() {
   const { data: userData, isLoading: userLoading } = useMeQuery('');
   const isMemberOfTeamOrOrg = userData?.team_org_membership;
 
-  const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [domainFilter, setDomainFilter] = useState('');
   const [tagsFilter, setTagsFilter] = useState<string[]>([]);
@@ -47,10 +46,10 @@ export default function DataCatalogPage() {
   const [requestModalProduct, setRequestModalProduct] =
     useState<DataProduct | null>(null);
 
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search), 300);
-    return () => clearTimeout(timer);
-  }, [search]);
+  const handleSearchChange = (value: string) => {
+    setDebouncedSearch(value);
+    setPage(1);
+  };
 
   const {
     data: productsData,
@@ -167,19 +166,11 @@ export default function DataCatalogPage() {
 
         {/* ── Search & Filter ── */}
         <div className="flex items-center gap-3">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-[16px] h-[16px] text-[#9ca3af]" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder={t('dataCatalog.searchPlaceholder')}
-              className="w-full h-[40px] pl-9 pr-4 rounded-[10px] border border-[#e5e7eb] text-[14px] text-[#111827] placeholder-[#9ca3af] bg-white outline-none focus:border-[#56a09a] focus:ring-1 focus:ring-[#56a09a] transition-colors"
-            />
-          </div>
+          <SearchInput
+            value={debouncedSearch}
+            onChange={handleSearchChange}
+            placeholder={t('dataCatalog.searchPlaceholder')}
+          />
 
           <FilterPanel
             label={t('dataCatalog.filtersTitle')}
@@ -271,12 +262,12 @@ export default function DataCatalogPage() {
           <EmptyState
             icon={Database}
             title={
-              search
-                ? t('dataCatalog.noSearchResults', { query: search })
+              debouncedSearch
+                ? t('dataCatalog.noSearchResults', { query: debouncedSearch })
                 : t('dataCatalog.noResults')
             }
             description={
-              search
+              debouncedSearch
                 ? t('dataCatalog.tryDifferentSearch')
                 : t('dataCatalog.noResultsDesc')
             }

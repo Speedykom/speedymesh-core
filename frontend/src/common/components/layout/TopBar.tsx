@@ -88,45 +88,21 @@ export default function TopBar({ route = '' }: TopBarProps) {
   ];
 
   const routeConfig = {
-    home: {
-      title: t('topbar.dataHub'),
-      hasSearch: false,
-      searchPlaceholder: '',
-    },
-    pipelines: {
-      title: t('topbar.dataPipelines'),
-      hasSearch: false,
-      searchPlaceholder: '',
-    },
-    users: {
-      title: t('topbar.appAccounts'),
-      hasSearch: false,
-      searchPlaceholder: '',
-    },
     'data-products': {
-      title: t('topbar.dataProducts'),
       hasSearch: true,
       searchPlaceholder: t('topbar.searchDataProducts'),
     },
-    'data-contracts': {
-      title: t('topbar.dataContracts'),
-      hasSearch: false,
-      searchPlaceholder: '',
-    },
     dashboards: {
-      title: t('topbar.supersetDashboards'),
       hasSearch: true,
       searchPlaceholder: t('topbar.searchDashboards'),
     },
     charts: {
-      title: t('topbar.charts'),
       hasSearch: true,
       searchPlaceholder: t('topbar.searchCharts'),
     },
   };
 
   const currentConfig = routeConfig[route as keyof typeof routeConfig] ?? {
-    title: '',
     hasSearch: false,
     searchPlaceholder: '',
   };

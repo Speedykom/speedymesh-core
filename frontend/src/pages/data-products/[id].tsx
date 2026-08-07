@@ -24,6 +24,7 @@ import {
   Users,
 } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
+import Tabs from '@/common/components/ui/Tabs';
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/modules/data-product/components/DataProductsView/GeneralDataProductsTab';
@@ -365,19 +366,39 @@ export default function DataProductDetailsPage() {
     dataProduct.team?.members?.find((m: TeamMember) => m.role === 'owner')
       ?.name ?? t('common.notSet');
 
-  const tabBtn = (tab: TabId, label: string) => (
-    <button
-      key={tab}
-      onClick={() => handleTabChange(tab)}
-      className={`px-4 py-3 text-sm border-b-2 whitespace-nowrap transition-colors duration-200 ${
-        activeTab === tab
-          ? 'text-primary border-primary font-medium'
-          : 'text-[#717171] border-transparent hover:text-primary'
-      }`}
-    >
-      {label}
-    </button>
-  );
+  const tabItems = [
+    { key: 'general', label: t('dataProductDetails.firstTabGeneral') },
+    { key: 'inputPorts', label: t('dataProductDetails.firstTabInputPorts') },
+    { key: 'outputPorts', label: t('dataProductDetails.firstTabOutputPorts') },
+    ...(dataTabVisible
+      ? [{ key: 'data', label: t('dataProductDetails.firstTabData') }]
+      : []),
+    ...(isOwner() || isEditor() || isConsumer()
+      ? [
+          {
+            key: 'execution',
+            label: t('dataProductDetails.secondTabExecution'),
+          },
+          { key: 'charts', label: t('dataProductDetails.secondTabChart') },
+          {
+            key: 'validation',
+            label: t('dataProductDetails.fourthCardDataContractLabel'),
+          },
+        ]
+      : []),
+    ...(isOwner() || isEditor()
+      ? [
+          {
+            key: 'auditTrail',
+            label: t('dataProductDetails.firstTabAuditTrail'),
+          },
+          {
+            key: 'governance',
+            label: t('dataProductDetails.firstTabGovernance'),
+          },
+        ]
+      : []),
+  ];
 
   return (
     <Layout>
@@ -751,32 +772,12 @@ export default function DataProductDetailsPage() {
               Consumer:                            + Data · Execution · Charts · Validation
               Editor:                              + Audit Trail · Governance
               Owner:                               (same as Editor) */}
-        <div className="w-full overflow-x-auto border-b border-[#ebe6e8]">
-          <div className="flex items-stretch">
-            {/* Visible to all roles */}
-            {tabBtn('general', t('dataProductDetails.firstTabGeneral'))}
-            {tabBtn('inputPorts', t('dataProductDetails.firstTabInputPorts'))}
-            {tabBtn('outputPorts', t('dataProductDetails.firstTabOutputPorts'))}
-            {/* Data tab: consumers+ and public viewers with preview enabled */}
-            {dataTabVisible &&
-              tabBtn('data', t('dataProductDetails.firstTabData'))}
-            {/* Consumer and above */}
-            {(isOwner() || isEditor() || isConsumer()) &&
-              tabBtn('execution', t('dataProductDetails.secondTabExecution'))}
-            {(isOwner() || isEditor() || isConsumer()) &&
-              tabBtn('charts', t('dataProductDetails.secondTabChart'))}
-            {(isOwner() || isEditor() || isConsumer()) &&
-              tabBtn(
-                'validation',
-                t('dataProductDetails.fourthCardDataContractLabel')
-              )}
-            {/* Editor and above */}
-            {(isOwner() || isEditor()) &&
-              tabBtn('auditTrail', t('dataProductDetails.firstTabAuditTrail'))}
-            {(isOwner() || isEditor()) &&
-              tabBtn('governance', t('dataProductDetails.firstTabGovernance'))}
-          </div>
-        </div>
+        <Tabs
+          tabs={tabItems}
+          activeKey={activeTab}
+          onChange={(key) => handleTabChange(key as TabId)}
+          className="mb-0"
+        />
 
         {/* Tab content */}
         <AnimatePresence mode="wait">

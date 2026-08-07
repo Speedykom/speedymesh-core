@@ -1,14 +1,13 @@
-import React, { ReactNode, useRef, useEffect, useState } from 'react';
+import React, { ReactNode, useRef, useEffect } from 'react';
 import ReactDom from 'react-dom';
-import { X } from 'lucide-react';
+import { FiX } from 'react-icons/fi';
 
 interface ModalProps {
   children: ReactNode;
+  title?: string | React.ReactNode;
   isOpen: boolean;
   onClose: () => void;
-  title?: string | React.ReactNode;
-  subtitle?: string;
-  maxWidth?: string;
+  width?: string;
   height?: string;
   footer?: ReactNode;
   customHeader?: ReactNode;
@@ -20,96 +19,79 @@ const Portal = ({ children }: { children: ReactNode }) => {
 
 const Modal: React.FC<ModalProps> = ({
   children,
+  title,
   isOpen,
   onClose,
-  title,
-  subtitle,
-  maxWidth = '560px',
-  height,
+  width = '800px',
+  height = 'auto',
   footer,
   customHeader,
 }) => {
-  const [mounted, setMounted] = useState(isOpen);
-  const [visible, setVisible] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (isOpen) {
-      setMounted(true);
-      document.body.style.overflow = 'hidden';
-      const id = requestAnimationFrame(() => setVisible(true));
-      return () => cancelAnimationFrame(id);
-    } else {
-      setVisible(false);
-      document.body.style.overflow = '';
-      const timer = setTimeout(() => setMounted(false), 200);
-      return () => clearTimeout(timer);
+  // Close modal when clicking outside
+  const handleBackdropClick = (e: React.MouseEvent) => {
+    if (modalRef.current && !modalRef.current.contains(e.target as Node)) {
+      onClose();
     }
-  }, [isOpen]);
-
-  useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) handleClose();
-    };
-    if (isOpen) document.addEventListener('keydown', handleEsc);
-    return () => document.removeEventListener('keydown', handleEsc);
-  }, [isOpen]);
-
-  const handleClose = () => {
-    setVisible(false);
-    setTimeout(onClose, 200);
   };
 
-  if (!mounted) return null;
+  // Close modal when pressing Escape key
+  useEffect(() => {
+    const handleEscapeKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener('keydown', handleEscapeKey);
+      document.body.style.overflow = 'hidden'; // Prevent scrolling when modal is open
+    }
+
+    return () => {
+      document.removeEventListener('keydown', handleEscapeKey);
+      document.body.style.overflow = 'auto'; // Restore scrolling when modal is closed
+    };
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
 
   return (
     <Portal>
       <div
-        className={`fixed inset-0 z-[10000] flex items-center justify-center px-4 py-6 transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
+        className="fixed inset-0 z-[10000] flex items-center justify-center bg-black bg-opacity-50"
+        onClick={handleBackdropClick}
       >
         <div
-          className="absolute inset-0 bg-black/30 backdrop-blur-sm"
-          onClick={handleClose}
-        />
-        <div
           ref={modalRef}
-          className={`relative bg-white rounded-2xl shadow-xl w-full flex flex-col transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
-          style={{
-            maxWidth,
-            maxHeight: 'calc(100vh - 3rem)',
-            ...(height ? { height } : {}),
-          }}
+          className="bg-white rounded-lg shadow-xl overflow-hidden"
+          style={{ width, height, maxWidth: '95vw', maxHeight: '95vh' }}
         >
+          {/* Header */}
           {customHeader || (
-            <div className="px-6 pt-6 pb-4 border-b border-gray-100 flex-shrink-0 rounded-t-2xl bg-white overflow-hidden">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <h2 className="text-[18px] font-semibold text-gray-900 leading-tight">
-                    {title}
-                  </h2>
-                  {subtitle && (
-                    <p className="text-[13.5px] text-gray-500 mt-1">
-                      {subtitle}
-                    </p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  className="text-gray-400 hover:text-gray-600 transition-colors mt-0.5 flex-shrink-0"
-                >
-                  <X size={18} />
-                </button>
-              </div>
+            <div className="flex justify-between items-center px-6 py-4 border-b border-gray-200">
+              <h2 className="text-xl font-semibold">{title}</h2>
+              <button
+                onClick={onClose}
+                className="text-gray-500 hover:text-gray-700 focus:outline-none"
+              >
+                <FiX size={24} />
+              </button>
             </div>
           )}
 
-          <div className="px-6 py-5 overflow-y-auto flex-1 min-h-0">
+          {/* Content */}
+          <div
+            className="p-6 overflow-y-auto"
+            style={{ maxHeight: 'calc(95vh - 130px)' }}
+          >
             {children}
           </div>
 
+          {/* Footer */}
           {footer && (
-            <div className="px-6 pb-6 pt-4 border-t border-gray-100 flex items-center justify-end gap-3 flex-shrink-0 rounded-b-2xl bg-white overflow-hidden">
+            <div className="px-6 py-4 border-t border-gray-200 bg-gray-50">
               {footer}
             </div>
           )}

@@ -21,8 +21,6 @@ interface AccessManagementDataProductDialogProps {
   requestInfo: { name?: string; team?: { name: string } | null };
 }
 
-type ConsumerChoice = 'TEAM' | 'SINGLE_USER';
-
 const PurposesFR: Array<string> = [
   'Recherche',
   "Intégration de données (combiner ces données avec d'autres produits de données)",
@@ -76,11 +74,11 @@ export default function AccessManagementDataProductDialog({
 
   const handleRequestAccess = async () => {
     try {
-      if (!selectedPurpose || (consumerChoice === 'TEAM' && !selectedTeam)) {
+      if (!selectedPurpose || (consumerChoice === 2 && !selectedTeam)) {
         showToast('error', t('accessManagement.missingFields'));
         return;
       }
-      const access_scope = consumerChoice === 'TEAM' ? 'TEAM' : 'SINGLE_USER';
+      const access_scope = consumerChoice === 2 ? 'TEAM' : 'SINGLE_USER';
       const selectedTeamObj = teamsList?.teams.find(
         (team) => team.id === selectedTeam
       );
@@ -89,7 +87,7 @@ export default function AccessManagementDataProductDialog({
         id: id as string,
         access_scope,
         purpose: selectedPurpose,
-        ...(consumerChoice === 'TEAM' &&
+        ...(consumerChoice === 2 &&
           selectedTeam && {
             selected_team: selectedTeam,
             selected_team_name: selectedTeamName,
@@ -113,23 +111,21 @@ export default function AccessManagementDataProductDialog({
   }
 
   const { t, i18n } = useTranslation();
-  const [consumerChoice, setConsumerChoice] = useState<ConsumerChoice>(
-    isTeamAdmin ? 'TEAM' : 'SINGLE_USER'
+  const [consumerChoice, setConsumerChoice] = useState<number>(
+    isTeamAdmin ? 2 : 3
   );
 
   useEffect(() => {
-    if (isTeamAdmin && consumerChoice === 'TEAM' && teamsList?.teams?.length) {
+    if (isTeamAdmin && consumerChoice === 2 && teamsList?.teams?.length) {
       setSelectedTeam(teamsList.teams[0].id);
     }
   }, [isTeamAdmin, consumerChoice, teamsList]);
 
-  // Values are kept as string literals to stay compatible with the
-  // ConsumerChoice type. Data catalog uses the same pattern.
   const options = [
     ...(isTeamAdmin
       ? [
           {
-            value: 'TEAM' as const,
+            value: 2,
             Icon: Users,
             label: t('accessManagement.team'),
             sub: t('accessManagement.teamDesc'),
@@ -137,7 +133,7 @@ export default function AccessManagementDataProductDialog({
         ]
       : []),
     {
-      value: 'SINGLE_USER' as const,
+      value: 3,
       Icon: User,
       label: t('accessManagement.user'),
       sub: t('accessManagement.dataProductDesc'),
@@ -145,43 +141,45 @@ export default function AccessManagementDataProductDialog({
   ];
 
   return (
-    <Modal
-      isOpen={isAccessManagementDialogOpen}
-      appElement={document.getElementById('__next') || undefined}
-      onRequestClose={closeModal}
-      contentLabel="Access Management Modal"
-      className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50"
-      overlayClassName="fixed inset-0 bg-black bg-opacity-50 z-[10000]"
-      closeTimeoutMS={300}
-      aria-labelledby="modal-title"
-      aria-describedby="modal-description"
-    >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        transition={{ duration: 0.2 }}
-        className="bg-white p-6 relative top-7 rounded-lg shadow-xl w-[950px] max-w-[90vw] md:max-w-[800px] lg:max-w-[950px]"
+    <div className="min-h-screen flex items-center justify-center bg-gray-100 absolute top-0 left-0 shadow-inner">
+      <Modal
+        isOpen={isAccessManagementDialogOpen}
+        appElement={document.getElementById('__next') || undefined}
+        onRequestClose={closeModal}
+        contentLabel="Access Management Modal"
+        className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50"
+        overlayClassName="fixed inset-0 bg-black bg-opacity-50 z-[10000]"
+        closeTimeoutMS={300}
+        aria-labelledby="modal-title"
+        aria-describedby="modal-description"
       >
-        <div className="space-y-6">
-          <div className="space-y-2">
-            <h1 className="text-3xl font-bold text-gray-900">
-              {t('accessManagement.requestAccessH')}
-            </h1>
-            <div className="text-sm text-gray-600">
-              <p>
-                {t('accessManagement.requestAccessDesc1')}
-                <span className="text-blue-600 font-bold">
-                  {requestInfo.name}
-                </span>
-              </p>
-              <p>
-                {t('accessManagement.requestAccessDesc3')}
-                <span className="text-blue-600 font-bold">
-                  {requestInfo.team?.name || ''}
-                </span>
-                {t('accessManagement.requestAccessDesc4')}
-              </p>
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.95 }}
+          transition={{ duration: 0.2 }}
+          className="bg-white p-6 relative top-7 rounded-lg shadow-xl w-[950px] max-w-[90vw] md:max-w-[800px] lg:max-w-[950px]"
+        >
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <h1 className="text-3xl font-bold text-gray-900">
+                {t('accessManagement.requestAccessH')}
+              </h1>
+              <div className="text-sm text-gray-600">
+                <p>
+                  {t('accessManagement.requestAccessDesc1')}
+                  <span className="text-blue-600 font-bold">
+                    {requestInfo.name}
+                  </span>
+                </p>
+                <p>
+                  {t('accessManagement.requestAccessDesc3')}
+                  <span className="text-blue-600 font-bold">
+                    {requestInfo.team?.name || ''}
+                  </span>
+                  {t('accessManagement.requestAccessDesc4')}
+                </p>
+              </div>
             </div>
 
             {/* Consumer type selector — only shown when there's a real choice */}
@@ -235,7 +233,7 @@ export default function AccessManagementDataProductDialog({
                 </div>
 
                 {/* Auto-selected team pill — shown when team admin picks Team */}
-                {consumerChoice === 'TEAM' && teamsList?.teams?.[0] && (
+                {consumerChoice === 2 && teamsList?.teams?.[0] && (
                   <div className="flex items-center gap-2 px-3.5 py-2.5 bg-[#56A09A]/5 border border-[#56A09A]/20 rounded-lg">
                     <Users className="w-4 h-4 text-[#56A09A] flex-shrink-0" />
                     <span className="text-[13px] font-medium text-[#56A09A]">
@@ -264,7 +262,7 @@ export default function AccessManagementDataProductDialog({
                   <Select
                     defaultValue=""
                     placeholder={t('accessManagement.purposePlaceholder')}
-                    onValueChange={(value) => setSelectedPurpose(value)} // Ensure purpose is set for FR as well
+                    onValueChange={(value) => setSelectedPurpose(value)}
                     className="border-gray-300 focus:border-blue-500 focus:ring-blue-500"
                   >
                     {PurposesFR.map((e, k) => (
@@ -293,24 +291,24 @@ export default function AccessManagementDataProductDialog({
               </div>
             </div>
           </div>
-        </div>
-        <div className="py-4 flex justify-end space-x-3">
-          <Button
-            variant="secondary"
-            className="hover:bg-gray-200 text-gray-700 transition-all duration-200 ease-in-out"
-            onClick={closeModal}
-          >
-            {t('accessManagement.cancel')}
-          </Button>
-          <Button
-            variant="primary"
-            className="bg-primary hover:bg-primary/90 text-white transition-all duration-200 ease-in-out"
-            onClick={handleRequestAccess}
-          >
-            {t('accessManagement.applyButton')}
-          </Button>
-        </div>
-      </motion.div>
-    </Modal>
+          <div className="py-4 flex justify-end space-x-3">
+            <Button
+              variant="secondary"
+              className="hover:bg-gray-200 text-gray-700 transition-all duration-200 ease-in-out"
+              onClick={closeModal}
+            >
+              {t('accessManagement.cancel')}
+            </Button>
+            <Button
+              variant="primary"
+              className="bg-primary hover:bg-primary/90 text-white transition-all duration-200 ease-in-out"
+              onClick={handleRequestAccess}
+            >
+              {t('accessManagement.applyButton')}
+            </Button>
+          </div>
+        </motion.div>
+      </Modal>
+    </div>
   );
 }

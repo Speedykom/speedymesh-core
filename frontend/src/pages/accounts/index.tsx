@@ -1,9 +1,18 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+  useCallback,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Building2, Users, ChevronDown, Plus, Search } from 'lucide-react';
+import { Building2, Users, ChevronDown, User, Mail } from 'lucide-react';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { Unauthorized } from '@/common/components/ui/Unauth';
+import PageHeading from '@/common/components/ui/PageHeading';
 import {
   useListAccountsQuery,
   useGetRealmRoleOfUserQuery,
@@ -11,8 +20,8 @@ import {
   useListOrganizationsQuery,
   useListTeamsQuery,
   useSendInvitationMutation,
-  useCreateTeamMutation,
   useCreateOrganizationMutation,
+  useCreateTeamMutation,
   useCancelInvitationMutation,
   useResendInvitationMutation,
 } from '@/modules/admin/admin';
@@ -24,16 +33,20 @@ import {
 } from '@/modules/user/user';
 import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
 import { Status } from '@/common/components/ui/Status';
-import { InlineCreator } from '@/common/components/SuperAdmin/shared/InlineCreator';
-import { ActionCard } from '@/common/components/SuperAdmin/shared/ActionCard';
-import Modal from '@/common/components/ui/Modal';
-import { EMAIL_RE } from '@/common/components/SuperAdmin/shared/types';
+import { FilterPanel } from '@/common/components/ui/FilterPanel';
 
 const ROLE_INVITE_PERMISSIONS: Record<string, string[]> = {
   super_admin: ['organization_admin'],
   organization_admin: ['team_admin'],
   team_admin: ['standard_user'],
 };
+
+const ROLE_SCOPE_MAP: Record<string, string> = Object.fromEntries(
+  Object.entries(ROLE_INVITE_PERMISSIONS).map(([role, targets]) => [
+    role,
+    targets[0],
+  ])
+);
 
 type UserTarget = { id: string; name: string; email: string };
 
@@ -42,13 +55,6 @@ type SelectOption = {
   label: string;
   sublabel?: string;
   icon?: React.ReactNode;
-  badge?: { label: string; color: 'green' | 'amber' | 'blue' };
-};
-
-const BADGE_STYLES = {
-  green: 'bg-emerald-50 border border-emerald-200 text-emerald-700',
-  amber: 'bg-amber-50 border border-amber-200 text-amber-700',
-  blue: 'bg-blue-50 border border-blue-200 text-blue-700',
 };
 
 function CustomSelect({
@@ -58,7 +64,6 @@ function CustomSelect({
   placeholder,
   disabled,
   empty,
-  searchPlaceholder,
 }: {
   options: SelectOption[];
   value: string;
@@ -66,47 +71,110 @@ function CustomSelect({
   placeholder?: string;
   disabled?: boolean;
   empty?: string;
-  searchPlaceholder?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
+  const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
   const ref = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
+      if (
+        ref.current &&
+        !ref.current.contains(e.target as Node) &&
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
+      ) {
         setOpen(false);
-        setQuery('');
       }
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  const handleToggle = useCallback(() => {
+    if (disabled) return;
+    if (!open && btnRef.current) {
+      const rect = btnRef.current.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const dropdownHeight = 210;
+      const openUpward =
+        spaceBelow < dropdownHeight && rect.top > dropdownHeight;
+      setDropdownStyle({
+        position: 'fixed',
+        left: rect.left,
+        width: rect.width,
+        zIndex: 10001,
+        ...(openUpward
+          ? { bottom: window.innerHeight - rect.top + 4 }
+          : { top: rect.bottom + 4 }),
+      });
+    }
+    setOpen((v) => !v);
+  }, [disabled, open]);
+
   const selected = options.find((o) => o.value === value);
 
-  const filtered = useMemo(() => {
-    const q = query.toLowerCase();
-    if (!q) return options;
-    return options.filter(
-      (o) =>
-        o.label.toLowerCase().includes(q) ||
-        o.sublabel?.toLowerCase().includes(q)
-    );
-  }, [options, query]);
+  const dropdown = open ? (
+    <div
+      ref={dropdownRef}
+      style={dropdownStyle}
+      className="bg-white border border-gray-200 rounded-lg shadow-lg max-h-52 overflow-y-auto"
+    >
+      {options.length === 0 ? (
+        <div className="px-4 py-3 text-[13.5px] text-gray-400 text-center">
+          {empty}
+        </div>
+      ) : (
+        options.map((opt) => (
+          <div
+            key={opt.value}
+            onClick={() => {
+              onChange(opt.value);
+              setOpen(false);
+            }}
+            className={`px-4 py-2.5 cursor-pointer transition-colors ${
+              opt.value === value
+                ? 'bg-[#eef5f4] text-[#5ca69e] font-medium'
+                : 'text-gray-700 hover:bg-[#f5fafa]'
+            }`}
+          >
+            <div className="flex items-center gap-2 text-[14px]">
+              {opt.icon && (
+                <span
+                  className={`flex-shrink-0 ${opt.value === value ? 'text-[#5ca69e]' : 'text-gray-400'}`}
+                >
+                  {opt.icon}
+                </span>
+              )}
+              {opt.label}
+            </div>
+            {opt.sublabel && (
+              <div className="text-[12px] text-gray-400 mt-0.5 pl-5">
+                {opt.sublabel}
+              </div>
+            )}
+          </div>
+        ))
+      )}
+    </div>
+  ) : null;
 
   return (
-    <div ref={ref}>
+    <div ref={ref} className="relative">
       <button
+        ref={btnRef}
         type="button"
-        onClick={() => {
-          if (!disabled) {
-            setOpen((v) => !v);
-            setQuery('');
-          }
-        }}
-        className={`w-full flex items-center justify-between px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] shadow-sm outline-none hover:border-gray-300 transition-colors ${
-          disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+        onClick={handleToggle}
+        className={`flex w-full items-center justify-between px-3.5 py-2.5 bg-white border rounded-lg text-[14px] text-left outline-none shadow-sm transition-all ${
+          disabled
+            ? 'opacity-50 cursor-not-allowed border-gray-200'
+            : 'cursor-pointer'
+        } ${
+          open
+            ? 'border-[#5ca69e] ring-1 ring-[#5ca69e]'
+            : 'border-gray-200 hover:border-[#5ca69e]'
         }`}
       >
         <span
@@ -119,79 +187,12 @@ function CustomSelect({
         </span>
         <ChevronDown
           size={16}
-          className={`text-gray-400 flex-shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`text-gray-400 flex-shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
         />
       </button>
-
-      {open && (
-        <div className="mt-1 border border-gray-200 rounded-xl bg-white overflow-hidden shadow-sm">
-          <div className="px-3 py-2 border-b border-gray-100">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input
-                autoFocus
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={searchPlaceholder ?? 'Search...'}
-                className="w-full pl-9 pr-3 py-2 text-[14px] text-gray-900 placeholder-gray-400 border border-gray-200 rounded-lg outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e]"
-              />
-            </div>
-          </div>
-          <ul className="max-h-52 overflow-y-auto divide-y divide-gray-50">
-            {filtered.length === 0 ? (
-              <li className="px-4 py-3 text-[13.5px] text-gray-500">{empty}</li>
-            ) : (
-              filtered.map((opt) => (
-                <li
-                  key={opt.value}
-                  onClick={() => {
-                    onChange(opt.value);
-                    setQuery('');
-                    setOpen(false);
-                  }}
-                  className={`px-4 py-3 cursor-pointer hover:bg-gray-50 transition-colors ${
-                    opt.value === value ? 'bg-[#eff6f5]' : ''
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      {opt.icon && (
-                        <span
-                          className={`flex-shrink-0 ${opt.value === value ? 'text-[#5ca69e]' : 'text-gray-400'}`}
-                        >
-                          {opt.icon}
-                        </span>
-                      )}
-                      <span
-                        className={`text-[13.5px] truncate ${
-                          opt.value === value
-                            ? 'text-[#5ca69e] font-medium'
-                            : 'text-gray-900'
-                        }`}
-                      >
-                        {opt.label}
-                      </span>
-                    </div>
-                    {opt.badge && (
-                      <span
-                        className={`text-[11px] px-2 py-0.5 rounded-full flex-shrink-0 whitespace-nowrap ${BADGE_STYLES[opt.badge.color]}`}
-                      >
-                        {opt.badge.label}
-                      </span>
-                    )}
-                  </div>
-                  {opt.sublabel && (
-                    <div className="text-[12px] text-gray-400 mt-0.5">
-                      {opt.sublabel}
-                    </div>
-                  )}
-                </li>
-              ))
-            )}
-          </ul>
-        </div>
-      )}
+      {typeof window !== 'undefined' && dropdown
+        ? createPortal(dropdown, document.body)
+        : null}
     </div>
   );
 }
@@ -365,6 +366,7 @@ const RowActions = ({
   disableLabel,
   deleteLabel,
   isSuperAdmin,
+  username,
   onEnable,
   onDisable,
   onDelete,
@@ -374,6 +376,7 @@ const RowActions = ({
   disableLabel: string;
   deleteLabel: string;
   isSuperAdmin: boolean;
+  username?: string;
   onEnable: () => void;
   onDisable: () => void;
   onDelete: () => void;
@@ -382,6 +385,7 @@ const RowActions = ({
     <button
       onClick={isEnabled ? onDisable : onEnable}
       disabled={isSuperAdmin}
+      data-testid={`um-toggle-${username ?? ''}`}
       title={isEnabled ? disableLabel : enableLabel}
       aria-label={isEnabled ? disableLabel : enableLabel}
       className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
@@ -397,6 +401,7 @@ const RowActions = ({
     <button
       onClick={onDelete}
       disabled={isSuperAdmin}
+      data-testid={`um-delete-${username ?? ''}`}
       title={deleteLabel}
       aria-label={deleteLabel}
       className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${isSuperAdmin ? 'text-gray-300 cursor-not-allowed' : 'text-[#ef4444] hover:bg-red-50 hover:text-[#dc2626]'}`}
@@ -460,65 +465,76 @@ function InviteUserModal({
 }) {
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
-  const [emailFormatError, setEmailFormatError] = useState('');
   const role = allowedRoles[0] ?? '';
   const [targetId, setTargetId] = useState('');
   const [message, setMessage] = useState('');
   const [lang, setLang] = useState<'EN' | 'FR'>('EN');
   const [apiError, setApiError] = useState('');
   const [orgError, setOrgError] = useState('');
-  const [orgMode, setOrgMode] = useState<'select' | 'create' | null>(null);
-  const [pendingNewOrg, setPendingNewOrg] = useState(false);
-  const [pendingOrgName, setPendingOrgName] = useState('');
-  const [teamMode, setTeamMode] = useState<'select' | 'create' | null>(null);
+  const [showNewOrgForm, setShowNewOrgForm] = useState(false);
+  const [newOrgName, setNewOrgName] = useState('');
+  const [isCreatingOrg, setIsCreatingOrg] = useState(false);
+  const [showNewTeamForm, setShowNewTeamForm] = useState(false);
+  const [newTeamName, setNewTeamName] = useState('');
   const [pendingTeamName, setPendingTeamName] = useState('');
   const [pendingTeamOrg, setPendingTeamOrg] = useState('');
-  const [pendingNewTeam, setPendingNewTeam] = useState(false);
   const [isCreatingTeam, setIsCreatingTeam] = useState(false);
   const [teamError, setTeamError] = useState('');
-  const [isCreatingOrg, setIsCreatingOrg] = useState(false);
+  const [pendingOrgName, setPendingOrgName] = useState('');
+  const { visible, close, closeWith } = useModalFade(onClose);
   const [sendInvitation, { isLoading }] = useSendInvitationMutation();
-  const [createTeam] = useCreateTeamMutation();
   const [createOrganization] = useCreateOrganizationMutation();
+  const [createTeam] = useCreateTeamMutation();
 
   const { data: orgsRaw } = useListOrganizationsQuery();
   const { data: teamsRaw } = useListTeamsQuery();
   const { data: currentUserTeamsRaw } = useGetCurrentUserTeamsQuery();
 
   // orgs without any admin — used by super_admin inviting org_admin
+  // also temporarily injects a newly created org (by targetId + pendingOrgName) while
+  // RTK Query hasn't refetched yet, preventing a blank dropdown after org creation succeeds
+  // but invitation fails
   const orgsWithoutAdmin = useMemo<SelectOption[]>(() => {
     const all = (orgsRaw as any)?.organizations ?? [];
-    return all
-      .filter((o: any) => o.organization_admin === null)
-      .map((o: any) => ({
-        value: o.id,
-        label: o.name,
-        badge: {
-          label: t('editTeamSidebar.available'),
-          color: 'green' as const,
-        },
-      }));
-  }, [orgsRaw, t]);
+    const list = all
+      .filter((o: any) => !o.organization_admin)
+      .map((o: any) => ({ value: o.id, label: o.name }));
+    if (
+      targetId &&
+      targetId !== '__new_org__' &&
+      pendingOrgName &&
+      !list.some((o: any) => o.value === targetId)
+    ) {
+      list.push({ value: targetId, label: pendingOrgName });
+    }
+    return list;
+  }, [orgsRaw, targetId, pendingOrgName]);
+
+  const orgNameTaken = useMemo(() => {
+    const trimmed = newOrgName.trim().toLowerCase();
+    if (!trimmed) return false;
+    const all = (orgsRaw as any)?.organizations ?? [];
+    return all.some((o: any) => o.name?.toLowerCase() === trimmed);
+  }, [newOrgName, orgsRaw]);
 
   // teams for the invite target — /teams/ is already scoped to the current user's org
   const teamsForInvite = useMemo<SelectOption[]>(() => {
     const all = (teamsRaw as any)?.teams ?? [];
     return all
-      .filter((team: any) => !team.attributes?.team_admin?.length)
-      .map((team: any) => ({
-        value: team.id,
-        label: team.name,
-        badge: {
-          label: t('editTeamSidebar.available'),
-          color: 'green' as const,
-        },
+      .filter((t: any) => !t.attributes?.team_admin?.length)
+      .map((t: any) => ({
+        value: t.id,
+        label: t.name,
+        sublabel: t.path?.split('/')?.[1] ?? '',
       }));
-  }, [teamsRaw, t]);
-
-  const existingTeamNames = useMemo<string[]>(() => {
-    const all = (teamsRaw as any)?.teams ?? [];
-    return all.map((t: any) => t.name as string);
   }, [teamsRaw]);
+
+  const teamNameTaken = useMemo(() => {
+    const trimmed = newTeamName.trim().toLowerCase();
+    if (!trimmed) return false;
+    const all = (teamsRaw as any)?.teams ?? [];
+    return all.some((t: any) => t.name?.toLowerCase() === trimmed);
+  }, [newTeamName, teamsRaw]);
 
   // team admin's own teams — used when they invite a standard_user
   const myTeams = useMemo<SelectOption[]>(() => {
@@ -546,12 +562,26 @@ function InviteUserModal({
   };
   const roleNote = roleNoteMap[currentUserRole] ?? '';
 
+  const handleCreateOrg = () => {
+    if (orgNameTaken) return;
+    setPendingOrgName(newOrgName.trim());
+    setTargetId('__new_org__');
+    setNewOrgName('');
+    setShowNewOrgForm(false);
+  };
+
+  const handleCreateTeam = () => {
+    if (teamNameTaken || newTeamName.trim().length < 3) return;
+    const orgName = (teamsRaw as any)?.organization_name ?? '';
+    setPendingTeamName(newTeamName.trim());
+    setPendingTeamOrg(orgName);
+    setTargetId('__new_team__');
+    setNewTeamName('');
+    setShowNewTeamForm(false);
+  };
+
   const handleSend = async () => {
     if (!email || !role) return;
-    if (!EMAIL_RE.test(email.trim())) {
-      setEmailFormatError(t('usersView.inviteModal.invalidEmail'));
-      return;
-    }
     if (showOrgSelector && !targetId) {
       setOrgError(t('usersView.inviteModal.orgRequired'));
       return;
@@ -569,7 +599,19 @@ function InviteUserModal({
           body: { name: pendingOrgName },
         }).unwrap();
         resolvedTargetId = result.id;
+        setTargetId(result.id);
       } catch (err: any) {
+        const isDuplicate =
+          err?.status === 409 ||
+          err?.data?.error?.toLowerCase().includes('already exists');
+        if (isDuplicate) {
+          setPendingOrgName('');
+          setTargetId('');
+          setNewOrgName(pendingOrgName);
+          setShowNewOrgForm(true);
+          setIsCreatingOrg(false);
+          return;
+        }
         setOrgError(t('usersView.inviteModal.errorOrgCreate'));
         setIsCreatingOrg(false);
         return;
@@ -600,7 +642,11 @@ function InviteUserModal({
         lang?: string;
         target_id?: string;
         message?: string;
-      } = { email, role, lang };
+      } = {
+        email,
+        role,
+        lang,
+      };
       if (
         resolvedTargetId &&
         resolvedTargetId !== '__new_team__' &&
@@ -609,7 +655,7 @@ function InviteUserModal({
         payload.target_id = resolvedTargetId;
       if (message.trim()) payload.message = message.trim();
       await sendInvitation(payload).unwrap();
-      onSuccess(email);
+      closeWith(() => onSuccess(email));
     } catch (err: any) {
       const isEmailExists =
         err?.status === 409 ||
@@ -628,15 +674,411 @@ function InviteUserModal({
   const showTeamSelectorForAdmin = role === 'team_admin';
 
   return (
-    <Modal
-      isOpen
-      onClose={onClose}
-      title={t('usersView.inviteModal.title')}
-      subtitle={t('usersView.inviteModal.subtitle')}
-      footer={
-        <>
+    <div
+      className={`fixed inset-0 z-[10000] flex items-center justify-center px-4 transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
+    >
+      <div
+        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+        onClick={close}
+      />
+      <div
+        className={`relative bg-white rounded-2xl shadow-xl w-full max-w-[500px] max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
+      >
+        {/* Header */}
+        <div className="px-6 pt-6 pb-4 border-b border-gray-100 flex-shrink-0">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="text-[18px] font-semibold text-gray-900 leading-tight">
+                {t('usersView.inviteModal.title')}
+              </h2>
+              <p className="text-[13.5px] text-gray-500 mt-1">
+                {t('usersView.inviteModal.subtitle')}
+              </p>
+            </div>
+            <button
+              onClick={close}
+              className="text-gray-400 hover:text-gray-600 transition-colors mt-0.5 flex-shrink-0"
+              aria-label="Close"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        {/* Body */}
+        <div className="px-6 py-5 space-y-4 overflow-y-auto flex-1 min-h-0">
+          {/* Role info banner */}
+          <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
+            <p className="text-[13.5px] font-semibold text-blue-700">
+              {t('usersView.inviteModal.roleInfo')}: {roleLabel}
+            </p>
+            <p className="text-[13px] text-blue-500 mt-0.5">{roleNote}</p>
+          </div>
+
+          {/* Email Address */}
+          <div>
+            <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
+              {t('usersView.inviteModal.emailLabel')}{' '}
+              <span className="text-red-500">*</span>
+            </label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect width="20" height="16" x="2" y="4" rx="2" />
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                </svg>
+              </div>
+              <input
+                type="email"
+                placeholder={t('usersView.inviteModal.emailPlaceholder')}
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setApiError('');
+                }}
+                className="block w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm transition-shadow"
+              />
+            </div>
+            {apiError && (
+              <p className="text-[12.5px] text-red-500 mt-1.5">{apiError}</p>
+            )}
+          </div>
+
+          {/* Invitation Message */}
+          <div>
+            <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
+              {t('usersView.inviteModal.messageLabel')}{' '}
+              <span className="text-gray-400 text-[12px] font-normal">
+                {t('usersView.inviteModal.optional')}
+              </span>
+            </label>
+            <textarea
+              placeholder={t('usersView.inviteModal.messagePlaceholder')}
+              value={message}
+              onChange={(e) => setMessage(e.target.value.slice(0, 300))}
+              rows={4}
+              className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm transition-shadow resize-none"
+            />
+            <p className="text-[12px] text-gray-400 mt-1">
+              {t('usersView.inviteModal.characters', {
+                count: message.length,
+                max: 300,
+              })}
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
+              {t('usersView.inviteModal.langLabel')}
+            </label>
+            <div className="flex gap-2">
+              {(['EN', 'FR'] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => setLang(l)}
+                  className={`flex-1 py-2 rounded-lg border text-[13.5px] font-medium transition-colors ${
+                    lang === l
+                      ? 'bg-[#5ca69e] border-[#5ca69e] text-white shadow-sm'
+                      : 'bg-white border-gray-200 text-gray-600 hover:border-[#5ca69e] hover:text-[#5ca69e]'
+                  }`}
+                >
+                  {l === 'EN'
+                    ? t('usersView.inviteModal.langEN')
+                    : t('usersView.inviteModal.langFR')}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Organisation selector (super_admin → org_admin) */}
+          {showOrgSelector && (
+            <div>
+              <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
+                {t('usersView.inviteModal.orgLabel')}{' '}
+                <span className="text-red-500">*</span>
+              </label>
+
+              {/* State 1: org name staged — show chip */}
+              {targetId === '__new_org__' ? (
+                <div className="flex items-center justify-between px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-lg">
+                  <span className="text-[14px] text-gray-900">
+                    {pendingOrgName}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] text-[#5ca69e] font-semibold uppercase tracking-wide">
+                      {t('usersView.inviteModal.newOrg')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPendingOrgName('');
+                        setTargetId('');
+                      }}
+                      className="text-gray-400 hover:text-gray-600 transition-colors text-lg leading-none"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              ) : showNewOrgForm ? (
+                /* State 2: creating new org — show only the input form */
+                <div className="rounded-xl border border-[#5ca69e]/30 overflow-hidden">
+                  <div className="flex items-center gap-2 px-4 py-2.5 bg-[#5ca69e]/8 border-b border-[#5ca69e]/20">
+                    <Building2 size={13} className="text-[#5ca69e]" />
+                    <span className="text-[12px] font-semibold text-[#5ca69e] uppercase tracking-wide">
+                      {t('usersView.inviteModal.createNewOrg')}
+                    </span>
+                  </div>
+                  <div className="px-4 py-3 bg-gray-50/60">
+                    <input
+                      type="text"
+                      placeholder={t('addOrgSidebar.orgNamePlaceholder')}
+                      value={newOrgName}
+                      onChange={(e) => setNewOrgName(e.target.value)}
+                      className={`block w-full px-3.5 py-2.5 bg-white border rounded-lg text-[14px] text-gray-900 outline-none placeholder-gray-400 shadow-sm transition-all ${
+                        orgNameTaken
+                          ? 'border-red-400 ring-1 ring-red-300'
+                          : newOrgName.trim().length >= 3
+                            ? 'border-green-400 ring-1 ring-green-300'
+                            : 'border-gray-200 focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e]'
+                      }`}
+                      autoFocus
+                    />
+                    {newOrgName.trim().length > 0 && (
+                      <p
+                        className={`text-[12px] mt-1.5 flex items-center gap-1.5 ${orgNameTaken ? 'text-red-500' : newOrgName.trim().length >= 3 ? 'text-green-600' : 'text-amber-500'}`}
+                      >
+                        <span
+                          className={`inline-block w-1.5 h-1.5 rounded-full flex-shrink-0 ${orgNameTaken ? 'bg-red-500' : newOrgName.trim().length >= 3 ? 'bg-green-500' : 'bg-amber-400'}`}
+                        />
+                        {orgNameTaken
+                          ? t('usersView.inviteModal.errorOrgExists')
+                          : newOrgName.trim().length < 3
+                            ? t('addOrgSidebar.orgNameMinLength')
+                            : t('usersView.inviteModal.orgNameAvailable')}
+                      </p>
+                    )}
+                    <div className="flex gap-2 mt-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowNewOrgForm(false);
+                          setNewOrgName('');
+                        }}
+                        className="flex-1 py-2 rounded-lg border border-gray-200 text-[13px] font-medium text-gray-600 hover:bg-gray-100 transition-colors"
+                      >
+                        {t('usersView.inviteModal.cancel')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCreateOrg}
+                        disabled={
+                          !newOrgName.trim() ||
+                          orgNameTaken ||
+                          newOrgName.trim().length < 3
+                        }
+                        className="flex-[2] py-2 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[13px] font-medium transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        {t('addOrgSidebar.createBtn')}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                /* State 3: default — show dropdown + create link */
+                <>
+                  <CustomSelect
+                    options={orgsWithoutAdmin}
+                    value={targetId}
+                    onChange={(val) => {
+                      setTargetId(val);
+                      if (val) setOrgError('');
+                    }}
+                    placeholder={t('usersView.inviteModal.orgPlaceholder')}
+                    empty={t('usersView.inviteModal.noOrgsAvailable')}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowNewOrgForm(true);
+                      setTargetId('');
+                    }}
+                    className="mt-2.5 flex items-center gap-1.5 text-[13.5px] text-[#5ca69e] hover:text-[#4f928a] transition-colors font-medium"
+                  >
+                    <span className="text-[18px] leading-none font-light">
+                      +
+                    </span>
+                    {t('usersView.inviteModal.createNewOrg')}
+                  </button>
+                </>
+              )}
+
+              {orgError && (
+                <p className="text-[12.5px] text-red-500 mt-1.5">{orgError}</p>
+              )}
+            </div>
+          )}
+
+          {/* Team selector (org_admin → team_admin) */}
+          {showTeamSelectorForAdmin && (
+            <div>
+              <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
+                {t('usersView.inviteModal.teamLabel')}{' '}
+                <span className="text-gray-400 text-[12px] font-normal">
+                  {t('usersView.inviteModal.optional')}
+                </span>
+              </label>
+
+              {/* State 1: team name staged — show chip */}
+              {targetId === '__new_team__' ? (
+                <div className="flex items-center justify-between px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-lg">
+                  <span className="text-[14px] text-gray-900">
+                    {pendingTeamName}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] text-[#5ca69e] font-semibold uppercase tracking-wide">
+                      {t('usersView.inviteModal.newTeam')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPendingTeamName('');
+                        setPendingTeamOrg('');
+                        setTargetId('');
+                      }}
+                      className="text-gray-400 hover:text-gray-600 transition-colors text-lg leading-none"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              ) : showNewTeamForm ? (
+                /* State 2: creating new team — show input form */
+                <div className="rounded-xl border border-[#5ca69e]/30 overflow-hidden">
+                  <div className="flex items-center gap-2 px-4 py-2.5 bg-[#5ca69e]/8 border-b border-[#5ca69e]/20">
+                    <Users size={13} className="text-[#5ca69e]" />
+                    <span className="text-[12px] font-semibold text-[#5ca69e] uppercase tracking-wide">
+                      {t('usersView.inviteModal.createNewTeam')}
+                    </span>
+                  </div>
+                  <div className="px-4 py-3 bg-gray-50/60">
+                    <input
+                      type="text"
+                      placeholder={t(
+                        'usersView.inviteModal.teamNamePlaceholder'
+                      )}
+                      value={newTeamName}
+                      onChange={(e) => setNewTeamName(e.target.value)}
+                      className={`block w-full px-3.5 py-2.5 bg-white border rounded-lg text-[14px] text-gray-900 outline-none placeholder-gray-400 shadow-sm transition-all ${
+                        teamNameTaken
+                          ? 'border-red-400 ring-1 ring-red-300'
+                          : newTeamName.trim().length >= 3
+                            ? 'border-green-400 ring-1 ring-green-300'
+                            : 'border-gray-200 focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e]'
+                      }`}
+                      autoFocus
+                    />
+                    {newTeamName.trim().length > 0 && (
+                      <p
+                        className={`text-[12px] mt-1.5 flex items-center gap-1.5 ${teamNameTaken ? 'text-red-500' : newTeamName.trim().length >= 3 ? 'text-green-600' : 'text-amber-500'}`}
+                      >
+                        <span
+                          className={`inline-block w-1.5 h-1.5 rounded-full flex-shrink-0 ${teamNameTaken ? 'bg-red-500' : newTeamName.trim().length >= 3 ? 'bg-green-500' : 'bg-amber-400'}`}
+                        />
+                        {teamNameTaken
+                          ? t('usersView.inviteModal.errorTeamExists')
+                          : newTeamName.trim().length < 3
+                            ? t('addTeamSidebar.teamNameMinLength')
+                            : t('usersView.inviteModal.teamNameAvailable')}
+                      </p>
+                    )}
+                    <div className="flex gap-2 mt-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowNewTeamForm(false);
+                          setNewTeamName('');
+                        }}
+                        className="flex-1 py-2 rounded-lg border border-gray-200 text-[13px] font-medium text-gray-600 hover:bg-gray-100 transition-colors"
+                      >
+                        {t('usersView.inviteModal.cancel')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCreateTeam}
+                        disabled={
+                          !newTeamName.trim() ||
+                          teamNameTaken ||
+                          newTeamName.trim().length < 3
+                        }
+                        className="flex-[2] py-2 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[13px] font-semibold transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        {t('usersView.inviteModal.createTeamBtn')}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                /* State 3: default — show dropdown + create link */
+                <>
+                  <CustomSelect
+                    options={teamsForInvite}
+                    value={targetId}
+                    onChange={setTargetId}
+                    placeholder={t('usersView.inviteModal.teamPlaceholder')}
+                    empty={t('usersView.inviteModal.noTeamsAvailable')}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowNewTeamForm(true);
+                      setTargetId('');
+                    }}
+                    className="mt-2.5 flex items-center gap-1.5 text-[13.5px] text-[#5ca69e] hover:text-[#4f928a] transition-colors font-medium"
+                  >
+                    <span className="text-[18px] leading-none font-light">
+                      +
+                    </span>
+                    {t('usersView.inviteModal.createNewTeam')}
+                  </button>
+                </>
+              )}
+
+              {teamError && (
+                <p className="text-[12.5px] text-red-500 mt-1.5">{teamError}</p>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="px-6 pb-6 pt-4 border-t border-gray-100 flex items-center justify-end gap-3 flex-shrink-0">
           <button
-            onClick={onClose}
+            onClick={close}
             disabled={isLoading}
             className="px-5 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
           >
@@ -649,516 +1091,13 @@ function InviteUserModal({
               isCreatingTeam ||
               isCreatingOrg ||
               !email ||
-              !!emailFormatError ||
-              !EMAIL_RE.test(email.trim()) ||
-              orgMode === 'create' ||
-              teamMode === 'create' ||
-              (showOrgSelector && !targetId)
+              (showOrgSelector && !targetId && !showNewOrgForm)
             }
             className="px-5 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isLoading
+            {isLoading || isCreatingTeam || isCreatingOrg
               ? t('usersView.inviteModal.sending')
               : t('usersView.inviteModal.send')}
-          </button>
-        </>
-      }
-    >
-      <div className="space-y-4">
-        {/* Role info banner */}
-        <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
-          <p className="text-[13.5px] font-semibold text-blue-700">
-            {t('usersView.inviteModal.roleInfo')}: {roleLabel}
-          </p>
-          <p className="text-[13px] text-blue-500 mt-0.5">{roleNote}</p>
-        </div>
-
-        {/* Email Address */}
-        <div>
-          <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-            {t('usersView.inviteModal.emailLabel')}{' '}
-            <span className="text-red-500">*</span>
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <rect width="20" height="16" x="2" y="4" rx="2" />
-                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-              </svg>
-            </div>
-            <input
-              type="email"
-              placeholder={t('usersView.inviteModal.emailPlaceholder')}
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setApiError('');
-                if (emailFormatError) setEmailFormatError('');
-              }}
-              onBlur={() => {
-                const trimmed = email.trim();
-                if (trimmed && !EMAIL_RE.test(trimmed)) {
-                  setEmailFormatError(t('usersView.inviteModal.invalidEmail'));
-                } else {
-                  setEmailFormatError('');
-                }
-              }}
-              className={`block w-full pl-10 pr-4 py-2.5 bg-white border rounded-lg text-[14px] text-gray-900 outline-none placeholder-gray-400 shadow-sm transition-shadow ${
-                emailFormatError
-                  ? 'border-red-400 focus:border-red-400 focus:ring-1 focus:ring-red-300'
-                  : 'border-gray-200 focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e]'
-              }`}
-            />
-          </div>
-          {(emailFormatError || apiError) && (
-            <p className="text-[12.5px] text-red-500 mt-1.5">
-              {emailFormatError || apiError}
-            </p>
-          )}
-        </div>
-
-        {/* Invitation Message */}
-        <div>
-          <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-            {t('usersView.inviteModal.messageLabel')}{' '}
-            <span className="text-gray-400 text-[12px] font-normal">
-              {t('usersView.inviteModal.optional')}
-            </span>
-          </label>
-          <textarea
-            placeholder={t('usersView.inviteModal.messagePlaceholder')}
-            value={message}
-            onChange={(e) => setMessage(e.target.value.slice(0, 300))}
-            rows={4}
-            className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm transition-shadow resize-none"
-          />
-          <p className="text-[12px] text-gray-400 mt-1">
-            {t('usersView.inviteModal.characters', {
-              count: message.length,
-              max: 300,
-            })}
-          </p>
-        </div>
-
-        <div>
-          <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-            {t('usersView.inviteModal.langLabel')}
-          </label>
-          <div className="flex gap-2">
-            {(['EN', 'FR'] as const).map((l) => (
-              <button
-                key={l}
-                type="button"
-                onClick={() => setLang(l)}
-                className={`flex-1 py-2 rounded-lg border text-[13.5px] font-medium transition-colors ${
-                  lang === l
-                    ? 'bg-[#5ca69e] border-[#5ca69e] text-white shadow-sm'
-                    : 'bg-white border-gray-200 text-gray-600 hover:border-[#5ca69e] hover:text-[#5ca69e]'
-                }`}
-              >
-                {l === 'EN'
-                  ? t('usersView.inviteModal.langEN')
-                  : t('usersView.inviteModal.langFR')}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Organisation selector (super_admin → org_admin) */}
-        {showOrgSelector && (
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-[13.5px] font-medium text-gray-700">
-                {t('usersView.inviteModal.orgLabel')}{' '}
-                <span className="text-red-500">*</span>
-              </label>
-              {(orgMode !== null || pendingNewOrg) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOrgMode(null);
-                    setTargetId('');
-                    setPendingNewOrg(false);
-                    setPendingOrgName('');
-                    setOrgError('');
-                  }}
-                  className="text-[12.5px] text-gray-400 hover:text-gray-600 transition-colors"
-                >
-                  {t('editTeamSidebar.cancelChange')}
-                </button>
-              )}
-            </div>
-
-            {pendingNewOrg ? (
-              <div className="flex items-center justify-between px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-lg">
-                <span className="text-[14px] text-gray-900">
-                  {pendingOrgName}
-                </span>
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-[#56a09a] font-semibold uppercase tracking-wide">
-                    {t('usersView.inviteModal.newOrg')}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTargetId('');
-                      setPendingNewOrg(false);
-                      setPendingOrgName('');
-                      setOrgMode(null);
-                    }}
-                    className="text-gray-400 hover:text-gray-600 transition-colors text-lg leading-none"
-                  >
-                    ×
-                  </button>
-                </div>
-              </div>
-            ) : orgMode === null ? (
-              <div className="flex gap-2">
-                <ActionCard
-                  icon={<Building2 size={16} />}
-                  title={t('usersView.inviteModal.orgLabel')}
-                  description={t('usersView.inviteModal.selectOrgDesc')}
-                  color="#56a09a"
-                  onClick={() => setOrgMode('select')}
-                />
-                <ActionCard
-                  icon={<Plus size={16} />}
-                  title={t('usersView.inviteModal.createNewOrg')}
-                  description={t('usersView.inviteModal.createOrgDesc')}
-                  color="#56a09a"
-                  onClick={() => setOrgMode('create')}
-                />
-              </div>
-            ) : orgMode === 'select' ? (
-              <CustomSelect
-                options={orgsWithoutAdmin}
-                value={targetId}
-                onChange={(val) => {
-                  setTargetId(val);
-                  if (val) setOrgError('');
-                }}
-                placeholder={t('usersView.inviteModal.orgPlaceholder')}
-                empty={t('usersView.inviteModal.noOrgsAvailable')}
-                searchPlaceholder={t('usersView.inviteModal.searchOrgs')}
-              />
-            ) : (
-              <InlineCreator
-                type="org"
-                deferred
-                onCreated={(_, name) => {
-                  setTargetId('__new_org__');
-                  setPendingOrgName(name);
-                  setPendingNewOrg(true);
-                  setOrgMode(null);
-                }}
-                onCancel={() => setOrgMode(null)}
-              />
-            )}
-
-            {orgError && (
-              <p className="text-[12.5px] text-red-500 mt-1.5">{orgError}</p>
-            )}
-          </div>
-        )}
-
-        {/* Team selector (org_admin → team_admin) */}
-        {showTeamSelectorForAdmin && (
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-[13.5px] font-medium text-gray-700">
-                {t('usersView.inviteModal.teamLabel')}{' '}
-                <span className="text-gray-400 text-[12px] font-normal">
-                  {t('usersView.inviteModal.optional')}
-                </span>
-              </label>
-              {(teamMode !== null || pendingNewTeam) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTeamMode(null);
-                    setTargetId('');
-                    setPendingNewTeam(false);
-                    setPendingTeamName('');
-                    setTeamError('');
-                  }}
-                  className="text-[12.5px] text-gray-400 hover:text-gray-600 transition-colors"
-                >
-                  {t('editTeamSidebar.cancelChange')}
-                </button>
-              )}
-            </div>
-
-            {pendingNewTeam ? (
-              <div className="flex items-center justify-between px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-lg">
-                <span className="text-[14px] text-gray-900">
-                  {pendingTeamName}
-                </span>
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-[#5ca69e] font-semibold uppercase tracking-wide">
-                    {t('usersView.inviteModal.newTeam')}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTargetId('');
-                      setPendingTeamName('');
-                      setPendingNewTeam(false);
-                      setTeamMode(null);
-                    }}
-                    className="text-gray-400 hover:text-gray-600 transition-colors text-lg leading-none"
-                  >
-                    ×
-                  </button>
-                </div>
-              </div>
-            ) : teamMode === null ? (
-              <div className="flex gap-2">
-                <ActionCard
-                  icon={<Users size={16} />}
-                  title={t('usersView.inviteModal.teamLabel')}
-                  description={t('usersView.inviteModal.selectTeamDesc')}
-                  color="#5ca69e"
-                  onClick={() => setTeamMode('select')}
-                />
-                <ActionCard
-                  icon={<Plus size={16} />}
-                  title={t('usersView.inviteModal.createNewTeam')}
-                  description={t('usersView.inviteModal.createTeamDesc')}
-                  color="#5ca69e"
-                  onClick={() => setTeamMode('create')}
-                />
-              </div>
-            ) : teamMode === 'select' ? (
-              <CustomSelect
-                options={teamsForInvite}
-                value={targetId}
-                onChange={setTargetId}
-                placeholder={t('usersView.inviteModal.teamPlaceholder')}
-                empty={t('usersView.inviteModal.noTeamsAvailable')}
-                searchPlaceholder={t('usersView.inviteModal.searchTeams')}
-              />
-            ) : (
-              <InlineCreator
-                type="team"
-                deferred
-                existingTeamNames={existingTeamNames}
-                onCreated={(_, name) => {
-                  const orgName = (teamsRaw as any)?.organization_name ?? '';
-                  setPendingTeamName(name);
-                  setPendingTeamOrg(orgName);
-                  setTargetId('__new_team__');
-                  setPendingNewTeam(true);
-                  setTeamMode(null);
-                }}
-                onCancel={() => setTeamMode(null)}
-              />
-            )}
-
-            {teamError && (
-              <p className="text-[12.5px] text-red-500 mt-1.5">{teamError}</p>
-            )}
-          </div>
-        )}
-      </div>
-    </Modal>
-  );
-}
-
-function FiltersModal({
-  onClose,
-  onApply,
-  initialActive,
-  initialInactive,
-  initialOrg,
-  initialTeam,
-  isSuperAdmin,
-}: {
-  onClose: () => void;
-  onApply: (
-    active: boolean,
-    inactive: boolean,
-    org: string,
-    team: string
-  ) => void;
-  initialActive: boolean;
-  initialInactive: boolean;
-  initialOrg: string;
-  initialTeam: string;
-  isSuperAdmin: boolean;
-}) {
-  const { t } = useTranslation();
-  const { visible, close } = useModalFade(onClose);
-  const [activeChecked, setActiveChecked] = useState(initialActive);
-  const [inactiveChecked, setInactiveChecked] = useState(initialInactive);
-  const [orgFilter, setOrgFilter] = useState(initialOrg);
-  const [teamFilter, setTeamFilter] = useState(initialTeam);
-
-  const { data: orgsRaw } = useListOrganizationsQuery();
-  const { data: teamsRaw } = useListTeamsQuery();
-
-  const allOrgs = useMemo<SelectOption[]>(() => {
-    const list = (orgsRaw as any)?.organizations ?? [];
-    return list.map((o: any) => ({ value: o.name, label: o.name }));
-  }, [orgsRaw]);
-
-  const teamsForOrg = useMemo<SelectOption[]>(() => {
-    const list = (teamsRaw as any)?.teams ?? [];
-    return list
-      .filter((t: any) => !orgFilter || t.path?.split('/')?.[1] === orgFilter)
-      .map((t: any) => ({
-        value: t.name,
-        label: t.name,
-        sublabel: t.path?.split('/')?.[1] ?? '',
-      }));
-  }, [teamsRaw, orgFilter]);
-
-  return (
-    <div
-      className={`fixed inset-0 z-[10000] flex items-center justify-center px-4 transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
-    >
-      <div
-        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
-        onClick={close}
-      />
-      <div
-        className={`relative bg-white rounded-2xl shadow-xl w-full max-w-[420px] overflow-hidden transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
-      >
-        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100">
-          <h2 className="text-[17px] font-semibold text-gray-900">
-            {t('usersView.filters.title')}
-          </h2>
-          <button
-            onClick={close}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-            aria-label="Close"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M18 6 6 18" />
-              <path d="m6 6 12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <div className="px-6 py-5 border-b border-gray-100">
-          <p className="text-[13.5px] font-semibold text-gray-700 mb-4">
-            {t('usersView.filters.accountStatus')}
-          </p>
-          <div className="space-y-3">
-            {[
-              {
-                label: t('usersView.filters.active'),
-                checked: activeChecked,
-                onChange: () => setActiveChecked((v) => !v),
-              },
-              {
-                label: t('usersView.filters.inactive'),
-                checked: inactiveChecked,
-                onChange: () => setInactiveChecked((v) => !v),
-              },
-            ].map(({ label, checked, onChange }) => (
-              <label
-                key={label}
-                className="flex items-center gap-3 cursor-pointer group"
-              >
-                <div
-                  onClick={onChange}
-                  className={`w-[18px] h-[18px] rounded-[4px] border-2 flex items-center justify-center flex-shrink-0 transition-colors ${checked ? 'bg-[#5ca69e] border-[#5ca69e]' : 'border-gray-300 group-hover:border-[#5ca69e]'}`}
-                >
-                  {checked && (
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="11"
-                      height="11"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="white"
-                      strokeWidth="3.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M20 6 9 17l-5-5" />
-                    </svg>
-                  )}
-                </div>
-                <span className="text-[14px] text-gray-700 select-none">
-                  {label}
-                </span>
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <div className="px-6 py-5 border-b border-gray-100 space-y-4">
-          <div>
-            <label className="block text-[13.5px] font-semibold text-gray-700 mb-2">
-              {t('usersView.filters.organization')}
-            </label>
-            <CustomSelect
-              options={allOrgs}
-              value={orgFilter}
-              onChange={(v) => {
-                setOrgFilter(v);
-                setTeamFilter('');
-              }}
-              placeholder={t('usersView.filters.allOrganizations')}
-            />
-          </div>
-          {!isSuperAdmin && (
-            <div>
-              <label className="block text-[13.5px] font-semibold text-gray-700 mb-2">
-                {t('usersView.filters.team')}
-              </label>
-              <CustomSelect
-                options={teamsForOrg}
-                value={teamFilter}
-                onChange={setTeamFilter}
-                placeholder={t('usersView.filters.allTeams')}
-                disabled={teamsForOrg.length === 0}
-              />
-            </div>
-          )}
-        </div>
-
-        <div className="px-6 py-4 flex items-center gap-3">
-          <button
-            onClick={() => {
-              setActiveChecked(false);
-              setInactiveChecked(false);
-              setOrgFilter('');
-              setTeamFilter('');
-            }}
-            className="flex-1 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-          >
-            {t('usersView.filters.reset')}
-          </button>
-          <button
-            onClick={() => {
-              onApply(activeChecked, inactiveChecked, orgFilter, teamFilter);
-              close();
-            }}
-            className="flex-1 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm"
-          >
-            {t('usersView.filters.apply')}
           </button>
         </div>
       </div>
@@ -1838,6 +1777,7 @@ function buildUserColumns(
         disableLabel={t('usersView.actions.disable')}
         deleteLabel={t('usersView.actions.delete')}
         isSuperAdmin={user.realm_role?.includes('super_admin') ?? false}
+        username={user.username}
         onEnable={() => onTarget.enable(user)}
         onDisable={() => onTarget.disable(user)}
         onDelete={() => onTarget.del(user)}
@@ -1856,6 +1796,25 @@ type InvitationRow = {
   expires_at: string;
   status: string;
 };
+
+const INV_STATUS_CLASS: Record<string, string> = {
+  pending: 'bg-yellow-50 text-yellow-600 border-yellow-200',
+  accepted: 'bg-emerald-50 text-emerald-600 border-emerald-200',
+  expired: 'bg-gray-100 text-gray-500 border-gray-200',
+  cancelled: 'bg-red-50 text-red-500 border-red-200',
+};
+
+function formatInvitationDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 function buildInvitationColumns(
   t: (k: string, o?: any) => string,
@@ -1901,7 +1860,7 @@ function buildInvitationColumns(
     {
       key: 'role',
       header: t('usersView.invitations.role'),
-      widthClass: 'w-[24%]',
+      widthClass: 'w-[20%]',
       render: (inv) => (
         <RoleBadge
           role={inv.invited_role}
@@ -1914,20 +1873,20 @@ function buildInvitationColumns(
     {
       key: 'sentDate',
       header: t('usersView.invitations.sentDate'),
-      widthClass: 'w-[13%]',
+      widthClass: 'w-[15%]',
       render: (inv) => (
-        <span className="text-[13.5px] text-gray-500">
-          {new Date(inv.created_at).toLocaleDateString()}
+        <span className="text-[13.5px] text-gray-500 whitespace-nowrap">
+          {formatInvitationDate(inv.created_at)}
         </span>
       ),
     },
     {
       key: 'expires',
       header: t('usersView.invitations.expires'),
-      widthClass: 'w-[13%]',
+      widthClass: 'w-[15%]',
       render: (inv) => (
-        <span className="text-[13.5px] text-gray-500">
-          {new Date(inv.expires_at).toLocaleDateString()}
+        <span className="text-[13.5px] text-gray-500 whitespace-nowrap">
+          {formatInvitationDate(inv.expires_at)}
         </span>
       ),
     },
@@ -2003,33 +1962,35 @@ export default function AccountsPage() {
     'allUsers'
   );
   const [showInviteModal, setShowInviteModal] = useState(false);
-  const [showFiltersModal, setShowFiltersModal] = useState(false);
   const [invitedEmail, setInvitedEmail] = useState('');
   const [disableTarget, setDisableTarget] = useState<UserTarget | null>(null);
   const [enableTarget, setEnableTarget] = useState<UserTarget | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<UserTarget | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterActive, setFilterActive] = useState(false);
-  const [filterInactive, setFilterInactive] = useState(false);
-  const [filterOrg, setFilterOrg] = useState('');
-  const [filterTeam, setFilterTeam] = useState('');
+  const [filterStatus, setFilterStatus] = useState<
+    'all' | 'active' | 'inactive'
+  >('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [invCurrentPage, setInvCurrentPage] = useState(1);
 
   const debouncedSearch = useDebounce(searchQuery, 300);
 
-  const { data, isLoading, isFetching, refetch } = useListAccountsQuery({
-    ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
-    ...(filterOrg ? { org: filterOrg } : {}),
-    ...(filterTeam ? { team: filterTeam } : {}),
-  });
-
-  const { data: roleData } = useGetRealmRoleOfUserQuery();
+  const { data: roleData, isLoading: isRoleLoading } =
+    useGetRealmRoleOfUserQuery();
   const currentUserRole = roleData?.user_data?.role ?? '';
-  const isSuperAdmin = currentUserRole === 'super_admin';
   const allowedRoles = ROLE_INVITE_PERMISSIONS[currentUserRole] ?? [];
   const hasContextColumn = CONTEXT_COLUMN[currentUserRole] !== null;
+
+  const { data, isLoading, isFetching, refetch } = useListAccountsQuery(
+    {
+      ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
+      ...(ROLE_SCOPE_MAP[currentUserRole]
+        ? { role: ROLE_SCOPE_MAP[currentUserRole] }
+        : {}),
+    },
+    { skip: !currentUserRole }
+  );
 
   const { data: invitationsData, isLoading: invitationsLoading } =
     useListInvitationsQuery();
@@ -2044,17 +2005,29 @@ export default function AccountsPage() {
 
   const filteredUsers = useMemo(() => {
     let all = data?.users ?? [];
-    if (isSuperAdmin) {
-      all = all.filter((u) =>
-        u.realm_role?.some((r: string) =>
-          ['super_admin', 'organization_admin'].includes(r)
-        )
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      all = all.filter(
+        (u) =>
+          u.username?.toLowerCase().includes(q) ||
+          u.firstName?.toLowerCase().includes(q) ||
+          u.lastName?.toLowerCase().includes(q) ||
+          u.email?.toLowerCase().includes(q)
       );
     }
-    if (filterActive && !filterInactive) return all.filter((u) => u.enabled);
-    if (filterInactive && !filterActive) return all.filter((u) => !u.enabled);
+    if (filterStatus === 'active') return all.filter((u) => u.enabled);
+    if (filterStatus === 'inactive') return all.filter((u) => !u.enabled);
     return all;
-  }, [data?.users, filterActive, filterInactive, isSuperAdmin]);
+  }, [data?.users, searchQuery, filterStatus]);
+
+  const statusCounts = useMemo(() => {
+    const all = data?.users ?? [];
+    return {
+      all: all.length,
+      active: all.filter((u) => u.enabled).length,
+      inactive: all.filter((u) => !u.enabled).length,
+    };
+  }, [data?.users]);
 
   const totalUsers = filteredUsers.length;
   const totalPages = Math.ceil(totalUsers / PAGE_SIZE);
@@ -2065,23 +2038,11 @@ export default function AccountsPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearch, filterActive, filterInactive, filterOrg, filterTeam]);
+  }, [debouncedSearch, filterStatus]);
 
   useEffect(() => {
     setInvCurrentPage(1);
   }, [activeTab]);
-
-  const handleApplyFilters = (
-    active: boolean,
-    inactive: boolean,
-    org: string,
-    team: string
-  ) => {
-    setFilterActive(active);
-    setFilterInactive(inactive);
-    setFilterOrg(org);
-    setFilterTeam(team);
-  };
 
   const pageButtons = useMemo(() => {
     if (totalPages <= 7)
@@ -2148,7 +2109,7 @@ export default function AccountsPage() {
     );
   }
 
-  if (isLoading) {
+  if (isLoading || isRoleLoading) {
     return (
       <Layout>
         <TopBar />
@@ -2169,17 +2130,6 @@ export default function AccountsPage() {
           }}
           allowedRoles={allowedRoles}
           currentUserRole={currentUserRole}
-        />
-      )}
-      {showFiltersModal && (
-        <FiltersModal
-          onClose={() => setShowFiltersModal(false)}
-          onApply={handleApplyFilters}
-          initialActive={filterActive}
-          initialInactive={filterInactive}
-          initialOrg={filterOrg}
-          initialTeam={filterTeam}
-          isSuperAdmin={isSuperAdmin}
         />
       )}
       {invitedEmail && (
@@ -2222,7 +2172,11 @@ export default function AccountsPage() {
         />
       )}
 
-      <div className="max-w-[1200px] mx-auto">
+      <div>
+        <PageHeading
+          title={t('menu.accounts')}
+          subtitle={t('usersView.description')}
+        />
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
           <div className="relative w-full sm:flex-1 sm:max-w-[700px]">
             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
@@ -2260,6 +2214,7 @@ export default function AccountsPage() {
             </div>
             <input
               type="text"
+              data-testid="um-user-search"
               placeholder={t('usersView.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => {
@@ -2281,28 +2236,41 @@ export default function AccountsPage() {
             >
               {t('usersView.newUserButton')}
             </button>
-            <button
-              onClick={() => setShowFiltersModal(true)}
-              className={`flex-1 sm:flex-none border hover:bg-gray-50 px-4 py-2.5 rounded-lg text-[14px] font-medium flex items-center justify-center gap-2 transition-colors shadow-sm ${filterActive || filterInactive ? 'bg-[#eef5f4] border-[#5ca69e] text-[#5ca69e]' : 'bg-white border-gray-200 text-gray-700'}`}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-              </svg>
-              {t('usersView.filtersButton')}
-              {(filterActive || filterInactive) && (
-                <span className="w-2 h-2 rounded-full bg-[#5ca69e] flex-shrink-0" />
-              )}
-            </button>
+            <FilterPanel
+              activeCount={filterStatus !== 'all' ? 1 : 0}
+              onClear={() => setFilterStatus('all')}
+              label={t('usersView.filtersButton')}
+              clearLabel={t('adminsManagement.filterClear')}
+              sections={[
+                {
+                  type: 'radio-list',
+                  label: t('usersView.filters.accountStatus'),
+                  value: filterStatus,
+                  onChange: (v) =>
+                    setFilterStatus(v as 'all' | 'active' | 'inactive'),
+                  options: [
+                    {
+                      value: 'all',
+                      label: t('adminsManagement.filter_all'),
+                      count: statusCounts.all,
+                      dot: null,
+                    },
+                    {
+                      value: 'active',
+                      label: t('usersView.filters.active'),
+                      count: statusCounts.active,
+                      dot: '#059669',
+                    },
+                    {
+                      value: 'inactive',
+                      label: t('usersView.filters.inactive'),
+                      count: statusCounts.inactive,
+                      dot: '#9ca3af',
+                    },
+                  ],
+                },
+              ]}
+            />
           </div>
         </div>
 
@@ -2338,9 +2306,15 @@ export default function AccountsPage() {
           })}
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
-          {activeTab === 'pendingInvitations' && (
-            <>
+        {activeTab === 'pendingInvitations' ? (
+          !invitationsLoading && pendingInvitations.length === 0 ? (
+            <EmptyState
+              icon={Mail}
+              title={t('usersView.invitations.noInvitations')}
+              description={t('usersView.invitations.noInvitationsDescription')}
+            />
+          ) : (
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
               <EntityTable
                 bare
                 columns={invitationColumns}
@@ -2349,28 +2323,6 @@ export default function AccountsPage() {
                 isLoading={invitationsLoading}
                 loadingState={<PendingInvitationsSkeleton />}
                 minWidthClass="min-w-[900px]"
-                emptyState={
-                  <div className="flex flex-col items-center justify-center py-16 text-gray-400">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="40"
-                      height="40"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="mb-3"
-                    >
-                      <rect width="20" height="16" x="2" y="4" rx="2" />
-                      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                    </svg>
-                    <p className="text-[14px]">
-                      {t('usersView.invitations.noInvitations')}
-                    </p>
-                  </div>
-                }
               />
 
               {pendingInvitations.length > 0 && (
@@ -2447,123 +2399,111 @@ export default function AccountsPage() {
                   )}
                 </div>
               )}
-            </>
-          )}
+            </div>
+          )
+        ) : !isFetching && totalUsers === 0 ? (
+          <EmptyState
+            icon={User}
+            title={
+              searchQuery
+                ? t('usersView.noResults', { query: searchQuery })
+                : t('usersView.noUsers')
+            }
+            description={
+              searchQuery
+                ? t('usersView.tryDifferentSearch')
+                : t('usersView.noUsersDescription')
+            }
+          />
+        ) : (
+          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+            <EntityTable
+              bare
+              columns={userColumns}
+              rows={pagedUsers as AccountUser[]}
+              rowKey={(u) => u.id}
+              isLoading={isFetching}
+              loadingState={<AllUsersSkeleton />}
+              minWidthClass={
+                hasContextColumn ? 'min-w-[980px]' : 'min-w-[820px]'
+              }
+            />
 
-          {activeTab === 'allUsers' && (
-            <>
-              <EntityTable
-                bare
-                columns={userColumns}
-                rows={pagedUsers as AccountUser[]}
-                rowKey={(u) => u.id}
-                isLoading={isFetching}
-                loadingState={<AllUsersSkeleton />}
-                minWidthClass={
-                  hasContextColumn ? 'min-w-[980px]' : 'min-w-[820px]'
-                }
-                emptyState={
-                  <div className="flex flex-col items-center justify-center py-16 text-gray-400">
+            <div className="border-t border-gray-100 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white">
+              <div className="text-[13px] sm:text-[14px] text-gray-500 order-2 sm:order-1">
+                {totalUsers > 0
+                  ? t('usersView.pagination', {
+                      from: (currentPage - 1) * PAGE_SIZE + 1,
+                      to: Math.min(currentPage * PAGE_SIZE, totalUsers),
+                      total: totalUsers,
+                    })
+                  : null}
+              </div>
+              {totalPages > 1 && (
+                <div className="flex items-center gap-2 order-1 sm:order-2">
+                  <button
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-400 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
-                      width="40"
-                      height="40"
+                      width="16"
+                      height="16"
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
-                      strokeWidth="1.5"
+                      strokeWidth="2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      className="mb-3"
                     >
-                      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-                      <circle cx="12" cy="7" r="4" />
+                      <path d="m15 18-6-6 6-6" />
                     </svg>
-                    <p className="text-[14px]">
-                      {searchQuery
-                        ? t('usersView.noResults', { query: searchQuery })
-                        : t('usersView.noUsers')}
-                    </p>
-                  </div>
-                }
-              />
-
-              <div className="border-t border-gray-100 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white">
-                <div className="text-[13px] sm:text-[14px] text-gray-500 order-2 sm:order-1">
-                  {totalUsers > 0
-                    ? t('usersView.pagination', {
-                        from: (currentPage - 1) * PAGE_SIZE + 1,
-                        to: Math.min(currentPage * PAGE_SIZE, totalUsers),
-                        total: totalUsers,
-                      })
-                    : null}
+                  </button>
+                  {pageButtons.map((p, i) =>
+                    p === '...' ? (
+                      <span
+                        key={`ellipsis-${i}`}
+                        className="w-[34px] h-[34px] flex items-center justify-center text-gray-400 text-[14px]"
+                      >
+                        …
+                      </span>
+                    ) : (
+                      <button
+                        key={p}
+                        onClick={() => setCurrentPage(p)}
+                        className={`w-[34px] h-[34px] flex items-center justify-center rounded-lg text-[14px] font-medium transition-colors ${p === currentPage ? 'bg-[#5ca69e] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50'}`}
+                      >
+                        {p}
+                      </button>
+                    )
+                  )}
+                  <button
+                    onClick={() =>
+                      setCurrentPage((p) => Math.min(totalPages, p + 1))
+                    }
+                    disabled={currentPage === totalPages}
+                    className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="m9 18 6-6-6-6" />
+                    </svg>
+                  </button>
                 </div>
-                {totalPages > 1 && (
-                  <div className="flex items-center gap-2 order-1 sm:order-2">
-                    <button
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                      disabled={currentPage === 1}
-                      className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-400 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="m15 18-6-6 6-6" />
-                      </svg>
-                    </button>
-                    {pageButtons.map((p, i) =>
-                      p === '...' ? (
-                        <span
-                          key={`ellipsis-${i}`}
-                          className="w-[34px] h-[34px] flex items-center justify-center text-gray-400 text-[14px]"
-                        >
-                          …
-                        </span>
-                      ) : (
-                        <button
-                          key={p}
-                          onClick={() => setCurrentPage(p)}
-                          className={`w-[34px] h-[34px] flex items-center justify-center rounded-lg text-[14px] font-medium transition-colors ${p === currentPage ? 'bg-[#5ca69e] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50'}`}
-                        >
-                          {p}
-                        </button>
-                      )
-                    )}
-                    <button
-                      onClick={() =>
-                        setCurrentPage((p) => Math.min(totalPages, p + 1))
-                      }
-                      disabled={currentPage === totalPages}
-                      className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="m9 18 6-6-6-6" />
-                      </svg>
-                    </button>
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-        </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </Layout>
   );

@@ -1,4 +1,4 @@
-import { Poppins, Source_Sans_3 } from 'next/font/google';
+import { Poppins } from 'next/font/google';
 
 // for system
 const inter = Poppins({
@@ -7,11 +7,4 @@ const inter = Poppins({
   style: 'normal',
 });
 
-// closest public match to HP Simplified (Dalton Maag) used in the landing page
-const sourceSans = Source_Sans_3({
-  subsets: ['latin'],
-  weight: ['300', '400', '600', '700'],
-  style: 'normal',
-});
-
-export { inter, sourceSans };
+export { inter };

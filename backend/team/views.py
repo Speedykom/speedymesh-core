@@ -604,10 +604,6 @@ class TeamUsers(APIView):
             return JsonResponse({"error": f"error when listing users with organization, super admin and team admin roles/ {e}"}, status=500)
 
 class CurrentUserTeamsView(APIView):
-    keycloak_scopes = {
-        "GET": "team:read",
-    }
-
     @swagger_auto_schema(
         operation_summary="Get current user's teams",
         operation_description="Returns all Keycloak groups (teams) the current user is a member of.",

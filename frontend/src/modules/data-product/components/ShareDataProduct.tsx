@@ -99,40 +99,22 @@ export default function ShareDataProductModal({
   };
 
   const parseApiError = (err: any) => {
-    // Handle the specific "no parquet file yet" case that comes back as a
-    // 404 with body {"error": "no files found"} — that's the backend saying
-    // the product has been declared but the pipeline hasn't produced data
-    // yet. Give the user a clear "run the pipeline first" message instead
-    // of a bare 404 that looks like the endpoint is missing.
-    const rawError = err?.data?.error;
-    if (
-      err?.status === 404 &&
-      typeof rawError === 'string' &&
-      rawError.toLowerCase().includes('no files found')
-    ) {
-      return t('dataProduct.share.noDataYet');
-    }
-
     if (err?.data) {
-      // Field-specific validation errors: { field: ["msg1", "msg2"], ... }
+      // Handle field-specific errors
       if (typeof err.data === 'object') {
-        const errorMessages: string[] = [];
+        const errorMessages = [];
         for (const [field, messages] of Object.entries(err.data)) {
           if (Array.isArray(messages)) {
             errorMessages.push(`${field}: ${messages.join(', ')}`);
           }
         }
-        if (errorMessages.length > 0) return errorMessages.join('; ');
+        return errorMessages.length > 0
+          ? errorMessages.join('; ')
+          : 'Validation error';
       }
-      // Plain string bodies from Django views: { error: "msg" } / { detail: "msg" } / { message: "msg" }
-      return (
-        err.data.error ||
-        err.data.detail ||
-        err.data.message ||
-        t('dataProduct.share.genericError')
-      );
+      return err.data.message || err.data.detail || 'API error';
     }
-    return err?.message || t('dataProduct.share.genericError');
+    return err?.message || 'Unknown error occurred';
   };
 
   const handleCreateExposure = async () => {

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import getConfig from 'next/config';
 import { toast } from 'react-toastify';
 import { Lock, Eye, EyeOff } from 'lucide-react';
+import CryptoJS from 'crypto-js';
 import { useChangePasswordMutation } from '@/modules/user/user';
 
 /**
@@ -17,6 +19,7 @@ const ChangePasswordSection = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const { t } = useTranslation();
+  const { publicRuntimeConfig } = getConfig();
 
   const [changePasswordMutation] = useChangePasswordMutation();
 
@@ -31,10 +34,21 @@ const ChangePasswordSection = () => {
       return;
     }
     try {
+      const keyHex = publicRuntimeConfig.NEXT_PUBLIC_PASSWORD_HEX_KEY;
+      const ivHex = publicRuntimeConfig.NEXT_PUBLIC_PASSWORD_IVHEX;
+      const key = CryptoJS.enc.Hex.parse(keyHex);
+      const iv = CryptoJS.enc.Hex.parse(ivHex);
+      const encrypt = (value: string) =>
+        CryptoJS.AES.encrypt(value, key, {
+          iv,
+          mode: CryptoJS.mode.CBC,
+          padding: CryptoJS.pad.Pkcs7,
+        }).toString();
+      const encryptedNewPassword = encrypt(newPassword);
       await changePasswordMutation({
-        currentPassword,
-        newPassword,
-        confirmPassword,
+        currentPassword: encrypt(currentPassword),
+        newPassword: encryptedNewPassword,
+        confirmPassword: encryptedNewPassword,
       }).unwrap();
       toast.success(t('user.profile.changePassword.passwordChangeSuccess'));
       setCurrentPassword('');

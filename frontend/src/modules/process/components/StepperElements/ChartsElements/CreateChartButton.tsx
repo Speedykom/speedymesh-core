@@ -1,4 +1,5 @@
-import { BarChart2 } from 'lucide-react';
+import { Button } from '@tremor/react';
+import { FiPieChart } from 'react-icons/fi';
 import { useGetDatasetInfoQuery } from '@/modules/process/process';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,11 +9,14 @@ interface createChartButtonProps {
   dagId: string;
 }
 
+function openSupersetWithNewChart(datasetUrl: string) {
+  window.open(datasetUrl, '_blank');
+}
+
 export default function CreateChartButton({
   createChartUrl,
   dagId,
 }: createChartButtonProps) {
-  const { t } = useTranslation();
   const [state, setState] = useState({
     createChartUrl,
     hasDatasetUrl: !!createChartUrl,
@@ -29,17 +33,16 @@ export default function CreateChartButton({
       hasDatasetUrl: true,
     });
   }
+  const { t } = useTranslation();
 
   return (
-    <button
+    <Button
+      variant="primary"
+      icon={FiPieChart}
       disabled={!state.hasDatasetUrl}
-      onClick={() =>
-        state.createChartUrl && window.open(state.createChartUrl, '_blank')
-      }
-      className="flex items-center gap-2 h-10 px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] font-medium rounded-xl transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+      onClick={() => openSupersetWithNewChart(state.createChartUrl as string)}
     >
-      <BarChart2 className="w-4 h-4" />
       {t('charts.addChart')}
-    </button>
+    </Button>
   );
 }

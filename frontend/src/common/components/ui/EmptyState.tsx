@@ -1,11 +1,10 @@
-import type { ComponentType, ReactNode } from 'react';
+import type { ComponentType } from 'react';
 
 interface EmptyStateProps {
   icon: ComponentType<{ className?: string }>;
   title: string;
   description?: string;
   variant?: 'card' | 'flat';
-  children?: ReactNode;
 }
 
 export function EmptyState({
@@ -13,7 +12,6 @@ export function EmptyState({
   title,
   description,
   variant = 'card',
-  children,
 }: EmptyStateProps) {
   const content = (
     <div className="flex flex-col items-center text-center max-w-[437px] px-6">
@@ -43,13 +41,12 @@ export function EmptyState({
           className={
             variant === 'flat'
               ? 'text-[14px] text-[#6b7280]'
-              : 'text-[15px] text-[#6b7280] leading-6 mb-6'
+              : 'text-[15px] text-[#6b7280] leading-6 mb-8'
           }
         >
           {description}
         </p>
       )}
-      {children && <div className="mt-2">{children}</div>}
     </div>
   );
 

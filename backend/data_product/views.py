@@ -1656,9 +1656,6 @@ class DataProductAccessViewSet(ViewSet):
     """
     ViewSet for managing DataProduct objects in DB.
     """
-    keycloak_scopes = {
-        "GET": "data-product:read",
-    }
 
     @swagger_auto_schema(
         operation_summary="Get authorized entities for a data product",
@@ -1714,10 +1711,6 @@ def lists_merge(view, edit):
     return final_list
 
 class UsersAccessOnDataProductView(APIView):
-    keycloak_scopes = {
-        "GET": "data-product:read",
-    }
-
     @swagger_auto_schema(
         operation_summary="List users with access to a data product",
         operation_description="Returns all users and their assigned roles on a specific data product.",
@@ -1742,10 +1735,6 @@ class UsersAccessOnDataProductView(APIView):
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 class ValidationResultsView(APIView):
-    keycloak_scopes = {
-        "GET": "data-product:read",
-    }
-
     @swagger_auto_schema(
         operation_summary="Get validation results for a data product",
         operation_description="Returns the latest validation result(s) for a data product. Pass `history=true` to get multiple results (up to `limit`).",
@@ -2024,12 +2013,6 @@ class DataProductTokenViewSet(ViewSet):
             )
 
 class DataProductExposureViewSet(ViewSet):
-    keycloak_scopes = {
-        "GET": "data-product:read",
-        "POST": "data-product:update",
-        "DELETE": "data-product:update",
-    }
-
     def _get_file_from_minio(self, dp_owner_id, dp_name):
         try:
             bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
@@ -2138,12 +2121,7 @@ class DataProductExposureViewSet(ViewSet):
 
 
 class PublicDataProductViewSet(ViewSet):
-    # NOTE: not currently wired up in urls.py (dead code as of this fix) — the
-    # live public/token-based download path is data_product.api_views instead.
-    # Scoped here so it fails closed if it's ever routed.
-    keycloak_scopes = {
-        "GET": "data-product:read",
-    }
+    permission_classes = [AllowAny]
 
     def _get_file_from_minio(self, dp_owner_id, dp_name):
         try:

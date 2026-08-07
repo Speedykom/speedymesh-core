@@ -51,10 +51,6 @@ def _get_cached_keycloak_value(cache, key, loader):
 
 
 class AccessRequests(APIView):
-    keycloak_scopes = {
-        "GET": "data-product:read",
-        "POST": "data-product:read",
-    }
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -550,9 +546,6 @@ class AccessRequests(APIView):
         return access_request
 
 class UserAccessRequests(APIView):
-    keycloak_scopes = {
-        "GET": "data-product:read",
-    }
 
     @swagger_auto_schema(
         operation_summary="List my access requests",
@@ -677,9 +670,6 @@ class UserAccessRequests(APIView):
             )
 
 class AccessRequestsDataProducts(APIView):
-    keycloak_scopes = {
-        "GET": "data-product:read",
-    }
 
     @swagger_auto_schema(
         operation_summary="List access requests for a data product",
@@ -767,9 +757,6 @@ class AccessRequestsDataProducts(APIView):
         return JsonResponse({"access_requests": result}, safe=False)
 
 class AccessRequestHistory(APIView):
-    keycloak_scopes = {
-        "GET": "data-product:read",
-    }
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -820,9 +807,6 @@ class AccessRequestHistory(APIView):
 
 class CancelAccessRequest(APIView):
     """DELETE only — cancel a pending access request"""
-    keycloak_scopes = {
-        "DELETE": "data-product:read",
-    }
 
     @swagger_auto_schema(
         operation_summary="Cancel an access request",
@@ -865,9 +849,6 @@ class CancelAccessRequest(APIView):
 
 class RevokeAccess(APIView):
     """PATCH only — revoke an approved access request"""
-    keycloak_scopes = {
-        "PATCH": "data-product:read",
-    }
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)

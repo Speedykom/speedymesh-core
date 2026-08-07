@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Search } from 'lucide-react';
-import {
-  useListUsersWithTeamRolesQuery,
-  useListUsersWithRolesQuery,
-} from '@/modules/admin/admin';
+import { useListAccountsQuery } from '@/modules/admin/admin';
 
 export interface AdminUser {
   id: string;
@@ -11,6 +8,7 @@ export interface AdminUser {
   email?: string;
   enabled?: boolean;
   team?: { id?: string; name?: string };
+  organization?: { id?: string; name?: string };
 }
 
 export interface AdminUserSelectLabels {
@@ -34,10 +32,15 @@ interface AdminUserSelectProps {
   excludeTeamId?: string;
   /** Only list team admins that are not assigned to any team (create flow). */
   onlyUnassigned?: boolean;
-  /** Switch to org-admin eligible users instead of team-role users. */
-  variant?: 'team' | 'org';
+  /** Scope the list to team admins belonging to this organisation. */
+  organizationName?: string;
 }
 
+/**
+ * Shared "assign team admin" dropdown used by both the create-team and
+ * edit-team flows. Lists team admins scoped to the given organisation (if
+ * provided) with availability / disabled / "admin of <team>" badges.
+ */
 export default function AdminUserSelect({
   selectedUserId,
   selectedUsername,
@@ -46,22 +49,33 @@ export default function AdminUserSelect({
   excludeUserId,
   excludeTeamId,
   onlyUnassigned,
-  variant = 'team',
+  organizationName,
 }: AdminUserSelectProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
 
-  const { data: teamData, isLoading: isTeamLoading } =
-    useListUsersWithTeamRolesQuery(undefined, { skip: variant === 'org' });
-  const { data: orgData, isLoading: isOrgLoading } = useListUsersWithRolesQuery(
-    undefined,
-    { skip: variant !== 'org' }
-  );
+  const { data, isLoading } = useListAccountsQuery({
+    role: 'team_admin',
+    ...(organizationName ? { org: organizationName } : {}),
+  });
 
-  const data = variant === 'org' ? orgData : teamData;
-  const isLoading = variant === 'org' ? isOrgLoading : isTeamLoading;
-  const users = useMemo(() => (data?.users || []) as AdminUser[], [data]);
+  const users = useMemo(
+    () =>
+      (data?.users ?? []).map((u) => ({
+        id: u.id,
+        username: u.username,
+        email: u.email,
+        enabled: u.enabled,
+        team: u.team
+          ? { id: u.team.id ?? undefined, name: u.team.name }
+          : undefined,
+        organization: u.organization
+          ? { id: u.organization.id ?? undefined, name: u.organization.name }
+          : undefined,
+      })) as AdminUser[],
+    [data]
+  );
 
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {

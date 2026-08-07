@@ -3,6 +3,7 @@ import requests
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework import status
+from rest_framework.permissions import AllowAny
 from utils.keycloak_auth import get_keycloak_admin
 from django.conf import settings
 from drf_yasg.utils import swagger_auto_schema
@@ -10,11 +11,8 @@ from drf_yasg import openapi
 
 #Api to create and list all roles
 class RoleApiView(APIView):
-    keycloak_scopes = {
-        "GET": "user:read",
-        "PUT": "user:add",
-    }
-
+    permission_classes = [AllowAny, ]
+    
     """_api view to get client roles_
     """
     @swagger_auto_schema(

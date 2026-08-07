@@ -7,9 +7,6 @@ from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 
 class DomainViewSet(viewsets.ViewSet):
-    keycloak_scopes = {
-        "GET": "data-product:read",
-    }
 
     @swagger_auto_schema(
         operation_summary="List all domains",

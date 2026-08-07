@@ -9,13 +9,11 @@ interface ChartsProps {
 
 export default function Charts({ createChartUrl, dagId }: ChartsProps) {
   return (
-    <div className="flex flex-col">
-      <div>
-        <ChartList filterByDagId={dagId} />
-      </div>
-      <div className="flex justify-end mt-6">
+    <ChartList
+      filterByDagId={dagId}
+      headerAction={
         <CreateChartButton dagId={dagId} createChartUrl={createChartUrl} />
-      </div>
-    </div>
+      }
+    />
   );
 }

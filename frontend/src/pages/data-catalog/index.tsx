@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import { usePermission } from '@/common/hooks/use-permission';
 import Link from 'next/link';
@@ -133,7 +134,7 @@ export default function DataCatalogPage() {
   const getOwnerName = (p: DataProduct) =>
     p.team?.members?.find((m: any) => m.role === 'owner')?.name || 'Unknown';
 
-  if (userLoading) return <p>{t('common.loading')}</p>;
+  if (userLoading) return <PageLoader />;
 
   if (!hasPagePermission('data-product:read') || !isMemberOfTeamOrOrg) {
     return (

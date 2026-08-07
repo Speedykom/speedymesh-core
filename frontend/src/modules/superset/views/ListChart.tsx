@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 
 import { useGetChartsQuery } from '../superset';
-import { useSearch } from '@/common/contexts/SearchContext';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { EmptyState } from '@/common/components/ui/EmptyState';
@@ -448,7 +447,7 @@ type ChartSortOption = 'default' | 'title_asc' | 'title_desc';
 
 const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
   const { t } = useTranslation();
-  const { searchQuery, setSearchQuery } = useSearch();
+  const [searchQuery, setSearchQuery] = useState('');
   const { data, isFetching } = useGetChartsQuery(searchQuery);
   const { publicRuntimeConfig } = getConfig();
 
@@ -528,7 +527,7 @@ const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
 
   const isEmpty = finalCharts.result.length === 0 && !isFetching;
   const hasRawData = (data?.result?.length ?? 0) > 0;
-  const hasNoDataAtAll = !isFetching && !hasRawData;
+  const hasNoDataAtAll = !isFetching && !hasRawData && !searchQuery;
 
   if (hasNoDataAtAll) {
     return (

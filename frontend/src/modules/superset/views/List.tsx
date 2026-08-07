@@ -3,8 +3,6 @@ import { useGetDashboardsQuery } from '../superset';
 import { useEffect, useState, useMemo } from 'react';
 import { ListDashboardCard } from './list/ListDashboardCard';
 import getConfig from 'next/config';
-import { useSearch } from '@/common/contexts/SearchContext';
-import { useDebounce } from 'use-debounce';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { StarIcon as StarSolid } from '@heroicons/react/24/solid';
@@ -19,9 +17,8 @@ type SortOption = 'default' | 'title_asc' | 'title_desc';
 export const DashboardList = () => {
   const { t } = useTranslation();
   const { publicRuntimeConfig } = getConfig();
-  const { searchQuery, setSearchQuery } = useSearch();
-  const [debouncedSearch] = useDebounce(searchQuery, 500);
-  const { data, isFetching } = useGetDashboardsQuery(debouncedSearch);
+  const [searchQuery, setSearchQuery] = useState('');
+  const { data, isFetching } = useGetDashboardsQuery(searchQuery);
 
   const [, setCurrentPage] = useState(1);
   const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);

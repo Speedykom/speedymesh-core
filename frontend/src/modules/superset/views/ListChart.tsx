@@ -20,7 +20,6 @@ import {
 import { useGetChartsQuery } from '../superset';
 import { useSearch } from '@/common/contexts/SearchContext';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
-import PageHeading from '@/common/components/ui/PageHeading';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 
 type ChartItem = {
@@ -44,6 +43,7 @@ type ChartItem = {
 
 interface ChartListProps {
   filterByDagId?: string;
+  headerAction?: React.ReactNode;
 }
 
 /* ── Chart type helpers ─────────────────────────────────────────── */
@@ -447,7 +447,7 @@ const ChartCard = ({ item }: { item: ChartItem }) => {
 
 type ChartSortOption = 'default' | 'title_asc' | 'title_desc';
 
-const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
+const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
   const { t } = useTranslation();
   const { searchQuery } = useSearch();
   const { data, isFetching } = useGetChartsQuery(searchQuery);
@@ -533,16 +533,21 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
     { value: 'title_desc', label: t('charts.sortTitleDesc') },
   ];
 
-  const isEmpty = finalCharts.result.length === 0 && !isFetching;
+  const chartsExist = finalCharts.result.length > 0 || isFetching;
 
   return (
     <div className="h-full flex flex-col overflow-visible gap-6">
       {/* ── Header ── */}
-      <PageHeading
-        title={t('topbar.charts')}
-        subtitle={t('charts.pageSubtitle')}
-        className="mb-0 flex-wrap"
-      />
+      {!filterByDagId && (
+        <div>
+          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
+            {t('topbar.charts')}
+          </h1>
+          <p className="text-[16px] text-[#6b7280] leading-6">
+            {t('charts.pageSubtitle')}
+          </p>
+        </div>
+      )}
 
       {/* ── Toolbar ── */}
       <div className="flex flex-wrap items-center gap-3">
@@ -565,20 +570,21 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
           )}
         </div>
 
-        {!filterByDagId && (
-          <button
-            onClick={() =>
-              window.open(
-                `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/add`,
-                '_blank'
-              )
-            }
-            className="flex items-center gap-2 h-[40px] px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
-          >
-            <BarChart2 className="w-[18px] h-[18px]" />
-            {t('charts.createChartBtn')}
-          </button>
-        )}
+        {headerAction ??
+          (!filterByDagId && (
+            <button
+              onClick={() =>
+                window.open(
+                  `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/add`,
+                  '_blank'
+                )
+              }
+              className="flex items-center gap-2 h-[40px] px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
+            >
+              <BarChart2 className="w-[18px] h-[18px]" />
+              {t('charts.createChartBtn')}
+            </button>
+          ))}
 
         <FilterPanel
           activeCount={
@@ -640,7 +646,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
       </div>
 
       {/* ── Content ── */}
-      {isEmpty ? (
+      {!chartsExist ? (
         <EmptyState
           icon={BarChart2}
           title={

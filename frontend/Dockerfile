@@ -89,3 +89,20 @@ COPY --from=builder /frontend ./
 EXPOSE 3000
 
 CMD npm run dev
+
+# Storybook image
+FROM node:22-alpine AS storybook
+
+RUN apk add --no-cache libc6-compat
+
+WORKDIR /frontend
+
+COPY package.json package-lock.json ./
+
+RUN npm ci
+
+COPY . .
+
+EXPOSE 6006
+
+CMD npm run storybook -- --ci -h 0.0.0.0

@@ -35,6 +35,7 @@ interface EntityCardProps {
   disabled?: boolean;
   className?: string;
   variant?: 'grid' | 'list';
+  'data-testid'?: string;
 }
 
 export default function EntityCard({
@@ -54,12 +55,13 @@ export default function EntityCard({
   disabled,
   className = '',
   variant = 'grid',
+  'data-testid': dataTestId,
 }: EntityCardProps) {
   const hasActions = !!(primaryAction || secondaryAction);
   const isInteractive = !!onClick && !disabled;
 
   const baseClass = [
-    'entity-card group bg-white border rounded-[8px] shadow-sm transition-all duration-300',
+    'entity-card group relative bg-white border rounded-[8px] shadow-sm transition-all duration-300',
     isSelected
       ? 'border-[#56a09a] bg-[#f0fdfb] shadow-[0_0_0_4px_rgba(86,160,154,0.15)]'
       : 'border-[#e5e7eb]',
@@ -77,6 +79,7 @@ export default function EntityCard({
   if (variant === 'list') {
     return (
       <div
+        data-testid={dataTestId}
         className={`${baseClass} flex flex-row items-center px-6 py-4 gap-6 min-h-[72px] ${isInteractive ? 'cursor-pointer' : ''}`}
         onClick={isInteractive ? onClick : undefined}
       >
@@ -134,7 +137,7 @@ export default function EntityCard({
   const hasBelowTitleContent = !!children || metadata.length > 0;
 
   return (
-    <div className={`${baseClass} flex flex-col`}>
+    <div data-testid={dataTestId} className={`${baseClass} flex flex-col`}>
       {/* ── Hero (thumbnail, chart preview, etc.) ── */}
       {hero && (
         <div className="relative overflow-hidden rounded-t-[8px]">{hero}</div>

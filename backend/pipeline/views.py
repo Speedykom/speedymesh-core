@@ -420,6 +420,10 @@ class PipelineListView(APIView):
             )
             
 class MergePipelineCreateView(APIView):
+    keycloak_scopes = {
+        "POST": "pipeline:add",
+    }
+
     @swagger_auto_schema(
         operation_summary="Create a merge pipeline",
         operation_description="Creates a new merge pipeline combining two or more data products into one Hop pipeline.",

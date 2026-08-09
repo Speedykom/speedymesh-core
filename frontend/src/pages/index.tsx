@@ -87,14 +87,17 @@ function TealBtn({
   onClick,
   children,
   size = 'md',
+  testId,
 }: {
   onClick?: () => void;
   children: React.ReactNode;
   size?: 'md' | 'lg';
+  testId?: string;
 }) {
   return (
     <button
       onClick={onClick}
+      data-testid={testId}
       className={`inline-flex items-center gap-2 rounded-lg font-semibold transition-colors text-white ${
         size === 'lg'
           ? 'px-8 py-[14px] text-[15px]'
@@ -314,7 +317,9 @@ function Nav({ onGetStarted }: { onGetStarted: () => void }) {
             </button>
           ))}
         </div>
-        <TealBtn onClick={onGetStarted}>Get Started</TealBtn>
+        <TealBtn onClick={onGetStarted} testId="auth-login-trigger">
+          Get Started
+        </TealBtn>
       </div>
     </nav>
   );
@@ -395,7 +400,7 @@ function Hero({ onGetStarted }: { onGetStarted: () => void }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease, delay: 0.34 }}
         >
-          <TealBtn onClick={onGetStarted} size="lg">
+          <TealBtn onClick={onGetStarted} size="lg" testId="auth-login-trigger">
             Get Started <ArrowRight size={16} />
           </TealBtn>
         </motion.div>

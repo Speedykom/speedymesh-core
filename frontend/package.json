@@ -10,7 +10,7 @@
     "lint": "next lint",
     "type-check": "tsc",
     "lint:fix": "next lint --fix",
-    "prepare:husky": "cd .. && husky install frontend/.husky",
+    "prepare": "cd .. && husky frontend/.husky || true",
     "pre-commit": "npm run lint",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
@@ -95,6 +95,7 @@
     "eslint-config-prettier": "^9.0.0",
     "eslint-plugin-prettier": "^5.0.0",
     "eslint-plugin-storybook": "^0.11.6",
+    "husky": "^9.1.7",
     "postcss": "^8.4.23",
     "prettier": "^3.3.3",
     "prom-client": "^14.2.0",

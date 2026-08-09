@@ -1,4 +1,16 @@
 #!/usr/bin/env sh
+# Pre-commit hook: lint only the STAGED files.
+#   backend  - Ruff format --check + Ruff check on staged .py files
+#   frontend - ESLint on staged .js/.jsx/.ts/.tsx files
+# Installed automatically by husky on `npm install` via the `prepare` script.
+# Git always runs hooks from the repo root, so collect the staged file lists
+# there (with repo-root-relative paths) and then cd into frontend/ for ESLint.
+# This works whether git was invoked from the repo root or from frontend/.
+#
+# Skip this hook with:  git commit --no-verify   (or:  git commit -n)
+# Temporarily disable all husky hooks with:  HUSKY=0
+#
+# This hook checks the files you are about to commit.
 
 # Backend: lint/format-check staged Python files with Ruff (skipped if none are staged)
 staged_backend_files=$(git diff --cached --name-only --diff-filter=ACMR -- 'backend/*.py')
@@ -14,8 +26,32 @@ if [ -n "$staged_backend_files" ]; then
     ) || exit 1
 fi
 
-cd frontend/ . && npm run pre-commit ||
-(
-    echo 'ESLint Check Failed. Make the required changes listed above, add changes and try to commit again';
-    false;
-)
+# Frontend: collect the staged frontend source files while we are still at the
+# repo root, where --name-only returns paths like "frontend/src/foo.ts".
+staged_files=$(git diff --cached --name-only --diff-filter=ACM -- \
+    'frontend/*.js' 'frontend/*.jsx' 'frontend/*.ts' 'frontend/*.tsx' 2>/dev/null)
+
+if [ -z "$staged_files" ]; then
+    # No staged frontend source files to check (e.g. a backend-only commit).
+    exit 0
+fi
+
+cd frontend || { echo 'pre-commit: could not enter frontend/'; exit 1; }
+
+# Rebuild the list relative to frontend/ so ESLint can resolve the paths
+# (drop the "frontend/" prefix we just cd'd out of).
+files=""
+for f in $staged_files; do
+    files="$files ${f#frontend/}"
+done
+
+# shellcheck disable=SC2086
+if ! npx eslint $files; then
+    echo
+    echo 'pre-commit: ESLint failed on the staged file(s) listed above.'
+    echo 'Fix the reported issues, re-stage the files, and commit again'
+    echo '(or use --no-verify to skip the hook).'
+    exit 1
+fi
+
+exit 0

@@ -209,14 +209,7 @@ def retrieve_current_user_id(request):
 
         keycloak_openid = get_keycloak_openid(request)
         try:
-            decoded = keycloak_openid.decode_token(
-                token,
-                validate=True,
-                check_claims={
-                    "exp": {"essential": True},
-                    "aud": {"essential": False},
-                },
-            )
+            decoded = keycloak_openid.decode_token(token, validate=True)
             return decoded.get("sub")
         except Exception:
             logger.warning("Token validation failed; rejecting request")
@@ -256,6 +249,21 @@ def get_all_teams_admins():
     for team in teams:
         teams_admins.extend(get_team_admins(team["id"]))
     return teams_admins
+
+
+def get_all_orgs():
+    keycloak_admin = get_keycloak_admin()
+    return [g for g in keycloak_admin.get_groups() if g.get("name") != "Governance Group"]
+
+
+def get_all_org_admins():
+    orgs = get_all_orgs()
+    org_admins = []
+    for org in orgs:
+        admin = get_organization_admin(org["id"])
+        if admin:
+            org_admins.append(admin)
+    return org_admins
 
 
 def get_organization_admin(organization_id):
@@ -316,9 +324,9 @@ def is_user_active_admin(user_id):
                         return True
         
         return False
-        
-    except Exception as e:
-        # If there's an error, assume user might be an admin to be safe
+
+    except Exception:
+        logger.exception("is_user_active_admin lookup failed for user %s; blocking as a precaution", user_id)
         return True
 
 

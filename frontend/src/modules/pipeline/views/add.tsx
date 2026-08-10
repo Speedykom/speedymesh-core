@@ -25,6 +25,7 @@ interface AddPipelineProps {
   goBack?: () => void;
   template: Template;
   refetch: () => void;
+  onSuccess?: () => void;
 }
 
 export const AddPipeline = ({
@@ -32,6 +33,7 @@ export const AddPipeline = ({
   goBack,
   template,
   refetch,
+  onSuccess,
 }: AddPipelineProps) => {
   const [selectedTabIndex, setSelectedTabIndex] = useState('0');
   const [getRessources, { isLoading: resourcesIsLoading }] =
@@ -78,7 +80,7 @@ export const AddPipeline = ({
     reset: resetCohisConnection,
   } = useCohisIntegration();
 
-  const [cohisConfig, setCohisConfig] = useState({ token: '', baseUrl: '' });
+  const [cohisConfig, setCohisConfig] = useState({ token: '' });
   const [selectedCohisDatasets, setSelectedCohisDatasets] = useState<string[]>(
     []
   );
@@ -267,7 +269,6 @@ export const AddPipeline = ({
     } else if (isCohis) {
       Object.assign(payload, {
         cohisToken: cohisConfig.token,
-        cohisBaseUrl: cohisConfig.baseUrl,
         cohisDatasets: selectedCohisDatasets,
         cohisDataset:
           selectedCohisDatasets.length > 0
@@ -292,11 +293,9 @@ export const AddPipeline = ({
         }
         return;
       }
-      toast.success(t('pipeline.add.pipelineCreatedSuccessfully'), {
-        position: 'top-right',
-      });
       cancel();
       refetch();
+      onSuccess?.();
     });
   };
 
@@ -316,7 +315,7 @@ export const AddPipeline = ({
     setDisabledFields(true);
     setSelectedTabIndex('0');
     if (isCohis) {
-      setCohisConfig({ token: '', baseUrl: '' });
+      setCohisConfig({ token: '' });
       setSelectedCohisDatasets([]);
       resetCohisConnection();
     }

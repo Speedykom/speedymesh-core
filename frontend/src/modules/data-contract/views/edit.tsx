@@ -33,12 +33,14 @@ interface EditDataContractProps {
   panelState: boolean;
   closePanel: () => void;
   refetch: () => void;
+  onSuccess?: () => void;
 }
 
 export const EditDataContract = ({
   panelState,
   closePanel,
   refetch,
+  onSuccess,
 }: EditDataContractProps) => {
   const { handleSubmit } = useForm({ mode: 'onChange' });
   const { t } = useTranslation();
@@ -407,9 +409,9 @@ export const EditDataContract = ({
         },
       }).unwrap();
 
-      toast.success(t('dataContract.editDataContract.successMessage'));
       refetch();
       closePanel();
+      onSuccess?.();
     } catch (err) {
       toast.error(t('dataContract.editDataContract.errorMessage'));
     }

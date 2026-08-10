@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/router';
 import {
   Search,
   Plus,
@@ -6,6 +7,7 @@ import {
   ChevronRight,
   FileText,
 } from 'lucide-react';
+import GridListToggle from '@/common/components/ui/GridListToggle';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { useSelector } from 'react-redux';
@@ -16,6 +18,7 @@ import { useListDataContractsQuery } from '../data-contract';
 import type { DataContract } from '../interface';
 import { useSearch } from '@/common/contexts/SearchContext';
 import { selectCurrentUserId } from '@/modules/auth/auth';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import PageHeading from '@/common/components/ui/PageHeading';
 
 const PAGE_SIZE = 6;
@@ -27,14 +30,32 @@ export default function DataContractsList() {
   const [addComponent, setAddComponent] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [activeTab, setActiveTab] = useState<Tab>('mine');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [successAction, setSuccessAction] = useState<
+    'create' | 'delete' | null
+  >(null);
   const [statusFilter, setStatusFilter] = useState('all');
   const { t } = useTranslation();
   const currentUserId = useSelector(selectCurrentUserId);
+  const router = useRouter();
 
   useEffect(() => {
     setCurrentPage(1);
     setSearchQuery(localSearch);
   }, [localSearch, setSearchQuery]);
+
+  // Show the success popup after a contract is deleted from the detail page.
+  useEffect(() => {
+    if (router.query.deleted) {
+      setSuccessAction('delete');
+      const rest = { ...router.query };
+      delete rest.deleted;
+      router.replace({ pathname: router.pathname, query: rest }, undefined, {
+        shallow: true,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.query.deleted]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -139,7 +160,6 @@ export default function DataContractsList() {
           {t('dataContract.addDataContract.createContractButton') ||
             'Create Data Contract'}
         </button>
-
         <FilterPanel
           activeCount={statusFilter !== 'all' ? 1 : 0}
           onClear={() => setStatusFilter('all')}
@@ -180,6 +200,8 @@ export default function DataContractsList() {
             },
           ]}
         />
+
+        <GridListToggle value={viewMode} onChange={setViewMode} />
       </div>
 
       {/* ── Tabs ── */}
@@ -245,7 +267,11 @@ export default function DataContractsList() {
         <>
           {/* Card grid — 3 columns, 24 px gap */}
           <div
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+            className={
+              viewMode === 'grid'
+                ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+                : 'flex flex-col gap-3'
+            }
             data-testid="dc-list"
           >
             {pageContracts.map((contract: DataContract) => (
@@ -257,6 +283,8 @@ export default function DataContractsList() {
                   description={contract.description}
                   status={contract.status}
                   team={contract.team}
+                  variant={viewMode}
+                  onDeleted={() => setSuccessAction('delete')}
                 />
               </div>
             ))}
@@ -354,6 +382,22 @@ export default function DataContractsList() {
         <AddDataContract
           panelState={addComponent}
           closePanel={() => setAddComponent(false)}
+          onSuccess={() => setSuccessAction('create')}
+        />
+      )}
+
+      {successAction && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t(`dataContract.actionSuccess.${successAction}`)}
+          message={
+            successAction === 'create'
+              ? t('dataContract.addDataContract.successMessage')
+              : t('dataContract.deleteDataContract.deleteDataContractSuccess')
+          }
+          confirmLabel={t('dataContract.actionSuccess.close')}
+          onClose={() => setSuccessAction(null)}
         />
       )}
     </div>

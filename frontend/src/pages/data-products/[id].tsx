@@ -57,6 +57,7 @@ import EditDataProduct from '@/modules/data-product/views/edit';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
+import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
 import getConfig from 'next/config';
 import { DATA_PRODUCT_TAB_QUERY_VALUES } from '@/common/constants/notificationTargets';
 import { EmptyState } from '@/common/components/ui/EmptyState';
@@ -201,6 +202,8 @@ export default function DataProductDetailsPage() {
   const process = (processResponse?.dags as DagDetails[])?.find(
     (dag) => dag.dag_id === dataProduct?.name
   );
+
+  useSetLastBreadcrumb(dataProduct?.name);
 
   const { data: dagData } = useGetDagByIdQuery(dataProduct?.name ?? '', {
     skip: !dataProduct?.name,

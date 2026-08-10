@@ -2,8 +2,8 @@ import { useSendInvitationMutation } from '@/modules/admin/admin';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, Check, AlertCircle } from 'lucide-react';
-import InviteFormFields from '../InviteFormFields';
-import { isValidEmail } from '@/common/utils/formValidators';
+import { InviteAdminFields } from '../shared/InviteAdminFields';
+import { EMAIL_RE } from '../shared/types';
 
 interface AddTeamMemberProps {
   id: string;
@@ -45,7 +45,7 @@ export default function AddTeamMember({
       setEmailError(t('createOrgModal.emailRequired'));
       return;
     }
-    if (!isValidEmail(inviteEmail.trim())) {
+    if (!EMAIL_RE.test(inviteEmail.trim())) {
       setEmailError(t('addMemberSidebar.validation.invalidEmail'));
       return;
     }
@@ -144,7 +144,7 @@ export default function AddTeamMember({
             </p>
           </div>
 
-          <InviteFormFields
+          <InviteAdminFields
             email={inviteEmail}
             onEmailChange={(v) => {
               setInviteEmail(v);

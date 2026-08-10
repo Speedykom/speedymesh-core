@@ -357,6 +357,7 @@ class ProcessView(ViewSet):
         )
         if airflow_response.ok:
             airflow_json = airflow_response.json()
+            airflow_json["latest_dag_run_status"] = self._get_latest_dag_run_status(dag_id)
             return Response(
                 airflow_json,
                 status=status.HTTP_200_OK,

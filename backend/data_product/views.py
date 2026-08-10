@@ -663,6 +663,18 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
+            log_data_product_created(
+                data_product_id=data_product.id,
+                request=request,
+                user_id=current_user["id"],
+                metadata={
+                    'name': data_product.name,
+                    'team': data_product.team,
+                    'organization': data_product.organization,
+                    'access_type': data_product.access_type,
+                }
+            )
+
             # Upload YAML metadata to MinIO (same as standard create flow)
             try:
                 bucket_name = os.getenv("DATA_PRODUCTS_BUCKET") or "data-products"
@@ -1218,6 +1230,18 @@ class DataProductViewSet(ViewSet):
             logging.error(f"Failed to upload YAML to MinIO: {str(e)}")
             return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+        log_data_product_created(
+            data_product_id=data_product.id,
+            request=request,
+            user_id=current_user["id"],
+            metadata={
+                'name': data_product.name,
+                'team': data_product.team,
+                'organization': data_product.organization,
+                'access_type': data_product.access_type,
+            }
+        )
+
         trigger_keycloak_resource_creation(data_product, current_user['id'])
         trigger_notify_users_of_data_product_creation(data_product, current_user, self.notification_service)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -1656,6 +1680,9 @@ class DataProductAccessViewSet(ViewSet):
     """
     ViewSet for managing DataProduct objects in DB.
     """
+    keycloak_scopes = {
+        "GET": "data-product:read",
+    }
 
     @swagger_auto_schema(
         operation_summary="Get authorized entities for a data product",
@@ -1711,6 +1738,10 @@ def lists_merge(view, edit):
     return final_list
 
 class UsersAccessOnDataProductView(APIView):
+    keycloak_scopes = {
+        "GET": "data-product:read",
+    }
+
     @swagger_auto_schema(
         operation_summary="List users with access to a data product",
         operation_description="Returns all users and their assigned roles on a specific data product.",
@@ -1735,6 +1766,10 @@ class UsersAccessOnDataProductView(APIView):
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 class ValidationResultsView(APIView):
+    keycloak_scopes = {
+        "GET": "data-product:read",
+    }
+
     @swagger_auto_schema(
         operation_summary="Get validation results for a data product",
         operation_description="Returns the latest validation result(s) for a data product. Pass `history=true` to get multiple results (up to `limit`).",
@@ -2013,6 +2048,12 @@ class DataProductTokenViewSet(ViewSet):
             )
 
 class DataProductExposureViewSet(ViewSet):
+    keycloak_scopes = {
+        "GET": "data-product:read",
+        "POST": "data-product:update",
+        "DELETE": "data-product:update",
+    }
+
     def _get_file_from_minio(self, dp_owner_id, dp_name):
         try:
             bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
@@ -2121,7 +2162,12 @@ class DataProductExposureViewSet(ViewSet):
 
 
 class PublicDataProductViewSet(ViewSet):
-    permission_classes = [AllowAny]
+    # NOTE: not currently wired up in urls.py (dead code as of this fix) — the
+    # live public/token-based download path is data_product.api_views instead.
+    # Scoped here so it fails closed if it's ever routed.
+    keycloak_scopes = {
+        "GET": "data-product:read",
+    }
 
     def _get_file_from_minio(self, dp_owner_id, dp_name):
         try:

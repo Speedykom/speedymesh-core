@@ -1,14 +1,19 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { X, Plus } from 'lucide-react';
 import {
   useCreateOrganizationMutation,
   useSendInvitationMutation,
   useCheckEmailAvailabilityMutation,
 } from '@/modules/admin/admin';
 import { toast } from 'react-toastify';
-import InviteFormFields from './InviteFormFields';
-import { isValidEmail } from '@/common/utils/formValidators';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import { OrgFormFields } from './shared/OrgFormFields';
+import {
+  type AdminSelectorResult,
+  EMPTY_ADMIN_RESULT,
+} from './shared/AdminSelector';
+import Modal from '@/common/components/ui/Modal';
+import { EMAIL_RE } from './shared/types';
 
 interface CreateOrgModalProps {
   isOpen: boolean;
@@ -23,12 +28,13 @@ export default function CreateOrgModal({
 
   const [orgName, setOrgName] = useState('');
   const [orgNameError, setOrgNameError] = useState('');
-
-  const [showInvite, setShowInvite] = useState(false);
-  const [email, setEmail] = useState('');
+  const [adminResult, setAdminResult] =
+    useState<AdminSelectorResult>(EMPTY_ADMIN_RESULT);
   const [emailError, setEmailError] = useState('');
-  const [lang, setLang] = useState<'EN' | 'FR'>('EN');
-  const [message, setMessage] = useState('');
+
+  const [successState, setSuccessState] = useState<{
+    email: string | null;
+  } | null>(null);
 
   const [createOrganization, { isLoading: isCreating }] =
     useCreateOrganizationMutation();
@@ -38,15 +44,16 @@ export default function CreateOrgModal({
     useCheckEmailAvailabilityMutation();
 
   const isLoading = isCreating || isSending || isCheckingEmail;
+  const isInviteInvalid =
+    adminResult.mode === 'invite' &&
+    (!adminResult.email.trim() || !EMAIL_RE.test(adminResult.email.trim()));
 
   const reset = () => {
     setOrgName('');
     setOrgNameError('');
-    setShowInvite(false);
-    setEmail('');
+    setAdminResult(EMPTY_ADMIN_RESULT);
     setEmailError('');
-    setLang('EN');
-    setMessage('');
+    setSuccessState(null);
   };
 
   const handleClose = () => {
@@ -66,36 +73,40 @@ export default function CreateOrgModal({
     }
     setOrgNameError('');
 
-    if (showInvite && !email.trim()) {
+    if (adminResult.mode === 'invite' && !adminResult.email.trim()) {
       setEmailError(t('createOrgModal.emailRequired'));
-      return;
-    }
-    if (showInvite && !isValidEmail(email.trim())) {
-      setEmailError(t('addMemberSidebar.validation.invalidEmail'));
       return;
     }
     setEmailError('');
 
-    // Pre-flight: check if the email is already taken before creating the org
-    if (showInvite && email.trim()) {
+    if (adminResult.mode === 'invite' && adminResult.email.trim()) {
+      if (!EMAIL_RE.test(adminResult.email.trim())) {
+        setEmailError(t('usersView.inviteModal.invalidEmail'));
+        return;
+      }
       try {
-        const { exists } = await checkEmailAvailability(email.trim()).unwrap();
+        const { exists } = await checkEmailAvailability(
+          adminResult.email.trim()
+        ).unwrap();
         if (exists) {
           setEmailError(t('createOrgModal.emailAlreadyExists'));
           return;
         }
       } catch {
-        // If the check fails, fall through and let the invitation step handle it
+        /* fall through */
       }
     }
 
-    // Step 1: create the organisation
     let orgId: string;
     try {
       const response = await createOrganization({
-        body: { name: trimmedName },
+        body: {
+          name: trimmedName,
+          ...(adminResult.mode === 'existing' && adminResult.userId
+            ? { admin_id: adminResult.userId }
+            : {}),
+        },
       }).unwrap();
-
       if (
         response.validation?.includes('already exist') ||
         response.error?.includes('already exists')
@@ -103,29 +114,30 @@ export default function CreateOrgModal({
         setOrgNameError(t('organizationDetails.organizationNameAlreadyExists'));
         return;
       }
-
       orgId = response.id;
     } catch {
       toast.error(t('createOrgModal.errorMessage'));
       return;
     }
 
-    // Step 2: send invitation if the invite section is filled
-    if (showInvite && email.trim()) {
+    if (adminResult.mode === 'invite' && adminResult.email.trim()) {
       try {
         await sendInvitation({
-          email: email.trim(),
+          email: adminResult.email.trim(),
           role: 'organization_admin',
           target_id: orgId,
-          lang,
-          ...(message.trim() ? { message: message.trim() } : {}),
+          lang: adminResult.lang,
+          ...(adminResult.message.trim()
+            ? { message: adminResult.message.trim() }
+            : {}),
         }).unwrap();
-        toast.success(t('createOrgModal.successMessageWithInvite'));
+        setSuccessState({ email: adminResult.email.trim() });
+        return;
       } catch (err: any) {
         const errorMsg: string = err?.data?.error?.toLowerCase() ?? '';
         const hasPendingInvite = errorMsg.includes('pending invitation');
         const userExists = err?.status === 409 && !hasPendingInvite;
-        // Org was already created — inform the user clearly
+        // Org was already created — inform the user clearly (partial success)
         toast.warning(
           hasPendingInvite
             ? t('createOrgModal.orgCreatedInvitePending')
@@ -133,134 +145,85 @@ export default function CreateOrgModal({
               ? t('createOrgModal.orgCreatedInviteEmailExists')
               : t('createOrgModal.orgCreatedInviteFailed')
         );
+        reset();
+        onClose();
+        return;
       }
-    } else {
-      toast.success(t('createOrgModal.successMessage'));
     }
 
-    reset();
-    onClose();
+    // Clean success (org created, no invite needed) — show a confirmation popup
+    // instead of a toast, so org creation gives the same feedback as other actions.
+    setSuccessState({ email: null });
   };
 
-  if (!isOpen) return null;
+  if (successState) {
+    return (
+      <ConfirmationModal
+        variant="success"
+        solidIcon
+        title={t('createOrgModal.successTitle')}
+        message={
+          successState.email
+            ? t('createOrgModal.successMessageWithInvite')
+            : t('createOrgModal.successMessage')
+        }
+        detail={successState.email ?? undefined}
+        confirmLabel={t('buttons.close')}
+        onClose={() => {
+          reset();
+          onClose();
+        }}
+      />
+    );
+  }
 
   return (
-    <>
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/50 z-[10000]"
-        onClick={handleClose}
-      />
-
-      {/* Modal */}
-      <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[10001] bg-white rounded-[16px] shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.25)] w-full max-w-[448px] overflow-hidden flex flex-col">
-        {/* Header */}
-        <div className="flex items-start justify-between px-6 pt-6 pb-6 border-b border-[#e5e7eb]">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-[20px] leading-7 font-normal text-[#111827]">
-              {t('createOrgModal.title')}
-            </h2>
-            <p className="text-[14px] leading-5 font-normal text-[#6b7280]">
-              {t('createOrgModal.subtitle')}
-            </p>
-          </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      title={t('createOrgModal.title')}
+      subtitle={t('createOrgModal.subtitle')}
+      footer={
+        <>
           <button
+            type="button"
             onClick={handleClose}
-            className="ml-3 p-1 rounded-lg hover:bg-gray-100 transition-colors flex-shrink-0"
+            disabled={isLoading}
+            className="px-5 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
           >
-            <X className="w-5 h-5 text-[#6b7280]" />
+            {t('createOrgModal.cancelBtn')}
           </button>
-        </div>
-
-        {/* Form */}
-        <div className="flex flex-col gap-6 px-6 py-6">
-          {/* Organisation Name */}
-          <div className="flex flex-col gap-2">
-            <label className="text-[14px] leading-5 text-[#111827]">
-              {t('createOrgModal.orgNameLabel')}{' '}
-              <span className="text-[#fb2c36]">*</span>
-            </label>
-            <input
-              type="text"
-              value={orgName}
-              onChange={(e) => {
-                setOrgName(e.target.value);
-                setOrgNameError('');
-              }}
-              placeholder={t('createOrgModal.orgNamePlaceholder')}
-              className="w-full px-[16px] py-[13px] border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#111827] placeholder-[rgba(10,10,10,0.45)] outline-none focus:border-[#56a09a] focus:ring-1 focus:ring-[#56a09a] transition-colors"
-            />
-            {orgNameError && (
-              <span className="text-[13px] text-[#ef4444]">{orgNameError}</span>
-            )}
-          </div>
-
-          {/* Invite Administrator */}
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <label className="text-[14px] leading-5 text-[#111827]">
-                {t('createOrgModal.inviteAdminLabel')}
-              </label>
-              <button
-                type="button"
-                onClick={() => setShowInvite((v) => !v)}
-                className="flex items-center gap-1 text-[12px] leading-4 text-[#56a09a] hover:text-[#4a908a] transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                {t('createOrgModal.inviteNewAdmin')}
-              </button>
-            </div>
-
-            {showInvite && (
-              <div className="space-y-3 p-4 border border-gray-200 rounded-xl bg-gray-50">
-                <div className="bg-blue-50 border border-blue-100 rounded-lg p-3">
-                  <p className="text-sm font-medium text-blue-700">
-                    {t('createOrgModal.pendingTitle')}
-                  </p>
-                  <p className="text-xs text-blue-600 mt-0.5">
-                    {t('createOrgModal.pendingDesc')}
-                  </p>
-                </div>
-                <InviteFormFields
-                  email={email}
-                  onEmailChange={(v) => {
-                    setEmail(v);
-                    setEmailError('');
-                  }}
-                  emailError={emailError}
-                  message={message}
-                  onMessageChange={setMessage}
-                  lang={lang}
-                  onLangChange={setLang}
-                  disabled={isLoading}
-                />
-              </div>
-            )}
-          </div>
-
-          {/* Actions */}
-          <div className="flex gap-3 pt-4">
-            <button
-              type="button"
-              onClick={handleClose}
-              disabled={isLoading}
-              className="flex-1 h-[46px] border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#6b7280] hover:bg-gray-50 transition-colors disabled:opacity-50"
-            >
-              {t('createOrgModal.cancelBtn')}
-            </button>
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={isLoading}
-              className="flex-1 h-[46px] bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {isLoading
-                ? t('createOrgModal.creatingBtn')
-                : t('createOrgModal.createBtn')}
-            </button>
-          </div>
-        </div>
-      </div>
-    </>
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={isLoading || orgName.trim().length < 3 || isInviteInvalid}
+            className="px-5 py-2.5 rounded-lg bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {isLoading
+              ? t('createOrgModal.creatingBtn')
+              : t('createOrgModal.createBtn')}
+          </button>
+        </>
+      }
+    >
+      <OrgFormFields
+        orgName={orgName}
+        onOrgNameChange={(v) => {
+          setOrgName(v);
+          const trimmed = v.trim();
+          if (trimmed.length > 0 && trimmed.length < 3) {
+            setOrgNameError(t('addOrgSidebar.orgNameMinLength'));
+          } else {
+            setOrgNameError('');
+          }
+        }}
+        orgNameError={orgNameError}
+        onAdminChange={(result) => {
+          if (result.email !== adminResult.email) setEmailError('');
+          setAdminResult(result);
+        }}
+        emailError={emailError}
+      />
+    </Modal>
   );
 }

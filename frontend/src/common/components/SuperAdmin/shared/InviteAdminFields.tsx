@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { Mail } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { EMAIL_RE } from './types';
 
 const MAX_MESSAGE = 300;
 
-export interface InviteFormFieldsProps {
+export interface InviteAdminFieldsProps {
   email: string;
   onEmailChange: (v: string) => void;
   emailError?: string;
@@ -11,10 +13,11 @@ export interface InviteFormFieldsProps {
   onMessageChange: (v: string) => void;
   lang: 'EN' | 'FR';
   onLangChange: (v: 'EN' | 'FR') => void;
+  className?: string;
   disabled?: boolean;
 }
 
-export default function InviteFormFields({
+export function InviteAdminFields({
   email,
   onEmailChange,
   emailError,
@@ -22,12 +25,25 @@ export default function InviteFormFields({
   onMessageChange,
   lang,
   onLangChange,
+  className = '',
   disabled,
-}: InviteFormFieldsProps) {
+}: InviteAdminFieldsProps) {
   const { t } = useTranslation();
+  const [localEmailError, setLocalEmailError] = useState('');
+
+  const handleEmailChange = (v: string) => {
+    onEmailChange(v);
+    if (v && !EMAIL_RE.test(v.trim())) {
+      setLocalEmailError(t('usersView.inviteModal.invalidEmail'));
+    } else {
+      setLocalEmailError('');
+    }
+  };
+
+  const displayEmailError = emailError || localEmailError;
 
   return (
-    <div className="space-y-3">
+    <div className={`space-y-3 ${className}`}>
       {/* Email */}
       <div>
         <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
@@ -35,20 +51,24 @@ export default function InviteFormFields({
           <span className="text-red-500">*</span>
         </label>
         <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-            <Mail className="w-4 h-4" />
-          </div>
+          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
           <input
             type="email"
             value={email}
-            onChange={(e) => onEmailChange(e.target.value)}
+            onChange={(e) => handleEmailChange(e.target.value)}
             disabled={disabled}
             placeholder={t('usersView.inviteModal.emailPlaceholder')}
-            className={`block w-full pl-10 pr-4 py-2.5 bg-white border rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm transition-shadow disabled:opacity-50 ${emailError ? 'border-red-400' : 'border-gray-200'}`}
+            className={`block w-full pl-10 pr-4 py-2.5 bg-white border rounded-lg text-[14px] text-gray-900 outline-none focus:ring-1 placeholder-gray-400 shadow-sm transition-shadow disabled:opacity-50 ${
+              displayEmailError
+                ? 'border-red-400 focus:border-red-400 focus:ring-red-200'
+                : 'border-gray-200 focus:border-[#5ca69e] focus:ring-[#5ca69e]'
+            }`}
           />
         </div>
-        {emailError && (
-          <p className="text-[12.5px] text-red-500 mt-1.5">{emailError}</p>
+        {displayEmailError && (
+          <p className="text-[12.5px] text-red-500 mt-1.5">
+            {displayEmailError}
+          </p>
         )}
       </div>
 

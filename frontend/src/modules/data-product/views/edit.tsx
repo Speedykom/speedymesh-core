@@ -22,6 +22,7 @@ import { useDispatch } from 'react-redux';
 interface EditDataProductProps {
   isOpen: boolean;
   onClose: () => void;
+  onSuccess?: () => void;
   formDataInput: Partial<DataProductCreateUpdateRequest>;
 }
 
@@ -36,6 +37,7 @@ const TEXTAREA_CLS =
 const EditDataProduct: React.FC<EditDataProductProps> = ({
   isOpen,
   onClose,
+  onSuccess,
   formDataInput,
 }) => {
   const { t } = useTranslation();
@@ -178,8 +180,8 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
         data: payload,
       });
       if (response.data) {
-        toast.success('Data Product modified!');
         handleClose();
+        onSuccess?.();
         dispatch(
           dataProductApi.util.updateQueryData(
             'listDataProducts',
@@ -190,10 +192,18 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
           )
         );
       } else {
-        toast.error(response.error?.message || 'Update failed');
+        toast.error(
+          response.error?.data?.message ||
+            response.error?.message ||
+            t('createProduct.editFailed'),
+          { position: 'top-right' }
+        );
       }
     } catch (error: any) {
-      toast.error(error.message || 'Update failed');
+      toast.error(
+        error?.data?.message || error?.message || t('createProduct.editFailed'),
+        { position: 'top-right' }
+      );
     }
   };
 

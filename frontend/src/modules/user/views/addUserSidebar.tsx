@@ -20,9 +20,11 @@ interface FormInputs {
 export function CreateUserSidebar({
   setSidebar,
   sidebar,
+  onSuccess,
 }: {
   setSidebar: React.Dispatch<React.SetStateAction<boolean>>;
   sidebar: boolean;
+  onSuccess?: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
   const [createAccount, { isLoading }] = useCreateAccountMutation();
@@ -58,9 +60,9 @@ export function CreateUserSidebar({
         },
       }).unwrap();
 
-      toast.success(t('accounts.success'));
       reset();
       setSidebar(false);
+      onSuccess?.();
     } catch (err) {
       let errorMessage = t('accounts.error');
       const errorDetails =

@@ -3,11 +3,14 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  UserIcon,
-  ChevronDownIcon,
-  ArrowLeftOnRectangleIcon,
-  EnvelopeIcon,
-} from '@heroicons/react/24/solid';
+  Bell,
+  ChevronDown,
+  LogOut,
+  Mail,
+  PanelLeftClose,
+  PanelLeftOpen,
+  User as UserIconLucide,
+} from 'lucide-react';
 import { Menu, Transition } from '@headlessui/react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -19,7 +22,11 @@ import {
   useLogoutFromHopMutation,
   useLogoutMutation,
 } from '@/modules/auth/auth';
-import { selectSidebarExpanded } from '@/common/redux/SidebarSlice';
+import {
+  selectSidebarExpanded,
+  setSidebarExpanded,
+} from '@/common/redux/SidebarSlice';
+import Breadcrumbs from '@/common/components/ui/Breadcrumbs';
 import { toast } from 'react-toastify';
 import NotificationPopup from './NotificationPopup';
 import {
@@ -31,7 +38,6 @@ import {
   useGetUserRolesQuery,
 } from '@/modules/user/user';
 import { store } from '@/common/redux/store';
-import Image from 'next/image';
 import { useWebSocket } from '@/common/websocket/WebSocketProvider';
 import { Avatar } from '@/common/components/ui/Avatar';
 
@@ -44,7 +50,9 @@ interface LanguageOption {
 export default function TopBar() {
   const myId = selectCurrentUserId(store.getState());
   const isSidebarExpanded = useSelector(selectSidebarExpanded);
-  const sidebarPadding = isSidebarExpanded ? 'md:pl-[260px]' : 'md:pl-[70px]';
+  // The +16px on top of the sidebar width gives the toggle button visible
+  // breathing room from the sidebar edge instead of butting right up against it.
+  const sidebarPadding = isSidebarExpanded ? 'md:pl-[276px]' : 'md:pl-[86px]';
   const {
     data: avatarData,
     isLoading,
@@ -166,93 +174,140 @@ export default function TopBar() {
   const displayRole =
     roles?.roles.find((r: string) => validRoles.includes(r)) ?? 'unknown';
 
+  const toggleSidebar = () => {
+    dispatch(setSidebarExpanded(!isSidebarExpanded));
+  };
+
   return (
     <div className="fixed top-0 left-0 right-0 bg-white z-30 h-16 shadow-sm border-b border-gray-100">
       <div
         className={`flex justify-between items-center h-full pl-4 ${sidebarPadding} pr-4 md:pr-8`}
       >
-        <div className="flex items-center min-w-0">
-          <h1 className="hidden md:block ml-6 text-lg lg:text-xl font-semibold text-gray-800 truncate">
-            {t('topbar.homeTitle')}
-          </h1>
+        <div className="flex items-center min-w-0 gap-3">
+          <button
+            onClick={toggleSidebar}
+            className="hidden md:inline-flex items-center justify-center p-2 rounded-md text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
+            aria-label={
+              isSidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'
+            }
+          >
+            {isSidebarExpanded ? (
+              <PanelLeftClose className="w-5 h-5" />
+            ) : (
+              <PanelLeftOpen className="w-5 h-5" />
+            )}
+          </button>
+          <div className="hidden md:block h-6 w-px bg-gray-200" aria-hidden />
+          <div className="hidden md:block min-w-0">
+            <Breadcrumbs />
+          </div>
         </div>
 
-        <div className="flex items-center space-x-3 lg:space-x-4">
+        <div className="flex items-center gap-3 lg:gap-4">
           <Menu as="div" className="relative inline-block text-left">
-            <div>
-              <Menu.Button className="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1">
-                <div className="w-5 h-5 rounded bg-blue-100 flex items-center justify-center mr-2">
-                  <span className="text-xs font-bold text-primary-600">
+            {({ open }) => (
+              <>
+                <Menu.Button
+                  className={`inline-flex items-center h-10 gap-2 pl-1.5 pr-2.5 text-sm font-medium text-gray-600 hover:text-gray-900 rounded-lg transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 ${
+                    open ? 'bg-gray-100 text-gray-900' : 'hover:bg-gray-100'
+                  }`}
+                >
+                  <span className="inline-flex items-center justify-center w-7 h-7 rounded-md bg-primary/10 text-primary text-[11px] font-bold tracking-wide">
                     {currentLanguage.flag}
                   </span>
-                </div>
-                <span className="hidden sm:inline">{currentLanguage.name}</span>
-                <ChevronDownIcon className="ml-2 h-4 w-4 transition-transform duration-200" />
-              </Menu.Button>
-            </div>
-            <Transition
-              as={Fragment}
-              enter="transition ease-out duration-100"
-              enterFrom="transform scale-95 opacity-0"
-              enterTo="transform scale-100 opacity-100"
-              leave="transition ease-in duration-75"
-              leaveFrom="transform scale-100 opacity-100"
-              leaveTo="transform scale-95 opacity-0"
-            >
-              <Menu.Items className="absolute right-0 w-48 mt-2 origin-top-right bg-white rounded-xl shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none z-50 border border-gray-100">
-                <div className="py-2">
-                  {languages.map((language) => (
-                    <Menu.Item key={language.code}>
-                      {({ active }) => (
-                        <button
-                          onClick={() => changeLanguage(language.code)}
-                          className={`${active ? 'bg-blue-50 text-primary' : 'text-gray-700'} ${
-                            currentLanguage.code === language.code
-                              ? 'bg-blue-50 text-primary font-medium'
-                              : ''
-                          } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
-                        >
-                          <div className="mr-3 w-6 h-6 flex items-center justify-center rounded-md bg-gray-100 text-xs font-bold">
-                            {language.flag}
-                          </div>
-                          {language.name}
-                        </button>
-                      )}
-                    </Menu.Item>
-                  ))}
-                </div>
-              </Menu.Items>
-            </Transition>
+                  <span className="hidden sm:inline">
+                    {currentLanguage.name}
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 text-gray-400 transition-transform duration-150 ${
+                      open ? 'rotate-180' : ''
+                    }`}
+                  />
+                </Menu.Button>
+                <Transition
+                  as={Fragment}
+                  enter="transition ease-out duration-100"
+                  enterFrom="transform scale-95 opacity-0"
+                  enterTo="transform scale-100 opacity-100"
+                  leave="transition ease-in duration-75"
+                  leaveFrom="transform scale-100 opacity-100"
+                  leaveTo="transform scale-95 opacity-0"
+                >
+                  <Menu.Items className="absolute right-0 w-48 mt-2 origin-top-right bg-white rounded-xl shadow-lg ring-1 ring-black/5 focus:outline-none z-50 border border-gray-100 py-1.5">
+                    {languages.map((language) => {
+                      const isCurrent = currentLanguage.code === language.code;
+                      return (
+                        <Menu.Item key={language.code}>
+                          {({ active }) => (
+                            <button
+                              onClick={() => changeLanguage(language.code)}
+                              className={`flex items-center gap-3 w-full px-3 py-2 text-sm transition-colors duration-100 ${
+                                isCurrent
+                                  ? 'text-primary font-medium'
+                                  : active
+                                    ? 'bg-gray-50 text-gray-900'
+                                    : 'text-gray-700'
+                              }`}
+                            >
+                              <span
+                                className={`inline-flex items-center justify-center w-7 h-7 rounded-md text-[11px] font-bold ${
+                                  isCurrent
+                                    ? 'bg-primary/10 text-primary'
+                                    : 'bg-gray-100 text-gray-600'
+                                }`}
+                              >
+                                {language.flag}
+                              </span>
+                              {language.name}
+                            </button>
+                          )}
+                        </Menu.Item>
+                      );
+                    })}
+                  </Menu.Items>
+                </Transition>
+              </>
+            )}
           </Menu>
 
-          <div className="relative">
+          <div className="relative" ref={notificationRef}>
             <button
               ref={notificationButtonRef}
               onClick={() => setShowNotifications(!showNotifications)}
-              className="p-2 lg:p-3 hover:bg-gray-50 rounded-xl relative transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
+              className={`relative inline-flex items-center justify-center w-10 h-10 rounded-lg transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 ${
+                showNotifications
+                  ? 'bg-primary/10 text-primary'
+                  : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100'
+              }`}
+              aria-label="Notifications"
+              aria-expanded={showNotifications}
             >
-              <Image
-                src="/speedymesh/notification.png"
-                width={24}
-                height={24}
-                alt="Notifications"
-                className="h-6 w-6 lg:h-7 lg:w-7"
-              />
+              <Bell className="w-5 h-5" strokeWidth={2} />
               {unreadCountData?.count > 0 && (
-                <span className="absolute -top-1 -right-1 bg-primary text-white rounded-full text-xs w-5 h-5 lg:w-6 lg:h-6 flex items-center justify-center font-semibold shadow-lg animate-pulse">
+                <span
+                  className={`absolute top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-semibold leading-none flex items-center justify-center ring-2 ring-white ${
+                    unreadCountData.count > 9 ? 'text-[9px]' : ''
+                  }`}
+                >
                   {unreadCountData.count > 99 ? '99+' : unreadCountData.count}
                 </span>
               )}
             </button>
+            <NotificationPopup
+              isOpen={showNotifications}
+              notifications={notifData?.notifications || []}
+            />
           </div>
 
           <Menu as="div" className="relative inline-block text-left">
-            <div>
-              <Menu.Button
-                data-testid="user-menu"
-                className="inline-flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 rounded-lg p-1 hover:bg-gray-50 transition-all duration-200"
-              >
-                <div className="flex items-center space-x-3">
+            {({ open }) => (
+              <>
+                <Menu.Button
+                  data-testid="user-menu"
+                  className={`inline-flex items-center gap-2.5 pl-1 pr-2.5 py-1 rounded-lg transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 ${
+                    open ? 'bg-gray-100' : 'hover:bg-gray-50'
+                  }`}
+                >
                   <Avatar
                     imageSrc={imageData}
                     firstName={currentUser?.given_name}
@@ -260,93 +315,96 @@ export default function TopBar() {
                     name={username}
                     size="sm"
                   />
-                  <div className="hidden md:flex flex-col items-start">
-                    <span className="font-semibold text-gray-800 text-sm">
+                  <div className="hidden md:flex flex-col items-start leading-tight">
+                    <span className="text-sm font-semibold text-gray-800">
                       {username || t('topbar.user')}
                     </span>
-                    <span className="text-xs text-blue-600 font-medium">
+                    <span className="text-[11px] font-medium text-primary">
                       {t(`roleLabels.${displayRole}`)}
                     </span>
                   </div>
-                  <ChevronDownIcon className="h-4 w-4 text-gray-500" />
-                </div>
-              </Menu.Button>
-            </div>
-            <Transition
-              as={Fragment}
-              enter="transition ease-out duration-100"
-              enterFrom="transform scale-95 opacity-0"
-              enterTo="transform scale-100 opacity-100"
-              leave="transition ease-in duration-75"
-              leaveFrom="transform scale-100 opacity-100"
-              leaveTo="transform scale-95 opacity-0"
-            >
-              <Menu.Items className="absolute right-0 w-64 mt-2 origin-top-right bg-white rounded-xl shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none z-50 border border-gray-100">
-                <div className="p-4 border-b border-gray-100">
-                  <div className="flex items-center">
-                    <div className="flex-shrink-0">
-                      <Avatar
-                        imageSrc={imageData}
-                        firstName={currentUser?.given_name}
-                        lastName={currentUser?.family_name}
-                        name={username}
-                        size="lg"
-                      />
-                    </div>
-                    <div className="ml-4">
-                      <p className="text-sm font-semibold text-gray-800">
-                        {username || t('topbar.user')}
-                      </p>
-                      {currentUser?.email && (
-                        <div className="flex items-center text-xs text-gray-500 mt-1">
-                          <EnvelopeIcon className="w-3 h-3 mr-1" />
-                          <span className="truncate max-w-[140px]">
-                            {currentUser.email}
-                          </span>
+                  <ChevronDown
+                    className={`h-4 w-4 text-gray-400 transition-transform duration-150 ${
+                      open ? 'rotate-180' : ''
+                    }`}
+                  />
+                </Menu.Button>
+                <Transition
+                  as={Fragment}
+                  enter="transition ease-out duration-100"
+                  enterFrom="transform scale-95 opacity-0"
+                  enterTo="transform scale-100 opacity-100"
+                  leave="transition ease-in duration-75"
+                  leaveFrom="transform scale-100 opacity-100"
+                  leaveTo="transform scale-95 opacity-0"
+                >
+                  <Menu.Items className="absolute right-0 w-64 mt-2 origin-top-right bg-white rounded-xl shadow-lg ring-1 ring-black/5 focus:outline-none z-50 border border-gray-100 overflow-hidden">
+                    <div className="p-4 border-b border-gray-100 bg-gray-50/50">
+                      <div className="flex items-center gap-3">
+                        <Avatar
+                          imageSrc={imageData}
+                          firstName={currentUser?.given_name}
+                          lastName={currentUser?.family_name}
+                          name={username}
+                          size="lg"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-gray-800 truncate">
+                            {username || t('topbar.user')}
+                          </p>
+                          <p className="text-[11px] font-medium text-primary mb-0.5">
+                            {t(`roleLabels.${displayRole}`)}
+                          </p>
+                          {currentUser?.email && (
+                            <div className="flex items-center text-[11px] text-gray-500 gap-1 min-w-0">
+                              <Mail className="w-3 h-3 flex-shrink-0" />
+                              <span className="truncate">
+                                {currentUser.email}
+                              </span>
+                            </div>
+                          )}
                         </div>
-                      )}
+                      </div>
                     </div>
-                  </div>
-                </div>
-                <div className="py-2">
-                  <Menu.Item>
-                    {({ active }) => (
-                      <Link
-                        href="/users/myprofile"
-                        className={`${
-                          active ? 'bg-blue-50 text-primary' : 'text-gray-700'
-                        } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
-                      >
-                        <UserIcon className="h-4 w-4 mr-3" />
-                        {t('topbar.yourProfile')}
-                      </Link>
-                    )}
-                  </Menu.Item>
-                  <Menu.Item>
-                    {({ active }) => (
-                      <button
-                        data-testid="user-logout"
-                        onClick={handleLogout}
-                        className={`${
-                          active ? 'bg-red-50 text-red-700' : 'text-gray-700'
-                        } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
-                      >
-                        <ArrowLeftOnRectangleIcon className="h-4 w-4 mr-3" />
-                        {t('topbar.logOut')}
-                      </button>
-                    )}
-                  </Menu.Item>
-                </div>
-              </Menu.Items>
-            </Transition>
+                    <div className="py-1.5">
+                      <Menu.Item>
+                        {({ active }) => (
+                          <Link
+                            href="/users/myprofile"
+                            className={`flex items-center gap-3 w-full px-3 py-2 text-sm transition-colors duration-100 ${
+                              active
+                                ? 'bg-gray-50 text-gray-900'
+                                : 'text-gray-700'
+                            }`}
+                          >
+                            <UserIconLucide className="h-4 w-4 text-gray-500" />
+                            {t('topbar.yourProfile')}
+                          </Link>
+                        )}
+                      </Menu.Item>
+                      <Menu.Item>
+                        {({ active }) => (
+                          <button
+                            onClick={handleLogout}
+                            className={`flex items-center gap-3 w-full px-3 py-2 text-sm transition-colors duration-100 ${
+                              active
+                                ? 'bg-red-50 text-red-700'
+                                : 'text-gray-700'
+                            }`}
+                          >
+                            <LogOut
+                              className={`h-4 w-4 ${active ? 'text-red-600' : 'text-gray-500'}`}
+                            />
+                            {t('topbar.logOut')}
+                          </button>
+                        )}
+                      </Menu.Item>
+                    </div>
+                  </Menu.Items>
+                </Transition>
+              </>
+            )}
           </Menu>
-
-          <div className="relative" ref={notificationRef}>
-            <NotificationPopup
-              isOpen={showNotifications}
-              notifications={notifData?.notifications || []}
-            />
-          </div>
         </div>
       </div>
     </div>

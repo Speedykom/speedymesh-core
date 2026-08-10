@@ -7,7 +7,6 @@ import {
   TableCell,
 } from '@tremor/react';
 import {
-  ArrowLeft,
   CalendarDays,
   Clock,
   Database,
@@ -24,6 +23,7 @@ import {
   Users,
 } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
+import { BackButton } from '@/common/components/ui/BackButton';
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/modules/data-product/components/DataProductsView/GeneralDataProductsTab';
@@ -49,14 +49,15 @@ import {
 } from '@/modules/process/process';
 import { useGetUserRolesQuery } from '@modules/user/user';
 import type { DagDetails } from '@/modules/process/interface';
-import { useModal } from '@/common/hooks/use-modal';
 import { Delete } from '@/modules/data-product/views/delete';
 import { motion, AnimatePresence } from 'framer-motion';
 import TopBar from '@/common/components/layout/TopBar';
 import ShareDataProductModal from '@/modules/data-product/components/ShareDataProduct';
 import EditDataProduct from '@/modules/data-product/views/edit';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
+import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
 import getConfig from 'next/config';
 import { DATA_PRODUCT_TAB_QUERY_VALUES } from '@/common/constants/notificationTargets';
 import { EmptyState } from '@/common/components/ui/EmptyState';
@@ -160,7 +161,6 @@ export type TabId =
   | 'governance';
 
 export default function DataProductDetailsPage() {
-  const { showModal, hideModal } = useModal();
   const router = useRouter();
   const { id } = router.query;
   const [activeTab, setActiveTab] = useState<TabId>('general');
@@ -169,6 +169,7 @@ export default function DataProductDetailsPage() {
     useState<boolean>(false);
   const [isShareUIVisible, setIsShareUIVisible] = useState<boolean>(false);
   const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
+  const [successAction, setSuccessAction] = useState<'update' | null>(null);
 
   const productId = Array.isArray(id) ? id[0] : id;
   const shareButtonRef = useRef<HTMLButtonElement>(null);
@@ -179,24 +180,15 @@ export default function DataProductDetailsPage() {
       { skip: !productId }
     );
 
+  const [deleteTarget, setDeleteTarget] = useState<{
+    productId: string;
+    dagId: string;
+  } | null>(null);
+
   const showDataProductDeleteConfirmModal = (
     productId: string,
     dagId: string
-  ) => {
-    showModal({
-      title: `${t('dataProduct.delete.title')}`,
-      Component: () => (
-        <div>
-          <Delete
-            productId={productId}
-            dagId={dagId}
-            hideModal={hideModal}
-            handleCancel={hideModal}
-          />
-        </div>
-      ),
-    });
-  };
+  ) => setDeleteTarget({ productId, dagId });
 
   const {
     data: dataProduct,
@@ -210,6 +202,8 @@ export default function DataProductDetailsPage() {
   const process = (processResponse?.dags as DagDetails[])?.find(
     (dag) => dag.dag_id === dataProduct?.name
   );
+
+  useSetLastBreadcrumb(dataProduct?.name);
 
   const { data: dagData } = useGetDagByIdQuery(dataProduct?.name ?? '', {
     skip: !dataProduct?.name,
@@ -392,7 +386,8 @@ export default function DataProductDetailsPage() {
         {/* Header */}
         <div className="flex flex-col gap-2">
           {/* Breadcrumb */}
-          <button
+          <BackButton
+            label={t('dataProduct.back')}
             onClick={() =>
               router.push(
                 router.query.from === 'catalog'
@@ -400,12 +395,7 @@ export default function DataProductDetailsPage() {
                   : '/data-products'
               )
             }
-            className="flex items-center gap-1.5 w-fit text-sm font-medium text-[#717171] hover:text-[#0b0b0b] transition-colors duration-200"
-            title={t('dataProduct.backTitle')}
-          >
-            <ArrowLeft className="h-4 w-4" />
-            {t('dataProduct.back')}
-          </button>
+          />
 
           {/* Name + badges (left) · Action buttons (right) */}
           <div className="flex items-center justify-between gap-4">
@@ -492,6 +482,20 @@ export default function DataProductDetailsPage() {
                   isOpen={isEditOpen}
                   onClose={() => setIsEditOpen(false)}
                   formDataInput={dataProduct}
+                  onSuccess={() => setSuccessAction('update')}
+                />
+              )}
+
+              {successAction && (
+                <ConfirmationModal
+                  variant="success"
+                  solidIcon
+                  title={t(`dataProduct.actionSuccess.${successAction}`)}
+                  message={t(
+                    `dataProduct.actionSuccess.${successAction}Message`
+                  )}
+                  confirmLabel={t('dataProduct.actionSuccess.close')}
+                  onClose={() => setSuccessAction(null)}
                 />
               )}
             </div>
@@ -856,6 +860,15 @@ export default function DataProductDetailsPage() {
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {deleteTarget && (
+        <Delete
+          productId={deleteTarget.productId}
+          dagId={deleteTarget.dagId}
+          hideModal={() => setDeleteTarget(null)}
+          handleCancel={() => setDeleteTarget(null)}
+        />
+      )}
     </Layout>
   );
 }

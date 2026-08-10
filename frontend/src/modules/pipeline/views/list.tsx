@@ -1,12 +1,10 @@
 'use client';
 
 /* eslint-disable */
-import { Button } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import { useState, useEffect } from 'react';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useModal } from '@/common/hooks/use-modal';
-import { useRouter } from 'next/router';
 import {
   useGetAllPipelinesQuery,
   useDownloadPipelineQuery,
@@ -19,38 +17,38 @@ import { TemplateModal } from './template-modal';
 import { toast } from 'react-toastify';
 import { skipToken } from '@reduxjs/toolkit/query/react';
 import UploadFilesModal from './upload-modal';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { useDebounce } from 'use-debounce';
 import PageHeading from '@/common/components/ui/PageHeading';
 import {
   Plus,
   Upload,
-  Download,
-  Trash2,
   Search,
-  CheckCircle2,
-  AlertTriangle,
-  MoreHorizontal,
+  Workflow,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
-  Workflow,
 } from 'lucide-react';
+import PipelineCard from '../components/PipelineCard';
+import GridListToggle from '@/common/components/ui/GridListToggle';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 
 export const MyPipelines = () => {
-  const router = useRouter();
   const { hasPermission } = usePermission();
   const { t } = useTranslation();
   const [template, setTemplate] = useState<any>();
   const [uploadModal, setUploadModal] = useState(false);
-  const [openActionMenu, setOpenActionMenu] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [selectedPipeline, setSelectedPipeline] = useState('');
   const [selectedFilter, setSelectedFilter] = useState('');
   const [filterField, setFilterField] = useState('');
   const [filterValue, setFilterValue] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [localSearch, setLocalSearch] = useState('');
+  const [successAction, setSuccessAction] = useState<
+    'create' | 'delete' | null
+  >(null);
+  const [deletePipelineId, setDeletePipelineId] = useState<string | null>(null);
   const defaultPageSize = 6;
   const { showModal, hideModal } = useModal();
 
@@ -118,19 +116,6 @@ export const MyPipelines = () => {
     }
   }, [downloadData, downloadError, selectedPipeline]);
 
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (!(e.target as Element).closest('[data-action-menu]')) {
-        setOpenActionMenu(null);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const formatDate = (timestamp: string) => timestamp.split('T')[0];
-  const formatTime = (timestamp: string) =>
-    timestamp.split('T')[1]?.split('.')[0];
 
   const showConfirmModal = () =>
     showModal({
@@ -145,17 +130,17 @@ export const MyPipelines = () => {
     showModal({
       title: '',
       Component: () => (
-        <UploadPipeline hideModal={hideModal} refetch={refetch} />
+        <UploadPipeline
+          hideModal={hideModal}
+          refetch={refetch}
+          onSuccess={() => setSuccessAction('create')}
+        />
       ),
       props: { width: 'w-[500px]', height: 'h-auto' },
     });
 
   const showPipelineDeleteConfirmModal = (name: string) =>
-    showModal({
-      title: '',
-      Component: () => <DeletePipeline hideModal={hideModal} taskId={name} />,
-      props: { width: 'w-[560px]', height: 'h-auto' },
-    });
+    setDeletePipelineId(name);
 
   const saveAsTemplate = (name: string) => {
     savePipelineAsTemplate(name).then((res: any) => {
@@ -185,6 +170,7 @@ export const MyPipelines = () => {
             hideModal={hideModal}
             goBack={showConfirmModal}
             refetch={refetch}
+            onSuccess={() => setSuccessAction('create')}
           />
         ),
         props: { width: 'w-[660px]', height: 'h-auto' },
@@ -232,160 +218,26 @@ export const MyPipelines = () => {
 
     return (
       <div
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        className={viewMode === 'grid'
+          ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'
+          : 'flex flex-col gap-3'
+        }
         data-testid="pipelines-grid-container"
       >
-        {pipelines.map((item, index) => {
-          const isValid = item.check_text === 'ValidPipeline';
-          return (
-            <div
-              key={index}
-              className="pipeline-card bg-white border border-[#ebe6e8] rounded-[8px] flex flex-col"
-              data-testid="pipeline-card"
-              data-test-pipeline-name={item.name}
-              data-test-pipeline-id={index}
-            >
-              {/* Card body */}
-              <div className="px-[22px] pt-[22px] flex flex-col gap-3">
-                {/* Type badge */}
-                <div className="inline-flex items-center gap-1.5 self-start px-2.5 py-1 rounded-full bg-[#f0fdfb] border border-[#ccede9] text-[#56a09a]">
-                  <Workflow className="w-3 h-3" />
-                  <span className="text-[11px] font-semibold">
-                    {t('dataPipelines.typeBadge')}
-                  </span>
-                </div>
-
-                <div className="flex items-start justify-between gap-3 min-w-0">
-                  <h3
-                    className="text-[18px] font-bold leading-7 text-[#0b0b0b] min-h-[28px] truncate"
-                    title={item.name}
-                    data-testid="pipeline-name"
-                  >
-                    {item.name}
-                  </h3>
-                  <span
-                    className={`text-[12px] font-semibold rounded-full px-3 py-1 whitespace-nowrap flex-shrink-0 mt-1 ${
-                      isValid
-                        ? 'bg-[#dcfce7] text-[#166534]'
-                        : 'bg-[#fee2e2] text-[#991b1b]'
-                    }`}
-                  >
-                    {isValid
-                      ? t('dataPipelines.validB')
-                      : t('dataPipelines.invalidB')}
-                  </span>
-                </div>
-
-                {/* Validation error details */}
-                {!isValid && item.check_text && (
-                  <p className="text-[13px] text-[#991b1b] bg-[#fef2f2] rounded-[6px] px-3 py-2 leading-5">
-                    {t(
-                      `dataPipelines.checkText.${item.check_text}`,
-                      item.check_text
-                    )}
-                  </p>
-                )}
-
-                <div className="space-y-2">
-                  {item.created && (
-                    <p className="text-[14px] leading-5">
-                      <span className="font-bold text-[#0b0b0b]">
-                        {t('dataContract.creationDate')}:
-                      </span>{' '}
-                      <span className="text-[#717171]">
-                        {formatDate(item.created)}
-                      </span>
-                    </p>
-                  )}
-                  {item.created && (
-                    <p className="text-[14px] leading-5">
-                      <span className="font-bold text-[#0b0b0b]">
-                        {t('common.at')}:
-                      </span>{' '}
-                      <span className="text-[#717171]">
-                        {formatTime(item.created)} UTC
-                      </span>
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {/* Card footer */}
-              <div className="px-[22px] pb-[22px] pt-4 mt-auto flex items-center gap-2">
-                <button
-                  className="flex-1 flex items-center justify-center gap-2 h-9 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] font-medium rounded-[6px] transition-colors"
-                  onClick={() =>
-                    router.push(`/pipelines/${encodeURIComponent(item.name)}`)
-                  }
-                >
-                  <ExternalLink className="w-4 h-4 shrink-0" />
-                  {t('dataPipelines.openInHop')}
-                </button>
-
-                <div className="relative" data-action-menu>
-                  <button
-                    className="h-9 w-9 flex-shrink-0 flex items-center justify-center border border-[#ebe6e8] rounded-[6px] text-[#717171] hover:text-[#56a09a] hover:border-[#56a09a] hover:bg-[#f0fdfb] transition-colors"
-                    onClick={() =>
-                      setOpenActionMenu(
-                        openActionMenu === item.name ? null : item.name
-                      )
-                    }
-                    title="Actions"
-                  >
-                    <MoreHorizontal className="w-[18px] h-[18px]" />
-                  </button>
-                  {openActionMenu === item.name && (
-                    <div className="absolute right-0 bottom-[42px] z-10 bg-white border border-[#e5e7eb] rounded-[10px] shadow-lg py-1">
-                      <button
-                        onClick={() => {
-                          setUploadModal(true);
-                          setOpenActionMenu(null);
-                        }}
-                        className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-[#1f2937] hover:bg-gray-50 transition-colors whitespace-nowrap"
-                      >
-                        <Upload className="w-4 h-4 text-[#56a09a] shrink-0" />
-                        {t('pipeline.actions.uploadExternalFiles')}
-                      </button>
-                      <button
-                        onClick={() => {
-                          downloadPipeline(item.name);
-                          setOpenActionMenu(null);
-                        }}
-                        className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-[#1f2937] hover:bg-gray-50 transition-colors whitespace-nowrap"
-                      >
-                        <Download className="w-4 h-4 text-[#56a09a] shrink-0" />
-                        {t('dataPipelines.download')}
-                      </button>
-                      <button
-                        onClick={() => {
-                          saveAsTemplate(item.name);
-                          setOpenActionMenu(null);
-                        }}
-                        disabled={item.check_status === 'failed'}
-                        className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-[#1f2937] hover:bg-gray-50 transition-colors whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        <Plus className="w-4 h-4 text-[#56a09a] shrink-0" />
-                        {t('dataPipelines.saveBtn')}
-                      </button>
-                      <div className="h-px bg-[#e5e7eb] mx-2 my-1" />
-                      <button
-                        onClick={() => {
-                          showPipelineDeleteConfirmModal(item.name);
-                          setOpenActionMenu(null);
-                        }}
-                        className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-[#ef4444] hover:bg-[#fef2f2] transition-colors whitespace-nowrap"
-                        data-testid="delete-button"
-                      >
-                        <Trash2 className="w-4 h-4 shrink-0" />
-                        {t('dataPipelines.delete')}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          );
-        })}
+        {pipelines.map((item, index) => (
+          <PipelineCard
+            key={index}
+            name={item.name}
+            checkText={item.check_text}
+            checkStatus={item.check_status}
+            created={item.created}
+            variant={viewMode}
+            onUpload={() => setUploadModal(true)}
+            onDownload={() => downloadPipeline(item.name)}
+            onSaveAsTemplate={() => saveAsTemplate(item.name)}
+            onDelete={() => showPipelineDeleteConfirmModal(item.name)}
+          />
+        ))}
       </div>
     );
   };
@@ -453,11 +305,10 @@ export const MyPipelines = () => {
                 key={p}
                 onClick={() => setCurrentPage(p)}
                 disabled={isFetching}
-                className={`${btnBase} ${
-                  p === page
+                className={`${btnBase} ${p === page
                     ? 'bg-[#56a09a] text-white border border-[#56a09a]'
                     : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-[#56a09a] hover:text-[#56a09a]'
-                }`}
+                  }`}
               >
                 {p}
               </button>
@@ -571,6 +422,8 @@ export const MyPipelines = () => {
             },
           ]}
         />
+
+        <GridListToggle value={viewMode} onChange={setViewMode} />
       </div>
 
       {renderCards()}
@@ -584,6 +437,29 @@ export const MyPipelines = () => {
         }
         uploadFail={() => toast.error(t('pipeline.upload.fileUpload.error'))}
       />
+
+      {deletePipelineId && (
+        <DeletePipeline
+          taskId={deletePipelineId}
+          hideModal={() => setDeletePipelineId(null)}
+          onDeleteSuccess={() => setSuccessAction('delete')}
+        />
+      )}
+
+      {successAction && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t(`pipeline.actionSuccess.${successAction}`)}
+          message={
+            successAction === 'create'
+              ? t('pipeline.add.pipelineCreatedSuccessfully')
+              : t('pipeline.delete.successMessage')
+          }
+          confirmLabel={t('pipeline.actionSuccess.close')}
+          onClose={() => setSuccessAction(null)}
+        />
+      )}
     </div>
   );
 };

@@ -303,6 +303,7 @@ export default function TopBar() {
             {({ open }) => (
               <>
                 <Menu.Button
+                  data-testid="user-menu"
                   className={`inline-flex items-center gap-2.5 pl-1 pr-2.5 py-1 rounded-lg transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 ${
                     open ? 'bg-gray-100' : 'hover:bg-gray-50'
                   }`}
@@ -404,6 +405,7 @@ export default function TopBar() {
                       <Menu.Item>
                         {({ active }) => (
                           <button
+                            data-testid="user-logout"
                             onClick={handleLogout}
                             className={`flex items-center gap-3 w-full px-3 py-2 text-sm transition-colors duration-100 ${
                               active

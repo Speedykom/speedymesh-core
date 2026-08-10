@@ -38,6 +38,7 @@ import portalocker
 from portalocker.exceptions import LockException
 from contextlib import contextmanager
 from pathlib import Path
+from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 
 logger = logging.getLogger(__name__)
 
@@ -75,7 +76,9 @@ class DataContractViewSet(ViewSet):
     """
     ViewSet for creating, retrieving, updating, and deleting DataContract objects in the DB.
     """
+
     
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-contract:read",
         "PUT": "data-contract:update",

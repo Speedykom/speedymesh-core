@@ -60,6 +60,8 @@ import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-req
 import getConfig from 'next/config';
 import { DATA_PRODUCT_TAB_QUERY_VALUES } from '@/common/constants/notificationTargets';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { usePermission } from '@/common/hooks/use-permission';
+import { Unauthorized } from '@/common/components/ui/Unauth';
 
 const { publicRuntimeConfig } = getConfig();
 
@@ -292,6 +294,8 @@ export default function DataProductDetailsPage() {
     });
   };
 
+  const { hasPermission: hasOrgScopePermission } = usePermission();
+
   useEffect(() => {
     if (productError?.status === 404 || productError?.status === 401) {
       router.push(
@@ -338,6 +342,14 @@ export default function DataProductDetailsPage() {
         <div className="flex justify-center items-center h-full">
           <div className="text-xl text-gray-600">Not Found</div>
         </div>
+      </Layout>
+    );
+  }
+
+  if (!hasOrgScopePermission('data-product:read')) {
+    return (
+      <Layout>
+        <Unauthorized />
       </Layout>
     );
   }

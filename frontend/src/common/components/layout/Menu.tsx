@@ -76,6 +76,7 @@ export const MenuData = [
         icon: '/speedymesh/mdi.png',
         scope: 'data-product:read',
         requiresMembership: true,
+        deniedRole: ['organization_admin'],
       },
       {
         title: 'dataContracts',
@@ -83,13 +84,14 @@ export const MenuData = [
         icon: '/speedymesh/tasks.png',
         scope: 'data-contract:read',
         requiresMembership: true,
+        deniedRole: ['organization_admin'],
       },
       {
         title: 'pipelines',
         href: '/pipelines',
         icon: '/speedymesh/flow.png',
         scope: 'pipeline:read',
-        deniedRole: ['super_admin'],
+        deniedRole: ['super_admin', 'organization_admin'],
       },
       {
         title: 'accessRequests',

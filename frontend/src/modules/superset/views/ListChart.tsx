@@ -6,8 +6,6 @@ import { useTranslation } from 'react-i18next';
 import {
   BarChart2,
   ExternalLink,
-  User2,
-  Database,
   TrendingUp,
   PieChart,
   Hash,
@@ -20,7 +18,7 @@ import {
 import { useGetChartsQuery } from '../superset';
 import { useSearch } from '@/common/contexts/SearchContext';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
-import PageHeading from '@/common/components/ui/PageHeading';
+import EntityCard from '@/common/components/ui/EntityCard';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 
 type ChartItem = {
@@ -44,11 +42,19 @@ type ChartItem = {
 
 interface ChartListProps {
   filterByDagId?: string;
+  headerAction?: React.ReactNode;
 }
 
 /* ── Chart type helpers ─────────────────────────────────────────── */
 
-type ChartCategory = 'line' | 'bar' | 'pie' | 'number' | 'table' | 'scatter' | 'default';
+type ChartCategory =
+  | 'line'
+  | 'bar'
+  | 'pie'
+  | 'number'
+  | 'table'
+  | 'scatter'
+  | 'default';
 
 const getChartCategory = (vizType: string): ChartCategory => {
   if (/line|area|timeseries/.test(vizType)) return 'line';
@@ -60,14 +66,47 @@ const getChartCategory = (vizType: string): ChartCategory => {
   return 'default';
 };
 
-const CHART_STYLES: Record<ChartCategory, { bg: string; accent: string; Icon: any; label: string }> = {
-  line:    { bg: 'bg-blue-50',   accent: '#3b82f6', Icon: TrendingUp,  label: 'Line / Area'  },
-  bar:     { bg: 'bg-violet-50', accent: '#8b5cf6', Icon: BarChart2,   label: 'Bar Chart'    },
-  pie:     { bg: 'bg-amber-50',  accent: '#f59e0b', Icon: PieChart,    label: 'Pie / Donut'  },
-  number:  { bg: 'bg-teal-50',   accent: '#14b8a6', Icon: Hash,        label: 'Big Number'   },
-  table:   { bg: 'bg-slate-50',  accent: '#64748b', Icon: Table2,      label: 'Table'        },
-  scatter: { bg: 'bg-rose-50',   accent: '#f43f5e', Icon: Activity,    label: 'Scatter'      },
-  default: { bg: 'bg-gray-50',   accent: '#9ca3af', Icon: BarChart2,   label: 'Chart'        },
+const CHART_STYLES: Record<
+  ChartCategory,
+  { bg: string; accent: string; Icon: any; label: string }
+> = {
+  line: {
+    bg: 'bg-blue-50',
+    accent: '#3b82f6',
+    Icon: TrendingUp,
+    label: 'Line / Area',
+  },
+  bar: {
+    bg: 'bg-violet-50',
+    accent: '#8b5cf6',
+    Icon: BarChart2,
+    label: 'Bar Chart',
+  },
+  pie: {
+    bg: 'bg-amber-50',
+    accent: '#f59e0b',
+    Icon: PieChart,
+    label: 'Pie / Donut',
+  },
+  number: {
+    bg: 'bg-teal-50',
+    accent: '#14b8a6',
+    Icon: Hash,
+    label: 'Big Number',
+  },
+  table: { bg: 'bg-slate-50', accent: '#64748b', Icon: Table2, label: 'Table' },
+  scatter: {
+    bg: 'bg-rose-50',
+    accent: '#f43f5e',
+    Icon: Activity,
+    label: 'Scatter',
+  },
+  default: {
+    bg: 'bg-gray-50',
+    accent: '#9ca3af',
+    Icon: BarChart2,
+    label: 'Chart',
+  },
 };
 
 const formatVizType = (vizType: string): string =>
@@ -98,7 +137,9 @@ const ChartPreview = ({
         src={`${supersetUrl}${item.thumbnail_url}`}
         alt={item.slice_name}
         className="w-full h-full object-cover"
-        onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+        onError={(e) => {
+          (e.currentTarget as HTMLImageElement).style.display = 'none';
+        }}
       />
     );
   }
@@ -107,15 +148,28 @@ const ChartPreview = ({
 
   if (category === 'line') {
     return (
-      <svg viewBox="0 0 200 80" className="w-full h-full" preserveAspectRatio="none">
+      <svg
+        viewBox="0 0 200 80"
+        className="w-full h-full"
+        preserveAspectRatio="none"
+      >
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={accent} stopOpacity="0.3" />
             <stop offset="100%" stopColor={accent} stopOpacity="0.02" />
           </linearGradient>
         </defs>
-        <path d="M0,60 C30,45 50,25 80,30 S130,50 160,20 S190,10 200,15" stroke={accent} strokeWidth="2.5" fill="none" strokeLinecap="round" />
-        <path d="M0,60 C30,45 50,25 80,30 S130,50 160,20 S190,10 200,15 L200,80 L0,80 Z" fill={`url(#${id})`} />
+        <path
+          d="M0,60 C30,45 50,25 80,30 S130,50 160,20 S190,10 200,15"
+          stroke={accent}
+          strokeWidth="2.5"
+          fill="none"
+          strokeLinecap="round"
+        />
+        <path
+          d="M0,60 C30,45 50,25 80,30 S130,50 160,20 S190,10 200,15 L200,80 L0,80 Z"
+          fill={`url(#${id})`}
+        />
       </svg>
     );
   }
@@ -123,7 +177,11 @@ const ChartPreview = ({
   if (category === 'bar') {
     const heights = [55, 35, 70, 45, 60, 40, 65];
     return (
-      <svg viewBox="0 0 200 80" className="w-full h-full" preserveAspectRatio="none">
+      <svg
+        viewBox="0 0 200 80"
+        className="w-full h-full"
+        preserveAspectRatio="none"
+      >
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={accent} stopOpacity="0.9" />
@@ -147,10 +205,43 @@ const ChartPreview = ({
 
   if (category === 'pie') {
     return (
-      <svg viewBox="0 0 80 80" className="w-full h-full" preserveAspectRatio="xMidYMid meet">
-        <circle cx="40" cy="40" r="28" fill="none" stroke={accent} strokeWidth="14" strokeDasharray="60 114" strokeDashoffset="0" />
-        <circle cx="40" cy="40" r="28" fill="none" stroke={accent} strokeWidth="14" strokeDasharray="40 134" strokeDashoffset="-60" opacity="0.55" />
-        <circle cx="40" cy="40" r="28" fill="none" stroke={accent} strokeWidth="14" strokeDasharray="28 146" strokeDashoffset="-100" opacity="0.3" />
+      <svg
+        viewBox="0 0 80 80"
+        className="w-full h-full"
+        preserveAspectRatio="xMidYMid meet"
+      >
+        <circle
+          cx="40"
+          cy="40"
+          r="28"
+          fill="none"
+          stroke={accent}
+          strokeWidth="14"
+          strokeDasharray="60 114"
+          strokeDashoffset="0"
+        />
+        <circle
+          cx="40"
+          cy="40"
+          r="28"
+          fill="none"
+          stroke={accent}
+          strokeWidth="14"
+          strokeDasharray="40 134"
+          strokeDashoffset="-60"
+          opacity="0.55"
+        />
+        <circle
+          cx="40"
+          cy="40"
+          r="28"
+          fill="none"
+          stroke={accent}
+          strokeWidth="14"
+          strokeDasharray="28 146"
+          strokeDashoffset="-100"
+          opacity="0.3"
+        />
         <circle cx="40" cy="40" r="18" fill="white" />
       </svg>
     );
@@ -159,8 +250,16 @@ const ChartPreview = ({
   if (category === 'number') {
     return (
       <div className="w-full h-full flex flex-col items-center justify-center gap-1">
-        <span className="text-[32px] font-black leading-none" style={{ color: accent }}>42k</span>
-        <div className="w-10 h-0.5 rounded-full" style={{ background: accent, opacity: 0.3 }} />
+        <span
+          className="text-[32px] font-black leading-none"
+          style={{ color: accent }}
+        >
+          42k
+        </span>
+        <div
+          className="w-10 h-0.5 rounded-full"
+          style={{ background: accent, opacity: 0.3 }}
+        />
         <span className="text-[11px] font-medium text-gray-400">Total</span>
       </div>
     );
@@ -168,23 +267,65 @@ const ChartPreview = ({
 
   if (category === 'table') {
     return (
-      <svg viewBox="0 0 200 80" className="w-full h-full" preserveAspectRatio="none">
-        {[0,1,2,3].map(i => (
-          <rect key={i} x="10" y={10 + i * 18} width="180" height="12" rx="3" fill={accent} opacity={i === 0 ? 0.25 : 0.1} />
+      <svg
+        viewBox="0 0 200 80"
+        className="w-full h-full"
+        preserveAspectRatio="none"
+      >
+        {[0, 1, 2, 3].map((i) => (
+          <rect
+            key={i}
+            x="10"
+            y={10 + i * 18}
+            width="180"
+            height="12"
+            rx="3"
+            fill={accent}
+            opacity={i === 0 ? 0.25 : 0.1}
+          />
         ))}
-        {[60, 120].map(x => (
-          <line key={x} x1={x} y1="10" x2={x} y2="78" stroke={accent} strokeWidth="0.5" opacity="0.3" />
+        {[60, 120].map((x) => (
+          <line
+            key={x}
+            x1={x}
+            y1="10"
+            x2={x}
+            y2="78"
+            stroke={accent}
+            strokeWidth="0.5"
+            opacity="0.3"
+          />
         ))}
       </svg>
     );
   }
 
   if (category === 'scatter') {
-    const dots = [[30,20],[60,50],[90,15],[120,60],[150,30],[40,65],[170,45],[80,35]];
+    const dots = [
+      [30, 20],
+      [60, 50],
+      [90, 15],
+      [120, 60],
+      [150, 30],
+      [40, 65],
+      [170, 45],
+      [80, 35],
+    ];
     return (
-      <svg viewBox="0 0 200 80" className="w-full h-full" preserveAspectRatio="none">
+      <svg
+        viewBox="0 0 200 80"
+        className="w-full h-full"
+        preserveAspectRatio="none"
+      >
         {dots.map(([cx, cy], i) => (
-          <circle key={i} cx={cx} cy={cy} r={i % 3 === 0 ? 5 : 3.5} fill={accent} opacity={0.6 + (i % 4) * 0.1} />
+          <circle
+            key={i}
+            cx={cx}
+            cy={cy}
+            r={i % 3 === 0 ? 5 : 3.5}
+            fill={accent}
+            opacity={0.6 + (i % 4) * 0.1}
+          />
         ))}
       </svg>
     );
@@ -193,18 +334,17 @@ const ChartPreview = ({
   /* default */
   return (
     <div className="w-full h-full flex items-center justify-center">
-      <BarChart2 className="w-10 h-10" style={{ color: accent, opacity: 0.3 }} />
+      <BarChart2
+        className="w-10 h-10"
+        style={{ color: accent, opacity: 0.3 }}
+      />
     </div>
   );
 };
 
 /* ── Chart card ─────────────────────────────────────────────────── */
 
-const ChartCard = ({
-  item,
-}: {
-  item: ChartItem;
-}) => {
+const ChartCard = ({ item }: { item: ChartItem }) => {
   const { t } = useTranslation();
 
   const chartUrl = `${process.env.NEXT_PUBLIC_SUPERSET_URL}${item.slice_url || '#'}`;
@@ -214,84 +354,69 @@ const ChartCard = ({
     ? `${item.created_by.first_name} ${item.created_by.last_name}`.trim()
     : null;
 
-  return (
+  const openChart = () => window.open(chartUrl, '_blank');
+
+  const hero = (
     <div
-      className="group relative bg-white rounded-2xl border border-gray-100 flex flex-col overflow-hidden shadow-sm transition-all duration-300 hover:shadow-xl hover:border-teal-200/60 hover:-translate-y-0.5"
+      className={`relative h-36 ${bg} overflow-hidden cursor-pointer group/hero`}
+      onClick={openChart}
     >
-      {/* ── Preview ── */}
-      <div className={`relative h-36 ${bg} overflow-hidden rounded-t-2xl cursor-pointer`}
-           onClick={() => window.open(chartUrl, '_blank')}>
-        <div className="w-full h-full transition-transform duration-500 group-hover:scale-[1.03]">
-          <ChartPreview item={item} category={category} accent={accent} />
-        </div>
-
-        {/* hover overlay */}
-        <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/10 transition-colors duration-300 pointer-events-none">
-          <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-white/90 backdrop-blur-sm rounded-xl px-3 py-1.5 flex items-center gap-1.5 text-[13px] font-semibold shadow-md" style={{ color: accent }}>
-            <ExternalLink className="w-3.5 h-3.5" />
-            {t('charts.viewDetails')}
-          </div>
-        </div>
+      <div className="w-full h-full transition-transform duration-500 group-hover/hero:scale-[1.03]">
+        <ChartPreview item={item} category={category} accent={accent} />
       </div>
-
-      {/* ── Body ── */}
-      <div className="px-5 pt-4 pb-2 flex flex-col gap-3 flex-1">
-        {/* type badge */}
+      <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover/hero:bg-black/10 transition-colors duration-300 pointer-events-none">
         <div
-          className="inline-flex items-center gap-1.5 self-start px-2.5 py-1 rounded-full border text-[11px] font-semibold tracking-wide"
-          style={{ background: `${accent}12`, borderColor: `${accent}30`, color: accent }}
+          className="opacity-0 group-hover/hero:opacity-100 transition-opacity duration-300 bg-white/90 backdrop-blur-sm rounded-[8px] px-3 py-1.5 flex items-center gap-1.5 text-[13px] font-semibold shadow-md"
+          style={{ color: accent }}
         >
-          <Icon className="w-3 h-3" />
-          {formatVizType(item.viz_type)}
-        </div>
-
-        {/* title */}
-        <h3
-          className="text-[16px] font-bold leading-snug text-gray-900 line-clamp-2 cursor-pointer hover:text-teal-700 transition-colors"
-          title={item.slice_name}
-          onClick={() => window.open(chartUrl, '_blank')}
-        >
-          {item.slice_name}
-        </h3>
-
-        {/* accent bar */}
-        <div
-          className="w-8 h-0.5 rounded-full opacity-30 group-hover:w-16 group-hover:opacity-70 transition-all duration-500"
-          style={{ background: accent }}
-        />
-
-        {/* meta */}
-        <div className="space-y-2">
-          {item.datasource_name_text && (
-            <div className="flex items-center gap-2 text-[13px] text-gray-500">
-              <Database className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
-              <span className="truncate" title={item.datasource_name_text}>
-                {item.datasource_name_text}
-              </span>
-            </div>
-          )}
-          {createdByName && (
-            <div className="flex items-center gap-2 text-[13px] text-gray-500">
-              <User2 className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
-              <span>{createdByName}</span>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ── Footer ── */}
-      <div className="px-5 pb-5 pt-3 mt-auto">
-        <a
-          href={chartUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-full flex items-center justify-center gap-2 h-9 bg-teal-600 hover:bg-teal-700 text-white text-[14px] font-medium rounded-xl transition-colors"
-        >
-          <ExternalLink className="w-4 h-4" />
+          <ExternalLink className="w-3.5 h-3.5" />
           {t('charts.viewDetails')}
-        </a>
+        </div>
       </div>
     </div>
+  );
+
+  const typeBadge = (
+    <span
+      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap"
+      style={{
+        background: `${accent}12`,
+        borderColor: `${accent}30`,
+        color: accent,
+      }}
+    >
+      <Icon className="w-2.5 h-2.5" />
+      {formatVizType(item.viz_type)}
+    </span>
+  );
+
+  const metadata = [];
+  if (item.datasource_name_text) {
+    metadata.push({
+      label: t('charts.datasource', { defaultValue: 'Source' }),
+      value: item.datasource_name_text,
+    });
+  }
+  if (createdByName) {
+    metadata.push({
+      label: t('charts.createdBy', { defaultValue: 'Created by' }),
+      value: createdByName,
+    });
+  }
+
+  return (
+    <EntityCard
+      hero={hero}
+      title={item.slice_name}
+      titleBadges={typeBadge}
+      metadata={metadata}
+      onClick={openChart}
+      primaryAction={{
+        label: t('charts.viewDetails'),
+        icon: <ExternalLink className="w-4 h-4" />,
+        onClick: openChart,
+      }}
+    />
   );
 };
 
@@ -299,7 +424,7 @@ const ChartCard = ({
 
 type ChartSortOption = 'default' | 'title_asc' | 'title_desc';
 
-const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
+const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
   const { t } = useTranslation();
   const { searchQuery } = useSearch();
   const { data, isFetching } = useGetChartsQuery(searchQuery);
@@ -357,13 +482,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
     }
 
     return { result: charts };
-  }, [
-    data,
-    filterByDagId,
-    localSearch,
-    vizTypeFilter,
-    sortBy,
-  ]);
+  }, [data, filterByDagId, localSearch, vizTypeFilter, sortBy]);
 
   const hasActiveFilters =
     !!localSearch || vizTypeFilter !== 'all' || sortBy !== 'default';
@@ -378,7 +497,9 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
     const all = (data?.result as unknown as ChartItem[]) ?? [];
     const counts: Record<string, number> = { all: all.length };
     vizCategories.forEach((cat) => {
-      counts[cat] = all.filter((c) => getChartCategory(c.viz_type) === cat).length;
+      counts[cat] = all.filter(
+        (c) => getChartCategory(c.viz_type) === cat
+      ).length;
     });
     return counts;
   }, [data?.result, vizCategories]);
@@ -389,16 +510,21 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
     { value: 'title_desc', label: t('charts.sortTitleDesc') },
   ];
 
-  const isEmpty = finalCharts.result.length === 0 && !isFetching;
+  const chartsExist = finalCharts.result.length > 0 || isFetching;
 
   return (
-    <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
+    <div className="h-full flex flex-col overflow-visible gap-6">
       {/* ── Header ── */}
-      <PageHeading
-        title={t('topbar.charts')}
-        subtitle={t('charts.pageSubtitle')}
-        className="mb-0 flex-wrap"
-      />
+      {!filterByDagId && (
+        <div>
+          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
+            {t('topbar.charts')}
+          </h1>
+          <p className="text-[16px] text-[#6b7280] leading-6">
+            {t('charts.pageSubtitle')}
+          </p>
+        </div>
+      )}
 
       {/* ── Toolbar ── */}
       <div className="flex flex-wrap items-center gap-3">
@@ -421,43 +547,65 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
           )}
         </div>
 
-        {!filterByDagId && (
-          <button
-            onClick={() =>
-              window.open(
-                `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/add`,
-                '_blank'
-              )
-            }
-            className="flex items-center gap-2 h-[40px] px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
-          >
-            <BarChart2 className="w-[18px] h-[18px]" />
-            {t('charts.createChartBtn')}
-          </button>
-        )}
+        {headerAction ??
+          (!filterByDagId && (
+            <button
+              onClick={() =>
+                window.open(
+                  `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/add`,
+                  '_blank'
+                )
+              }
+              className="flex items-center gap-2 h-[40px] px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
+            >
+              <BarChart2 className="w-[18px] h-[18px]" />
+              {t('charts.createChartBtn')}
+            </button>
+          ))}
 
         <FilterPanel
-          activeCount={(vizTypeFilter !== 'all' ? 1 : 0) + (sortBy !== 'default' ? 1 : 0)}
-          onClear={() => { setVizTypeFilter('all'); setSortBy('default'); }}
+          activeCount={
+            (vizTypeFilter !== 'all' ? 1 : 0) + (sortBy !== 'default' ? 1 : 0)
+          }
+          onClear={() => {
+            setVizTypeFilter('all');
+            setSortBy('default');
+          }}
           label={t('adminsManagement.filtersBtn')}
           clearLabel={t('adminsManagement.filterClear')}
           sections={[
-            ...(vizCategories.length > 1 ? [{
-              type: 'chip-group' as const,
-              label: t('charts.categoryLabel') || 'Chart Type',
-              value: vizTypeFilter,
-              onChange: setVizTypeFilter,
-              options: [
-                { value: 'all', label: t('charts.categoryAll'), count: categoryCounts.all },
-                ...vizCategories.map((cat) => ({ value: cat, label: CHART_STYLES[cat].label, count: categoryCounts[cat] })),
-              ],
-            }] : []),
+            ...(vizCategories.length > 1
+              ? [
+                  {
+                    type: 'chip-group' as const,
+                    label: t('charts.categoryLabel') || 'Chart Type',
+                    value: vizTypeFilter,
+                    onChange: setVizTypeFilter,
+                    options: [
+                      {
+                        value: 'all',
+                        label: t('charts.categoryAll'),
+                        count: categoryCounts.all,
+                      },
+                      ...vizCategories.map((cat) => ({
+                        value: cat,
+                        label: CHART_STYLES[cat].label,
+                        count: categoryCounts[cat],
+                      })),
+                    ],
+                  },
+                ]
+              : []),
             {
               type: 'radio-list' as const,
               label: t('charts.sortLabel') || 'Sort by',
               value: sortBy,
-              onChange: (v) => setSortBy(v as ChartSortOption),
-              options: SORT_OPTIONS.map(({ value, label }) => ({ value, label, dot: null })),
+              onChange: (v: string) => setSortBy(v as ChartSortOption),
+              options: SORT_OPTIONS.map(({ value, label }) => ({
+                value,
+                label,
+                dot: null,
+              })),
             },
           ]}
         />
@@ -475,7 +623,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
       </div>
 
       {/* ── Content ── */}
-      {isEmpty ? (
+      {!chartsExist ? (
         <EmptyState
           icon={BarChart2}
           title={

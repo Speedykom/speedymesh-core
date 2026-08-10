@@ -26,6 +26,14 @@ COPY_HOP_FILES_DIR = os.path.abspath(
 
 COHIS_BASE_URL = os.getenv("COHIS_BASE_URL", "https://portal.example.org/api/")
 
+# Outbound allowlist for the DHIS2 proxy. "*" allows any host resolving to a
+# public address; an empty value denies all outbound requests (fail closed).
+DHIS2_ALLOWED_HOSTS = [
+    host.strip().lower()
+    for host in os.getenv("DHIS2_ALLOWED_HOSTS", "").split(",")
+    if host.strip()
+]
+
 OPERATOR_DID = os.getenv("OPERATOR_DID", "did:web:example.org")
 
 
@@ -33,13 +41,20 @@ environ.Env.read_env(os.path.join(BASE_DIR, ".env"))
 DATASPACE_SIGNING_KEY_PEM = os.getenv("DATASPACE_SIGNING_KEY_PEM", "")
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", get_random_secret_key())
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
 
-ALLOWED_HOSTS = ["*"]
-CORS_ORIGIN_WHITELIST = os.getenv(
-    "CORS_ORIGIN_WHITELIST", "http://localhost:3000,http://localhost:8000"
-).split(",")
+DEVELOPMENT_MODE = env.bool("DEVELOPMENT_MODE", True)
+
+# SECURITY WARNING: don't run with debug turned on in production!
+# defaults to DEVELOPMENT_MODE
+DEBUG = env.bool("DEBUG", False)
+
+
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[])
+
+CORS_ORIGIN_WHITELIST = env.list(
+    "CORS_ORIGIN_WHITELIST",
+    default=["http://localhost:3000", "http://localhost:8000"],
+)
 
 CONTROLLABLE_APPS = {
     'ai_model': 'AI_MODEL_ENABLED',
@@ -103,7 +118,7 @@ MIDDLEWARE = [
     "core.middleware.AppControlMiddleware",
     "core.user_id.UserIdMiddleware",
     "django.middleware.gzip.GZipMiddleware",
-    "core.middleware.TooManyRequestsWatcher",
+    "core.throttling.TooManyRequestsWatcher",
 ]
 
 # Conditionally add django_prometheus (only in dev and prod environments)
@@ -148,10 +163,24 @@ SWAGGER_SETTINGS = {
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
+# --- Production security hardening ----------------------------------------
+# default ON whenever DEBUG is off
+_PROD = not DEBUG
+
+# HTTP -> HTTPS redirect is already enforced at the nginx edge
+SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", False)
+
+SESSION_COOKIE_SECURE = env.bool("SESSION_COOKIE_SECURE", _PROD)
+CSRF_COOKIE_SECURE = env.bool("CSRF_COOKIE_SECURE", _PROD)
+SESSION_COOKIE_HTTPONLY = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+
+SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", 31536000 if _PROD else 0)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = env.bool("SECURE_HSTS_INCLUDE_SUBDOMAINS", _PROD)
+SECURE_HSTS_PRELOAD = env.bool("SECURE_HSTS_PRELOAD", _PROD)
+
 # WSGI_APPLICATION = "core.wsgi.application"
 ASGI_APPLICATION = "core.asgi.application"
-
-DEVELOPMENT_MODE = os.getenv("DEVELOPMENT_MODE", "True").lower() in ("true", "1", "t")
 
 DATABASES = {
     "default": {
@@ -238,7 +267,7 @@ REST_FRAMEWORK = {
         "rest_framework.authentication.TokenAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": (
-        #'rest_framework.permissions.IsAuthenticated'
+        "core.permissions.IsKeycloakAuthenticated",
     ),
     # Keycloak-aware throttles: our bearer tokens never populate request.user,
     # so the stock throttles would key every token request off the client IP
@@ -258,11 +287,11 @@ REST_FRAMEWORK = {
     # (auth, uploads, hop start), not the global user rate. Every rate is
     # overridable per deployment via env.
     "DEFAULT_THROTTLE_RATES": {
-        "anon": os.getenv("THROTTLE_ANON", "120/min"),
-        "user": os.getenv("THROTTLE_USER", "100/sec"),
-        "auth": os.getenv("THROTTLE_AUTH", "10/min"),
-        "upload": os.getenv("THROTTLE_UPLOAD", "30/min"),
-        "hop": os.getenv("THROTTLE_HOP", "30/min"),
+        "anon": env.str("THROTTLE_ANON", default="120/min"),
+        "user": env.str("THROTTLE_USER", default="100/sec"),
+        "auth": env.str("THROTTLE_AUTH", default="10/min"),
+        "upload": env.str("THROTTLE_UPLOAD", default="30/min"),
+        "hop": env.str("THROTTLE_HOP", default="30/min"),
     },
     # nginx is the one and only reverse proxy in front of the backend
     "NUM_PROXIES": 1,
@@ -278,33 +307,48 @@ TESTING = ("test" in sys.argv) or ("pytest" in sys.modules)
 if TESTING:
     REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = []
 
-CORS_ALLOW_ALL_ORIGINS = True
-CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_ALL_ORIGINS = env.bool("CORS_ORIGIN_ALLOW_ALL", False)
+# TooManyRequestsWatcher middleware: warn after N 429s within W seconds, per process.
+TOO_MANY_REQUESTS_WARN_AFTER = int(os.getenv("TOO_MANY_REQUESTS_WARN_AFTER", "10"))
+TOO_MANY_REQUESTS_WARN_WINDOW_SECONDS = float(
+    os.getenv("TOO_MANY_REQUESTS_WARN_WINDOW_SECONDS", "30")
+)
 
-CSRF_TRUSTED_ORIGINS = [
-    "https://portal.example.org",
-]
+CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOWED_ORIGINS = CORS_ORIGIN_WHITELIST
+
+CSRF_TRUSTED_ORIGINS = env.list(
+    "CSRF_TRUSTED_ORIGINS", default=["https://portal.example.org"]
+)
 
 # Excempt list - URL paths that doesn't need Keycloak Authorization
 KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
-    "admin",
-    "accounts",
-    "api/external/v1/exposed",
-    "api/auth/token",
-    "api/auth/login",
-    "api/auth/key-auth",
-    "api/auth/request-verify",
-    "swagger",
-    "api/invitations/validate",
-    "api/invitations/accept",
-    r"api/dataproduct/[^/]+/datalens-publish-chart/?$",
+    r"^admin(/|$)",
+    r"^static(/|$)",
+    r"^metrics/?$",
+    r"^accounts(/|$)",
+    r"^api/external/v1/exposed(/|$)",
+    r"^api/auth/token/?$",
+    r"^api/auth/login/?$",
+    r"^api/auth/key-auth/?$",
+    r"^api/auth/request-verify/?$",
+    r"^api/auth/me/?$",
+    r"^api/auth/logout/?$",
+    r"^api/auth/password/?$",
+    r"^api/superset/csrf/token/?$",
+    r"^swagger(/|$)",
+    r"^api/invitations/validate/?$",
+    r"^api/invitations/accept/?$",
+    r"^api/dataproduct/[^/]+/datalens-publish-chart/?$",
+    r"^api/datacontract/webhooks/minio/?$",
+    r"^api/dataspace/audit/?$",
 ]
 CONFIG_DIR = os.path.join(os.path.dirname(__file__), os.pardir)
 KEYCLOAK_CONFIG = {
     "KEYCLOAK_REALM": os.getenv("KEYCLOAK_REALM"),
     "KEYCLOAK_CLIENT_ID": os.getenv("CLIENT_ID"),
-    "KEYCLOAK_DEFAULT_ACCESS": "ALLOW",  # DENY or ALLOW
-    "KEYCLOAK_METHOD_VALIDATE_TOKEN": "DECODE",
+    "KEYCLOAK_DEFAULT_ACCESS": "DENY",  # DENY or ALLOW
+    "KEYCLOAK_METHOD_VALIDATE_TOKEN": "INTROSPECT",
     "KEYCLOAK_SERVER_URL": os.getenv("KEYCLOAK_SERVER_URL"),
     "KEYCLOAK_INTERNAL_SERVER_URL": os.getenv(
         "BASE_URL"

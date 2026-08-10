@@ -1,5 +1,4 @@
 from datetime import datetime, timedelta
-import requests
 import os
 import jwt
 import logging
@@ -19,21 +18,15 @@ from django.core.mail import send_mail
 from core.settings import EMAIL_HOST_USER
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid, get_current_user_id, get_number_of_logged_in_users
 from keycloak.exceptions import KeycloakAuthenticationError
-from hop.views import get_assigned_instance, start_hop_container, provision_hop_instance
-from hop.instances import user_instances, available_instances
+from hop.views import provision_hop_instance
+from hop import manager
 from rest_framework.views import APIView
 from rest_framework import status
-from binascii import unhexlify
 from django.http import JsonResponse
 from django.conf import settings
-from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
-from cryptography.hazmat.primitives import padding
-from cryptography.hazmat.backends import default_backend
-from base64 import b64decode
 from utils.env_configs import (
-    BASE_URL, APP_REALM, REST_REDIRECT_URI, PASSWORD_RESET_SIGNING_KEY)
+    REST_REDIRECT_URI, PASSWORD_RESET_SIGNING_KEY)
 
-import docker
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_admin
 from hop.views import redis_client_for_hop
 import json
@@ -177,6 +170,10 @@ class LoginAPI(APIView):
 
 
 class Roles(APIView):
+    keycloak_scopes = {
+        "GET": "user:read",
+    }
+
     @swagger_auto_schema(
         tags=["Auth"],
         operation_summary="Get current user roles",
@@ -324,12 +321,12 @@ class Logout (APIView):
 
         if username:
             try:
-                client = docker.from_env()
-                label_value = f"hop_instance_of_{username}"
-                for container in client.containers.list(
-                        all=True, filters={"label": f"hop_instance={label_value}"}):
-                    container.stop(timeout=0)
-                    container.remove(force=True)
+                client = manager.get_client()
+                label = manager.hop_instance_label(username)
+                for container in manager.list_hop_containers(client):
+                    if container.labels.get(manager.HOP_INSTANCE_LABEL) == label:
+                        manager.stop_container(
+                            container, remove=True, force=True, timeout=0)
             except Exception as e:
                 logger.warning("logout: hop container cleanup failed for %s: %s", username, e)
 
@@ -468,22 +465,15 @@ class KeyCloakLoginAPI(APIView):
         Endpoint for refreshing and updating Keycloak access token
         """
         refresh_token = request.data.get("refresh_token", None)
-        form_data = {
-            "client_id": os.getenv("CLIENT_ID"),
-            "client_secret": os.getenv("CLIENT_SECRET"),
-            "grant_type": "refresh_token",
-            "refresh_token": refresh_token
-        }
+        if not refresh_token:
+            return Response({"result": "refresh_token required"}, status=status.HTTP_400_BAD_REQUEST)
 
-        res = requests.post(f"{BASE_URL}/realms/{APP_REALM}/protocol/openid-connect/token",
-                            data=form_data)
-
-        if res.status_code == 200:
-
-            data = res.json()
-            return Response(data, status=status.HTTP_200_OK)
-
-        return Response({"result": "Failed to get access token."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            keycloak = get_keycloak_openid(request)
+            token = keycloak.refresh_token(refresh_token)
+            return Response(token, status=status.HTTP_200_OK)
+        except Exception:
+            return Response({"result": "Failed to refresh access token."}, status=status.HTTP_400_BAD_REQUEST)
 
         
 class IsKeycloakAuthenticated(BasePermission):
@@ -575,86 +565,75 @@ class PasswordAPI(APIView):
     @swagger_auto_schema(
         tags=["Auth"],
         operation_summary="Change user password",
-        operation_description="Update the authenticated Keycloak user's password. Passwords are AES-CBC encrypted before being sent.",
+        operation_description="Update the authenticated user's Keycloak password. Passwords must be sent over HTTPS.",
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
             required=['currentPassword', 'newPassword', 'confirmPassword'],
             properties={
-                'currentPassword': openapi.Schema(type=openapi.TYPE_STRING, description="AES-CBC encrypted current password (base64)"),
-                'newPassword': openapi.Schema(type=openapi.TYPE_STRING, description="AES-CBC encrypted new password (base64)"),
-                'confirmPassword': openapi.Schema(type=openapi.TYPE_STRING, description="AES-CBC encrypted confirmation password (base64)"),
+                'currentPassword': openapi.Schema(type=openapi.TYPE_STRING, description="Current password"),
+                'newPassword': openapi.Schema(type=openapi.TYPE_STRING, description="New password"),
+                'confirmPassword': openapi.Schema(type=openapi.TYPE_STRING, description="Must match newPassword"),
             }
         ),
         responses={
             200: "Password updated successfully",
-            400: "Passwords do not match",
-            500: "Unable to decrypt or update user password",
+            400: "Invalid password",
+            500: "Unable to update user password",
         }
     )
     def put(self, request, *args, **kwargs):
         """
-        Endpoint for changing Keycloak password 
+        Endpoint for changing Keycloak password.
+
+        Password transport is protected end to end by HTTPS; these values
+        live only for the duration of this request, so no additional
+        server-side encryption is applied to them.
         """
-        key_hex = os.getenv("PASSWORD_HEX_KEY")
-        key = unhexlify(key_hex)
-        iv_hex = os.getenv("PASSWORD_IVHEX")
-        iv = unhexlify(iv_hex)
+        new_password = request.data.get("newPassword")
+        confirm_password = request.data.get("confirmPassword")
+        current_password = request.data.get("currentPassword")
+
+        userinfo = getattr(request, "userinfo", None)
+        user_id = userinfo.get("sub") if userinfo else None
+        if not user_id:
+            return JsonResponse(
+                {'errorMessage': 'Unable to identify authenticated user'},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        if not current_password:
+            return JsonResponse(
+                {'errorMessage': 'Current password is required'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not new_password or new_password != confirm_password:
+            return JsonResponse(
+                {'errorMessage': 'Passwords do not match'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         try:
-            if "id" in request.data:
-                return JsonResponse(
-                    {'errorMessage': 'User ID is not accepted'},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-            userinfo = getattr(request, "userinfo", None)
-            user_id = userinfo.get("sub") if userinfo else None
-            if not user_id:
-                return JsonResponse(
-                    {'errorMessage': 'Unable to identify authenticated user'},
-                    status=status.HTTP_401_UNAUTHORIZED,
-                )
-
-            encrypted_new_password = request.data.get("newPassword", None)
-            encrypted_confirm_password = request.data.get("confirmPassword", None)
-            encrypted_current_password = request.data.get("currentPassword", None)
-
-            # Function to decrypt and unpad passwords
-            def decrypt_password(encrypted_password):
-                cipher = Cipher(algorithms.AES(key), modes.CBC(iv), backend=default_backend())
-                decryptor = cipher.decryptor()
-                unpadder = padding.PKCS7(algorithms.AES.block_size).unpadder()
-
-                decrypted_password = decryptor.update(b64decode(encrypted_password)) + decryptor.finalize()
-                unpadded_password = unpadder.update(decrypted_password) + unpadder.finalize()
-                return unpadded_password.decode('utf-8')
-
-            # Decrypt both passwords
-            new_password = decrypt_password(encrypted_new_password)
-            confirm_password = decrypt_password(encrypted_confirm_password)
-
-            if new_password != confirm_password:
-                return JsonResponse({'errorMessage': 'Passwords do not match'}, status=status.HTTP_400_BAD_REQUEST)
-
             keycloak_admin = get_keycloak_admin()
-
-           
-            if not encrypted_current_password:
-                return JsonResponse({'errorMessage': 'Current password is required'}, status=status.HTTP_400_BAD_REQUEST)
-
-            current_password = decrypt_password(encrypted_current_password)
             try:
                 username = keycloak_admin.get_user(user_id).get("username")
                 get_keycloak_openid(request).token(username, current_password)
             except KeycloakAuthenticationError:
                 return JsonResponse({'errorMessage': 'Current password is incorrect'}, status=status.HTTP_400_BAD_REQUEST)
 
-            keycloak_admin.set_user_password(user_id=user_id, password=new_password, temporary=False)
+            keycloak_admin.set_user_password(
+                user_id=user_id,
+                password=new_password,
+                temporary=False,
+            )
 
             return JsonResponse({'message': 'Password updated successfully'}, status=status.HTTP_200_OK)
         except Exception:
-            return JsonResponse({'errorMessage': 'Unable to decrypt or update user password'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
+            logger.exception("Unable to update Keycloak user password")
+            return JsonResponse(
+                {'errorMessage': 'Unable to update user password'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
 
 class ResetPasswordAPI(APIView):
     """
@@ -775,24 +754,33 @@ def _send_otp_email(new_email: str, otp: str, name: str = '') -> None:
 class EmailOTPSendAPI(APIView):
     """Send a 6-digit OTP to a new email address for verification."""
 
+    keycloak_scopes = {
+        "POST": "user:update",
+    }
+
     @swagger_auto_schema(
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=["userId", "newEmail"],
+            required=["newEmail"],
             properties={
-                "userId": openapi.Schema(type=openapi.TYPE_STRING),
                 "newEmail": openapi.Schema(type=openapi.TYPE_STRING),
             },
         )
     )
     def post(self, request, *args, **kwargs):
-        user_id = request.data.get("userId")
+        current_user = request.current_user
+        if current_user is None:
+            return Response({"error": "Not authenticated"}, status=status.HTTP_401_UNAUTHORIZED)
+
+        # Never trust a client-supplied id — an authenticated user could
+        # otherwise hijack another account's email.
+        user_id = current_user["id"]
         new_email = request.data.get("newEmail")
         name = request.data.get("name", "")
 
-        if not user_id or not new_email:
+        if not new_email:
             return Response(
-                {"error": "userId and newEmail are required"},
+                {"error": "newEmail is required"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -815,23 +803,31 @@ class EmailOTPSendAPI(APIView):
 class EmailOTPVerifyAPI(APIView):
     """Verify the OTP and update the user's email in Keycloak."""
 
+    keycloak_scopes = {
+        "POST": "user:update",
+    }
+
     @swagger_auto_schema(
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=["userId", "otp"],
+            required=["otp"],
             properties={
-                "userId": openapi.Schema(type=openapi.TYPE_STRING),
                 "otp": openapi.Schema(type=openapi.TYPE_STRING),
             },
         )
     )
     def post(self, request, *args, **kwargs):
-        user_id = request.data.get("userId")
+        current_user = request.current_user
+        if current_user is None:
+            return Response({"error": "Not authenticated"}, status=status.HTTP_401_UNAUTHORIZED)
+
+        # Same rationale as EmailOTPSendAPI.post — never a client-supplied id.
+        user_id = current_user["id"]
         otp = request.data.get("otp", "").strip()
 
-        if not user_id or not otp:
+        if not otp:
             return Response(
-                {"error": "userId and otp are required"},
+                {"error": "otp is required"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

@@ -14,11 +14,13 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { StatCard } from '@/common/components/ui/StatCard';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { AccessRequest, IncomingAccessRequest } from '../interface';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import {
   useGetMyAccessRequestsQuery,
   useGetIncomingAccessRequestsQuery,
@@ -113,33 +115,6 @@ function StatusPill({ status }: { status: string }) {
       </svg>
       {t('accessRequestList.statusPill.pending')}
     </span>
-  );
-}
-
-// ── Stat card ──────────────────────────────────────────────────
-function StatCard({
-  label,
-  value,
-  icon: Icon,
-  accent,
-}: {
-  label: string;
-  value: number;
-  icon: React.ElementType;
-  accent: string;
-}) {
-  return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 flex items-center gap-4">
-      <div
-        className={`w-10 h-10 rounded-lg flex items-center justify-center ${accent}`}
-      >
-        <Icon className="w-5 h-5" />
-      </div>
-      <div>
-        <p className="text-2xl font-bold text-gray-900 leading-none">{value}</p>
-        <p className="text-xs text-gray-500 mt-0.5">{label}</p>
-      </div>
-    </div>
   );
 }
 
@@ -780,6 +755,9 @@ export default function AccessRequestList() {
     useState<IncomingAccessRequest | null>(null);
   const [selectedSentRequest, setSelectedSentRequest] =
     useState<AccessRequest | null>(null);
+  const [successAction, setSuccessAction] = useState<
+    'approved' | 'denied' | 'revoked' | null
+  >(null);
 
   const {
     data: incomingData,
@@ -816,9 +794,7 @@ export default function AccessRequestList() {
       }).unwrap();
       await refetchIncoming();
       setSelectedRequest(null);
-      toast.success(
-        t(`dataProductsGovernance.${decision.toLowerCase()}Success`)
-      );
+      setSuccessAction(decision === 'APPROVED' ? 'approved' : 'denied');
     } catch {
       toast.error(t('dataProductsGovernance.updateError'));
     }
@@ -840,38 +816,41 @@ export default function AccessRequestList() {
   const q = localSearch.toLowerCase();
   const filteredIncoming = incomingRequests
     .filter((r) => statusFilter === 'all' || r.status === statusFilter)
-    .filter((r) =>
-      !q ||
-      `${r.user.first_name} ${r.user.last_name}`.toLowerCase().includes(q) ||
-      r.data_product.toLowerCase().includes(q) ||
-      (r.user.username || '').toLowerCase().includes(q)
+    .filter(
+      (r) =>
+        !q ||
+        `${r.user.first_name} ${r.user.last_name}`.toLowerCase().includes(q) ||
+        r.data_product.toLowerCase().includes(q) ||
+        (r.user.username || '').toLowerCase().includes(q)
     );
   const filteredMy = myRequests
     .filter((r) => statusFilter === 'all' || r.status === statusFilter)
-    .filter((r) =>
-      !q ||
-      r.resource.name.toLowerCase().includes(q) ||
-      (r.owner_name || '').toLowerCase().includes(q)
+    .filter(
+      (r) =>
+        !q ||
+        r.resource.name.toLowerCase().includes(q) ||
+        (r.owner_name || '').toLowerCase().includes(q)
     );
 
   const activeRequests: { status: string }[] =
     activeTab === 'received' ? incomingRequests : myRequests;
   const statusCounts = {
-    all:      activeRequests.length,
-    PENDING:  activeRequests.filter((r) => r.status === 'PENDING').length,
+    all: activeRequests.length,
+    PENDING: activeRequests.filter((r) => r.status === 'PENDING').length,
     APPROVED: activeRequests.filter((r) => r.status === 'APPROVED').length,
-    DENIED:   activeRequests.filter((r) => r.status === 'DENIED').length,
+    DENIED: activeRequests.filter((r) => r.status === 'DENIED').length,
   };
   const filterActiveCount = statusFilter !== 'all' ? 1 : 0;
 
-  const [revokeAccess, { isLoading: isRevoking }] = useRevokeAccessRequestMutation();
+  const [revokeAccess, { isLoading: isRevoking }] =
+    useRevokeAccessRequestMutation();
 
   const handleRevoke = async (dpId: string, requestId: string) => {
     try {
       await revokeAccess({ dp_id: dpId, request_id: requestId }).unwrap();
       await refetchIncoming();
       setSelectedRequest(null);
-      toast.success(t('dataProductsGovernance.revokedSuccess'));
+      setSuccessAction('revoked');
     } catch {
       toast.error(t('dataProductsGovernance.updateError'));
     }
@@ -889,7 +868,7 @@ export default function AccessRequestList() {
   };
 
   return (
-    <div className="min-h-full px-8 py-6 space-y-6">
+    <div className="min-h-full space-y-6">
       {/* Page heading */}
       <PageHeading
         title={t('accessRequestList.title')}
@@ -900,24 +879,28 @@ export default function AccessRequestList() {
       {/* Stat cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <StatCard
+          variant="hero"
           label={t('accessRequestList.statCards.received')}
           value={incomingRequests.length}
           icon={Inbox}
           accent="bg-primary/10 text-primary"
         />
         <StatCard
+          variant="hero"
           label={t('accessRequestList.statCards.pendingReview')}
           value={pendingCount}
           icon={Clock}
           accent="bg-amber-50 text-amber-600"
         />
         <StatCard
+          variant="hero"
           label={t('accessRequestList.statCards.sent')}
           value={myRequests.length}
           icon={Send}
           accent="bg-primary/10 text-primary"
         />
         <StatCard
+          variant="hero"
           label={t('accessRequestList.statCards.awaitingResponse')}
           value={myPendingCount}
           icon={Clock}
@@ -935,8 +918,10 @@ export default function AccessRequestList() {
             onChange={(e) => setLocalSearch(e.target.value)}
             placeholder={
               activeTab === 'received'
-                ? t('accessRequestList.searchPlaceholder.received') || 'Search by requester or data product…'
-                : t('accessRequestList.searchPlaceholder.sent') || 'Search by data product or owner…'
+                ? t('accessRequestList.searchPlaceholder.received') ||
+                  'Search by requester or data product…'
+                : t('accessRequestList.searchPlaceholder.sent') ||
+                  'Search by data product or owner…'
             }
             className="w-full h-[41px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors"
           />
@@ -953,10 +938,30 @@ export default function AccessRequestList() {
               value: statusFilter,
               onChange: setStatusFilter,
               options: [
-                { value: 'all',      label: t('adminsManagement.filter_all'),           count: statusCounts.all,      dot: null },
-                { value: 'PENDING',  label: t('accessRequestList.statusPill.pending'),  count: statusCounts.PENDING,  dot: '#d97706' },
-                { value: 'APPROVED', label: t('accessRequestList.statusPill.approved'), count: statusCounts.APPROVED, dot: '#059669' },
-                { value: 'DENIED',   label: t('accessRequestList.statusPill.declined'), count: statusCounts.DENIED,   dot: '#dc2626' },
+                {
+                  value: 'all',
+                  label: t('adminsManagement.filter_all'),
+                  count: statusCounts.all,
+                  dot: null,
+                },
+                {
+                  value: 'PENDING',
+                  label: t('accessRequestList.statusPill.pending'),
+                  count: statusCounts.PENDING,
+                  dot: '#d97706',
+                },
+                {
+                  value: 'APPROVED',
+                  label: t('accessRequestList.statusPill.approved'),
+                  count: statusCounts.APPROVED,
+                  dot: '#059669',
+                },
+                {
+                  value: 'DENIED',
+                  label: t('accessRequestList.statusPill.declined'),
+                  count: statusCounts.DENIED,
+                  dot: '#dc2626',
+                },
               ],
             },
           ]}
@@ -1018,7 +1023,6 @@ export default function AccessRequestList() {
                   'accessRequestList.emptyState.receivedDescription'
                 )}
               />
-
             ) : (
               <TableWrapper>
                 <thead>
@@ -1101,7 +1105,6 @@ export default function AccessRequestList() {
                 title={t('accessRequestList.emptyState.noSentRequests')}
                 description={t('accessRequestList.emptyState.sentDescription')}
               />
-
             ) : (
               <TableWrapper>
                 <thead>
@@ -1164,6 +1167,17 @@ export default function AccessRequestList() {
         onClose={() => setSelectedSentRequest(null)}
         onCancel={handleCancelRequest}
       />
+
+      {successAction && (
+        <ConfirmationModal
+          variant={successAction === 'approved' ? 'success' : 'warning'}
+          solidIcon
+          title={t(`accessRequestList.actionSuccess.${successAction}`)}
+          message={t(`dataProductsGovernance.${successAction}Success`)}
+          confirmLabel={t('accessRequestList.actionSuccess.close')}
+          onClose={() => setSuccessAction(null)}
+        />
+      )}
     </div>
   );
 }

@@ -10,6 +10,10 @@ token_gms = os.environ.get("DATAHUB_TOKEN_GMS")
 
 
 class DatahubView(APIView):
+    keycloak_scopes = {
+        "GET": "data-product:read",
+    }
+
     @swagger_auto_schema(
         operation_summary="Fetch all DataHub datasets",
         operation_description="Proxies a request to the DataHub GMS and returns all dataset entities.",

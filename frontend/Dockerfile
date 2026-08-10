@@ -9,6 +9,17 @@ COPY package.json package-lock.json ./
 
 RUN npm ci
 
+# Production-only node_modules
+FROM node:18-alpine AS prod-deps
+
+RUN apk add --no-cache libc6-compat
+
+WORKDIR /frontend
+
+COPY package.json package-lock.json ./
+
+RUN npm ci --omit=dev
+
 # Rebuild the source code only when needed
 FROM node:18-alpine AS builder
 
@@ -26,8 +37,6 @@ ARG NEXT_PRIVATE_BASE_URL
 ARG NEXT_PUBLIC_KEYCLOAK_URL
 ARG NEXT_PUBLIC_KEYCLOAK_REALM
 ARG NEXT_PUBLIC_KEYCLOAK_CLIENT_ID
-ARG NEXT_PUBLIC_PASSWORD_HEX_KEY
-ARG NEXT_PUBLIC_PASSWORD_IVHEX
 ARG NEXT_PUBLIC_NGINX_DATAHUB_DOMAIN_NAME
 ARG NEXT_PUBLIC_MODULES
 
@@ -40,8 +49,6 @@ ENV NEXT_PUBLIC_SUPERSET_GUEST_URL=${NEXT_PUBLIC_SUPERSET_GUEST_URL}
 ENV NEXT_PUBLIC_KEYCLOAK_URL=${NEXT_PUBLIC_KEYCLOAK_URL}
 ENV NEXT_PUBLIC_KEYCLOAK_REALM=${NEXT_PUBLIC_KEYCLOAK_REALM}
 ENV NEXT_PUBLIC_KEYCLOAK_CLIENT_ID=${NEXT_PUBLIC_KEYCLOAK_CLIENT_ID}
-ENV NEXT_PUBLIC_PASSWORD_HEX_KEY=${NEXT_PUBLIC_PASSWORD_HEX_KEY}
-ENV NEXT_PUBLIC_PASSWORD_IVHEX=${NEXT_PUBLIC_PASSWORD_IVHEX}
 ENV NEXT_PUBLIC_NGINX_DATAHUB_DOMAIN_NAME=${NEXT_PUBLIC_NGINX_DATAHUB_DOMAIN_NAME}
 ENV NEXT_PUBLIC_MODULES=${NEXT_PUBLIC_MODULES}
 
@@ -59,7 +66,7 @@ ENV NODE_ENV production
 
 COPY --from=builder /frontend/public ./public
 COPY --from=builder /frontend/.next ./.next
-COPY --from=builder /frontend/node_modules ./node_modules
+COPY --from=prod-deps /frontend/node_modules ./node_modules
 COPY --from=builder /frontend/package.json ./package.json
 COPY --from=builder /frontend/next.config.js ./next.config.js
 
@@ -84,3 +91,20 @@ COPY --from=builder /frontend ./
 EXPOSE 3000
 
 CMD npm run dev
+
+# Storybook image
+FROM node:22-alpine AS storybook
+
+RUN apk add --no-cache libc6-compat
+
+WORKDIR /frontend
+
+COPY package.json package-lock.json ./
+
+RUN npm ci
+
+COPY . .
+
+EXPOSE 6006
+
+CMD npm run storybook -- --ci -h 0.0.0.0

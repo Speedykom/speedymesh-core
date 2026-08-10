@@ -65,6 +65,7 @@ from data_contract.models import DataContract
 from .models import DataProduct, ValidationResult, AccessToken, ExposedDataProduct
 from .serializers import (
     DataProductSerializer,
+    CatalogDataProductSerializer,
     ValidationResultSerializer,
     AccessTokenSerializer,
     AccessTokenListSerializer,
@@ -171,6 +172,68 @@ class AirflowInstance:
     url = os.getenv("AIRFLOW_API")
     username = os.getenv("AIRFLOW_USER")
     password = os.getenv("AIRFLOW_PASSWORD")
+
+class DataProductCatalogView(APIView):
+    """
+    Catalog listing — requires data-product:read scope (consistent with the
+    frontend nav restriction in Menu.tsx). Returns only public data products
+    outside the requesting user's own teams so they can discover and request
+    access. Private and team-only products are excluded. Only discovery fields
+    are serialised; sensitive pipeline/port/consumer data is excluded.
+    """
+
+    keycloak_scopes = {"GET": "data-product:read"}
+
+    def get(self, request):
+        current_user = get_current_user(request)
+        if current_user is None:
+            return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
+
+        page_number = request.GET.get("page", 1)
+        search_query = request.GET.get("search", "").lower()
+        tags_param = request.GET.get("tags", "")
+        domain_param = request.GET.get("domain", "")
+        tags = [t for t in tags_param.split(",") if t] if tags_param else []
+        user_team_ids = [str(t) for t in current_user.get("teams", [])]
+        # Only public products are discoverable in the catalog; private/team-only
+        # products are excluded to avoid exposing restricted resources.
+        data_products = (
+            DataProduct.objects
+            .filter(access_type="public")
+            .exclude(team__id__in=user_team_ids)
+        )
+
+        if search_query:
+            data_products = data_products.filter(name__icontains=search_query)
+
+        if domain_param:
+            data_products = data_products.filter(domain=domain_param)
+
+        for tag_id in tags:
+            data_products = data_products.filter(tags__id=tag_id)
+
+        data_products = data_products.order_by("-creation_date").distinct()
+        paginator = Paginator(data_products, 6)
+        try:
+            page = paginator.page(page_number)
+        except PageNotAnInteger:
+            page = paginator.page(1)
+        except EmptyPage:
+            page = paginator.page(paginator.num_pages)
+
+        serializer = CatalogDataProductSerializer(page, many=True)
+        return Response(
+            {
+                "resources": serializer.data,
+                "page": page.number,
+                "total_pages": paginator.num_pages,
+                "total_count": paginator.count,
+                "has_next": page.has_next(),
+                "has_previous": page.has_previous(),
+            },
+            status=status.HTTP_200_OK,
+        )
+
 
 class DataProductViewSet(ViewSet):
     """
@@ -298,7 +361,9 @@ class DataProductViewSet(ViewSet):
             )
         elif tab_filter == "3":
             team_ids = [str(t) for t in current_user.get("teams", [])]
-            data_products = data_products.filter(team__id__in=team_ids)
+            data_products = data_products.filter(team__id__in=team_ids).exclude(
+                team__members__contains=[{"role": "owner", "id": str(current_user["id"])}]
+            )
         elif tab_filter == "4":
             org_names = current_user.get("organization_names", [])
             if org_names:
@@ -597,6 +662,18 @@ class DataProductViewSet(ViewSet):
                     {"status": "error", "message": "data_pipeline is required"},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+
+            log_data_product_created(
+                data_product_id=data_product.id,
+                request=request,
+                user_id=current_user["id"],
+                metadata={
+                    'name': data_product.name,
+                    'team': data_product.team,
+                    'organization': data_product.organization,
+                    'access_type': data_product.access_type,
+                }
+            )
 
             # Upload YAML metadata to MinIO (same as standard create flow)
             try:
@@ -1153,6 +1230,18 @@ class DataProductViewSet(ViewSet):
             logging.error(f"Failed to upload YAML to MinIO: {str(e)}")
             return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+        log_data_product_created(
+            data_product_id=data_product.id,
+            request=request,
+            user_id=current_user["id"],
+            metadata={
+                'name': data_product.name,
+                'team': data_product.team,
+                'organization': data_product.organization,
+                'access_type': data_product.access_type,
+            }
+        )
+
         trigger_keycloak_resource_creation(data_product, current_user['id'])
         trigger_notify_users_of_data_product_creation(data_product, current_user, self.notification_service)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -1591,6 +1680,9 @@ class DataProductAccessViewSet(ViewSet):
     """
     ViewSet for managing DataProduct objects in DB.
     """
+    keycloak_scopes = {
+        "GET": "data-product:read",
+    }
 
     @swagger_auto_schema(
         operation_summary="Get authorized entities for a data product",
@@ -1646,6 +1738,10 @@ def lists_merge(view, edit):
     return final_list
 
 class UsersAccessOnDataProductView(APIView):
+    keycloak_scopes = {
+        "GET": "data-product:read",
+    }
+
     @swagger_auto_schema(
         operation_summary="List users with access to a data product",
         operation_description="Returns all users and their assigned roles on a specific data product.",
@@ -1670,6 +1766,10 @@ class UsersAccessOnDataProductView(APIView):
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 class ValidationResultsView(APIView):
+    keycloak_scopes = {
+        "GET": "data-product:read",
+    }
+
     @swagger_auto_schema(
         operation_summary="Get validation results for a data product",
         operation_description="Returns the latest validation result(s) for a data product. Pass `history=true` to get multiple results (up to `limit`).",
@@ -1948,6 +2048,12 @@ class DataProductTokenViewSet(ViewSet):
             )
 
 class DataProductExposureViewSet(ViewSet):
+    keycloak_scopes = {
+        "GET": "data-product:read",
+        "POST": "data-product:update",
+        "DELETE": "data-product:update",
+    }
+
     def _get_file_from_minio(self, dp_owner_id, dp_name):
         try:
             bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
@@ -2056,7 +2162,12 @@ class DataProductExposureViewSet(ViewSet):
 
 
 class PublicDataProductViewSet(ViewSet):
-    permission_classes = [AllowAny]
+    # NOTE: not currently wired up in urls.py (dead code as of this fix) — the
+    # live public/token-based download path is data_product.api_views instead.
+    # Scoped here so it fails closed if it's ever routed.
+    keycloak_scopes = {
+        "GET": "data-product:read",
+    }
 
     def _get_file_from_minio(self, dp_owner_id, dp_name):
         try:

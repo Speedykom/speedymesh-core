@@ -8,7 +8,7 @@ from django.http import HttpResponse
 
 class ListParquetFilesView(APIView):
     keycloak_scopes = {
-        "GET": "pipeline:read",
+        "GET": "data-product:read",
     }
 
     @swagger_auto_schema(
@@ -45,7 +45,7 @@ class ListParquetFilesView(APIView):
 
 class DownloadParquetFileView(APIView):
     keycloak_scopes = {
-        "GET": "pipeline:read",
+        "GET": "data-product:read",
     }
 
     @swagger_auto_schema(

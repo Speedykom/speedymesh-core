@@ -7,12 +7,12 @@ import PageHeading from '@/common/components/ui/PageHeading';
 
 export default function OrganizationDetails() {
   const { t } = useTranslation();
-  const { data } = useGetTeamsOfOrganizationAdminQuery({});
+  const { data, isLoading } = useGetTeamsOfOrganizationAdminQuery({});
 
   return (
     <Layout>
       <TopBar />
-      <div className="p-6 max-w-7xl mx-auto">
+      <div>
         <PageHeading
           title={t('teamsPage.title')}
           subtitle={t('teamsPage.subtitle')}
@@ -21,6 +21,7 @@ export default function OrganizationDetails() {
         <TeamManagement
           teams={data?.teams || []}
           organization_name={data?.organization_name || ''}
+          isLoading={isLoading}
         />
       </div>
     </Layout>

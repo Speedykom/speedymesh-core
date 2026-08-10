@@ -1,5 +1,6 @@
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import Layout from '@/common/components/layout/Layout';
+import TopBar from '@/common/components/layout/TopBar';
 import BackupDagList from '@/modules/backup/views/list';
 import { useGetUserRolesQuery } from '@modules/user/user';
 import { Loading } from '@/common/components/ui/Loading';
@@ -14,6 +15,7 @@ export default function BackupDags() {
 
   return (
     <Layout>
+      <TopBar />
       {isSuperAdmin ? (
         <BackupDagList />
       ) : (

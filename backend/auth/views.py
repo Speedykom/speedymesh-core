@@ -754,24 +754,33 @@ def _send_otp_email(new_email: str, otp: str, name: str = '') -> None:
 class EmailOTPSendAPI(APIView):
     """Send a 6-digit OTP to a new email address for verification."""
 
+    keycloak_scopes = {
+        "POST": "user:update",
+    }
+
     @swagger_auto_schema(
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=["userId", "newEmail"],
+            required=["newEmail"],
             properties={
-                "userId": openapi.Schema(type=openapi.TYPE_STRING),
                 "newEmail": openapi.Schema(type=openapi.TYPE_STRING),
             },
         )
     )
     def post(self, request, *args, **kwargs):
-        user_id = request.data.get("userId")
+        current_user = request.current_user
+        if current_user is None:
+            return Response({"error": "Not authenticated"}, status=status.HTTP_401_UNAUTHORIZED)
+
+        # Never trust a client-supplied id — an authenticated user could
+        # otherwise hijack another account's email.
+        user_id = current_user["id"]
         new_email = request.data.get("newEmail")
         name = request.data.get("name", "")
 
-        if not user_id or not new_email:
+        if not new_email:
             return Response(
-                {"error": "userId and newEmail are required"},
+                {"error": "newEmail is required"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -794,23 +803,31 @@ class EmailOTPSendAPI(APIView):
 class EmailOTPVerifyAPI(APIView):
     """Verify the OTP and update the user's email in Keycloak."""
 
+    keycloak_scopes = {
+        "POST": "user:update",
+    }
+
     @swagger_auto_schema(
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=["userId", "otp"],
+            required=["otp"],
             properties={
-                "userId": openapi.Schema(type=openapi.TYPE_STRING),
                 "otp": openapi.Schema(type=openapi.TYPE_STRING),
             },
         )
     )
     def post(self, request, *args, **kwargs):
-        user_id = request.data.get("userId")
+        current_user = request.current_user
+        if current_user is None:
+            return Response({"error": "Not authenticated"}, status=status.HTTP_401_UNAUTHORIZED)
+
+        # Same rationale as EmailOTPSendAPI.post — never a client-supplied id.
+        user_id = current_user["id"]
         otp = request.data.get("otp", "").strip()
 
-        if not user_id or not otp:
+        if not otp:
             return Response(
-                {"error": "userId and otp are required"},
+                {"error": "otp is required"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

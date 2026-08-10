@@ -349,10 +349,12 @@ KEYCLOAK_CONFIG = {
     "KEYCLOAK_CLIENT_ID": os.getenv("CLIENT_ID"),
     "KEYCLOAK_DEFAULT_ACCESS": "DENY",  # DENY or ALLOW
     "KEYCLOAK_METHOD_VALIDATE_TOKEN": "INTROSPECT",
-    "KEYCLOAK_SERVER_URL": os.getenv("KEYCLOAK_SERVER_URL"),
-    "KEYCLOAK_INTERNAL_SERVER_URL": os.getenv(
-        "BASE_URL"
-    ),  # @todo : rename env var BASE_URL
+    # Runtime launchers must set both URLs explicitly. Compose maps the
+    # deployment-level variables to these backend process-level names.
+    # Browser-reachable issuer URL, including an optional legacy context path.
+    "KEYCLOAK_PUBLIC_URL": os.getenv("KEYCLOAK_PUBLIC_URL"),
+    # Service-to-service URL, including an optional legacy context path.
+    "KEYCLOAK_INTERNAL_URL": os.getenv("KEYCLOAK_INTERNAL_URL"),
     "KEYCLOAK_CLIENT_SECRET_KEY": os.getenv("CLIENT_SECRET"),
     "KEYCLOAK_ADMIN_USERNAME": os.getenv("KEYCLOAK_ADMIN_USERNAME"),
     "KEYCLOAK_ADMIN_PASSWORD": os.getenv("KEYCLOAK_ADMIN_PASSWORD"),

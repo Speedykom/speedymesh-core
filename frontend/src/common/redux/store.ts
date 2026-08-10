@@ -27,6 +27,9 @@ import { isModuleEnabled } from '@/common/utils/modules';
 // Core slices — always registered regardless of NEXT_PUBLIC_MODULES
 // accessRequestApi is here (not feature-gated) because data-products pages
 // use access-request hooks internally regardless of nav visibility.
+// dataProductApi is here too — the Team Admin Home dashboard calls
+// useUpdateAccessRequestMutation from it unconditionally, regardless of
+// whether the data-products module/nav item is enabled.
 const coreApis = [
   adminApi,
   authApi,
@@ -36,6 +39,7 @@ const coreApis = [
   notificationsApi,
   publicApi,
   accessRequestApi,
+  dataProductApi,
   superAdminDashboardApi,
   orgDashboardApi,
   teamDashboardApi,
@@ -44,7 +48,6 @@ const coreApis = [
 
 // Feature slices — registered only when the corresponding module is enabled
 const featureApis = [
-  ...(isModuleEnabled('data-products') ? [dataProductApi] : []),
   ...(isModuleEnabled('data-contracts') ? [dataContractApi] : []),
   ...(isModuleEnabled('dashboards') ? [dashboardApi, thumbnailApi] : []),
   ...(isModuleEnabled('charts') ? [chartApi] : []),

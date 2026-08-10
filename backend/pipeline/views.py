@@ -870,7 +870,7 @@ class PipelineUploadView(APIView):
             200: "Upload successful",
             400: "Validation error or malicious file",
             409: "Pipeline already exists",
-            503: "Virus scanning enabled but unavailable",
+            503: "Virus scanner unavailable",
             500: "Internal server error",
         },
     )
@@ -977,7 +977,7 @@ class PipelineUploadExternalFilesView(APIView):
             200: "File uploaded successfully",
             400: "Validation error or malicious file",
             404: "Hop instance not found",
-            503: "Hop instance not running, or virus scanning enabled but unavailable (see 'code')",
+            503: "Hop instance not running, or virus scanner unavailable (see 'code')",
             500: "Internal server error",
         },
     )

@@ -66,7 +66,9 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   }, [isAuthenticated, router]);
 
   const signInWithKeyCloak = () => {
+    // Must match backend KEYCLOAK_REDIRECT_URI exactly; Keycloak rejects mismatched redirect_uri
     loginWithKeycloak(`${window.location.origin}/`).catch((error) => {
+      // eslint-disable-next-line no-console
       console.error('Keycloak sign-in failed', error);
     });
   };

@@ -9,6 +9,17 @@ COPY package.json package-lock.json ./
 
 RUN npm ci
 
+# Production-only node_modules
+FROM node:18-alpine AS prod-deps
+
+RUN apk add --no-cache libc6-compat
+
+WORKDIR /frontend
+
+COPY package.json package-lock.json ./
+
+RUN npm ci --omit=dev
+
 # Rebuild the source code only when needed
 FROM node:18-alpine AS builder
 
@@ -53,7 +64,7 @@ ENV NODE_ENV production
 
 COPY --from=builder /frontend/public ./public
 COPY --from=builder /frontend/.next ./.next
-COPY --from=builder /frontend/node_modules ./node_modules
+COPY --from=prod-deps /frontend/node_modules ./node_modules
 COPY --from=builder /frontend/package.json ./package.json
 COPY --from=builder /frontend/next.config.js ./next.config.js
 
@@ -78,3 +89,20 @@ COPY --from=builder /frontend ./
 EXPOSE 3000
 
 CMD npm run dev
+
+# Storybook image
+FROM node:22-alpine AS storybook
+
+RUN apk add --no-cache libc6-compat
+
+WORKDIR /frontend
+
+COPY package.json package-lock.json ./
+
+RUN npm ci
+
+COPY . .
+
+EXPOSE 6006
+
+CMD npm run storybook -- --ci -h 0.0.0.0

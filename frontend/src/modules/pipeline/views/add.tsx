@@ -84,7 +84,7 @@ export const AddPipeline = ({
     reset: resetCohisConnection,
   } = useCohisIntegration();
 
-  const [cohisConfig, setCohisConfig] = useState({ token: '', baseUrl: '' });
+  const [cohisConfig, setCohisConfig] = useState({ token: '' });
   const [selectedCohisDatasets, setSelectedCohisDatasets] = useState<string[]>(
     []
   );
@@ -273,7 +273,6 @@ export const AddPipeline = ({
     } else if (isCohis) {
       Object.assign(payload, {
         cohisToken: cohisConfig.token,
-        cohisBaseUrl: cohisConfig.baseUrl,
         cohisDatasets: selectedCohisDatasets,
         cohisDataset:
           selectedCohisDatasets.length > 0
@@ -320,7 +319,7 @@ export const AddPipeline = ({
     setDisabledFields(true);
     setSelectedTabIndex(0);
     if (isCohis) {
-      setCohisConfig({ token: '', baseUrl: '' });
+      setCohisConfig({ token: '' });
       setSelectedCohisDatasets([]);
       resetCohisConnection();
     }

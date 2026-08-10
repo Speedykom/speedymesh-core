@@ -1,10 +1,7 @@
 import { useState, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import { useLazyListCohisDatasetsQuery } from '@/modules/pipeline/pipeline';
-import {
-  validateCohisToken,
-  validateCohisUrl,
-} from '@/common/utils/formValidators';
+import { validateCohisToken } from '@/common/utils/formValidators';
 import { useTranslation } from 'react-i18next';
 
 export interface CohisDataset {
@@ -18,12 +15,10 @@ export interface CohisDataset {
 
 export interface CohisConnectionConfig {
   token: string;
-  baseUrl: string;
 }
 
 export interface CohisValidationErrors {
   token?: string;
-  baseUrl?: string;
   connection?: string;
 }
 
@@ -40,14 +35,6 @@ export const useCohisIntegration = () => {
   const validateConfig = useCallback(
     (config: CohisConnectionConfig): CohisValidationErrors => {
       const errors: CohisValidationErrors = {};
-
-      // Base URL validation (new feature)
-      if (!config.baseUrl?.trim()) {
-        errors.baseUrl = 'Base URL is required';
-      } else if (!validateCohisUrl(config.baseUrl, t)) {
-        errors.baseUrl =
-          'Please enter a valid URL (e.g., https://data.example.com/api/)';
-      }
 
       // Token validation (support both legacy boolean and newer object return types)
       if (!config.token?.trim()) {
@@ -95,7 +82,6 @@ export const useCohisIntegration = () => {
         // Use the backend API to test connection by trying to list datasets
         const result = await listCohisDatasets({
           token: config.token,
-          base_url: config.baseUrl,
         });
 
         if (result.error) {

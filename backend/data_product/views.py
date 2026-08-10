@@ -85,6 +85,7 @@ from .datalens_superset import (
     verify_datalens_publish_token,
 )
 from .tasks import trigger_keycloak_resource_creation, trigger_notify_users_of_data_product_creation
+from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 
 
 
@@ -182,6 +183,7 @@ class DataProductCatalogView(APIView):
     are serialised; sensitive pipeline/port/consumer data is excluded.
     """
 
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {"GET": "data-product:read"}
 
     def get(self, request):
@@ -239,6 +241,8 @@ class DataProductViewSet(ViewSet):
     """
     ViewSet for managing DataProduct objects in DB.
     """
+
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
         "POST": "data-product:add",
@@ -1656,6 +1660,8 @@ class DataProductAccessViewSet(ViewSet):
     """
     ViewSet for managing DataProduct objects in DB.
     """
+
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
     }
@@ -1714,6 +1720,8 @@ def lists_merge(view, edit):
     return final_list
 
 class UsersAccessOnDataProductView(APIView):
+
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
     }
@@ -1742,6 +1750,8 @@ class UsersAccessOnDataProductView(APIView):
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 class ValidationResultsView(APIView):
+
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
     }
@@ -2024,6 +2034,8 @@ class DataProductTokenViewSet(ViewSet):
             )
 
 class DataProductExposureViewSet(ViewSet):
+
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
         "POST": "data-product:update",

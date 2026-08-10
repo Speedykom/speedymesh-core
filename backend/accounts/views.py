@@ -642,12 +642,12 @@ class UserAvatarView(APIView):
 
     @swagger_auto_schema(
         operation_summary="Upload user avatar",
-        operation_description="Uploads a new avatar image for a specific user to MinIO. Runs a virus scan before storing when ClamAV is enabled.",
+        operation_description="Uploads a new avatar image for a specific user to MinIO. Always runs a virus scan before storing.",
         tags=["Users"],
         responses={
             200: "Avatar uploaded successfully",
             400: "Bad request or malicious file detected",
-            503: "Virus scanning enabled but unavailable",
+            503: "Virus scanner unavailable",
             500: "Upload failed",
         }
     )

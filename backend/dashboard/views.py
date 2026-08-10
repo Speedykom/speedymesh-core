@@ -41,6 +41,8 @@ class DashboardStatsView(APIView):
             all_groups = keycloak_admin.get_groups()
             org_count = sum(1 for g in all_groups if g.get('path', '').count('/') == 1)
 
+            # Realm-wide headcount across all roles — intentionally broader than the
+            # Accounts page, which lists org admins only for a super_admin viewer.
             all_users = keycloak_admin.get_users({})
             user_count = sum(1 for u in all_users if u.get('enabled', False))
 
@@ -263,6 +265,9 @@ class OrgDashboardStatsView(APIView):
                 return Response({'error': 'No organisation found for this user'}, status=status.HTTP_404_NOT_FOUND)
 
             team_count = len(teams)
+            # Every member of the org group and its teams, across all roles —
+            # intentionally broader than the Accounts page, which lists team
+            # admins only for an organization_admin viewer.
             member_count = len(member_ids)
             team_admin_count = sum(
                 1 for t in teams if t.get('attributes', {}).get('team_admin')
@@ -586,6 +591,9 @@ class TeamDashboardStatsView(APIView):
 
             inbound_requests = AccessRequest.objects.filter(resource_team=team_id).count()
             outbound_requests = AccessRequest.objects.filter(requester_team=team_id).count()
+            # Every member of the team group, across all roles — intentionally
+            # broader than the Accounts page, which lists standard users only
+            # for a team_admin viewer.
             team_member_count = len(member_ids)
 
             return Response({

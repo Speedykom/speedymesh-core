@@ -1,6 +1,5 @@
 import { useDropzone } from 'react-dropzone';
 import { useState } from 'react';
-import { toast } from 'react-toastify';
 import { useForm } from 'react-hook-form';
 import { useUploadPipelineMutation } from '../pipeline';
 import { useTranslation } from 'react-i18next';
@@ -10,9 +9,14 @@ import { getUploadErrorMessage } from '@/common/utils/uploadError';
 interface UploadPipelineProps {
   hideModal: () => void;
   refetch: () => void;
+  onSuccess?: () => void;
 }
 
-export const UploadPipeline = ({ hideModal, refetch }: UploadPipelineProps) => {
+export const UploadPipeline = ({
+  hideModal,
+  refetch,
+  onSuccess,
+}: UploadPipelineProps) => {
   const {
     register,
     handleSubmit,
@@ -76,11 +80,9 @@ export const UploadPipeline = ({ hideModal, refetch }: UploadPipelineProps) => {
         }
         return;
       }
-      toast.success(t('pipeline.add.pipelineCreatedSuccessfully'), {
-        position: 'top-right',
-      });
       cancel();
       refetch();
+      onSuccess?.();
     });
   };
 

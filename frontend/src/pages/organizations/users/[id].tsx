@@ -8,8 +8,9 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
 import { useListMemberQuery } from '@/modules/admin/admin';
-import { ArrowLeft, Users, Building, Activity } from 'lucide-react';
+import { Users, Building, Activity } from 'lucide-react';
 import TopBar from '@/common/components/layout/TopBar';
+import { BackButton } from '@/common/components/ui/BackButton';
 
 function TeamDetailsPage() {
   const { t } = useTranslation();
@@ -89,15 +90,9 @@ function TeamDetailsPage() {
         />
       )}
 
-      <div className="p-6 max-w-7xl mx-auto">
+      <div>
         <div className="py-4 mb-6">
-          <button
-            onClick={handleGoBack}
-            className="inline-flex items-center px-4 py-2 text-primary font-medium text-sm hover:bg-primary/10 rounded-lg transition-all duration-200 gap-x-2 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-          >
-            <ArrowLeft size={20} />
-            {t('pagination.back')}
-          </button>
+          <BackButton label={t('pagination.back')} onClick={handleGoBack} />
           <PageHeading
             title={t('teamDetails.teamDetails')}
             className="mt-4 mb-0"

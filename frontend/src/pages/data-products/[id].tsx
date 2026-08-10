@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
 import { BackButton } from '@/common/components/ui/BackButton';
-import Tabs from '@/common/components/ui/Tabs';
+import Tabs, { type TabItem } from '@/common/components/ui/Tabs';
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/modules/data-product/components/DataProductsView/GeneralDataProductsTab';
@@ -360,36 +360,33 @@ export default function DataProductDetailsPage() {
     dataProduct.team?.members?.find((m: TeamMember) => m.role === 'owner')
       ?.name ?? t('common.notSet');
 
-  const tabItems = [
-    { key: 'general', label: t('dataProductDetails.firstTabGeneral') },
-    { key: 'inputPorts', label: t('dataProductDetails.firstTabInputPorts') },
-    { key: 'outputPorts', label: t('dataProductDetails.firstTabOutputPorts') },
+  const tab = (key: TabId, label: string): TabItem<TabId> => ({ key, label });
+
+  const tabItems: TabItem<TabId>[] = [
+    // Visible to all roles
+    tab('general', t('dataProductDetails.firstTabGeneral')),
+    tab('inputPorts', t('dataProductDetails.firstTabInputPorts')),
+    tab('outputPorts', t('dataProductDetails.firstTabOutputPorts')),
+    // Data tab: consumers+ and public viewers with preview enabled
     ...(dataTabVisible
-      ? [{ key: 'data', label: t('dataProductDetails.firstTabData') }]
+      ? [tab('data', t('dataProductDetails.firstTabData'))]
       : []),
+    // Consumer and above
     ...(isOwner() || isEditor() || isConsumer()
       ? [
-          {
-            key: 'execution',
-            label: t('dataProductDetails.secondTabExecution'),
-          },
-          { key: 'charts', label: t('dataProductDetails.secondTabChart') },
-          {
-            key: 'validation',
-            label: t('dataProductDetails.fourthCardDataContractLabel'),
-          },
+          tab('execution', t('dataProductDetails.secondTabExecution')),
+          tab('charts', t('dataProductDetails.secondTabChart')),
+          tab(
+            'validation',
+            t('dataProductDetails.fourthCardDataContractLabel')
+          ),
         ]
       : []),
+    // Editor and above
     ...(isOwner() || isEditor()
       ? [
-          {
-            key: 'auditTrail',
-            label: t('dataProductDetails.firstTabAuditTrail'),
-          },
-          {
-            key: 'governance',
-            label: t('dataProductDetails.firstTabGovernance'),
-          },
+          tab('auditTrail', t('dataProductDetails.firstTabAuditTrail')),
+          tab('governance', t('dataProductDetails.firstTabGovernance')),
         ]
       : []),
   ];
@@ -779,7 +776,7 @@ export default function DataProductDetailsPage() {
         <Tabs
           tabs={tabItems}
           activeKey={activeTab}
-          onChange={(key) => handleTabChange(key as TabId)}
+          onChange={handleTabChange}
           className="mb-0"
         />
 

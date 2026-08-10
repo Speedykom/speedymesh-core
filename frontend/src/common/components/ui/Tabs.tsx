@@ -1,16 +1,16 @@
 import type { ReactNode } from 'react';
 
-export interface TabItem {
-  key: string;
+export interface TabItem<K extends string = string> {
+  key: K;
   label: ReactNode;
   count?: number;
   icon?: ReactNode;
 }
 
-interface TabsProps {
-  tabs: TabItem[];
-  activeKey: string;
-  onChange: (key: string) => void;
+interface TabsProps<K extends string = string> {
+  tabs: TabItem<K>[];
+  activeKey: K;
+  onChange: (key: K) => void;
   /** Wrapper spacing/util classes. Defaults to `mb-6`; pass to override. */
   className?: string;
 }
@@ -20,12 +20,12 @@ interface TabsProps {
  * behavior stay consistent. Purely presentational — the caller owns
  * `activeKey` state and renders the corresponding tab content itself.
  */
-export default function Tabs({
+export default function Tabs<K extends string = string>({
   tabs,
   activeKey,
   onChange,
   className = 'mb-6',
-}: TabsProps) {
+}: TabsProps<K>) {
   return (
     <div
       className={`flex gap-5 sm:gap-8 border-b border-gray-200 overflow-x-auto scrollbar-none ${className}`}

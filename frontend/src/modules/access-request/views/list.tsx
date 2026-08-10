@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 import PageHeading from '@/common/components/ui/PageHeading';
+import Tabs from '@/common/components/ui/Tabs';
 import { AccessRequest, IncomingAccessRequest } from '../interface';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import {
@@ -969,37 +970,25 @@ export default function AccessRequestList() {
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-gray-200">
-        {(['received', 'sent'] as const).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`flex items-center gap-2 px-5 py-3 text-sm font-medium transition-colors duration-150 border-b-2 -mb-px ${
-              activeTab === tab
-                ? 'border-primary text-primary'
-                : 'border-transparent text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            {tab === 'received' ? (
-              <Inbox className="w-4 h-4" />
-            ) : (
-              <Send className="w-4 h-4" />
-            )}
-            {tab === 'received'
-              ? t('accessRequestList.tabs.received')
-              : t('accessRequestList.tabs.sent')}
-            <span
-              className={`text-xs px-1.5 py-0.5 rounded-full font-semibold ${
-                activeTab === tab
-                  ? 'bg-primary/10 text-primary'
-                  : 'bg-gray-100 text-gray-400'
-              }`}
-            >
-              {tab === 'received' ? incomingRequests.length : myRequests.length}
-            </span>
-          </button>
-        ))}
-      </div>
+      <Tabs<'received' | 'sent'>
+        tabs={[
+          {
+            key: 'received',
+            label: t('accessRequestList.tabs.received'),
+            icon: <Inbox className="w-4 h-4" />,
+            count: incomingRequests.length,
+          },
+          {
+            key: 'sent',
+            label: t('accessRequestList.tabs.sent'),
+            icon: <Send className="w-4 h-4" />,
+            count: myRequests.length,
+          },
+        ]}
+        activeKey={activeTab}
+        onChange={setActiveTab}
+        className=""
+      />
 
       {/* Tab content */}
       <AnimatePresence mode="wait">

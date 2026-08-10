@@ -2166,9 +2166,7 @@ export default function AccountsPage() {
             },
           ]}
           activeKey={activeTab}
-          onChange={(key) =>
-            setActiveTab(key as 'allUsers' | 'pendingInvitations')
-          }
+          onChange={setActiveTab}
         />
 
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">

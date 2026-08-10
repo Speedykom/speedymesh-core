@@ -215,11 +215,15 @@ class IsOrgAdmin(permissions.BasePermission):
 
 def _resolve_org_context(keycloak_admin, user_id):
     """
-    Returns (org_id, teams, member_ids) for the user's organisation.
+    Returns (org_id, teams, member_ids, active_member_ids) for the user's organisation.
     teams: list of full team group dicts (includes attributes for team_admin check).
     member_ids: set of str user IDs for everyone in the org (org-level members +
                 all team members), used to scope the recent-activity feed.
-    Returns (None, [], set()) when the user has no org group.
+    active_member_ids: subset of member_ids for enabled users only, used for the
+                "Total Organisation Members" count so a disabled user drops out of
+                it the same way they drop out of the super admin's platform-wide
+                user count.
+    Returns (None, [], set(), set()) when the user has no org group.
     """
     user_groups = keycloak_admin.get_user_groups(user_id)
     org_stub = next(
@@ -227,15 +231,25 @@ def _resolve_org_context(keycloak_admin, user_id):
         None,
     )
     if not org_stub:
-        return None, [], set()
+        return None, [], set(), set()
 
     org_id = org_stub['id']
     # get_group() returns the group with subGroups (direct children)
     full_org = keycloak_admin.get_group(org_id)
     team_stubs = full_org.get('subGroups', [])
 
+    member_ids = set()
+    active_member_ids = set()
+
+    def _track(m):
+        member_id = str(m['id'])
+        member_ids.add(member_id)
+        if m.get('enabled', False):
+            active_member_ids.add(member_id)
+
     # Include org-level members (org admin and any direct org group members)
-    member_ids = {str(m['id']) for m in keycloak_admin.get_group_members(org_id)}
+    for m in keycloak_admin.get_group_members(org_id):
+        _track(m)
 
     teams = []
     for stub in team_stubs:
@@ -243,9 +257,9 @@ def _resolve_org_context(keycloak_admin, user_id):
         full_team = keycloak_admin.get_group(stub['id'])
         teams.append(full_team)
         for m in keycloak_admin.get_group_members(stub['id']):
-            member_ids.add(str(m['id']))
+            _track(m)
 
-    return org_id, teams, member_ids
+    return org_id, teams, member_ids, active_member_ids
 
 
 class OrgDashboardStatsView(APIView):
@@ -259,16 +273,18 @@ class OrgDashboardStatsView(APIView):
                 return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
 
             keycloak_admin = get_keycloak_admin()
-            org_id, teams, member_ids = _resolve_org_context(keycloak_admin, user_id)
+            org_id, teams, member_ids, active_member_ids = _resolve_org_context(keycloak_admin, user_id)
 
             if not org_id:
                 return Response({'error': 'No organisation found for this user'}, status=status.HTTP_404_NOT_FOUND)
 
             team_count = len(teams)
-            # Every member of the org group and its teams, across all roles —
+            # Every enabled member of the org group and its teams, across all roles —
             # intentionally broader than the Accounts page, which lists team
-            # admins only for an organization_admin viewer.
-            member_count = len(member_ids)
+            # admins only for an organization_admin viewer. Disabled users are
+            # excluded so this matches how the super admin's "Total Platform
+            # Users" count treats disabled users.
+            member_count = len(active_member_ids)
             team_admin_count = sum(
                 1 for t in teams if t.get('attributes', {}).get('team_admin')
             )
@@ -321,13 +337,14 @@ class OrgDashboardMonthlyStatsView(APIView):
         target_ids = []
         try:
             keycloak_admin = get_keycloak_admin()
-            org_id, teams, member_ids = _resolve_org_context(keycloak_admin, user_id)
+            org_id, teams, member_ids, active_member_ids = _resolve_org_context(keycloak_admin, user_id)
 
             if not org_id:
                 return Response({'error': 'No organisation found for this user'}, status=status.HTTP_404_NOT_FOUND)
 
             live_team_count = len(teams)
-            live_member_count = len(member_ids)
+            # Enabled-only, to match the "Total Organisation Members" stat card.
+            live_member_count = len(active_member_ids)
 
             team_ids = [t['id'] for t in teams]
             target_ids = [org_id] + team_ids
@@ -424,7 +441,7 @@ class OrgDashboardRecentActivityView(APIView):
                 return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
 
             keycloak_admin = get_keycloak_admin()
-            org_id, teams, member_ids = _resolve_org_context(keycloak_admin, user_id)
+            org_id, teams, member_ids, _ = _resolve_org_context(keycloak_admin, user_id)
 
             if not org_id:
                 return Response({'activities': []})
@@ -506,17 +523,29 @@ class IsTeamAdmin(permissions.BasePermission):
 
 
 def _resolve_team_context(keycloak_admin, user_id):
-    """Returns (team_id, member_ids: set[str]) for the team admin's team."""
+    """
+    Returns (team_id, member_ids, active_member_ids) for the team admin's team.
+    active_member_ids: subset of member_ids for enabled users only, used for the
+    "Total Team Members" count so a disabled user drops out of it the same way
+    they drop out of the super admin's platform-wide user count.
+    """
     user_groups = keycloak_admin.get_user_groups(user_id)
     team_stub = next(
         (g for g in user_groups if g.get('path', '').count('/') > 1), None
     )
     if not team_stub:
-        return None, set()
+        return None, set(), set()
     team_id = team_stub['id']
-    member_ids = {str(m['id']) for m in keycloak_admin.get_group_members(team_id)}
+    member_ids = set()
+    active_member_ids = set()
+    for m in keycloak_admin.get_group_members(team_id):
+        member_id = str(m['id'])
+        member_ids.add(member_id)
+        if m.get('enabled', False):
+            active_member_ids.add(member_id)
     member_ids.add(str(user_id))
-    return team_id, member_ids
+    active_member_ids.add(str(user_id))
+    return team_id, member_ids, active_member_ids
 
 
 class TeamDashboardStatsView(APIView):
@@ -530,7 +559,7 @@ class TeamDashboardStatsView(APIView):
                 return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
 
             keycloak_admin = get_keycloak_admin()
-            team_id, member_ids = _resolve_team_context(keycloak_admin, user_id)
+            team_id, member_ids, active_member_ids = _resolve_team_context(keycloak_admin, user_id)
 
             if not team_id:
                 return Response({'error': 'No team found for this user'}, status=status.HTTP_404_NOT_FOUND)
@@ -591,10 +620,12 @@ class TeamDashboardStatsView(APIView):
 
             inbound_requests = AccessRequest.objects.filter(resource_team=team_id).count()
             outbound_requests = AccessRequest.objects.filter(requester_team=team_id).count()
-            # Every member of the team group, across all roles — intentionally
-            # broader than the Accounts page, which lists standard users only
-            # for a team_admin viewer.
-            team_member_count = len(member_ids)
+            # Every enabled member of the team group, across all roles —
+            # intentionally broader than the Accounts page, which lists standard
+            # users only for a team_admin viewer. Disabled users are excluded so
+            # this matches how the super admin's "Total Platform Users" count
+            # treats disabled users.
+            team_member_count = len(active_member_ids)
 
             return Response({
                 'pipeline_count': pipeline_count,
@@ -640,7 +671,7 @@ class TeamDashboardMonthlyStatsView(APIView):
 
         try:
             keycloak_admin = get_keycloak_admin()
-            team_id, member_ids = _resolve_team_context(keycloak_admin, user_id)
+            team_id, member_ids, _ = _resolve_team_context(keycloak_admin, user_id)
             if not team_id:
                 return Response({'error': 'No team found for this user'}, status=status.HTTP_404_NOT_FOUND)
             try:
@@ -719,7 +750,7 @@ class TeamDashboardRecentActivityView(APIView):
                 return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
 
             keycloak_admin = get_keycloak_admin()
-            team_id, member_ids = _resolve_team_context(keycloak_admin, user_id)
+            team_id, member_ids, _ = _resolve_team_context(keycloak_admin, user_id)
 
             if not team_id:
                 return Response({'activities': []})
@@ -785,7 +816,7 @@ class TeamInboundAccessRequestsView(APIView):
                 return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
 
             keycloak_admin = get_keycloak_admin()
-            team_id, _ = _resolve_team_context(keycloak_admin, user_id)
+            team_id, _, _ = _resolve_team_context(keycloak_admin, user_id)
 
             if not team_id:
                 return Response({'requests': []})

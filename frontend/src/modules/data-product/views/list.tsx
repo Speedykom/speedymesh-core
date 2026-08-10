@@ -15,6 +15,7 @@ import AddLightweightProduct from './add-lightweight';
 import { Delete as DeleteDataProduct } from './delete';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import MergeDataProduct from './merge';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { useSelector } from 'react-redux';
 import { useModal } from '@/common/hooks/use-modal';
 import type {
@@ -105,9 +106,22 @@ export default function DataProductList() {
   const [isMergeMode, setIsMergeMode] = useState(false);
   const [isModalOpen, setModalOpen] = useState(false);
   const [availableProducts, setAvailableProducts] = useState<string[]>([]);
-
+  const [successAction, setSuccessAction] = useState<'delete' | null>(null);
   const { t } = useTranslation();
   const { showModal, hideModal } = useModal();
+
+  // Show the success popup after a product is deleted from the detail page.
+  useEffect(() => {
+    if (router.query.deleted) {
+      setSuccessAction('delete');
+      const rest = { ...router.query };
+      delete rest.deleted;
+      router.replace({ pathname: router.pathname, query: rest }, undefined, {
+        shallow: true,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.query.deleted]);
   const currentUser = useSelector(selectCurrentUser);
   const isOrgAdmin =
     currentUser?.realm_access?.roles?.includes('organization_admin') ?? false;
@@ -955,6 +969,17 @@ export default function DataProductList() {
         isModalOpen={isModalOpen}
         handleCloseModal={() => setModalOpen(false)}
       />
+
+      {successAction && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t(`dataProduct.actionSuccess.${successAction}`)}
+          message={t(`dataProduct.actionSuccess.${successAction}Message`)}
+          confirmLabel={t('dataProduct.actionSuccess.close')}
+          onClose={() => setSuccessAction(null)}
+        />
+      )}
     </div>
   );
 }

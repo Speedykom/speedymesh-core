@@ -9,6 +9,7 @@ import { useGetUserAvatarQuery, useGetUserQuery } from '@/modules/user/user';
 import { useRouter } from 'next/router';
 
 import { useTranslation } from 'react-i18next';
+import { Avatar } from '@/common/components/ui/Avatar';
 
 export const UserDetails = () => {
   const router = useRouter();
@@ -29,10 +30,11 @@ export const UserDetails = () => {
               <h6 className="text-blueGray-700 text-xl font-bold">
                 {t('user.userDetails')}
               </h6>
-              <img
-                src={userProfileImage ? userProfileImage : '/avater.png'}
-                alt="avatar"
-                className="h-24 w-24 rounded-md"
+              <Avatar
+                imageSrc={userProfileImage}
+                firstName={data?.firstName}
+                lastName={data?.lastName}
+                size="xl"
               />
             </div>
           </div>

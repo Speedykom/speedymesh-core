@@ -36,6 +36,7 @@ import GridListToggle from '@/common/components/ui/GridListToggle';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import PageHeading from '@/common/components/ui/PageHeading';
+import Tabs from '@/common/components/ui/Tabs';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetTagsQuery } from '../data-product';
 import { useSearch } from '@/common/contexts/SearchContext';
@@ -687,48 +688,29 @@ export default function DataProductList() {
       )}
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 border-b border-[#EBE6E8] mb-6">
-        {[
+      <Tabs
+        tabs={[
           {
-            value: '2',
+            key: '2',
             label: t('dataProduct.list.createdByMe'),
             count: (myTabCount as any)?.total_count ?? 0,
           },
-          { value: thirdTabValue, label: thirdTabLabel, count: thirdTabCount },
+          { key: thirdTabValue, label: thirdTabLabel, count: thirdTabCount },
           {
-            value: 'granted',
+            key: 'granted',
             label: t('dataProduct.list.grantedAccess'),
             count: grantedProducts.length,
           },
-        ].map((tab) => (
-          <button
-            key={tab.value}
-            onClick={() => {
-              if (!isCreatingProduct) {
-                setActiveTab(tab.value);
-                setCurrentPage(1);
-              }
-              resetMerge();
-            }}
-            className={`flex items-center gap-2 px-4 py-2.5 text-[14px] font-medium border-b-2 -mb-px transition-colors ${
-              activeTab === tab.value
-                ? 'border-[#56A09A] text-[#56A09A]'
-                : 'border-transparent text-[#717171] hover:text-[#0B0B0B]'
-            }`}
-          >
-            {tab.label}
-            <span
-              className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-semibold ${
-                activeTab === tab.value
-                  ? 'bg-[#56A09A] text-white'
-                  : 'bg-gray-100 text-[#717171]'
-              }`}
-            >
-              {tab.count}
-            </span>
-          </button>
-        ))}
-      </div>
+        ]}
+        activeKey={activeTab}
+        onChange={(key) => {
+          if (!isCreatingProduct) {
+            setActiveTab(key);
+            setCurrentPage(1);
+          }
+          resetMerge();
+        }}
+      />
 
       {/* Granted access tab */}
       {activeTab === 'granted' &&

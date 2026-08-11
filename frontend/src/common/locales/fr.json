@@ -343,7 +343,8 @@
     "errors": {
       "nameRequired": "Vous devez sélectionner un utilisateur pour l'administrateur de l'équipe.",
       "teamNameAlreadyExists": "Le nom de l'équipe existe déjà.",
-      "unexpectedError": "Une erreur inattendue s'est produite. Veuillez contacter l'administrateur."
+      "unexpectedError": "Une erreur inattendue s'est produite. Veuillez contacter l'administrateur.",
+      "inviteFailedTeamCreated": "L'invitation a échoué et l'équipe n'a pas pu être supprimée. Veuillez la supprimer manuellement ou contacter un administrateur."
     },
     "managementValidationFields": {
       "teamName": "Le nom de l'équipe est requis."
@@ -2689,6 +2690,8 @@
     "inviteNewAdmin": "Inviter un nouvel admin",
     "messageLabel": "Message",
     "messagePlaceholder": "Ajouter un message personnel (facultatif)...",
+    "pendingTitle": "Activation en attente",
+    "pendingDesc": "L'invitation sera envoyée une fois l'organisation créée.",
     "orgCreatedInviteEmailExists": "Organisation créée. L'adresse email est déjà utilisée.",
     "orgCreatedInviteFailed": "Organisation créée, mais l'invitation n'a pas pu être envoyée.",
     "orgCreatedInvitePending": "Organisation créée. Cet email a déjà une invitation en attente.",

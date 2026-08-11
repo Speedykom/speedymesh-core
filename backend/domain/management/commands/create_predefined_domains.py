@@ -1,8 +1,11 @@
-from django.core.management.base import BaseCommand
-from domain.models import Domain
 import logging
 
+from django.core.management.base import BaseCommand
+
+from domain.models import Domain
+
 logger = logging.getLogger(__name__)
+
 
 class Command(BaseCommand):
     help = "Add predefined domains to the database"
@@ -17,7 +20,7 @@ class Command(BaseCommand):
 
         # Check if the domains already exist
         existing_domains = Domain.objects.filter(name__in=predefined_domains)
-        existing_domain_names = set(existing_domains.values_list('name', flat=True))
+        existing_domain_names = set(existing_domains.values_list("name", flat=True))
 
         # Filter out domains that already exist
         new_domains = [domain for domain in predefined_domains if domain not in existing_domain_names]

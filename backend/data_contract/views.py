@@ -82,12 +82,12 @@ class DataContractViewSet(ViewSet):
     ViewSet for creating, retrieving, updating, and deleting DataContract objects in the DB.
     """
 
-    """keycloak_scopes = {
+    keycloak_scopes = {
         "GET": "data-contract:read",
         "PUT": "data-contract:update",
         "DELETE": "data-contract:delete",
-        "POST": "data-contract:add"
-    }"""
+        "POST": "data-contract:add",
+    }
 
     def __init__(self):
         self.notification_service = NotificationService()

@@ -592,6 +592,10 @@ class TeamUsers(APIView):
 
 
 class CurrentUserTeamsView(APIView):
+    keycloak_scopes = {
+        "GET": "team:read",
+    }
+
     @swagger_auto_schema(
         operation_summary="Get current user's teams",
         operation_description="Returns all Keycloak groups (teams) the current user is a member of.",

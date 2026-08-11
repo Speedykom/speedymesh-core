@@ -1,35 +1,21 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Search,
-  Lock,
-  Clock,
-  ChevronLeft,
-  ChevronRight,
-  X,
-  Database,
-  Eye,
-  ChevronDown,
-  Users,
-  User,
-} from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, Database } from 'lucide-react';
+import GridListToggle from '@/common/components/ui/GridListToggle';
+import CatalogCard from '@/modules/data-product/components/CatalogCard';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import { usePermission } from '@/common/hooks/use-permission';
-import Link from 'next/link';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import {
   useListDataProductsCatalogQuery,
   useGetDataProductsPermissionsQuery,
-  useRequestAccessMutation,
   useListDomainsQuery,
   useGetTagsQuery,
 } from '@/modules/data-product/data-product';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
-import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
-import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { useMeQuery } from '@modules/auth/auth';
 import {
   DataProduct,
@@ -37,88 +23,7 @@ import {
   DataProductScope,
   Domain,
 } from '@/modules/data-product/interface';
-import { Slide, toast } from 'react-toastify';
-import { motion, AnimatePresence } from 'framer-motion';
-
-const PURPOSES_EN = [
-  'Research',
-  'Data Integration (combine this data with other data products)',
-  'Model Training',
-  'Reporting',
-  'Quality Assurance',
-  'Market Research',
-  'Educational Use',
-  'Innovation Projects',
-];
-
-const PURPOSES_FR = [
-  'Recherche',
-  "Intégration de données (combiner ces données avec d'autres produits de données)",
-  'Formation de modèles',
-  'Rapports',
-  'Assurance qualité',
-  'Études de marché',
-  'Utilisation éducative',
-  "Projets d'innovation",
-];
-
-function InlineSelect({
-  value,
-  onChange,
-  placeholder,
-  options,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder: string;
-  options: { label: string; value: string }[];
-}) {
-  const [open, setOpen] = useState(false);
-  const selected = options.find((o) => o.value === value);
-
-  return (
-    <div>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className={`w-full h-[40px] px-3 pr-9 rounded-[10px] border text-[14px] text-left bg-white outline-none transition-colors flex items-center relative ${
-          open ? 'border-[#56a09a] ring-1 ring-[#56a09a]' : 'border-[#e5e7eb]'
-        }`}
-      >
-        <span
-          className={`flex-1 truncate ${selected ? 'text-[#111827]' : 'text-[#9ca3af]'}`}
-        >
-          {selected ? selected.label : placeholder}
-        </span>
-        <ChevronDown
-          className={`w-4 h-4 text-[#9ca3af] shrink-0 absolute right-3 top-1/2 -translate-y-1/2 transition-transform ${open ? 'rotate-180' : ''}`}
-        />
-      </button>
-
-      {open && (
-        <div className="mt-1 border border-[#e5e7eb] rounded-[10px] bg-white shadow-sm overflow-y-auto max-h-48">
-          {options.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => {
-                onChange(opt.value);
-                setOpen(false);
-              }}
-              className={`w-full text-left px-3 py-2.5 text-[14px] transition-colors ${
-                value === opt.value
-                  ? 'bg-[#eff6f5] text-[#56a09a]'
-                  : 'text-[#111827] hover:bg-[#f9fafb]'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
+import { RequestAccessModal } from '@/modules/data-product/components/RequestAccessModal';
 
 export default function DataCatalogPage() {
   const { t, i18n } = useTranslation();
@@ -131,15 +36,10 @@ export default function DataCatalogPage() {
   const [domainFilter, setDomainFilter] = useState('');
   const [tagsFilter, setTagsFilter] = useState<string[]>([]);
   const [page, setPage] = useState(1);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   const [requestModalProduct, setRequestModalProduct] =
     useState<DataProduct | null>(null);
-  const [consumerChoice, setConsumerChoice] = useState<'SINGLE_USER' | 'TEAM'>(
-    'SINGLE_USER'
-  );
-  const [selectedTeam, setSelectedTeam] = useState('');
-  const [selectedPurpose, setSelectedPurpose] = useState('');
-  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 300);
@@ -174,10 +74,6 @@ export default function DataCatalogPage() {
       ),
     [tagsData]
   );
-  const { data: teamsData } = useGetCurrentUserTeamsQuery();
-  const { data: roleData } = useGetRealmRoleOfUserQuery();
-  const isStandardUser = roleData?.user_data.role === 'standard_user';
-  const [requestAccess] = useRequestAccessMutation();
 
   const products: DataProduct[] = useMemo(
     () => (productsData as any)?.resources ?? [],
@@ -230,82 +126,6 @@ export default function DataCatalogPage() {
 
   const getOwnerName = (p: DataProduct) =>
     p.team?.members?.find((m: any) => m.role === 'owner')?.name || 'Unknown';
-
-  useEffect(() => {
-    if (
-      !isStandardUser &&
-      consumerChoice === 'TEAM' &&
-      teamsData?.teams?.length
-    ) {
-      setSelectedTeam(teamsData.teams[0].id);
-    }
-  }, [isStandardUser, consumerChoice, teamsData]);
-
-  const openRequestModal = (product: DataProduct) => {
-    setRequestModalProduct(product);
-    setConsumerChoice(isStandardUser ? 'SINGLE_USER' : 'TEAM');
-    setSelectedTeam('');
-    setSelectedPurpose('');
-  };
-
-  const closeRequestModal = () => setRequestModalProduct(null);
-
-  const handleSubmitRequest = async () => {
-    if (!requestModalProduct || !selectedPurpose) {
-      toast.error(t('dataCatalog.requestAccessModal.errorMessage'), {
-        position: 'bottom-right',
-        autoClose: 2000,
-        theme: 'colored',
-        transition: Slide,
-      });
-      return;
-    }
-    if (consumerChoice === 'TEAM' && !selectedTeam) {
-      toast.error(t('dataCatalog.requestAccessModal.errorMessage'), {
-        position: 'bottom-right',
-        autoClose: 2000,
-        theme: 'colored',
-        transition: Slide,
-      });
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const selectedTeamObj = teamsData?.teams?.find(
-        (t) => t.id === selectedTeam
-      );
-      await requestAccess({
-        id: requestModalProduct.id,
-        access_scope: consumerChoice,
-        purpose: selectedPurpose,
-        ...(consumerChoice === 'TEAM' && selectedTeam
-          ? {
-              selected_team: selectedTeam,
-              selected_team_name: selectedTeamObj?.name || '',
-            }
-          : {}),
-      }).unwrap();
-      toast.success(t('dataCatalog.requestAccessModal.successMessage'), {
-        position: 'bottom-right',
-        autoClose: 2000,
-        theme: 'colored',
-        transition: Slide,
-      });
-      refetchMyAccessRequests();
-      closeRequestModal();
-    } catch {
-      toast.error(t('dataCatalog.requestAccessModal.errorMessage'), {
-        position: 'bottom-right',
-        autoClose: 2000,
-        theme: 'colored',
-        transition: Slide,
-      });
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const purposes = i18n.language === 'fr' ? PURPOSES_FR : PURPOSES_EN;
 
   if (userLoading) return <p>{t('common.loading')}</p>;
 
@@ -404,6 +224,8 @@ export default function DataCatalogPage() {
                 : []),
             ]}
           />
+
+          <GridListToggle value={viewMode} onChange={setViewMode} />
         </div>
 
         {/* ── Results count ── */}
@@ -415,7 +237,13 @@ export default function DataCatalogPage() {
 
         {/* ── Grid / Empty state ── */}
         {isLoading || isFetching ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div
+            className={
+              viewMode === 'grid'
+                ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'
+                : 'flex flex-col gap-3'
+            }
+          >
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
@@ -456,7 +284,13 @@ export default function DataCatalogPage() {
             }
           />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div
+            className={
+              viewMode === 'grid'
+                ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'
+                : 'flex flex-col gap-3'
+            }
+          >
             {products.map((product) => {
               const canView = hasPermission(product.id, DataProductScope.view);
               const canConsume = hasPermission(
@@ -484,166 +318,32 @@ export default function DataCatalogPage() {
                 : null;
 
               return (
-                <div
+                <CatalogCard
                   key={product.id}
-                  className="bg-white border border-[#e5e7eb] rounded-[12px] p-5 flex flex-col gap-4 hover:shadow-md transition-shadow"
-                >
-                  {/* Title + badges */}
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-[16px] font-bold text-[#111827] leading-snug">
-                        {product.name}
-                      </h3>
-                      {purpose && (
-                        <p className="mt-1 text-[12px] text-[#6b7280] leading-[1.5] line-clamp-2">
-                          {purpose}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex flex-col items-end gap-1 shrink-0">
-                      {(product.access_type !== 'public' || viewOnly) &&
-                        !hasFullAccess && (
-                          <span className="flex items-center gap-1 text-[12px] px-2.5 py-1 rounded-full font-medium bg-[#fffbeb] text-[#bb4d00]">
-                            <Lock className="w-3 h-3" />
-                            {t('dataCatalog.locked')}
-                          </span>
-                        )}
-                      {product.enable_preview && (
-                        <span className="flex items-center gap-1 text-[12px] px-2.5 py-1 rounded-full font-medium bg-[#eff6f5] text-[#56a09a] border border-[#ccede9]">
-                          <Eye className="w-3 h-3" />
-                          {t('dataCatalog.preview')}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Meta rows — label left (gray), value right (bold dark) */}
-                  <div className="border-t border-[#f3f4f6] pt-4 flex flex-col gap-[10px]">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] text-[#9ca3af]">
-                        {t('dataCatalog.owner')}
-                      </span>
-                      <span className="text-[13px] font-semibold text-[#111827] text-right truncate max-w-[60%]">
-                        {ownerName}
-                      </span>
-                    </div>
-                    {product.team?.name && (
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[13px] text-[#9ca3af]">
-                          {t('dataCatalog.team')}
-                        </span>
-                        <span className="text-[13px] font-semibold text-[#111827] text-right truncate max-w-[60%]">
-                          {product.team.name}
-                        </span>
-                      </div>
-                    )}
-                    {product.domain && (
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[13px] text-[#9ca3af]">
-                          {t('dataCatalog.domain')}
-                        </span>
-                        <span className="text-[13px] font-semibold text-[#111827] text-right truncate max-w-[60%]">
-                          {domainMap[product.domain] ?? product.domain}
-                        </span>
-                      </div>
-                    )}
-                    {formattedUpdate && (
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[13px] text-[#9ca3af]">
-                          {t('dataCatalog.updated')}
-                        </span>
-                        <span className="text-[13px] font-semibold text-[#111827]">
-                          {formattedUpdate}
-                        </span>
-                      </div>
-                    )}
-                    {product.version && (
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[13px] text-[#9ca3af]">
-                          {t('dataCatalog.version')}
-                        </span>
-                        <span className="text-[13px] font-semibold text-[#111827]">
-                          {product.version}
-                        </span>
-                      </div>
-                    )}
-                    {product.scheduleInterval && (
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[13px] text-[#9ca3af]">
-                          {t('dataCatalog.schedule')}
-                        </span>
-                        <span className="text-[13px] font-semibold text-[#111827]">
-                          {product.scheduleInterval}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Tags */}
-                  {product.tags?.length > 0 && (
-                    <div className="border-t border-[#f3f4f6] pt-4 flex flex-wrap gap-1.5">
-                      {product.tags.slice(0, 2).map((tag) => (
-                        <span
-                          key={tag}
-                          className="px-2.5 py-0.5 rounded-full text-[12px] bg-[#eff6f5] text-[#56a09a] font-medium"
-                        >
-                          {tagMap[tag] ?? tag}
-                        </span>
-                      ))}
-                      {product.tags.length > 2 && (
-                        <span className="px-2.5 py-0.5 rounded-full text-[12px] bg-[#f3f4f6] text-[#6b7280] font-medium">
-                          +{product.tags.length - 2} more
-                        </span>
-                      )}
-                    </div>
+                  productId={product.id}
+                  name={product.name}
+                  purpose={purpose}
+                  ownerName={ownerName}
+                  teamName={product.team?.name}
+                  domainName={
+                    product.domain
+                      ? (domainMap[product.domain] ?? product.domain)
+                      : undefined
+                  }
+                  formattedUpdate={formattedUpdate}
+                  version={product.version}
+                  scheduleInterval={product.scheduleInterval}
+                  tagNames={(product.tags ?? []).map(
+                    (tag: string) => tagMap[tag] ?? tag
                   )}
-
-                  {/* Action */}
-                  <div className="border-t border-[#f3f4f6] pt-4 mt-auto">
-                    {hasFullAccess ? (
-                      <Link
-                        href={`/data-products/${product.id}?from=catalog`}
-                        className="w-full flex items-center justify-center gap-2 h-[42px] rounded-[8px] bg-[#56a09a] text-white text-[14px] font-medium hover:bg-[#4a908a] transition-colors"
-                      >
-                        <Eye className="w-4 h-4" />
-                        {t('dataCatalog.viewProduct')}
-                      </Link>
-                    ) : isPending ? (
-                      <button
-                        disabled
-                        className="w-full flex items-center justify-center gap-1.5 h-[42px] rounded-[8px] bg-orange-50 text-orange-600 border border-orange-200 cursor-default text-[14px] font-medium"
-                      >
-                        <Clock className="w-3.5 h-3.5" />
-                        {t('dataCatalog.requestPending')}
-                      </button>
-                    ) : viewOnly ? (
-                      <div className="flex gap-2">
-                        <Link
-                          href={`/data-products/${product.id}?from=catalog`}
-                          className="flex items-center justify-center w-[42px] h-[42px] rounded-[8px] border border-[#e5e7eb] text-[#6b7280] hover:bg-[#f9fafb] hover:text-[#374151] transition-colors shrink-0"
-                          title={t('dataCatalog.viewPreview')}
-                        >
-                          <Eye className="w-4 h-4" />
-                        </Link>
-                        <button
-                          onClick={() => openRequestModal(product)}
-                          className="flex-1 flex items-center justify-center gap-2 h-[42px] rounded-[8px] border border-[#56a09a] text-[#56a09a] bg-transparent text-[14px] font-medium hover:bg-[#eff6f5] transition-colors"
-                        >
-                          <Lock className="w-3.5 h-3.5" />
-                          {t('dataCatalog.requestAccess')}
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        onClick={() => openRequestModal(product)}
-                        className="w-full flex items-center justify-center gap-2 h-[42px] rounded-[8px] border border-[#56a09a] text-[#56a09a] bg-transparent text-[14px] font-medium hover:bg-[#eff6f5] transition-colors"
-                      >
-                        <Lock className="w-3.5 h-3.5" />
-                        {t('dataCatalog.requestAccess')}
-                      </button>
-                    )}
-                  </div>
-                </div>
+                  accessType={product.access_type}
+                  enablePreview={product.enable_preview}
+                  hasFullAccess={hasFullAccess}
+                  isPending={isPending}
+                  viewOnly={viewOnly}
+                  onRequestAccess={() => setRequestModalProduct(product)}
+                  variant={viewMode}
+                />
               );
             })}
           </div>
@@ -703,150 +403,11 @@ export default function DataCatalogPage() {
         )}
       </div>
 
-      {/* ── Request Access Modal ── */}
-      <AnimatePresence>
-        {requestModalProduct && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[600] flex items-center justify-center bg-black/50 px-4"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) closeRequestModal();
-            }}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ duration: 0.2 }}
-              className="bg-white rounded-[14px] shadow-xl w-full max-w-lg p-6 space-y-5"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <h2 className="text-xl font-bold text-[#111827]">
-                    {t('dataCatalog.requestAccessModal.title')}
-                  </h2>
-                  <p className="text-[14px] text-[#6b7280] mt-0.5">
-                    {t('dataCatalog.requestAccessModal.subtitle')}{' '}
-                    <span className="font-semibold text-[#374151]">
-                      {requestModalProduct.name}
-                    </span>
-                  </p>
-                </div>
-                <button
-                  onClick={closeRequestModal}
-                  className="text-[#9ca3af] hover:text-[#374151]"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Scope — hidden for standard users (always personal) */}
-              {!isStandardUser && (
-                <div className="space-y-2">
-                  <p className="text-[14px] font-medium text-[#374151]">
-                    {t('dataCatalog.requestAccessModal.scopeLabel')}
-                  </p>
-                  <div className="grid grid-cols-2 gap-3">
-                    {(
-                      [
-                        {
-                          value: 'TEAM' as const,
-                          Icon: Users,
-                          label: t('dataCatalog.requestAccessModal.scopeTeam'),
-                          sub: t(
-                            'dataCatalog.requestAccessModal.scopeTeamDesc'
-                          ),
-                        },
-                        {
-                          value: 'SINGLE_USER' as const,
-                          Icon: User,
-                          label: t(
-                            'dataCatalog.requestAccessModal.scopePersonal'
-                          ),
-                          sub: t(
-                            'dataCatalog.requestAccessModal.scopePersonalDesc'
-                          ),
-                        },
-                      ] as const
-                    ).map(({ value, Icon, label, sub }) => (
-                      <button
-                        key={value}
-                        type="button"
-                        onClick={() => setConsumerChoice(value)}
-                        className={`flex items-start gap-3 p-4 rounded-[10px] border-2 text-left transition-all duration-150 ${
-                          consumerChoice === value
-                            ? 'border-[#56A09A] bg-[#56A09A]/5'
-                            : 'border-[#EBE6E8] bg-white hover:border-[#56A09A]/40 hover:bg-[#FAFAFA]'
-                        }`}
-                      >
-                        <div
-                          className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center ${
-                            consumerChoice === value
-                              ? 'bg-[#56A09A]/15 text-[#56A09A]'
-                              : 'bg-[#F3F4F6] text-[#717171]'
-                          }`}
-                        >
-                          <Icon className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <p
-                            className={`text-[13px] font-semibold leading-5 ${
-                              consumerChoice === value
-                                ? 'text-[#56A09A]'
-                                : 'text-[#0B0B0B]'
-                            }`}
-                          >
-                            {label}
-                          </p>
-                          <p className="text-[11px] text-[#717171] leading-4 mt-0.5">
-                            {sub}
-                          </p>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Purpose */}
-              <div className="space-y-1">
-                <p className="text-[14px] font-medium text-[#374151]">
-                  {t('dataCatalog.requestAccessModal.purposeLabel')}
-                </p>
-                <InlineSelect
-                  value={selectedPurpose}
-                  onChange={setSelectedPurpose}
-                  placeholder={t(
-                    'dataCatalog.requestAccessModal.purposePlaceholder'
-                  )}
-                  options={purposes.map((p) => ({ label: p, value: p }))}
-                />
-              </div>
-
-              {/* Actions */}
-              <div className="flex justify-end gap-3 pt-2">
-                <button
-                  onClick={closeRequestModal}
-                  className="h-[40px] px-5 text-[14px] rounded-[10px] border border-[#e5e7eb] text-[#374151] hover:bg-[#f9fafb] transition-colors"
-                >
-                  {t('dataCatalog.requestAccessModal.cancelButton')}
-                </button>
-                <button
-                  onClick={handleSubmitRequest}
-                  disabled={submitting}
-                  className="h-[40px] px-5 text-[14px] rounded-[10px] bg-[#56a09a] text-white hover:bg-[#4a908a] disabled:opacity-60 transition-colors"
-                >
-                  {submitting
-                    ? '...'
-                    : t('dataCatalog.requestAccessModal.submitButton')}
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <RequestAccessModal
+        product={requestModalProduct}
+        onClose={() => setRequestModalProduct(null)}
+        onSuccess={refetchMyAccessRequests}
+      />
     </Layout>
   );
 }

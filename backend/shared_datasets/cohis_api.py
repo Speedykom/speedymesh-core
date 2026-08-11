@@ -3,8 +3,7 @@ from urllib.parse import urljoin
 import requests
 from django.conf import settings
 
-# Keep the default base URL for backward compatibility
-DEFAULT_BASE_URL = settings.COHIS_BASE_URL
+BASE_URL = settings.COHIS_BASE_URL
 
 
 def _normalize_base_url(base_url: str) -> str:
@@ -20,36 +19,28 @@ def list_user_parquet_files(token: str, base_url: str = None):
 
     Args:
         token: Bearer token for authentication
-        base_url: Optional custom base URL. If not provided, uses default from settings.
     """
-    if base_url is None:
-        base_url = DEFAULT_BASE_URL
-
-    base_url = _normalize_base_url(base_url)
+    base_url = _normalize_base_url(BASE_URL)
     url = urljoin(base_url, "datasets/")
     headers = {"Authorization": f"Bearer {token}"}
-    response = requests.get(url, headers=headers)
+    response = requests.get(url, headers=headers, allow_redirects=False)
     response.raise_for_status()
     result = response.json()
     # Return the allowed_objects list from the response
     return result.get("allowed_objects", [])
 
 
-def download_parquet_file_content(token: str, file_name: str, base_url: str = None):
+def download_parquet_file_content(token: str, file_name: str):
     """
     Download parquet file content from COHIS API.
 
     Args:
         token: Bearer token for authentication
         file_name: Name of the parquet file to download
-        base_url: Optional custom base URL. If not provided, uses default from settings.
     """
-    if base_url is None:
-        base_url = DEFAULT_BASE_URL
-
-    base_url = _normalize_base_url(base_url)
+    base_url = _normalize_base_url(BASE_URL)
     url = urljoin(base_url, f"datasets/{file_name}/download/")
     headers = {"Authorization": f"Bearer {token}"}
-    response = requests.get(url, headers=headers, stream=True)
+    response = requests.get(url, headers=headers, stream=True, allow_redirects=False)
     response.raise_for_status()
     return response.content

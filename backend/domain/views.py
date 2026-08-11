@@ -7,6 +7,10 @@ from .models import Domain
 
 
 class DomainViewSet(viewsets.ViewSet):
+    keycloak_scopes = {
+        "GET": "data-product:read",
+    }
+
     @swagger_auto_schema(
         operation_summary="List all domains",
         operation_description="Returns all domains from the database including their IDs, names, and descriptions.",

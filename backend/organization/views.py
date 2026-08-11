@@ -15,6 +15,7 @@ from data_contract.models import DataContract
 from data_product.models import DataProduct
 from utils.audit_logger import audit_logger
 from utils.keycloak_auth import (
+    get_all_org_admins,
     get_current_user_id,
     get_keycloak_admin,
     retrieve_current_user_id,
@@ -306,18 +307,21 @@ class OrganizationUsers(APIView):
     }
 
     @swagger_auto_schema(
-        operation_summary="List organization admin users",
-        operation_description="Returns all users who have the `organization_admin` realm role.",
+        operation_summary="List available organization admin users",
+        operation_description="Returns users with the `organization_admin` realm role who are not yet assigned to any organization.",
         tags=["Organizations"],
-        responses={200: openapi.Response(description="List of organization admin users")},
+        responses={200: openapi.Response(description="List of available organization admin users")},
     )
     def get(self, request):
         try:
             admin = get_keycloak_admin()
             users = admin.get_users()
+            assigned_org_admin_ids = {u["id"] for u in get_all_org_admins()}
             users_with_org_roles = []
             for user in users:
                 user_id = user["id"]
+                if user_id in assigned_org_admin_ids:
+                    continue
                 realm_roles = admin.get_realm_roles_of_user(user_id)
                 roles = [role["name"] for role in realm_roles]
                 if UserRole.ORG_ADMIN.value in roles:

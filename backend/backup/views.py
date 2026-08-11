@@ -67,6 +67,11 @@ class BackupView(ViewSet):
             *** This method returns details of a specific dag ***
     """
 
+    keycloak_scopes = {
+        "GET": "user:read",
+        "PUT": "user:add",
+    }
+
     @swagger_auto_schema(
         operation_summary="List backup DAGs",
         operation_description="Returns all backup DAGs from Airflow. Only accessible to super_admins.",
@@ -228,6 +233,11 @@ class BackupRunView(ViewSet):
             Method: POST
             *** This method creates a dag-run: run the dag ***
     """
+
+    keycloak_scopes = {
+        "GET": "user:read",
+        "POST": "user:add",
+    }
 
     @swagger_auto_schema(
         operation_summary="List backup DAG runs",
@@ -423,6 +433,10 @@ class BackupFilesView(APIView):
     List available backup files for a given service DAG (super_admin only).
     Returns a list of items with filename, date (YYYY-MM-DD), and absolute_path if available.
     """
+
+    keycloak_scopes = {
+        "GET": "user:read",
+    }
 
     # Map dag_id (service) to environment variables and default directories inside the repo for dev
     SERVICE_DIR_MAP = {

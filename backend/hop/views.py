@@ -12,7 +12,6 @@ from django.utils.datastructures import MultiValueDictKeyError
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.parsers import MultiPartParser
-from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -60,7 +59,12 @@ class GetSingleHopAPIView(APIView):
     Returns a single hop data in xml format
     """
 
-    permission_classes = [AllowAny]
+    keycloak_scopes = {
+        "GET": "pipeline:read",
+        "POST": "pipeline:update",
+        "PATCH": "pipeline:update",
+        "DELETE": "pipeline:update",
+    }
 
     @swagger_auto_schema(
         operation_summary="Get a HOP pipeline file",
@@ -172,8 +176,9 @@ class GetSingleHopAPIView(APIView):
 
 class NewHopAPIView(APIView):
     parser_classes = (MultiPartParser,)
-    permission_classes = [AllowAny]
-    throttle_scope = "upload"
+    keycloak_scopes = {
+        "POST": "pipeline:add",
+    }
 
     def validate_file_extension(self, value):
         """Receives a file and validate it extension"""
@@ -253,6 +258,8 @@ def provision_hop_instance(username, user_id):
     manager.ensure_network(client, manager.get_checkout_network())
 
     hop_instance_string = manager.hop_instance_label(username)
+    container = None
+    is_new_container = False
     try:
         # ---- allocation critical section --------------------------------
         # serialize scan -> capacity check -> port choice -> create/start
@@ -271,8 +278,6 @@ def provision_hop_instance(username, user_id):
                 status=503,
             )
 
-        container = None
-        is_new_container = False
         try:
             hop_instance_used_ports = set()
             number_of_running_hop_instances = 0
@@ -381,13 +386,17 @@ def provision_hop_instance(username, user_id):
         finally:
             redis_client_for_hop.delete(manager.ALLOC_LOCK)
 
-        # one-time setup for freshly created containers — runs OUTSIDE the
-        # allocator lock: it is slow (network downloads) and the container
-        # already reserves its name and port at this point
+        # one-time setup for freshly created containers runs outside the
+        # allocator lock; the container already reserves its name and port.
         if is_new_container:
             manager.run_one_time_setup(container, username, user_id)
 
     except Exception as e:
+        if is_new_container and container is not None:
+            try:
+                manager.stop_container(container, remove=True, force=True, timeout=0)
+            except Exception:
+                logger.exception("Failed to remove incomplete Hop instance for user %s", username)
         logger.exception("Hop instance setup failed for user %s", username)
         return JsonResponse(
             {"status": "error", "message": str(e), "error_type": type(e).__name__},
@@ -513,7 +522,9 @@ class HopProxyAPIView(APIView):
     mounts the Hop iframe only when the reported state is "running".
     """
 
-    throttle_scope = "hop"
+    keycloak_scopes = {
+        "GET": "pipeline:read",
+    }
 
     @swagger_auto_schema(
         operation_summary="Get HOP workspace state for the current user",
@@ -620,6 +631,10 @@ class HopInstancesCheckout(APIView):
     all the logic behind the organized queue, polling, and hop instance lifetime is represented in this view
     """
 
+    keycloak_scopes = {
+        "GET": "pipeline:read",
+    }
+
     @swagger_auto_schema(
         operation_summary="Poll HOP instance queue and start next container",
         operation_description="Checks the Redis queue and starts the next HOP container instance if capacity is available.",
@@ -660,6 +675,7 @@ class HopInstancesCheckout(APIView):
         number_of_running_hop_instances = sum(1 for c in containers if c.status == "running")
         MAX_RUNNING_INSTANCES = nb_instances
         queued_item = None
+        created_container = None
         try:
             if number_of_running_hop_instances < MAX_RUNNING_INSTANCES:
                 # example of queued item: hop_instance_of_dhia
@@ -726,13 +742,19 @@ class HopInstancesCheckout(APIView):
                             network=manager.get_checkout_network(),
                             publish_port=True,
                         )
+                        created_container = container
                         manager.run_one_time_setup(container, username, user_id)
 
                         print(f"container started with name: {container.name}, hop_instance: {queued_item}")
         except Exception as e:
-            # restore the claimed queue item so the user isn't silently dropped;
-            # a container already created under this hop_instance label is picked up
-            # (idempotently) by the next checkout tick.
+            if created_container is not None:
+                try:
+                    manager.stop_container(created_container, remove=True, force=True, timeout=0)
+                except Exception:
+                    logger.exception("Failed to remove incomplete queued Hop instance")
+            # Restore the claimed queue item so the user is not silently dropped.
+            # An incomplete newly created container was removed above, so the next
+            # checkout tick can retry from a clean slot.
             if queued_item:
                 try:
                     redis_client_for_hop.rpush(redis_queue_name, queued_item)

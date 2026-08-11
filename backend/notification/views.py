@@ -17,6 +17,12 @@ def _get_user_or_401(request):
 
 
 class NotificationViewSet(viewsets.ViewSet):
+    keycloak_scopes = {
+        "GET": "user:read",
+        "POST": "user:update",
+        "DELETE": "user:update",
+    }
+
     @swagger_auto_schema(
         operation_summary="List notifications",
         operation_description="Returns all notifications for the current user, ordered by creation date (newest first).",

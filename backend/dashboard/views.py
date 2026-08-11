@@ -16,7 +16,7 @@ from invitations.models import UserInvitation
 from pipeline.models import Pipeline
 from utils.keycloak_auth import get_current_user, get_keycloak_admin, retrieve_current_user_id
 
-from .models import MonthlyOrgSnapshot, MonthlyPlatformSnapshot
+from .models import MonthlyOrgSnapshot
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +31,7 @@ class IsSuperAdmin(permissions.BasePermission):
 
 
 class DashboardStatsView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsSuperAdmin]
 
     def get(self, request):
@@ -69,6 +70,7 @@ class DashboardStatsView(APIView):
 
 
 class DashboardMonthlyStatsView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsSuperAdmin]
 
     def get(self, request):
@@ -89,29 +91,6 @@ class DashboardMonthlyStatsView(APIView):
                 y -= 1
         month_keys.reverse()
 
-        try:
-            keycloak_admin = get_keycloak_admin()
-            all_groups = keycloak_admin.get_groups()
-            live_org_count = sum(1 for g in all_groups if g.get("path", "").count("/") == 1)
-            all_users = keycloak_admin.get_users({})
-            live_user_count = sum(1 for u in all_users if u.get("enabled", False))
-
-            MonthlyPlatformSnapshot.objects.update_or_create(
-                year=today.year,
-                month=today.month,
-                defaults={"org_count": live_org_count, "user_count": live_user_count},
-            )
-        except Exception as e:
-            logger.warning(f"Could not refresh current-month snapshot: {e}")
-
-        existing = {
-            (s.year, s.month): s
-            for s in MonthlyPlatformSnapshot.objects.filter(
-                year__gte=month_keys[0][0],
-                month__gte=1,
-            )
-        }
-
         org_values = []
         user_values = []
         product_values = []
@@ -120,15 +99,31 @@ class DashboardMonthlyStatsView(APIView):
         for yr, mo in month_keys:
             month_labels.append(f"{yr}-{mo:02d}")
 
-            snap = existing.get((yr, mo))
-            org_values.append(snap.org_count if snap else 0)
-            user_values.append(snap.user_count if snap else 0)
-
-            # Cumulative products: created minus deleted up to end of this month
             end_of_month = date(yr, mo, monthrange(yr, mo)[1])
             end_dt = timezone.make_aware(
                 timezone.datetime(end_of_month.year, end_of_month.month, end_of_month.day, 23, 59, 59)
             )
+
+            # Cumulative organisations created up to end of this month
+            org_values.append(
+                AuditLog.objects.filter(
+                    event_type="ORGANIZATION_CREATED",
+                    timestamp__lte=end_dt,
+                ).count()
+            )
+
+            # Cumulative users: accepted invitations minus deletions up to end of this month
+            users_joined = AuditLog.objects.filter(
+                event_type="INVITATION_ACCEPTED",
+                timestamp__lte=end_dt,
+            ).count()
+            users_deleted = AuditLog.objects.filter(
+                event_type="USER_DELETED",
+                timestamp__lte=end_dt,
+            ).count()
+            user_values.append(max(0, users_joined - users_deleted))
+
+            # Cumulative products: created minus deleted up to end of this month
             created = AuditLog.objects.filter(
                 event_type="DATA_PRODUCT_CREATED",
                 timestamp__lte=end_dt,
@@ -152,6 +147,7 @@ class DashboardMonthlyStatsView(APIView):
 
 
 class DashboardRecentActivityView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsSuperAdmin]
 
     def get(self, request):
@@ -257,6 +253,7 @@ def _resolve_org_context(keycloak_admin, user_id):
 
 
 class OrgDashboardStatsView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsOrgAdmin]
 
     def get(self, request):
@@ -299,6 +296,7 @@ class OrgDashboardStatsView(APIView):
 
 
 class OrgDashboardMonthlyStatsView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsOrgAdmin]
 
     def get(self, request):
@@ -373,8 +371,25 @@ class OrgDashboardMonthlyStatsView(APIView):
         for yr, mo in month_keys:
             month_labels.append(f"{yr}-{mo:02d}")
             snap = existing.get((yr, mo))
-            team_values.append(snap.team_count if snap else 0)
+
+            end_of_month = date(yr, mo, monthrange(yr, mo)[1])
+            end_dt = timezone.make_aware(
+                timezone.datetime(end_of_month.year, end_of_month.month, end_of_month.day, 23, 59, 59)
+            )
+            team_values.append(
+                AuditLog.objects.filter(
+                    event_type="TEAM_CREATED",
+                    metadata__organization_id=str(org_id),
+                    timestamp__lte=end_dt,
+                ).count()
+                if org_id
+                else 0
+            )
+
+            # No audit trail exists for org/team membership changes, so this can only
+            # reflect the current live count — earlier months fall back to 0.
             member_values.append(snap.member_count if snap else 0)
+
             if snap:
                 invitation_values.append(snap.invitation_count)
             else:
@@ -405,6 +420,7 @@ class OrgDashboardMonthlyStatsView(APIView):
 
 
 class OrgDashboardRecentActivityView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsOrgAdmin]
 
     def get(self, request):
@@ -515,6 +531,7 @@ def _resolve_team_context(keycloak_admin, user_id):
 
 
 class TeamDashboardStatsView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsTeamAdmin]
 
     def get(self, request):
@@ -614,6 +631,7 @@ class TeamDashboardStatsView(APIView):
 
 
 class TeamDashboardMonthlyStatsView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsTeamAdmin]
 
     def get(self, request):
@@ -707,6 +725,7 @@ class TeamDashboardMonthlyStatsView(APIView):
 
 
 class TeamDashboardRecentActivityView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsTeamAdmin]
 
     def get(self, request):
@@ -779,6 +798,7 @@ class TeamDashboardRecentActivityView(APIView):
 
 
 class TeamInboundAccessRequestsView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsTeamAdmin]
 
     def get(self, request):
@@ -843,6 +863,7 @@ class IsAuthenticatedUser(permissions.BasePermission):
 
 
 class UserDashboardStatsView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsAuthenticatedUser]
 
     def get(self, request):
@@ -854,17 +875,9 @@ class UserDashboardStatsView(APIView):
             user_uuid = UUID(user_id)
             user_id_str = str(user_id)
 
-            created_dp_ids = set(
-                AuditLog.objects.filter(event_type="DATA_PRODUCT_CREATED", user_id=user_uuid).values_list(
-                    "resource_id", flat=True
-                )
-            )
-            deleted_dp_ids = set(
-                AuditLog.objects.filter(event_type="DATA_PRODUCT_DELETED", user_id=user_uuid).values_list(
-                    "resource_id", flat=True
-                )
-            )
-            my_data_products = len(created_dp_ids - deleted_dp_ids)
+            my_data_products = DataProduct.objects.filter(
+                team__members__contains=[{"role": "owner", "id": user_id_str}]
+            ).count()
 
             active_pipelines = Pipeline.objects.filter(owner_id=user_uuid).count()
             pending_requests = AccessRequest.objects.filter(requester=user_id_str, status="PENDING").count()
@@ -891,6 +904,7 @@ class UserDashboardStatsView(APIView):
 
 
 class UserDashboardMonthlyStatsView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsAuthenticatedUser]
 
     def get(self, request):
@@ -970,6 +984,7 @@ class UserDashboardMonthlyStatsView(APIView):
 
 
 class UserDashboardRecentActivityView(APIView):
+    keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsAuthenticatedUser]
 
     def get(self, request):

@@ -8,6 +8,11 @@ from .serializers import TagSerializer
 
 
 class TagViewSet(viewsets.ViewSet):
+    keycloak_scopes = {
+        "GET": "data-product:read",
+        "POST": "data-product:add",
+    }
+
     @swagger_auto_schema(
         operation_summary="List all tags",
         operation_description="Returns all tags from the database including their IDs and names.",

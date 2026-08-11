@@ -304,7 +304,7 @@ export const dataProductApi: any = createApi({
       ],
     }),
     getDataProductHasData: builder.query<
-      { hasData: boolean },
+      { has_data: boolean },
       { dataProductId: string }
     >({
       query: ({ dataProductId }) => `/dataproduct/${dataProductId}/has-data/`,

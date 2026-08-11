@@ -1,4 +1,4 @@
-from django.db.models.signals import post_save, post_delete
+from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
 from .models import DataProduct, DataspacePublication
@@ -21,13 +21,9 @@ def _sync_published_flag(data_product: DataProduct) -> None:
     drifts stale across consecutive signal calls on the same instance, which
     would cause the guard to silently skip a needed update.
     """
-    has_approved = data_product.publications.filter(
-        status=DataspacePublication.Status.APPROVED
-    ).exists()
+    has_approved = data_product.publications.filter(status=DataspacePublication.Status.APPROVED).exists()
 
-    DataProduct.objects.filter(pk=data_product.pk).update(
-        is_published_to_dataspace=has_approved
-    )
+    DataProduct.objects.filter(pk=data_product.pk).update(is_published_to_dataspace=has_approved)
 
 
 @receiver(post_save, sender=DataspacePublication)

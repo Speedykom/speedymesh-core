@@ -32,9 +32,11 @@ import {
   ChevronRight,
   Database,
 } from 'lucide-react';
+import GridListToggle from '@/common/components/ui/GridListToggle';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import PageHeading from '@/common/components/ui/PageHeading';
+import Tabs from '@/common/components/ui/Tabs';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetTagsQuery } from '../data-product';
 import { useSearch } from '@/common/contexts/SearchContext';
@@ -47,7 +49,13 @@ import {
 import getConfig from 'next/config';
 import secureLocalStorage from 'react-secure-storage';
 
-function GrantedProductCard({ resourceId }: { resourceId: string }) {
+function GrantedProductCard({
+  resourceId,
+  variant = 'grid',
+}: {
+  resourceId: string;
+  variant?: 'grid' | 'list';
+}) {
   const { data: product, isLoading } = useGetDataProductQuery(resourceId, {
     skip: !resourceId,
   });
@@ -81,6 +89,7 @@ function GrantedProductCard({ resourceId }: { resourceId: string }) {
       tags={[]}
       productId={product.id}
       disabled={false}
+      variant={variant}
     />
   );
 }
@@ -99,6 +108,7 @@ export default function DataProductList() {
 
   const [filter, setFilter] = useState('all');
   const [activeTab, setActiveTab] = useState('2');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isLightweightSidebarOpen, setLightweightSidebarOpen] = useState(false);
@@ -418,7 +428,7 @@ export default function DataProductList() {
     'w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
 
   return (
-    <div className="min-h-full px-8 py-6">
+    <div className="min-h-full">
       <AnimatePresence>
         {isCreatingProduct && (
           <motion.div
@@ -636,6 +646,8 @@ export default function DataProductList() {
               : []),
           ]}
         />
+
+        <GridListToggle value={viewMode} onChange={setViewMode} />
       </div>
 
       {/* Merge mode banner */}
@@ -676,56 +688,47 @@ export default function DataProductList() {
       )}
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 border-b border-[#EBE6E8] mb-6">
-        {[
+      <Tabs
+        tabs={[
           {
-            value: '2',
+            key: '2',
             label: t('dataProduct.list.createdByMe'),
             count: (myTabCount as any)?.total_count ?? 0,
           },
-          { value: thirdTabValue, label: thirdTabLabel, count: thirdTabCount },
+          { key: thirdTabValue, label: thirdTabLabel, count: thirdTabCount },
           {
-            value: 'granted',
+            key: 'granted',
             label: t('dataProduct.list.grantedAccess'),
             count: grantedProducts.length,
           },
-        ].map((tab) => (
-          <button
-            key={tab.value}
-            onClick={() => {
-              if (!isCreatingProduct) {
-                setActiveTab(tab.value);
-                setCurrentPage(1);
-              }
-              resetMerge();
-            }}
-            className={`flex items-center gap-2 px-4 py-2.5 text-[14px] font-medium border-b-2 -mb-px transition-colors ${
-              activeTab === tab.value
-                ? 'border-[#56A09A] text-[#56A09A]'
-                : 'border-transparent text-[#717171] hover:text-[#0B0B0B]'
-            }`}
-          >
-            {tab.label}
-            <span
-              className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-semibold ${
-                activeTab === tab.value
-                  ? 'bg-[#56A09A] text-white'
-                  : 'bg-gray-100 text-[#717171]'
-              }`}
-            >
-              {tab.count}
-            </span>
-          </button>
-        ))}
-      </div>
+        ]}
+        activeKey={activeTab}
+        onChange={(key) => {
+          if (!isCreatingProduct) {
+            setActiveTab(key);
+            setCurrentPage(1);
+          }
+          resetMerge();
+        }}
+      />
 
       {/* Granted access tab */}
       {activeTab === 'granted' &&
         (grantedProducts.length > 0 ? (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div
+              className={
+                viewMode === 'grid'
+                  ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+                  : 'flex flex-col gap-3'
+              }
+            >
               {grantedPageItems.map((req) => (
-                <GrantedProductCard key={req.id} resourceId={req.resource.id} />
+                <GrantedProductCard
+                  key={req.id}
+                  resourceId={req.resource.id}
+                  variant={viewMode}
+                />
               ))}
             </div>
 
@@ -806,7 +809,13 @@ export default function DataProductList() {
       {activeTab !== 'granted' &&
         (currentItems.length > 0 ? (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div
+              className={
+                viewMode === 'grid'
+                  ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+                  : 'flex flex-col gap-3'
+              }
+            >
               {currentItems.map((product) => {
                 const canView = hasPermission(product, DataProductScope.view);
                 const canConsume = hasPermission(
@@ -856,6 +865,7 @@ export default function DataProductList() {
                         ? () => toggleProductSelection(product)
                         : undefined
                     }
+                    variant={viewMode}
                   />
                 );
               })}

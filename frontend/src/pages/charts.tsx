@@ -5,7 +5,7 @@ import { usePermission } from '@/common/hooks/use-permission';
 import { ChartList } from '@/modules/superset/views/ListChart';
 import { useMeQuery } from '@modules/auth/auth';
 import { useTranslation } from 'react-i18next';
-import { isModuleEnabled } from '@/common/config/modules';
+import { isModuleEnabled } from '@/common/utils/modules';
 
 export default function Charts() {
   const { t } = useTranslation();

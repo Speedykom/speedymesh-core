@@ -18,7 +18,7 @@ import {
   useCreateLightweightDataProductMutation,
   useListDomainsQuery,
 } from '../data-product';
-import { isModuleEnabled } from '@/common/config/modules';
+import { isModuleEnabled } from '@/common/utils/modules';
 import type { Description, Team } from '../interface';
 import {
   useCreateDataContractMutation,

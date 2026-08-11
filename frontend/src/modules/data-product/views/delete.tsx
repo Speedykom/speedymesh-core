@@ -18,7 +18,7 @@ import MediaQuery from 'react-responsive';
 import Link from 'next/link';
 import getConfig from 'next/config';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
-import { isModuleEnabled } from '@/common/config/modules';
+import { isModuleEnabled } from '@/common/utils/modules';
 
 interface ModalProps {
   handleCancel: () => void;

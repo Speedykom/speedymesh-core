@@ -58,8 +58,6 @@ CORS_ORIGIN_WHITELIST = env.list(
 
 CONTROLLABLE_APPS = {
     'ai_model': 'AI_MODEL_ENABLED',
-    'superset': 'SUPERSET_ENABLED',
-    'datahub': 'DATAHUB_ENABLED',
 }
 ENABLED_APPS = [
     app_name for app_name, env_var in CONTROLLABLE_APPS.items()

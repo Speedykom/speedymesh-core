@@ -5,7 +5,7 @@ import { usePermission } from '@/common/hooks/use-permission';
 import { DashboardList } from '@/modules/superset/views/List';
 import { useMeQuery } from '@modules/auth/auth';
 import { useTranslation } from 'react-i18next';
-import { isModuleEnabled } from '@/common/config/modules';
+import { isModuleEnabled } from '@/common/utils/modules';
 
 export default function Dashboard() {
   const { t } = useTranslation();

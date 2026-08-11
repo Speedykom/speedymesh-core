@@ -22,6 +22,7 @@ import { useMeQuery } from '@modules/auth/auth';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { useSelector } from 'react-redux';
 import { selectMenuVisibility } from '@/common/redux/SidebarSlice';
+import { isModuleEnabled } from '@/common/utils/modules';
 
 interface MenuItem {
   title: string;
@@ -75,6 +76,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: Database,
         scope: 'data-product:read',
         requiresMembership: true,
+        module: 'data-products',
       },
       {
         title: 'dataContracts',
@@ -82,6 +84,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: FileText,
         scope: 'data-contract:read',
         requiresMembership: true,
+        module: 'data-contracts',
       },
       {
         title: 'pipelines',
@@ -89,6 +92,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: Workflow,
         scope: 'pipeline:read',
         deniedRole: ['super_admin'],
+        module: 'pipelines',
       },
       {
         title: 'accessRequests',
@@ -96,6 +100,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: Inbox,
         scope: '',
         requiresMembership: true,
+        module: 'access-requests',
       },
     ],
   },

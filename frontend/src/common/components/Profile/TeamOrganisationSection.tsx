@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Users } from 'lucide-react';
 import { useProfileTeam } from './useProfileTeam';
 import OrganisationCard from './OrganisationCard';
+import { Avatar } from '@/common/components/ui/Avatar';
 
 /**
  * Reusable "Team Information + Organisation" cards. Renders nothing until the
@@ -16,7 +17,6 @@ const TeamOrganisationSection = () => {
   const teamAdminAttr = teamData?.team?.attributes?.team_admin;
   const teamAdminName = teamAdminAttr?.[0] ?? '';
   const teamAdminEmail = teamAdminAttr?.[2] ?? '';
-  const teamAdminInitial = teamAdminName?.[0]?.toUpperCase() ?? 'A';
 
   const orgAdmin = teamData?.organization_admin;
   const orgAdminName = orgAdmin
@@ -48,9 +48,7 @@ const TeamOrganisationSection = () => {
               {t('user.profile.teamAdmin')}
             </p>
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
-                {teamAdminInitial}
-              </div>
+              <Avatar name={teamAdminName} size="sm" />
               <div>
                 <p className="text-sm font-medium text-gray-900">
                   {teamAdminName}

@@ -28,6 +28,14 @@ COHIS_BASE_URL = os.getenv("COHIS_BASE_URL", "https://portal.example.org/api/")
 
 COHIS_ENABLED = os.getenv("COHIS_ENABLED", "false").lower() in ("1", "true", "yes")
 
+# Outbound allowlist for the DHIS2 proxy. "*" allows any host resolving to a
+# public address; an empty value denies all outbound requests (fail closed).
+DHIS2_ALLOWED_HOSTS = [
+    host.strip().lower()
+    for host in os.getenv("DHIS2_ALLOWED_HOSTS", "").split(",")
+    if host.strip()
+]
+
 OPERATOR_DID = os.getenv("OPERATOR_DID", "did:web:example.org")
 
 

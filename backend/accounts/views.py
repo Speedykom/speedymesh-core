@@ -1,36 +1,39 @@
-
+import logging
 import os
-from django.http import HttpResponse
-from rest_framework.response import Response
-from rest_framework.views import APIView
-from rest_framework import status
-from rest_framework.parsers import MultiPartParser
+import smtplib
+from datetime import datetime, timezone
+from email.mime.text import MIMEText
+
+import pyclamd
+from django.conf import settings
+from django.core.cache import cache
+from django.http import (
+    HttpResponse,
+    HttpResponseBadRequest,
+    HttpResponseNotFound,
+    HttpResponseServerError,
+    StreamingHttpResponse,
+)
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
-from datetime import datetime
-from utils.minio import client
-from rest_framework.parsers import MultiPartParser
-from django.core.cache import cache
-from datetime import datetime, timezone
-import logging
-from django.http import StreamingHttpResponse, HttpResponseBadRequest, HttpResponseNotFound, HttpResponseServerError
-import pyclamd
-import smtplib
-from email.mime.text import MIMEText
 from jinja2 import Template
+from rest_framework import status
+from rest_framework.parsers import MultiPartParser
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
-from .serializers import *
-from .models import *
-
-from utils.generators import get_random_secret
-from django.conf import settings
-from django.http import HttpResponseBadRequest, HttpResponseServerError, HttpResponseNotFound
-from utils.keycloak_auth import get_keycloak_admin, is_user_active_admin, get_current_user_id
 from utils.audit_logger import audit_logger
+from utils.generators import get_random_secret
+from utils.keycloak_auth import get_current_user_id, get_keycloak_admin, is_user_active_admin
+from utils.minio import client
+
+from .models import *
+from .serializers import *
 
 
 def homepage():
     return HttpResponse('<h2 style="text-align:center">Welcome to SpeedyMesh API Page</h2>')
+
 
 def has_admin_role(request):
     """
@@ -39,14 +42,14 @@ def has_admin_role(request):
     try:
         keycloak_admin = get_keycloak_admin()
         user_id = get_current_user_id(request)
-        client_id = keycloak_admin.get_client_id(settings.KEYCLOAK_CONFIG['KEYCLOAK_CLIENT_ID'])
+        client_id = keycloak_admin.get_client_id(settings.KEYCLOAK_CONFIG["KEYCLOAK_CLIENT_ID"])
         client_roles = keycloak_admin.get_client_roles_of_user(user_id=user_id, client_id=client_id)
         realm_roles = keycloak_admin.get_realm_roles_of_user(user_id=user_id)
         all_roles = client_roles + realm_roles
-        admin_roles = ['Administrator']
-        has_role = any(role['name'] in admin_roles for role in all_roles)
+        admin_roles = ["Administrator"]
+        has_role = any(role["name"] in admin_roles for role in all_roles)
         return has_role
-    except Exception as err:
+    except Exception:
         return False
 
 
@@ -54,10 +57,8 @@ class UserListView(APIView):
     """
     View class for listing all, and creating a new user
     """
-    keycloak_scopes = {
-        'GET': 'user:read',
-        'POST': 'users:add'
-    }
+
+    keycloak_scopes = {"GET": "user:read", "POST": "users:add"}
 
     @swagger_auto_schema(
         operation_summary="List all users",
@@ -66,50 +67,52 @@ class UserListView(APIView):
         responses={
             200: openapi.Response(description="List of users"),
             403: "Forbidden — admin role required",
-        }
+        },
     )
     def get(self, request, *args, **kwargs):
         """
-        Endpoint for listing all users 
+        Endpoint for listing all users
         """
         if not has_admin_role(request):
-            return Response({'errorMessage': 'You do not have permission to view this resource.'}, status=status.HTTP_403_FORBIDDEN)
-        
+            return Response(
+                {"errorMessage": "You do not have permission to view this resource."}, status=status.HTTP_403_FORBIDDEN
+            )
+
         try:
             keycloak_admin = get_keycloak_admin()
             users = keycloak_admin.get_users({})
             return Response(users, status=status.HTTP_200_OK)
-        except:
-            return Response({'errorMessage': 'Unable to retrieve users.'}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception:
+            return Response({"errorMessage": "Unable to retrieve users."}, status=status.HTTP_400_BAD_REQUEST)
 
     def send_welcome_email(self, user, current_language):
         try:
             subject = {
-                'EN': "Action Required - New account in Speedymesh",
-                'FR': "Action requise - Nouveau compte dans Speedymesh"
+                "EN": "Action Required - New account in Speedymesh",
+                "FR": "Action requise - Nouveau compte dans Speedymesh",
             }.get(current_language.upper(), "Action Required - New account in Speedymesh")
-            
-            template_file_name = f"new_account_{current_language.upper()}.jinja.html"    
+
+            template_file_name = f"new_account_{current_language.upper()}.jinja.html"
             frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI")
-            
+
             with open("email_templates/" + template_file_name) as f:
                 body = Template(f.read()).render(
                     name=user["firstName"],
                     username=user["username"],
                     password=user["password"],
-                    frontend_url=frontend_url
+                    frontend_url=frontend_url,
                 )
-            
+
             sender = os.getenv("MAIL_USER")
-            recipients = [user['email']]
+            recipients = [user["email"]]
             password = os.getenv("MAIL_PASSWORD")
 
-            msg = MIMEText(body, 'html')
-            msg['Subject'] = subject
-            msg['From'] = sender
-            msg['To'] = ', '.join(recipients)
-            
-            with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp_server:
+            msg = MIMEText(body, "html")
+            msg["Subject"] = subject
+            msg["From"] = sender
+            msg["To"] = ", ".join(recipients)
+
+            with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp_server:
                 smtp_server.login(sender, password)
                 smtp_server.sendmail(sender, recipients, msg.as_string())
             return True
@@ -124,43 +127,39 @@ class UserListView(APIView):
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
             properties={
-                'firstName': openapi.Schema(type=openapi.TYPE_STRING),
-                'lastName': openapi.Schema(type=openapi.TYPE_STRING),
-                'username': openapi.Schema(type=openapi.TYPE_STRING),
-                'email': openapi.Schema(type=openapi.TYPE_STRING),
-                'enabled': openapi.Schema(type=openapi.TYPE_BOOLEAN),
-                'emailVerified': openapi.Schema(type=openapi.TYPE_BOOLEAN),
-                'currentLanguage': openapi.Schema(type=openapi.TYPE_STRING),
-                'code': openapi.Schema(type=openapi.TYPE_STRING),
-                'phone': openapi.Schema(type=openapi.TYPE_STRING),
-                'gender': openapi.Schema(type=openapi.TYPE_STRING),
-                'country': openapi.Schema(type=openapi.TYPE_STRING),
-                'role': openapi.Schema(
+                "firstName": openapi.Schema(type=openapi.TYPE_STRING),
+                "lastName": openapi.Schema(type=openapi.TYPE_STRING),
+                "username": openapi.Schema(type=openapi.TYPE_STRING),
+                "email": openapi.Schema(type=openapi.TYPE_STRING),
+                "enabled": openapi.Schema(type=openapi.TYPE_BOOLEAN),
+                "emailVerified": openapi.Schema(type=openapi.TYPE_BOOLEAN),
+                "currentLanguage": openapi.Schema(type=openapi.TYPE_STRING),
+                "code": openapi.Schema(type=openapi.TYPE_STRING),
+                "phone": openapi.Schema(type=openapi.TYPE_STRING),
+                "gender": openapi.Schema(type=openapi.TYPE_STRING),
+                "country": openapi.Schema(type=openapi.TYPE_STRING),
+                "role": openapi.Schema(
                     type=openapi.TYPE_OBJECT,
                     properties={
-                        'id': openapi.Schema(type=openapi.TYPE_STRING),
-                        'name': openapi.Schema(type=openapi.TYPE_STRING),
-                    }
-                )
-            }
+                        "id": openapi.Schema(type=openapi.TYPE_STRING),
+                        "name": openapi.Schema(type=openapi.TYPE_STRING),
+                    },
+                ),
+            },
         ),
         responses={201: "User created", 400: "Missing required fields"},
     )
     def post(self, request, *args, **kwargs):
         """
-        Endpoint for creating a new user 
+        Endpoint for creating a new user
         """
         try:
             generate_password = get_random_secret(10)
             current_language = request.data.get("currentLanguage", "EN")
-            required_fields = ['firstName', 'lastName', 'username', 'email']
+            required_fields = ["firstName", "lastName", "username", "email"]
             for field in required_fields:
                 if not request.data["body"].get(field):
-                    return Response(
-                        {'error': f'missing required field: {field}'},
-                        status=status.HTTP_400_BAD_REQUEST
-                    )
-                    
+                    return Response({"error": f"missing required field: {field}"}, status=status.HTTP_400_BAD_REQUEST)
 
             form_data = {
                 "firstName": request.data["body"].get("firstName"),
@@ -170,18 +169,12 @@ class UserListView(APIView):
                 "enabled": request.data["body"].get("enabled", True),
                 "emailVerified": request.data["body"].get("emailVerified", False),
                 "attributes": {
-                    "code": request.data["body"].get("code", ''),
+                    "code": request.data["body"].get("code", ""),
                     "phone": request.data["body"].get("phone"),
                     "gender": request.data["body"].get("gender", ""),
                     "country": request.data["body"].get("country"),
                 },
-                "credentials": [
-                    {
-                        "type": "password",
-                        "value": generate_password,
-                        "temporary": True
-                    }
-                ]
+                "credentials": [{"type": "password", "value": generate_password, "temporary": True}],
             }
 
             keycloak_admin = get_keycloak_admin()
@@ -191,26 +184,17 @@ class UserListView(APIView):
             except Exception as e:
                 error_msg = str(e).lower()
                 if "username already exists" in error_msg:
-                    return Response(
-                        {'error': 'username duplicate ...'},
-                        status=status.HTTP_409_CONFLICT
-                    )
+                    return Response({"error": "username duplicate ..."}, status=status.HTTP_409_CONFLICT)
                 if "email already exists" in error_msg:
-                    return Response(
-                        {'error': 'email duplicate ..'},
-                        status=status.HTTP_409_CONFLICT
-                    )
+                    return Response({"error": "email duplicate .."}, status=status.HTTP_409_CONFLICT)
                 raise
 
             user_id = keycloak_admin.get_user_id(form_data["username"])
             role = request.data.get("role")
-            
+
             if role:
                 try:
-                    keycloak_admin.assign_realm_roles(
-                        user_id=user_id,
-                        roles=[role]
-                    )
+                    keycloak_admin.assign_realm_roles(user_id=user_id, roles=[role])
                 except Exception as e:
                     logging.error(f"role assign failure ... {str(e)}")
 
@@ -223,50 +207,38 @@ class UserListView(APIView):
                 "enabled": form_data["enabled"],
                 "emailVerified": form_data["emailVerified"],
                 "role": role,
-                "password": generate_password
+                "password": generate_password,
             }
 
             audit_logger.log_event(
-                event_type='USER_INVITED',
-                resource_type='user',
+                event_type="USER_INVITED",
+                resource_type="user",
                 resource_id=user_id,
                 request=request,
-                metadata={'email': form_data['email'], 'username': form_data['username']},
+                metadata={"email": form_data["email"], "username": form_data["username"]},
             )
 
             email_sent = self.send_welcome_email(user, current_language)
-            
-            response_message = 'user created successfully'
+
+            response_message = "user created successfully"
             if not email_sent:
-                response_message += 'but welcome email could not be sent'
-            
-            return Response(
-                {
-                    'message': response_message,
-                    'user': user
-                },
-                status=status.HTTP_201_CREATED
-            )
+                response_message += "but welcome email could not be sent"
+
+            return Response({"message": response_message, "user": user}, status=status.HTTP_201_CREATED)
 
         except Exception as e:
             logging.error(f"error user creation.. {str(e)}")
             return Response(
-                {
-                    'error': 'user creation failure',
-                    'details': str(e)
-                },
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                {"error": "user creation failure", "details": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+
 
 class UserDetailView(APIView):
     """
     View class for listing, updating and deleting a single user
     """
-    keycloak_scopes = {
-        'GET': 'user:read',
-        'PUT': 'user:update',
-        'DELETE': 'users:delete'
-    }
+
+    keycloak_scopes = {"GET": "user:read", "PUT": "user:update", "DELETE": "users:delete"}
 
     @swagger_auto_schema(
         operation_summary="Get a user",
@@ -275,21 +247,23 @@ class UserDetailView(APIView):
         responses={
             200: openapi.Response(description="User details"),
             500: "Unable to retrieve user",
-        }
+        },
     )
     def get(self, request, **kwargs):
         """
-        Endpoint for getting information about a user 
+        Endpoint for getting information about a user
         """
         try:
             keycloak_admin = get_keycloak_admin()
-            user = keycloak_admin.get_user(kwargs['id'])
-            client_id = keycloak_admin.get_client_id(settings.KEYCLOAK_CONFIG['KEYCLOAK_CLIENT_ID'])
-            roles = keycloak_admin.get_client_roles_of_user(user_id=kwargs['id'], client_id=client_id)
+            user = keycloak_admin.get_user(kwargs["id"])
+            client_id = keycloak_admin.get_client_id(settings.KEYCLOAK_CONFIG["KEYCLOAK_CLIENT_ID"])
+            roles = keycloak_admin.get_client_roles_of_user(user_id=kwargs["id"], client_id=client_id)
             user["roles"] = roles
             return Response(user, status=status.HTTP_200_OK)
-        except Exception as err:
-            return Response({'errorMessage': 'Unable to retrieve the user'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except Exception:
+            return Response(
+                {"errorMessage": "Unable to retrieve the user"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
     @swagger_auto_schema(
         operation_summary="Update a user",
@@ -298,47 +272,52 @@ class UserDetailView(APIView):
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
             properties={
-                'firstName': openapi.Schema(type=openapi.TYPE_STRING),
-                'lastName': openapi.Schema(type=openapi.TYPE_STRING),
-                'email': openapi.Schema(type=openapi.TYPE_STRING),
-                'enabled': openapi.Schema(type=openapi.TYPE_BOOLEAN),
-                'code': openapi.Schema(type=openapi.TYPE_STRING),
-                'phone': openapi.Schema(type=openapi.TYPE_STRING),
-                'gender': openapi.Schema(type=openapi.TYPE_STRING),
-                'country': openapi.Schema(type=openapi.TYPE_STRING)
-            }
+                "firstName": openapi.Schema(type=openapi.TYPE_STRING),
+                "lastName": openapi.Schema(type=openapi.TYPE_STRING),
+                "email": openapi.Schema(type=openapi.TYPE_STRING),
+                "enabled": openapi.Schema(type=openapi.TYPE_BOOLEAN),
+                "code": openapi.Schema(type=openapi.TYPE_STRING),
+                "phone": openapi.Schema(type=openapi.TYPE_STRING),
+                "gender": openapi.Schema(type=openapi.TYPE_STRING),
+                "country": openapi.Schema(type=openapi.TYPE_STRING),
+            },
         ),
         responses={200: "User updated", 403: "Permission denied"},
     )
     def put(self, request, *args, **kwargs):
         """
-        Endpoint for updating a user 
+        Endpoint for updating a user
         """
         user_data = request.data
         current_user_id = get_current_user_id(request)
-        user_id = kwargs['id']
+        user_id = kwargs["id"]
 
         try:
             keycloak_admin = get_keycloak_admin()
 
             # Admin specific actions
             # Check if 'enabled' is in request data to determine enabling user
-            if 'enabled' in user_data:
-
+            if "enabled" in user_data:
                 user = keycloak_admin.get_user(user_id)
-                user['enabled'] = user_data['enabled']
+                user["enabled"] = user_data["enabled"]
                 keycloak_admin.update_user(user_id, user)
-                return Response({'message': 'User enabled successfully'}, status=status.HTTP_200_OK)
-    
+                return Response({"message": "User enabled successfully"}, status=status.HTTP_200_OK)
+
             # Normal user actions, update user details
             if current_user_id == user_id:
                 keycloak_admin.update_user(user_id, user_data)
-                return Response({'message': 'User updated successfully'}, status=status.HTTP_200_OK)
+                return Response({"message": "User updated successfully"}, status=status.HTTP_200_OK)
             else:
-                return Response({'errorMessage': 'You do not have permission to update this user.'}, status=status.HTTP_403_FORBIDDEN)
+                return Response(
+                    {"errorMessage": "You do not have permission to update this user."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
         except Exception as err:
-            return Response({'errorMessage': 'Unable to update the user. Error: {}'.format(str(err))}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
+            return Response(
+                {"errorMessage": "Unable to update the user. Error: {}".format(str(err))},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
     @swagger_auto_schema(
         operation_summary="Archive, disable, or permanently delete a user",
         operation_description="Routes to soft-delete (archive), disable, or permanent delete based on the URL suffix (`/delete-permanently` or `/disable`).",
@@ -347,76 +326,82 @@ class UserDetailView(APIView):
             200: "Operation successful",
             400: "User is an active admin and cannot be deleted",
             500: "Internal server error",
-        }
+        },
     )
     def delete(self, request, **kwargs):
         """
         Handle both soft delete and permanent delete based on URL
         """
-        if request.path.endswith('/delete-permanently'):
+        if request.path.endswith("/delete-permanently"):
             return self.delete_permanently(request, **kwargs)
-        elif request.path.endswith('/disable'):
+        elif request.path.endswith("/disable"):
             return self.disable_user(request, **kwargs)
-        elif request.path.endswith('/enable'):
+        elif request.path.endswith("/enable"):
             return self.enable_user(request, **kwargs)
         else:
             return self.soft_delete(request, **kwargs)
-        
+
     def soft_delete(self, request, **kwargs):
         """
         Endpoint for archiving a user (soft delete)
         """
         try:
-            user_id = kwargs['id']
-            
+            user_id = kwargs["id"]
+
             # Check if user is currently an active admin
             if is_user_active_admin(user_id):
-                return Response({
-                    'errorMessage': 'This user cannot be deleted because they are currently assigned as a Team or Organization Admin. Please unassign and replace them before proceeding.'
-                }, status=status.HTTP_400_BAD_REQUEST)
-            
+                return Response(
+                    {
+                        "errorMessage": "This user cannot be deleted because they are currently assigned as a Team or Organization Admin. Please unassign and replace them before proceeding."
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
             keycloak_admin = get_keycloak_admin()
-            user_data = {
-                'attributes': {
-                    'status': "Archived"
-                },
-                'enabled': False
-            }
+            user_data = {"attributes": {"status": "Archived"}, "enabled": False}
             keycloak_admin.update_user(user_id, user_data)
             audit_logger.log_user_deleted(
                 target_user_id=user_id,
                 request=request,
-                metadata={'target_user_id': user_id, 'action': 'soft_delete'},
+                metadata={"target_user_id": user_id, "action": "soft_delete"},
             )
-            return Response({'message': 'User archived successfully'}, status=status.HTTP_200_OK)
-        except Exception as err:
-            return Response({'errorMessage': 'Unable to archive the user'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+            return Response({"message": "User archived successfully"}, status=status.HTTP_200_OK)
+        except Exception:
+            return Response(
+                {"errorMessage": "Unable to archive the user"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
     def disable_user(self, request, **kwargs):
         """
         Endpoint for disabling a user
         """
         try:
-            user_id = kwargs['id']
+            user_id = kwargs["id"]
 
             # Check if user is currently an active admin
             if is_user_active_admin(user_id):
-                return Response({
-                    'errorMessage': 'This user cannot be disabled because they are currently assigned as a Team or Organization Admin. Please unassign and replace them before proceeding.'
-                }, status=status.HTTP_400_BAD_REQUEST)
+                return Response(
+                    {
+                        "errorMessage": "This user cannot be disabled because they are currently assigned as a Team or Organization Admin. Please unassign and replace them before proceeding."
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
             keycloak_admin = get_keycloak_admin()
-            keycloak_admin.update_user(user_id, {'enabled': False})
+            keycloak_admin.update_user(user_id, {"enabled": False})
             audit_logger.log_event(
-                event_type='USER_DEACTIVATED',
-                resource_type='user',
+                event_type="USER_DEACTIVATED",
+                resource_type="user",
                 resource_id=user_id,
                 request=request,
-                metadata={'target_user_id': str(user_id)},
+                metadata={"target_user_id": str(user_id)},
             )
-            return Response({'message': 'User disabled successfully'}, status=status.HTTP_200_OK)
+            return Response({"message": "User disabled successfully"}, status=status.HTTP_200_OK)
         except Exception as err:
-            return Response({'errorMessage': 'Unable to disable the user. Error: {}'.format(str(err))}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response(
+                {"errorMessage": "Unable to disable the user. Error: {}".format(str(err))},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
 
     @swagger_auto_schema(
         operation_summary="Enable a user",
@@ -425,68 +410,67 @@ class UserDetailView(APIView):
         responses={
             200: "User enabled successfully",
             500: "Unable to enable user",
-        }
+        },
     )
     def enable_user(self, request, **kwargs):
         try:
-            user_id = kwargs['id']
+            user_id = kwargs["id"]
             keycloak_admin = get_keycloak_admin()
-            keycloak_admin.update_user(user_id, {'enabled': True})
+            keycloak_admin.update_user(user_id, {"enabled": True})
             audit_logger.log_event(
-                event_type='USER_REACTIVATED',
-                resource_type='user',
+                event_type="USER_REACTIVATED",
+                resource_type="user",
                 resource_id=user_id,
                 request=request,
-                metadata={'target_user_id': str(user_id)},
+                metadata={"target_user_id": str(user_id)},
             )
-            return Response({'message': 'User enabled successfully'}, status=status.HTTP_200_OK)
+            return Response({"message": "User enabled successfully"}, status=status.HTTP_200_OK)
         except Exception as err:
-            return Response({'errorMessage': 'Unable to enable the user. Error: {}'.format(str(err))}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
+            return Response(
+                {"errorMessage": "Unable to enable the user. Error: {}".format(str(err))},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
     def delete_permanently(self, request, **kwargs):
         """
         Endpoint for permanently deleting a user
         """
         try:
-            user_id = kwargs['id']
-            
+            user_id = kwargs["id"]
+
             # Check if user is currently an active admin
             if is_user_active_admin(user_id):
-                return Response({
-                    'errorMessage': 'This user cannot be deleted because they are currently assigned as a Team or Organization Admin. Please unassign and replace them before proceeding.'
-                }, status=status.HTTP_400_BAD_REQUEST)
-            
+                return Response(
+                    {
+                        "errorMessage": "This user cannot be deleted because they are currently assigned as a Team or Organization Admin. Please unassign and replace them before proceeding."
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
             keycloak_admin = get_keycloak_admin()
 
             keycloak_admin.delete_user(user_id)
             audit_logger.log_user_deleted(
                 target_user_id=user_id,
                 request=request,
-                metadata={'target_user_id': user_id, 'action': 'permanent_delete'},
+                metadata={"target_user_id": user_id, "action": "permanent_delete"},
             )
-            return Response(
-                {'message': 'User permanently deleted successfully'},
-                status=status.HTTP_200_OK
-            )
+            return Response({"message": "User permanently deleted successfully"}, status=status.HTTP_200_OK)
         except Exception as err:
             return Response(
-                {'errorMessage': 'Unable to permanently delete the user. Error: {}'.format(str(err))},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                {"errorMessage": "Unable to permanently delete the user. Error: {}".format(str(err))},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
 
 class UserRolesView(APIView):
     """
     API view to assign roles to users
     """
-    keycloak_scopes = {
-        'GET': 'user:read',
-        'PUT': 'user:update'
-    }
 
-    roleObject = {
-        'id': str,
-        'name': str
-    }
+    keycloak_scopes = {"GET": "user:read", "PUT": "user:update"}
+
+    roleObject = {"id": str, "name": str}
 
     @swagger_auto_schema(
         operation_summary="Update user client roles",
@@ -494,9 +478,7 @@ class UserRolesView(APIView):
         tags=["Users"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            properties={
-                'roles': openapi.Schema(type=openapi.TYPE_ARRAY, items=openapi.Items(openapi.TYPE_OBJECT))
-            }
+            properties={"roles": openapi.Schema(type=openapi.TYPE_ARRAY, items=openapi.Items(openapi.TYPE_OBJECT))},
         ),
         responses={200: "Roles assigned", 500: "Assignment failed"},
     )
@@ -515,52 +497,55 @@ class UserRolesView(APIView):
           - audit-logs actor, target, roles and the decision outcome.
         """
         logger = logging.getLogger(__name__)
-        target_id = kwargs['id']
+        target_id = kwargs["id"]
         actor_id = get_current_user_id(request)
 
         if not has_admin_role(request):
             logger.warning("role-assign DENIED: actor=%s target=%s reason=not_admin", actor_id, target_id)
-            return Response({'errorMessage': 'Admin privileges are required to assign roles'},
-                            status=status.HTTP_403_FORBIDDEN)
+            return Response(
+                {"errorMessage": "Admin privileges are required to assign roles"}, status=status.HTTP_403_FORBIDDEN
+            )
 
         if actor_id and actor_id == target_id:
             logger.warning("role-assign DENIED: actor=%s reason=self_target", actor_id)
-            return Response({'errorMessage': 'You cannot change your own roles'},
-                            status=status.HTTP_403_FORBIDDEN)
+            return Response({"errorMessage": "You cannot change your own roles"}, status=status.HTTP_403_FORBIDDEN)
 
         requested = request.data.get("roles", [])
         if not isinstance(requested, list) or not requested:
-            return Response({'errorMessage': 'roles must be a non-empty list'},
-                            status=status.HTTP_400_BAD_REQUEST)
+            return Response({"errorMessage": "roles must be a non-empty list"}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
             keycloak_admin = get_keycloak_admin()
-            client_id = keycloak_admin.get_client_id(settings.KEYCLOAK_CONFIG['KEYCLOAK_CLIENT_ID'])
+            client_id = keycloak_admin.get_client_id(settings.KEYCLOAK_CONFIG["KEYCLOAK_CLIENT_ID"])
 
             # Resolve each requested role canonically by name; reject anything
             # that is not a real client role. Never trust caller ids/reps.
             canonical = []
             for r in requested:
-                name = r.get('name') if isinstance(r, dict) else None
+                name = r.get("name") if isinstance(r, dict) else None
                 if not name:
-                    return Response({'errorMessage': 'each role must have a name'},
-                                    status=status.HTTP_400_BAD_REQUEST)
+                    return Response({"errorMessage": "each role must have a name"}, status=status.HTTP_400_BAD_REQUEST)
                 try:
                     canonical.append(keycloak_admin.get_client_role(client_id=client_id, role_name=name))
                 except Exception:
-                    logger.warning("role-assign DENIED: actor=%s target=%s reason=unknown_role role=%s",
-                                   actor_id, target_id, name)
-                    return Response({'errorMessage': f"Unknown role: {name}"},
-                                    status=status.HTTP_400_BAD_REQUEST)
+                    logger.warning(
+                        "role-assign DENIED: actor=%s target=%s reason=unknown_role role=%s", actor_id, target_id, name
+                    )
+                    return Response({"errorMessage": f"Unknown role: {name}"}, status=status.HTTP_400_BAD_REQUEST)
 
             keycloak_admin.assign_client_role(client_id=client_id, user_id=target_id, roles=canonical)
-            logger.info("role-assign GRANTED: actor=%s target=%s roles=%s",
-                        actor_id, target_id, [r.get('name') for r in canonical])
-            return Response({'message': 'Roles has been assigned successfully'}, status=status.HTTP_200_OK)
+            logger.info(
+                "role-assign GRANTED: actor=%s target=%s roles=%s",
+                actor_id,
+                target_id,
+                [r.get("name") for r in canonical],
+            )
+            return Response({"message": "Roles has been assigned successfully"}, status=status.HTTP_200_OK)
         except Exception:
             logger.exception("role-assign FAILED: actor=%s target=%s", actor_id, target_id)
-            return Response({'errorMessage': 'Unable to assign roles to the user'},
-                            status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response(
+                {"errorMessage": "Unable to assign roles to the user"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
     @swagger_auto_schema(
         operation_summary="Get user roles",
@@ -569,29 +554,29 @@ class UserRolesView(APIView):
         responses={
             200: openapi.Response(description="List of roles"),
             500: "Unable to retrieve roles",
-        }
+        },
     )
     def get(self, request, **kwargs):
         """
-        Endpoint for listing the roles of a user 
+        Endpoint for listing the roles of a user
         """
         try:
             keycloak_admin = get_keycloak_admin()
-            client_id = keycloak_admin.get_client_id(settings.KEYCLOAK_CONFIG['KEYCLOAK_CLIENT_ID'])
-            roles = keycloak_admin.get_client_roles_of_user(user_id=kwargs['id'], client_id=client_id)
+            client_id = keycloak_admin.get_client_id(settings.KEYCLOAK_CONFIG["KEYCLOAK_CLIENT_ID"])
+            roles = keycloak_admin.get_client_roles_of_user(user_id=kwargs["id"], client_id=client_id)
             return Response(roles, status=status.HTTP_200_OK)
-        except Exception as err:
-            return Response({'errorMessage': 'Unable to retrieve the user roles'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except Exception:
+            return Response(
+                {"errorMessage": "Unable to retrieve the user roles"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 
 class UserAvatarView(APIView):
     """
     API view to read/upload Keycloak user avatar to the backend.
     """
-    keycloak_scopes = {
-        'GET': 'user:read',
-        'POST': 'user:update'
-    }
+
+    keycloak_scopes = {"GET": "user:read", "POST": "user:update"}
     parser_classes = (MultiPartParser,)
 
     @swagger_auto_schema(
@@ -602,19 +587,19 @@ class UserAvatarView(APIView):
             200: openapi.Response(description="Avatar image (binary)"),
             404: "Avatar not found",
             500: "Internal server error",
-        }
+        },
     )
     def get(self, request, *args, **kwargs):
         """
-        Endpoint for getting user avatar 
+        Endpoint for getting user avatar
         """
         try:
-            user_id = kwargs['id']
+            user_id = kwargs["id"]
             if not user_id:
                 return HttpResponseBadRequest("User ID is missing.")
 
-            bucket_name = 'avatars'
-            prefix = f'{user_id}/'
+            bucket_name = "avatars"
+            prefix = f"{user_id}/"
             objects = client.list_objects(bucket_name, prefix=prefix)
 
             first_object = next(objects, None)
@@ -638,8 +623,6 @@ class UserAvatarView(APIView):
             logging.error(f"Error retrieving avatar: {err}")
             return HttpResponseServerError(f"Error: {err}")
 
-
-
     @swagger_auto_schema(
         operation_summary="Upload user avatar",
         operation_description="Uploads a new avatar image for a specific user to MinIO. Runs a virus scan before storing.",
@@ -648,13 +631,13 @@ class UserAvatarView(APIView):
             200: "Avatar uploaded successfully",
             400: "Bad request or malicious file detected",
             500: "Upload failed",
-        }
+        },
     )
     def post(self, request, **kwargs):
         """
         Endpoint for uploading a user avatar
         """
-        user_id = kwargs['id']
+        user_id = kwargs["id"]
         if not user_id:
             return HttpResponseBadRequest("Bad request: User ID parameter is missing.")
 
@@ -664,21 +647,18 @@ class UserAvatarView(APIView):
         scan_result = cd.scan_stream(uploaded_file.read())
         if scan_result is not None:
             logging.error(f"Malicious File Upload in Avatar : {scan_result}")
-            return Response({'errorMessage': f'Malicious File Upload: {scan_result}'}, status=status.HTTP_400_BAD_REQUEST)
-        # seeking to 0 in the uploaded_file because scan_stream does not release the pointer 
+            return Response(
+                {"errorMessage": f"Malicious File Upload: {scan_result}"}, status=status.HTTP_400_BAD_REQUEST
+            )
+        # seeking to 0 in the uploaded_file because scan_stream does not release the pointer
         uploaded_file.seek(0)
 
         if not uploaded_file:
             return HttpResponseBadRequest("No file uploaded.")
         try:
-            keycloak_admin = get_keycloak_admin()
-            # Fetch the current user data to preserve existing attributes
-            current_user_data = keycloak_admin.get_user(user_id)
-            current_attributes = current_user_data.get('attributes', {})
-
-            bucket_name = 'avatars'
-            prefix = f'{user_id}/'
-            object_name = f'{prefix}avatar'  # Always use the same object name
+            bucket_name = "avatars"
+            prefix = f"{user_id}/"
+            object_name = f"{prefix}avatar"  # Always use the same object name
 
             # Delete the old avatar if it exists
 
@@ -692,16 +672,16 @@ class UserAvatarView(APIView):
                 data=uploaded_file,
                 length=uploaded_file.size,
                 content_type=uploaded_file.content_type,
-                metadata={"uploaded": f"{datetime.now(timezone.utc)}"}
+                metadata={"uploaded": f"{datetime.now(timezone.utc)}"},
             )
 
-            # Update the avatar URL in the current attributes
-
-            # Update the user's data in Keycloak with all preserved attributes
-            cache_key = f'user_avatar_{user_id}'
+            cache_key = f"user_avatar_{user_id}"
             cache.delete(cache_key)
 
-            return Response({'message': 'Avatar uploaded successfully'}, status=status.HTTP_200_OK)
+            return Response({"message": "Avatar uploaded successfully"}, status=status.HTTP_200_OK)
         except Exception as err:
             logging.error(f"Unable to update the user avatar: {str(err)}")
-            return Response({'errorMessage': f'Unable to update the user avatar: {str(err)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response(
+                {"errorMessage": f"Unable to update the user avatar: {str(err)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )

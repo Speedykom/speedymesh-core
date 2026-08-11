@@ -38,8 +38,8 @@ import {
   useGetUserRolesQuery,
 } from '@/modules/user/user';
 import { store } from '@/common/redux/store';
-import Image from 'next/image';
 import { useWebSocket } from '@/common/websocket/WebSocketProvider';
+import { Avatar } from '@/common/components/ui/Avatar';
 
 interface LanguageOption {
   code: string;
@@ -303,29 +303,18 @@ export default function TopBar() {
             {({ open }) => (
               <>
                 <Menu.Button
+                  data-testid="user-menu"
                   className={`inline-flex items-center gap-2.5 pl-1 pr-2.5 py-1 rounded-lg transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 ${
                     open ? 'bg-gray-100' : 'hover:bg-gray-50'
                   }`}
                 >
-                  <div
-                    className={`flex items-center justify-center w-9 h-9 rounded-full bg-primary text-white overflow-hidden transition-shadow ${
-                      open ? 'ring-2 ring-primary/30' : ''
-                    }`}
-                  >
-                    {imageData ? (
-                      <Image
-                        src={imageData || '/placeholder.svg'}
-                        width={36}
-                        height={36}
-                        alt=""
-                        className="w-full h-full rounded-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-sm font-semibold">
-                        {username?.charAt(0).toUpperCase() || 'X'}
-                      </span>
-                    )}
-                  </div>
+                  <Avatar
+                    imageSrc={imageData}
+                    firstName={currentUser?.given_name}
+                    lastName={currentUser?.family_name}
+                    name={username}
+                    size="sm"
+                  />
                   <div className="hidden md:flex flex-col items-start leading-tight">
                     <span className="text-sm font-semibold text-gray-800">
                       {username || t('topbar.user')}
@@ -352,21 +341,13 @@ export default function TopBar() {
                   <Menu.Items className="absolute right-0 w-64 mt-2 origin-top-right bg-white rounded-xl shadow-lg ring-1 ring-black/5 focus:outline-none z-50 border border-gray-100 overflow-hidden">
                     <div className="p-4 border-b border-gray-100 bg-gray-50/50">
                       <div className="flex items-center gap-3">
-                        <div className="flex-shrink-0 w-12 h-12 rounded-full bg-primary flex items-center justify-center text-white overflow-hidden">
-                          {imageData ? (
-                            <Image
-                              src={imageData || '/placeholder.svg'}
-                              width={48}
-                              height={48}
-                              alt=""
-                              className="w-full h-full rounded-full object-cover"
-                            />
-                          ) : (
-                            <span className="text-lg font-semibold">
-                              {username?.charAt(0).toUpperCase() || 'X'}
-                            </span>
-                          )}
-                        </div>
+                        <Avatar
+                          imageSrc={imageData}
+                          firstName={currentUser?.given_name}
+                          lastName={currentUser?.family_name}
+                          name={username}
+                          size="lg"
+                        />
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-gray-800 truncate">
                             {username || t('topbar.user')}

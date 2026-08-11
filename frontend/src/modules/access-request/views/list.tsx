@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 import PageHeading from '@/common/components/ui/PageHeading';
+import { Avatar } from '@/common/components/ui/Avatar';
 import { AccessRequest, IncomingAccessRequest } from '../interface';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import {
@@ -28,25 +29,6 @@ import {
   useDecideAccessRequestMutation,
   useRevokeAccessRequestMutation,
 } from '../access-request';
-
-function Avatar({ name, size = 'sm' }: { name: string; size?: 'sm' | 'md' }) {
-  const colors = [
-    'bg-violet-100 text-violet-700',
-    'bg-sky-100 text-sky-700',
-    'bg-amber-100 text-amber-700',
-    'bg-rose-100 text-rose-700',
-    'bg-teal-100 text-teal-700',
-  ];
-  const color = colors[name.charCodeAt(0) % colors.length];
-  const sz = size === 'md' ? 'w-10 h-10 text-sm' : 'w-8 h-8 text-xs';
-  return (
-    <div
-      className={`${sz} ${color} rounded-full flex items-center justify-center font-semibold flex-shrink-0`}
-    >
-      {name.slice(0, 2).toUpperCase()}
-    </div>
-  );
-}
 
 // ── Status pill ────────────────────────────────────────────────
 function StatusPill({ status }: { status: string }) {
@@ -267,7 +249,8 @@ function RequestDetailModal({
                 )}
                 {!revoking && request && (
                   <Avatar
-                    name={`${request.user.first_name}${request.user.last_name}`}
+                    firstName={request.user.first_name}
+                    lastName={request.user.last_name}
                     size="md"
                   />
                 )}
@@ -1047,7 +1030,9 @@ export default function AccessRequestList() {
                       <Td>
                         <div className="flex items-center gap-3">
                           <Avatar
-                            name={`${req.user.first_name}${req.user.last_name}`}
+                            firstName={req.user.first_name}
+                            lastName={req.user.last_name}
+                            size="sm"
                           />
                           <div>
                             <p className="text-[14px] font-semibold text-[#111827]">

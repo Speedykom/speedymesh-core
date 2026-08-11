@@ -1,4 +1,4 @@
-import { Fragment, useRef, useEffect, useState } from 'react';
+import { Fragment, useRef, useEffect, useLayoutEffect, useState } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
 
 type RadioListItem = {
@@ -96,6 +96,8 @@ interface FilterPanelProps {
   clearLabel: string;
   align?: 'left' | 'right';
   width?: string;
+  /** Applied to the outer wrapper, e.g. `flex-1` to let the toggle grow to fill a toolbar row. */
+  className?: string;
 }
 
 export function FilterPanel({
@@ -106,9 +108,12 @@ export function FilterPanel({
   clearLabel,
   align = 'right',
   width = 'w-72',
+  className = '',
 }: FilterPanelProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [panelStyle, setPanelStyle] = useState<React.CSSProperties>({});
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -120,11 +125,43 @@ export function FilterPanel({
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  // The dropdown is anchored to the toggle button via absolute positioning,
+  // which overflows off-screen once the button sits close to a screen edge
+  // (common in the stacked mobile toolbar). Clamp it back into the viewport.
+  useLayoutEffect(() => {
+    if (!open || !ref.current || !panelRef.current) {
+      setPanelStyle({});
+      return;
+    }
+
+    const reposition = () => {
+      if (!ref.current || !panelRef.current) return;
+      const buttonRect = ref.current.getBoundingClientRect();
+      const panelWidth = panelRef.current.offsetWidth;
+      const margin = 16;
+      const idealLeft =
+        align === 'right' ? buttonRect.right - panelWidth : buttonRect.left;
+      const clampedLeft = Math.min(
+        Math.max(idealLeft, margin),
+        window.innerWidth - panelWidth - margin
+      );
+      setPanelStyle({
+        left: clampedLeft - buttonRect.left,
+        right: 'auto',
+        maxWidth: `calc(100vw - ${margin * 2}px)`,
+      });
+    };
+
+    reposition();
+    window.addEventListener('resize', reposition);
+    return () => window.removeEventListener('resize', reposition);
+  }, [open, align]);
+
   return (
-    <div className="relative" ref={ref}>
+    <div className={`relative ${className}`} ref={ref}>
       <button
         onClick={() => setOpen((v) => !v)}
-        className={`flex items-center gap-2 h-[40px] px-4 border rounded-[10px] text-[14px] transition-colors whitespace-nowrap ${
+        className={`flex items-center justify-center gap-2 h-[40px] px-4 w-full border rounded-[10px] text-[14px] transition-colors whitespace-nowrap ${
           activeCount > 0
             ? 'bg-[#eff6f5] border-[#56a09a] text-[#56a09a]'
             : 'bg-white border-[#e5e7eb] text-[#374151] hover:bg-[#f9fafb]'
@@ -141,6 +178,8 @@ export function FilterPanel({
 
       {open && (
         <div
+          ref={panelRef}
+          style={panelStyle}
           className={`absolute ${align === 'right' ? 'right-0' : 'left-0'} top-full mt-2 ${width} bg-white border border-[#e5e7eb] rounded-[14px] shadow-xl z-[30] overflow-hidden`}
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-[#f3f4f6]">

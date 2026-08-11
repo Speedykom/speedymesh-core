@@ -126,6 +126,15 @@ export default function GrowthChart({
       .attr('font-family', 'sans-serif')
       .text((d) => String(d));
 
+    // Skip intermediate month labels once there isn't enough width to fit
+    // one per month without overlapping (always keeps the last label so the
+    // most recent month stays visible).
+    const minLabelSpacing = 42;
+    const labelStep = Math.max(
+      1,
+      Math.ceil((months.length * minLabelSpacing) / Math.max(iW, 1))
+    );
+
     months.forEach((mo, i) => {
       g.append('line')
         .attr('x1', monthXPos[i])
@@ -134,14 +143,18 @@ export default function GrowthChart({
         .attr('y2', iH + 5)
         .attr('stroke', '#d1d5db')
         .attr('stroke-width', 1.5);
-      g.append('text')
-        .attr('x', monthXPos[i])
-        .attr('y', iH + 20)
-        .attr('text-anchor', 'middle')
-        .attr('fill', '#9ca3af')
-        .attr('font-size', 12)
-        .attr('font-family', 'sans-serif')
-        .text(tlRef.current.months[i]);
+
+      const isLast = i === months.length - 1;
+      if (i % labelStep === 0 || isLast) {
+        g.append('text')
+          .attr('x', monthXPos[i])
+          .attr('y', iH + 20)
+          .attr('text-anchor', 'middle')
+          .attr('fill', '#9ca3af')
+          .attr('font-size', 12)
+          .attr('font-family', 'sans-serif')
+          .text(tlRef.current.months[i]);
+      }
     });
 
     const lineGen = d3
@@ -345,7 +358,7 @@ export default function GrowthChart({
         )}
       </div>
 
-      <div className="flex justify-center items-center space-x-5 mt-4">
+      <div className="flex flex-wrap justify-center items-center gap-x-5 gap-y-2 mt-4 px-2">
         {series.map((s, i) => (
           <div
             key={s.key}

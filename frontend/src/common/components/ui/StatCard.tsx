@@ -41,14 +41,16 @@ export function StatCard(props: StatCardProps) {
     return (
       <motion.div
         whileHover={hoverAnimation}
-        className={`flex items-center justify-between p-4 rounded-lg border border-gray-100 ${className}`}
+        className={`flex items-center justify-between gap-3 p-4 rounded-lg border border-gray-100 ${className}`}
         style={{ borderLeftWidth: '4px', borderLeftColor: props.borderColor }}
       >
-        <span className="text-[13px] text-gray-500">{label}</span>
+        <span className="text-[13px] text-gray-500 truncate min-w-0">
+          {label}
+        </span>
         {loading ? (
-          <Skeleton className="h-6 w-10" />
+          <Skeleton className="h-6 w-10 flex-shrink-0" />
         ) : (
-          <span className="text-[22px] font-normal text-gray-900 leading-none">
+          <span className="text-[22px] font-normal text-gray-900 leading-none flex-shrink-0">
             {props.value}
           </span>
         )}

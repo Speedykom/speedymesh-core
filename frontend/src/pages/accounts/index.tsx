@@ -201,7 +201,7 @@ function CustomSelect({
               left: dropdownPos.left,
               width: dropdownPos.width,
               maxHeight: dropdownPos.maxHeight,
-              zIndex: 9999,
+              zIndex: 10001,
             }}
             className="bg-white border border-gray-200 rounded-lg shadow-lg overflow-y-auto"
           >

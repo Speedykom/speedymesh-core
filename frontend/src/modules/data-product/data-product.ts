@@ -27,6 +27,7 @@ export const dataProductApi: any = createApi({
   baseQuery,
   tagTypes: [
     'DataProduct',
+    'AccessRequest',
     'Tag',
     'ValidationResult',
     'ValidationHistory',
@@ -56,6 +57,16 @@ export const dataProductApi: any = createApi({
         params: { page, filter, tab, tags, search },
       }),
       providesTags: [{ type: 'DataProduct', id: 'LIST' }],
+    }),
+    listDataProductsCatalog: builder.query<
+      DataProduct[],
+      { page?: number; search?: string; tags?: string; domain?: string }
+    >({
+      query: ({ page = 1, search = '', tags = '', domain = '' }) => ({
+        url: '/dataproduct/catalog/',
+        params: { page, search, tags, ...(domain ? { domain } : {}) },
+      }),
+      providesTags: [{ type: 'DataProduct', id: 'CATALOG' }],
     }),
     getDataProduct: builder.query<DataProduct, string>({
       query: (id) => `/dataproduct/${id}/`,
@@ -293,7 +304,7 @@ export const dataProductApi: any = createApi({
       ],
     }),
     getDataProductHasData: builder.query<
-      { hasData: boolean },
+      { has_data: boolean },
       { dataProductId: string }
     >({
       query: ({ dataProductId }) => `/dataproduct/${dataProductId}/has-data/`,
@@ -468,6 +479,7 @@ export const dataProductApi: any = createApi({
 
 export const {
   useListDataProductsQuery,
+  useListDataProductsCatalogQuery,
   useGetDataProductQuery,
   useGetDataProductPreviewQuery,
   useCreateDataProductMutation,

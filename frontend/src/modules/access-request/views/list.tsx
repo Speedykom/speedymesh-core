@@ -14,11 +14,15 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { StatCard } from '@/common/components/ui/StatCard';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 import PageHeading from '@/common/components/ui/PageHeading';
+import Tabs from '@/common/components/ui/Tabs';
+import { Avatar } from '@/common/components/ui/Avatar';
 import { AccessRequest, IncomingAccessRequest } from '../interface';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import {
   useGetMyAccessRequestsQuery,
   useGetIncomingAccessRequestsQuery,
@@ -26,25 +30,6 @@ import {
   useDecideAccessRequestMutation,
   useRevokeAccessRequestMutation,
 } from '../access-request';
-
-function Avatar({ name, size = 'sm' }: { name: string; size?: 'sm' | 'md' }) {
-  const colors = [
-    'bg-violet-100 text-violet-700',
-    'bg-sky-100 text-sky-700',
-    'bg-amber-100 text-amber-700',
-    'bg-rose-100 text-rose-700',
-    'bg-teal-100 text-teal-700',
-  ];
-  const color = colors[name.charCodeAt(0) % colors.length];
-  const sz = size === 'md' ? 'w-10 h-10 text-sm' : 'w-8 h-8 text-xs';
-  return (
-    <div
-      className={`${sz} ${color} rounded-full flex items-center justify-center font-semibold flex-shrink-0`}
-    >
-      {name.slice(0, 2).toUpperCase()}
-    </div>
-  );
-}
 
 // ── Status pill ────────────────────────────────────────────────
 function StatusPill({ status }: { status: string }) {
@@ -113,33 +98,6 @@ function StatusPill({ status }: { status: string }) {
       </svg>
       {t('accessRequestList.statusPill.pending')}
     </span>
-  );
-}
-
-// ── Stat card ──────────────────────────────────────────────────
-function StatCard({
-  label,
-  value,
-  icon: Icon,
-  accent,
-}: {
-  label: string;
-  value: number;
-  icon: React.ElementType;
-  accent: string;
-}) {
-  return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 flex items-center gap-4">
-      <div
-        className={`w-10 h-10 rounded-lg flex items-center justify-center ${accent}`}
-      >
-        <Icon className="w-5 h-5" />
-      </div>
-      <div>
-        <p className="text-2xl font-bold text-gray-900 leading-none">{value}</p>
-        <p className="text-xs text-gray-500 mt-0.5">{label}</p>
-      </div>
-    </div>
   );
 }
 
@@ -292,7 +250,8 @@ function RequestDetailModal({
                 )}
                 {!revoking && request && (
                   <Avatar
-                    name={`${request.user.first_name}${request.user.last_name}`}
+                    firstName={request.user.first_name}
+                    lastName={request.user.last_name}
                     size="md"
                   />
                 )}
@@ -780,6 +739,9 @@ export default function AccessRequestList() {
     useState<IncomingAccessRequest | null>(null);
   const [selectedSentRequest, setSelectedSentRequest] =
     useState<AccessRequest | null>(null);
+  const [successAction, setSuccessAction] = useState<
+    'approved' | 'denied' | 'revoked' | null
+  >(null);
 
   const {
     data: incomingData,
@@ -816,9 +778,7 @@ export default function AccessRequestList() {
       }).unwrap();
       await refetchIncoming();
       setSelectedRequest(null);
-      toast.success(
-        t(`dataProductsGovernance.${decision.toLowerCase()}Success`)
-      );
+      setSuccessAction(decision === 'APPROVED' ? 'approved' : 'denied');
     } catch {
       toast.error(t('dataProductsGovernance.updateError'));
     }
@@ -874,7 +834,7 @@ export default function AccessRequestList() {
       await revokeAccess({ dp_id: dpId, request_id: requestId }).unwrap();
       await refetchIncoming();
       setSelectedRequest(null);
-      toast.success(t('dataProductsGovernance.revokedSuccess'));
+      setSuccessAction('revoked');
     } catch {
       toast.error(t('dataProductsGovernance.updateError'));
     }
@@ -903,24 +863,28 @@ export default function AccessRequestList() {
       {/* Stat cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <StatCard
+          variant="hero"
           label={t('accessRequestList.statCards.received')}
           value={incomingRequests.length}
           icon={Inbox}
           accent="bg-primary/10 text-primary"
         />
         <StatCard
+          variant="hero"
           label={t('accessRequestList.statCards.pendingReview')}
           value={pendingCount}
           icon={Clock}
           accent="bg-amber-50 text-amber-600"
         />
         <StatCard
+          variant="hero"
           label={t('accessRequestList.statCards.sent')}
           value={myRequests.length}
           icon={Send}
           accent="bg-primary/10 text-primary"
         />
         <StatCard
+          variant="hero"
           label={t('accessRequestList.statCards.awaitingResponse')}
           value={myPendingCount}
           icon={Clock}
@@ -989,37 +953,25 @@ export default function AccessRequestList() {
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-gray-200">
-        {(['received', 'sent'] as const).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`flex items-center gap-2 px-5 py-3 text-sm font-medium transition-colors duration-150 border-b-2 -mb-px ${
-              activeTab === tab
-                ? 'border-primary text-primary'
-                : 'border-transparent text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            {tab === 'received' ? (
-              <Inbox className="w-4 h-4" />
-            ) : (
-              <Send className="w-4 h-4" />
-            )}
-            {tab === 'received'
-              ? t('accessRequestList.tabs.received')
-              : t('accessRequestList.tabs.sent')}
-            <span
-              className={`text-xs px-1.5 py-0.5 rounded-full font-semibold ${
-                activeTab === tab
-                  ? 'bg-primary/10 text-primary'
-                  : 'bg-gray-100 text-gray-400'
-              }`}
-            >
-              {tab === 'received' ? incomingRequests.length : myRequests.length}
-            </span>
-          </button>
-        ))}
-      </div>
+      <Tabs<'received' | 'sent'>
+        tabs={[
+          {
+            key: 'received',
+            label: t('accessRequestList.tabs.received'),
+            icon: <Inbox className="w-4 h-4" />,
+            count: incomingRequests.length,
+          },
+          {
+            key: 'sent',
+            label: t('accessRequestList.tabs.sent'),
+            icon: <Send className="w-4 h-4" />,
+            count: myRequests.length,
+          },
+        ]}
+        activeKey={activeTab}
+        onChange={setActiveTab}
+        className=""
+      />
 
       {/* Tab content */}
       <AnimatePresence mode="wait">
@@ -1067,7 +1019,9 @@ export default function AccessRequestList() {
                       <Td>
                         <div className="flex items-center gap-3">
                           <Avatar
-                            name={`${req.user.first_name}${req.user.last_name}`}
+                            firstName={req.user.first_name}
+                            lastName={req.user.last_name}
+                            size="sm"
                           />
                           <div>
                             <p className="text-[14px] font-semibold text-[#111827]">
@@ -1187,6 +1141,17 @@ export default function AccessRequestList() {
         onClose={() => setSelectedSentRequest(null)}
         onCancel={handleCancelRequest}
       />
+
+      {successAction && (
+        <ConfirmationModal
+          variant={successAction === 'approved' ? 'success' : 'warning'}
+          solidIcon
+          title={t(`accessRequestList.actionSuccess.${successAction}`)}
+          message={t(`dataProductsGovernance.${successAction}Success`)}
+          confirmLabel={t('accessRequestList.actionSuccess.close')}
+          onClose={() => setSuccessAction(null)}
+        />
+      )}
     </div>
   );
 }

@@ -1,9 +1,12 @@
+import logging
 from django.shortcuts import render
 from rest_framework.views import APIView
+
+logger = logging.getLogger(__name__)
 from rest_framework.response import Response
 from rest_framework import status
 from keycloak import KeycloakOpenIDConnection
-from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_organization_admin
+from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_organization_admin, get_current_user_id, get_all_org_admins
 from utils.policy_team_manager import add_user_to_policy_team, can_remove_from_group
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
@@ -50,7 +53,11 @@ class OrganizationsView(APIView):
             #                      if group.get("name") != "Governance Group"]
             
             for group in groups:
-                group["organization_admin"] = get_organization_admin(group["id"])
+                try:
+                    members = keycloak_admin.get_group_members(group["id"])
+                    group["organization_admin"] = members[0] if members else None
+                except Exception:
+                    group["organization_admin"] = None
             data = {"organizations": groups}
             return Response(data)
         else:
@@ -59,9 +66,23 @@ class OrganizationsView(APIView):
             if not groups:
                 return JsonResponse({"message": "organization not found"}, status=404)
 
-            organization_admin = keycloak_admin.get_group_members(id)
-            if organization_admin is None:
-                organization_admin = []
+            members = keycloak_admin.get_group_members(id) or []
+
+            
+           
+            try:
+                admin_members = keycloak_admin.get_realm_role_members('organization_admin')
+                admin_ids = {m['id'] for m in admin_members}
+            except Exception:
+                admin_ids = set()
+
+            admins, others = [], []
+            for member in members:
+                if member['id'] in admin_ids:
+                    admins.append(member)
+                else:
+                    others.append(member)
+            organization_admin = admins + others
 
             teams_count = groups.get("subGroupCount", 0)
             teams_list = groups.get("subGroups", [])
@@ -113,7 +134,7 @@ class OrganizationsView(APIView):
         except KeycloakPostError as e:
             if e.response_code == 409:
                 error_message = f"organization '{org_name}' already exists."
-                return JsonResponse({"error": error_message})
+                return JsonResponse({"error": error_message}, status=409)
             return JsonResponse({"error": "An unexpected error occurred while creating the organization"}, status=500)
 
         if admin_id:
@@ -157,36 +178,63 @@ class OrganizationsView(APIView):
             group = admin.get_group(id)
             body = json.loads(request.body)
             organization_name = body.get("organization_name")
-            organization_admin = body.get("organization_admin")
-            if not organization_admin or not organization_name:
-                return JsonResponse({"error": "organization_name and organization_admin are required"}, status=400)
-            
-            user_groups = admin.get_user_groups(organization_admin)
-            
-            # Count top-level groups but exclude the "Governance Group" 
-            # as it's not a real organization
-            number_of_owned_orgs = sum(1 for e in user_groups 
-                                     if e["path"].count("/") == 1 and 
-                                     e.get("name") != "Governance Group")
-            
-            if number_of_owned_orgs >= 1:
-                return JsonResponse({"validation": "user already owns an organization"})
-            
-            old_admin = admin.get_group_members(id)
-            if not old_admin[0]["id"]:
-                return JsonResponse({"error": "failed to get the organization admin"}, status=400)
-            
-            # Check if removal is allowed (policy team protection)
-            current_user_id = retrieve_current_user_id(request)
-            removal_check = can_remove_from_group(old_admin[0]["id"], id, current_user_id)
-            
-            if not removal_check['allowed']:
-                return JsonResponse({
-                    'error': f"Cannot reassign organization admin: {removal_check['reason']}"
-                }, status=403)
-            
-            admin.group_user_remove(user_id=old_admin[0]["id"], group_id=id)
-            admin.group_user_add(user_id=organization_admin, group_id=id)
+            organization_admin = body.get("organization_admin") or None
+
+            if not organization_name:
+                return JsonResponse({"error": "organization_name is required"}, status=400)
+
+            if organization_admin:
+                user_groups = admin.get_user_groups(organization_admin)
+
+                # Exclude the org being edited and non-real groups from the ownership count
+                number_of_owned_orgs = sum(
+                    1 for e in user_groups
+                    if e["path"].count("/") == 1
+                    and e.get("name") != "Governance Group"
+                    and e.get("id") != id
+                )
+
+                if number_of_owned_orgs >= 1:
+                    return JsonResponse({"error": "user already owns an organization"}, status=400)
+
+                # get_group_members returns *all* members of the org group, not just
+                # the admin. Explicitly find the member holding the organization_admin
+                # role instead of assuming the first entry is the admin.
+                old_members = admin.get_group_members(id)
+                old_admin_member = None
+                for member in old_members:
+                    realm_roles = admin.get_realm_roles_of_user(member["id"])
+                    if any(r["name"] == "organization_admin" for r in realm_roles):
+                        old_admin_member = member
+                        break
+
+                if old_admin_member and old_admin_member["id"] != organization_admin:
+                    # Check if removal is allowed (policy team protection)
+                    current_user_id = retrieve_current_user_id(request)
+                    removal_check = can_remove_from_group(old_admin_member["id"], id, current_user_id)
+
+                    if not removal_check['allowed']:
+                        return JsonResponse({
+                            'error': f"Cannot reassign organization admin: {removal_check['reason']}"
+                        }, status=403)
+
+                    admin.group_user_remove(user_id=old_admin_member["id"], group_id=id)
+                    try:
+                        admin.update_user(old_admin_member["id"], {"enabled": False})
+                    except Exception:
+                        pass
+
+                if not old_admin_member or old_admin_member["id"] != organization_admin:
+                    admin.group_user_add(user_id=organization_admin, group_id=id)
+                    try:
+                        admin.update_user(organization_admin, {"enabled": True})
+                    except Exception:
+                        pass
+                    try:
+                        org_admin_realm_role = admin.get_realm_role("organization_admin")
+                        admin.assign_realm_roles(organization_admin, roles=[org_admin_realm_role])
+                    except Exception:
+                        pass
             
             # Auto-assign new organization admin to policy team
             # add_user_to_policy_team(organization_admin)
@@ -218,25 +266,30 @@ class OrganizationsView(APIView):
         if id is None:
             return JsonResponse({"error": "organization ID is required"}, status=400)
 
-        keycloak_admin = get_keycloak_admin()
-        
-        current_user_id = retrieve_current_user_id(request)
+        current_user_id = get_current_user_id(request)
         if current_user_id is None:
             return JsonResponse({"message": "unauthorized to delete organization"}, status=400)
-        
+
         try:
-            members = keycloak_admin.get_group_members(id)
-            if members:
-                admin_user = members[0]
+            keycloak_admin = get_keycloak_admin()
+
+            try:
+                members = keycloak_admin.get_group_members(id)
                 org_admin_realm_role = keycloak_admin.get_realm_role("organization_admin")
-                keycloak_admin.delete_realm_roles_of_user(admin_user["id"], [org_admin_realm_role])
+                for member in members:
+                    try:
+                        keycloak_admin.delete_realm_roles_of_user(member["id"], [org_admin_realm_role])
+                    except Exception:
+                        pass
+            except Exception:
+                logger.warning("Role cleanup failed for org %s, proceeding with deletion", id)
 
             keycloak_admin.delete_group(id)
-            
             return Response({"message": "org deleted successfully"})
-            
+
         except Exception as e:
-            return JsonResponse({"error": "organization not found/ cannot be deleted"}, status=404)
+            logger.exception("Failed to delete organization %s", id)
+            return JsonResponse({"error": str(e)}, status=500)
 
 class UserRole(Enum):
     ORG_ADMIN = "organization_admin"
@@ -250,18 +303,21 @@ class OrganizationUsers(APIView):
     }
     
     @swagger_auto_schema(
-        operation_summary="List organization admin users",
-        operation_description="Returns all users who have the `organization_admin` realm role.",
+        operation_summary="List available organization admin users",
+        operation_description="Returns users with the `organization_admin` realm role who are not yet assigned to any organization.",
         tags=["Organizations"],
-        responses={200: openapi.Response(description="List of organization admin users")},
+        responses={200: openapi.Response(description="List of available organization admin users")},
     )
     def get(self, request):
         try:
             admin = get_keycloak_admin()
             users = admin.get_users()
+            assigned_org_admin_ids = {u["id"] for u in get_all_org_admins()}
             users_with_org_roles = []
             for user in users:
                 user_id = user["id"]
+                if user_id in assigned_org_admin_ids:
+                    continue
                 realm_roles = admin.get_realm_roles_of_user(user_id)
                 roles = [role["name"] for role in realm_roles]
                 if UserRole.ORG_ADMIN.value in roles:
@@ -320,22 +376,22 @@ class UserRealmRole(APIView):
 
 
 class OrganizationMap(APIView):
+    keycloak_scopes = {
+        "GET": "organization:read",
+    }
+
     @swagger_auto_schema(
         operation_summary="Get organization data map",
-        operation_description="Returns all organizations with data product/contract counts and a mapping of cross-organization approved access agreements.",
+        operation_description="Returns all organizations with data product/contract counts and a mapping of cross-organization approved access agreements. Returns an empty organizations list rather than an error when none exist.",
         tags=["Organizations"],
         responses={
             200: openapi.Response(description="Organization map with agreements"),
-            404: "No organizations found",
         },
     )
     def get(self, request):
         keycloak_admin = get_keycloak_admin()
         groups = keycloak_admin.get_groups()
-        
-        if not groups:
-            return Response({"error": "no organizations found"}, status=status.HTTP_404_NOT_FOUND)
-        
+
         # Filter out the Governance Group from organization mapping
         # as it's not a real organization
         # organization_groups = [group for group in groups 
@@ -352,11 +408,17 @@ class OrganizationMap(APIView):
         org_agreements = {}
 
         for agreement in agreements:
+            if not agreement["requester_team"] or not agreement["resource_team"]:
+                continue
+
             requester_team = keycloak_admin.get_group(str(agreement["requester_team"]))
             resource_team = keycloak_admin.get_group(str(agreement["resource_team"]))
+            if not isinstance(requester_team, dict) or not isinstance(resource_team, dict):
+                continue
+
             requester_org_name = requester_team['path'].split('/')[1]
             resource_org_name = resource_team['path'].split('/')[1]
-            
+
             org_pair = "--".join(sorted([requester_org_name, resource_org_name]))
             
             agreement_metadata = {

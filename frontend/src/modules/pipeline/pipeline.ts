@@ -46,6 +46,15 @@ export const pipelineApi = createApi({
       query: (name) => `/pipeline/${name}`,
       providesTags: (result, error, name) => [{ type: 'pipeline', id: name }],
     }),
+    checkPipelineName: builder.query<
+      { valid: boolean; exists: boolean },
+      string
+    >({
+      query: (name) => ({
+        url: `/pipeline/check-name/`,
+        params: { name },
+      }),
+    }),
     downloadPipeline: builder.query<any, string>({
       query: (name) => `/pipeline/download/${name}`,
     }),
@@ -144,32 +153,30 @@ export const pipelineApi = createApi({
         }
       },
     }),
-    getRessources: builder.query<
+    getRessources: builder.mutation<
       any,
       { resource: string; base_url: string; username: string; password: string }
     >({
       query: ({ resource, base_url, username, password }) => ({
         url: `/pipeline/dhis2/${resource}`,
-        params: { base_url, username, password },
+        method: 'POST',
+        body: { base_url, username, password },
       }),
     }),
     // COHIS Integration APIs
-    listCohisDatasets: builder.query<
-      string[],
-      { token: string; base_url?: string }
-    >({
-      query: ({ token, base_url }) => ({
+    listCohisDatasets: builder.query<string[], { token: string }>({
+      query: ({ token }) => ({
         url: `/shared-datasets/`,
-        params: { token, ...(base_url && { base_url }) },
+        params: { token },
       }),
     }),
     downloadCohisDataset: builder.query<
       Blob,
-      { token: string; fileName: string; base_url?: string }
+      { token: string; fileName: string }
     >({
-      query: ({ token, fileName, base_url }) => ({
+      query: ({ token, fileName }) => ({
         url: `/shared-datasets/download/${fileName}/`,
-        params: { token, ...(base_url && { base_url }) },
+        params: { token },
         responseHandler: (response) => response.blob(),
       }),
     }),
@@ -188,10 +195,10 @@ export const {
   useGetAllTemplatesQuery,
   useUploadTemplateMutation,
   useDeletePipelineMutation,
-  useGetRessourcesQuery,
-  useLazyGetRessourcesQuery,
+  useGetRessourcesMutation,
   useListCohisDatasetsQuery,
   useLazyListCohisDatasetsQuery,
   useDownloadCohisDatasetQuery,
   useLazyDownloadCohisDatasetQuery,
+  useCheckPipelineNameQuery,
 } = pipelineApi;

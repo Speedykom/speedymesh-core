@@ -1,5 +1,4 @@
 import React from 'react';
-import type { AnimationControls } from 'framer-motion';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useTranslation } from 'react-i18next';
 import {
@@ -8,11 +7,12 @@ import {
   BarChart2,
   Database,
   FileText,
-  ChartColumn,
+  Workflow,
+  Inbox,
   Users,
   Building2,
   UsersRound,
-  UserCog,
+  Library,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -22,71 +22,74 @@ import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { useSelector } from 'react-redux';
 import { selectMenuVisibility } from '@/common/redux/SidebarSlice';
 
-const ICON_MAP: Record<string, LucideIcon> = {
-  '/speedymesh/home.png': House,
-  '/speedymesh/graph.png': LayoutDashboard,
-  '/speedymesh/chart.png': BarChart2,
-  '/speedymesh/mdi.png': Database,
-  '/speedymesh/tasks.png': FileText,
-  '/speedymesh/flow.png': ChartColumn,
-  '/speedymesh/user.png': Users,
-};
-
-interface MenuProps {
-  controlstextopacity?: AnimationControls;
-  controlstext?: AnimationControls;
-  isOpen: boolean;
+interface MenuItem {
+  title: string;
+  href: string;
+  icon: LucideIcon;
+  scope: string;
+  requiresMembership?: boolean;
+  deniedRole?: string[];
 }
 
-export const MenuData = [
+// Icons here mirror the EmptyState icon used on each destination page so the
+// sidebar entry and the empty state stay visually consistent (e.g. Workflow
+// on Pipelines, Inbox on Access Requests).
+export const MenuData: { name: string; items: MenuItem[] }[] = [
   {
     name: 'dashboard',
     items: [
       {
         title: 'home',
         href: '/home',
-        icon: '/speedymesh/home.png',
+        icon: House,
         scope: '',
       },
       {
         title: 'dashboards',
         href: '/dashboards',
-        icon: '/speedymesh/graph.png',
+        icon: LayoutDashboard,
         scope: 'dashboard:read',
         requiresMembership: true,
       },
       {
         title: 'charts',
         href: '/charts',
-        icon: '/speedymesh/chart.png',
+        icon: BarChart2,
         scope: 'chart:read',
+        requiresMembership: true,
+      },
+      {
+        title: 'dataCatalog',
+        href: '/data-catalog',
+        icon: Library,
+        scope: 'data-product:read',
         requiresMembership: true,
       },
       {
         title: 'dataProducts',
         href: '/data-products',
-        icon: '/speedymesh/mdi.png',
+        icon: Database,
         scope: 'data-product:read',
         requiresMembership: true,
       },
       {
         title: 'dataContracts',
         href: '/data-contracts',
-        icon: '/speedymesh/tasks.png',
+        icon: FileText,
         scope: 'data-contract:read',
         requiresMembership: true,
       },
       {
         title: 'pipelines',
         href: '/pipelines',
-        icon: '/speedymesh/flow.png',
+        icon: Workflow,
         scope: 'pipeline:read',
         deniedRole: ['super_admin'],
       },
       {
         title: 'accessRequests',
         href: '/access-requests',
-        icon: '/speedymesh/tasks.png',
+        icon: Inbox,
         scope: '',
         requiresMembership: true,
       },
@@ -126,7 +129,7 @@ const ManagementLinks: Array<IManagementLinks> = [
   },
 ];
 
-export const SideNavLinks = ({ isOpen }: MenuProps) => {
+export const SideNavLinks = ({ isOpen }: { isOpen: boolean }) => {
   const { hasPermission } = usePermission();
   const { t } = useTranslation();
   const router = useRouter();
@@ -145,45 +148,75 @@ export const SideNavLinks = ({ isOpen }: MenuProps) => {
 
   const showManagementSection = filteredManagementLinks.length > 0;
 
-  const isLinkActive = (href: string) =>
-    router.pathname === href || router.pathname.startsWith(`${href}/`);
+  const fromCatalog = router.query.from === 'catalog';
+  const isLinkActive = (href: string) => {
+    if (href === '/data-catalog' && fromCatalog) return true;
+    if (href === '/data-products' && fromCatalog) return false;
+    return router.pathname === href || router.pathname.startsWith(`${href}/`);
+  };
 
   const isMenuVisible = useSelector(selectMenuVisibility);
   if (!isMenuVisible) return null;
 
+  // Active state uses a subtle tinted background + primary text (instead of
+  // full primary fill) so the sidebar stays quiet at a glance. The left
+  // accent bar mirrors common navigation patterns and makes the current
+  // section unmistakable when the sidebar is collapsed.
+  // Active items get extra vertical padding so they read as a deliberate
+  // "you are here" plate instead of a lightly-tinted background. Idle items
+  // keep the tighter padding so the list stays scannable.
   const itemBase = (active: boolean, open: boolean) =>
     [
-      'flex items-center rounded-lg text-sm font-medium transition-colors duration-200',
-      open ? 'gap-3 px-3 py-2.5' : 'justify-center py-2.5',
+      'group relative flex items-center rounded-lg text-[13px] font-medium transition-all duration-150',
+      open
+        ? active
+          ? 'gap-3 px-4 py-3'
+          : 'gap-3 px-3 py-2.5'
+        : active
+          ? 'justify-center py-3'
+          : 'justify-center py-2.5',
       active
-        ? 'bg-primary text-white shadow-sm'
+        ? 'bg-primary/10 text-primary shadow-sm'
         : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900',
     ].join(' ');
 
+  const activeAccent = (active: boolean) =>
+    active ? (
+      <span
+        className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-primary"
+        aria-hidden="true"
+      />
+    ) : null;
+
   return (
-    <nav className="px-4 py-4 space-y-1">
-      {MenuData.map((group) => (
-        <div key={group.name} className="space-y-1">
-          {group.items
-            .filter(
-              ({ scope, requiresMembership, deniedRole }: any) =>
-                (scope === '' || hasPermission(scope)) &&
-                (!requiresMembership || isUserInTeamOrOrg) &&
-                (!deniedRole || !deniedRole.includes(userRealmRole || ''))
-            )
-            .map((item) => {
+    <nav className="px-3 py-6 space-y-10">
+      {MenuData.map((group) => {
+        const visibleItems = group.items.filter(
+          ({ scope, requiresMembership, deniedRole }) =>
+            (scope === '' || hasPermission(scope)) &&
+            (!requiresMembership || isUserInTeamOrOrg) &&
+            (!deniedRole || !deniedRole.includes(userRealmRole || ''))
+        );
+        if (visibleItems.length === 0) return null;
+
+        return (
+          <div key={group.name} className="space-y-2">
+            {visibleItems.map((item) => {
               const active = isLinkActive(item.href);
-              const IconComponent = ICON_MAP[item.icon] ?? House;
+              const Icon = item.icon;
               return (
                 <Link key={item.title} href={item.href} passHref legacyBehavior>
                   <a
                     className={itemBase(active, isOpen)}
                     title={isOpen ? undefined : t(`menu.${item.title}`)}
+                    aria-current={active ? 'page' : undefined}
                   >
-                    <IconComponent
-                      className={`w-5 h-5 flex-shrink-0 ${
-                        active ? '' : 'opacity-70'
+                    {activeAccent(active)}
+                    <Icon
+                      className={`w-[18px] h-[18px] flex-shrink-0 ${
+                        active ? '' : 'text-gray-500 group-hover:text-gray-700'
                       }`}
+                      strokeWidth={active ? 2.25 : 2}
                     />
                     {isOpen && (
                       <span className="truncate">
@@ -194,40 +227,39 @@ export const SideNavLinks = ({ isOpen }: MenuProps) => {
                 </Link>
               );
             })}
-        </div>
-      ))}
+          </div>
+        );
+      })}
 
       {showManagementSection && (
-        <div className="pt-1">
-          <div className="mx-1 mt-2 mb-2 border-t border-gray-100" />
+        <div className="space-y-2">
           {isOpen && (
-            <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-widest text-gray-400 select-none">
+            <p className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest text-gray-400 select-none">
               {t('managementSidebarMenu.managementBtn')}
             </p>
           )}
-
-          {/* Management nav items — same style as regular items */}
-          <div className="space-y-1">
-            {filteredManagementLinks.map((link, i) => {
-              const active = isLinkActive(link.href);
-              const LinkIcon = link.icon;
-              return (
-                <Link key={i} href={link.href} passHref legacyBehavior>
-                  <a
-                    className={itemBase(active, isOpen)}
-                    title={isOpen ? undefined : t(link.text)}
-                  >
-                    <LinkIcon
-                      className={`w-5 h-5 flex-shrink-0 ${
-                        active ? '' : 'opacity-70'
-                      }`}
-                    />
-                    {isOpen && <span className="truncate">{t(link.text)}</span>}
-                  </a>
-                </Link>
-              );
-            })}
-          </div>
+          {filteredManagementLinks.map((link, i) => {
+            const active = isLinkActive(link.href);
+            const LinkIcon = link.icon;
+            return (
+              <Link key={i} href={link.href} passHref legacyBehavior>
+                <a
+                  className={itemBase(active, isOpen)}
+                  title={isOpen ? undefined : t(link.text)}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  {activeAccent(active)}
+                  <LinkIcon
+                    className={`w-[18px] h-[18px] flex-shrink-0 ${
+                      active ? '' : 'text-gray-500 group-hover:text-gray-700'
+                    }`}
+                    strokeWidth={active ? 2.25 : 2}
+                  />
+                  {isOpen && <span className="truncate">{t(link.text)}</span>}
+                </a>
+              </Link>
+            );
+          })}
         </div>
       )}
     </nav>

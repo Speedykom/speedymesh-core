@@ -406,14 +406,13 @@ class UserDetailView(APIView):
                 }, status=status.HTTP_400_BAD_REQUEST)
 
             keycloak_admin = get_keycloak_admin()
-            user_data = {
-                'enabled': False
-            }
-            keycloak_admin.update_user(user_id, user_data)
-            audit_logger.log_user_disabled(
-                target_user_id=user_id,
+            keycloak_admin.update_user(user_id, {'enabled': False})
+            audit_logger.log_event(
+                event_type='USER_DEACTIVATED',
+                resource_type='user',
+                resource_id=user_id,
                 request=request,
-                metadata={'target_user_id': user_id},
+                metadata={'target_user_id': str(user_id)},
             )
             return Response({'message': 'User disabled successfully'}, status=status.HTTP_200_OK)
         except Exception as err:
@@ -439,11 +438,6 @@ class UserDetailView(APIView):
                 resource_id=user_id,
                 request=request,
                 metadata={'target_user_id': str(user_id)},
-            )
-            audit_logger.log_user_enabled(
-                target_user_id=user_id,
-                request=request,
-                metadata={'target_user_id': user_id},
             )
             return Response({'message': 'User enabled successfully'}, status=status.HTTP_200_OK)
         except Exception as err:
@@ -508,16 +502,65 @@ class UserRolesView(APIView):
     )
     def put(self, request, **kwargs):
         """
-        Endpoint for updating the role of a user
+        Endpoint for updating the role of a user.
+
+        SPEED-645 (CWE-862): this previously required only the self-service
+        `user:update` scope and forwarded caller-supplied role representations
+        straight to the privileged Keycloak admin client, so any user could
+        grant themselves privileged roles. It now:
+          - requires admin authority (server-side, not just the scope),
+          - refuses self-assignment,
+          - resolves every requested role canonically by name from Keycloak
+            (caller-supplied ids/representations are never trusted),
+          - audit-logs actor, target, roles and the decision outcome.
         """
+        logger = logging.getLogger(__name__)
+        target_id = kwargs['id']
+        actor_id = get_current_user_id(request)
+
+        if not has_admin_role(request):
+            logger.warning("role-assign DENIED: actor=%s target=%s reason=not_admin", actor_id, target_id)
+            return Response({'errorMessage': 'Admin privileges are required to assign roles'},
+                            status=status.HTTP_403_FORBIDDEN)
+
+        if actor_id and actor_id == target_id:
+            logger.warning("role-assign DENIED: actor=%s reason=self_target", actor_id)
+            return Response({'errorMessage': 'You cannot change your own roles'},
+                            status=status.HTTP_403_FORBIDDEN)
+
+        requested = request.data.get("roles", [])
+        if not isinstance(requested, list) or not requested:
+            return Response({'errorMessage': 'roles must be a non-empty list'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
         try:
             keycloak_admin = get_keycloak_admin()
-            roles = request.data.get("roles", [self.roleObject])
             client_id = keycloak_admin.get_client_id(settings.KEYCLOAK_CONFIG['KEYCLOAK_CLIENT_ID'])
-            keycloak_admin.assign_client_role(client_id=client_id, user_id=kwargs['id'], roles=roles)
+
+            # Resolve each requested role canonically by name; reject anything
+            # that is not a real client role. Never trust caller ids/reps.
+            canonical = []
+            for r in requested:
+                name = r.get('name') if isinstance(r, dict) else None
+                if not name:
+                    return Response({'errorMessage': 'each role must have a name'},
+                                    status=status.HTTP_400_BAD_REQUEST)
+                try:
+                    canonical.append(keycloak_admin.get_client_role(client_id=client_id, role_name=name))
+                except Exception:
+                    logger.warning("role-assign DENIED: actor=%s target=%s reason=unknown_role role=%s",
+                                   actor_id, target_id, name)
+                    return Response({'errorMessage': f"Unknown role: {name}"},
+                                    status=status.HTTP_400_BAD_REQUEST)
+
+            keycloak_admin.assign_client_role(client_id=client_id, user_id=target_id, roles=canonical)
+            logger.info("role-assign GRANTED: actor=%s target=%s roles=%s",
+                        actor_id, target_id, [r.get('name') for r in canonical])
             return Response({'message': 'Roles has been assigned successfully'}, status=status.HTTP_200_OK)
-        except Exception as err:
-            return Response({'errorMessage': 'Unable to assign roles to the user'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except Exception:
+            logger.exception("role-assign FAILED: actor=%s target=%s", actor_id, target_id)
+            return Response({'errorMessage': 'Unable to assign roles to the user'},
+                            status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     @swagger_auto_schema(
         operation_summary="Get user roles",

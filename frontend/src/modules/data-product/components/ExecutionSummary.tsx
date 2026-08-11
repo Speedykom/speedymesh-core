@@ -51,7 +51,7 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
   const processStatus = processData?.dags?.[0]?.status || false;
 
   const { data: dagRunsData, refetch: refetchDagRuns } =
-    useGetProcessHistoryByIdQuery(processId);
+    useGetProcessHistoryByIdQuery({ dag_id: processId });
   const latestDagRunId = dagRunsData?.dag_runs?.[0]?.dag_run_id || null;
 
   const { data: taskData, refetch: refetchTasks } =
@@ -77,8 +77,11 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
   });
 
   const [toggleProcessStatus] = useToggleProcessStatusMutation();
-  const [runProcessById] = useRunProcessByIdMutation();
+  const [runProcessById, { isLoading: isRunning }] =
+    useRunProcessByIdMutation();
   const [isProcessEnabled, setIsProcessEnabled] = useState(processStatus);
+  const [runError, setRunError] = useState<string | null>(null);
+  const [runSuccess, setRunSuccess] = useState(false);
 
   useEffect(() => {
     if (processData?.dags?.[0]?.status !== undefined) {
@@ -98,9 +101,22 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
   };
 
   const handleRunProcess = async () => {
-    await runProcessById(processId);
-    refetchTasks();
-    refetchDagRuns();
+    setRunError(null);
+    setRunSuccess(false);
+    const response = await runProcessById(processId);
+    if ('error' in response) {
+      const errData = (response.error as any)?.data;
+      setRunError(
+        errData?.status ||
+          errData?.detail ||
+          'Failed to trigger execution. Check that a pipeline is configured for this data product.'
+      );
+    } else {
+      setRunSuccess(true);
+      setTimeout(() => setRunSuccess(false), 4000);
+      refetchTasks();
+      refetchDagRuns();
+    }
   };
 
   const [selectedTask, setSelectedTask] = useState<{
@@ -121,14 +137,6 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
     setSelectedTask(null);
   };
 
-  if (!latestDagRunId) {
-    return (
-      <div>
-        <h1>{t('dataProductExecution.noExecutionData')}</h1>
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-col">
       <div className="flex items-center justify-between mb-4">
@@ -139,79 +147,88 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
 
       <div className="flex flex-grow">
         <div className="w-2/3">
-          <Table className="text-sm">
-            <TableHead>
-              <TableRow>
-                <TableHeaderCell className="text-center py-2">
-                  {t('dataProductExecution.executionDate')}
-                </TableHeaderCell>
-                <TableHeaderCell className="text-center py-2">
-                  {t('dataProductExecution.task')}
-                </TableHeaderCell>
-                <TableHeaderCell className="text-center py-2">
-                  {t('dataProductExecution.taskOrder')}
-                </TableHeaderCell>
-                <TableHeaderCell className="text-center py-2">
-                  {t('dataProductExecution.status')}
-                </TableHeaderCell>
-                <TableHeaderCell className="text-center py-2">
-                  {t('dataProductExecution.log')}
-                </TableHeaderCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {sortedTasks.map((task, index) => {
-                const badgeColor =
-                  task.state === 'success'
-                    ? 'bg-emerald-50 text-emerald-900 ring-emerald-600/30'
-                    : 'bg-red-50 text-red-900 ring-red-600/20';
-                const icon =
-                  task.state === 'success' ? (
-                    <LuArrowUp className="inline-block align-middle" />
-                  ) : (
-                    <LuArrowDownRight className="inline-block align-middle" />
-                  );
-                const statusText = task.state === 'success' ? 'OK' : 'NOK';
+          {!latestDagRunId ? (
+            <div className="flex items-center justify-center h-40 text-gray-500">
+              {t('dataProductExecution.noExecutionData') ||
+                'No executions yet. Run the process to see results here.'}
+            </div>
+          ) : (
+            <Table className="text-sm">
+              <TableHead>
+                <TableRow>
+                  <TableHeaderCell className="text-center py-2">
+                    {t('dataProductExecution.executionDate')}
+                  </TableHeaderCell>
+                  <TableHeaderCell className="text-center py-2">
+                    {t('dataProductExecution.task')}
+                  </TableHeaderCell>
+                  <TableHeaderCell className="text-center py-2">
+                    {t('dataProductExecution.taskOrder')}
+                  </TableHeaderCell>
+                  <TableHeaderCell className="text-center py-2">
+                    {t('dataProductExecution.status')}
+                  </TableHeaderCell>
+                  <TableHeaderCell className="text-center py-2">
+                    {t('dataProductExecution.log')}
+                  </TableHeaderCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {sortedTasks.map((task, index) => {
+                  const badgeColor =
+                    task.state === 'success'
+                      ? 'bg-emerald-50 text-emerald-900 ring-emerald-600/30'
+                      : 'bg-red-50 text-red-900 ring-red-600/20';
+                  const icon =
+                    task.state === 'success' ? (
+                      <LuArrowUp className="inline-block align-middle" />
+                    ) : (
+                      <LuArrowDownRight className="inline-block align-middle" />
+                    );
+                  const statusText = task.state === 'success' ? 'OK' : 'NOK';
 
-                return (
-                  <TableRow key={task.task_id}>
-                    <TableCell className="text-center py-2">
-                      {formatDate(task.start_date)}
-                    </TableCell>
-                    <TableCell className="text-center py-2">
-                      {task.task_id || 'N/A'}
-                    </TableCell>
-                    <TableCell className="text-center py-2">
-                      <Badge className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset bg-blue-50 text-blue-900 ring-blue-500/30">
-                        <GiAerialSignal className="inline-block align-middle mr-2" />
-                        <span className="align-middle">
-                          {`${index + 1} /
+                  return (
+                    <TableRow key={task.task_id}>
+                      <TableCell className="text-center py-2">
+                        {formatDate(task.start_date)}
+                      </TableCell>
+                      <TableCell className="text-center py-2">
+                        {task.task_id || 'N/A'}
+                      </TableCell>
+                      <TableCell className="text-center py-2">
+                        <Badge className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset bg-blue-50 text-blue-900 ring-blue-500/30">
+                          <GiAerialSignal className="inline-block align-middle mr-2" />
+                          <span className="align-middle">
+                            {`${index + 1} /
                         ${allTasks.length}`}
-                        </span>
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-center py-2">
-                      <Badge
-                        className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset ${badgeColor}`}
-                      >
-                        {icon}
-                        <span className="ml-1 align-middle">{statusText}</span>
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-center py-2">
-                      <Button
-                        size="xs"
-                        variant="primary"
-                        onClick={() => handleLogClick(task.task_id)}
-                      >
-                        {t('dataProductExecution.log')}
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                          </span>
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-center py-2">
+                        <Badge
+                          className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset ${badgeColor}`}
+                        >
+                          {icon}
+                          <span className="ml-1 align-middle">
+                            {statusText}
+                          </span>
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-center py-2">
+                        <Button
+                          size="xs"
+                          variant="primary"
+                          onClick={() => handleLogClick(task.task_id)}
+                        >
+                          {t('dataProductExecution.log')}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
         </div>
 
         <div className="mx-4 border-l-2 h-auto" />
@@ -224,6 +241,18 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
               </h2>
             </div>
             <p className="mb-4">{t('dataProductExecution.controlProcess')}</p>
+
+            {runError && (
+              <div className="mb-3 p-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-md">
+                {runError}
+              </div>
+            )}
+            {runSuccess && (
+              <div className="mb-3 p-2 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md">
+                {t('dataProductExecution.runSuccess') ||
+                  'Execution triggered successfully.'}
+              </div>
+            )}
 
             {isProcessEnabled ? (
               <Button
@@ -241,8 +270,11 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
                   variant="primary"
                   className="mb-2 w-full"
                   onClick={handleRunProcess}
+                  disabled={isRunning}
                 >
-                  {t('dataProductExecution.run')}
+                  {isRunning
+                    ? t('dataProductExecution.running') || 'Running...'
+                    : t('dataProductExecution.run')}
                 </Button>
                 <Button
                   size="md"

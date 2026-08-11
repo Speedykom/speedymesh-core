@@ -42,6 +42,7 @@ import { QualityCheckForm } from '../components/QualityCheckForm';
 interface AddDataContractProps {
   panelState: boolean;
   closePanel: () => void;
+  onSuccess?: () => void;
 }
 
 const STEP_LABELS = [
@@ -79,6 +80,7 @@ const STEP_META = [
 export const AddDataContract = ({
   panelState,
   closePanel,
+  onSuccess,
 }: AddDataContractProps) => {
   const { handleSubmit } = useForm({ mode: 'onChange' });
   const { t } = useTranslation();
@@ -502,8 +504,8 @@ export const AddDataContract = ({
       await createDataContract(
         transformedFormData as TransformedDataContract
       ).unwrap();
-      toast.success(t('dataContract.addDataContract.successMessage'));
       handleClosePanel();
+      onSuccess?.();
     } catch (err: any) {
       if (err?.status === 409) {
         setNameError(

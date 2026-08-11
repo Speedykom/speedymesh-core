@@ -10,6 +10,7 @@ class UserInvitationSerializer(serializers.ModelSerializer):
             'invited_email',
             'invited_role',
             'inviter_role',
+            'target_id',
             'status',
             'created_at',
             'expires_at',

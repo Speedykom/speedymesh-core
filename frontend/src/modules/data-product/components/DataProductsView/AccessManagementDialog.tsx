@@ -1,9 +1,8 @@
-import { Button, Card, Select, SelectItem } from '@tremor/react';
+import { Button, Select, SelectItem } from '@tremor/react';
 import type React from 'react';
 import { useState, useEffect } from 'react';
 import Modal from 'react-modal';
-import { FaUserCircle } from 'react-icons/fa';
-import { HiUserGroup } from 'react-icons/hi';
+import { Users, User } from 'lucide-react';
 import { Slide, toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { useRequestAccessMutation } from '@/modules/data-product/data-product';
@@ -22,6 +21,8 @@ interface AccessManagementDataProductDialogProps {
   requestInfo: { name?: string; team?: { name: string } | null };
 }
 
+type ConsumerChoice = 'TEAM' | 'SINGLE_USER';
+
 const PurposesFR: Array<string> = [
   'Recherche',
   "Intégration de données (combiner ces données avec d'autres produits de données)",
@@ -30,7 +31,7 @@ const PurposesFR: Array<string> = [
   'Assurance qualité',
   'Études de marché',
   'Utilisation éducative',
-  'Projets d’innovation',
+  "Projets d'innovation",
 ];
 const PurposesEN: Array<string> = [
   'Research',
@@ -75,11 +76,11 @@ export default function AccessManagementDataProductDialog({
 
   const handleRequestAccess = async () => {
     try {
-      if (!selectedPurpose || (consumerChoice === 2 && !selectedTeam)) {
+      if (!selectedPurpose || (consumerChoice === 'TEAM' && !selectedTeam)) {
         showToast('error', t('accessManagement.missingFields'));
         return;
       }
-      const access_scope = consumerChoice === 2 ? 'TEAM' : 'SINGLE_USER';
+      const access_scope = consumerChoice === 'TEAM' ? 'TEAM' : 'SINGLE_USER';
       const selectedTeamObj = teamsList?.teams.find(
         (team) => team.id === selectedTeam
       );
@@ -88,7 +89,7 @@ export default function AccessManagementDataProductDialog({
         id: id as string,
         access_scope,
         purpose: selectedPurpose,
-        ...(consumerChoice === 2 &&
+        ...(consumerChoice === 'TEAM' &&
           selectedTeam && {
             selected_team: selectedTeam,
             selected_team_name: selectedTeamName,
@@ -112,139 +113,143 @@ export default function AccessManagementDataProductDialog({
   }
 
   const { t, i18n } = useTranslation();
-  const [consumerChoice, setConsumerChoice] = useState<number>(
-    isTeamAdmin ? 2 : 3
+  const [consumerChoice, setConsumerChoice] = useState<ConsumerChoice>(
+    isTeamAdmin ? 'TEAM' : 'SINGLE_USER'
   );
 
   useEffect(() => {
-    if (isTeamAdmin && consumerChoice === 2 && teamsList?.teams?.length) {
+    if (isTeamAdmin && consumerChoice === 'TEAM' && teamsList?.teams?.length) {
       setSelectedTeam(teamsList.teams[0].id);
     }
   }, [isTeamAdmin, consumerChoice, teamsList]);
 
+  // Values are kept as string literals to stay compatible with the
+  // ConsumerChoice type. Data catalog uses the same pattern.
+  const options = [
+    ...(isTeamAdmin
+      ? [
+          {
+            value: 'TEAM' as const,
+            Icon: Users,
+            label: t('accessManagement.team'),
+            sub: t('accessManagement.teamDesc'),
+          },
+        ]
+      : []),
+    {
+      value: 'SINGLE_USER' as const,
+      Icon: User,
+      label: t('accessManagement.user'),
+      sub: t('accessManagement.dataProductDesc'),
+    },
+  ];
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 absolute top-0 left-0 shadow-inner">
-      <Modal
-        isOpen={isAccessManagementDialogOpen}
-        appElement={document.getElementById('__next') || undefined}
-        onRequestClose={closeModal}
-        contentLabel="Access Management Modal"
-        className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50"
-        overlayClassName="fixed inset-0 bg-black bg-opacity-50"
-        closeTimeoutMS={300}
-        aria-labelledby="modal-title"
-        aria-describedby="modal-description"
+    <Modal
+      isOpen={isAccessManagementDialogOpen}
+      appElement={document.getElementById('__next') || undefined}
+      onRequestClose={closeModal}
+      contentLabel="Access Management Modal"
+      className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50"
+      overlayClassName="fixed inset-0 bg-black bg-opacity-50 z-[10000]"
+      closeTimeoutMS={300}
+      aria-labelledby="modal-title"
+      aria-describedby="modal-description"
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        transition={{ duration: 0.2 }}
+        className="bg-white p-6 relative top-7 rounded-lg shadow-xl w-[950px] max-w-[90vw] md:max-w-[800px] lg:max-w-[950px]"
       >
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-          transition={{ duration: 0.2 }}
-          className="bg-white p-6 relative top-7 rounded-lg shadow-xl w-[950px] max-w-[90vw] md:max-w-[800px] lg:max-w-[950px]"
-        >
-          <div className="space-y-6">
-            <div className="space-y-2">
-              <h1 className="text-3xl font-bold text-gray-900">
-                {t('accessManagement.requestAccessH')}
-              </h1>
-              <div className="text-sm text-gray-600">
-                <p>
-                  {t('accessManagement.requestAccessDesc1')}
-                  <span className="text-blue-600 font-bold">
-                    {requestInfo.name}
-                  </span>
-                </p>
-                <p>
-                  {t('accessManagement.requestAccessDesc3')}
-                  <span className="text-blue-600 font-bold">
-                    {requestInfo.team?.name || ''}
-                  </span>
-                  {t('accessManagement.requestAccessDesc4')}
-                </p>
-              </div>
+        <div className="space-y-6">
+          <div className="space-y-2">
+            <h1 className="text-3xl font-bold text-gray-900">
+              {t('accessManagement.requestAccessH')}
+            </h1>
+            <div className="text-sm text-gray-600">
+              <p>
+                {t('accessManagement.requestAccessDesc1')}
+                <span className="text-blue-600 font-bold">
+                  {requestInfo.name}
+                </span>
+              </p>
+              <p>
+                {t('accessManagement.requestAccessDesc3')}
+                <span className="text-blue-600 font-bold">
+                  {requestInfo.team?.name || ''}
+                </span>
+                {t('accessManagement.requestAccessDesc4')}
+              </p>
             </div>
-            <div className="space-y-3">
-              <div className="flex flex-row justify-between items-center">
-                <p className="text-gray-500 text-sm font-medium">
-                  {t('accessManagement.consumer')}
-                </p>
-                <p className="text-gray-500 text-sm font-medium">
-                  {t('accessManagement.required')}
-                </p>
-              </div>
-              <div className="flex flex-col sm:flex-row gap-x-4 gap-y-4 justify-center">
-                {isTeamAdmin && (
-                  <motion.div
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    className={`flex-1 min-w-0 ${
-                      consumerChoice === 2
-                        ? 'border-blue-600 ring-2 ring-blue-600'
-                        : 'border-gray-200'
-                    } border-2 rounded-lg transition-all duration-200 ease-in-out cursor-pointer`}
-                    onClick={() => setConsumerChoice(2)}
-                  >
-                    <Card className="h-full p-4 flex flex-col items-center text-center">
-                      <div className="border-dashed h-full w-full border-gray-400 border-[1px] rounded px-3 py-5 flex flex-col items-center justify-center">
-                        <FaUserCircle
-                          size={50}
-                          className="text-gray-700 mb-3"
-                        />
-                        <p className="text-lg font-semibold text-gray-800">
-                          {t('accessManagement.team')}
-                        </p>
-                        <p className="text-xs text-gray-500 italic mt-1">
-                          {t('accessManagement.teamDesc')}
-                        </p>
-                      </div>
-                    </Card>
-                  </motion.div>
-                )}
-                <motion.div
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className={`flex-1 min-w-0 ${
-                    consumerChoice === 3
-                      ? 'border-blue-600 ring-2 ring-blue-600'
-                      : 'border-gray-200'
-                  } border-2 rounded-lg transition-all duration-200 ease-in-out cursor-pointer`}
-                  onClick={() => setConsumerChoice(3)}
-                >
-                  <Card className="h-full p-4 flex flex-col items-center text-center">
-                    <div className="border-dashed h-full w-full border-gray-400 border-[1px] rounded px-3 py-5 flex flex-col items-center justify-center">
-                      <HiUserGroup size={50} className="text-gray-700 mb-3" />
-                      <p className="text-lg font-semibold text-gray-800">
-                        {t('accessManagement.user')}
-                      </p>
-                      <p className="text-xs text-gray-500 italic mt-1">
-                        {t('accessManagement.dataProductDesc')}
-                      </p>
-                    </div>
-                  </Card>
-                </motion.div>
-              </div>
-            </div>
-            {consumerChoice === 2 && isTeamAdmin ? (
-              <div className="space-y-2">
-                <div className="flex flex-row justify-between items-center">
-                  <p className="text-gray-700 text-sm font-medium">
-                    {t('accessManagement.team')}
+
+            {/* Consumer type selector — only shown when there's a real choice */}
+            {isTeamAdmin && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-[13px] font-medium text-[#0B0B0B]">
+                    {t('accessManagement.consumer')}
                   </p>
-                  <p className="text-gray-700 text-sm font-medium">
+                  <p className="text-[12px] text-gray-400">
                     {t('accessManagement.required')}
                   </p>
                 </div>
-                <div>
-                  <p className="text-gray-500 text-xs py-1">
-                    {teamsList?.teams?.[0]?.name}
-                  </p>
-
-                  <p className="text-gray-500 text-xs py-1">
-                    {t('accessManagement.teamHit')}
-                  </p>
+                <div className="grid grid-cols-2 gap-3">
+                  {options.map(({ value, Icon, label, sub }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setConsumerChoice(value)}
+                      className={`flex items-start gap-3 p-4 rounded-[10px] border-2 text-left transition-all duration-150 ${
+                        consumerChoice === value
+                          ? 'border-[#56A09A] bg-[#56A09A]/5'
+                          : 'border-[#EBE6E8] bg-white hover:border-[#56A09A]/40 hover:bg-[#FAFAFA]'
+                      }`}
+                    >
+                      <div
+                        className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center ${
+                          consumerChoice === value
+                            ? 'bg-[#56A09A]/15 text-[#56A09A]'
+                            : 'bg-[#F3F4F6] text-[#717171]'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <p
+                          className={`text-[13px] font-semibold leading-5 ${
+                            consumerChoice === value
+                              ? 'text-[#56A09A]'
+                              : 'text-[#0B0B0B]'
+                          }`}
+                        >
+                          {label}
+                        </p>
+                        <p className="text-[11px] text-[#717171] leading-4 mt-0.5">
+                          {sub}
+                        </p>
+                      </div>
+                    </button>
+                  ))}
                 </div>
+
+                {/* Auto-selected team pill — shown when team admin picks Team */}
+                {consumerChoice === 'TEAM' && teamsList?.teams?.[0] && (
+                  <div className="flex items-center gap-2 px-3.5 py-2.5 bg-[#56A09A]/5 border border-[#56A09A]/20 rounded-lg">
+                    <Users className="w-4 h-4 text-[#56A09A] flex-shrink-0" />
+                    <span className="text-[13px] font-medium text-[#56A09A]">
+                      {teamsList.teams[0].name}
+                    </span>
+                    <span className="text-[11px] text-gray-400 ml-auto">
+                      {t('accessManagement.teamHit')}
+                    </span>
+                  </div>
+                )}
               </div>
-            ) : null}
+            )}
+
+            {/* Purpose */}
             <div className="space-y-2">
               <div className="flex flex-row justify-between items-center">
                 <p className="text-gray-700 text-sm font-medium">
@@ -288,24 +293,24 @@ export default function AccessManagementDataProductDialog({
               </div>
             </div>
           </div>
-          <div className="py-4 flex justify-end space-x-3">
-            <Button
-              variant="secondary"
-              className="hover:bg-gray-200 text-gray-700 transition-all duration-200 ease-in-out"
-              onClick={closeModal}
-            >
-              {t('accessManagement.cancel')}
-            </Button>
-            <Button
-              variant="primary"
-              className="bg-primary hover:bg-primary/90 text-white transition-all duration-200 ease-in-out"
-              onClick={handleRequestAccess}
-            >
-              {t('accessManagement.applyButton')}
-            </Button>
-          </div>
-        </motion.div>
-      </Modal>
-    </div>
+        </div>
+        <div className="py-4 flex justify-end space-x-3">
+          <Button
+            variant="secondary"
+            className="hover:bg-gray-200 text-gray-700 transition-all duration-200 ease-in-out"
+            onClick={closeModal}
+          >
+            {t('accessManagement.cancel')}
+          </Button>
+          <Button
+            variant="primary"
+            className="bg-primary hover:bg-primary/90 text-white transition-all duration-200 ease-in-out"
+            onClick={handleRequestAccess}
+          >
+            {t('accessManagement.applyButton')}
+          </Button>
+        </div>
+      </motion.div>
+    </Modal>
   );
 }

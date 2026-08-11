@@ -1,4 +1,106 @@
 {
+  "onboarding": {
+    "badge": "Invitation Onboarding",
+    "welcomeTitle": "Welcome to SpeedyMesh",
+    "welcomeSubtitle": "Get started with {{org}} by setting up your account",
+    "welcomeSubtitleGeneric": "Set up your account to get started",
+    "stepReview": "Review",
+    "stepSetup": "Setup",
+    "stepComplete": "Complete",
+    "keyResponsibilities": "Key Responsibilities",
+    "importantLabel": "Important:",
+    "importantNote": "By accepting this invitation, you acknowledge that you understand your role and responsibilities within this organization and agree to fulfill them to the best of your ability.",
+    "invitationTitle": "Your Invitation",
+    "labelEmail": "Email Address",
+    "labelOrg": "Organisation",
+    "labelTeam": "Team",
+    "labelExpires": "Expires",
+    "continueButton": "Continue to Account Setup",
+    "setup": {
+      "accountInfoTitle": "Account Information",
+      "securityInfoTitle": "Security Information",
+      "orgTeamTitle": "Your Organisation & Team",
+      "emailLabel": "Email Address",
+      "emailNote": "This email cannot be changed",
+      "firstNameLabel": "First Name",
+      "firstNamePlaceholder": "Enter your first name",
+      "lastNameLabel": "Last Name",
+      "lastNamePlaceholder": "Enter your last name",
+      "usernameLabel": "Username",
+      "usernamePlaceholder": "Choose a username",
+      "passwordLabel": "Password",
+      "passwordPlaceholder": "Create a strong password",
+      "confirmLabel": "Confirm Password",
+      "confirmPlaceholder": "Confirm your password",
+      "strengthLabel": "Password Strength",
+      "strengthWeak": "Weak",
+      "strengthFair": "Fair",
+      "strengthGood": "Good",
+      "strengthStrong": "Strong",
+      "reqLength": "At least 8 characters",
+      "reqUppercase": "One uppercase letter",
+      "reqLowercase": "One lowercase letter",
+      "reqNumber": "One number",
+      "reqSpecial": "One special character (!@#$%^)",
+      "roleLabel": "Your Role",
+      "termsPrefix": "I agree to the",
+      "termsLink": "Terms of Service",
+      "termsAnd": "and",
+      "privacyLink": "Privacy Policy",
+      "termsSuffix": ". I acknowledge my role and responsibilities.",
+      "submitButton": "Accept Invitation & Create Account"
+    },
+    "complete": {
+      "title": "Welcome Aboard!",
+      "message": "Your account has been created successfully. You're now a member of {{org}}.",
+      "messageGeneric": "Your account has been created successfully.",
+      "goToLogin": "Go to Login"
+    },
+    "roles": {
+      "organization_admin": {
+        "title": "Organisation Administrator",
+        "subtitle": "Organisation governance and member management",
+        "responsibilities": [
+          "Manage organisation teams and structure",
+          "Invite users to the organisation",
+          "Create teams and appoint Team Admins",
+          "Monitor organisation-wide activity",
+          "Manage organisation settings",
+          "Report to Super Administrator",
+          "Ensure data governance compliance",
+          "Review and approve team access requests"
+        ]
+      },
+      "team_admin": {
+        "title": "Team Administrator",
+        "subtitle": "Team management and member oversight",
+        "responsibilities": [
+          "Manage team members and assignments",
+          "Invite new members to the team",
+          "Create and assign team tasks and projects",
+          "Monitor team performance and progress",
+          "Resolve team-related issues",
+          "Report to Organisation Administrator",
+          "Maintain team communication and coordination",
+          "Review and approve team submissions"
+        ]
+      },
+      "standard_user": {
+        "title": "Standard User",
+        "subtitle": "Data exploration, analysis and consumption",
+        "responsibilities": [
+          "Create and manage personal data products",
+          "Run personal data pipelines",
+          "Browse the Data Hub for shared products",
+          "Request access to locked data products",
+          "View team and organisation information",
+          "Report to Team Administrator",
+          "Build charts and visualizations",
+          "Track access request status"
+        ]
+      }
+    }
+  },
   "register": {
     "badge": "YOU'VE BEEN INVITED",
     "headline": "Create your account",
@@ -49,6 +151,10 @@
     "requestAccessBtn": "Request Access",
     "requestPending": "Access Requested",
     "accessGranted": "Access Granted",
+    "previewAccessTitle": "Preview access",
+    "previewAccessDesc": "You can browse the data preview. Request full access to unlock execution history, charts, and more.",
+    "noAccessTitle": "Access required",
+    "noAccessDesc": "Request access to explore this data product's full capabilities.",
     "requestAccessDesc1": "You are requesting access to the data product ",
     "requestAccessDesc3": "The system will create a data usage agreement for the team ",
     "requestAccessDesc4": " to approve.",
@@ -81,10 +187,11 @@
     "error": "Error creating lightweight data product",
     "errors": {
       "contractNameRequired": "Contract name is required",
+      "contractNameAlreadyExists": "A data contract with this name already exists",
       "descriptionRequired": "Description is required",
       "domainRequired": "Domain is required",
       "nameRequired": "Data product name is required",
-      "nameAlreadyExists": "Data product name already exists",
+      "nameAlreadyExists": "A data product with this name already exists",
       "pipelineNotSaved": "Please save the pipeline before continuing",
       "pipelineRequired": "Please select or create a pipeline",
       "schemaRequired": "At least one schema field is required",
@@ -93,7 +200,11 @@
       "organizationRequired": "Organization is required",
       "scheduleDateRequired": "Schedule date is required",
       "scheduleIntervalRequired": "Schedule interval is required",
-      "processError": "An error occurred while creating the process chain."
+      "processError": "An error occurred while creating the process chain.",
+      "purposeRequired": "Purpose is required",
+      "limitationsRequired": "Limitations is required",
+      "usageRequired": "Usage is required",
+      "formHasErrors": "Please fix the following errors:"
     },
     "labels": {
       "contractName": "Data contract name",
@@ -103,6 +214,8 @@
       "scheduleInterval": "Schedule interval"
     },
     "loading": "Loading...",
+    "creatingContract": "Creating contract...",
+    "publishing": "Publishing...",
     "openInSupersetButton": "Open in Superset",
     "pollingStarted": "Starting pipeline and polling status...",
     "publish": "Publish",
@@ -117,34 +230,6 @@
   },
   "addMemberSidebar": {
     "addExisting": "Add Existing",
-    "addExistingDesc": "Select from registered users",
-    "inviteByEmail": "Invite by Email",
-    "inviteByEmailDesc": "Send an email invitation",
-    "cancel": "Cancel",
-    "sendInvite": "Send Invitation",
-    "sending": "Sending...",
-    "done": "Done",
-    "personalMessage": "Personal Message",
-    "optional": "optional",
-    "personalMessagePlaceholder": "Write a personal note to the invitee...",
-    "errorAlreadyInvited": "This email has already been invited.",
-    "errorDuplicateUsername": "A user with this username already exists.",
-    "errorDuplicateEmail": "A user with this email already exists.",
-    "errorGeneric": "Something went wrong. Please try again.",
-    "successInviteTitle": "Invitation Sent Successfully",
-    "successInviteDesc": "An invitation has been successfully sent to",
-    "viewUser": "View User Invitation",
-    "successAddTitle": "Members Added!",
-    "successAddDesc": "The selected users have been added to the team.",
-    "inviteUser": "Invite User",
-    "inviteUserSubtitle": "Send an invitation to a new user to join your Team.",
-    "roleBadgeTitle": "Role: Standard user",
-    "roleBadgeNote": "Team Admin invitations are for Standard user only",
-    "invitationMessage": "Invitation Message",
-    "characters": "characters",
-    "emailLanguage": "Email Language",
-    "english": "English",
-    "french": "French",
     "addTeamMember": "Add Team Member",
     "addTeamMemberContent": "Fill in the details below to add a new team member.",
     "addUsers": "Add Users",
@@ -180,7 +265,35 @@
     },
     "edit": {
       "teamOnlyToPrivateNotAllowed": "You cannot change a Team Only data product to Private. Only change to Public is allowed."
-    }
+    },
+    "cancel": "Cancel",
+    "characters": "{{count}}/{{max}} characters",
+    "emailLanguage": "Email Language",
+    "english": "English",
+    "errorAlreadyInvited": "This user has already been invited.",
+    "errorGeneric": "Failed to send invitation.",
+    "french": "French",
+    "invitationMessage": "Invitation Message",
+    "inviteUser": "Invite Team Member",
+    "inviteUserSubtitle": "Send an invitation to add a new standard user to your team.",
+    "optional": "Optional",
+    "personalMessagePlaceholder": "Add a personal message...",
+    "roleBadgeNote": "They will have standard user access with all team features.",
+    "roleBadgeTitle": "Standard User",
+    "sendInvite": "Send Invite",
+    "sending": "Sending...",
+    "successInviteDesc": "Invitation sent to",
+    "successInviteTitle": "Invitation Sent",
+    "viewUser": "View Team",
+    "addExistingDesc": "Select from registered users",
+    "inviteByEmail": "Invite by Email",
+    "inviteByEmailDesc": "Send an email invitation",
+    "done": "Done",
+    "personalMessage": "Personal Message",
+    "errorDuplicateUsername": "A user with this username already exists.",
+    "errorDuplicateEmail": "A user with this email already exists.",
+    "successAddTitle": "Members Added!",
+    "successAddDesc": "The selected users have been added to the team."
   },
   "addOrgSidebar": {
     "addAdminLabel": "Add an Admin",
@@ -290,6 +403,10 @@
     "password": "Enter password",
     "roleL": "Role",
     "textDel": "Are you sure you want to delete this item? This action cannot be undone.",
+    "typeToConfirm": "Type",
+    "confirmWord": "delete",
+    "toConfirm": "to confirm.",
+    "nameMismatch": "The text does not match. Please type the confirmation word exactly.",
     "userLabel": "Username"
   },
   "adminsManagement": {
@@ -305,7 +422,27 @@
     "organizationHeader": "Organization",
     "statusHeader": "Status",
     "teamsLabel": "teams",
-    "viewBtn": "View"
+    "viewBtn": "View",
+    "actionsHeader": "Actions",
+    "adminHandoverLabel": "Admin Handover Pending",
+    "adminInviteSentLabel": "Invitation Sent",
+    "adminNotAssigned": "No Admin Assigned",
+    "delete": "Delete",
+    "filterClear": "Clear",
+    "filterStatus": "Filter by status",
+    "filterTeams": "Filter by teams",
+    "filter_all": "All",
+    "filtersBtn": "Filters",
+    "noFilterResults": "No organizations match your filters.",
+    "noSearchResults": "No organizations match \"{{query}}\".",
+    "noFilterResultsDescription": "Try adjusting your search or filter criteria.",
+    "noOrganizationsDescription": "Get started by creating your first organization.",
+    "noOrganizationsFound": "No Organizations Yet",
+    "searchPlaceholder": "Search organizations...",
+    "statusActive": "Active",
+    "statusAwaitingAdmin": "Awaiting Admin",
+    "statusNoAdmin": "No Admin",
+    "teamLabel": "team"
   },
   "analyticsDataModel": {
     "createdAt": "Created at",
@@ -322,6 +459,8 @@
     "lastModified": "Last Modified on",
     "loading": "Loading audit trail...",
     "noChanges": "No changes made to the data product.",
+    "noChangesTitle": "No Changes Yet",
+    "noChangesDesc": "No configuration changes have been recorded for this data product. Changes will appear here once updates are made.",
     "title": "All changes that have been performed",
     "update": "Data Product updated"
   },
@@ -363,7 +502,71 @@
     "saveChanges": "Save Changes",
     "submit": "Submit"
   },
+  "dataCatalog": {
+    "title": "Data Catalog",
+    "description": "Browse and request access to data products from across the platform",
+    "searchPlaceholder": "Search by name, owner, or description...",
+    "filtersTitle": "Filters",
+    "domainLabel": "Domain",
+    "allDomains": "All Domains",
+    "accessTypeLabel": "Access Type",
+    "allAccessTypes": "All Access Types",
+    "public": "Public",
+    "private": "Private",
+    "teamOnly": "Team Only",
+    "restricted": "Restricted",
+    "showingResults": "Showing {{from}}–{{to}} of {{total}} data products",
+    "showingAll": "Showing {{count}} data products",
+    "noResults": "No data products found",
+    "noResultsDesc": "Try adjusting your search or filters.",
+    "noSearchResults": "No data products match \"{{query}}\".",
+    "tryDifferentSearch": "Try adjusting your search or filter criteria.",
+    "owner": "Owner",
+    "team": "Team",
+    "domain": "Domain",
+    "consumers": "Consumers",
+    "version": "Version",
+    "created": "Created",
+    "updated": "Updated",
+    "schedule": "Schedule",
+    "locked": "Locked",
+    "preview": "Preview",
+    "available": "Available",
+    "pending": "Pending",
+    "requestAccess": "Request Access",
+    "requestPending": "Request Pending",
+    "viewProduct": "View Product",
+    "viewPreview": "View Preview",
+    "requestAccessModal": {
+      "title": "Request Access",
+      "subtitle": "Request access to",
+      "purposeLabel": "Purpose",
+      "purposePlaceholder": "Select a purpose...",
+      "scopeLabel": "Access Scope",
+      "scopePersonal": "Personal",
+      "scopePersonalDesc": "Access will be granted only to you",
+      "scopeTeam": "Team",
+      "scopeTeamDesc": "Access will be granted to all your team members",
+      "teamLabel": "Team",
+      "teamPlaceholder": "Select a team...",
+      "submitButton": "Submit Request",
+      "cancelButton": "Cancel",
+      "successMessage": "Access request submitted successfully.",
+      "errorMessage": "Failed to submit request. Please try again."
+    }
+  },
   "charts": {
+    "pageSubtitle": "Browse and manage your charts",
+    "searchPlaceholder": "Search charts...",
+    "categoryAll": "All",
+    "clearFilters": "Clear filters",
+    "resultsCount": "{{count}} results",
+    "noSearchResults": "No charts match \"{{query}}\".",
+    "noChartsAvailableDescription": "There are no charts to display yet.",
+    "sortLabel": "Sort by",
+    "sortDefault": "Default",
+    "sortTitleAsc": "Title (A–Z)",
+    "sortTitleDesc": "Title (Z–A)",
     "addChart": "Add a Chart",
     "apply": "Apply",
     "chartsAvailable": "{{count}} chart available",
@@ -389,7 +592,9 @@
     "startDate": "Start Date",
     "tryAdjustingDateRange": "Try adjusting your date range or clear the filter",
     "viewDetails": "View Data Contract",
-    "visualizationType": "Visualization Type"
+    "visualizationType": "Visualization Type",
+    "tryDifferentSearch": "Try adjusting your search or filter criteria.",
+    "categoryLabel": "Chart Type"
   },
   "cohisIntegration": {
     "baseUrl": "Base URL",
@@ -415,6 +620,7 @@
     "add": "Add",
     "at": "At",
     "cancel": "Cancel",
+    "clear": "Clear",
     "close": "Close",
     "from": "from",
     "loading": "Loading...",
@@ -424,7 +630,8 @@
     "validate": "Validate",
     "validating": "Validating...",
     "checking": "checking...",
-    "notSet": "Not Set"
+    "notSet": "Not Set",
+    "lastUpdate": "Last Update"
   },
   "contractCard": {
     "typeBadge": "Data Contract",
@@ -445,6 +652,10 @@
     "DescLabel": "Description",
     "editDataDesc": "To modify a Data Product, you need to specify all the characteristics down below",
     "editDataTitle": "Edit Data Product",
+    "editDataSubtitle": "Update the description, access type, domain, and tags.",
+    "editDataLabel": "Data Product",
+    "editSuccess": "Data Product modified successfully",
+    "editFailed": "Failed to update data product",
     "FieldsLabel": "Fields",
     "fin": "Submit",
     "modelLabel": "Model",
@@ -466,6 +677,18 @@
     "searchTitle": "Search for an existing data contract"
   },
   "dashboardFeature": {
+    "pageSubtitle": "Browse and manage your dashboards",
+    "searchPlaceholder": "Search dashboards...",
+    "clearFilters": "Clear filters",
+    "resultsCount": "{{count}} results",
+    "noSearchResults": "No dashboards match \"{{query}}\".",
+    "noDashboardsDescription": "There are no dashboards to display yet.",
+    "filterAll": "All",
+    "filterPublished": "Published",
+    "filterDraft": "Draft",
+    "sortDefault": "Default",
+    "sortTitleAsc": "Title (A–Z)",
+    "sortTitleDesc": "Title (Z–A)",
     "addToFavorites": "Add to favorites",
     "changedBy": "Changed by",
     "created": "Created",
@@ -490,7 +713,9 @@
     "status": "Status",
     "typeAtLeast2Characters": "Type at least 2 characters",
     "updatedAgo": "Updated ago",
-    "viewBtn": "View"
+    "viewBtn": "View",
+    "noFavoriteDashboardsDescription": "Add dashboards to your favorites to see them here.",
+    "tryDifferentSearch": "Try adjusting your search or filter criteria."
   },
   "dashboards": {
     "createDashboardBtn": "Create New Dashboard",
@@ -509,7 +734,6 @@
         "toolbarTitle": "SQL quality check",
         "showHelp": "Show help",
         "hideHelp": "Hide help",
-
         "emptyQuery": "Query cannot be empty.",
         "useCurlyPlaceholders": "Use curly placeholders like {table} / {column} instead of the actual table and column names. {{expr}} is not supported.",
         "forbiddenKeyword": "Forbidden keyword detected: {{keyword}}. Only read-only checks are allowed.",
@@ -519,13 +743,11 @@
         "unknownPlaceholders": "Unknown placeholder(s): {{placeholders}}.",
         "expectedAllPlaceholders": "Missing required placeholders: {{placeholders}}.",
         "scalarResultHint": "This query should return a single value (one column), e.g. COUNT(*) or EXISTS(...).",
-
         "incompleteQuery": "The query is incomplete. Check for a missing column, keyword, or closing parenthesis.",
         "incompleteQueryTyping": "Continue typing — the query looks incomplete.",
         "syntaxErrorGeneric": "Syntax error. Check commas, parentheses, and operators near the highlighted area.",
         "invalidSql": "Invalid SQL syntax.",
         "lineCol": "Line {{line}}, Col {{column}}: {{message}}",
-
         "helpTitle": "How to write SQL quality checks",
         "helpBullets": {
           "placeholdersLead": "Use curly placeholders like {table} / {column} instead of the actual table and column names, The CLI will replace them.",
@@ -542,7 +764,6 @@
         "exampleBoundsDesc": "All values of a specific column must be within the range ]1-100[",
         "pairWith": "Pair with Constraint : ",
         "insertBtn": "Insert",
-
         "completion": {
           "tablePlaceholderInfo": "Replaced by the table/view name",
           "columnPlaceholderInfo": "Replaced by the column name",
@@ -735,13 +956,19 @@
       "cancelButton": "Cancel",
       "deleteButton": "Delete Data Contract"
     },
+    "actionSuccess": {
+      "close": "Close",
+      "create": "Data Contract Created",
+      "update": "Data Contract Updated",
+      "delete": "Data Contract Deleted"
+    },
     "errorLoadingContract": "Error loading data contract",
     "loading": "Loading...",
     "noContractsFoundMessage": "No data contracts found",
     "noQualityChecks": "No quality checks",
-    "noSearchResults": "No results found for \"{{searchQuery}}\"",
+    "noSearchResults": "No data contracts match \"{{query}}\".",
     "getStartedCreating": "Get started by creating a new data contract.",
-    "tryDifferentSearch": "Try a different search term.",
+    "tryDifferentSearch": "Try adjusting your search or filter criteria.",
     "searchPlaceholder": "Search for data contracts by name",
     "pageTitle": "Data Contracts",
     "pageSubtitle": "Manage and explore your data contracts ecosystem.",
@@ -879,9 +1106,19 @@
       "InvalidFilenameIncludeDatetime": "Include datetime in filename must be disabled",
       "InvalidFilenameIncludeSplit": "Include split in filename must be disabled",
       "InvalidFilenameIncludeTime": "Include time in filename must be disabled"
-    }
+    },
+    "tryDifferentSearch": "Try adjusting your search or filter criteria.",
+    "noSearchResults": "No pipelines match \"{{query}}\".",
+    "noFilterResults": "No pipelines match your filters."
   },
   "dataProduct": {
+    "actionSuccess": {
+      "close": "Close",
+      "update": "Data Product Updated",
+      "updateMessage": "The data product has been updated successfully.",
+      "delete": "Data Product Deleted",
+      "deleteMessage": "The data product has been deleted successfully."
+    },
     "status": {
       "success": "Success",
       "running": "Running",
@@ -945,6 +1182,14 @@
       "createdByMe": "Created By Me",
       "createdByTeam": "Created By Team",
       "createdByOrganisation": "Created By Organisation",
+      "grantedAccess": "Granted Access",
+      "noGrantedAccess": "No Granted Access Yet",
+      "noGrantedAccessDesc": "Data products for which your access request has been approved will appear here.",
+      "noProductsCreatedByMe": "You haven't created any data products yet",
+      "noProductsCreatedByTeam": "No data products from your team yet",
+      "noProductsCreatedByTeamDesc": "Data products created by your team members will appear here.",
+      "noProductsCreatedByOrg": "No data products from your organisation yet",
+      "noProductsCreatedByOrgDesc": "Data products created by members of your organisation will appear here.",
       "description": "Manage and explore your data products ecosystem",
       "errorLoadingData": "Error loading data.",
       "filterByTagsLabel": "Filter by Tags",
@@ -953,10 +1198,11 @@
       "lightweightButton": "Create Lightweight Data Product",
       "loading": "Loading...",
       "mergeButton": "Merge",
+      "viewDataProduct": "View Data Product",
       "mergeModeActive": "Merge Mode Active",
       "mergeSelectedButton": "Merge Selected ({{count}})",
       "noDataProductsFound": "No data products found",
-      "noSearchResults": "No data products match your search for \"{{searchQuery}}\". Try adjusting your filters or search terms.",
+      "noSearchResults": "No data products match \"{{query}}\".",
       "private": "Private",
       "public": "Public",
       "resultsFoundFor": "results found for",
@@ -964,7 +1210,9 @@
       "selectAccessTypePlaceholder": "Select access type...",
       "selectProductsToMerge": "Select {{count}} data products to merge them together",
       "team": "Team:",
-      "teamOnly": "Team Only"
+      "teamOnly": "Team Only",
+      "noSearchResultsTitle": "No data products match \"{{query}}\".",
+      "tryDifferentSearch": "Try adjusting your search or filter criteria."
     },
     "share": {
       "accessDuration": "Access Duration",
@@ -1014,7 +1262,9 @@
       "tooltips": {
         "copyUrl": "Copy URL",
         "openInNewTab": "Open in new tab"
-      }
+      },
+      "noDataYet": "This data product has no data yet. Run its pipeline (or seed the parquet) before exposing it externally.",
+      "genericError": "Something went wrong. Please try again."
     },
     "edit": {
       "teamOnlyToPrivateNotAllowed": "You cannot change a Team Only data product to Private. Only change to Public is allowed."
@@ -1023,6 +1273,8 @@
   "dataProductAccessHistory": {
     "actions": "Actions",
     "date": "Date",
+    "emptyTitle": "No Access Requests",
+    "emptyDesc": "No access requests have been made for this data product yet. Approved and denied requests will appear here.",
     "loading": "Loading...",
     "purpose": "Purpose",
     "requester": "Requester",
@@ -1054,6 +1306,9 @@
     "firstCardOwnerLabel": "Owner",
     "firstTabAccessRequestHistory": "Access Request History",
     "firstTabAuditTrail": "Audit Trail",
+    "dataTabEmptyTitle": "No Data Available",
+    "dataTabEmptyDesc": "Data will appear here once the pipeline has run and records have been ingested into this data product.",
+    "firstTabData": "Data",
     "firstTabGeneral": "General",
     "firstTabGovernance": "Governance",
     "firstTabInputPorts": "Input Ports",
@@ -1070,6 +1325,7 @@
     "lastValidated": "Last Validated At :",
     "logsModalTitle": "Validation Logs",
     "nextExecutionOnceText": "Executed Once",
+    "noLogsAvailable": "No log output available for this validation run.",
     "noValidationHistory": "No validation history available",
     "noValidationResult": "No validation results available",
     "reason": "Reason : ",
@@ -1100,7 +1356,9 @@
     "viewLogs": "View Logs",
     "checkingDataForModel": "Checking data availability for the data model..",
     "noDataForDataModel": "No data available yet to display the data model.",
-    "dataModelError": "Unable to load the data model at the moment."
+    "dataModelError": "Unable to load the data model at the moment.",
+    "dataTabReadyTitle": "Data Available",
+    "dataTabReadyDesc": "Records have been ingested into this data product."
   },
   "dataProductExecution": {
     "controlProcess": "Control the execution process:",
@@ -1115,7 +1373,35 @@
     "run": "Run",
     "status": "Status",
     "task": "Task",
-    "taskOrder": "Task Order"
+    "taskOrder": "Task Order",
+    "errorLoadingHistory": "Failed to load execution history.",
+    "executionHistory": "Execution History",
+    "manual": "Manual",
+    "noExecutions": "No executions found. Run the process to see history here.",
+    "noSteps": "No task details available.",
+    "cancel": "Cancel",
+    "cancelling": "Cancelling...",
+    "cancelSuccess": "Run cancelled successfully.",
+    "rerun": "Rerun",
+    "totalExecutions": "Total executions",
+    "rerunError": "Failed to trigger rerun. Check that a pipeline is configured for this data product.",
+    "rerunSuccess": "Rerun triggered successfully.",
+    "runSuccess": "Execution triggered successfully.",
+    "running": "Running...",
+    "scheduled": "Scheduled",
+    "searchPlaceholder": "Search runs…",
+    "nextRun": "Next run",
+    "active": "Active",
+    "paused": "Paused",
+    "pause": "Pause",
+    "resume": "Resume",
+    "schedule": "Schedule",
+    "lastRun": "Last run",
+    "totalRuns": "Total runs",
+    "noExecutionsTitle": "No executions yet",
+    "noExecutionsDesc": "Click Run Now above to trigger the first execution of this data product.",
+    "viewLogs": "Logs",
+    "noLogs": "No log output available for this task."
   },
   "dataProductHistory": {
     "loading": "Loading...",
@@ -1152,7 +1438,9 @@
     "usersAccessRightFeature": "Access Right",
     "usersNameFeature": "Name",
     "usersOrganizationsFeature": "Organizations",
-    "usersTeamsFeature": "Teams"
+    "usersTeamsFeature": "Teams",
+    "noUsersTitle": "No Users With Access",
+    "noUsersDesc": "No users have been granted access to this data product yet."
   },
   "dataSourceSelection": {
     "pipelineUsed": "Used Data Pipeline",
@@ -1192,7 +1480,27 @@
     "searchUsers": "Search users...",
     "selectUser": "Select a user",
     "updateBtn": "Update Organization",
-    "userRequired": "An admin must be selected."
+    "userRequired": "An admin must be selected.",
+    "adminAlreadyOwnsOrg": "This user is already an admin of another organization.",
+    "assignAdminLabel": "Assign Administrator",
+    "available": "Available",
+    "cancelChange": "Cancel",
+    "changeAdminLabel": "Change Administrator",
+    "currentAdminLabel": "Current Administrator",
+    "disabled": "Disabled",
+    "errorMessage": "An error occurred while updating the organization.",
+    "inviteNewAdmin": "Invite New Admin",
+    "inviteNote": "The current admin will remain until the new admin accepts the invitation.",
+    "loading": "Loading...",
+    "selectExistingUser": "Select Existing User",
+    "successMessage": "Organization updated successfully.",
+    "successMessageWithInvite": "Organization updated and invitation sent.",
+    "updatingBtn": "Updating...",
+    "adminOf": "Admin · {{org}}",
+    "invitePending": "Organization updated. This email already has a pending invitation.",
+    "inviteEmailExists": "Organization updated. The email address is already in use.",
+    "inviteFailed": "Organization updated, but the invitation could not be sent.",
+    "cancelBtn": "Cancel"
   },
   "EditTeamSidebar": {
     "editTeam": "Edit Team",
@@ -1209,7 +1517,17 @@
     "userRequired": "A user must be selected"
   },
   "DeleteTeamSidebar": {
-    "deleteTeamSuccess": "Team deleted successfully"
+    "confirmDel": "Delete Team",
+    "textDel": "This will permanently delete this team and remove all of its members.",
+    "cannotUndo": "This action cannot be undone.",
+    "typeToConfirm": "Please type",
+    "toConfirm": "to confirm.",
+    "confirmWord": "delete",
+    "nameMismatch": "The text does not match. Please type the confirmation word exactly.",
+    "cancelButton": "Cancel",
+    "deleteButton": "Delete Team",
+    "deleteTeamSuccess": "Team deleted successfully",
+    "deleteTeamError": "Failed to delete team. Please try again."
   },
   "errors": {
     "accessTypeRequired": "Access type is required",
@@ -1245,6 +1563,17 @@
     "openFullScreen": "Full Screen Mode",
     "pageSubtitle": "Edit and manage your data pipeline using the Apache Hop visual editor",
     "pipelineEditor": "Pipeline Editor",
+    "queuePosition": "You are #{{position}} in line",
+    "retry": "Try again",
+    "startFailed": "Your workspace could not be started",
+    "starting": {
+      "title": "Your workspace is starting",
+      "stepPrepare": "Preparing workspace",
+      "stepEngine": "Starting the pipeline engine",
+      "stepFinish": "Syncing your files & finishing up",
+      "elapsedLabel": "Elapsed",
+      "note": "The very first start takes a few minutes while your personal environment is prepared. This page updates automatically — no need to reload."
+    },
     "waitingInQueueMessageDescription": "Please wait while we prepare your Hop instance.",
     "waitingInQueueMessageTitle": "Preparing your Hop instance..."
   },
@@ -1281,7 +1610,15 @@
     "link": "link",
     "location": "Location",
     "name": "Name",
-    "type": "Type"
+    "noPipelineTitle": "No Pipeline Connected",
+    "noPipelineDesc": "This data product has no input pipeline linked yet. Connect a data pipeline to start ingesting data.",
+    "type": "Type",
+    "dataSources": "Data Sources",
+    "sourceSystem": "Source System",
+    "limitations": "Limitations",
+    "usage": "Usage",
+    "pipelineSection": "Pipeline",
+    "helpText": "The input port shows how raw data enters this product — it links to the upstream pipeline responsible for ingesting and delivering data for processing."
   },
   "learnMore": {
     "learnMoreText": "Learn More about SpeedyMesh"
@@ -1370,7 +1707,8 @@
     "dashboard": "Dashboard",
     "dashboards": "Dashboards",
     "dataContracts": "Data Contracts",
-    "dataProducts": "Data Products",
+    "dataCatalog": "Data Catalog",
+    "dataProducts": "My Data Products",
     "home": "Home",
     "manage": "Manage",
     "pipelines": "Data Pipelines",
@@ -1406,6 +1744,12 @@
     "11": "December"
   },
   "accessRequestList": {
+    "actionSuccess": {
+      "close": "Close",
+      "approved": "Request Approved",
+      "denied": "Request Denied",
+      "revoked": "Access Revoked"
+    },
     "title": "Access Requests",
     "subtitle": "Manage incoming access requests to your data products and track requests you've sent.",
     "statCards": {
@@ -1417,6 +1761,10 @@
     "tabs": {
       "received": "Received",
       "sent": "Sent"
+    },
+    "searchPlaceholder": {
+      "received": "Search by requester or data product…",
+      "sent": "Search by data product or owner…"
     },
     "table": {
       "requester": "Requester",
@@ -1560,7 +1908,32 @@
     "organizationsCount": "{{count}} organization",
     "searchPlaceholder": "Search organizations and more",
     "title": "Global Organizational Map",
-    "uniqueIdentifier": "Unique Identifier of Organization"
+    "uniqueIdentifier": "Unique Identifier of Organization",
+    "noOrganizations": "No organizations yet.",
+    "noOrganizationsDescription": "No organizations have been created yet. Create an organization to get started.",
+    "noResults": "No organizations match your search.",
+    "noResultsDescription": "Try adjusting your search term.",
+    "clearSearch": "Clear Search",
+    "loadingMap": "Loading network map…",
+    "loadingError": "Failed to load organizations map",
+    "retry": "Retry",
+    "clearSelection": "Clear",
+    "sampleAgreementName": "Sample Agreement",
+    "agreementsSection": "Agreements ({{count}})",
+    "noAgreementsYet": "No agreements yet",
+    "viewOrganization": "View organization",
+    "overview": "Overview",
+    "legend": "Legend",
+    "activeAgreement": "Active agreement",
+    "previewAgreement": "Preview (no agreements yet)",
+    "samplePreview": "This is a preview of how agreements will appear",
+    "accessScope": "Access Scope",
+    "purpose": "Purpose",
+    "created": "Created",
+    "organizationLabel": "Organization",
+    "agreementCount": "{{count}} agreement",
+    "agreementCount_plural": "{{count}} agreements",
+    "agreements": "Agreements"
   },
   "orgUnits": {
     "level1": "National",
@@ -1571,7 +1944,31 @@
     "level6": "Community / Village"
   },
   "outputPorts": {
-    "info": "Information about the output port"
+    "info": "Information about the output port",
+    "noPortsTitle": "No Output Ports",
+    "noPortsDesc": "No output ports have been configured for this data product. Output ports define the data contract consumers subscribe to.",
+    "contractName": "Contract Name",
+    "portType": "Port Type",
+    "status": "Status",
+    "version": "Version",
+    "created": "Created",
+    "schema": "Schema Name",
+    "physicalType": "Physical Type",
+    "fields": "Fields",
+    "fieldName": "Field",
+    "fieldType": "Type",
+    "servers": "Endpoints",
+    "accessEndpoints": "Access Endpoints",
+    "limitations": "Limitations",
+    "usage": "Usage",
+    "purpose": "Purpose",
+    "portLabel": "Port",
+    "of": "of",
+    "aboutSection": "About",
+    "schemaSection": "Schema",
+    "noContractLinked": "No data contract linked",
+    "contractError": "Could not load contract",
+    "helpText": "Output ports expose this Data Product's data through formal Data Contracts that define the schema, version, and access rules consumers must respect."
   },
   "pagination": {
     "back": "Previous Page",
@@ -1609,10 +2006,12 @@
     "YESTERDAY": "YESTERDAY"
   },
   "pipeline": {
+    "actionSuccess": {
+      "close": "Close",
+      "create": "Pipeline Created",
+      "delete": "Pipeline Deleted"
+    },
     "actions": {
-      "addPipeline": "Add Data Pipeline",
-      "createPipeline": "Create Data Pipeline",
-      "uploadPipeline": "Upload Data Pipeline",
       "addPipeline": "Add Pipeline",
       "createPipeline": "Create Pipeline",
       "uploadPipeline": "Upload Pipeline",
@@ -1640,7 +2039,7 @@
       "urlName": "DHIS2 Domain Name"
     },
     "advancedPipeline": "Customized Data Pipeline",
-    "backToPipelines": "Back To Data Pipelines",
+    "backToPipelines": "Back to Data Pipelines",
     "delete": {
       "active": "active",
       "cancelButton": "Cancel",
@@ -1655,7 +2054,8 @@
       "processStatus": "Status",
       "successMessage": "Data Pipeline deleted successfully",
       "title": "Delete Data Pipeline: ",
-      "warningMessage": "Warning! After deleting the data pipeline, the following process chains will be disabled:"
+      "warningMessage": "Warning! After deleting the data pipeline, the following process chains will be disabled:",
+      "warningMessageNoChains": "Warning! Deleting this data pipeline cannot be undone."
     },
     "list": {
       "all": "All",
@@ -1699,7 +2099,6 @@
         "errorInvalidType": "Only .hpl data pipeline files are supported.",
         "errorTooManyFiles": "Please upload only one file."
       },
-      "pipelineName": "Data Pipeline Name*",
       "pipelineName": "Pipeline Name",
       "alreadyExists": "A pipeline with this name already exists. Please choose a different name."
     },
@@ -1716,7 +2115,8 @@
       "pipelineInvalidName": "Invalid characters. Data Pipeline Name must consist exclusively of alphanumeric characters, dashes, dots and underscores.",
       "pipelineNameRequired": "Data pipeline name is required",
       "urlRequired": "DHIS2 Domain Name is required",
-      "usernameRequired": "Username is required"
+      "usernameRequired": "Username is required",
+      "pipelineAlreadyExists": "A pipeline with this name already exists"
     }
   },
   "processChain": {
@@ -1863,7 +2263,68 @@
         "newPass": "New Password",
         "passwordChangeError": "There was an error changing your password.",
         "passwordChangeSuccess": "Your password has been successfully changed.",
-        "passwordsDoNotMatch": "Passwords do not match"
+        "passwordsDoNotMatch": "Passwords do not match",
+        "subtitle": "Update your password regularly to keep your account secure.",
+        "currentPass": "Current Password",
+        "currentPassPlaceholder": "Enter your current password",
+        "newPassPlaceholder": "Enter your new password",
+        "confirmNewPass": "Confirm New Password",
+        "confirmPassPlaceholder": "Confirm your new password",
+        "updatePassword": "Update Password"
+      },
+      "title": "Profile",
+      "subtitle": "Manage your account settings, team information, and organisation details.",
+      "personalInfo": "Personal Information",
+      "usernameLabel": "Username",
+      "usernameCannotChange": "(Cannot be changed)",
+      "usernameHelp": "Your username cannot be modified. Contact support if you need assistance.",
+      "emailAddress": "Email Address",
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "teamInfo": "Team Information",
+      "teamName": "Team Name",
+      "teamAdmin": "Team Administrator",
+      "organisation": "Organisation",
+      "organisationName": "Organisation Name",
+      "organisationAdmin": "Organisation Admin",
+      "teamMembers": "Team Members",
+      "membersCount": "{{count}} members",
+      "colMember": "Member",
+      "colRole": "Role",
+      "colStatus": "Status",
+      "colJoined": "Joined",
+      "showingResults": "Showing {{from}} to {{to}} of {{total}} results",
+      "previous": "Previous",
+      "next": "Next",
+      "memberStatus": {
+        "active": "Active",
+        "pending": "Pending",
+        "inactive": "Inactive"
+      },
+      "roles": {
+        "teamMember": "Team Member",
+        "teamAdmin": "Team Admin",
+        "organisationAdmin": "Organisation Admin",
+        "superAdmin": "Super Admin"
+      },
+      "verify": {
+        "title": "Verify Your Email",
+        "sentTo": "We've sent a verification code to",
+        "checkInbox": "Check your inbox and spam folder for a verification code",
+        "expiresIn": "This link will expire in",
+        "iHaveCode": "I Have the Code",
+        "enterCode": "Enter Verification Code",
+        "didntReceive": "Didn't receive a code?",
+        "sendAgain": "Send Again",
+        "verifyEmail": "Verify Email",
+        "back": "Back",
+        "errors": {
+          "enterCode": "Please enter the 6-digit code",
+          "invalidCode": "Invalid or expired verification code",
+          "emailInUse": "This email address is already in use by another account.",
+          "updateFailed": "Failed to update email. Please try again."
+        }
       },
       "givenNames": "Given Names ",
       "lastName2": "Last name ",
@@ -1944,8 +2405,8 @@
     "invitations": {
       "email": "Email",
       "role": "Role",
-      "sentDate": "Sent Date",
-      "expires": "Expires",
+      "sentDate": "Sent on",
+      "expires": "Expires on",
       "resend": "Resend",
       "cancel": "Cancel",
       "noInvitations": "No invitations sent yet.",
@@ -1954,7 +2415,8 @@
         "expired": "Expired",
         "accepted": "Accepted",
         "cancelled": "Cancelled"
-      }
+      },
+      "noInvitationsDescription": "Invitations you send to new users will appear here."
     },
     "filters": {
       "title": "Filters",
@@ -1977,8 +2439,9 @@
       "noteForTeamAdmin": "Team Admin invitations are for standard users only",
       "emailLabel": "Email Address",
       "emailPlaceholder": "hello@speedykom.de",
+      "invalidEmail": "Please enter a valid email address.",
       "messageLabel": "Invitation Message",
-      "optional": "(Optional)",
+      "optional": "Optional",
       "messagePlaceholder": "Add a personal message to the invitation...",
       "characters": "{{count}}/{{max}} characters",
       "roleLabel": "Role",
@@ -1988,11 +2451,17 @@
       "orgLabel": "Select Organisation",
       "orgPlaceholder": "Choose an organisation...",
       "noOrgsAvailable": "No organisations without an admin",
+      "searchOrgs": "Search organisations...",
       "createNewOrg": "Create New Organisation",
+      "selectOrgDesc": "Choose from existing organisations",
+      "createOrgDesc": "Set up a new organisation",
       "teamLabel": "Select Team",
       "teamPlaceholder": "Choose a team...",
       "noTeamsAvailable": "No teams without an admin",
+      "searchTeams": "Search teams...",
       "createNewTeam": "Create New Team",
+      "selectTeamDesc": "Choose from existing teams",
+      "createTeamDesc": "Set up a new team",
       "langLabel": "Email Language",
       "langEN": "English",
       "langFR": "French",
@@ -2001,9 +2470,14 @@
       "creatingOrg": "Creating...",
       "errorOrgExists": "An organisation with this name already exists.",
       "errorOrgCreate": "Failed to create organisation. Please try again.",
+      "newOrg": "New",
+      "orgNameAvailable": "Name available",
       "orgRequired": "Please select or create an organisation for this Organisation Admin.",
+      "teamRequired": "Please select or create a team for this Team Admin.",
       "newTeam": "New",
+      "newOrg": "New",
       "teamNameAvailable": "Name available",
+      "orgNameAvailable": "Name available",
       "teamNamePlaceholder": "Enter team name",
       "createTeamBtn": "Create Team",
       "errorTeamExists": "A team with this name already exists in this organisation.",
@@ -2019,21 +2493,52 @@
       "title": "Enable User",
       "description": "Re-enabling \"{{name}}\" will restore their access to the platform.",
       "cancel": "Cancel",
-      "confirm": "Enable User"
+      "confirm": "Enable User",
+      "typeToConfirm": "Type",
+      "confirmWord": "enable",
+      "toConfirm": "to confirm.",
+      "nameMismatch": "The text does not match. Please type the confirmation word exactly."
     },
     "disableModal": {
       "title": "Disable User",
       "description": "Disabling \"{{name}}\" will prevent them from accessing the platform. You can re-enable them at any time.",
       "confirming": "Disabling user — you can still cancel...",
       "cancel": "Cancel",
-      "confirm": "Disable User"
+      "confirm": "Disable User",
+      "typeToConfirm": "Type",
+      "confirmWord": "disable",
+      "toConfirm": "to confirm.",
+      "nameMismatch": "The text does not match. Please type the confirmation word exactly."
     },
     "deleteModal": {
       "title": "Delete User",
       "description": "This will permanently delete \"{{name}}\" and all associated data. This action cannot be undone.",
       "confirming": "Deleting user — you can still cancel...",
       "cancel": "Cancel",
-      "confirm": "Delete User"
+      "confirm": "Delete User",
+      "typeToConfirm": "Type",
+      "confirmWord": "delete",
+      "toConfirm": "to confirm.",
+      "nameMismatch": "The text does not match. Please type the confirmation word exactly."
+    },
+    "actionSuccess": {
+      "close": "Close",
+      "delete": {
+        "title": "User Deleted",
+        "message": "The user has been permanently deleted."
+      },
+      "disable": {
+        "title": "User Disabled",
+        "message": "The user has been disabled and can no longer access the platform."
+      },
+      "enable": {
+        "title": "User Enabled",
+        "message": "The user has been enabled and can access the platform again."
+      },
+      "add": {
+        "title": "User Created",
+        "message": "The new user account has been created successfully."
+      }
     },
     "tabs": {
       "allUsers": "All Users",
@@ -2051,7 +2556,9 @@
       "standardUser": "Standard User",
       "superAdmin": "Super Admin",
       "teamAdmin": "Team Admin"
-    }
+    },
+    "noUsersDescription": "Invite users to get started.",
+    "tryDifferentSearch": "Try adjusting your search or filter criteria."
   },
   "homeDashboard": {
     "title": "Dashboard",
@@ -2201,5 +2708,137 @@
     "ownerRetailBase": "RetailBase",
     "ownerTransCo": "TransCo",
     "ownerDataCo": "DataCo"
+  },
+  "teamsPage": {
+    "title": "Teams",
+    "subtitle": "Manage your organization's teams",
+    "table": {
+      "statusColumn": "Status",
+      "administratorColumn": "Administrator",
+      "membersColumn": "Members",
+      "invitationSentTo": "Invitation sent to",
+      "handoverInProgress": "Handover in progress",
+      "notAssigned": "Not assigned",
+      "noResults": "No teams match your filters",
+      "noSearchResults": "No teams match \"{{query}}\".",
+      "noResultsDescription": "Try adjusting your search or filter criteria.",
+      "membersCount": "{{count}} users"
+    },
+    "status": {
+      "active": "Active",
+      "awaitingAdmin": "Awaiting Admin",
+      "noAdmin": "No Admin"
+    },
+    "filters": "Filters",
+    "filterModal": {
+      "title": "Filters",
+      "teamStatus": "Team Status",
+      "active": "Active",
+      "awaitingAdmin": "Awaiting Admin",
+      "noAdmin": "No Admin",
+      "numberOfMembers": "Number of members",
+      "members0": "0 Members",
+      "members1to5": "1-5 Members",
+      "members6to10": "6-10 Members",
+      "members10plus": "10+ Members",
+      "reset": "Reset",
+      "apply": "Apply Filters"
+    },
+    "searchPlaceholder": "Search teams by name...",
+    "createTeamBtn": "Create Team",
+    "emptyState": {
+      "noTeamYet": "No Team Yet",
+      "description": "Create your first Team to start managing users, teams, and resources.",
+      "createBtn": "Create Team"
+    }
+  },
+  "createOrgModal": {
+    "cancelBtn": "Cancel",
+    "createBtn": "Create",
+    "creatingBtn": "Creating...",
+    "emailAlreadyExists": "This email address is already in use.",
+    "emailLabel": "Email Address",
+    "emailRequired": "Email is required.",
+    "errorMessage": "Failed to create organization.",
+    "inviteAdminLabel": "Invite Administrator",
+    "inviteNewAdmin": "Invite New Admin",
+    "messageLabel": "Message",
+    "messagePlaceholder": "Add a personal message (optional)...",
+    "orgCreatedInviteEmailExists": "Organization created. The email address is already in use.",
+    "orgCreatedInviteFailed": "Organization created, but the invitation could not be sent.",
+    "orgCreatedInvitePending": "Organization created. This email already has a pending invitation.",
+    "orgNameLabel": "Organization Name",
+    "orgNamePlaceholder": "e.g., Acme Corporation",
+    "subtitle": "Create a new organization and invite an administrator.",
+    "successTitle": "Organization Created",
+    "successMessage": "The organization has been created successfully.",
+    "successMessageWithInvite": "The organization was created and an invitation has been sent to the administrator.",
+    "title": "Create Organization",
+    "selectAdminLabel": "Organisation Administrator",
+    "selectExistingAdminBtn": "Select Existing Admin",
+    "selectExistingAdminDesc": "Assign an existing user",
+    "inviteNewAdminDesc": "Send an invitation by email"
+  },
+  "createTeamModal": {
+    "backToSelection": "Back to Selection",
+    "cancelBtn": "Cancel",
+    "createBtn": "Create Team",
+    "creating": "Creating...",
+    "emailLabel": "Email Address",
+    "emailPlaceholder": "Enter admin email address",
+    "inviteNewAdmin": "Invite New Admin",
+    "messageLabel": "Invitation Message",
+    "messagePlaceholder": "Add a personal message to the invitation...",
+    "pendingDesc": "The invitation will be sent once the team is created.",
+    "pendingTitle": "Pending Activation",
+    "selectAdminLabel": "Select Team Administrator",
+    "subtitle": "Set up a new team with an administrator.",
+    "successTitle": "Team Created",
+    "teamNameLabel": "Team Name",
+    "teamNamePlaceholder": "e.g., Engineering Team",
+    "title": "Create Team",
+    "viewUserBtn": "View Team",
+    "inviteAdminLabel": "Invite Administrator Optional",
+    "charCounter": "{{count}}/300 characters",
+    "successDesc": "Team \"{{name}}\" has been successfully created.",
+    "selectExistingUserDesc": "Assign an existing user",
+    "inviteNewAdminDesc": "Send an invitation by email"
+  },
+  "editTeamSidebar": {
+    "adminAlreadyOwnsTeam": "This user is already an admin of another team.",
+    "assignAdminLabel": "Assign Administrator",
+    "available": "Available",
+    "cancelChange": "Cancel",
+    "changeAdminLabel": "Change Administrator",
+    "currentAdminLabel": "Current Administrator",
+    "disabled": "Disabled",
+    "editTeamLabel": "Edit Team",
+    "editTeamText": "Update team details and assign an administrator.",
+    "errorMessage": "An error occurred while updating the team.",
+    "inviteNewAdmin": "Invite New Admin",
+    "inviteNote": "The current admin will remain until the new admin accepts the invitation.",
+    "loading": "Loading...",
+    "noUsersFound": "No users found.",
+    "searchUsers": "Search users...",
+    "selectExistingUser": "Select Existing User",
+    "selectUser": "Select a user",
+    "successMessage": "Team updated successfully.",
+    "successMessageWithInvite": "Team updated and invitation sent.",
+    "invitePending": "Team updated. This email already has a pending invitation.",
+    "inviteEmailExists": "Team updated. The email address is already in use.",
+    "inviteFailed": "Team updated, but the invitation could not be sent.",
+    "teamName": "Team Name",
+    "teamNameExists": "A team with this name already exists.",
+    "teamNameMinLength": "Team name must be at least 3 characters long.",
+    "teamNameRequired": "Team name is required.",
+    "updateBtn": "Update",
+    "updatingBtn": "Updating...",
+    "adminOf": "Admin · {{team}}"
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "description": "An unexpected error occurred while rendering this page. You can reload to try again or go back to the home page.",
+    "reload": "Reload",
+    "home": "Go to home"
   }
 }

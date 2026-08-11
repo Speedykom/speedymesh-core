@@ -32,6 +32,7 @@ class UserInvitation(models.Model):
     inviter_role = models.CharField(max_length=100)
     invited_role = models.CharField(max_length=100, choices=ROLE_CHOICES)
     target_id = models.CharField(max_length=255, null=True, blank=True)
+    message = models.TextField(null=True, blank=True)
     token = models.CharField(max_length=64, unique=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING)
     created_at = models.DateTimeField(auto_now_add=True)

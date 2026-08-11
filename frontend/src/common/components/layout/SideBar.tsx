@@ -2,31 +2,33 @@ import { useEffect, useState } from 'react';
 import { motion, useAnimation, AnimatePresence } from 'framer-motion';
 import { SideNavLinks } from './Menu';
 import Image from 'next/image';
-import { ChevronLeft, ChevronRight, Menu } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   selectMenuVisibility,
+  selectSidebarExpanded,
   setSidebarExpanded,
 } from '@/common/redux/SidebarSlice';
 
 const SIDEBAR_IS_OPEN_KEY = 'sidebar_isOpen';
 
 export default function SideBar() {
-  const [isOpen, setIsOpen] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem(SIDEBAR_IS_OPEN_KEY);
-      return saved ? saved === 'true' : true;
-    }
-    return true;
-  });
+  const dispatch = useDispatch();
+  const isOpen = useSelector(selectSidebarExpanded);
   const [isMobile, setIsMobile] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const controls = useAnimation();
-  const dispatch = useDispatch();
 
+  // Restore the last expanded/collapsed state on mount. The toggle button
+  // (now in TopBar) writes to Redux; we mirror Redux to localStorage so the
+  // choice survives reloads.
   useEffect(() => {
-    dispatch(setSidebarExpanded(isOpen));
+    if (typeof window === 'undefined') return;
+    const saved = localStorage.getItem(SIDEBAR_IS_OPEN_KEY);
+    if (saved !== null) {
+      dispatch(setSidebarExpanded(saved === 'true'));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -36,11 +38,6 @@ export default function SideBar() {
     }
   }, [isOpen]);
 
-  const toggleSidebar = () => {
-    const next = !isOpen;
-    setIsOpen(next);
-    dispatch(setSidebarExpanded(next));
-  };
   const toggleMobileMenu = () => setMobileMenuOpen((prev) => !prev);
 
   useEffect(() => {
@@ -123,24 +120,8 @@ export default function SideBar() {
       initial={{ width: isOpen ? '260px' : '70px' }}
       className="bg-white h-screen flex flex-col fixed left-0 top-0 z-[501] border-r border-gray-100 overflow-hidden"
     >
-      <div
-        className={`h-16 flex items-center flex-shrink-0 border-b border-gray-100 ${
-          isOpen ? 'gap-3 px-4' : 'justify-center'
-        }`}
-      >
-        <button
-          onClick={toggleSidebar}
-          className="flex-shrink-0 p-1.5 rounded-md hover:bg-gray-100 text-gray-500 hover:text-gray-700 transition-colors duration-200"
-          aria-label={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-        >
-          {isOpen ? (
-            <ChevronLeft className="w-4 h-4" />
-          ) : (
-            <ChevronRight className="w-4 h-4" />
-          )}
-        </button>
-
-        {isOpen && (
+      <div className="h-16 flex items-center justify-center flex-shrink-0 border-b border-gray-100 px-2">
+        {isOpen ? (
           <motion.div
             initial={false}
             animate={{ opacity: 1 }}
@@ -149,13 +130,22 @@ export default function SideBar() {
           >
             <Image
               src="/speedymesh/speedymesh.png"
-              width={120}
-              height={32}
+              width={130}
+              height={34}
               alt="SpeedyMesh"
               className="object-contain"
               priority
             />
           </motion.div>
+        ) : (
+          <Image
+            src="/speedymesh/favicon-speedymesh.png"
+            width={22}
+            height={22}
+            alt="SpeedyMesh"
+            className="object-contain"
+            priority
+          />
         )}
       </div>
 

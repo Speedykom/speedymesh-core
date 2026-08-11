@@ -5,32 +5,27 @@ import {
   SelectItem,
   MultiSelect,
   MultiSelectItem,
-  TabGroup,
-  TabList,
-  Tab,
-  TabPanels,
-  TabPanel,
 } from '@tremor/react';
 import { toast } from 'react-toastify';
 import { useForm } from 'react-hook-form';
 import {
   useCreatePipelineMutation,
-  useLazyGetRessourcesQuery,
+  useGetRessourcesMutation,
 } from '../pipeline';
 import { useTranslation } from 'react-i18next';
 import { periods } from '@/common/utils/dhis2';
 import type { Template, Period, Unit } from '../interface';
-import CryptoJS from 'crypto-js';
-import getConfig from 'next/config';
 import { ChevronLeft, Info } from 'lucide-react';
 import { useCohisIntegration } from '@/hooks/useCohisIntegration';
 import { CohisConnectionForm } from '@/components/cohis/CohisConnectionForm';
+import Tabs from '@/common/components/ui/Tabs';
 
 interface AddPipelineProps {
   hideModal: () => void;
   goBack?: () => void;
   template: Template;
   refetch: () => void;
+  onSuccess?: () => void;
 }
 
 export const AddPipeline = ({
@@ -38,10 +33,11 @@ export const AddPipeline = ({
   goBack,
   template,
   refetch,
+  onSuccess,
 }: AddPipelineProps) => {
-  const [selectedTabIndex, setSelectedTabIndex] = useState(0);
+  const [selectedTabIndex, setSelectedTabIndex] = useState('0');
   const [getRessources, { isLoading: resourcesIsLoading }] =
-    useLazyGetRessourcesQuery();
+    useGetRessourcesMutation();
   const { reset, handleSubmit } = useForm({ mode: 'onChange' });
   const initialState = {
     name: '',
@@ -84,7 +80,7 @@ export const AddPipeline = ({
     reset: resetCohisConnection,
   } = useCohisIntegration();
 
-  const [cohisConfig, setCohisConfig] = useState({ token: '', baseUrl: '' });
+  const [cohisConfig, setCohisConfig] = useState({ token: '' });
   const [selectedCohisDatasets, setSelectedCohisDatasets] = useState<string[]>(
     []
   );
@@ -111,24 +107,6 @@ export const AddPipeline = ({
   const [addPipeline, { isLoading }] = useCreatePipelineMutation();
   const { t } = useTranslation();
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
-  const { publicRuntimeConfig } = getConfig();
-
-  const encryptPassword = (password: string) => {
-    try {
-      const keyHex = publicRuntimeConfig.NEXT_PUBLIC_PASSWORD_HEX_KEY;
-      const ivHex = publicRuntimeConfig.NEXT_PUBLIC_PASSWORD_IVHEX;
-      const key = CryptoJS.enc.Hex.parse(keyHex);
-      const iv = CryptoJS.enc.Hex.parse(ivHex);
-      return CryptoJS.AES.encrypt(password, key, {
-        iv,
-        mode: CryptoJS.mode.CBC,
-        padding: CryptoJS.pad.Pkcs7,
-      }).toString();
-    } catch {
-      toast.error('Error encrypting password', { position: 'top-right' });
-      return;
-    }
-  };
 
   const validateConnexion = () => {
     let valid = true;
@@ -182,7 +160,7 @@ export const AddPipeline = ({
       newErrors.description = t('pipeline.validation.descriptionRequired');
       valid = false;
     }
-    if (condition && selectedTabIndex === 1) {
+    if (condition && selectedTabIndex === '1') {
       if (!formData.urlName) {
         newErrors.urlName = t('pipeline.validation.urlRequired');
         valid = false;
@@ -243,19 +221,18 @@ export const AddPipeline = ({
   const onConnexion = async () => {
     if (!validateConnexion()) return;
     try {
-      const encryptedPassword = encryptPassword(formData.password);
       const [responseOrgUnits, responseDataElements] = await Promise.all([
         getRessources({
           resource: 'organisationUnitLevels',
           base_url: formData.urlName,
           username: formData.userName,
-          password: encryptedPassword,
+          password: formData.password,
         }).unwrap(),
         getRessources({
           resource: 'dataElements',
           base_url: formData.urlName,
           username: formData.userName,
-          password: encryptedPassword,
+          password: formData.password,
         }).unwrap(),
       ]);
       if (responseOrgUnits && responseDataElements) {
@@ -281,11 +258,10 @@ export const AddPipeline = ({
       template: template.name,
     };
     if (condition) {
-      const encryptedPassword = encryptPassword(formData.password);
       Object.assign(payload, {
         urlName: formData.urlName,
         userName: formData.userName,
-        password: encryptedPassword,
+        password: formData.password,
         orgUnitLevel: formData.orgUnitLevel,
         period: formData.period,
         dataElements: formData.dataElements,
@@ -293,7 +269,6 @@ export const AddPipeline = ({
     } else if (isCohis) {
       Object.assign(payload, {
         cohisToken: cohisConfig.token,
-        cohisBaseUrl: cohisConfig.baseUrl,
         cohisDatasets: selectedCohisDatasets,
         cohisDataset:
           selectedCohisDatasets.length > 0
@@ -318,11 +293,9 @@ export const AddPipeline = ({
         }
         return;
       }
-      toast.success(t('pipeline.add.pipelineCreatedSuccessfully'), {
-        position: 'top-right',
-      });
       cancel();
       refetch();
+      onSuccess?.();
     });
   };
 
@@ -340,9 +313,9 @@ export const AddPipeline = ({
     });
     setConnexionErrors({ userName: '', password: '', urlName: '' });
     setDisabledFields(true);
-    setSelectedTabIndex(0);
+    setSelectedTabIndex('0');
     if (isCohis) {
-      setCohisConfig({ token: '', baseUrl: '' });
+      setCohisConfig({ token: '' });
       setSelectedCohisDatasets([]);
       resetCohisConnection();
     }
@@ -439,190 +412,176 @@ export const AddPipeline = ({
       {condition && (
         <div className="flex flex-col gap-4">
           {selectedTemplateBox}
-          <TabGroup
-            index={selectedTabIndex}
-            onIndexChange={setSelectedTabIndex}
-          >
-            <TabList className="flex border border-gray-200 rounded-lg p-1 bg-gray-50">
-              <Tab className="flex-1 flex items-center justify-center px-3 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 focus:outline-none rounded-md transition-colors duration-200 data-[selected]:bg-white data-[selected]:text-primary data-[selected]:shadow-sm">
-                {t('pipeline.simplePipeline')}
-              </Tab>
-              <Tab className="flex-1 flex items-center justify-center px-3 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 focus:outline-none rounded-md transition-colors duration-200 data-[selected]:bg-white data-[selected]:text-primary data-[selected]:shadow-sm">
-                {t('pipeline.advancedPipeline')}
-              </Tab>
-            </TabList>
-            <TabPanels>
-              <TabPanel>
-                <div className="flex flex-col gap-4 pt-2">
-                  {nameField}
-                  {descriptionField}
-                </div>
-              </TabPanel>
-              <TabPanel>
-                <div
-                  className="flex flex-col gap-4 pt-2 overflow-y-auto"
-                  style={{ maxHeight: '360px' }}
+          <Tabs
+            tabs={[
+              { key: '0', label: t('pipeline.simplePipeline') },
+              { key: '1', label: t('pipeline.advancedPipeline') },
+            ]}
+            activeKey={selectedTabIndex}
+            onChange={setSelectedTabIndex}
+            className="mb-0"
+          />
+          {selectedTabIndex === '0' && (
+            <div className="flex flex-col gap-4 pt-2">
+              {nameField}
+              {descriptionField}
+            </div>
+          )}
+          {selectedTabIndex === '1' && (
+            <div
+              className="flex flex-col gap-4 pt-2 overflow-y-auto"
+              style={{ maxHeight: '360px' }}
+            >
+              {nameField}
+              {descriptionField}
+
+              <div>
+                <label className={labelClass}>
+                  {t('pipeline.add.urlName')}{' '}
+                  <span className="text-red-500">*</span>
+                </label>
+                {/* Keep this stable element identifier. */}
+                <input
+                  data-testid="pipeline-url-input"
+                  type="text"
+                  className={inputClass}
+                  value={formData.urlName}
+                  placeholder={t('pipeline.add.enterURL')}
+                  onChange={(e) => handleInputChange('urlName', e.target.value)}
+                />
+                {(errors.urlName || connexionErrors.urlName) && (
+                  <p className={errorClass}>
+                    {errors.urlName || connexionErrors.urlName}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className={labelClass}>
+                  {t('user.username')} <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  className={inputClass}
+                  value={formData.userName}
+                  placeholder={t('user.enterUserName')}
+                  onChange={(e) =>
+                    handleInputChange('userName', e.target.value)
+                  }
+                />
+                {(errors.userName || connexionErrors.userName) && (
+                  <p className={errorClass}>
+                    {errors.userName || connexionErrors.userName}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className={labelClass}>
+                  {t('user.password')} <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="password"
+                  className={inputClass}
+                  value={formData.password}
+                  placeholder={t('user.enterPassword')}
+                  onChange={(e) =>
+                    handleInputChange('password', e.target.value)
+                  }
+                />
+                {(errors.password || connexionErrors.password) && (
+                  <p className={errorClass}>
+                    {errors.password || connexionErrors.password}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex justify-center">
+                <Button
+                  type="button"
+                  loading={resourcesIsLoading}
+                  disabled={resourcesIsLoading}
+                  className="bg-primary hover:bg-primary/90 border-0 text-white font-medium px-8 py-2.5 rounded-lg transition-colors duration-200 shadow-sm"
+                  onClick={onConnexion}
                 >
-                  {nameField}
-                  {descriptionField}
+                  {resourcesIsLoading ? 'Connecting...' : 'Test Connection'}
+                </Button>
+              </div>
 
-                  <div>
-                    <label className={labelClass}>
-                      {t('pipeline.add.urlName')}{' '}
-                      <span className="text-red-500">*</span>
-                    </label>
-                    {/* Keep this stable element identifier. */}
-                    <input
-                      data-testid="pipeline-url-input"
-                      type="text"
-                      className={inputClass}
-                      value={formData.urlName}
-                      placeholder={t('pipeline.add.enterURL')}
-                      onChange={(e) =>
-                        handleInputChange('urlName', e.target.value)
-                      }
-                    />
-                    {(errors.urlName || connexionErrors.urlName) && (
-                      <p className={errorClass}>
-                        {errors.urlName || connexionErrors.urlName}
-                      </p>
-                    )}
-                  </div>
+              <div>
+                <label className={labelClass}>
+                  {t('pipeline.add.orgUnitLevel')}{' '}
+                  <span className="text-red-500">*</span>
+                </label>
+                <Select
+                  disabled={disabledFields}
+                  placeholder={t('pipeline.add.selectOrgUnit')}
+                  value={formData.orgUnitLevel}
+                  onValueChange={(value) =>
+                    handleInputChange('orgUnitLevel', value)
+                  }
+                  className="rounded-lg"
+                >
+                  {allResourcesData?.organisationUnitLevels?.map(
+                    (unit: Unit) => (
+                      <SelectItem key={unit.id} value={unit.id}>
+                        {t(unit.displayName)}
+                      </SelectItem>
+                    )
+                  )}
+                </Select>
+                {errors.orgUnitLevel && (
+                  <p className={errorClass}>{errors.orgUnitLevel}</p>
+                )}
+              </div>
 
-                  <div>
-                    <label className={labelClass}>
-                      {t('user.username')}{' '}
-                      <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      className={inputClass}
-                      value={formData.userName}
-                      placeholder={t('user.enterUserName')}
-                      onChange={(e) =>
-                        handleInputChange('userName', e.target.value)
-                      }
-                    />
-                    {(errors.userName || connexionErrors.userName) && (
-                      <p className={errorClass}>
-                        {errors.userName || connexionErrors.userName}
-                      </p>
-                    )}
-                  </div>
+              <div>
+                <label className={labelClass}>
+                  {t('pipeline.add.period')}{' '}
+                  <span className="text-red-500">*</span>
+                </label>
+                <Select
+                  disabled={disabledFields}
+                  placeholder={t('pipeline.add.selectPeriod')}
+                  value={formData.period}
+                  onValueChange={(value) => handleInputChange('period', value)}
+                  className="rounded-lg"
+                >
+                  {periods.map((period: Period) => (
+                    <SelectItem key={period.value} value={period.value}>
+                      {t(period.label)}
+                    </SelectItem>
+                  ))}
+                </Select>
+                {errors.period && <p className={errorClass}>{errors.period}</p>}
+              </div>
 
-                  <div>
-                    <label className={labelClass}>
-                      {t('user.password')}{' '}
-                      <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="password"
-                      className={inputClass}
-                      value={formData.password}
-                      placeholder={t('user.enterPassword')}
-                      onChange={(e) =>
-                        handleInputChange('password', e.target.value)
-                      }
-                    />
-                    {(errors.password || connexionErrors.password) && (
-                      <p className={errorClass}>
-                        {errors.password || connexionErrors.password}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex justify-center">
-                    <Button
-                      type="button"
-                      loading={resourcesIsLoading}
-                      disabled={resourcesIsLoading}
-                      className="bg-primary hover:bg-primary/90 border-0 text-white font-medium px-8 py-2.5 rounded-lg transition-colors duration-200 shadow-sm"
-                      onClick={onConnexion}
-                    >
-                      {resourcesIsLoading ? 'Connecting...' : 'Test Connection'}
-                    </Button>
-                  </div>
-
-                  <div>
-                    <label className={labelClass}>
-                      {t('pipeline.add.orgUnitLevel')}{' '}
-                      <span className="text-red-500">*</span>
-                    </label>
-                    <Select
-                      disabled={disabledFields}
-                      placeholder={t('pipeline.add.selectOrgUnit')}
-                      value={formData.orgUnitLevel}
-                      onValueChange={(value) =>
-                        handleInputChange('orgUnitLevel', value)
-                      }
-                      className="rounded-lg"
-                    >
-                      {allResourcesData?.organisationUnitLevels?.map(
-                        (unit: Unit) => (
-                          <SelectItem key={unit.id} value={unit.id}>
-                            {t(unit.displayName)}
-                          </SelectItem>
-                        )
-                      )}
-                    </Select>
-                    {errors.orgUnitLevel && (
-                      <p className={errorClass}>{errors.orgUnitLevel}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className={labelClass}>
-                      {t('pipeline.add.period')}{' '}
-                      <span className="text-red-500">*</span>
-                    </label>
-                    <Select
-                      disabled={disabledFields}
-                      placeholder={t('pipeline.add.selectPeriod')}
-                      value={formData.period}
-                      onValueChange={(value) =>
-                        handleInputChange('period', value)
-                      }
-                      className="rounded-lg"
-                    >
-                      {periods.map((period: Period) => (
-                        <SelectItem key={period.value} value={period.value}>
-                          {t(period.label)}
-                        </SelectItem>
-                      ))}
-                    </Select>
-                    {errors.period && (
-                      <p className={errorClass}>{errors.period}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className={labelClass}>
-                      {t('pipeline.add.dataElements')}{' '}
-                      <span className="text-red-500">*</span>
-                    </label>
-                    <MultiSelect
-                      disabled={disabledFields}
-                      placeholder={t('pipeline.add.selectDataElements')}
-                      value={formData.dataElements}
-                      onValueChange={(value: any) =>
-                        handleInputChange('dataElements', value)
-                      }
-                      className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
-                    >
-                      {allResourcesData?.dataElements?.map((unit: Unit) => (
-                        <MultiSelectItem key={unit.id} value={unit.id}>
-                          {t(unit.displayName)}
-                        </MultiSelectItem>
-                      ))}
-                    </MultiSelect>
-                    {errors.dataElements && (
-                      <p className={errorClass}>{errors.dataElements}</p>
-                    )}
-                  </div>
-                </div>
-              </TabPanel>
-            </TabPanels>
-          </TabGroup>
+              <div>
+                <label className={labelClass}>
+                  {t('pipeline.add.dataElements')}{' '}
+                  <span className="text-red-500">*</span>
+                </label>
+                <MultiSelect
+                  disabled={disabledFields}
+                  placeholder={t('pipeline.add.selectDataElements')}
+                  value={formData.dataElements}
+                  onValueChange={(value: any) =>
+                    handleInputChange('dataElements', value)
+                  }
+                  className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
+                >
+                  {allResourcesData?.dataElements?.map((unit: Unit) => (
+                    <MultiSelectItem key={unit.id} value={unit.id}>
+                      {t(unit.displayName)}
+                    </MultiSelectItem>
+                  ))}
+                </MultiSelect>
+                {errors.dataElements && (
+                  <p className={errorClass}>{errors.dataElements}</p>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

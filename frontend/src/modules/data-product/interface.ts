@@ -14,6 +14,7 @@ export interface Team {
   name: string;
   members: TeamMember[];
 }
+
 export interface Description {
   purpose: string;
   limitations: string;
@@ -55,6 +56,7 @@ export interface DataProductPermission {
   id: string;
   scopes: DataProductScope[];
 }
+
 export enum DataProductScope {
   view = 'view',
   edit = 'edit',
@@ -99,7 +101,6 @@ export interface DataProductCreateUpdateRequest {
   description: Description;
   scheduleDate: Date | undefined;
   scheduleInterval: string;
-  // Preferred: send the server-side contract reference
   output_ports: any;
   input_ports: any;
   consumers: string;
@@ -140,11 +141,6 @@ export interface DataProductAccessRequest {
   }[];
 }
 
-export interface Team {
-  id: string;
-  name: string;
-}
-
 export interface ValidationResult {
   id: string;
   data_product_id: string;
@@ -177,6 +173,7 @@ export interface DataProductToken {
 
 export interface GenerateDownloadLinkResponse {
   download_link: string;
+  download_url: string;
   expires_at: string;
   token_name: string;
 }
@@ -184,10 +181,6 @@ export interface GenerateDownloadLinkResponse {
 export interface CreateTokenRequest {
   ownerId: string;
   token_name: string;
-}
-
-export interface TokenError {
-  error: string;
 }
 
 export interface CreateExposureRequest {
@@ -228,104 +221,6 @@ export interface ExposureDetails {
     csv: string;
     excel: string;
   };
-}
-
-export interface CreateTokenRequest {
-  ownerId: string;
-  token_name: string;
-}
-
-export interface DataProductToken {
-  id: string;
-  token_name: string;
-  token_value: string;
-  created_at: string;
-  expires_at: string;
-  download_url: string;
-}
-
-export interface GenerateDownloadLinkResponse {
-  download_url: string;
-}
-
-export interface DataProductExposureEnhanced {
-  id: string;
-  owner_id: string;
-  data_product_id: string;
-  data_product_name: string;
-  token_value: string;
-  exposure_name: string;
-  duration: string;
-  created_at: string;
-  expires_at: string;
-  is_active: boolean;
-  file_size: number;
-  file_name: string;
-  is_expired: boolean;
-  is_accessible: boolean;
-}
-
-export interface CreateExposureRequest {
-  exposure_name: string;
-  duration: string;
-}
-
-export interface CreateExposureRequest {
-  exposure_name: string;
-  duration: string;
-  owner_id: string;
-  data_product_id: string;
-}
-
-export interface DataProductExposure {
-  id: string;
-  owner_id: string;
-  data_product_id: string;
-  data_product_name: string;
-  token_value: string;
-  exposure_name: string;
-  duration: string;
-  created_at: string;
-  expires_at: string;
-  is_active: boolean;
-  file_size: number;
-  file_name: string;
-  is_expired: boolean;
-  is_accessible: boolean;
-  public_url?: string;
-}
-
-export interface ExposureDetails {
-  file_name: string;
-  file_size: number;
-  format: string;
-  created_at: string;
-  expires_at: string;
-  duration: string;
-  is_expired: boolean;
-  download_urls: {
-    parquet: string;
-    csv: string;
-    excel: string;
-  };
-}
-
-export interface CreateTokenRequest {
-  ownerId: string;
-  token_name: string;
-}
-
-export interface DataProductToken {
-  id: string;
-  token_name: string;
-  token_value: string;
-  created_at: string;
-  expires_at: string;
-  download_url: string;
-}
-
-export interface GenerateDownloadLinkResponse {
-  download_url: string;
 }
 
 export interface DataProductExposureEnhanced {

@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 
 /* ── design tokens ───────────────────────────────────────────── */
-const TEAL = '#56a09a';
+const TEAL = 'rgb(var(--color-primary))';
 const DARK = '#191c1d';
 const MUTED = '#42484c';
 
@@ -103,7 +103,7 @@ function TealBtn({
       style={{ backgroundColor: TEAL }}
       onMouseEnter={(e) =>
         ((e.currentTarget as HTMLButtonElement).style.backgroundColor =
-          '#4a908a')
+          'rgb(var(--color-primary-hover))')
       }
       onMouseLeave={(e) =>
         ((e.currentTarget as HTMLButtonElement).style.backgroundColor = TEAL)
@@ -191,7 +191,13 @@ function MeshBackground() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const TEAL_RGB = '86,160,154';
+    // Canvas 2D takes resolved color strings only — CSS variables are not
+    // resolved here — so read the brand channels off the document.
+    const TEAL_RGB =
+      getComputedStyle(document.documentElement)
+        .getPropertyValue('--color-primary')
+        .trim()
+        .replace(/\s+/g, ',') || '86,160,154';
     const COUNT = 55;
     const MAX_DIST = 160;
     const SPEED = 0.35;
@@ -302,7 +308,7 @@ function Nav({ onGetStarted }: { onGetStarted: () => void }) {
               onMouseEnter={(e) => {
                 (e.currentTarget as HTMLButtonElement).style.color = TEAL;
                 (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                  `${TEAL}10`;
+                  'rgb(var(--color-primary) / 0.06)';
               }}
               onMouseLeave={(e) => {
                 (e.currentTarget as HTMLButtonElement).style.color = MUTED;
@@ -353,7 +359,7 @@ function Hero({ onGetStarted }: { onGetStarted: () => void }) {
                 Speedykom
               </span>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="12" r="11" fill="#56a09a" />
+                <circle cx="12" cy="12" r="11" className="fill-primary" />
                 <path
                   d="M7 12l3.5 3.5L17 9"
                   stroke="white"
@@ -529,10 +535,10 @@ function WhyMesh() {
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
-            <rect x="0" y="9" width="126" height="2" fill="#56A09A" />
+            <rect x="0" y="9" width="126" height="2" className="fill-primary" />
             <path
               d="M127.775 20L126 18.225L134.225 10L126 1.775L127.775 0L137.775 10L127.775 20"
-              fill="#56A09A"
+              className="fill-primary"
             />
           </svg>
           <div className="bg-white rounded-full px-4 py-2 shadow-sm flex items-center justify-center">
@@ -553,16 +559,22 @@ function WhyMesh() {
           >
             <path
               d="M10 0L11.775 1.775L3.55 10L11.775 18.225L10 20L0 10L10 0"
-              fill="#56A09A"
+              className="fill-primary"
             />
-            <rect x="19.775" y="9" width="108" height="2" fill="#56A09A" />
+            <rect
+              x="19.775"
+              y="9"
+              width="108"
+              height="2"
+              className="fill-primary"
+            />
             <rect
               x="131.775"
               y="6"
               width="8"
               height="8"
               rx="4"
-              fill="#56A09A"
+              className="fill-primary"
               fillOpacity="0.3"
             />
           </svg>

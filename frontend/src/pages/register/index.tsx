@@ -760,7 +760,7 @@ function SetupStep({
 
       {/* Card 3 — Your Organisation & Team */}
       <div className="bg-[#f2f8f7] border border-primary/20 rounded-2xl p-6 sm:p-7">
-        <h2 className="text-[16px] font-bold text-[#2f6a63] mb-4">
+        <h2 className="text-[16px] font-bold text-primary-700 mb-4">
           {t('onboarding.setup.orgTeamTitle')}
         </h2>
         <div className="space-y-3.5">

@@ -48,7 +48,7 @@ export function OrgFormFields({
             value={orgName}
             onChange={(e) => onOrgNameChange(e.target.value)}
             placeholder={t('createOrgModal.orgNamePlaceholder')}
-            className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#56a09a] focus:ring-1 focus:ring-[#56a09a] placeholder-gray-400 shadow-sm transition-shadow"
+            className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder-gray-400 shadow-sm transition-shadow"
           />
         )}
         {orgNameError && (

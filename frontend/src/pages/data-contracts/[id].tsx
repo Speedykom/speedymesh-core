@@ -48,7 +48,7 @@ import Tabs from '@/common/components/ui/Tabs';
 import { YamlPreview } from '@/modules/data-contract/components/yamlPreview';
 
 const STATUS_BADGE: Record<string, { bg: string; text: string }> = {
-  active: { bg: '#DCFCE7', text: '#56A09A' },
+  active: { bg: '#DCFCE7', text: 'rgb(var(--color-primary))' },
   draft: { bg: '#F3F4F6', text: '#1E2939' },
   deprecated: { bg: '#FEF3C7', text: '#D97706' },
 };
@@ -180,7 +180,7 @@ export default function ContractDetailsPage() {
     return (
       <Layout>
         <div className="flex justify-center items-center h-full">
-          <div className="flex items-center gap-3 text-[#56A09A]">
+          <div className="flex items-center gap-3 text-primary">
             <Loader2 className="w-8 h-8 animate-spin" />
             <div className="text-xl font-medium">
               {t('dataContractDetails.loading')}
@@ -433,10 +433,10 @@ export default function ContractDetailsPage() {
                       </p>
                     </div>
                     <div className="p-[21px] rounded-[8px] bg-[#f0fdf4] border border-[#b9f8cf] flex flex-col gap-2">
-                      <span className="text-[14px] font-semibold leading-5 text-[#56a09a]">
+                      <span className="text-[14px] font-semibold leading-5 text-primary">
                         {t('dataContractDetails.usageLabel') || 'Usage'}
                       </span>
-                      <p className="text-[14px] leading-5 text-[#56a09a]">
+                      <p className="text-[14px] leading-5 text-primary">
                         {contract.description.usage || '—'}
                       </p>
                     </div>
@@ -611,7 +611,7 @@ export default function ContractDetailsPage() {
                   return (
                     <div className="flex flex-col gap-4">
                       <div className="flex items-center gap-2">
-                        <Shield className="w-5 h-5 text-[#56A09A]" />
+                        <Shield className="w-5 h-5 text-primary" />
                         <h3 className="text-[18px] font-bold leading-7 text-[#0B0B0B]">
                           {t('dataContract.addDataContract.qualityChecksLabel')}
                         </h3>
@@ -739,7 +739,7 @@ export default function ContractDetailsPage() {
                   <h3 className="text-[18px] font-bold leading-7 text-[#0B0B0B]">
                     {t('dataContractDetails.versionHistory')}
                   </h3>
-                  <span className="text-[14px] font-semibold text-[#56A09A]">
+                  <span className="text-[14px] font-semibold text-primary">
                     {versions.length}{' '}
                     {t('dataContractDetails.totalVersions') || 'Total Versions'}
                   </span>
@@ -763,7 +763,7 @@ export default function ContractDetailsPage() {
                               background: isCurrent
                                 ? 'rgba(0,141,93,0.05)'
                                 : '#ffffff',
-                              border: `1px solid ${isCurrent ? '#56a09a' : '#ebe6e8'}`,
+                              border: `1px solid ${isCurrent ? 'rgb(var(--color-primary))' : '#ebe6e8'}`,
                               boxShadow: isCurrent
                                 ? '0px 4px 6px -1px rgba(0,0,0,0.1), 0px 2px 4px -2px rgba(0,0,0,0.1)'
                                 : 'none',
@@ -777,7 +777,7 @@ export default function ContractDetailsPage() {
                                     {versionLabel}
                                   </span>
                                   {isCurrent ? (
-                                    <span className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 bg-[#dcfce7] text-[#56a09a]">
+                                    <span className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 bg-[#dcfce7] text-primary">
                                       {t('dataContractDetails.current')}
                                     </span>
                                   ) : (
@@ -899,7 +899,7 @@ export default function ContractDetailsPage() {
 
                 {isLoadingYamlVersion && (
                   <div className="flex items-center justify-center py-4 gap-2">
-                    <Loader2 className="w-5 h-5 animate-spin text-[#56A09A]" />
+                    <Loader2 className="w-5 h-5 animate-spin text-primary" />
                     <span className="text-[14px] text-[#717171]">
                       {t('dataContractDetails.loadingYaml')}
                     </span>
@@ -1068,7 +1068,8 @@ export default function ContractDetailsPage() {
                                               }
                                             : {
                                                 background: '#dcfce7',
-                                                color: '#56a09a',
+                                                color:
+                                                  'rgb(var(--color-primary))',
                                               }
                                         }
                                       >
@@ -1092,7 +1093,7 @@ export default function ContractDetailsPage() {
                                       style={{ minWidth: 80 }}
                                     >
                                       {product.version ? (
-                                        <span className="inline-flex items-center h-[22px] px-2 rounded-full text-[11px] font-semibold bg-[#f0fdf4] text-[#56a09a] whitespace-nowrap">
+                                        <span className="inline-flex items-center h-[22px] px-2 rounded-full text-[11px] font-semibold bg-[#f0fdf4] text-primary whitespace-nowrap">
                                           {product.version.startsWith('v')
                                             ? product.version
                                             : `v${product.version}`}

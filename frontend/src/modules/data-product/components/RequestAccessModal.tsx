@@ -50,7 +50,7 @@ function InlineSelect({
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={`w-full h-[40px] px-3 pr-9 rounded-[10px] border text-[14px] text-left bg-white outline-none transition-colors flex items-center relative ${
-          open ? 'border-[#56a09a] ring-1 ring-[#56a09a]' : 'border-[#e5e7eb]'
+          open ? 'border-primary ring-1 ring-primary' : 'border-[#e5e7eb]'
         }`}
       >
         <span
@@ -75,7 +75,7 @@ function InlineSelect({
               }}
               className={`w-full text-left px-3 py-2.5 text-[14px] transition-colors ${
                 value === opt.value
-                  ? 'bg-[#eff6f5] text-[#56a09a]'
+                  ? 'bg-primary-50 text-primary'
                   : 'text-[#111827] hover:bg-[#f9fafb]'
               }`}
             >
@@ -257,14 +257,14 @@ export function RequestAccessModal({
                       onClick={() => setConsumerChoice(value)}
                       className={`flex items-start gap-3 p-4 rounded-[10px] border-2 text-left transition-all duration-150 ${
                         consumerChoice === value
-                          ? 'border-[#56A09A] bg-[#56A09A]/5'
-                          : 'border-[#EBE6E8] bg-white hover:border-[#56A09A]/40 hover:bg-[#FAFAFA]'
+                          ? 'border-primary bg-primary/5'
+                          : 'border-[#EBE6E8] bg-white hover:border-primary/40 hover:bg-[#FAFAFA]'
                       }`}
                     >
                       <div
                         className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center ${
                           consumerChoice === value
-                            ? 'bg-[#56A09A]/15 text-[#56A09A]'
+                            ? 'bg-primary/15 text-primary'
                             : 'bg-[#F3F4F6] text-[#717171]'
                         }`}
                       >
@@ -274,7 +274,7 @@ export function RequestAccessModal({
                         <p
                           className={`text-[13px] font-semibold leading-5 ${
                             consumerChoice === value
-                              ? 'text-[#56A09A]'
+                              ? 'text-primary'
                               : 'text-[#0B0B0B]'
                           }`}
                         >
@@ -316,7 +316,7 @@ export function RequestAccessModal({
               <button
                 onClick={handleSubmit}
                 disabled={submitting}
-                className="h-[40px] px-5 text-[14px] rounded-[10px] bg-[#56a09a] text-white hover:bg-[#4a908a] disabled:opacity-60 transition-colors"
+                className="h-[40px] px-5 text-[14px] rounded-[10px] bg-primary text-white hover:bg-primary-hover disabled:opacity-60 transition-colors"
               >
                 {submitting
                   ? '...'

@@ -1,7 +1,7 @@
 /* SpeedyMesh deployment theme — brand color tokens as RGB channels.
    Consumed by tailwind.config.js via rgb(var(--color-*) / <alpha-value>).
    Loaded at runtime by _document based on deploymentType. */
-:root {
+:root[data-theme='speedymesh'] {
   --color-primary-50: 240 249 248; /* #f0f9f8 */
   --color-primary-100: 219 240 238; /* #dbf0ee */
   --color-primary-200: 186 224 220; /* #bae0dc */

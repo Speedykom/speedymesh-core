@@ -328,12 +328,12 @@ export const AddPipeline = ({
   };
 
   const inputClass =
-    'w-full h-[42px] px-3 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors';
+    'w-full h-[42px] px-3 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors';
   const labelClass = 'block text-[13px] font-medium text-[#374151] mb-1.5';
   const errorClass = 'text-red-500 text-[12px] mt-1';
 
   const selectedTemplateBox = (
-    <div className="bg-[#f0fdfb] border border-[#bbecdd] rounded-[10px] p-4">
+    <div className="bg-primary-50 border border-primary-200 rounded-[10px] p-4">
       <p className="text-[12px] text-[#6b7280] mb-1">
         {t('dataPipelines.selectedTemplate')}
       </p>
@@ -365,7 +365,7 @@ export const AddPipeline = ({
       </label>
       <textarea
         data-testid="pipeline-description-input"
-        className="w-full min-h-[100px] px-3 py-2.5 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors resize-none"
+        className="w-full min-h-[100px] px-3 py-2.5 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none"
         value={formData.description}
         placeholder={t('pipeline.add.descPlaceholder')}
         onChange={(e) => handleInputChange('description', e.target.value)}
@@ -396,7 +396,7 @@ export const AddPipeline = ({
       {goBack && (
         <button
           onClick={goBack}
-          className="flex items-center gap-1 text-[13px] text-[#56a09a] hover:text-[#4a908a] transition-colors w-fit"
+          className="flex items-center gap-1 text-[13px] text-primary hover:text-primary-hover transition-colors w-fit"
         >
           <ChevronLeft className="w-4 h-4" />
           {t('dataPipelines.backToTemplates')}
@@ -604,7 +604,7 @@ export const AddPipeline = ({
             </label>
             <textarea
               data-testid="pipeline-description-input"
-              className="w-full min-h-[100px] px-3 py-2.5 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors resize-none"
+              className="w-full min-h-[100px] px-3 py-2.5 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none"
               value={formData.description}
               placeholder={t('pipeline.add.descPlaceholder')}
               onChange={(e) => handleInputChange('description', e.target.value)}
@@ -650,7 +650,7 @@ export const AddPipeline = ({
             (isCohis && (!cohisConnected || selectedCohisDatasets.length === 0))
           }
           onClick={handleSubmit(onFinish)}
-          className="h-[38px] px-5 rounded-[10px] bg-[#56a09a] text-[14px] text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#4a908a]"
+          className="h-[38px] px-5 rounded-[10px] bg-primary text-[14px] text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary-hover"
         >
           {t('buttons.submit')}
         </button>

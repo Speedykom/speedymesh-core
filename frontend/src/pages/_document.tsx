@@ -3,7 +3,7 @@ import { branding } from '@/common/config/branding';
 
 export default function Document() {
   return (
-    <Html lang="en">
+    <Html lang="en" data-theme={branding.theme}>
       <Head>
         <link rel="icon" type="image/png" href={branding.logos.favicon} />
         {/* Per-deployment brand color tokens. Loaded as a blocking stylesheet

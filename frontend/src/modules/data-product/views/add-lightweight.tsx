@@ -526,7 +526,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-[#EBE6E8]">
               <div className="flex items-center gap-2">
-                <Zap className="w-5 h-5 text-[#56A09A]" />
+                <Zap className="w-5 h-5 text-primary" />
                 <h2 className="text-[16px] font-semibold text-[#0B0B0B]">
                   {t('addLightweightProduct.title')}
                 </h2>
@@ -562,9 +562,9 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                           <div
                             className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold border-2 transition-all duration-200 ${
                               isCompleted
-                                ? 'bg-[#56A09A] border-[#56A09A] text-white shadow-sm'
+                                ? 'bg-primary border-primary text-white shadow-sm'
                                 : isActive
-                                  ? 'bg-white border-[#56A09A] text-[#56A09A] shadow-sm'
+                                  ? 'bg-white border-primary text-primary shadow-sm'
                                   : 'bg-white border-[#EBE6E8] text-[#717171]'
                             } ${isClickable ? 'cursor-pointer group-hover:shadow-md group-hover:scale-105' : 'cursor-default'}`}
                           >
@@ -578,10 +578,10 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                           <span
                             className={`text-[11px] font-medium text-center leading-tight transition-colors ${
                               isActive
-                                ? 'text-[#56A09A]'
+                                ? 'text-primary'
                                 : isCompleted
                                   ? isClickable
-                                    ? 'text-[#0B0B0B] group-hover:text-[#56A09A]'
+                                    ? 'text-[#0B0B0B] group-hover:text-primary'
                                     : 'text-[#0B0B0B]'
                                   : 'text-[#717171]'
                             }`}
@@ -595,7 +595,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                             <div
                               className={`h-[2px] rounded-full transition-all duration-300 ${
                                 idx < currentStep
-                                  ? 'bg-[#56A09A]'
+                                  ? 'bg-primary'
                                   : 'bg-[#EBE6E8]'
                               }`}
                             />
@@ -611,8 +611,8 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
             {/* Step context header */}
             {!isDone && (
               <div className="flex items-center gap-3 px-6 py-3 border-b border-[#EBE6E8]">
-                <div className="w-9 h-9 rounded-[8px] bg-[#56A09A]/10 flex items-center justify-center flex-shrink-0">
-                  <StepIcon className="w-[18px] h-[18px] text-[#56A09A]" />
+                <div className="w-9 h-9 rounded-[8px] bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <StepIcon className="w-[18px] h-[18px] text-primary" />
                 </div>
                 <div>
                   <p className="text-[14px] font-semibold text-[#0B0B0B] leading-5">
@@ -729,8 +729,8 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                   {/* Success screen */}
                   {currentStep === 3 && (
                     <div className="py-8 flex flex-col items-center text-center">
-                      <div className="w-16 h-16 rounded-full bg-[#56A09A]/10 flex items-center justify-center mb-4">
-                        <Check className="w-8 h-8 text-[#56A09A]" />
+                      <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+                        <Check className="w-8 h-8 text-primary" />
                       </div>
                       <h3 className="text-[18px] font-semibold text-[#0B0B0B] mb-2">
                         {t('addLightweightProduct.confirmStepTitle')}
@@ -768,7 +768,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                         ].map(({ label, value }) => (
                           <div
                             key={label}
-                            className="px-3 py-2.5 bg-[#56A09A]/5 rounded-[8px] border border-[#56A09A]/10"
+                            className="px-3 py-2.5 bg-primary/5 rounded-[8px] border border-primary/10"
                           >
                             <p className="text-[11px] text-[#717171] mb-0.5">
                               {label}
@@ -793,7 +793,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                             href={supersetRootUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium bg-[#56A09A] text-white rounded-[8px] hover:bg-[#4a8f89] transition-colors"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium bg-primary text-white rounded-[8px] hover:bg-primary-hover transition-colors"
                             data-testid="wizard-open-superset"
                           >
                             {t('addLightweightProduct.openInSupersetButton')}
@@ -835,7 +835,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                     <button
                       type="button"
                       onClick={handleNext}
-                      className="inline-flex items-center gap-1.5 px-5 py-2 text-[13px] font-medium rounded-[8px] transition-colors bg-[#56A09A] text-white hover:bg-[#4a8f89]"
+                      className="inline-flex items-center gap-1.5 px-5 py-2 text-[13px] font-medium rounded-[8px] transition-colors bg-primary text-white hover:bg-primary-hover"
                       data-testid="wizard-next"
                     >
                       {t('dataProduct.add.nextButton')}
@@ -848,7 +848,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                       disabled={isSubmitting || isNameChecking}
                       className={`inline-flex items-center gap-1.5 px-5 py-2 text-[13px] font-medium rounded-[8px] transition-colors ${
                         !isSubmitting && !isNameChecking
-                          ? 'bg-[#56A09A] text-white hover:bg-[#4a8f89]'
+                          ? 'bg-primary text-white hover:bg-primary-hover'
                           : 'bg-[#EBE6E8] text-[#717171] cursor-not-allowed'
                       }`}
                       data-testid="wizard-publish"

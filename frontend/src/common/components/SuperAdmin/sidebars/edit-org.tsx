@@ -197,7 +197,7 @@ export default function EditOrgModal({
             type="button"
             onClick={handleSubmit}
             disabled={submitDisabled}
-            className="px-5 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading
               ? t('editOrgSidebar.updatingBtn')

@@ -103,7 +103,7 @@ export default function SideBar() {
               width={130}
               height={36}
               alt={branding.appName}
-              className="object-contain"
+              className="h-9 w-auto max-w-full object-contain"
               priority
             />
           </div>
@@ -134,17 +134,17 @@ export default function SideBar() {
               width={120}
               height={32}
               alt={branding.appName}
-              className="object-contain"
+              className="h-9 w-auto max-w-full object-contain"
               priority
             />
           </motion.div>
         ) : (
           <Image
-            src="/speedymesh/favicon-speedymesh.png"
+            src={branding.logos.favicon}
             width={22}
             height={22}
-            alt="SpeedyMesh"
-            className="object-contain"
+            alt={branding.appName}
+            className="h-[22px] w-auto object-contain"
             priority
           />
         )}

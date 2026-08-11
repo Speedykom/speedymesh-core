@@ -82,7 +82,7 @@ export default function ProductCard({
                 {tags.slice(0, 3).map((tag) => (
                   <span
                     key={tag}
-                    className="text-[11px] text-[#56a09a] bg-[rgba(86,160,154,0.1)] px-2 py-0.5 rounded-full"
+                    className="text-[11px] text-primary bg-[rgba(86,160,154,0.1)] px-2 py-0.5 rounded-full"
                   >
                     {tag}
                   </span>
@@ -122,8 +122,8 @@ export default function ProductCard({
         data-testid="dp-select-btn"
         className={`flex-1 h-10 rounded-[6px] flex items-center justify-center gap-2 text-[13px] font-semibold border-2 transition-all duration-150 ${
           isSelected
-            ? 'bg-[#56a09a] text-white border-[#56a09a]'
-            : 'bg-[#eff6f5] text-[#56a09a] border-[#56a09a] hover:bg-[#dff4f2]'
+            ? 'bg-primary text-white border-primary'
+            : 'bg-primary-50 text-primary border-primary hover:bg-primary-100'
         }`}
         onClick={(e) => {
           e.stopPropagation();
@@ -190,7 +190,7 @@ export default function ProductCard({
         isSelected={selectable ? isSelected : undefined}
         className={
           selectable && isSelected
-            ? '!border-[#56a09a] shadow-[0_0_0_4px_rgba(86,160,154,0.22)]'
+            ? '!border-primary shadow-[0_0_0_4px_rgba(86,160,154,0.22)]'
             : ''
         }
       />

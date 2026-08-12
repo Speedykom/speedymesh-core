@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { branding } from '@/common/config/branding';
 import { useEffect, useRef } from 'react';
 import { motion, useScroll, useTransform, useInView } from 'framer-motion';
 import { useAuth } from '@/common/hooks/use-auth';
@@ -289,12 +290,12 @@ function Nav({ onGetStarted }: { onGetStarted: () => void }) {
       <ScrollProgress />
       <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-[64px] h-[76px] flex items-center justify-between gap-8">
         <Image
-          src="/speedymesh/speedymesh.png"
+          src={branding.logos.main}
           width={156}
           height={28}
-          alt="SpeedyMesh"
+          alt={branding.appName}
           style={{ objectFit: 'contain' }}
-          className="flex-shrink-0 cursor-pointer"
+          className="h-10 w-auto max-w-[200px] flex-shrink-0 cursor-pointer object-contain"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         />
         <div className="hidden md:flex items-center gap-1 flex-1 justify-center">
@@ -543,11 +544,11 @@ function WhyMesh() {
           </svg>
           <div className="bg-white rounded-full px-4 py-2 shadow-sm flex items-center justify-center">
             <Image
-              src="/speedymesh/favicon-speedymesh.png"
-              alt="SpeedyMesh"
+              src={branding.logos.favicon}
+              alt={branding.appName}
               width={28}
               height={28}
-              className="object-contain"
+              className="h-7 w-7 object-contain"
             />
           </div>
           <svg
@@ -1653,11 +1654,11 @@ function Footer() {
       <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-[64px] py-14 grid grid-cols-2 md:grid-cols-4 gap-10">
         <div>
           <Image
-            src="/speedymesh/speedymesh.png"
+            src={branding.logos.main}
             width={130}
             height={23}
-            alt="SpeedyMesh"
-            className="mb-4"
+            alt={branding.appName}
+            className="h-8 w-auto max-w-[170px] object-contain mb-4"
             style={{ objectFit: 'contain' }}
           />
           <p

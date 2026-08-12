@@ -112,6 +112,9 @@ module.exports = {
           DEFAULT: 'rgb(var(--color-info) / <alpha-value>)',
           hover: 'rgb(var(--color-info-hover) / <alpha-value>)',
         },
+        purple: {
+          DEFAULT: 'rgb(var(--color-purple) / <alpha-value>)',
+        },
       },
 
       boxShadow: {

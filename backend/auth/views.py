@@ -685,7 +685,13 @@ class ResetPasswordAPI(APIView):
             token = jwt.encode(payload, PASSWORD_RESET_SIGNING_KEY, algorithm="HS256")
             redirectUri = f"{REST_REDIRECT_URI}?tok={token}"
 
-            SendMail("Speedymesh Reset Password", user, redirectUri)
+            SendMail(
+                # None: subject follows the recipient's Keycloak language.
+                None,
+                user,
+                redirectUri,
+                expiry_minutes=int(PASSWORD_RESET_TOKEN_TTL.total_seconds() // 60),
+            )
 
             return Response({"message": "Reset password link has been sent to your email"}, status=status.HTTP_200_OK)
         except Exception:

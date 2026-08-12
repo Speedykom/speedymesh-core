@@ -1,12 +1,15 @@
 import logging
 import os
 import smtplib
+from datetime import datetime
+from email.mime.image import MIMEImage
 from email.mime.text import MIMEText
 from socket import error as socket_error
 from uuid import UUID
 
+from django.conf import settings as django_settings
 from django.core.exceptions import ImproperlyConfigured
-from django.core.mail import send_mail
+from django.core.mail import EmailMessage
 from django.http import JsonResponse
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -21,7 +24,6 @@ from access_request.notification_metadata import (
     build_access_request_list_notification_metadata,
     build_access_request_notification_metadata,
 )
-from core.settings import EMAIL_HOST_USER
 from data_product.models import DataProduct
 from utils.audit_logger import log_access_request_approved, log_access_request_revoked, log_access_request_submitted
 from utils.keycloak_auth import (
@@ -41,6 +43,25 @@ from utils.notification_service import NotificationService
 from .constants import *
 
 logger = logging.getLogger(__name__)
+
+_BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_EMAIL_TEMPLATES_DIR = os.path.join(_BACKEND_DIR, "email_templates")
+
+
+def _resolve_group_org_and_team(group_id):
+    """Return the (organisation, team) names for a Keycloak group id, best effort."""
+    if not group_id:
+        return "", ""
+    try:
+        group = get_keycloak_admin().get_group(str(group_id))
+        parts = [p for p in group.get("path", "").split("/") if p]
+        if len(parts) == 1:
+            return parts[0], ""
+        if len(parts) >= 2:
+            return parts[0], parts[-1]
+    except Exception:
+        logger.warning("Could not resolve group %s for access request email", group_id)
+    return "", ""
 
 
 def _get_cached_keycloak_value(cache, key, loader):
@@ -282,8 +303,24 @@ class AccessRequests(APIView):
                 access_request,
                 data_product.id,
             )
+            # The owner's locale drives both the email and the in-app notification below.
             try:
-                self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])
+                keycloak_admin = get_keycloak_admin()
+                owner_keycloak_user = keycloak_admin.get_user(data_product.owner_id)
+                owner_language = owner_keycloak_user.get("attributes", {}).get("locale", [ENGLISH])[0].upper()
+            except Exception as e:
+                logger.error(f"Error fetching owner's language: {str(e)}", exc_info=True)
+                owner_language = ENGLISH
+
+            try:
+                self.send_access_request_email(
+                    data_product,
+                    data_product_owner,
+                    current_user_profile,
+                    requester_team_name=selected_team_name if access_scope == TEAM_SCOPE else "",
+                    purpose=purpose,
+                    language=owner_language,
+                )
             except Exception as email_err:
                 logger.error(f"Failed to send access request email: {str(email_err)}", exc_info=True)
 
@@ -300,14 +337,6 @@ class AccessRequests(APIView):
             )
 
             # Send in-app notification to the data product owner
-            try:
-                keycloak_admin = get_keycloak_admin()
-                owner_keycloak_user = keycloak_admin.get_user(data_product.owner_id)
-                owner_language = owner_keycloak_user.get("attributes", {}).get("locale", ["EN"])[0].upper()
-            except Exception as e:
-                logger.error(f"Error fetching owner's language: {str(e)}", exc_info=True)
-                owner_language = "EN"
-
             if owner_language == FRENCH:
                 notification_title = "Nouvelle demande d'accès"
                 notification_message = f"L'utilisateur {current_user_profile['firstName']} a demandé l'accès à votre produit de données {data_product_name}."
@@ -536,21 +565,85 @@ class AccessRequests(APIView):
 
         return JsonResponse({"message": "request updated successfully"})
 
-    def send_access_request_email(self, data_product_name, data_product_owner, username):
-        subject = f"Access Request for {data_product_name}"
-        message = f"User {username} has requested access to the data product {data_product_name}."
-        html_message = f"""
-            <html>
-                <body>
-                    <p>Dear <strong>{data_product_owner["firstName"]}</strong> <strong>{data_product_owner["lastName"]}</strong>,</p>
-                    <p>User <strong>{username}</strong> has requested access to the data product <strong>{data_product_name}</strong>.</p>
-                    <p>Please review the request and take the necessary actions.</p>
-                    <p>Kind regards,</p>
-                    <p>SpeedyMesh Team.</p>
-                </body>
-            </html>
-            """
-        send_mail(subject, message, EMAIL_HOST_USER, [data_product_owner["email"]], html_message=html_message)
+    def send_access_request_email(
+        self,
+        data_product,
+        data_product_owner,
+        requester_profile,
+        requester_team_name="",
+        purpose="",
+        language=ENGLISH,
+    ):
+        """Notify the data product owner of a new access request with the branded email template."""
+        language = language.upper() if language else ENGLISH
+        if language not in (ENGLISH, FRENCH):
+            language = ENGLISH
+
+        owner_email = (data_product_owner or {}).get("email", "")
+        if not owner_email:
+            raise ValueError("Data product owner has no email address")
+
+        subject = {
+            ENGLISH: f"New access request for {data_product.name}",
+            FRENCH: f"Nouvelle demande d'accès pour {data_product.name}",
+        }[language]
+
+        requester_profile = requester_profile or {}
+        requester_name = (
+            f"{requester_profile.get('firstName', '')} {requester_profile.get('lastName', '')}".strip()
+            or requester_profile.get("username", "")
+        )
+
+        org_name, team_name = _resolve_group_org_and_team(data_product.team_id)
+
+        frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI", "")
+        review_link = f"{frontend_url}/data-products/{data_product.id}?tab={GOVERNANCE_TAB_QUERY_VALUE}"
+
+        # The logo is sent as an inline CID attachment rather than a base64 data URI,
+        # because Gmail and most webmail clients refuse to render data: image URIs.
+        logo_cid = "speedymesh_logo"
+        logo_bytes = b""
+        logo_path = os.path.join(_EMAIL_TEMPLATES_DIR, "logo.png")
+        if os.path.exists(logo_path):
+            with open(logo_path, "rb") as lf:
+                logo_bytes = lf.read()
+
+        template_file = os.path.join(_EMAIL_TEMPLATES_DIR, f"access_request_new_{language}.jinja.html")
+        with open(template_file) as f:
+            # autoescape: the purpose and the requester's profile fields are user supplied.
+            body = Template(f.read(), autoescape=True).render(
+                data_product_name=data_product.name,
+                requester_name=requester_name,
+                requester_email=requester_profile.get("email", ""),
+                requester_team_name=requester_team_name,
+                purpose=purpose,
+                owner_email=owner_email,
+                org_name=org_name,
+                team_name=team_name,
+                review_link=review_link,
+                logo_src=f"cid:{logo_cid}",
+                # Team-owned data products get a darker header accent, as in the invitation email.
+                accent_color="#1a3a5c" if team_name else "#3a7a72",
+                current_year=datetime.now().year,
+            )
+
+        msg = EmailMessage(
+            subject=subject,
+            body=body,
+            from_email=django_settings.DEFAULT_FROM_EMAIL,
+            to=[owner_email],
+        )
+        msg.content_subtype = "html"
+
+        if logo_bytes:
+            # Embed the logo as a related inline part so `cid:` resolves in the client.
+            msg.mixed_subtype = "related"
+            img = MIMEImage(logo_bytes, "png")
+            img.add_header("Content-ID", f"<{logo_cid}>")
+            img.add_header("Content-Disposition", "inline", filename="logo.png")
+            msg.attach(img)
+
+        msg.send(fail_silently=False)
 
     def save_access_request(self, data_product, purpose, selected_team, selected_team_name, current_user, access_scope):
         access_request = AccessRequest.objects.create(

@@ -11,7 +11,7 @@ single bucket and a few polling browser tabs can trip the scoped limits.
 and validates the bearer token). These throttles key off that subject when it is
 present and only fall back to the IP for genuinely anonymous callers.
 
-``TooManyRequestsWatcher`` middleware logs a warning once per window when 429 
+``TooManyRequestsWatcher`` middleware logs a warning once per window when 429
 responses exceed the threshold.
 """
 
@@ -73,7 +73,7 @@ class KeycloakScopedRateThrottle(ScopedRateThrottle):
 def TooManyRequestsWatcher(get_response):
     """Log a warning once per window when 429 responses exceed the threshold.
 
-    The count is an in-memory variable, and it stores the count per-process. 
+    The count is an in-memory variable, and it stores the count per-process.
     TODO: If we want to count across all processes, we could use a cache/store.
     """
     warn_after = settings.TOO_MANY_REQUESTS_WARN_AFTER
@@ -93,9 +93,9 @@ def TooManyRequestsWatcher(get_response):
         # equality, so the window is itself the log rate limit
         if count == warn_after:
             logger.warning(
-                "High 429 rate: %d throttled responses within %.0fs "
-                "(clients exceeding rate limits).",
-                count, window,
+                "High 429 rate: %d throttled responses within %.0fs (clients exceeding rate limits).",
+                count,
+                window,
             )
 
     async def async_middleware(request):

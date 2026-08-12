@@ -1,12 +1,17 @@
-from rest_framework import viewsets
+from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
+from rest_framework import status, viewsets
 from rest_framework.response import Response
-from rest_framework import status
+
 from .models import Tag
 from .serializers import TagSerializer
-from drf_yasg.utils import swagger_auto_schema
-from drf_yasg import openapi
+
 
 class TagViewSet(viewsets.ViewSet):
+    keycloak_scopes = {
+        "GET": "data-product:read",
+        "POST": "data-product:add",
+    }
 
     @swagger_auto_schema(
         operation_summary="List all tags",

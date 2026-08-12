@@ -1,66 +1,70 @@
-import os
-import re
-import time
-from typing import List
-from drf_yasg.utils import swagger_auto_schema
-from drf_yasg import openapi
-from utils.keycloak_auth import retrieve_current_user_id
-from hop import manager
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework.parsers import MultiPartParser
-from core import settings
-from bs4 import BeautifulSoup
-from django.http import HttpResponse
-from django.core.files.storage import FileSystemStorage
-from rest_framework.permissions import AllowAny
-from django.utils.datastructures import MultiValueDictKeyError
-import threading
-import requests
-from django.shortcuts import redirect
-from django.http import JsonResponse
-import redis
-from utils.keycloak_auth import get_user_by_id, get_user_id_by_username
 import json
 import logging
+import os
+import threading
+import time
+
+import redis
+import requests
+from bs4 import BeautifulSoup
+from django.http import HttpResponse, JsonResponse
+from django.utils.datastructures import MultiValueDictKeyError
+from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
+from rest_framework.parsers import MultiPartParser
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from core import settings
+from hop import manager
+from utils.keycloak_auth import get_user_by_id, get_user_id_by_username, retrieve_current_user_id
+
 from .activity import start_inactivity_cleanup
 
 logger = logging.getLogger(__name__)
 
 # setup Redis client to cache waiting users
 redis_client_for_hop = redis.Redis(
-    host=os.getenv('REDIS_HOST', 'backend_channels'),
-    port=int(os.getenv('REDIS_PORT', 6379)),
+    host=os.getenv("REDIS_HOST", "backend_channels"),
+    port=int(os.getenv("REDIS_PORT", 6379)),
     db=0,
     decode_responses=True,
     socket_connect_timeout=5,
     socket_timeout=5,
-    retry_on_timeout=True
+    retry_on_timeout=True,
 )
 
 start_inactivity_cleanup(redis_client_for_hop)
 
 
-def get_file_by_name(filename: str)-> any:
-  """Looks for a file by it name and return the found item"""
-  if os.path.isfile(os.path.join(settings.HOP_FILES_DIR, filename)):
-    return os.path.join(settings.HOP_FILES_DIR, filename)
-  else:
-    return False
-  
-def get_xml_content(content: str)-> any:
-  """Receives a content, open and read it, then convert to xml format an return it"""
-  contents = None
-  # iterate over the file
-  with open(content) as f:
-    contents = f.read()
-  return BeautifulSoup(contents, "xml")
+def get_file_by_name(filename: str) -> any:
+    """Looks for a file by it name and return the found item"""
+    if os.path.isfile(os.path.join(settings.HOP_FILES_DIR, filename)):
+        return os.path.join(settings.HOP_FILES_DIR, filename)
+    else:
+        return False
+
+
+def get_xml_content(content: str) -> any:
+    """Receives a content, open and read it, then convert to xml format an return it"""
+    contents = None
+    # iterate over the file
+    with open(content) as f:
+        contents = f.read()
+    return BeautifulSoup(contents, "xml")
+
 
 class GetSingleHopAPIView(APIView):
     """
     Returns a single hop data in xml format
     """
-    permission_classes = [AllowAny]
+
+    keycloak_scopes = {
+        "GET": "pipeline:read",
+        "POST": "pipeline:update",
+        "PATCH": "pipeline:update",
+        "DELETE": "pipeline:update",
+    }
 
     @swagger_auto_schema(
         operation_summary="Get a HOP pipeline file",
@@ -69,14 +73,16 @@ class GetSingleHopAPIView(APIView):
         responses={200: openapi.Response(description="XML content"), 404: "File not found"},
     )
     def get(self, request, filename: str):
-      """Returns a single file"""
-      result = get_file_by_name(filename)
-      if result:
-        bs_content = get_xml_content(result)
-        bs_data = bs_content.find("info")
-        return HttpResponse(bs_data.prettify(), content_type="text/xml")
-      else:
-        return Response({'status': 'error', "message": "No match found! No filename match: {}".format(filename)}, status=404)
+        """Returns a single file"""
+        result = get_file_by_name(filename)
+        if result:
+            bs_content = get_xml_content(result)
+            bs_data = bs_content.find("info")
+            return HttpResponse(bs_data.prettify(), content_type="text/xml")
+        else:
+            return Response(
+                {"status": "error", "message": "No match found! No filename match: {}".format(filename)}, status=404
+            )
 
     @swagger_auto_schema(
         operation_summary="Add a tag to a HOP pipeline file",
@@ -85,25 +91,27 @@ class GetSingleHopAPIView(APIView):
         responses={200: openapi.Response(description="Updated XML content"), 404: "File not found"},
     )
     def post(self, request, filename):
-      """Receive a request and add a new tag"""
-      result = get_file_by_name(filename)
-      if result:
-        bs_content = get_xml_content(result)
-        # find the info tag content
-        bsc_data = bs_content.find('info')
+        """Receive a request and add a new tag"""
+        result = get_file_by_name(filename)
+        if result:
+            bs_content = get_xml_content(result)
+            # find the info tag content
+            bsc_data = bs_content.find("info")
 
-        # iterate over the request dict, find the xml tag and update it content
-        for key, value in request.data.items():
-          bs_data = bs_content.new_tag(key)
-          bs_data.string = value
-          bsc_data.append(bs_data) # append the new tag to the tree
-        
-        # find the info tag content and return as the response
-        bsc_data = bs_content.find('info')
-        return HttpResponse(bsc_data.prettify(), content_type="text/xml")
-      else:
-        return Response({'status': 'error', "message": "No match found! No filename match: {}".format(filename)}, status=404)
-    
+            # iterate over the request dict, find the xml tag and update it content
+            for key, value in request.data.items():
+                bs_data = bs_content.new_tag(key)
+                bs_data.string = value
+                bsc_data.append(bs_data)  # append the new tag to the tree
+
+            # find the info tag content and return as the response
+            bsc_data = bs_content.find("info")
+            return HttpResponse(bsc_data.prettify(), content_type="text/xml")
+        else:
+            return Response(
+                {"status": "error", "message": "No match found! No filename match: {}".format(filename)}, status=404
+            )
+
     @swagger_auto_schema(
         operation_summary="Update a tag in a HOP pipeline file",
         operation_description="Updates an existing XML tag in a HOP pipeline file.",
@@ -111,103 +119,116 @@ class GetSingleHopAPIView(APIView):
         responses={200: openapi.Response(description="Updated XML content"), 404: "File not found"},
     )
     def patch(self, request, filename):
-      """Receive a request and update the file based on the request given"""
-      result = get_file_by_name(filename)
-      if result:
-        bs_content = get_xml_content(result)
+        """Receive a request and update the file based on the request given"""
+        result = get_file_by_name(filename)
+        if result:
+            bs_content = get_xml_content(result)
 
-        # iterate over the request dict, find the xml tag and update it content
-        for key, value in request.data.items():
-          bs_data = bs_content.find(key)
-          bs_data.string = value
+            # iterate over the request dict, find the xml tag and update it content
+            for key, value in request.data.items():
+                bs_data = bs_content.find(key)
+                bs_data.string = value
 
-        with open(filename, 'w') as f:
-          # convert the files to a string and write to the file
-          contents = "".join(str(item) for item in bs_content.contents)
-          f.write(contents)
-        
-        # find the info tag content and return as the response
-        bsc_data = bs_content.find('info')
-        return HttpResponse(bsc_data.prettify(), content_type="text/xml")
-      else:
-        return Response({'status': 'error', "message": "No match found! No filename match: {}".format(filename)}, status=404)
-      
+            with open(filename, "w") as f:
+                # convert the files to a string and write to the file
+                contents = "".join(str(item) for item in bs_content.contents)
+                f.write(contents)
+
+            # find the info tag content and return as the response
+            bsc_data = bs_content.find("info")
+            return HttpResponse(bsc_data.prettify(), content_type="text/xml")
+        else:
+            return Response(
+                {"status": "error", "message": "No match found! No filename match: {}".format(filename)}, status=404
+            )
+
     @swagger_auto_schema(
         operation_summary="Delete tags from a HOP pipeline file",
         operation_description="Removes specified XML tags from a HOP pipeline file.",
         tags=["HOP"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            properties={"tags": openapi.Schema(type=openapi.TYPE_ARRAY, items=openapi.Schema(type=openapi.TYPE_STRING))},
+            properties={
+                "tags": openapi.Schema(type=openapi.TYPE_ARRAY, items=openapi.Schema(type=openapi.TYPE_STRING))
+            },
         ),
         responses={200: openapi.Response(description="Updated XML content"), 404: "File not found"},
     )
     def delete(self, request, filename):
-      """Receive a request and delete a tag (s) based on the request given"""
-      result = get_file_by_name(filename)
-      if result:
-        bs_content = get_xml_content(result)
+        """Receive a request and delete a tag (s) based on the request given"""
+        result = get_file_by_name(filename)
+        if result:
+            bs_content = get_xml_content(result)
 
-        # iterate over the request list
-        for item in request.data['tags']:
-          tag = bs_content.find(item) # find the xml tag
-          tag.decompose() # remove the tag from the tree
+            # iterate over the request list
+            for item in request.data["tags"]:
+                tag = bs_content.find(item)  # find the xml tag
+                tag.decompose()  # remove the tag from the tree
 
-        # find the info tag content and return as the response
-        bsc_data = bs_content.find('info')
-        return HttpResponse(bsc_data.prettify(), content_type="text/xml")
-      else:
-        return Response({'status': 'error', "message": "No match found! No filename match: {}".format(filename)}, status=404)
-      
+            # find the info tag content and return as the response
+            bsc_data = bs_content.find("info")
+            return HttpResponse(bsc_data.prettify(), content_type="text/xml")
+        else:
+            return Response(
+                {"status": "error", "message": "No match found! No filename match: {}".format(filename)}, status=404
+            )
+
+
 class NewHopAPIView(APIView):
-  parser_classes = (MultiPartParser,)
-  permission_classes = [AllowAny]
-  throttle_scope = 'upload'
+    parser_classes = (MultiPartParser,)
+    keycloak_scopes = {
+        "POST": "pipeline:add",
+    }
 
-  def validate_file_extension(self, value):
+    def validate_file_extension(self, value):
+        """Receives a file and validate it extension"""
+        ext = os.path.splitext(value.name)[1]
+        valid_extensions = [".hpl"]
+        if ext not in valid_extensions:
+            return "File type not supported! Please upload a .hpl file."
 
-    """Receives a file and validate it extension"""
-    ext = os.path.splitext(value.name)[1]
-    valid_extensions = ['.hpl']
-    if not ext in valid_extensions:
-      return 'File type not supported! Please upload a .hpl file.'
+    @swagger_auto_schema(
+        operation_summary="Upload a new HOP pipeline file",
+        operation_description="Uploads a .hpl HOP pipeline file to the server.",
+        tags=["HOP"],
+        responses={
+            200: "File uploaded successfully",
+            409: "File already exists",
+            500: "Invalid file type or missing file",
+        },
+    )
+    def post(self, request):
+        """Receives a request to upload a file and sends it to filesystem for now. Later the file will be uploaded to minio server."""
+        try:
+            file_obj = request.data["file"]
+            filename = request.data["filename"]
+            extensionError = self.validate_file_extension(file_obj)
 
-  @swagger_auto_schema(
-      operation_summary="Upload a new HOP pipeline file",
-      operation_description="Uploads a .hpl HOP pipeline file to the server.",
-      tags=["HOP"],
-      responses={200: "File uploaded successfully", 409: "File already exists", 500: "Invalid file type or missing file"},
-  )
-  def post(self, request):
-    """Receives a request to upload a file and sends it to filesystem for now. Later the file will be uploaded to minio server."""
-    try:
-      file_obj = request.data['file']
-      filename = request.data['filename']
-      extensionError = self.validate_file_extension(file_obj)
+            # validate the file extension
+            if extensionError:
+                return Response({"status": "error", "message": extensionError}, status=500)
 
-      # validate the file extension
-      if extensionError:
-        return Response({'status': 'error', "message": extensionError}, status=500)
-      
-      # check that a filename is passed
-      if(len(filename) != 0):
-        # check if the filename does exist and throw error otherwise; save the file as the name passed
-        if get_file_by_name(filename):
-          return Response({'status': 'error', "message": '{} already exists'.format(filename)}, status=409)
-        else:
-          # replace the file storage from filestorage to minio
-          # upload_file_to_minio("hop-bucket", file_obj)
-          return Response({'status': 'success', "message": "template file uploaded successfully"}, status=200)
-      else:
-        # check if the filename does exist and throw error otherwise; save the file as it is
-        if get_file_by_name(file_obj.name):
-          return Response({'status': 'error', "message": '{} already exists'.format(file_obj.name)}, status=409)
-        else:
-          # replace the file storage from filestorage to minio
-          # upload_file_to_minio("hop-bucket", file_obj)
-          return Response({'status': 'success', "message": "template file uploaded successfully"}, status=200)
-    except MultiValueDictKeyError:
-      return Response({'status': 'error', "message": "Please provide a file to upload"}, status=500)
+            # check that a filename is passed
+            if len(filename) != 0:
+                # check if the filename does exist and throw error otherwise; save the file as the name passed
+                if get_file_by_name(filename):
+                    return Response({"status": "error", "message": "{} already exists".format(filename)}, status=409)
+                else:
+                    # replace the file storage from filestorage to minio
+                    # upload_file_to_minio("hop-bucket", file_obj)
+                    return Response({"status": "success", "message": "template file uploaded successfully"}, status=200)
+            else:
+                # check if the filename does exist and throw error otherwise; save the file as it is
+                if get_file_by_name(file_obj.name):
+                    return Response(
+                        {"status": "error", "message": "{} already exists".format(file_obj.name)}, status=409
+                    )
+                else:
+                    # replace the file storage from filestorage to minio
+                    # upload_file_to_minio("hop-bucket", file_obj)
+                    return Response({"status": "success", "message": "template file uploaded successfully"}, status=200)
+        except MultiValueDictKeyError:
+            return Response({"status": "error", "message": "Please provide a file to upload"}, status=500)
 
 
 def provision_hop_instance(username, user_id):
@@ -237,6 +258,8 @@ def provision_hop_instance(username, user_id):
     manager.ensure_network(client, manager.get_checkout_network())
 
     hop_instance_string = manager.hop_instance_label(username)
+    container = None
+    is_new_container = False
     try:
         # ---- allocation critical section --------------------------------
         # serialize scan -> capacity check -> port choice -> create/start
@@ -255,8 +278,6 @@ def provision_hop_instance(username, user_id):
                 status=503,
             )
 
-        container = None
-        is_new_container = False
         try:
             hop_instance_used_ports = set()
             number_of_running_hop_instances = 0
@@ -270,13 +291,13 @@ def provision_hop_instance(username, user_id):
 
                 # reserve ports from every container (running or stopped) so a stopped
                 # hop{port} container doesn't get its name reused and trigger a 409 on create
-                if 'assigned_port' in cont_labels:
-                    hop_instance_used_ports.add(cont_labels['assigned_port'])
+                if "assigned_port" in cont_labels:
+                    hop_instance_used_ports.add(cont_labels["assigned_port"])
 
-                if cont.status == 'running':
+                if cont.status == "running":
                     number_of_running_hop_instances += 1
 
-                if cont_labels.get('hop_instance') == hop_instance_string:
+                if cont_labels.get("hop_instance") == hop_instance_string:
                     existing_container = cont
 
             MAX_RUNNING_INSTANCES = nb_instances
@@ -286,7 +307,7 @@ def provision_hop_instance(username, user_id):
             # exempt. a stopped container still needs a free running slot, and
             # a user who is already queued waits for the queue consumer —
             # starting them here would jump the line and exceed capacity.
-            already_running = existing_container is not None and existing_container.status == 'running'
+            already_running = existing_container is not None and existing_container.status == "running"
             if not already_running:
                 if hop_instance_string in current_queue:
                     return JsonResponse(
@@ -314,7 +335,7 @@ def provision_hop_instance(username, user_id):
 
             if existing_container:
                 container = existing_container
-                if container.status != 'running':
+                if container.status != "running":
                     manager.start_container(container)
                 else:
                     print(f"container {container.name} is already running")
@@ -365,13 +386,17 @@ def provision_hop_instance(username, user_id):
         finally:
             redis_client_for_hop.delete(manager.ALLOC_LOCK)
 
-        # one-time setup for freshly created containers — runs OUTSIDE the
-        # allocator lock: it is slow (network downloads) and the container
-        # already reserves its name and port at this point
+        # one-time setup for freshly created containers runs outside the
+        # allocator lock; the container already reserves its name and port.
         if is_new_container:
             manager.run_one_time_setup(container, username, user_id)
 
     except Exception as e:
+        if is_new_container and container is not None:
+            try:
+                manager.stop_container(container, remove=True, force=True, timeout=0)
+            except Exception:
+                logger.exception("Failed to remove incomplete Hop instance for user %s", username)
         logger.exception("Hop instance setup failed for user %s", username)
         return JsonResponse(
             {"status": "error", "message": str(e), "error_type": type(e).__name__},
@@ -432,9 +457,7 @@ def workspace_answers(container):
     try:
         # probe "/ui" (no trailing slash): the Hop image serves the UI there and
         # returns 404 for "/ui/", which would keep the workspace stuck "starting".
-        probe = requests.get(
-            f"http://{container.name}:8080/ui", timeout=2, allow_redirects=False
-        )
+        probe = requests.get(f"http://{container.name}:8080/ui", timeout=2, allow_redirects=False)
         # only a real, expected response counts as ready. a 404 (webapp not
         # deployed yet) or a 5xx means Hop Web is still coming up — reporting
         # that as "running" would let the frontend mount the raw error page.
@@ -489,9 +512,7 @@ def start_workspace_async(username, user_id):
     if not redis_client_for_hop.set(_ws_lock_key(username), "1", nx=True, ex=WS_STATE_TTL):
         return  # a start is already in flight
     write_workspace_state(username, "starting")
-    threading.Thread(
-        target=_workspace_start_worker, args=(username, user_id), daemon=True
-    ).start()
+    threading.Thread(target=_workspace_start_worker, args=(username, user_id), daemon=True).start()
 
 
 class HopProxyAPIView(APIView):
@@ -500,7 +521,10 @@ class HopProxyAPIView(APIView):
     Never blocks and never exposes a half-started instance: the frontend
     mounts the Hop iframe only when the reported state is "running".
     """
-    throttle_scope = 'hop'
+
+    keycloak_scopes = {
+        "GET": "pipeline:read",
+    }
 
     @swagger_auto_schema(
         operation_summary="Get HOP workspace state for the current user",
@@ -576,151 +600,168 @@ class HopProxyAPIView(APIView):
                 state = "starting"
                 since = int(time.time())
 
-            return Response({
-                "status": "success",
-                "user": username,
-                "container": container_info,
-                "hop_web_ui_url": f"/hop/{container_info['port'] - manager.PORT_BASE}/" if container_info else None,
-                "workspace": {
-                    "state": state,
-                    "queue_position": queue_position,
-                    "since": since,
-                    "message": message,
+            return Response(
+                {
+                    "status": "success",
+                    "user": username,
+                    "container": container_info,
+                    "hop_web_ui_url": f"/hop/{container_info['port'] - manager.PORT_BASE}/" if container_info else None,
+                    "workspace": {
+                        "state": state,
+                        "queue_position": queue_position,
+                        "since": since,
+                        "message": message,
+                    },
                 },
-            }, status=200)
+                status=200,
+            )
 
         except Exception as e:
-            return Response({
-                "status": "error",
-                "message": str(e),
-            }, status=500)
+            return Response(
+                {
+                    "status": "error",
+                    "message": str(e),
+                },
+                status=500,
+            )
 
 
 class HopInstancesCheckout(APIView):
-  """
-  all the logic behind the organized queue, polling, and hop instance lifetime is represented in this view
-  """
-  @swagger_auto_schema(
-      operation_summary="Poll HOP instance queue and start next container",
-      operation_description="Checks the Redis queue and starts the next HOP container instance if capacity is available.",
-      tags=["HOP"],
-      responses={200: "Polling activated or queue empty", 500: "Error"},
-  )
-  def get(self, request):
-    nb_instances = manager.get_nb_instances()
-    redis_queue_name = manager.QUEUE_NAME
+    """
+    all the logic behind the organized queue, polling, and hop instance lifetime is represented in this view
+    """
 
-    try:
-      all_items = redis_client_for_hop.lrange(redis_queue_name, 0, -1)
-      all_items = [item.decode('utf-8') if isinstance(item, bytes) else item for item in all_items]
-    except Exception as e:
-      print(f"redis connection error: {e}")
-      return JsonResponse({"status": "error", "message": "redis connection failed"}, status=500)
+    keycloak_scopes = {
+        "GET": "pipeline:read",
+    }
 
-    print("all items in queue:", all_items)
+    @swagger_auto_schema(
+        operation_summary="Poll HOP instance queue and start next container",
+        operation_description="Checks the Redis queue and starts the next HOP container instance if capacity is available.",
+        tags=["HOP"],
+        responses={200: "Polling activated or queue empty", 500: "Error"},
+    )
+    def get(self, request):
+        nb_instances = manager.get_nb_instances()
+        redis_queue_name = manager.QUEUE_NAME
 
-    client = manager.get_client()
+        try:
+            all_items = redis_client_for_hop.lrange(redis_queue_name, 0, -1)
+            all_items = [item.decode("utf-8") if isinstance(item, bytes) else item for item in all_items]
+        except Exception as e:
+            print(f"redis connection error: {e}")
+            return JsonResponse({"status": "error", "message": "redis connection failed"}, status=500)
 
-    # ensure the shared bridge exists for both (hop instances and minio ftp server)
-    manager.ensure_network(client, manager.get_checkout_network())
+        print("all items in queue:", all_items)
 
-    # capacity check, queue claim, port selection and container create/start
-    # must be serialized with login/lazy provisioning (provision_hop_instance),
-    # otherwise two allocators pick the same free port or exceed
-    # NB_HOP_INSTANCES, and a popped queue item can be lost on failure. Share
-    # the same global allocator lock. This is a background poll, so if another
-    # allocation currently holds the lock we skip this tick and retry on the
-    # next one instead of blocking.
-    if not redis_client_for_hop.set(manager.ALLOC_LOCK, "checkout", nx=True, ex=60):
-        return Response({'status': 'allocator busy, will retry'}, status=200)
+        client = manager.get_client()
 
-    # count running containers for capacity, but reserve ports from ALL
-    # containers (a stopped hop{port} still owns its name/port) — one all=True scan.
-    containers = manager.list_hop_containers(client)
-    number_of_running_hop_instances = sum(1 for c in containers if c.status == 'running')
-    MAX_RUNNING_INSTANCES = nb_instances
-    queued_item = None
-    try:
-        if number_of_running_hop_instances < MAX_RUNNING_INSTANCES:
-            # example of queued item: hop_instance_of_dhia
-            queued_item = redis_client_for_hop.rpop(redis_queue_name)
-            print(f"popped apache hop instance: {queued_item}")
-            
-            if not queued_item:
-                return Response({'status': 'no hop instance available in queue'}, status=200)
+        # ensure the shared bridge exists for both (hop instances and minio ftp server)
+        manager.ensure_network(client, manager.get_checkout_network())
 
-            if isinstance(queued_item, bytes):
-                queued_item = queued_item.decode('utf-8')
-            
-            # Find existing container by hop_instance label instead of name
-            existing_container = manager.find_container(client, queued_item)
+        # capacity check, queue claim, port selection and container create/start
+        # must be serialized with login/lazy provisioning (provision_hop_instance),
+        # otherwise two allocators pick the same free port or exceed
+        # NB_HOP_INSTANCES, and a popped queue item can be lost on failure. Share
+        # the same global allocator lock. This is a background poll, so if another
+        # allocation currently holds the lock we skip this tick and retry on the
+        # next one instead of blocking.
+        if not redis_client_for_hop.set(manager.ALLOC_LOCK, "checkout", nx=True, ex=60):
+            return Response({"status": "allocator busy, will retry"}, status=200)
 
-            if existing_container:
-                container = existing_container
-                if container.status != "running":
-                    manager.start_container(container)
-                    print(f"container restarted with hop_instance: {queued_item}")
+        # count running containers for capacity, but reserve ports from ALL
+        # containers (a stopped hop{port} still owns its name/port) — one all=True scan.
+        containers = manager.list_hop_containers(client)
+        number_of_running_hop_instances = sum(1 for c in containers if c.status == "running")
+        MAX_RUNNING_INSTANCES = nb_instances
+        queued_item = None
+        created_container = None
+        try:
+            if number_of_running_hop_instances < MAX_RUNNING_INSTANCES:
+                # example of queued item: hop_instance_of_dhia
+                queued_item = redis_client_for_hop.rpop(redis_queue_name)
+                print(f"popped apache hop instance: {queued_item}")
+
+                if not queued_item:
+                    return Response({"status": "no hop instance available in queue"}, status=200)
+
+                if isinstance(queued_item, bytes):
+                    queued_item = queued_item.decode("utf-8")
+
+                # Find existing container by hop_instance label instead of name
+                existing_container = manager.find_container(client, queued_item)
+
+                if existing_container:
+                    container = existing_container
+                    if container.status != "running":
+                        manager.start_container(container)
+                        print(f"container restarted with hop_instance: {queued_item}")
+                    else:
+                        print(f"container already running with hop_instance: {queued_item}")
                 else:
-                    print(f"container already running with hop_instance: {queued_item}")
-            else:
-                assigned_port = None
-                hop_instance_used_ports = set()
+                    assigned_port = None
+                    hop_instance_used_ports = set()
 
-                # reserve ports from all containers (running or stopped) so a
-                # stopped hop{port} name/port is never reused mid-allocation
-                for container in manager.list_hop_containers(client):
-                    assigned_port_label = container.labels.get('assigned_port')
-                    if assigned_port_label:
-                        hop_instance_used_ports.add(assigned_port_label)
+                    # reserve ports from all containers (running or stopped) so a
+                    # stopped hop{port} name/port is never reused mid-allocation
+                    for container in manager.list_hop_containers(client):
+                        assigned_port_label = container.labels.get("assigned_port")
+                        if assigned_port_label:
+                            hop_instance_used_ports.add(assigned_port_label)
 
-                # Find an available port
-                for i in range(MAX_RUNNING_INSTANCES + 1):
-                    potential_port = str(manager.PORT_BASE + i)
-                    if potential_port not in hop_instance_used_ports:
-                        assigned_port = potential_port
-                        break
+                    # Find an available port
+                    for i in range(MAX_RUNNING_INSTANCES + 1):
+                        potential_port = str(manager.PORT_BASE + i)
+                        if potential_port not in hop_instance_used_ports:
+                            assigned_port = potential_port
+                            break
 
-                # no free port (every slot reserved by a stopped container):
-                # never create hop0/port 0. put the claimed item back and report
-                # a retriable capacity condition (503, like provision_hop_instance),
-                # not a 500. the finally below still releases the allocator lock.
-                if assigned_port is None:
+                    # no free port (every slot reserved by a stopped container):
+                    # never create hop0/port 0. put the claimed item back and report
+                    # a retriable capacity condition (503, like provision_hop_instance),
+                    # not a 500. the finally below still releases the allocator lock.
+                    if assigned_port is None:
+                        redis_client_for_hop.rpush(redis_queue_name, queued_item)
+                        return JsonResponse(
+                            {"status": "error", "message": "No free Hop port available. Requeued; retry shortly."},
+                            status=503,
+                        )
+
+                    if queued_item:
+                        username = manager.strip_hop_instance_prefix(queued_item)
+                        # resolve the user id from the username (the user may be
+                        # outside the SpeedyMesh session — a "logged out" queue drain)
+                        user_id = get_user_id_by_username(username)
+
+                        container = manager.create_container(
+                            client,
+                            hop_instance_string=queued_item,
+                            username=username,
+                            user_id=user_id,
+                            assigned_port=assigned_port,
+                            network=manager.get_checkout_network(),
+                            publish_port=True,
+                        )
+                        created_container = container
+                        manager.run_one_time_setup(container, username, user_id)
+
+                        print(f"container started with name: {container.name}, hop_instance: {queued_item}")
+        except Exception as e:
+            if created_container is not None:
+                try:
+                    manager.stop_container(created_container, remove=True, force=True, timeout=0)
+                except Exception:
+                    logger.exception("Failed to remove incomplete queued Hop instance")
+            # Restore the claimed queue item so the user is not silently dropped.
+            # An incomplete newly created container was removed above, so the next
+            # checkout tick can retry from a clean slot.
+            if queued_item:
+                try:
                     redis_client_for_hop.rpush(redis_queue_name, queued_item)
-                    return JsonResponse(
-                        {"status": "error",
-                         "message": "No free Hop port available. Requeued; retry shortly."},
-                        status=503,
-                    )
+                except Exception:
+                    pass
+            return JsonResponse({"status": "error", "message": str(e)}, status=500)
+        finally:
+            redis_client_for_hop.delete(manager.ALLOC_LOCK)
 
-                if queued_item:
-                    username = manager.strip_hop_instance_prefix(queued_item)
-                    # resolve the user id from the username (the user may be
-                    # outside the SpeedyMesh session — a "logged out" queue drain)
-                    user_id = get_user_id_by_username(username)
-
-                    container = manager.create_container(
-                        client,
-                        hop_instance_string=queued_item,
-                        username=username,
-                        user_id=user_id,
-                        assigned_port=assigned_port,
-                        network=manager.get_checkout_network(),
-                        publish_port=True,
-                    )
-                    manager.run_one_time_setup(container, username, user_id)
-
-                    print(f"container started with name: {container.name}, hop_instance: {queued_item}")
-    except Exception as e:
-        # restore the claimed queue item so the user isn't silently dropped;
-        # a container already created under this hop_instance label is picked up
-        # (idempotently) by the next checkout tick.
-        if queued_item:
-            try:
-                redis_client_for_hop.rpush(redis_queue_name, queued_item)
-            except Exception:
-                pass
-        return JsonResponse({"status": "error", "message": str(e)}, status=500)
-    finally:
-        redis_client_for_hop.delete(manager.ALLOC_LOCK)
-
-    return Response({'status': 'hop instances checkout polling is activated'}, status=200)
+        return Response({"status": "hop instances checkout polling is activated"}, status=200)

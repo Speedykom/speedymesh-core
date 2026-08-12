@@ -15,6 +15,7 @@ import AddLightweightProduct from './add-lightweight';
 import { Delete as DeleteDataProduct } from './delete';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import MergeDataProduct from './merge';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { useSelector } from 'react-redux';
 import { useModal } from '@/common/hooks/use-modal';
 import type {
@@ -31,9 +32,11 @@ import {
   ChevronRight,
   Database,
 } from 'lucide-react';
+import GridListToggle from '@/common/components/ui/GridListToggle';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import PageHeading from '@/common/components/ui/PageHeading';
+import Tabs from '@/common/components/ui/Tabs';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetTagsQuery } from '../data-product';
 import { useSearch } from '@/common/contexts/SearchContext';
@@ -46,7 +49,13 @@ import {
 import getConfig from 'next/config';
 import secureLocalStorage from 'react-secure-storage';
 
-function GrantedProductCard({ resourceId }: { resourceId: string }) {
+function GrantedProductCard({
+  resourceId,
+  variant = 'grid',
+}: {
+  resourceId: string;
+  variant?: 'grid' | 'list';
+}) {
   const { data: product, isLoading } = useGetDataProductQuery(resourceId, {
     skip: !resourceId,
   });
@@ -80,6 +89,7 @@ function GrantedProductCard({ resourceId }: { resourceId: string }) {
       tags={[]}
       productId={product.id}
       disabled={false}
+      variant={variant}
     />
   );
 }
@@ -98,6 +108,7 @@ export default function DataProductList() {
 
   const [filter, setFilter] = useState('all');
   const [activeTab, setActiveTab] = useState('2');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isLightweightSidebarOpen, setLightweightSidebarOpen] = useState(false);
@@ -105,9 +116,22 @@ export default function DataProductList() {
   const [isMergeMode, setIsMergeMode] = useState(false);
   const [isModalOpen, setModalOpen] = useState(false);
   const [availableProducts, setAvailableProducts] = useState<string[]>([]);
-
+  const [successAction, setSuccessAction] = useState<'delete' | null>(null);
   const { t } = useTranslation();
   const { showModal, hideModal } = useModal();
+
+  // Show the success popup after a product is deleted from the detail page.
+  useEffect(() => {
+    if (router.query.deleted) {
+      setSuccessAction('delete');
+      const rest = { ...router.query };
+      delete rest.deleted;
+      router.replace({ pathname: router.pathname, query: rest }, undefined, {
+        shallow: true,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.query.deleted]);
   const currentUser = useSelector(selectCurrentUser);
   const isOrgAdmin =
     currentUser?.realm_access?.roles?.includes('organization_admin') ?? false;
@@ -404,7 +428,7 @@ export default function DataProductList() {
     'w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
 
   return (
-    <div className="min-h-full px-8 py-6">
+    <div className="min-h-full">
       <AnimatePresence>
         {isCreatingProduct && (
           <motion.div
@@ -437,7 +461,7 @@ export default function DataProductList() {
                         ease: 'linear',
                       }}
                     >
-                      <Loader2 className="w-8 h-8 text-[#56a09a]" />
+                      <Loader2 className="w-8 h-8 text-primary" />
                     </motion.div>
                   )}
                 </motion.div>
@@ -495,7 +519,7 @@ export default function DataProductList() {
             placeholder={t('dataProduct.list.searchPlaceholder', {
               defaultValue: 'Search for data products by name',
             })}
-            className="w-full h-[41px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors"
+            className="w-full h-[41px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
             disabled={isCreatingProduct}
           />
         </div>
@@ -505,7 +529,7 @@ export default function DataProductList() {
           onClick={openSidebar}
           disabled={isCreatingProduct}
           data-testid="dp-open-add"
-          className="flex items-center gap-2 h-[40px] px-5 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex items-center gap-2 h-[40px] px-5 bg-primary hover:bg-primary-hover text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus className="w-4 h-4" />
           {t('dataProduct.list.addNewDataProduct')}
@@ -608,8 +632,8 @@ export default function DataProductList() {
                             }}
                             className={`px-3 py-1.5 rounded-[8px] text-[13px] border transition-colors ${
                               selectedTags.includes(tag.id)
-                                ? 'bg-[#56a09a] text-white border-[#56a09a]'
-                                : 'bg-white text-[#374151] border-[#e5e7eb] hover:border-[#56a09a] hover:text-[#56a09a]'
+                                ? 'bg-primary text-white border-primary'
+                                : 'bg-white text-[#374151] border-[#e5e7eb] hover:border-primary hover:text-primary'
                             }`}
                           >
                             {tag.name}
@@ -622,6 +646,8 @@ export default function DataProductList() {
               : []),
           ]}
         />
+
+        <GridListToggle value={viewMode} onChange={setViewMode} />
       </div>
 
       {/* Merge mode banner */}
@@ -662,56 +688,47 @@ export default function DataProductList() {
       )}
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 border-b border-[#EBE6E8] mb-6">
-        {[
+      <Tabs
+        tabs={[
           {
-            value: '2',
+            key: '2',
             label: t('dataProduct.list.createdByMe'),
             count: (myTabCount as any)?.total_count ?? 0,
           },
-          { value: thirdTabValue, label: thirdTabLabel, count: thirdTabCount },
+          { key: thirdTabValue, label: thirdTabLabel, count: thirdTabCount },
           {
-            value: 'granted',
+            key: 'granted',
             label: t('dataProduct.list.grantedAccess'),
             count: grantedProducts.length,
           },
-        ].map((tab) => (
-          <button
-            key={tab.value}
-            onClick={() => {
-              if (!isCreatingProduct) {
-                setActiveTab(tab.value);
-                setCurrentPage(1);
-              }
-              resetMerge();
-            }}
-            className={`flex items-center gap-2 px-4 py-2.5 text-[14px] font-medium border-b-2 -mb-px transition-colors ${
-              activeTab === tab.value
-                ? 'border-[#56A09A] text-[#56A09A]'
-                : 'border-transparent text-[#717171] hover:text-[#0B0B0B]'
-            }`}
-          >
-            {tab.label}
-            <span
-              className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-semibold ${
-                activeTab === tab.value
-                  ? 'bg-[#56A09A] text-white'
-                  : 'bg-gray-100 text-[#717171]'
-              }`}
-            >
-              {tab.count}
-            </span>
-          </button>
-        ))}
-      </div>
+        ]}
+        activeKey={activeTab}
+        onChange={(key) => {
+          if (!isCreatingProduct) {
+            setActiveTab(key);
+            setCurrentPage(1);
+          }
+          resetMerge();
+        }}
+      />
 
       {/* Granted access tab */}
       {activeTab === 'granted' &&
         (grantedProducts.length > 0 ? (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div
+              className={
+                viewMode === 'grid'
+                  ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+                  : 'flex flex-col gap-3'
+              }
+            >
               {grantedPageItems.map((req) => (
-                <GrantedProductCard key={req.id} resourceId={req.resource.id} />
+                <GrantedProductCard
+                  key={req.id}
+                  resourceId={req.resource.id}
+                  variant={viewMode}
+                />
               ))}
             </div>
 
@@ -731,7 +748,7 @@ export default function DataProductList() {
                 </p>
                 <div className="flex items-center gap-1">
                   <button
-                    className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
+                    className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
                     disabled={currentPage === 1}
                     onClick={() => setCurrentPage((p) => p - 1)}
                   >
@@ -751,8 +768,8 @@ export default function DataProductList() {
                         onClick={() => setCurrentPage(p)}
                         className={`${btnBase} ${
                           p === currentPage
-                            ? 'bg-[#56a09a] text-white border border-[#56a09a]'
-                            : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-[#56a09a] hover:text-[#56a09a]'
+                            ? 'bg-primary text-white border border-primary'
+                            : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-primary hover:text-primary'
                         }`}
                       >
                         {p}
@@ -760,7 +777,7 @@ export default function DataProductList() {
                     )
                   )}
                   <button
-                    className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
+                    className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
                     disabled={currentPage === grantedTotalPages}
                     onClick={() => setCurrentPage((p) => p + 1)}
                   >
@@ -792,7 +809,13 @@ export default function DataProductList() {
       {activeTab !== 'granted' &&
         (currentItems.length > 0 ? (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div
+              className={
+                viewMode === 'grid'
+                  ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+                  : 'flex flex-col gap-3'
+              }
+            >
               {currentItems.map((product) => {
                 const canView = hasPermission(product, DataProductScope.view);
                 const canConsume = hasPermission(
@@ -842,6 +865,7 @@ export default function DataProductList() {
                         ? () => toggleProductSelection(product)
                         : undefined
                     }
+                    variant={viewMode}
                   />
                 );
               })}
@@ -864,7 +888,7 @@ export default function DataProductList() {
                 </p>
                 <div className="flex items-center gap-1">
                   <button
-                    className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
+                    className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
                     disabled={currentPage === 1}
                     onClick={() => setCurrentPage((p) => p - 1)}
                   >
@@ -884,8 +908,8 @@ export default function DataProductList() {
                         onClick={() => setCurrentPage(p)}
                         className={`${btnBase} ${
                           p === currentPage
-                            ? 'bg-[#56a09a] text-white border border-[#56a09a]'
-                            : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-[#56a09a] hover:text-[#56a09a]'
+                            ? 'bg-primary text-white border border-primary'
+                            : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-primary hover:text-primary'
                         }`}
                       >
                         {p}
@@ -893,7 +917,7 @@ export default function DataProductList() {
                     )
                   )}
                   <button
-                    className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
+                    className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
                     disabled={currentPage === activeTotalPages}
                     onClick={() => setCurrentPage((p) => p + 1)}
                   >
@@ -955,6 +979,17 @@ export default function DataProductList() {
         isModalOpen={isModalOpen}
         handleCloseModal={() => setModalOpen(false)}
       />
+
+      {successAction && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t(`dataProduct.actionSuccess.${successAction}`)}
+          message={t(`dataProduct.actionSuccess.${successAction}Message`)}
+          confirmLabel={t('dataProduct.actionSuccess.close')}
+          onClose={() => setSuccessAction(null)}
+        />
+      )}
     </div>
   );
 }

@@ -240,9 +240,9 @@ export default function ContractDetailsPage() {
           />
 
           {/* ── Page header ── */}
-          <div className="flex items-start justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
             {/* Left: title + meta */}
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3 min-w-0">
               <PageHeading title={contract.name} className="mb-0" />
               <div className="flex items-center gap-3 flex-wrap">
                 <span
@@ -383,7 +383,7 @@ export default function ContractDetailsPage() {
                     {t('dataContractDetails.statusOwnership') ||
                       'Status & Ownership'}
                   </h3>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="border border-[#EBE6E8] rounded-[8px] p-[17px] flex flex-col gap-[9px]">
                       <span className="text-[12px] font-semibold leading-4 text-[#717171]">
                         {t('dataContractDetails.status')}
@@ -455,97 +455,100 @@ export default function ContractDetailsPage() {
                   </h3>
                   {schemaProperties.length > 0 ? (
                     <div className="border border-[#EBE6E8] rounded-[8px] overflow-hidden">
-                      <table className="min-w-full divide-y divide-[#EBE6E8]">
-                        <thead className="bg-[#f9fafb]">
-                          <tr>
-                            {[
-                              t('dataContractDetails.columnName'),
-                              t('dataContractDetails.dataType') || 'Data Type',
-                              t('dataContractDetails.constraints'),
-                            ].map((h) => (
-                              <th
-                                key={h}
-                                className="px-4 py-3 text-left text-[14px] font-medium text-[#0B0B0B] whitespace-nowrap"
-                              >
-                                {h}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody className="bg-white divide-y divide-[#EBE6E8]">
-                          {schemaProperties.map(
-                            (field: Record<string, any>, index: number) => {
-                              const constraintList: string[] = Array.isArray(
-                                field.constraints
-                              )
-                                ? field.constraints
-                                : Object.keys(field)
-                                    .filter(
-                                      (k) =>
-                                        ![
-                                          'name',
-                                          'logicalType',
-                                          'physicalType',
-                                          'nullable',
-                                          'quality',
-                                          'description',
-                                          'constraints',
-                                        ].includes(k) && field[k] === true
-                                    )
-                                    .map((k) =>
-                                      k
-                                        .replace(/([A-Z])/g, '_$1')
-                                        .toUpperCase()
-                                        .replace(/^_/, '')
-                                    );
-                              return (
-                                <tr
-                                  key={index}
-                                  className="hover:bg-[#f9fafb] transition-colors"
+                      <div className="overflow-x-auto">
+                        <table className="min-w-full divide-y divide-[#EBE6E8]">
+                          <thead className="bg-[#f9fafb]">
+                            <tr>
+                              {[
+                                t('dataContractDetails.columnName'),
+                                t('dataContractDetails.dataType') ||
+                                  'Data Type',
+                                t('dataContractDetails.constraints'),
+                              ].map((h) => (
+                                <th
+                                  key={h}
+                                  className="px-4 py-3 text-left text-[14px] font-medium text-[#0B0B0B] whitespace-nowrap"
                                 >
-                                  {/* Column Name */}
-                                  <td className="px-4 py-3 whitespace-nowrap">
-                                    <span className="text-[14px] font-semibold text-[#0B0B0B]">
-                                      {field.name}
-                                    </span>
-                                  </td>
-                                  {/* Data Type */}
-                                  <td className="px-4 py-3 whitespace-nowrap">
-                                    {field.logicalType ? (
-                                      <span className="inline-block text-[12px] font-semibold px-2 py-1 rounded-[4px] bg-[#dbeafe] text-[#193cb8] leading-4">
-                                        {field.logicalType}
+                                  {h}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody className="bg-white divide-y divide-[#EBE6E8]">
+                            {schemaProperties.map(
+                              (field: Record<string, any>, index: number) => {
+                                const constraintList: string[] = Array.isArray(
+                                  field.constraints
+                                )
+                                  ? field.constraints
+                                  : Object.keys(field)
+                                      .filter(
+                                        (k) =>
+                                          ![
+                                            'name',
+                                            'logicalType',
+                                            'physicalType',
+                                            'nullable',
+                                            'quality',
+                                            'description',
+                                            'constraints',
+                                          ].includes(k) && field[k] === true
+                                      )
+                                      .map((k) =>
+                                        k
+                                          .replace(/([A-Z])/g, '_$1')
+                                          .toUpperCase()
+                                          .replace(/^_/, '')
+                                      );
+                                return (
+                                  <tr
+                                    key={index}
+                                    className="hover:bg-[#f9fafb] transition-colors"
+                                  >
+                                    {/* Column Name */}
+                                    <td className="px-4 py-3 whitespace-nowrap">
+                                      <span className="text-[14px] font-semibold text-[#0B0B0B]">
+                                        {field.name}
                                       </span>
-                                    ) : (
-                                      <span className="text-[14px] text-[#717171]">
-                                        —
-                                      </span>
-                                    )}
-                                  </td>
-                                  {/* Constraints */}
-                                  <td className="px-4 py-3">
-                                    {constraintList.length > 0 ? (
-                                      <div className="flex flex-wrap gap-1">
-                                        {constraintList.map((c, ci) => (
-                                          <span
-                                            key={ci}
-                                            className="inline-block text-[12px] font-semibold px-2 py-1 rounded-[4px] bg-[#ffedd4] text-[#9f2d00] leading-4 whitespace-nowrap"
-                                          >
-                                            {c}
-                                          </span>
-                                        ))}
-                                      </div>
-                                    ) : (
-                                      <span className="text-[14px] text-[#717171]">
-                                        —
-                                      </span>
-                                    )}
-                                  </td>
-                                </tr>
-                              );
-                            }
-                          )}
-                        </tbody>
-                      </table>
+                                    </td>
+                                    {/* Data Type */}
+                                    <td className="px-4 py-3 whitespace-nowrap">
+                                      {field.logicalType ? (
+                                        <span className="inline-block text-[12px] font-semibold px-2 py-1 rounded-[4px] bg-[#dbeafe] text-[#193cb8] leading-4">
+                                          {field.logicalType}
+                                        </span>
+                                      ) : (
+                                        <span className="text-[14px] text-[#717171]">
+                                          —
+                                        </span>
+                                      )}
+                                    </td>
+                                    {/* Constraints */}
+                                    <td className="px-4 py-3">
+                                      {constraintList.length > 0 ? (
+                                        <div className="flex flex-wrap gap-1">
+                                          {constraintList.map((c, ci) => (
+                                            <span
+                                              key={ci}
+                                              className="inline-block text-[12px] font-semibold px-2 py-1 rounded-[4px] bg-[#ffedd4] text-[#9f2d00] leading-4 whitespace-nowrap"
+                                            >
+                                              {c}
+                                            </span>
+                                          ))}
+                                        </div>
+                                      ) : (
+                                        <span className="text-[14px] text-[#717171]">
+                                          —
+                                        </span>
+                                      )}
+                                    </td>
+                                  </tr>
+                                );
+                              }
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   ) : (
                     <div className="border border-[#EBE6E8] rounded-[8px] py-12 flex flex-col items-center justify-center gap-3">
@@ -564,39 +567,41 @@ export default function ContractDetailsPage() {
                       {t('dataContractDetails.exampleData') || 'Example Data'}
                     </h3>
                     <div className="border border-[#EBE6E8] rounded-[8px] overflow-hidden">
-                      <table className="min-w-full divide-y divide-[#EBE6E8]">
-                        <thead className="bg-[#f9fafb]">
-                          <tr>
-                            {schemaProperties.map((prop: any) => (
-                              <th
-                                key={prop.name}
-                                className="px-4 py-3 text-left text-[14px] font-medium text-[#0B0B0B] whitespace-nowrap"
-                              >
-                                {prop.name}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody className="bg-white divide-y divide-[#EBE6E8]">
-                          {contract.schema.example.map(
-                            (row: Record<string, any>, rowIdx: number) => (
-                              <tr
-                                key={rowIdx}
-                                className="hover:bg-[#f9fafb] transition-colors"
-                              >
-                                {schemaProperties.map((prop: any) => (
-                                  <td
-                                    key={prop.name}
-                                    className="px-4 py-3 text-[14px] text-[#0B0B0B] whitespace-nowrap"
-                                  >
-                                    {row[prop.name] ?? '—'}
-                                  </td>
-                                ))}
-                              </tr>
-                            )
-                          )}
-                        </tbody>
-                      </table>
+                      <div className="overflow-x-auto">
+                        <table className="min-w-full divide-y divide-[#EBE6E8]">
+                          <thead className="bg-[#f9fafb]">
+                            <tr>
+                              {schemaProperties.map((prop: any) => (
+                                <th
+                                  key={prop.name}
+                                  className="px-4 py-3 text-left text-[14px] font-medium text-[#0B0B0B] whitespace-nowrap"
+                                >
+                                  {prop.name}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody className="bg-white divide-y divide-[#EBE6E8]">
+                            {contract.schema.example.map(
+                              (row: Record<string, any>, rowIdx: number) => (
+                                <tr
+                                  key={rowIdx}
+                                  className="hover:bg-[#f9fafb] transition-colors"
+                                >
+                                  {schemaProperties.map((prop: any) => (
+                                    <td
+                                      key={prop.name}
+                                      className="px-4 py-3 text-[14px] text-[#0B0B0B] whitespace-nowrap"
+                                    >
+                                      {row[prop.name] ?? '—'}
+                                    </td>
+                                  ))}
+                                </tr>
+                              )
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -618,90 +623,94 @@ export default function ContractDetailsPage() {
                       </div>
                       {hasQualityChecks ? (
                         <div className="border border-[#EBE6E8] rounded-[8px] overflow-hidden">
-                          <table className="min-w-full divide-y divide-[#EBE6E8]">
-                            <thead className="bg-[#f9fafb]">
-                              <tr>
-                                {[
-                                  'qualityCheckNameLabel',
-                                  'qualityCheckTypeLabel',
-                                  'qualityCheckQueryLabel',
-                                  'qualityCheckConstraintsLabel',
-                                ].map((key) => (
-                                  <th
-                                    key={key}
-                                    className="px-4 py-3 text-left text-[14px] font-medium text-[#0B0B0B]"
-                                  >
-                                    {t(`dataContract.addDataContract.${key}`)}
-                                  </th>
-                                ))}
-                              </tr>
-                            </thead>
-                            <tbody className="bg-white divide-y divide-[#EBE6E8]">
-                              {contract.schema?.quality?.map((qc, qi) => (
-                                <tr
-                                  key={`obj-qc-${qi}`}
-                                  className="hover:bg-[#f9fafb] transition-colors"
-                                >
-                                  <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
-                                    {qc.name}
-                                  </td>
-                                  <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
-                                    {contract.schema.name}
-                                  </td>
-                                  <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
-                                    {qc.query}
-                                  </td>
-                                  <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
-                                    {Object.keys(qc)
-                                      .filter(
-                                        (k) =>
-                                          !['name', 'type', 'query'].includes(k)
-                                      )
-                                      .map(
-                                        (k) =>
-                                          `${k}: ${JSON.stringify((qc as any)[k])}`
-                                      )
-                                      .join(', ') || '—'}
-                                  </td>
-                                </tr>
-                              ))}
-                              {schemaProperties.flatMap(
-                                (prop: any, pi: number) =>
-                                  prop.quality?.map((qc: any, qi: number) => (
-                                    <tr
-                                      key={`prop-${pi}-qc-${qi}`}
-                                      className="hover:bg-[#f9fafb] transition-colors"
+                          <div className="overflow-x-auto">
+                            <table className="min-w-full divide-y divide-[#EBE6E8]">
+                              <thead className="bg-[#f9fafb]">
+                                <tr>
+                                  {[
+                                    'qualityCheckNameLabel',
+                                    'qualityCheckTypeLabel',
+                                    'qualityCheckQueryLabel',
+                                    'qualityCheckConstraintsLabel',
+                                  ].map((key) => (
+                                    <th
+                                      key={key}
+                                      className="px-4 py-3 text-left text-[14px] font-medium text-[#0B0B0B]"
                                     >
-                                      <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
-                                        {qc.name}
-                                      </td>
-                                      <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
-                                        {prop.name}
-                                      </td>
-                                      <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
-                                        {qc.query}
-                                      </td>
-                                      <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
-                                        {Object.keys(qc)
-                                          .filter(
-                                            (k) =>
-                                              ![
-                                                'name',
-                                                'type',
-                                                'query',
-                                              ].includes(k)
-                                          )
-                                          .map(
-                                            (k) =>
-                                              `${k}: ${JSON.stringify((qc as any)[k])}`
-                                          )
-                                          .join(', ') || '—'}
-                                      </td>
-                                    </tr>
-                                  ))
-                              )}
-                            </tbody>
-                          </table>
+                                      {t(`dataContract.addDataContract.${key}`)}
+                                    </th>
+                                  ))}
+                                </tr>
+                              </thead>
+                              <tbody className="bg-white divide-y divide-[#EBE6E8]">
+                                {contract.schema?.quality?.map((qc, qi) => (
+                                  <tr
+                                    key={`obj-qc-${qi}`}
+                                    className="hover:bg-[#f9fafb] transition-colors"
+                                  >
+                                    <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
+                                      {qc.name}
+                                    </td>
+                                    <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
+                                      {contract.schema.name}
+                                    </td>
+                                    <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
+                                      {qc.query}
+                                    </td>
+                                    <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
+                                      {Object.keys(qc)
+                                        .filter(
+                                          (k) =>
+                                            !['name', 'type', 'query'].includes(
+                                              k
+                                            )
+                                        )
+                                        .map(
+                                          (k) =>
+                                            `${k}: ${JSON.stringify((qc as any)[k])}`
+                                        )
+                                        .join(', ') || '—'}
+                                    </td>
+                                  </tr>
+                                ))}
+                                {schemaProperties.flatMap(
+                                  (prop: any, pi: number) =>
+                                    prop.quality?.map((qc: any, qi: number) => (
+                                      <tr
+                                        key={`prop-${pi}-qc-${qi}`}
+                                        className="hover:bg-[#f9fafb] transition-colors"
+                                      >
+                                        <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
+                                          {qc.name}
+                                        </td>
+                                        <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
+                                          {prop.name}
+                                        </td>
+                                        <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
+                                          {qc.query}
+                                        </td>
+                                        <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
+                                          {Object.keys(qc)
+                                            .filter(
+                                              (k) =>
+                                                ![
+                                                  'name',
+                                                  'type',
+                                                  'query',
+                                                ].includes(k)
+                                            )
+                                            .map(
+                                              (k) =>
+                                                `${k}: ${JSON.stringify((qc as any)[k])}`
+                                            )
+                                            .join(', ') || '—'}
+                                        </td>
+                                      </tr>
+                                    ))
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
                         </div>
                       ) : (
                         <div className="border border-[#EBE6E8] rounded-[8px] py-10 flex flex-col items-center justify-center gap-3">
@@ -804,7 +813,7 @@ export default function ContractDetailsPage() {
                             </div>
 
                             {/* Divider + actions row */}
-                            <div className="border-t border-[#EBE6E8] pt-3 flex items-center justify-between gap-3">
+                            <div className="border-t border-[#EBE6E8] pt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                               <div className="flex items-center gap-2 flex-wrap">
                                 {/* View Diff — available for all but the oldest version */}
                                 {revIdx < versions.length - 1 && (
@@ -850,7 +859,7 @@ export default function ContractDetailsPage() {
                     </div>
 
                     {/* Footer stats bar */}
-                    <div className="grid grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       {[
                         {
                           label:
@@ -942,7 +951,7 @@ export default function ContractDetailsPage() {
                     </div>
 
                     {/* Mini-stats row */}
-                    <div className="grid grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       {[
                         {
                           label:
@@ -981,135 +990,140 @@ export default function ContractDetailsPage() {
                     {/* Table */}
                     {consumerProducts.length > 0 ? (
                       <div className="border border-[#EBE6E8] rounded-[8px] overflow-hidden">
-                        <table className="min-w-full">
-                          {/* Header */}
-                          <thead>
-                            <tr className="bg-[#f9fafb] border-b border-[#EBE6E8]">
-                              {[
-                                t('dataContractDetails.dataProduct') ||
-                                  'Data Product',
-                                t('dataContractDetails.pipeline') || 'Pipeline',
-                                t('dataContractDetails.status'),
-                                t('dataContractDetails.lastRun') || 'Last Run',
-                                t('dataContractDetails.version') || 'Version',
-                              ].map((h) => (
-                                <th
-                                  key={h}
-                                  className="px-4 py-3 text-left text-[13px] font-medium text-[#0B0B0B] whitespace-nowrap"
-                                >
-                                  {h}
-                                </th>
-                              ))}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {consumerProducts.map(
-                              (product: any, idx: number) => {
-                                const statusRaw = (
-                                  product.access_type ??
-                                  product.accessRole ??
-                                  ''
-                                ).toLowerCase();
-                                const isStopped =
-                                  statusRaw === 'stopped' ||
-                                  statusRaw === 'error';
-                                const statusLabel = isStopped
-                                  ? 'Stopped'
-                                  : 'Running';
-                                const ownerMember = product.team?.members?.find(
-                                  (m: any) => m.role === 'owner'
-                                );
-                                const ownerName =
-                                  ownerMember?.name ??
-                                  product.team?.name ??
-                                  '—';
-                                return (
-                                  <tr
-                                    key={product.id}
-                                    className="border-b border-[#EBE6E8]"
-                                    style={{
-                                      background:
-                                        idx % 2 === 0 ? '#ffffff' : '#f9fafb',
-                                    }}
+                        <div className="overflow-x-auto">
+                          <table className="min-w-full">
+                            {/* Header */}
+                            <thead>
+                              <tr className="bg-[#f9fafb] border-b border-[#EBE6E8]">
+                                {[
+                                  t('dataContractDetails.dataProduct') ||
+                                    'Data Product',
+                                  t('dataContractDetails.pipeline') ||
+                                    'Pipeline',
+                                  t('dataContractDetails.status'),
+                                  t('dataContractDetails.lastRun') ||
+                                    'Last Run',
+                                  t('dataContractDetails.version') || 'Version',
+                                ].map((h) => (
+                                  <th
+                                    key={h}
+                                    className="px-4 py-3 text-left text-[13px] font-medium text-[#0B0B0B] whitespace-nowrap"
                                   >
-                                    {/* Data Product: name + owner */}
-                                    <td
-                                      className="px-4 py-3"
-                                      style={{ minWidth: 220 }}
+                                    {h}
+                                  </th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {consumerProducts.map(
+                                (product: any, idx: number) => {
+                                  const statusRaw = (
+                                    product.access_type ??
+                                    product.accessRole ??
+                                    ''
+                                  ).toLowerCase();
+                                  const isStopped =
+                                    statusRaw === 'stopped' ||
+                                    statusRaw === 'error';
+                                  const statusLabel = isStopped
+                                    ? 'Stopped'
+                                    : 'Running';
+                                  const ownerMember =
+                                    product.team?.members?.find(
+                                      (m: any) => m.role === 'owner'
+                                    );
+                                  const ownerName =
+                                    ownerMember?.name ??
+                                    product.team?.name ??
+                                    '—';
+                                  return (
+                                    <tr
+                                      key={product.id}
+                                      className="border-b border-[#EBE6E8]"
+                                      style={{
+                                        background:
+                                          idx % 2 === 0 ? '#ffffff' : '#f9fafb',
+                                      }}
                                     >
-                                      <span className="block text-[13px] font-semibold text-[#0B0B0B] leading-5">
-                                        {product.name}
-                                      </span>
-                                      <span className="block text-[11px] text-[#717171] leading-4 mt-0.5 whitespace-nowrap">
-                                        Owner: {ownerName}
-                                      </span>
-                                    </td>
-                                    {/* Pipeline */}
-                                    <td
-                                      className="px-4 py-3"
-                                      style={{ minWidth: 160 }}
-                                    >
-                                      <span className="text-[12px] text-[#717171] leading-5">
-                                        {product.data_pipeline || '—'}
-                                      </span>
-                                    </td>
-                                    {/* Status badge */}
-                                    <td
-                                      className="px-4 py-3"
-                                      style={{ minWidth: 100 }}
-                                    >
-                                      <span
-                                        className="inline-flex items-center h-[22px] px-2 rounded-full text-[11px] font-semibold whitespace-nowrap"
-                                        style={
-                                          isStopped
-                                            ? {
-                                                background: '#f3f4f6',
-                                                color: '#1e2939',
-                                              }
-                                            : {
-                                                background: '#dcfce7',
-                                                color:
-                                                  'rgb(var(--color-primary))',
-                                              }
-                                        }
+                                      {/* Data Product: name + owner */}
+                                      <td
+                                        className="px-4 py-3"
+                                        style={{ minWidth: 220 }}
                                       >
-                                        {statusLabel}
-                                      </span>
-                                    </td>
-                                    {/* Last Run */}
-                                    <td
-                                      className="px-4 py-3 text-[12px] text-[#717171] whitespace-nowrap"
-                                      style={{ minWidth: 100 }}
-                                    >
-                                      {product.last_update
-                                        ? new Date(
-                                            product.last_update
-                                          ).toLocaleDateString('en-GB')
-                                        : '—'}
-                                    </td>
-                                    {/* Version badge */}
-                                    <td
-                                      className="px-4 py-3"
-                                      style={{ minWidth: 80 }}
-                                    >
-                                      {product.version ? (
-                                        <span className="inline-flex items-center h-[22px] px-2 rounded-full text-[11px] font-semibold bg-[#f0fdf4] text-primary whitespace-nowrap">
-                                          {product.version.startsWith('v')
-                                            ? product.version
-                                            : `v${product.version}`}
+                                        <span className="block text-[13px] font-semibold text-[#0B0B0B] leading-5">
+                                          {product.name}
                                         </span>
-                                      ) : (
-                                        <span className="text-[12px] text-[#717171]">
-                                          —
+                                        <span className="block text-[11px] text-[#717171] leading-4 mt-0.5 whitespace-nowrap">
+                                          Owner: {ownerName}
                                         </span>
-                                      )}
-                                    </td>
-                                  </tr>
-                                );
-                              }
-                            )}
-                          </tbody>
-                        </table>
+                                      </td>
+                                      {/* Pipeline */}
+                                      <td
+                                        className="px-4 py-3"
+                                        style={{ minWidth: 160 }}
+                                      >
+                                        <span className="text-[12px] text-[#717171] leading-5">
+                                          {product.data_pipeline || '—'}
+                                        </span>
+                                      </td>
+                                      {/* Status badge */}
+                                      <td
+                                        className="px-4 py-3"
+                                        style={{ minWidth: 100 }}
+                                      >
+                                        <span
+                                          className="inline-flex items-center h-[22px] px-2 rounded-full text-[11px] font-semibold whitespace-nowrap"
+                                          style={
+                                            isStopped
+                                              ? {
+                                                  background: '#f3f4f6',
+                                                  color: '#1e2939',
+                                                }
+                                              : {
+                                                  background: '#dcfce7',
+                                                  color:
+                                                    'rgb(var(--color-primary))',
+                                                }
+                                          }
+                                        >
+                                          {statusLabel}
+                                        </span>
+                                      </td>
+                                      {/* Last Run */}
+                                      <td
+                                        className="px-4 py-3 text-[12px] text-[#717171] whitespace-nowrap"
+                                        style={{ minWidth: 100 }}
+                                      >
+                                        {product.last_update
+                                          ? new Date(
+                                              product.last_update
+                                            ).toLocaleDateString('en-GB')
+                                          : '—'}
+                                      </td>
+                                      {/* Version badge */}
+                                      <td
+                                        className="px-4 py-3"
+                                        style={{ minWidth: 80 }}
+                                      >
+                                        {product.version ? (
+                                          <span className="inline-flex items-center h-[22px] px-2 rounded-full text-[11px] font-semibold bg-[#f0fdf4] text-primary whitespace-nowrap">
+                                            {product.version.startsWith('v')
+                                              ? product.version
+                                              : `v${product.version}`}
+                                          </span>
+                                        ) : (
+                                          <span className="text-[12px] text-[#717171]">
+                                            —
+                                          </span>
+                                        )}
+                                      </td>
+                                    </tr>
+                                  );
+                                }
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
                       </div>
                     ) : (
                       <div className="border border-[#EBE6E8] rounded-[8px] py-16 flex flex-col items-center justify-center gap-3">

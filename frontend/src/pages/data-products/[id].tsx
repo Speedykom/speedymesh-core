@@ -416,7 +416,7 @@ export default function DataProductDetailsPage() {
           />
 
           {/* Name + badges (left) · Action buttons (right) */}
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center gap-3 flex-wrap min-w-0">
               <h1 className="text-2xl font-bold text-[#0b0b0b] tracking-tight truncate">
                 {dataProduct.name}
@@ -530,7 +530,7 @@ export default function DataProductDetailsPage() {
         {/* Access status banner — color tracks the current request state */}
         {isPublic && !isOwner() && !isEditor() && !isConsumer() && (
           <div
-            className={`flex items-center justify-between gap-4 px-5 py-3.5 rounded-xl border transition-colors duration-300 ${
+            className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-5 py-3.5 rounded-xl border transition-colors duration-300 ${
               existingRequest?.status === 'PENDING'
                 ? 'bg-orange-50 border-orange-200'
                 : existingRequest?.status === 'APPROVED'
@@ -614,7 +614,7 @@ export default function DataProductDetailsPage() {
         )}
 
         {/* Summary stat bar */}
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
             <div className="w-8 h-8 bg-purple-50 rounded-lg flex items-center justify-center">
               <User className="w-4 h-4 text-purple-500" />
@@ -674,7 +674,7 @@ export default function DataProductDetailsPage() {
 
         {/* Data model cards */}
         {dsInfoLoading ? (
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {[...Array(3)].map((_, i) => (
               <div
                 key={i}
@@ -691,7 +691,7 @@ export default function DataProductDetailsPage() {
         ) : dsInfo ? (
           <>
             {/* Segments · Total Size · Created At */}
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
                 <div className="w-8 h-8 bg-indigo-50 rounded-lg flex items-center justify-center">
                   <Layers className="w-4 h-4 text-indigo-500" />

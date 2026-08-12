@@ -346,8 +346,7 @@ def is_user_active_admin(user_id):
                 # Exclude the "Governance Group" from blocking deletion/disable
                 if group["path"].count("/") == 1 and group.get("name") != "Governance Group":
                     org_members = keycloak_admin.get_group_members(group["id"])
-                    # First member is typically the admin
-                    if org_members and org_members[0]["id"] == user_id:
+                    if any(member["id"] == user_id for member in org_members):
                         return True
 
         return False

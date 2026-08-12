@@ -9,6 +9,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { ShieldOff } from 'lucide-react';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { Avatar } from '@/common/components/ui/Avatar';
 
 interface DataProductUserInstance {
   username: string;
@@ -52,31 +53,6 @@ function PermissionBadge({ permission }: { permission: string }) {
   );
 }
 
-function UserAvatar({ username }: { username: string }) {
-  const initials = username
-    .split(/[\s._-]/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? '')
-    .join('');
-
-  const colors = [
-    'bg-teal-100 text-teal-700',
-    'bg-blue-100 text-blue-700',
-    'bg-purple-100 text-purple-700',
-    'bg-amber-100 text-amber-700',
-    'bg-rose-100 text-rose-700',
-  ];
-  const color = colors[username.charCodeAt(0) % colors.length];
-
-  return (
-    <span
-      className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-semibold shrink-0 ${color}`}
-    >
-      {initials || '?'}
-    </span>
-  );
-}
-
 export default function UsersTable({ data, isLoading }: UsersTableProps) {
   const { t } = useTranslation();
 
@@ -95,7 +71,7 @@ export default function UsersTable({ data, isLoading }: UsersTableProps) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[200px]">
-        <div className="w-7 h-7 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
+        <div className="w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -143,7 +119,7 @@ export default function UsersTable({ data, isLoading }: UsersTableProps) {
             >
               <TableCell className="py-3 px-4">
                 <div className="flex items-center gap-2.5">
-                  <UserAvatar username={user.username} />
+                  <Avatar name={user.username} size="xs" />
                   <span className="text-sm font-medium text-[#0b0b0b]">
                     {user.username}
                   </span>

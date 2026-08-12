@@ -22,6 +22,7 @@ import {
   // useGetDataProductExposuresQuery,
   useGetExposureDetailsQuery,
 } from '@/modules/data-product/data-product';
+import { branding } from '@/common/config/branding';
 
 const formatDate = (dateString: string) => {
   const date = new Date(dateString);
@@ -322,8 +323,8 @@ export default function SharedDataProductPage() {
                   className="flex-shrink-0"
                 >
                   <Image
-                    src="/speedymesh/speedymesh.png"
-                    alt="SpeedyMesh"
+                    src={branding.logos.main}
+                    alt={branding.appName}
                     width={180}
                     height={72}
                     className="h-12 w-auto"
@@ -668,10 +669,10 @@ export default function SharedDataProductPage() {
                   </span>
                 </div>
                 <p className="text-sm text-gray-600 max-w-3xl mx-auto leading-relaxed">
-                  This is a secure, time-limited link powered by SpeedyMesh to
-                  access shared data. Links automatically expire after the
-                  specified duration for security. All downloads are tracked and
-                  monitored for compliance.
+                  This is a secure, time-limited link powered by{' '}
+                  {branding.appName} to access shared data. Links automatically
+                  expire after the specified duration for security. All
+                  downloads are tracked and monitored for compliance.
                 </p>
               </CardContent>
             </Card>

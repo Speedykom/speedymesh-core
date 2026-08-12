@@ -57,7 +57,7 @@ export function TeamFormFields({
             value={teamName}
             onChange={(e) => onTeamNameChange(e.target.value)}
             placeholder={t('createTeamModal.teamNamePlaceholder')}
-            className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm transition-shadow"
+            className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder-gray-400 shadow-sm transition-shadow"
           />
         )}
         {teamNameError && (

@@ -98,7 +98,7 @@ export default function AdminUserSelect({
           setOpen((v) => !v);
           setQuery('');
         }}
-        className="w-full flex items-center justify-between px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] shadow-sm outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] hover:border-gray-300 transition-colors"
+        className="w-full flex items-center justify-between px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] shadow-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary hover:border-gray-300 transition-colors"
       >
         <span className={selectedUsername ? 'text-gray-900' : 'text-gray-400'}>
           {selectedUsername || labels.placeholder}
@@ -119,7 +119,7 @@ export default function AdminUserSelect({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={labels.search}
-                className="w-full pl-9 pr-3 py-2 text-[14px] text-gray-900 placeholder-gray-400 border border-gray-200 rounded-lg outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e]"
+                className="w-full pl-9 pr-3 py-2 text-[14px] text-gray-900 placeholder-gray-400 border border-gray-200 rounded-lg outline-none focus:border-primary focus:ring-1 focus:ring-primary"
               />
             </div>
           </div>
@@ -142,7 +142,7 @@ export default function AdminUserSelect({
                       setOpen(false);
                     }}
                     className={`px-4 py-3 cursor-pointer hover:bg-gray-50 transition-colors ${
-                      user.id === selectedUserId ? 'bg-[#eff6f5]' : ''
+                      user.id === selectedUserId ? 'bg-primary-50' : ''
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -150,7 +150,7 @@ export default function AdminUserSelect({
                         <span
                           className={`text-[13.5px] truncate ${
                             user.id === selectedUserId
-                              ? 'text-[#5ca69e] font-medium'
+                              ? 'text-primary font-medium'
                               : 'text-gray-900'
                           }`}
                         >

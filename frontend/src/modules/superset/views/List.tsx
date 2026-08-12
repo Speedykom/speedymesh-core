@@ -131,7 +131,7 @@ export const DashboardList = () => {
             value={localSearch}
             onChange={(e) => setLocalSearch(e.target.value)}
             placeholder={t('dashboardFeature.searchPlaceholder')}
-            className="w-full h-[41px] pl-10 pr-8 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors"
+            className="w-full h-[41px] pl-10 pr-8 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
           />
           {localSearch && (
             <button
@@ -151,7 +151,7 @@ export const DashboardList = () => {
                 '_blank'
               )
             }
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-[40px] px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-[40px] px-5 bg-primary hover:bg-primary-hover text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
           >
             <LayoutDashboard className="w-[18px] h-[18px]" />
             {t('dashboardFeature.createDashboardBtn')}
@@ -233,7 +233,7 @@ export const DashboardList = () => {
           <div className="sm:ml-auto flex items-center gap-3">
             <button
               onClick={clearAll}
-              className="text-[14px] text-[#56a09a] hover:underline"
+              className="text-[14px] text-primary hover:underline"
             >
               {t('dashboardFeature.clearFilters')}
             </button>

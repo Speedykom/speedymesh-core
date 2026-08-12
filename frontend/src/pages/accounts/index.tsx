@@ -137,7 +137,7 @@ function CustomSelect({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={searchPlaceholder ?? 'Search...'}
-                className="w-full pl-9 pr-3 py-2 text-[14px] text-gray-900 placeholder-gray-400 border border-gray-200 rounded-lg outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e]"
+                className="w-full pl-9 pr-3 py-2 text-[14px] text-gray-900 placeholder-gray-400 border border-gray-200 rounded-lg outline-none focus:border-primary focus:ring-1 focus:ring-primary"
               />
             </div>
           </div>
@@ -154,14 +154,14 @@ function CustomSelect({
                     setOpen(false);
                   }}
                   className={`px-4 py-3 cursor-pointer hover:bg-gray-50 transition-colors ${
-                    opt.value === value ? 'bg-[#eff6f5]' : ''
+                    opt.value === value ? 'bg-primary-50' : ''
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       {opt.icon && (
                         <span
-                          className={`flex-shrink-0 ${opt.value === value ? 'text-[#5ca69e]' : 'text-gray-400'}`}
+                          className={`flex-shrink-0 ${opt.value === value ? 'text-primary' : 'text-gray-400'}`}
                         >
                           {opt.icon}
                         </span>
@@ -169,7 +169,7 @@ function CustomSelect({
                       <span
                         className={`text-[13.5px] truncate ${
                           opt.value === value
-                            ? 'text-[#5ca69e] font-medium'
+                            ? 'text-primary font-medium'
                             : 'text-gray-900'
                         }`}
                       >
@@ -665,7 +665,7 @@ function InviteUserModal({
               teamMode === 'create' ||
               (showOrgSelector && !targetId)
             }
-            className="px-5 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading
               ? t('usersView.inviteModal.sending')
@@ -735,7 +735,7 @@ function InviteUserModal({
                   {pendingOrgName}
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-[#56a09a] font-semibold uppercase tracking-wide">
+                  <span className="text-[11px] text-primary font-semibold uppercase tracking-wide">
                     {t('usersView.inviteModal.newOrg')}
                   </span>
                   <button
@@ -758,14 +758,12 @@ function InviteUserModal({
                   icon={<Building2 size={16} />}
                   title={t('usersView.inviteModal.orgLabel')}
                   description={t('usersView.inviteModal.selectOrgDesc')}
-                  color="#56a09a"
                   onClick={() => setOrgMode('select')}
                 />
                 <ActionCard
                   icon={<Plus size={16} />}
                   title={t('usersView.inviteModal.createNewOrg')}
                   description={t('usersView.inviteModal.createOrgDesc')}
-                  color="#56a09a"
                   onClick={() => setOrgMode('create')}
                 />
               </div>
@@ -834,7 +832,7 @@ function InviteUserModal({
                   {pendingTeamName}
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-[#5ca69e] font-semibold uppercase tracking-wide">
+                  <span className="text-[11px] text-primary font-semibold uppercase tracking-wide">
                     {t('usersView.inviteModal.newTeam')}
                   </span>
                   <button
@@ -857,14 +855,12 @@ function InviteUserModal({
                   icon={<Users size={16} />}
                   title={t('usersView.inviteModal.teamLabel')}
                   description={t('usersView.inviteModal.selectTeamDesc')}
-                  color="#5ca69e"
                   onClick={() => setTeamMode('select')}
                 />
                 <ActionCard
                   icon={<Plus size={16} />}
                   title={t('usersView.inviteModal.createNewTeam')}
                   description={t('usersView.inviteModal.createTeamDesc')}
-                  color="#5ca69e"
                   onClick={() => setTeamMode('create')}
                 />
               </div>
@@ -1012,7 +1008,7 @@ function FiltersModal({
               >
                 <div
                   onClick={onChange}
-                  className={`w-[18px] h-[18px] rounded-[4px] border-2 flex items-center justify-center flex-shrink-0 transition-colors ${checked ? 'bg-[#5ca69e] border-[#5ca69e]' : 'border-gray-300 group-hover:border-[#5ca69e]'}`}
+                  className={`w-[18px] h-[18px] rounded-[4px] border-2 flex items-center justify-center flex-shrink-0 transition-colors ${checked ? 'bg-primary border-primary' : 'border-gray-300 group-hover:border-primary'}`}
                 >
                   {checked && (
                     <svg
@@ -1086,7 +1082,7 @@ function FiltersModal({
               onApply(activeChecked, inactiveChecked, orgFilter, teamFilter);
               close();
             }}
-            className="flex-1 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm"
+            className="flex-1 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[14px] font-medium transition-colors shadow-sm"
           >
             {t('usersView.filters.apply')}
           </button>
@@ -1190,7 +1186,7 @@ function EnableUserModal({
           height="22"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="#5ca69e"
+          className="stroke-primary"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -1710,7 +1706,7 @@ function buildInvitationColumns(
               aria-label={resendLabel}
               className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
                 isPending
-                  ? 'text-[#5ca69e] hover:bg-[#eef5f4] hover:text-[#4f928a]'
+                  ? 'text-primary hover:bg-primary-50 hover:text-primary-hover'
                   : 'text-gray-300 cursor-not-allowed'
               }`}
             >
@@ -2001,7 +1997,7 @@ export default function AccountsPage() {
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="animate-spin text-[#5ca69e]"
+                  className="animate-spin text-primary"
                 >
                   <path d="M21 12a9 9 0 1 1-6.219-8.56" />
                 </svg>
@@ -2030,10 +2026,10 @@ export default function AccountsPage() {
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              className="block w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 transition-shadow shadow-sm"
+              className="block w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder-gray-400 transition-shadow shadow-sm"
             />
             {isFetching && (
-              <p className="absolute left-0 -bottom-5 text-[12px] text-[#5ca69e]">
+              <p className="absolute left-0 -bottom-5 text-[12px] text-primary">
                 {t('usersView.searching')}
               </p>
             )}
@@ -2041,13 +2037,13 @@ export default function AccountsPage() {
           <div className="flex items-center gap-3 mt-2 sm:mt-0">
             <button
               onClick={() => setShowInviteModal(true)}
-              className="flex-1 sm:flex-none bg-[#5ca69e] hover:bg-[#4f928a] text-white px-4 py-2.5 rounded-lg text-[14px] font-medium transition-colors shadow-sm whitespace-nowrap"
+              className="flex-1 sm:flex-none bg-primary hover:bg-primary-hover text-white px-4 py-2.5 rounded-lg text-[14px] font-medium transition-colors shadow-sm whitespace-nowrap"
             >
               {t('usersView.newUserButton')}
             </button>
             <button
               onClick={() => setShowFiltersModal(true)}
-              className={`flex-1 sm:flex-none border hover:bg-gray-50 px-4 py-2.5 rounded-lg text-[14px] font-medium flex items-center justify-center gap-2 transition-colors shadow-sm ${filterActive || filterInactive ? 'bg-[#eef5f4] border-[#5ca69e] text-[#5ca69e]' : 'bg-white border-gray-200 text-gray-700'}`}
+              className={`flex-1 sm:flex-none border hover:bg-gray-50 px-4 py-2.5 rounded-lg text-[14px] font-medium flex items-center justify-center gap-2 transition-colors shadow-sm ${filterActive || filterInactive ? 'bg-primary-50 border-primary text-primary' : 'bg-white border-gray-200 text-gray-700'}`}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -2064,7 +2060,7 @@ export default function AccountsPage() {
               </svg>
               {t('usersView.filtersButton')}
               {(filterActive || filterInactive) && (
-                <span className="w-2 h-2 rounded-full bg-[#5ca69e] flex-shrink-0" />
+                <span className="w-2 h-2 rounded-full bg-primary flex-shrink-0" />
               )}
             </button>
           </div>
@@ -2166,7 +2162,7 @@ export default function AccountsPage() {
                         <button
                           key={p}
                           onClick={() => setInvCurrentPage(p)}
-                          className={`w-[34px] h-[34px] flex items-center justify-center rounded-lg text-[14px] font-medium transition-colors ${p === invCurrentPage ? 'bg-[#5ca69e] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50'}`}
+                          className={`w-[34px] h-[34px] flex items-center justify-center rounded-lg text-[14px] font-medium transition-colors ${p === invCurrentPage ? 'bg-primary text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50'}`}
                         >
                           {p}
                         </button>
@@ -2282,7 +2278,7 @@ export default function AccountsPage() {
                         <button
                           key={p}
                           onClick={() => setCurrentPage(p)}
-                          className={`w-[34px] h-[34px] flex items-center justify-center rounded-lg text-[14px] font-medium transition-colors ${p === currentPage ? 'bg-[#5ca69e] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50'}`}
+                          className={`w-[34px] h-[34px] flex items-center justify-center rounded-lg text-[14px] font-medium transition-colors ${p === currentPage ? 'bg-primary text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50'}`}
                         >
                           {p}
                         </button>

@@ -1,11 +1,12 @@
 from django.urls import path
+
 from .dataspace_views import (
-    DataspaceAssetsView,
     AssetPolicyView,
     DataspaceAssetDetailView,
-    DataspaceTransferRequestView,
-    DataspaceTransferDetailView,
+    DataspaceAssetsView,
     DataspaceAuditView,
+    DataspaceTransferDetailView,
+    DataspaceTransferRequestView,
 )
 
 urlpatterns = [

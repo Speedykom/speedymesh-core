@@ -21,6 +21,7 @@ import { EnableUserModal } from './EnableUserModal';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PageLoader } from '@/common/components/ui/PageLoader';
+import { Avatar } from '@/common/components/ui/Avatar';
 import {
   Search,
   Filter,
@@ -459,9 +460,12 @@ export const UserList = () => {
                         >
                           <TableCell>
                             <div className="flex items-center gap-x-3">
-                              <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center text-white font-semibold text-sm">
-                                {user.firstName[0] || 'U'}
-                              </div>
+                              <Avatar
+                                firstName={user.firstName}
+                                lastName={user.lastName}
+                                name={user.username}
+                                size="md"
+                              />
                               <div>
                                 <div className="font-medium text-gray-800">
                                   {user.firstName} {user.lastName}

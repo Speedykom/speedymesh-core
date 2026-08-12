@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Users, Shield } from 'lucide-react';
 import { useProfileTeam } from './useProfileTeam';
+import { Avatar } from '@/common/components/ui/Avatar';
 
 const PAGE_SIZE = 5;
 
@@ -84,7 +85,6 @@ const TeamMembersSection = () => {
               const fullName =
                 `${member.firstName ?? ''} ${member.lastName ?? ''}`.trim() ||
                 member.username;
-              const initial = fullName[0]?.toUpperCase() ?? '?';
               const status = getMemberStatus(member);
               return (
                 <tr
@@ -93,9 +93,12 @@ const TeamMembersSection = () => {
                 >
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
-                        {initial}
-                      </div>
+                      <Avatar
+                        firstName={member.firstName}
+                        lastName={member.lastName}
+                        name={member.username}
+                        size="sm"
+                      />
                       <div>
                         <p className="text-sm font-medium text-gray-900">
                           {fullName}

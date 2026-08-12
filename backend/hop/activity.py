@@ -1,6 +1,7 @@
 import os
-import time
 import threading
+import time
+
 import docker
 
 from hop import manager
@@ -33,7 +34,7 @@ def _strip_hop_instance_prefix(hop_label: str) -> str:
     themselves contain underscores resolve correctly.
     """
     if hop_label.startswith(HOP_INSTANCE_PREFIX):
-        return hop_label[len(HOP_INSTANCE_PREFIX):]
+        return hop_label[len(HOP_INSTANCE_PREFIX) :]
     return hop_label
 
 
@@ -117,8 +118,8 @@ def start_inactivity_cleanup(redis_client) -> None:
             return
         _cleanup_started = True
 
-    t = threading.Thread(
-        target=_run_cleanup, args=(redis_client,), daemon=True, name="hop-inactivity-cleanup"
-    )
+    t = threading.Thread(target=_run_cleanup, args=(redis_client,), daemon=True, name="hop-inactivity-cleanup")
     t.start()
-    print(f"[hop cleanup] session-based cleanup thread started (poll={get_poll_interval()}s, grace={get_inactivity_timeout()}s)")
+    print(
+        f"[hop cleanup] session-based cleanup thread started (poll={get_poll_interval()}s, grace={get_inactivity_timeout()}s)"
+    )

@@ -1,14 +1,4 @@
-import {
-  Callout,
-  Card,
-  Icon,
-  Tab,
-  TabGroup,
-  TabList,
-  TabPanel,
-  TabPanels,
-  Text,
-} from '@tremor/react';
+import { Callout, Card, Text } from '@tremor/react';
 import { DashboardListResult } from '../interface';
 import { StarIcon, PlusCircleIcon } from '@heroicons/react/24/solid';
 import { useEffect, useRef, useState } from 'react';
@@ -20,48 +10,31 @@ import {
 import { embedDashboard } from '@superset-ui/embedded-sdk';
 
 import { useTranslation } from 'react-i18next';
+import Tabs from '@/common/components/ui/Tabs';
 
 type EmbeddedDashboardProps = {
+  dashboardId: string;
   selectedDashboard: string | null;
   supersetBaseUrl: string;
 };
 
-type DashboardTabProps = {
-  dashboard: DashboardListResult | null;
-  onClick: (dashboardId: string) => void;
-  isSelected: boolean;
-};
-
-const DashboardTab: React.FC<DashboardTabProps> = ({
-  dashboard,
-  onClick,
-  isSelected,
-}) => (
-  <Tab
-    key={dashboard?.id}
-    onClick={() => onClick(String(dashboard?.id) || '')}
-    defaultChecked={isSelected}
-  >
-    <Icon color="yellow" size="md" icon={StarIcon}></Icon>
-    {dashboard?.dashboard_title}
-  </Tab>
-);
-
 const EmbeddedDashboard: React.FC<EmbeddedDashboardProps> = ({
+  dashboardId,
   selectedDashboard,
   supersetBaseUrl,
 }) => {
   const [enableDashboard] = useEnableDashboardMutation();
   const [generateGuestToken] = useGenerateGuestTokenMutation();
   const ref = useRef<HTMLDivElement>(null);
+  const isActive = dashboardId === selectedDashboard;
 
   useEffect(() => {
     const embedDash = async () => {
-      if (!selectedDashboard) {
+      if (!isActive) {
         return;
       }
 
-      const response = await enableDashboard(selectedDashboard);
+      const response = await enableDashboard(dashboardId);
 
       if (ref.current && response && 'data' in response) {
         const { uuid } = response.data.result;
@@ -86,17 +59,17 @@ const EmbeddedDashboard: React.FC<EmbeddedDashboardProps> = ({
     };
 
     embedDash();
-  }, [selectedDashboard]);
+  }, [isActive, dashboardId]);
 
   return (
-    <TabPanel>
-      {selectedDashboard && (
+    <>
+      {isActive && (
         <div
           ref={ref}
           className="h-[calc(100vh-4rem)] embed-iframe-container"
         />
       )}
-    </TabPanel>
+    </>
   );
 };
 
@@ -139,27 +112,25 @@ const ShowEmbeddedDashboards = (inputs: {
   }, [inputs.data]);
 
   return (
-    <TabGroup className="m-0">
-      <TabList className="m-0" color="emerald" variant="solid">
-        {inputs.data.map((dashboard: any) => (
-          <DashboardTab
-            key={dashboard.id}
-            dashboard={dashboard}
-            onClick={handleTabClick}
-            isSelected={dashboard.id === selectedDashboard}
-          ></DashboardTab>
-        ))}
-      </TabList>
-      <TabPanels>
-        {inputs.data?.map((dashboard: DashboardListResult) => (
-          <EmbeddedDashboard
-            supersetBaseUrl={inputs.supersetBaseUrl}
-            key={dashboard.id}
-            selectedDashboard={selectedDashboard}
-          />
-        ))}
-      </TabPanels>
-    </TabGroup>
+    <div>
+      <Tabs
+        tabs={inputs.data.map((dashboard) => ({
+          key: dashboard.id.toString(),
+          label: dashboard.dashboard_title,
+          icon: <StarIcon className="w-4 h-4 text-yellow-400" />,
+        }))}
+        activeKey={selectedDashboard ?? ''}
+        onChange={handleTabClick}
+      />
+      {inputs.data?.map((dashboard: DashboardListResult) => (
+        <EmbeddedDashboard
+          supersetBaseUrl={inputs.supersetBaseUrl}
+          key={dashboard.id}
+          dashboardId={dashboard.id.toString()}
+          selectedDashboard={selectedDashboard}
+        />
+      ))}
+    </div>
   );
 };
 

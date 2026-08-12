@@ -1,21 +1,20 @@
 import asyncio
-from core.handlers.notification_handler import NotificationHandler
 import threading
+
+from core.handlers.notification_handler import NotificationHandler
+
 
 class NotificationService:
     def __init__(self):
         self.handler = NotificationHandler()
 
-    async def notify_user(self, user_id, message, title=None, notification_type='INFO', metadata=None):
+    async def notify_user(self, user_id, message, title=None, notification_type="INFO", metadata=None):
         """Send a notification to a specific user asynchronously"""
-        self.handler.user_id = str(user_id.get('id', '')) if isinstance(user_id, dict) else str(user_id)
-        title = str(title)[:255] if title else 'New Notification'
-        
+        self.handler.user_id = str(user_id.get("id", "")) if isinstance(user_id, dict) else str(user_id)
+        title = str(title)[:255] if title else "New Notification"
+
         notification = await self.handler.broadcast(
-            message=message,
-            title=title,
-            notification_type=notification_type,
-            metadata=metadata
+            message=message, title=title, notification_type=notification_type, metadata=metadata
         )
         return notification
 
@@ -23,7 +22,7 @@ class NotificationService:
         """
         Synchronous wrapper that runs the async notification in a background thread
         Sends a notification to a specific user
-        
+
         Args:
             user_id: The ID of the user to notify
             message: The notification message
@@ -32,7 +31,7 @@ class NotificationService:
             metadata: Optional metadata payload (e.g., i18n keys/params)
         """
         notification_type = notification_type or "INFO"
-        
+
         def run_async():
             async def async_notify():
                 await self.notify_user(user_id, message, title, notification_type, metadata)

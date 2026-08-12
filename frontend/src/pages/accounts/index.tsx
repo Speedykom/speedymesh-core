@@ -5,6 +5,7 @@ import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import Tabs from '@/common/components/ui/Tabs';
 import {
   useListAccountsQuery,
   useGetRealmRoleOfUserQuery,
@@ -26,6 +27,7 @@ import {
 import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
 import { InlineCreator } from '@/common/components/SuperAdmin/shared/InlineCreator';
 import { ActionCard } from '@/common/components/SuperAdmin/shared/ActionCard';
+import { InviteAdminFields } from '@/common/components/SuperAdmin/shared/InviteAdminFields';
 import Modal from '@/common/components/ui/Modal';
 import { Avatar } from '@/common/components/ui/Avatar';
 import { EMAIL_RE } from '@/common/components/SuperAdmin/shared/types';
@@ -468,7 +470,7 @@ function InviteUserModal({
 }) {
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
-  const [emailFormatError, setEmailFormatError] = useState('');
+  const [emailError, setEmailError] = useState('');
   const role = allowedRoles[0] ?? '';
   const [targetId, setTargetId] = useState('');
   const [message, setMessage] = useState('');
@@ -557,7 +559,7 @@ function InviteUserModal({
   const handleSend = async () => {
     if (!email || !role) return;
     if (!EMAIL_RE.test(email.trim())) {
-      setEmailFormatError(t('usersView.inviteModal.invalidEmail'));
+      setEmailError(t('usersView.inviteModal.invalidEmail'));
       return;
     }
     if (showOrgSelector && !targetId) {
@@ -657,7 +659,7 @@ function InviteUserModal({
               isCreatingTeam ||
               isCreatingOrg ||
               !email ||
-              !!emailFormatError ||
+              !!emailError ||
               !EMAIL_RE.test(email.trim()) ||
               orgMode === 'create' ||
               teamMode === 'create' ||
@@ -681,106 +683,26 @@ function InviteUserModal({
           <p className="text-[13px] text-blue-500 mt-0.5">{roleNote}</p>
         </div>
 
-        {/* Email Address */}
-        <div>
-          <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-            {t('usersView.inviteModal.emailLabel')}{' '}
-            <span className="text-red-500">*</span>
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <rect width="20" height="16" x="2" y="4" rx="2" />
-                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-              </svg>
-            </div>
-            <input
-              type="email"
-              placeholder={t('usersView.inviteModal.emailPlaceholder')}
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setApiError('');
-                if (emailFormatError) setEmailFormatError('');
-              }}
-              onBlur={() => {
-                const trimmed = email.trim();
-                if (trimmed && !EMAIL_RE.test(trimmed)) {
-                  setEmailFormatError(t('usersView.inviteModal.invalidEmail'));
-                } else {
-                  setEmailFormatError('');
-                }
-              }}
-              className={`block w-full pl-10 pr-4 py-2.5 bg-white border rounded-lg text-[14px] text-gray-900 outline-none placeholder-gray-400 shadow-sm transition-shadow ${
-                emailFormatError
-                  ? 'border-red-400 focus:border-red-400 focus:ring-1 focus:ring-red-300'
-                  : 'border-gray-200 focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e]'
-              }`}
-            />
-          </div>
-          {(emailFormatError || apiError) && (
-            <p className="text-[12.5px] text-red-500 mt-1.5">
-              {emailFormatError || apiError}
-            </p>
-          )}
-        </div>
+        <InviteAdminFields
+          email={email}
+          onEmailChange={(v) => {
+            setEmail(v);
+            setApiError('');
+            if (emailError) setEmailError('');
+          }}
+          emailError={emailError}
+          message={message}
+          onMessageChange={setMessage}
+          lang={lang}
+          onLangChange={setLang}
+          disabled={isLoading || isCreatingOrg || isCreatingTeam}
+        />
 
-        {/* Invitation Message */}
-        <div>
-          <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-            {t('usersView.inviteModal.messageLabel')}{' '}
-            <span className="text-gray-400 text-[12px] font-normal">
-              {t('usersView.inviteModal.optional')}
-            </span>
-          </label>
-          <textarea
-            placeholder={t('usersView.inviteModal.messagePlaceholder')}
-            value={message}
-            onChange={(e) => setMessage(e.target.value.slice(0, 300))}
-            rows={4}
-            className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm transition-shadow resize-none"
-          />
-          <p className="text-[12px] text-gray-400 mt-1">
-            {t('usersView.inviteModal.characters', {
-              count: message.length,
-              max: 300,
-            })}
-          </p>
-        </div>
-
-        <div>
-          <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-            {t('usersView.inviteModal.langLabel')}
-          </label>
-          <div className="flex gap-2">
-            {(['EN', 'FR'] as const).map((l) => (
-              <button
-                key={l}
-                type="button"
-                onClick={() => setLang(l)}
-                className={`flex-1 py-2 rounded-lg border text-[13.5px] font-medium transition-colors ${
-                  lang === l
-                    ? 'bg-[#5ca69e] border-[#5ca69e] text-white shadow-sm'
-                    : 'bg-white border-gray-200 text-gray-600 hover:border-[#5ca69e] hover:text-[#5ca69e]'
-                }`}
-              >
-                {l === 'EN'
-                  ? t('usersView.inviteModal.langEN')
-                  : t('usersView.inviteModal.langFR')}
-              </button>
-            ))}
+        {apiError && (
+          <div className="flex items-start gap-2 px-3 py-2.5 bg-red-50 border border-red-200 rounded-lg text-[12.5px] text-red-700">
+            <span>{apiError}</span>
           </div>
-        </div>
+        )}
 
         {/* Organisation selector (super_admin → org_admin) */}
         {showOrgSelector && (
@@ -2148,37 +2070,24 @@ export default function AccountsPage() {
           </div>
         </div>
 
-        <div className="flex gap-5 sm:gap-8 border-b border-gray-200 mb-6 overflow-x-auto scrollbar-none">
-          {(
-            [
-              { key: 'allUsers', count: totalUsers },
-              {
-                key: 'pendingInvitations',
-                count: pendingInvitations.filter(
-                  (inv) => inv.status === 'pending'
-                ).length,
-              },
-            ] as const
-          ).map(({ key, count }) => {
-            const active = activeTab === key;
-            return (
-              <button
-                key={key}
-                onClick={() => setActiveTab(key)}
-                className={`flex items-center gap-2 sm:gap-2.5 pb-3 sm:pb-3.5 border-b-2 flex-shrink-0 transition-colors ${active ? 'border-[#5ca69e] text-[#5ca69e]' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
-              >
-                <span className="text-[13.5px] sm:text-[14.5px] font-medium">
-                  {t(`usersView.tabs.${key}`)}
-                </span>
-                <span
-                  className={`py-0.5 px-2 rounded-md text-[11px] sm:text-[12px] font-semibold ${active ? 'bg-[#eef5f4] text-[#5ca69e]' : 'bg-gray-100 text-gray-500'}`}
-                >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <Tabs
+          tabs={[
+            {
+              key: 'allUsers',
+              label: t('usersView.tabs.allUsers'),
+              count: totalUsers,
+            },
+            {
+              key: 'pendingInvitations',
+              label: t('usersView.tabs.pendingInvitations'),
+              count: pendingInvitations.filter(
+                (inv) => inv.status === 'pending'
+              ).length,
+            },
+          ]}
+          activeKey={activeTab}
+          onChange={setActiveTab}
+        />
 
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
           {activeTab === 'pendingInvitations' && (

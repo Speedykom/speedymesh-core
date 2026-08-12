@@ -21,7 +21,7 @@ export default function Layout({ children }: LayoutProps) {
           }`}
         >
           <div className="bg-[#f9fafb]">
-            <div className="p-12">{children}</div>
+            <div className="p-4 sm:p-6 lg:p-12">{children}</div>
           </div>
         </div>
       </main>

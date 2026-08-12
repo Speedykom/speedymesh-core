@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import punycode from 'punycode';
 
 import { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
+import { Status } from '@/common/components/ui/Status';
 interface ProcessCardProps {
   process: DagDetails;
   pipelineList: PaginatedResponse<PipelineData>;
@@ -99,37 +100,38 @@ export default function ProcessCard({
                     <div className="mb-2 text-xs font-bold">
                       {t('addProcess.status')}
                     </div>
-                    {process.status ? (
-                      <Badge className="bg-red-100 text-red-500 rounded-full p-1 px-3">
-                        <span>{t('addProcess.inactive')}</span>
-                      </Badge>
-                    ) : (
-                      <Badge className="bg-gray-100 text-primary rounded-full p-1 px-3">
-                        <span>{t('addProcess.active')}</span>
-                      </Badge>
-                    )}
+                    <Status
+                      status={process.status ? 'active' : 'inactive'}
+                      label={t(
+                        process.status
+                          ? 'addProcess.active'
+                          : 'addProcess.inactive'
+                      )}
+                    />
+                  </div>
+                  <div>
+                    <div className="mb-2 text-xs font-bold">
+                      {t('addProcess.status')}
+                    </div>
+                    <Status
+                      status={process.status ? 'inactive' : 'active'}
+                      label={t(
+                        process.status
+                          ? 'addProcess.inactive'
+                          : 'addProcess.active'
+                      )}
+                    />
                   </div>
                   <div>
                     <div className="mb-2 text-xs font-bold">
                       {t('addProcess.latestDagRunStatus')}
                     </div>
-                    {latest_dag_run_status ? (
-                      <Badge
-                        className={`rounded-full p-1 px-3 ${
-                          latest_dag_run_status === 'failed'
-                            ? 'bg-red-100 text-red-500'
-                            : latest_dag_run_status === 'success'
-                              ? 'bg-green-100 text-primary'
-                              : 'bg-gray-100 text-gray-500'
-                        }`}
-                      >
-                        <span>{t(`addProcess.${latest_dag_run_status}`)}</span>
-                      </Badge>
-                    ) : (
-                      <Badge className="bg-gray-100 text-gray-500 rounded-full p-1 px-3">
-                        <span>{t('addProcess.unknown')}</span>
-                      </Badge>
-                    )}
+                    <Status
+                      status={latest_dag_run_status || 'unknown'}
+                      label={t(
+                        `addProcess.${latest_dag_run_status || 'unknown'}`
+                      )}
+                    />
                   </div>
                 </div>
                 <div className="flex space-x-3 p-3 mt-4">

@@ -15,9 +15,9 @@ import {
 import { type Dispatch, type SetStateAction, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, HelpCircle, Trash2 } from 'lucide-react';
-import { TbPointFilled } from 'react-icons/tb';
 import DeleteUserDialog from './delete-user';
 import { Avatar } from '@/common/components/ui/Avatar';
+import { Status } from '@/common/components/ui/Status';
 
 export default function TeamMemberManagement({
   setSidebar,
@@ -119,25 +119,14 @@ export default function TeamMemberManagement({
                   </div>
                 </TableCell>
                 <TableCell>
-                  {item.enabled === true ? (
-                    <Badge className="bg-green-50 border-green-200 border text-green-700">
-                      <div className="flex items-center gap-x-2">
-                        <TbPointFilled size={12} className="text-green-500" />
-                        <span className="font-medium text-sm">
-                          {t('adminsManagement.activeLabel')}
-                        </span>
-                      </div>
-                    </Badge>
-                  ) : (
-                    <Badge className="bg-red-50 border-red-200 border text-red-700">
-                      <div className="flex items-center gap-x-2">
-                        <TbPointFilled size={12} className="text-red-500" />
-                        <span className="font-medium text-sm">
-                          {t('adminsManagement.inactiveLabel')}
-                        </span>
-                      </div>
-                    </Badge>
-                  )}
+                  <Status
+                    status={item.enabled ? 'active' : 'inactive'}
+                    label={t(
+                      item.enabled
+                        ? 'adminsManagement.activeLabel'
+                        : 'adminsManagement.inactiveLabel'
+                    )}
+                  />
                 </TableCell>
                 <TableCell>
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">

@@ -523,7 +523,7 @@ export default function DataProductDetailsPage() {
                 ? 'bg-orange-50 border-orange-200'
                 : existingRequest?.status === 'APPROVED'
                   ? 'bg-green-50/50 border-green-200/60'
-                  : 'bg-[#56a09a]/[0.05] border-[#56a09a]/20'
+                  : 'bg-primary/[0.05] border-primary/20'
             }`}
           >
             <div className="flex items-center gap-3 min-w-0">
@@ -533,7 +533,7 @@ export default function DataProductDetailsPage() {
                     ? 'bg-orange-100'
                     : existingRequest?.status === 'APPROVED'
                       ? 'bg-green-100/80'
-                      : 'bg-[#56a09a]/10'
+                      : 'bg-primary/10'
                 }`}
               >
                 {existingRequest?.status === 'PENDING' ? (
@@ -541,9 +541,9 @@ export default function DataProductDetailsPage() {
                 ) : existingRequest?.status === 'APPROVED' ? (
                   <Eye className="w-4 h-4 text-green-600" />
                 ) : dataProduct?.enable_preview ? (
-                  <Eye className="w-4 h-4 text-[#56a09a]" />
+                  <Eye className="w-4 h-4 text-primary" />
                 ) : (
-                  <Lock className="w-4 h-4 text-[#56a09a]" />
+                  <Lock className="w-4 h-4 text-primary" />
                 )}
               </div>
               <div className="min-w-0">
@@ -553,7 +553,7 @@ export default function DataProductDetailsPage() {
                       ? 'text-orange-700'
                       : existingRequest?.status === 'APPROVED'
                         ? 'text-green-800'
-                        : 'text-[#2d6b66]'
+                        : 'text-primary-700'
                   }`}
                 >
                   {dataProduct?.enable_preview
@@ -567,7 +567,7 @@ export default function DataProductDetailsPage() {
                       ? 'text-orange-600'
                       : existingRequest?.status === 'APPROVED'
                         ? 'text-green-600'
-                        : 'text-[#3d8a84]'
+                        : 'text-primary-hover'
                   }`}
                 >
                   {dataProduct?.enable_preview
@@ -591,7 +591,7 @@ export default function DataProductDetailsPage() {
               ) : (
                 <button
                   onClick={() => setIsAccessManagementDialogOpen(true)}
-                  className="flex items-center gap-2 h-9 px-4 text-sm font-medium rounded-lg bg-[#56a09a] text-white hover:bg-[#4a908a] transition-colors duration-200"
+                  className="flex items-center gap-2 h-9 px-4 text-sm font-medium rounded-lg bg-primary text-white hover:bg-primary-hover transition-colors duration-200"
                 >
                   <KeyRound className="w-4 h-4" />
                   {t('accessManagement.requestAccessBtn')}
@@ -646,8 +646,8 @@ export default function DataProductDetailsPage() {
           </div>
 
           <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
-            <div className="w-8 h-8 bg-teal-50 rounded-lg flex items-center justify-center">
-              <CalendarDays className="w-4 h-4 text-teal-600" />
+            <div className="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center">
+              <CalendarDays className="w-4 h-4 text-primary" />
             </div>
             <div>
               <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
@@ -791,7 +791,7 @@ export default function DataProductDetailsPage() {
               (isOwner() || isEditor() || isConsumer() ? (
                 hasDataLoading ? (
                   <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
-                    <div className="w-8 h-8 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
+                    <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                   </div>
                 ) : hasDataResp?.has_data ? (
                   <div className="flex flex-col gap-3">

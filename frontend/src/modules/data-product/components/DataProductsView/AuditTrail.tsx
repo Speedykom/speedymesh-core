@@ -71,8 +71,8 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
       <div className="bg-white border border-[#ebe6e8] rounded-lg overflow-hidden">
         {/* Header */}
         <div className="px-5 py-4 border-b border-[#ebe6e8] flex items-center gap-3">
-          <div className="w-8 h-8 bg-teal-50 rounded-lg flex items-center justify-center shrink-0">
-            <History className="w-4 h-4 text-teal-600" />
+          <div className="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center shrink-0">
+            <History className="w-4 h-4 text-primary" />
           </div>
           <div>
             <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">

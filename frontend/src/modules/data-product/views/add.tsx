@@ -495,9 +495,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     <div
                       className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold border-2 transition-all duration-200 ${
                         isCompleted
-                          ? 'bg-[#56A09A] border-[#56A09A] text-white shadow-sm'
+                          ? 'bg-primary border-primary text-white shadow-sm'
                           : isActive
-                            ? 'bg-white border-[#56A09A] text-[#56A09A] shadow-sm'
+                            ? 'bg-white border-primary text-primary shadow-sm'
                             : 'bg-white border-[#EBE6E8] text-[#717171]'
                       } ${isClickable ? 'cursor-pointer group-hover:shadow-md group-hover:scale-105' : 'cursor-default'}`}
                     >
@@ -512,10 +512,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     <span
                       className={`text-[11px] font-medium text-center leading-tight transition-colors ${
                         isActive
-                          ? 'text-[#56A09A]'
+                          ? 'text-primary'
                           : isCompleted
                             ? isClickable
-                              ? 'text-[#0B0B0B] group-hover:text-[#56A09A]'
+                              ? 'text-[#0B0B0B] group-hover:text-primary'
                               : 'text-[#0B0B0B]'
                             : 'text-[#717171]'
                       }`}
@@ -529,7 +529,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     <div className="flex-1 mx-2 mt-5">
                       <div
                         className={`h-[2px] rounded-full transition-all duration-300 ${
-                          index < currentStep ? 'bg-[#56A09A]' : 'bg-[#EBE6E8]'
+                          index < currentStep ? 'bg-primary' : 'bg-[#EBE6E8]'
                         }`}
                       />
                     </div>
@@ -552,8 +552,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             >
               {/* Step context header */}
               <div className="flex items-center gap-3 mb-5 pb-5 border-b border-[#EBE6E8]">
-                <div className="w-9 h-9 rounded-[8px] bg-[#56A09A]/10 flex items-center justify-center flex-shrink-0">
-                  <StepIcon className="w-[18px] h-[18px] text-[#56A09A]" />
+                <div className="w-9 h-9 rounded-[8px] bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <StepIcon className="w-[18px] h-[18px] text-primary" />
                 </div>
                 <div>
                   <p className="text-[14px] font-semibold text-[#0B0B0B] leading-5">
@@ -641,7 +641,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                           }
                           placeholder={field.placeholder}
                           rows={3}
-                          className="w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors resize-none bg-white"
+                          className="w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none bg-white"
                         />
                       </div>
                     ))}
@@ -726,7 +726,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                         value={pipelineSearch}
                         onChange={(e) => setPipelineSearch(e.target.value)}
                         placeholder="Search pipelines..."
-                        className="w-full pl-9 pr-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors"
+                        className="w-full pl-9 pr-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                       />
                     </div>
                     <p className="text-[12px] text-[#717171]">
@@ -770,26 +770,26 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                               }
                               className={`w-full text-left px-4 py-3 rounded-[8px] border transition-all ${
                                 isSelected
-                                  ? 'border-[#56A09A] bg-[#56A09A]/5'
+                                  ? 'border-primary bg-primary/5'
                                   : 'border-[#EBE6E8] hover:border-gray-300 hover:bg-gray-50'
                               }`}
                             >
                               <div className="flex items-center justify-between gap-3">
                                 <div>
                                   <p
-                                    className={`text-[13px] font-medium ${isSelected ? 'text-[#56A09A]' : 'text-[#0B0B0B]'}`}
+                                    className={`text-[13px] font-medium ${isSelected ? 'text-primary' : 'text-[#0B0B0B]'}`}
                                   >
                                     {pipeline.name}
                                   </p>
                                   <p className="text-[12px] text-[#717171] mt-0.5">
                                     Status:{' '}
-                                    <span className="text-[#56A09A] font-medium">
+                                    <span className="text-primary font-medium">
                                       Available
                                     </span>
                                   </p>
                                 </div>
                                 {isSelected && (
-                                  <Check className="w-4 h-4 text-[#56A09A] flex-shrink-0" />
+                                  <Check className="w-4 h-4 text-primary flex-shrink-0" />
                                 )}
                               </div>
                             </button>
@@ -852,7 +852,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     >
                       <label className="flex items-center justify-between p-3 border border-[#EBE6E8] rounded-[8px] cursor-pointer hover:bg-gray-50">
                         <div className="flex items-center gap-2">
-                          <Shield className="w-4 h-4 text-[#56A09A]" />
+                          <Shield className="w-4 h-4 text-primary" />
                           <span className="text-[13px] font-medium text-[#0B0B0B]">
                             {t('addDataProduct.enablePreview')}
                           </span>
@@ -867,7 +867,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                               e.target.checked
                             )
                           }
-                          className="w-4 h-4 accent-[#56A09A]"
+                          className="w-4 h-4 accent-primary"
                         />
                       </label>
                     </motion.div>
@@ -922,14 +922,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                           return (
                             <span
                               key={id}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#56A09A]/10 text-[#56A09A] rounded-full text-[12px] font-medium"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary/10 text-primary rounded-full text-[12px] font-medium"
                             >
                               <TagIcon className="w-3 h-3" />
                               {tag.name}
                               <button
                                 type="button"
                                 onClick={() => handleTagRemove(id)}
-                                className="ml-0.5 hover:text-[#3d7a74] transition-colors"
+                                className="ml-0.5 hover:text-primary-hover transition-colors"
                               >
                                 <X className="w-3 h-3" />
                               </button>
@@ -972,7 +972,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                               : 'Search or create tags…'
                           }
                           disabled={isTagsLoading}
-                          className="w-full pl-9 pr-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white disabled:opacity-50"
+                          className="w-full pl-9 pr-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white disabled:opacity-50"
                         />
                       </div>
 
@@ -1006,7 +1006,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                                           onClick={() =>
                                             handleTagSelect(tag.id)
                                           }
-                                          className="w-full text-left px-3 py-2 text-[13px] text-[#0B0B0B] hover:bg-[#56A09A]/5 hover:text-[#56A09A] transition-colors flex items-center gap-2"
+                                          className="w-full text-left px-3 py-2 text-[13px] text-[#0B0B0B] hover:bg-primary/5 hover:text-primary transition-colors flex items-center gap-2"
                                         >
                                           <TagIcon className="w-3.5 h-3.5 text-[#9ca3af] flex-shrink-0" />
                                           {tag.name}
@@ -1032,7 +1032,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                                       onMouseDown={(e) => e.preventDefault()}
                                       onClick={handleTagCreate}
                                       disabled={isCreatingTag}
-                                      className="w-full text-left px-3 py-2 text-[13px] text-[#56A09A] hover:bg-[#56A09A]/5 transition-colors flex items-center gap-2 font-medium disabled:opacity-50"
+                                      className="w-full text-left px-3 py-2 text-[13px] text-primary hover:bg-primary/5 transition-colors flex items-center gap-2 font-medium disabled:opacity-50"
                                     >
                                       {isCreatingTag ? (
                                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1072,7 +1072,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                         value={contractSearch}
                         onChange={(e) => setContractSearch(e.target.value)}
                         placeholder="Search contracts..."
-                        className="w-full pl-9 pr-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors"
+                        className="w-full pl-9 pr-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                       />
                     </div>
                   </div>
@@ -1090,7 +1090,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                             repeat: Infinity,
                             ease: 'linear',
                           }}
-                          className="w-4 h-4 border-2 border-[#56A09A] border-t-transparent rounded-full"
+                          className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full"
                         />
                         <span className="text-[13px]">
                           {t('dataContract.loading')}
@@ -1115,14 +1115,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                                 }}
                                 className={`w-full text-left px-4 py-3 rounded-[8px] border transition-all ${
                                   isSelected
-                                    ? 'border-[#56A09A] bg-[#56A09A]/5'
+                                    ? 'border-primary bg-primary/5'
                                     : 'border-[#EBE6E8] hover:border-gray-300 hover:bg-gray-50'
                                 }`}
                               >
                                 <div className="flex items-center justify-between gap-3">
                                   <div>
                                     <p
-                                      className={`text-[13px] font-medium ${isSelected ? 'text-[#56A09A]' : 'text-[#0B0B0B]'}`}
+                                      className={`text-[13px] font-medium ${isSelected ? 'text-primary' : 'text-[#0B0B0B]'}`}
                                     >
                                       {contract.name}
                                     </p>
@@ -1133,7 +1133,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                                     )}
                                   </div>
                                   {isSelected && (
-                                    <Check className="w-4 h-4 text-[#56A09A] flex-shrink-0" />
+                                    <Check className="w-4 h-4 text-primary flex-shrink-0" />
                                   )}
                                 </div>
                               </button>
@@ -1220,7 +1220,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             {isLastStep ? (
               <button
                 onClick={handleSubmit}
-                className="flex items-center gap-1.5 h-[34px] px-5 bg-[#56A09A] hover:bg-[#4a908a] text-white rounded-[6px] text-[13px] font-medium transition-colors"
+                className="flex items-center gap-1.5 h-[34px] px-5 bg-primary hover:bg-primary-hover text-white rounded-[6px] text-[13px] font-medium transition-colors"
                 data-testid="dp-create"
               >
                 <Check className="w-4 h-4" />
@@ -1230,7 +1230,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               <button
                 onClick={nextStep}
                 disabled={!isStepValid(currentStep)}
-                className="flex items-center gap-1.5 h-[34px] px-5 bg-[#56A09A] hover:bg-[#4a908a] disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
+                className="flex items-center gap-1.5 h-[34px] px-5 bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
                 data-testid="dp-next"
               >
                 {t('dataProduct.add.nextButton')}

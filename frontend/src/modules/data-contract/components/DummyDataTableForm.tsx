@@ -35,7 +35,7 @@ export const DummyDataTableForm = ({
         <button
           onClick={addDummyRow}
           disabled={dummyRows.length >= 10}
-          className="flex items-center gap-1.5 h-[30px] px-3 border border-[#56A09A] text-[#56A09A] hover:bg-[#56A09A] hover:text-white disabled:opacity-40 disabled:cursor-not-allowed rounded-[6px] text-[13px] font-medium transition-colors"
+          className="flex items-center gap-1.5 h-[30px] px-3 border border-primary text-primary hover:bg-primary hover:text-white disabled:opacity-40 disabled:cursor-not-allowed rounded-[6px] text-[13px] font-medium transition-colors"
           data-testid="dc-sample-add-row"
         >
           <Plus className="w-3.5 h-3.5" />
@@ -95,7 +95,7 @@ export const DummyDataTableForm = ({
                               'dataContract.addDataContract.placeholders.sampleData',
                               { type: prop.logicalType.toLowerCase() }
                             )}
-                            className="w-full h-[34px] px-3 border border-[#EBE6E8] rounded-[6px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white"
+                            className="w-full h-[34px] px-3 border border-[#EBE6E8] rounded-[6px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white"
                             data-testid={`dc-sample-input-${rowIndex}-${prop.name}`}
                           />
                         </td>

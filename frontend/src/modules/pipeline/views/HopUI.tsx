@@ -194,8 +194,8 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
   const renderPageHeader = () => (
     <div className="flex items-start justify-between">
       <div className="flex items-center gap-3">
-        <div className="w-11 h-11 bg-[#e0f2f1] rounded-[12px] flex items-center justify-center shrink-0">
-          <FileCode2 className="w-6 h-6 text-[#56a09a]" />
+        <div className="w-11 h-11 bg-primary-100 rounded-[12px] flex items-center justify-center shrink-0">
+          <FileCode2 className="w-6 h-6 text-primary" />
         </div>
         <div>
           <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
@@ -212,7 +212,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
         <button
           onClick={handleValidate}
           disabled={pipelineLoading || isValidating || !data}
-          className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-[#56a09a] hover:bg-[#4a908a] text-[14px] text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+          className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-primary hover:bg-primary-hover text-[14px] text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
         >
           <CheckCircle2 className="w-4 h-4" />
           {isValidating ? t('common.validating') : t('common.validate')}
@@ -247,7 +247,10 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
             : 'h-full flex flex-col overflow-visible px-8 py-6 gap-6'
         }
       >
-        <PageLoader />
+        <div className="flex flex-col items-center gap-3">
+          <PageLoader />
+          <p className="text-[14px] text-[#6b7280]">{t('common.loading')}</p>
+        </div>
       </div>
     );
   }
@@ -280,7 +283,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
           <button
             onClick={handleRefresh}
             disabled={iframeLoading}
-            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-[#56a09a] hover:bg-[#4a908a] text-[14px] text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-primary hover:bg-primary-hover text-[14px] text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <RefreshCw className="w-4 h-4" />
             {t('pipeline.refresh')}
@@ -317,7 +320,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
             </p>
             <button
               onClick={handleRefresh}
-              className="flex items-center gap-2 h-8 px-4 rounded-[8px] bg-[#56a09a] text-[13px] text-white transition-colors"
+              className="flex items-center gap-2 h-8 px-4 rounded-[8px] bg-primary text-[13px] text-white transition-colors"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               {t('pipeline.refresh')}
@@ -357,7 +360,12 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
           <>
             {iframeLoading && (
               <div className="absolute inset-0 flex items-center justify-center bg-white/80 rounded-[14px] z-10">
-                <PageLoader />
+                <div className="flex flex-col items-center gap-3">
+                  <PageLoader />
+                  <p className="text-[13px] text-[#6b7280]">
+                    {t('common.loading')}
+                  </p>
+                </div>
               </div>
             )}
             <iframe
@@ -401,12 +409,12 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
                 return (
                   <div key={label} className="flex items-center gap-2">
                     {done ? (
-                      <CheckCircle2 className="w-4 h-4 text-[#56a09a]" />
+                      <CheckCircle2 className="w-4 h-4 text-primary" />
                     ) : (
                       <div
                         className={`w-4 h-4 rounded-full border-2 ${
                           active
-                            ? 'border-[#56a09a] animate-pulse'
+                            ? 'border-primary animate-pulse'
                             : 'border-[#d1d5db]'
                         }`}
                       />
@@ -416,7 +424,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
                         active
                           ? 'text-[#111827] font-medium'
                           : done
-                            ? 'text-[#56a09a]'
+                            ? 'text-primary'
                             : 'text-[#9ca3af]'
                       }`}
                     >
@@ -443,8 +451,8 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
             }
             style={isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }}
           >
-            <div className="w-12 h-12 bg-[#e0f2f1] rounded-full flex items-center justify-center">
-              <Hourglass className="w-6 h-6 text-[#56a09a]" />
+            <div className="w-12 h-12 bg-primary-100 rounded-full flex items-center justify-center">
+              <Hourglass className="w-6 h-6 text-primary" />
             </div>
             <p className="text-[16px] font-medium text-[#111827]">
               {t('hop.waitingInQueueMessageTitle')}
@@ -453,7 +461,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
               {t('hop.waitingInQueueMessageDescription')}
             </p>
             {queuePosition ? (
-              <p className="text-[14px] font-medium text-[#56a09a]">
+              <p className="text-[14px] font-medium text-primary">
                 {t('hop.queuePosition', { position: queuePosition })}
               </p>
             ) : null}
@@ -481,7 +489,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
             ) : null}
             <button
               onClick={handleWorkspaceRetry}
-              className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-[#56a09a] hover:bg-[#4a908a] text-[14px] text-white transition-colors"
+              className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-primary hover:bg-primary-hover text-[14px] text-white transition-colors"
             >
               <RefreshCw className="w-4 h-4" />
               {t('hop.retry')}
@@ -506,7 +514,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
               <div className="flex gap-3">
                 <button
                   onClick={handleRefresh}
-                  className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-[#56a09a] hover:bg-[#4a908a] text-[14px] text-white transition-colors"
+                  className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-primary hover:bg-primary-hover text-[14px] text-white transition-colors"
                 >
                   <RefreshCw className="w-4 h-4" />
                   {t('pipeline.refresh')}
@@ -527,7 +535,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
           <button
             onClick={handleValidate}
             disabled={pipelineLoading || isValidating || !data}
-            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-[#56a09a] hover:bg-[#4a908a] text-[14px] text-white shadow-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-primary hover:bg-primary-hover text-[14px] text-white shadow-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <CheckCircle2 className="w-4 h-4" />
             {isValidating ? t('common.validating') : t('common.validate')}
@@ -544,7 +552,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
           <BackButton
             label={t('pipeline.backToPipelines')}
             onClick={navigateToPipelines}
-            className="h-[40px] px-5 rounded-[10px] bg-white/90 hover:!text-[#4a908a] border border-[#e5e7eb] shadow-md backdrop-blur-sm"
+            className="h-[40px] px-5 rounded-[10px] bg-white/90 hover:!text-primary-hover border border-[#e5e7eb] shadow-md backdrop-blur-sm"
           />
 
           <button

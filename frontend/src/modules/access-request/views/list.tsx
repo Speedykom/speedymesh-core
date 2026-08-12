@@ -307,7 +307,7 @@ function RequestDetailModal({
                   <Field label={t('accessRequestList.modal.dataProduct')}>
                     <Link
                       href={`/data-products/${request.data_product_id}`}
-                      className="text-sm font-semibold text-[#56a09a] hover:underline inline-flex items-center gap-1"
+                      className="text-sm font-semibold text-primary hover:underline inline-flex items-center gap-1"
                     >
                       {request.data_product}
                       <ChevronRight className="w-3 h-3" />
@@ -347,7 +347,7 @@ function RequestDetailModal({
                         onChange={(e) => setNotes(e.target.value)}
                         placeholder="e.g. 'Read-only access only'…"
                         rows={3}
-                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-gray-900 bg-gray-50 placeholder:text-gray-400 resize-none focus:outline-none focus:ring-2 focus:ring-[#56a09a]/30 focus:border-[#56a09a] transition-all"
+                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-gray-900 bg-gray-50 placeholder:text-gray-400 resize-none focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
                       />
                     </Field>
                     <div className="grid grid-cols-2 gap-2.5">
@@ -364,7 +364,7 @@ function RequestDetailModal({
                         disabled={isDeciding}
                         onClick={() => onDecide(request.id, 'APPROVED', notes)}
                         data-testid="ar-approve"
-                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#56a09a] text-white text-sm font-semibold hover:bg-[#4a8f89] disabled:opacity-50 transition-colors"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary-hover disabled:opacity-50 transition-colors"
                       >
                         <Check className="w-4 h-4" />{' '}
                         {t('accessRequestList.modal.approve')}
@@ -596,7 +596,7 @@ function SentRequestDetailModal({
                       <Field label={t('accessRequestList.modal.dataProduct')}>
                         <Link
                           href={`/data-products/${request.resource.id}`}
-                          className="text-sm font-semibold text-[#56a09a] hover:underline inline-flex items-center gap-1"
+                          className="text-sm font-semibold text-primary hover:underline inline-flex items-center gap-1"
                         >
                           {request.resource.name}
                           <ChevronRight className="w-3 h-3" />
@@ -908,7 +908,7 @@ export default function AccessRequestList() {
                 : t('accessRequestList.searchPlaceholder.sent') ||
                   'Search by data product or owner…'
             }
-            className="w-full h-[41px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors"
+            className="w-full h-[41px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
           />
         </div>
         <FilterPanel
@@ -1039,7 +1039,7 @@ export default function AccessRequestList() {
                       <Td>
                         <Link
                           href={`/data-products/${req.data_product_id}`}
-                          className="text-[15px] font-medium text-[#56a09a] hover:underline inline-flex items-center gap-1"
+                          className="text-[15px] font-medium text-primary hover:underline inline-flex items-center gap-1"
                         >
                           {req.data_product}
                           <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -1104,7 +1104,7 @@ export default function AccessRequestList() {
                       <Td>
                         <Link
                           href={`/data-products/${req.resource.id}`}
-                          className="text-[15px] font-semibold text-[#56a09a] hover:underline inline-flex items-center gap-1"
+                          className="text-[15px] font-semibold text-primary hover:underline inline-flex items-center gap-1"
                         >
                           {req.resource.name}
                           <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />

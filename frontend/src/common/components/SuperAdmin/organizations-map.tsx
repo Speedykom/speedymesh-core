@@ -272,8 +272,9 @@ export default function OrganizationsMap() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
+      <div className="flex flex-col items-center justify-center h-[500px] bg-[#f9fafb] rounded-[14px] gap-3">
         <PageLoader />
+        <p className="text-[14px] text-[#6b7280]">{t('OrgMap.loadingMap')}</p>
       </div>
     );
   }
@@ -309,7 +310,7 @@ export default function OrganizationsMap() {
           <h2 className="text-[16px] font-medium text-[#111827]">
             {t('OrgMap.networkTitle')}
           </h2>
-          <span className="px-2 py-0.5 text-[12px] bg-[#eff6f5] text-[#56a09a] rounded-full font-semibold">
+          <span className="px-2 py-0.5 text-[12px] bg-primary-50 text-primary rounded-full font-semibold">
             {t('OrgMap.organizationsCount', {
               count: filteredOrganizations.length,
             })}
@@ -323,7 +324,7 @@ export default function OrganizationsMap() {
               placeholder={t('OrgMap.searchPlaceholder')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 pr-8 h-[40px] border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#111827] placeholder-[#9ca3af] bg-white outline-none focus:border-[#56a09a] focus:ring-1 focus:ring-[#56a09a] transition-colors w-52"
+              className="pl-9 pr-8 h-[40px] border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#111827] placeholder-[#9ca3af] bg-white outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors w-52"
             />
             {searchTerm && (
               <button
@@ -368,7 +369,7 @@ export default function OrganizationsMap() {
               {searchTerm && (
                 <button
                   onClick={() => setSearchTerm('')}
-                  className="mt-4 flex items-center gap-2 h-[46px] px-6 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors"
+                  className="mt-4 flex items-center gap-2 h-[46px] px-6 bg-primary hover:bg-primary-hover text-white text-[14px] rounded-[10px] transition-colors"
                 >
                   {t('OrgMap.clearSearch')}
                 </button>
@@ -405,7 +406,7 @@ export default function OrganizationsMap() {
             <div className="flex flex-col h-full">
               <div className="px-4 pt-4 pb-3 border-b border-[#e5e7eb]">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-[10px] bg-[#56a09a] flex items-center justify-center flex-shrink-0">
+                  <div className="w-10 h-10 rounded-[10px] bg-primary flex items-center justify-center flex-shrink-0">
                     <span className="text-white font-bold text-base">
                       {selectedOrg.name.charAt(0).toUpperCase()}
                     </span>
@@ -443,12 +444,12 @@ export default function OrganizationsMap() {
                         return (
                           <div
                             key={i}
-                            className="flex items-center justify-between px-3 py-2 bg-[#eff6f5] rounded-[8px]"
+                            className="flex items-center justify-between px-3 py-2 bg-primary-50 rounded-[8px]"
                           >
                             <span className="text-[13px] font-medium text-[#374151] truncate">
                               {partner}
                             </span>
-                            <span className="text-[11px] bg-[#56a09a] text-white px-2 py-0.5 rounded-full font-semibold ml-2 flex-shrink-0">
+                            <span className="text-[11px] bg-primary text-white px-2 py-0.5 rounded-full font-semibold ml-2 flex-shrink-0">
                               {ag.count}
                             </span>
                           </div>
@@ -469,7 +470,7 @@ export default function OrganizationsMap() {
               <div className="p-3 border-t border-[#e5e7eb]">
                 <a
                   href={`/organizations/${selectedOrg.id}`}
-                  className="flex items-center justify-center gap-1.5 w-full h-[40px] rounded-[10px] border border-[#56a09a] text-[#56a09a] text-[14px] font-medium hover:bg-[#eff6f5] transition-colors"
+                  className="flex items-center justify-center gap-1.5 w-full h-[40px] rounded-[10px] border border-primary text-primary text-[14px] font-medium hover:bg-primary-50 transition-colors"
                 >
                   {t('OrgMap.viewOrganization')} <ArrowUpRight size={14} />
                 </a>
@@ -487,13 +488,13 @@ export default function OrganizationsMap() {
                     icon: Building2,
                     label: t('dataContract.consumers'),
                     value: organizations.length,
-                    iconCls: 'text-[#56a09a] bg-[#eff6f5]',
+                    iconCls: 'text-primary bg-primary-50',
                   },
                   {
                     icon: Link2,
                     label: t('OrgMap.agreements'),
                     value: totalAgreements,
-                    iconCls: 'text-[#56a09a] bg-[#eff6f5]',
+                    iconCls: 'text-primary bg-primary-50',
                   },
                   {
                     icon: Database,
@@ -532,13 +533,13 @@ export default function OrganizationsMap() {
                 </p>
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-0.5 bg-[#56a09a] rounded-full" />
+                    <div className="w-8 h-0.5 bg-primary rounded-full" />
                     <span className="text-[13px] text-[#6b7280]">
                       {t('OrgMap.activeAgreement')}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-px border-t-2 border-dashed border-[#a8c8c5]" />
+                    <div className="w-8 h-px border-t-2 border-dashed border-primary-300" />
                     <span className="text-[13px] text-[#6b7280]">
                       {t('OrgMap.previewAgreement')}
                     </span>

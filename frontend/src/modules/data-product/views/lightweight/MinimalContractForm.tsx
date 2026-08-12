@@ -17,10 +17,10 @@ import { toast } from 'react-toastify';
 import { InlineLoader } from '@/common/components/ui/PageLoader';
 
 const INPUT_CLS =
-  'w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white';
+  'w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white';
 
 const TEXTAREA_CLS =
-  'w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors resize-none bg-white';
+  'w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none bg-white';
 
 interface MinimalContractFormProps {
   contractData: {
@@ -180,18 +180,18 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
               onClick={() => switchMode(id)}
               className={`flex items-start gap-3 p-4 rounded-[10px] border-2 text-left transition-all duration-150 ${
                 mode === id
-                  ? 'border-[#56A09A] bg-[#56A09A]/5'
-                  : 'border-[#EBE6E8] bg-white hover:border-[#56A09A]/40 hover:bg-[#FAFAFA]'
+                  ? 'border-primary bg-primary/5'
+                  : 'border-[#EBE6E8] bg-white hover:border-primary/40 hover:bg-[#FAFAFA]'
               }`}
             >
               <div
-                className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center ${mode === id ? 'bg-[#56A09A]/15 text-[#56A09A]' : 'bg-[#F3F4F6] text-[#717171]'}`}
+                className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center ${mode === id ? 'bg-primary/15 text-primary' : 'bg-[#F3F4F6] text-[#717171]'}`}
               >
                 <Icon className="w-4 h-4" />
               </div>
               <div>
                 <p
-                  className={`text-[13px] font-semibold leading-5 ${mode === id ? 'text-[#56A09A]' : 'text-[#0B0B0B]'}`}
+                  className={`text-[13px] font-semibold leading-5 ${mode === id ? 'text-primary' : 'text-[#0B0B0B]'}`}
                 >
                   {label}
                 </p>
@@ -217,7 +217,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
 
           {isContractsLoading ? (
             <div className="py-4">
-              <InlineLoader />
+              <InlineLoader label={t('common.loading')} />
             </div>
           ) : (
             <>
@@ -232,7 +232,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                     'lightweightProduct.contractStep.searchPlaceholder',
                     'Search contracts...'
                   )}
-                  className="w-full pl-9 pr-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white"
+                  className="w-full pl-9 pr-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white"
                 />
               </div>
 
@@ -266,14 +266,14 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                         }
                         className={`w-full text-left px-4 py-3 rounded-[8px] border transition-all ${
                           isSelected
-                            ? 'border-[#56A09A] bg-[#56A09A]/5'
+                            ? 'border-primary bg-primary/5'
                             : 'border-[#EBE6E8] hover:border-gray-300 hover:bg-gray-50'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-3">
                           <div className="min-w-0">
                             <p
-                              className={`text-[13px] font-medium truncate ${isSelected ? 'text-[#56A09A]' : 'text-[#0B0B0B]'}`}
+                              className={`text-[13px] font-medium truncate ${isSelected ? 'text-primary' : 'text-[#0B0B0B]'}`}
                             >
                               {c.name}
                             </p>
@@ -284,7 +284,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                             )}
                           </div>
                           {isSelected && (
-                            <Check className="w-4 h-4 text-[#56A09A] flex-shrink-0" />
+                            <Check className="w-4 h-4 text-primary flex-shrink-0" />
                           )}
                         </div>
                       </button>
@@ -401,7 +401,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                 <span className="text-red-500">*</span>
               </label>
               {contractData.schema.length > 0 && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#56A09A]/10 text-[#56A09A]">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-primary/10 text-primary">
                   {contractData.schema.length}
                 </span>
               )}
@@ -414,7 +414,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                     key={field.name}
                     className={`flex items-center justify-between px-3 py-2.5 rounded-[8px] border transition-colors ${
                       editingIndex === index
-                        ? 'border-[#56A09A] bg-[#56A09A]/5'
+                        ? 'border-primary bg-primary/5'
                         : 'border-[#EBE6E8] bg-white'
                     }`}
                   >
@@ -428,7 +428,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                       <button
                         type="button"
                         onClick={() => handleEditField(index)}
-                        className="p-1.5 text-[#717171] hover:text-[#56A09A] transition-colors"
+                        className="p-1.5 text-[#717171] hover:text-primary transition-colors"
                         data-testid={`schema-edit-${index}`}
                       >
                         <Pencil className="w-3.5 h-3.5" />
@@ -514,7 +514,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                   disabled={!newField.name.trim()}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium rounded-[6px] transition-colors ${
                     newField.name.trim()
-                      ? 'bg-[#56A09A] text-white hover:bg-[#4a8f89]'
+                      ? 'bg-primary text-white hover:bg-primary-hover'
                       : 'bg-[#EBE6E8] text-[#717171] cursor-not-allowed'
                   }`}
                   data-testid="schema-add-or-save"

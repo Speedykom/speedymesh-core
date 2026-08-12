@@ -172,7 +172,7 @@ export default function DataCatalogPage() {
                 setPage(1);
               }}
               placeholder={t('dataCatalog.searchPlaceholder')}
-              className="w-full h-[40px] pl-9 pr-4 rounded-[10px] border border-[#e5e7eb] text-[14px] text-[#111827] placeholder-[#9ca3af] bg-white outline-none focus:border-[#56a09a] focus:ring-1 focus:ring-[#56a09a] transition-colors"
+              className="w-full h-[40px] pl-9 pr-4 rounded-[10px] border border-[#e5e7eb] text-[14px] text-[#111827] placeholder-[#9ca3af] bg-white outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors"
             />
           </div>
 
@@ -364,7 +364,7 @@ export default function DataCatalogPage() {
             </p>
             <div className="flex items-center gap-1">
               <button
-                className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
+                className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
                 disabled={page === 1}
                 onClick={() => setPage((p) => p - 1)}
               >
@@ -384,8 +384,8 @@ export default function DataCatalogPage() {
                     onClick={() => setPage(p as number)}
                     className={`${btnBase} ${
                       p === page
-                        ? 'bg-[#56a09a] text-white border border-[#56a09a]'
-                        : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-[#56a09a] hover:text-[#56a09a]'
+                        ? 'bg-primary text-white border border-primary'
+                        : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-primary hover:text-primary'
                     }`}
                   >
                     {p}
@@ -393,7 +393,7 @@ export default function DataCatalogPage() {
                 )
               )}
               <button
-                className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
+                className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
                 disabled={page === totalPages}
                 onClick={() => setPage((p) => p + 1)}
               >

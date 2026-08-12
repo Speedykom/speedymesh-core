@@ -50,6 +50,7 @@ import {
   Bell,
   BarChart3,
 } from 'lucide-react';
+import { Avatar } from '@/common/components/ui/Avatar';
 import { StatCard } from '@/common/components/ui/StatCard';
 
 function useCountUp(target: number, duration = 900, delay = 0) {
@@ -1220,9 +1221,6 @@ function TeamAdminDashboard() {
                 ) : (
                   <div className="flex flex-col gap-1">
                     {inboundRequests.map((req) => {
-                      const initials = (req.requester_name ||
-                        req.requester ||
-                        '?')[0].toUpperCase();
                       const isPending = req.status === 'PENDING';
                       const isProcessing = processingIds.has(req.id);
                       const statusLabel =
@@ -1236,9 +1234,10 @@ function TeamAdminDashboard() {
                           key={req.id}
                           className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 transition-colors"
                         >
-                          <div className="w-9 h-9 rounded-full bg-[#5ca69e] flex items-center justify-center text-white text-[13px] font-medium flex-shrink-0">
-                            {initials}
-                          </div>
+                          <Avatar
+                            name={req.requester_name || req.requester}
+                            size="sm"
+                          />
                           <div className="flex-1 min-w-0">
                             <p className="text-[13px] font-medium text-gray-900 truncate">
                               {req.requester}

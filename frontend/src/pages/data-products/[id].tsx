@@ -7,7 +7,6 @@ import {
   TableCell,
 } from '@tremor/react';
 import {
-  ArrowLeft,
   CalendarDays,
   Clock,
   Database,
@@ -24,6 +23,8 @@ import {
   Users,
 } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
+import { BackButton } from '@/common/components/ui/BackButton';
+import Tabs, { type TabItem } from '@/common/components/ui/Tabs';
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/modules/data-product/components/DataProductsView/GeneralDataProductsTab';
@@ -57,6 +58,7 @@ import EditDataProduct from '@/modules/data-product/views/edit';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
+import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
 import getConfig from 'next/config';
 import { DATA_PRODUCT_TAB_QUERY_VALUES } from '@/common/constants/notificationTargets';
 import { EmptyState } from '@/common/components/ui/EmptyState';
@@ -201,6 +203,8 @@ export default function DataProductDetailsPage() {
   const process = (processResponse?.dags as DagDetails[])?.find(
     (dag) => dag.dag_id === dataProduct?.name
   );
+
+  useSetLastBreadcrumb(dataProduct?.name);
 
   const { data: dagData } = useGetDagByIdQuery(dataProduct?.name ?? '', {
     skip: !dataProduct?.name,
@@ -356,19 +360,36 @@ export default function DataProductDetailsPage() {
     dataProduct.team?.members?.find((m: TeamMember) => m.role === 'owner')
       ?.name ?? t('common.notSet');
 
-  const tabBtn = (tab: TabId, label: string) => (
-    <button
-      key={tab}
-      onClick={() => handleTabChange(tab)}
-      className={`px-4 py-3 text-sm border-b-2 whitespace-nowrap transition-colors duration-200 ${
-        activeTab === tab
-          ? 'text-primary border-primary font-medium'
-          : 'text-[#717171] border-transparent hover:text-primary'
-      }`}
-    >
-      {label}
-    </button>
-  );
+  const tab = (key: TabId, label: string): TabItem<TabId> => ({ key, label });
+
+  const tabItems: TabItem<TabId>[] = [
+    // Visible to all roles
+    tab('general', t('dataProductDetails.firstTabGeneral')),
+    tab('inputPorts', t('dataProductDetails.firstTabInputPorts')),
+    tab('outputPorts', t('dataProductDetails.firstTabOutputPorts')),
+    // Data tab: consumers+ and public viewers with preview enabled
+    ...(dataTabVisible
+      ? [tab('data', t('dataProductDetails.firstTabData'))]
+      : []),
+    // Consumer and above
+    ...(isOwner() || isEditor() || isConsumer()
+      ? [
+          tab('execution', t('dataProductDetails.secondTabExecution')),
+          tab('charts', t('dataProductDetails.secondTabChart')),
+          tab(
+            'validation',
+            t('dataProductDetails.fourthCardDataContractLabel')
+          ),
+        ]
+      : []),
+    // Editor and above
+    ...(isOwner() || isEditor()
+      ? [
+          tab('auditTrail', t('dataProductDetails.firstTabAuditTrail')),
+          tab('governance', t('dataProductDetails.firstTabGovernance')),
+        ]
+      : []),
+  ];
 
   return (
     <Layout>
@@ -383,7 +404,8 @@ export default function DataProductDetailsPage() {
         {/* Header */}
         <div className="flex flex-col gap-2">
           {/* Breadcrumb */}
-          <button
+          <BackButton
+            label={t('dataProduct.back')}
             onClick={() =>
               router.push(
                 router.query.from === 'catalog'
@@ -391,12 +413,7 @@ export default function DataProductDetailsPage() {
                   : '/data-products'
               )
             }
-            className="flex items-center gap-1.5 w-fit text-sm font-medium text-[#717171] hover:text-[#0b0b0b] transition-colors duration-200"
-            title={t('dataProduct.backTitle')}
-          >
-            <ArrowLeft className="h-4 w-4" />
-            {t('dataProduct.back')}
-          </button>
+          />
 
           {/* Name + badges (left) · Action buttons (right) */}
           <div className="flex items-center justify-between gap-4">
@@ -756,32 +773,12 @@ export default function DataProductDetailsPage() {
               Consumer:                            + Data · Execution · Charts · Validation
               Editor:                              + Audit Trail · Governance
               Owner:                               (same as Editor) */}
-        <div className="w-full overflow-x-auto border-b border-[#ebe6e8]">
-          <div className="flex items-stretch">
-            {/* Visible to all roles */}
-            {tabBtn('general', t('dataProductDetails.firstTabGeneral'))}
-            {tabBtn('inputPorts', t('dataProductDetails.firstTabInputPorts'))}
-            {tabBtn('outputPorts', t('dataProductDetails.firstTabOutputPorts'))}
-            {/* Data tab: consumers+ and public viewers with preview enabled */}
-            {dataTabVisible &&
-              tabBtn('data', t('dataProductDetails.firstTabData'))}
-            {/* Consumer and above */}
-            {(isOwner() || isEditor() || isConsumer()) &&
-              tabBtn('execution', t('dataProductDetails.secondTabExecution'))}
-            {(isOwner() || isEditor() || isConsumer()) &&
-              tabBtn('charts', t('dataProductDetails.secondTabChart'))}
-            {(isOwner() || isEditor() || isConsumer()) &&
-              tabBtn(
-                'validation',
-                t('dataProductDetails.fourthCardDataContractLabel')
-              )}
-            {/* Editor and above */}
-            {(isOwner() || isEditor()) &&
-              tabBtn('auditTrail', t('dataProductDetails.firstTabAuditTrail'))}
-            {(isOwner() || isEditor()) &&
-              tabBtn('governance', t('dataProductDetails.firstTabGovernance'))}
-          </div>
-        </div>
+        <Tabs
+          tabs={tabItems}
+          activeKey={activeTab}
+          onChange={handleTabChange}
+          className="mb-0"
+        />
 
         {/* Tab content */}
         <AnimatePresence mode="wait">

@@ -6,3 +6,6 @@ next-env.d.ts
 public/charts
 public/books
 tsconfig.tsbuildinfo
+
+*storybook.log
+storybook-static

@@ -53,7 +53,6 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   const [login, { isLoading }] = useLoginMutation();
   const router = useRouter();
   const oauthRef = useRef<OAuthParams | null>(null);
-  const currentUrl = window.location.href;
   const isLoginPage = router.pathname === '/';
 
   useEffect(() => {
@@ -71,7 +70,8 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   const signInWithKeyCloak = () => {
     keycloak.init({
       onLoad: 'login-required',
-      redirectUri: currentUrl,
+      // Must match backend KEYCLOAK_REDIRECT_URI exactly; Keycloak rejects mismatched redirect_uri
+      redirectUri: `${window.location.origin}/`,
       checkLoginIframe: false,
     });
   };

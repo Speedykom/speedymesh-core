@@ -1,4 +1,5 @@
 import uuid
+
 from django.db import models
 
 
@@ -10,18 +11,18 @@ class AccessRequest(models.Model):
 
     # ── Status choices ────────────────────────────────────────────
     class Status(models.TextChoices):
-        PENDING  = "PENDING",  "Pending"
+        PENDING = "PENDING", "Pending"
         APPROVED = "APPROVED", "Approved"
-        DENIED   = "DENIED",   "Denied"
-        REVOKED  = "REVOKED",  "Revoked"
+        DENIED = "DENIED", "Denied"
+        REVOKED = "REVOKED", "Revoked"
 
     class AccessScope(models.TextChoices):
         SINGLE_USER = "SINGLE_USER", "Single User"
-        TEAM        = "TEAM",        "Team"
+        TEAM = "TEAM", "Team"
 
     class ResourceType(models.TextChoices):
         DATA_PRODUCT = "DATA_PRODUCT", "Data Product"
-        DASHBOARD    = "DASHBOARD",    "Dashboard"
+        DASHBOARD = "DASHBOARD", "Dashboard"
 
     # ── PK ────────────────────────────────────────────────────────
     id = models.UUIDField(
@@ -77,11 +78,6 @@ class AccessRequest(models.Model):
     purpose = models.TextField(
         help_text="Why the requester needs access.",
     )
-    response_notes = models.TextField(
-        blank=True,
-        default="",
-        help_text="Optional notes added by the approver/decliner when making a decision.",
-    )
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
@@ -109,7 +105,9 @@ class AccessRequest(models.Model):
             # A user can have at most one non-revoked single-user request per resource
             models.UniqueConstraint(
                 fields=["requester", "resource"],
-                condition=models.Q(access_scope="SINGLE_USER") & ~models.Q(status="REVOKED") & ~models.Q(status="DENIED"),
+                condition=models.Q(access_scope="SINGLE_USER")
+                & ~models.Q(status="REVOKED")
+                & ~models.Q(status="DENIED"),
                 name="unique_active_user_request",
             ),
             # A team can have at most one non-revoked team request per resource

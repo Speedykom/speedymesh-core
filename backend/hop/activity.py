@@ -1,8 +1,10 @@
 import os
-import time
 import threading
+import time
+
 import docker
 
+from hop import manager
 from utils.keycloak_auth import get_active_session_user_ids, get_user_id_by_username
 
 SESSION_LOST_PREFIX = "hop_session_lost:"
@@ -32,7 +34,7 @@ def _strip_hop_instance_prefix(hop_label: str) -> str:
     themselves contain underscores resolve correctly.
     """
     if hop_label.startswith(HOP_INSTANCE_PREFIX):
-        return hop_label[len(HOP_INSTANCE_PREFIX):]
+        return hop_label[len(HOP_INSTANCE_PREFIX) :]
     return hop_label
 
 
@@ -68,8 +70,8 @@ def _run_cleanup(redis_client) -> None:
             grace = get_inactivity_timeout()
             now = time.time()
 
-            client = docker.from_env()
-            containers = client.containers.list(filters={"label": "hop_instance"})
+            client = manager.get_client()
+            containers = manager.list_hop_containers(client, running_only=True)
 
             for container in containers:
                 hop_label = container.labels.get("hop_instance", "")
@@ -98,8 +100,7 @@ def _run_cleanup(redis_client) -> None:
                 if sessionless_for >= grace:
                     print(f"[hop cleanup] removing {container.name} (sessionless {sessionless_for:.0f}s >= {grace}s)")
                     try:
-                        container.stop()
-                        container.remove()
+                        manager.stop_container(container, remove=True)
                         redis_client.delete(key)
                         print(f"[hop cleanup] removed container {container.name}")
                     except docker.errors.NotFound:
@@ -117,8 +118,8 @@ def start_inactivity_cleanup(redis_client) -> None:
             return
         _cleanup_started = True
 
-    t = threading.Thread(
-        target=_run_cleanup, args=(redis_client,), daemon=True, name="hop-inactivity-cleanup"
-    )
+    t = threading.Thread(target=_run_cleanup, args=(redis_client,), daemon=True, name="hop-inactivity-cleanup")
     t.start()
-    print(f"[hop cleanup] session-based cleanup thread started (poll={get_poll_interval()}s, grace={get_inactivity_timeout()}s)")
+    print(
+        f"[hop cleanup] session-based cleanup thread started (poll={get_poll_interval()}s, grace={get_inactivity_timeout()}s)"
+    )

@@ -21,6 +21,7 @@ import {
   InvitationValidateResponse,
 } from '@/modules/public/publicApi';
 import { getRoleMeta } from '@/modules/public/onboarding-roles';
+import { branding } from '@/common/config/branding';
 
 type Step = 'review' | 'setup' | 'complete';
 
@@ -49,7 +50,7 @@ function InputBase({
   return (
     <input
       {...props}
-      className={`block w-full px-3.5 py-2.5 bg-white border rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm transition-all disabled:bg-gray-50 disabled:text-gray-400 ${className}`}
+      className={`block w-full px-3.5 py-2.5 bg-white border rounded-lg text-[14px] text-gray-900 outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder-gray-400 shadow-sm transition-all disabled:bg-gray-50 disabled:text-gray-400 ${className}`}
     />
   );
 }
@@ -62,7 +63,7 @@ function LoadingScreen() {
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center">
       <svg
-        className="animate-spin h-8 w-8 text-[#5ca69e]"
+        className="animate-spin h-8 w-8 text-primary"
         xmlns="http://www.w3.org/2000/svg"
         fill="none"
         viewBox="0 0 24 24"
@@ -99,7 +100,7 @@ function ErrorScreen({ message }: { message: string }) {
         <p className="text-[14px] text-gray-500 mb-8">{message}</p>
         <Link
           href="/"
-          className="inline-flex items-center gap-2 px-6 py-3 bg-[#5ca69e] hover:bg-[#4f928a] text-white rounded-lg text-[14px] font-medium transition-colors shadow-sm"
+          className="inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary-hover text-white rounded-lg text-[14px] font-medium transition-colors shadow-sm"
         >
           {t('register.signIn')}
         </Link>
@@ -127,7 +128,7 @@ function StepDot({
         className={`w-12 h-12 rounded-full flex items-center justify-center text-[17px] font-semibold border-2 transition-colors ${
           state === 'upcoming'
             ? 'bg-white border-gray-200 text-gray-400'
-            : 'bg-[#5ca69e] border-[#5ca69e] text-white'
+            : 'bg-primary border-primary text-white'
         }`}
       >
         {state === 'done' ? <Check size={22} strokeWidth={3} /> : index}
@@ -136,7 +137,7 @@ function StepDot({
         className={`text-[13.5px] ${
           state === 'upcoming'
             ? 'text-gray-400'
-            : 'text-[#3a7a72] font-semibold'
+            : 'text-primary-600 font-semibold'
         }`}
       >
         {label}
@@ -166,7 +167,7 @@ function Stepper({ current }: { current: Step }) {
           {idx < steps.length - 1 && (
             <div
               className={`h-0.5 w-16 sm:w-24 mt-6 rounded-full transition-colors ${
-                idx < currentIdx ? 'bg-[#5ca69e]' : 'bg-gray-200'
+                idx < currentIdx ? 'bg-primary' : 'bg-gray-200'
               }`}
             />
           )}
@@ -188,8 +189,8 @@ function WizardShell({
     <div className="min-h-screen bg-gray-100 font-[Poppins,sans-serif]">
       <header className="flex items-center justify-between px-5 sm:px-8 py-4">
         <Image
-          src="/speedymesh/speedymesh.png"
-          alt="SpeedyMesh"
+          src={branding.logos.main}
+          alt={branding.appName}
           width={100}
           height={28}
           className="object-contain h-7 w-auto"
@@ -201,7 +202,7 @@ function WizardShell({
       <main className="px-4 pb-16">
         <div className="max-w-[760px] mx-auto">
           <div className="text-center mb-6">
-            <span className="inline-block text-[12px] font-semibold text-[#3a7a72] bg-[#5ca69e]/10 px-3.5 py-1 rounded-full mb-4">
+            <span className="inline-block text-[12px] font-semibold text-primary-600 bg-primary/10 px-3.5 py-1 rounded-full mb-4">
               {t('onboarding.badge')}
             </span>
             <h1 className="text-[28px] sm:text-[32px] font-extrabold text-gray-900 leading-tight mb-2">
@@ -209,7 +210,7 @@ function WizardShell({
             </h1>
             <p className="text-[14px] text-gray-500">
               {(() => {
-                // Always welcome users with the SpeedyMesh brand, emphasised in
+                // Always welcome users with the app brand, emphasised in
                 // place. Interpolate a marker for {{org}} then split on it so
                 // the brand lands exactly where the placeholder sits.
                 const MARKER = '__ORG__';
@@ -219,8 +220,8 @@ function WizardShell({
                 return (
                   <>
                     {before}
-                    <span className="font-semibold text-[#3a7a72]">
-                      SpeedyMesh
+                    <span className="font-semibold text-primary-600">
+                      {branding.appName}
                     </span>
                     {after}
                   </>
@@ -256,7 +257,7 @@ function InvitationRow({
       <span className="text-[13px] text-gray-500">{label}</span>
       <span
         className={`text-[13.5px] font-semibold break-all text-right ${
-          accent ? 'text-[#3a7a72]' : 'text-gray-900'
+          accent ? 'text-primary-600' : 'text-gray-900'
         }`}
       >
         {value}
@@ -288,7 +289,7 @@ function ReviewStep({
       {/* Role card */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 sm:p-7">
         <div className="flex items-start gap-3.5 mb-6">
-          <div className="w-11 h-11 rounded-xl bg-[#5ca69e]/10 text-[#3a7a72] flex items-center justify-center flex-shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary-600 flex items-center justify-center flex-shrink-0">
             {meta.icon}
           </div>
           <div>
@@ -312,7 +313,7 @@ function ReviewStep({
             >
               <CheckCircle2
                 size={16}
-                className="text-[#5ca69e] flex-shrink-0 mt-0.5"
+                className="text-primary flex-shrink-0 mt-0.5"
               />
               <span className="text-[12.5px] text-gray-700 leading-snug">
                 {text}
@@ -363,7 +364,7 @@ function ReviewStep({
 
       <button
         onClick={onContinue}
-        className="w-full py-3.5 bg-[#5ca69e] hover:bg-[#4f928a] text-white rounded-xl text-[15px] font-semibold transition-colors shadow-sm flex items-center justify-center gap-2"
+        className="w-full py-3.5 bg-primary hover:bg-primary-hover text-white rounded-xl text-[15px] font-semibold transition-colors shadow-sm flex items-center justify-center gap-2"
       >
         {t('onboarding.continueButton')}
         <ArrowRight size={18} />
@@ -677,14 +678,14 @@ function SetupStep({
           ).map(([ok, label]) => (
             <div key={label} className="flex items-center gap-1.5">
               <div
-                className={`w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${ok ? 'bg-[#5ca69e]' : 'bg-gray-200'}`}
+                className={`w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${ok ? 'bg-primary' : 'bg-gray-200'}`}
               >
                 {ok && (
                   <Check size={10} strokeWidth={3} className="text-white" />
                 )}
               </div>
               <span
-                className={`text-[12px] transition-colors ${ok ? 'text-[#5ca69e] font-medium' : 'text-gray-400'}`}
+                className={`text-[12px] transition-colors ${ok ? 'text-primary font-medium' : 'text-gray-400'}`}
               >
                 {label}
               </span>
@@ -694,8 +695,8 @@ function SetupStep({
       </div>
 
       {/* Card 3 — Your Organisation & Team */}
-      <div className="bg-[#f2f8f7] border border-[#5ca69e]/20 rounded-2xl p-6 sm:p-7">
-        <h2 className="text-[16px] font-bold text-[#2f6a63] mb-4">
+      <div className="bg-primary-50 border border-primary/20 rounded-2xl p-6 sm:p-7">
+        <h2 className="text-[16px] font-bold text-primary-700 mb-4">
           {t('onboarding.setup.orgTeamTitle')}
         </h2>
         <div className="space-y-3.5">
@@ -744,20 +745,20 @@ function SetupStep({
             type="checkbox"
             checked={agreed}
             onChange={(e) => setAgreed(e.target.checked)}
-            className="mt-0.5 w-4 h-4 rounded border-gray-300 text-[#5ca69e] focus:ring-[#5ca69e] cursor-pointer"
+            className="mt-0.5 w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
           />
           <span className="text-[13px] text-gray-600 leading-relaxed">
             {t('onboarding.setup.termsPrefix')}{' '}
             <Link
               href="/footer/terms-of-service"
-              className="text-[#3a7a72] font-medium hover:underline"
+              className="text-primary-600 font-medium hover:underline"
             >
               {t('onboarding.setup.termsLink')}
             </Link>{' '}
             {t('onboarding.setup.termsAnd')}{' '}
             <Link
               href="/footer/privacy"
-              className="text-[#3a7a72] font-medium hover:underline"
+              className="text-primary-600 font-medium hover:underline"
             >
               {t('onboarding.setup.privacyLink')}
             </Link>
@@ -777,7 +778,7 @@ function SetupStep({
           password !== confirmPassword ||
           !agreed
         }
-        className="w-full py-3.5 bg-[#5ca69e] hover:bg-[#4f928a] text-white rounded-xl text-[15px] font-semibold transition-colors shadow-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full py-3.5 bg-primary hover:bg-primary-hover text-white rounded-xl text-[15px] font-semibold transition-colors shadow-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {submitting ? (
           <svg
@@ -829,8 +830,8 @@ function CompleteStep({
     <div className="min-h-screen bg-gray-100 font-[Poppins,sans-serif]">
       <header className="flex items-center px-5 sm:px-8 py-4">
         <Image
-          src="/speedymesh/speedymesh.png"
-          alt="SpeedyMesh"
+          src={branding.logos.main}
+          alt={branding.appName}
           width={100}
           height={28}
           className="object-contain h-7 w-auto"
@@ -856,7 +857,7 @@ function CompleteStep({
                   return (
                     <>
                       {before}
-                      <span className="font-semibold text-[#3a7a72]">
+                      <span className="font-semibold text-primary-600">
                         {orgName}
                       </span>
                       {after}
@@ -866,7 +867,7 @@ function CompleteStep({
               : t('onboarding.complete.messageGeneric')}
           </p>
 
-          <div className="bg-[#f2f8f7] rounded-xl p-5 text-left space-y-3.5 mb-7">
+          <div className="bg-primary-50 rounded-xl p-5 text-left space-y-3.5 mb-7">
             {orgName && (
               <div className="flex items-center justify-between">
                 <span className="text-[13px] text-gray-500">
@@ -891,7 +892,7 @@ function CompleteStep({
               <span className="text-[13px] text-gray-500">
                 {t('onboarding.setup.roleLabel')}
               </span>
-              <span className="text-[13.5px] font-semibold text-[#3a7a72]">
+              <span className="text-[13.5px] font-semibold text-primary-600">
                 {t(`onboarding.roles.${roleKey}.title`)}
               </span>
             </div>
@@ -899,7 +900,7 @@ function CompleteStep({
 
           <button
             onClick={() => router.push('/')}
-            className="w-full py-3.5 bg-[#5ca69e] hover:bg-[#4f928a] text-white rounded-xl text-[15px] font-semibold transition-colors shadow-sm"
+            className="w-full py-3.5 bg-primary hover:bg-primary-hover text-white rounded-xl text-[15px] font-semibold transition-colors shadow-sm"
           >
             {t('onboarding.complete.goToLogin')}
           </button>

@@ -53,7 +53,7 @@ export default function LanguageSwitcher() {
               }}
               className={`w-full text-left px-4 py-2.5 text-[13px] transition-colors ${
                 i18n.language === code
-                  ? 'bg-[#5ca69e]/10 text-[#5ca69e] font-semibold'
+                  ? 'bg-primary/10 text-primary font-semibold'
                   : 'text-gray-700 hover:bg-gray-50'
               }`}
             >

@@ -30,10 +30,63 @@ export type FilterSection =
       options: ChipItem[];
     }
   | {
+      type: 'chip-group-multi';
+      label: string;
+      value: string[];
+      onChange: (v: string[]) => void;
+      options: ChipItem[];
+    }
+  | {
       type: 'custom';
       label: string;
       content: React.ReactNode;
     };
+
+function ChipButtonGroup({
+  options,
+  isActive,
+  onSelect,
+  activeBadgeStyle = 'solid',
+}: {
+  options: ChipItem[];
+  isActive: (value: string) => boolean;
+  onSelect: (value: string) => void;
+  activeBadgeStyle?: 'solid' | 'translucent';
+}) {
+  return (
+    <div className="flex flex-wrap gap-[6px]">
+      {options.map((opt) => {
+        const active = isActive(opt.value);
+        return (
+          <button
+            key={opt.value}
+            onClick={() => onSelect(opt.value)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[13px] border transition-colors ${
+              active
+                ? 'bg-primary text-white border-primary'
+                : 'bg-white text-[#374151] border-[#e5e7eb] hover:border-primary hover:text-primary'
+            }`}
+          >
+            {opt.label}
+            {opt.count !== undefined && (
+              <span
+                className={`text-[12px] px-1.5 py-0.5 rounded-full ${
+                  active
+                    ? activeBadgeStyle === 'translucent'
+                      ? 'bg-white/30 text-white'
+                      : 'bg-primary text-white'
+                    : 'bg-[#f3f4f6] text-[#6b7280]'
+                }`}
+              >
+                {opt.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 interface FilterPanelProps {
   sections: FilterSection[];
@@ -73,14 +126,14 @@ export function FilterPanel({
         onClick={() => setOpen((v) => !v)}
         className={`flex items-center gap-2 h-[40px] px-4 border rounded-[10px] text-[14px] transition-colors whitespace-nowrap ${
           activeCount > 0
-            ? 'bg-[#eff6f5] border-[#56a09a] text-[#56a09a]'
+            ? 'bg-primary-50 border-primary text-primary'
             : 'bg-white border-[#e5e7eb] text-[#374151] hover:bg-[#f9fafb]'
         }`}
       >
         <SlidersHorizontal className="w-[16px] h-[16px]" />
         {label}
         {activeCount > 0 && (
-          <span className="ml-1 w-5 h-5 rounded-full bg-[#56a09a] text-white text-[11px] flex items-center justify-center">
+          <span className="ml-1 w-5 h-5 rounded-full bg-primary text-white text-[11px] flex items-center justify-center">
             {activeCount}
           </span>
         )}
@@ -97,7 +150,7 @@ export function FilterPanel({
             {activeCount > 0 && (
               <button
                 onClick={onClear}
-                className="flex items-center gap-1 text-[12px] text-[#56a09a] hover:text-[#4a908a]"
+                className="flex items-center gap-1 text-[12px] text-primary hover:text-primary-hover"
               >
                 <X className="w-3 h-3" />
                 {clearLabel}
@@ -121,7 +174,7 @@ export function FilterPanel({
                           onClick={() => section.onChange(opt.value)}
                           className={`flex items-center justify-between w-full px-3 py-2 rounded-[8px] text-[13px] transition-colors ${
                             section.value === opt.value
-                              ? 'bg-[#eff6f5] text-[#56a09a]'
+                              ? 'bg-primary-50 text-primary'
                               : 'text-[#374151] hover:bg-[#f9fafb]'
                           }`}
                         >
@@ -138,7 +191,7 @@ export function FilterPanel({
                             <span
                               className={`text-[12px] px-2 py-0.5 rounded-full ${
                                 section.value === opt.value
-                                  ? 'bg-[#56a09a] text-white'
+                                  ? 'bg-primary text-white'
                                   : 'bg-[#f3f4f6] text-[#6b7280]'
                               }`}
                             >
@@ -150,32 +203,25 @@ export function FilterPanel({
                     </div>
                   )}
                   {section.type === 'chip-group' && (
-                    <div className="flex flex-wrap gap-[6px]">
-                      {section.options.map((opt) => (
-                        <button
-                          key={opt.value}
-                          onClick={() => section.onChange(opt.value)}
-                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[13px] border transition-colors ${
-                            section.value === opt.value
-                              ? 'bg-[#56a09a] text-white border-[#56a09a]'
-                              : 'bg-white text-[#374151] border-[#e5e7eb] hover:border-[#56a09a] hover:text-[#56a09a]'
-                          }`}
-                        >
-                          {opt.label}
-                          {opt.count !== undefined && (
-                            <span
-                              className={`text-[12px] px-1.5 py-0.5 rounded-full ${
-                                section.value === opt.value
-                                  ? 'bg-[#56a09a] text-white'
-                                  : 'bg-[#f3f4f6] text-[#6b7280]'
-                              }`}
-                            >
-                              {opt.count}
-                            </span>
-                          )}
-                        </button>
-                      ))}
-                    </div>
+                    <ChipButtonGroup
+                      options={section.options}
+                      isActive={(v) => section.value === v}
+                      onSelect={section.onChange}
+                    />
+                  )}
+                  {section.type === 'chip-group-multi' && (
+                    <ChipButtonGroup
+                      options={section.options}
+                      isActive={(v) => section.value.includes(v)}
+                      onSelect={(v) =>
+                        section.onChange(
+                          section.value.includes(v)
+                            ? section.value.filter((x) => x !== v)
+                            : [...section.value, v]
+                        )
+                      }
+                      activeBadgeStyle="translucent"
+                    />
                   )}
                   {section.type === 'custom' && section.content}
                 </div>

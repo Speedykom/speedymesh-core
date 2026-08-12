@@ -53,7 +53,7 @@
                 <#if isAppInitiatedAction??>
                     <div class="flex items-center">
                         <input type="checkbox" id="logout-sessions" name="logout-sessions" value="on" checked
-                            class="h-4 w-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500" />
+                            class="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary" />
                         <label for="logout-sessions" class="ml-2 text-sm text-gray-600">${msg("logoutOtherSessions")}</label>
                     </div>
                 </#if>

@@ -1,78 +1,84 @@
 from django.urls import path
-from .views import DataProductViewSet, DataProductAccessViewSet, UsersAccessOnDataProductView, ValidationResultsView
+
+from .views import (
+    DataProductAccessViewSet,
+    DataProductCatalogView,
+    DataProductViewSet,
+    UsersAccessOnDataProductView,
+    ValidationResultsView,
+)
 
 urlpatterns = [
     # Check uniqueness of DataProduct name
-    path("/check-name/", DataProductViewSet.as_view(
-        {'get': 'check_name'
-    }), name='dataproduct-check-name'),
-    
-    path("/permissions/", DataProductViewSet.as_view({
-        'get': 'get_user_data_products_permissions'
-    }), name='data-products-permissions'),
-
-    path('/permissions/<str:pk>/', DataProductViewSet.as_view({
-        'get': 'get_data_product_permissions'
-    }), name='data-product-permissions'),
-
+    path("/check-name/", DataProductViewSet.as_view({"get": "check_name"}), name="dataproduct-check-name"),
+    path(
+        "/permissions/",
+        DataProductViewSet.as_view({"get": "get_user_data_products_permissions"}),
+        name="data-products-permissions",
+    ),
+    path(
+        "/permissions/<str:pk>/",
+        DataProductViewSet.as_view({"get": "get_data_product_permissions"}),
+        name="data-product-permissions",
+    ),
+    # Public catalog endpoint — no Keycloak scope required
+    path("/catalog/", DataProductCatalogView.as_view(), name="data-product-catalog"),
     # List all DataProducts or create a new one
-    path("", DataProductViewSet.as_view({
-        'get': 'list',
-        'post': 'create'
-    }), name='data-products-list'),
-
+    path("", DataProductViewSet.as_view({"get": "list", "post": "create"}), name="data-products-list"),
     # Create a lightweight data product
-    path("/create-lightweight/", DataProductViewSet.as_view({
-        'post': 'create_lightweight'
-    }), name='data-product-create-lightweight'),
-
+    path(
+        "/create-lightweight/",
+        DataProductViewSet.as_view({"post": "create_lightweight"}),
+        name="data-product-create-lightweight",
+    ),
     # Batch DAG status for multiple DataProducts (custom action)
     # IMPORTANT: must be before the dynamic '/<str:pk>/' route
-    path("/batch-dag-status/", DataProductViewSet.as_view({
-        'post': 'batch_dag_status'
-    }), name='data-product-batch-dag-status'),
-
+    path(
+        "/batch-dag-status/",
+        DataProductViewSet.as_view({"post": "batch_dag_status"}),
+        name="data-product-batch-dag-status",
+    ),
     # Retrieve, update, or delete a specific DataProduct by its ID
-    path("/<str:pk>/", DataProductViewSet.as_view({
-        'get': 'get',
-        'put': 'update',
-        'delete': 'destroy'
-    }), name='data-product-detail'),
-  
-  # Preview a small sample of a specific DataProduct output
-    path("/<str:pk>/preview/", DataProductViewSet.as_view({
-        'get': 'preview'
-    }), name='data-product-preview'),
-
+    path(
+        "/<str:pk>/",
+        DataProductViewSet.as_view({"get": "get", "put": "update", "delete": "destroy"}),
+        name="data-product-detail",
+    ),
+    # Preview a small sample of a specific DataProduct output
+    path("/<str:pk>/preview/", DataProductViewSet.as_view({"get": "preview"}), name="data-product-preview"),
     # Create a fresh SpeedyMesh DataLens launch session
-    path("/<str:pk>/datalens-launch/", DataProductViewSet.as_view({
-        'post': 'datalens_launch'
-    }), name='data-product-datalens-launch'),
-
+    path(
+        "/<str:pk>/datalens-launch/",
+        DataProductViewSet.as_view({"post": "datalens_launch"}),
+        name="data-product-datalens-launch",
+    ),
     # Publish a DataLens chart to Superset for a specific DataProduct
-    path("/<str:pk>/datalens-publish-chart/", DataProductViewSet.as_view({
-        'post': 'datalens_publish_chart'
-    }), name='data-product-datalens-publish-chart'),
-
+    path(
+        "/<str:pk>/datalens-publish-chart/",
+        DataProductViewSet.as_view({"post": "datalens_publish_chart"}),
+        name="data-product-datalens-publish-chart",
+    ),
     # List versions of a specific Data Product YAML metadata representation
-    path("/<str:pk>/<str:object_name>/versions/", DataProductViewSet.as_view({
-        'get': 'list_object_versions'
-    }), name='data-product-versions'),
+    path(
+        "/<str:pk>/<str:object_name>/versions/",
+        DataProductViewSet.as_view({"get": "list_object_versions"}),
+        name="data-product-versions",
+    ),
     # Get specific YAML content for a particular version
-    path("/<str:pk>/<str:object_name>/versions/<str:version_id>/", DataProductViewSet.as_view({
-        'get': 'get_object_version'
-    }), name='data-product-version-content'),
-
-    path("/<str:pk>/authorized-entities/", DataProductAccessViewSet.as_view({
-        'get': 'get_authorized_entities'
-    }), name='data-product-get_authorized_entities'),
-
+    path(
+        "/<str:pk>/<str:object_name>/versions/<str:version_id>/",
+        DataProductViewSet.as_view({"get": "get_object_version"}),
+        name="data-product-version-content",
+    ),
+    path(
+        "/<str:pk>/authorized-entities/",
+        DataProductAccessViewSet.as_view({"get": "get_authorized_entities"}),
+        name="data-product-get_authorized_entities",
+    ),
     # List users with access rights on a specific DataProduct
-    path("/<str:pk>/users-access/", UsersAccessOnDataProductView.as_view(), name='data-product-users-with-roles'),
-
+    path("/<str:pk>/users-access/", UsersAccessOnDataProductView.as_view(), name="data-product-users-with-roles"),
     # Retrieve the Validation Result(s) of a specific data-product
-    path("/<str:pk>/validation-results/", ValidationResultsView.as_view(), name='data-product-validation-results'),
-
+    path("/<str:pk>/validation-results/", ValidationResultsView.as_view(), name="data-product-validation-results"),
     # Verify non-empty Parquet file for the data product in MinIO
-    path("/<str:pk>/has-data/", DataProductViewSet.as_view({'get': 'has_data'}), name="data-product-has-data"),
+    path("/<str:pk>/has-data/", DataProductViewSet.as_view({"get": "has_data"}), name="data-product-has-data"),
 ]

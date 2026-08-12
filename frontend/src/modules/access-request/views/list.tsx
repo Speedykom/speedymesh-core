@@ -14,11 +14,15 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { StatCard } from '@/common/components/ui/StatCard';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 import PageHeading from '@/common/components/ui/PageHeading';
+import Tabs from '@/common/components/ui/Tabs';
+import { Avatar } from '@/common/components/ui/Avatar';
 import { AccessRequest, IncomingAccessRequest } from '../interface';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import {
   useGetMyAccessRequestsQuery,
   useGetIncomingAccessRequestsQuery,
@@ -26,25 +30,6 @@ import {
   useDecideAccessRequestMutation,
   useRevokeAccessRequestMutation,
 } from '../access-request';
-
-function Avatar({ name, size = 'sm' }: { name: string; size?: 'sm' | 'md' }) {
-  const colors = [
-    'bg-violet-100 text-violet-700',
-    'bg-sky-100 text-sky-700',
-    'bg-amber-100 text-amber-700',
-    'bg-rose-100 text-rose-700',
-    'bg-teal-100 text-teal-700',
-  ];
-  const color = colors[name.charCodeAt(0) % colors.length];
-  const sz = size === 'md' ? 'w-10 h-10 text-sm' : 'w-8 h-8 text-xs';
-  return (
-    <div
-      className={`${sz} ${color} rounded-full flex items-center justify-center font-semibold flex-shrink-0`}
-    >
-      {name.slice(0, 2).toUpperCase()}
-    </div>
-  );
-}
 
 // ── Status pill ────────────────────────────────────────────────
 function StatusPill({ status }: { status: string }) {
@@ -113,33 +98,6 @@ function StatusPill({ status }: { status: string }) {
       </svg>
       {t('accessRequestList.statusPill.pending')}
     </span>
-  );
-}
-
-// ── Stat card ──────────────────────────────────────────────────
-function StatCard({
-  label,
-  value,
-  icon: Icon,
-  accent,
-}: {
-  label: string;
-  value: number;
-  icon: React.ElementType;
-  accent: string;
-}) {
-  return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 flex items-center gap-4">
-      <div
-        className={`w-10 h-10 rounded-lg flex items-center justify-center ${accent}`}
-      >
-        <Icon className="w-5 h-5" />
-      </div>
-      <div>
-        <p className="text-2xl font-bold text-gray-900 leading-none">{value}</p>
-        <p className="text-xs text-gray-500 mt-0.5">{label}</p>
-      </div>
-    </div>
   );
 }
 
@@ -292,7 +250,8 @@ function RequestDetailModal({
                 )}
                 {!revoking && request && (
                   <Avatar
-                    name={`${request.user.first_name}${request.user.last_name}`}
+                    firstName={request.user.first_name}
+                    lastName={request.user.last_name}
                     size="md"
                   />
                 )}
@@ -347,7 +306,7 @@ function RequestDetailModal({
                   <Field label={t('accessRequestList.modal.dataProduct')}>
                     <Link
                       href={`/data-products/${request.data_product_id}`}
-                      className="text-sm font-semibold text-[#56a09a] hover:underline inline-flex items-center gap-1"
+                      className="text-sm font-semibold text-primary hover:underline inline-flex items-center gap-1"
                     >
                       {request.data_product}
                       <ChevronRight className="w-3 h-3" />
@@ -387,7 +346,7 @@ function RequestDetailModal({
                         onChange={(e) => setNotes(e.target.value)}
                         placeholder="e.g. 'Read-only access only'…"
                         rows={3}
-                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-gray-900 bg-gray-50 placeholder:text-gray-400 resize-none focus:outline-none focus:ring-2 focus:ring-[#56a09a]/30 focus:border-[#56a09a] transition-all"
+                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-gray-900 bg-gray-50 placeholder:text-gray-400 resize-none focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
                       />
                     </Field>
                     <div className="grid grid-cols-2 gap-2.5">
@@ -404,7 +363,7 @@ function RequestDetailModal({
                         disabled={isDeciding}
                         onClick={() => onDecide(request.id, 'APPROVED', notes)}
                         data-testid="ar-approve"
-                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#56a09a] text-white text-sm font-semibold hover:bg-[#4a8f89] disabled:opacity-50 transition-colors"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary-hover disabled:opacity-50 transition-colors"
                       >
                         <Check className="w-4 h-4" />{' '}
                         {t('accessRequestList.modal.approve')}
@@ -636,7 +595,7 @@ function SentRequestDetailModal({
                       <Field label={t('accessRequestList.modal.dataProduct')}>
                         <Link
                           href={`/data-products/${request.resource.id}`}
-                          className="text-sm font-semibold text-[#56a09a] hover:underline inline-flex items-center gap-1"
+                          className="text-sm font-semibold text-primary hover:underline inline-flex items-center gap-1"
                         >
                           {request.resource.name}
                           <ChevronRight className="w-3 h-3" />
@@ -780,6 +739,9 @@ export default function AccessRequestList() {
     useState<IncomingAccessRequest | null>(null);
   const [selectedSentRequest, setSelectedSentRequest] =
     useState<AccessRequest | null>(null);
+  const [successAction, setSuccessAction] = useState<
+    'approved' | 'denied' | 'revoked' | null
+  >(null);
 
   const {
     data: incomingData,
@@ -816,9 +778,7 @@ export default function AccessRequestList() {
       }).unwrap();
       await refetchIncoming();
       setSelectedRequest(null);
-      toast.success(
-        t(`dataProductsGovernance.${decision.toLowerCase()}Success`)
-      );
+      setSuccessAction(decision === 'APPROVED' ? 'approved' : 'denied');
     } catch {
       toast.error(t('dataProductsGovernance.updateError'));
     }
@@ -874,7 +834,7 @@ export default function AccessRequestList() {
       await revokeAccess({ dp_id: dpId, request_id: requestId }).unwrap();
       await refetchIncoming();
       setSelectedRequest(null);
-      toast.success(t('dataProductsGovernance.revokedSuccess'));
+      setSuccessAction('revoked');
     } catch {
       toast.error(t('dataProductsGovernance.updateError'));
     }
@@ -892,7 +852,7 @@ export default function AccessRequestList() {
   };
 
   return (
-    <div className="min-h-full px-8 py-6 space-y-6">
+    <div className="min-h-full space-y-6">
       {/* Page heading */}
       <PageHeading
         title={t('accessRequestList.title')}
@@ -903,24 +863,28 @@ export default function AccessRequestList() {
       {/* Stat cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <StatCard
+          variant="hero"
           label={t('accessRequestList.statCards.received')}
           value={incomingRequests.length}
           icon={Inbox}
           accent="bg-primary/10 text-primary"
         />
         <StatCard
+          variant="hero"
           label={t('accessRequestList.statCards.pendingReview')}
           value={pendingCount}
           icon={Clock}
           accent="bg-amber-50 text-amber-600"
         />
         <StatCard
+          variant="hero"
           label={t('accessRequestList.statCards.sent')}
           value={myRequests.length}
           icon={Send}
           accent="bg-primary/10 text-primary"
         />
         <StatCard
+          variant="hero"
           label={t('accessRequestList.statCards.awaitingResponse')}
           value={myPendingCount}
           icon={Clock}
@@ -943,7 +907,7 @@ export default function AccessRequestList() {
                 : t('accessRequestList.searchPlaceholder.sent') ||
                   'Search by data product or owner…'
             }
-            className="w-full h-[41px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors"
+            className="w-full h-[41px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
           />
         </div>
         <FilterPanel
@@ -989,37 +953,25 @@ export default function AccessRequestList() {
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-gray-200">
-        {(['received', 'sent'] as const).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`flex items-center gap-2 px-5 py-3 text-sm font-medium transition-colors duration-150 border-b-2 -mb-px ${
-              activeTab === tab
-                ? 'border-primary text-primary'
-                : 'border-transparent text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            {tab === 'received' ? (
-              <Inbox className="w-4 h-4" />
-            ) : (
-              <Send className="w-4 h-4" />
-            )}
-            {tab === 'received'
-              ? t('accessRequestList.tabs.received')
-              : t('accessRequestList.tabs.sent')}
-            <span
-              className={`text-xs px-1.5 py-0.5 rounded-full font-semibold ${
-                activeTab === tab
-                  ? 'bg-primary/10 text-primary'
-                  : 'bg-gray-100 text-gray-400'
-              }`}
-            >
-              {tab === 'received' ? incomingRequests.length : myRequests.length}
-            </span>
-          </button>
-        ))}
-      </div>
+      <Tabs<'received' | 'sent'>
+        tabs={[
+          {
+            key: 'received',
+            label: t('accessRequestList.tabs.received'),
+            icon: <Inbox className="w-4 h-4" />,
+            count: incomingRequests.length,
+          },
+          {
+            key: 'sent',
+            label: t('accessRequestList.tabs.sent'),
+            icon: <Send className="w-4 h-4" />,
+            count: myRequests.length,
+          },
+        ]}
+        activeKey={activeTab}
+        onChange={setActiveTab}
+        className=""
+      />
 
       {/* Tab content */}
       <AnimatePresence mode="wait">
@@ -1033,7 +985,7 @@ export default function AccessRequestList() {
           >
             {incomingLoading ? (
               <div className="flex items-center justify-center py-20">
-                <div className="w-6 h-6 border-2 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
+                <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
               </div>
             ) : filteredIncoming.length === 0 ? (
               <EmptyState
@@ -1067,7 +1019,9 @@ export default function AccessRequestList() {
                       <Td>
                         <div className="flex items-center gap-3">
                           <Avatar
-                            name={`${req.user.first_name}${req.user.last_name}`}
+                            firstName={req.user.first_name}
+                            lastName={req.user.last_name}
+                            size="sm"
                           />
                           <div>
                             <p className="text-[14px] font-semibold text-[#111827]">
@@ -1084,7 +1038,7 @@ export default function AccessRequestList() {
                       <Td>
                         <Link
                           href={`/data-products/${req.data_product_id}`}
-                          className="text-[15px] font-medium text-[#56a09a] hover:underline inline-flex items-center gap-1"
+                          className="text-[15px] font-medium text-primary hover:underline inline-flex items-center gap-1"
                         >
                           {req.data_product}
                           <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -1117,7 +1071,7 @@ export default function AccessRequestList() {
           >
             {myLoading ? (
               <div className="flex items-center justify-center py-20">
-                <div className="w-6 h-6 border-2 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
+                <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
               </div>
             ) : filteredMy.length === 0 ? (
               <EmptyState
@@ -1149,7 +1103,7 @@ export default function AccessRequestList() {
                       <Td>
                         <Link
                           href={`/data-products/${req.resource.id}`}
-                          className="text-[15px] font-semibold text-[#56a09a] hover:underline inline-flex items-center gap-1"
+                          className="text-[15px] font-semibold text-primary hover:underline inline-flex items-center gap-1"
                         >
                           {req.resource.name}
                           <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -1187,6 +1141,17 @@ export default function AccessRequestList() {
         onClose={() => setSelectedSentRequest(null)}
         onCancel={handleCancelRequest}
       />
+
+      {successAction && (
+        <ConfirmationModal
+          variant={successAction === 'approved' ? 'success' : 'warning'}
+          solidIcon
+          title={t(`accessRequestList.actionSuccess.${successAction}`)}
+          message={t(`dataProductsGovernance.${successAction}Success`)}
+          confirmLabel={t('accessRequestList.actionSuccess.close')}
+          onClose={() => setSuccessAction(null)}
+        />
+      )}
     </div>
   );
 }

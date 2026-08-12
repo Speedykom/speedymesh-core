@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronDown, HelpCircle, Trash2 } from 'lucide-react';
 import { TbPointFilled } from 'react-icons/tb';
 import DeleteUserDialog from './delete-user';
+import { Avatar } from '@/common/components/ui/Avatar';
 
 export default function TeamMemberManagement({
   setSidebar,
@@ -101,11 +102,12 @@ export default function TeamMemberManagement({
               >
                 <TableCell>
                   <div className="flex items-center gap-x-3">
-                    <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center text-white font-semibold text-sm">
-                      {item.firstName?.charAt(0) ||
-                        item.username?.charAt(0) ||
-                        'U'}
-                    </div>
+                    <Avatar
+                      firstName={item.firstName}
+                      lastName={item.lastName}
+                      name={item.username}
+                      size="md"
+                    />
                     <div>
                       <div className="font-medium text-gray-800">
                         {item.firstName} {item.lastName}

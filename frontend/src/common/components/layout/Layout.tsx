@@ -5,6 +5,7 @@ import Drawer from '../ui/Drawer';
 import { SideNavLinks } from './Menu';
 import Image from 'next/image';
 import { selectSidebarExpanded } from '@/common/redux/SidebarSlice';
+import { branding } from '@/common/config/branding';
 
 interface LayoutProps {
   children: ReactNode;
@@ -19,7 +20,7 @@ export default function Layout({ children }: LayoutProps) {
       <main className="flex min-h-screen">
         <SideBar />
         <Drawer
-          title="SpeedyMesh"
+          title={branding.appName}
           placement="left"
           isOpen={showMobileNav}
           onClose={() => setShowMobileNav(false)}
@@ -31,7 +32,7 @@ export default function Layout({ children }: LayoutProps) {
                   width={32}
                   height={32}
                   className={`h-auto`}
-                  src="/speedykom/speedykom-logo.png"
+                  src={branding.logos.drawer}
                   alt="company-logo"
                 />
               </div>
@@ -44,8 +45,8 @@ export default function Layout({ children }: LayoutProps) {
             isSidebarExpanded ? 'md:ml-[260px]' : 'md:ml-[70px]'
           }`}
         >
-          <div className="bg-gray-100">
-            <div className="mx-3 md:mx-16 py-10">{children}</div>
+          <div className="bg-[#f9fafb]">
+            <div className="p-12">{children}</div>
           </div>
         </div>
       </main>

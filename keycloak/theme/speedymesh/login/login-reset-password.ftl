@@ -31,7 +31,7 @@
                 </button>
 
                 <p class="text-center text-sm">
-                    <a href="${url.loginUrl}" class="text-teal-600 hover:text-teal-700 font-medium">${kcSanitize(msg("backToLogin"))?no_esc}</a>
+                    <a href="${url.loginUrl}" class="text-primary hover:text-primary-hover font-medium">${kcSanitize(msg("backToLogin"))?no_esc}</a>
                 </p>
             </form>
         </@panel.brandedPanel>

@@ -3,6 +3,7 @@ import { useGetAllTemplatesQuery } from '../pipeline';
 import type { Template } from '../interface';
 import { useTranslation } from 'react-i18next';
 import { SearchInput } from '@/common/components/ui/SearchInput';
+import { branding } from '@/common/config/branding';
 import {
   FilePlus,
   BarChart3,
@@ -154,7 +155,12 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
     hideModal();
   };
 
-  const templateList = templates?.data || [];
+  // COHIS is a deployment-specific integration; hide its template unless the
+  // feature flag is enabled for this deployment.
+  const templateList = (templates?.data || []).filter(
+    (template) =>
+      branding.features.cohis || !template.name.toLowerCase().includes('cohis')
+  );
 
   return (
     <div data-testid="template-selection-modal" className="flex flex-col gap-4">
@@ -211,8 +217,8 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
               onClick={() => setSelected(template)}
               className={`flex flex-col items-center gap-3 p-5 rounded-[14px] border transition-all cursor-pointer ${
                 isSelected
-                  ? 'border-[#56a09a] bg-[#f0fdfb] shadow-sm'
-                  : 'border-[#e5e7eb] bg-white hover:border-[#56a09a]/50 hover:bg-gray-50'
+                  ? 'border-primary bg-primary-50 shadow-sm'
+                  : 'border-[#e5e7eb] bg-white hover:border-primary/50 hover:bg-gray-50'
               }`}
             >
               {/* Keep this stable element identifier. */}
@@ -222,7 +228,9 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
               >
                 <Icon
                   className="w-7 h-7"
-                  style={{ color: isSelected ? '#56a09a' : color }}
+                  style={{
+                    color: isSelected ? 'rgb(var(--color-primary))' : color,
+                  }}
                 />
               </div>
               <div className="flex flex-col items-center gap-1 w-full">
@@ -251,7 +259,7 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
           data-testid="continue-button"
           disabled={selected === undefined}
           onClick={handleOk}
-          className="h-[38px] px-5 rounded-[10px] bg-[#56a09a] text-[14px] text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#4a908a]"
+          className="h-[38px] px-5 rounded-[10px] bg-primary text-[14px] text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary-hover"
         >
           {/* Keep this stable element identifier. */}
           {t('buttons.continue')}

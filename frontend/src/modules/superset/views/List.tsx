@@ -123,7 +123,7 @@ export const DashboardList = () => {
               '_blank'
             )
           }
-          className="flex items-center gap-2 h-[40px] px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
+          className="flex items-center gap-2 h-[40px] px-5 bg-primary hover:bg-primary-hover text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
         >
           <LayoutDashboard className="w-[18px] h-[18px]" />
           {t('dashboardFeature.createDashboardBtn')}
@@ -203,7 +203,7 @@ export const DashboardList = () => {
           <div className="ml-auto flex items-center gap-3">
             <button
               onClick={clearAll}
-              className="text-[14px] text-[#56a09a] hover:underline"
+              className="text-[14px] text-primary hover:underline"
             >
               {t('dashboardFeature.clearFilters')}
             </button>

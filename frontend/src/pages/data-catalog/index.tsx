@@ -1,19 +1,13 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Lock,
-  Clock,
-  ChevronLeft,
-  ChevronRight,
-  Database,
-  Eye,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Database } from 'lucide-react';
+import GridListToggle from '@/common/components/ui/GridListToggle';
+import CatalogCard from '@/modules/data-product/components/CatalogCard';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import { usePermission } from '@/common/hooks/use-permission';
-import Link from 'next/link';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import {
@@ -42,6 +36,7 @@ export default function DataCatalogPage() {
   const [domainFilter, setDomainFilter] = useState('');
   const [tagsFilter, setTagsFilter] = useState<string[]>([]);
   const [page, setPage] = useState(1);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   const [requestModalProduct, setRequestModalProduct] =
     useState<DataProduct | null>(null);
@@ -221,6 +216,8 @@ export default function DataCatalogPage() {
                 : []),
             ]}
           />
+
+          <GridListToggle value={viewMode} onChange={setViewMode} />
         </div>
 
         {/* ── Results count ── */}
@@ -232,7 +229,13 @@ export default function DataCatalogPage() {
 
         {/* ── Grid / Empty state ── */}
         {isLoading || isFetching ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div
+            className={
+              viewMode === 'grid'
+                ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'
+                : 'flex flex-col gap-3'
+            }
+          >
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
@@ -273,7 +276,13 @@ export default function DataCatalogPage() {
             }
           />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div
+            className={
+              viewMode === 'grid'
+                ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'
+                : 'flex flex-col gap-3'
+            }
+          >
             {products.map((product) => {
               const canView = hasPermission(product.id, DataProductScope.view);
               const canConsume = hasPermission(
@@ -301,166 +310,32 @@ export default function DataCatalogPage() {
                 : null;
 
               return (
-                <div
+                <CatalogCard
                   key={product.id}
-                  className="bg-white border border-[#e5e7eb] rounded-[12px] p-5 flex flex-col gap-4 hover:shadow-md transition-shadow"
-                >
-                  {/* Title + badges */}
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-[16px] font-bold text-[#111827] leading-snug">
-                        {product.name}
-                      </h3>
-                      {purpose && (
-                        <p className="mt-1 text-[12px] text-[#6b7280] leading-[1.5] line-clamp-2">
-                          {purpose}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex flex-col items-end gap-1 shrink-0">
-                      {(product.access_type !== 'public' || viewOnly) &&
-                        !hasFullAccess && (
-                          <span className="flex items-center gap-1 text-[12px] px-2.5 py-1 rounded-full font-medium bg-[#fffbeb] text-[#bb4d00]">
-                            <Lock className="w-3 h-3" />
-                            {t('dataCatalog.locked')}
-                          </span>
-                        )}
-                      {product.enable_preview && (
-                        <span className="flex items-center gap-1 text-[12px] px-2.5 py-1 rounded-full font-medium bg-[#eff6f5] text-[#56a09a] border border-[#ccede9]">
-                          <Eye className="w-3 h-3" />
-                          {t('dataCatalog.preview')}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Meta rows — label left (gray), value right (bold dark) */}
-                  <div className="border-t border-[#f3f4f6] pt-4 flex flex-col gap-[10px]">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] text-[#9ca3af]">
-                        {t('dataCatalog.owner')}
-                      </span>
-                      <span className="text-[13px] font-semibold text-[#111827] text-right truncate max-w-[60%]">
-                        {ownerName}
-                      </span>
-                    </div>
-                    {product.team?.name && (
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[13px] text-[#9ca3af]">
-                          {t('dataCatalog.team')}
-                        </span>
-                        <span className="text-[13px] font-semibold text-[#111827] text-right truncate max-w-[60%]">
-                          {product.team.name}
-                        </span>
-                      </div>
-                    )}
-                    {product.domain && (
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[13px] text-[#9ca3af]">
-                          {t('dataCatalog.domain')}
-                        </span>
-                        <span className="text-[13px] font-semibold text-[#111827] text-right truncate max-w-[60%]">
-                          {domainMap[product.domain] ?? product.domain}
-                        </span>
-                      </div>
-                    )}
-                    {formattedUpdate && (
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[13px] text-[#9ca3af]">
-                          {t('dataCatalog.updated')}
-                        </span>
-                        <span className="text-[13px] font-semibold text-[#111827]">
-                          {formattedUpdate}
-                        </span>
-                      </div>
-                    )}
-                    {product.version && (
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[13px] text-[#9ca3af]">
-                          {t('dataCatalog.version')}
-                        </span>
-                        <span className="text-[13px] font-semibold text-[#111827]">
-                          {product.version}
-                        </span>
-                      </div>
-                    )}
-                    {product.scheduleInterval && (
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[13px] text-[#9ca3af]">
-                          {t('dataCatalog.schedule')}
-                        </span>
-                        <span className="text-[13px] font-semibold text-[#111827]">
-                          {product.scheduleInterval}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Tags */}
-                  {product.tags?.length > 0 && (
-                    <div className="border-t border-[#f3f4f6] pt-4 flex flex-wrap gap-1.5">
-                      {product.tags.slice(0, 2).map((tag) => (
-                        <span
-                          key={tag}
-                          className="px-2.5 py-0.5 rounded-full text-[12px] bg-[#eff6f5] text-[#56a09a] font-medium"
-                        >
-                          {tagMap[tag] ?? tag}
-                        </span>
-                      ))}
-                      {product.tags.length > 2 && (
-                        <span className="px-2.5 py-0.5 rounded-full text-[12px] bg-[#f3f4f6] text-[#6b7280] font-medium">
-                          +{product.tags.length - 2} more
-                        </span>
-                      )}
-                    </div>
+                  productId={product.id}
+                  name={product.name}
+                  purpose={purpose}
+                  ownerName={ownerName}
+                  teamName={product.team?.name}
+                  domainName={
+                    product.domain
+                      ? (domainMap[product.domain] ?? product.domain)
+                      : undefined
+                  }
+                  formattedUpdate={formattedUpdate}
+                  version={product.version}
+                  scheduleInterval={product.scheduleInterval}
+                  tagNames={(product.tags ?? []).map(
+                    (tag: string) => tagMap[tag] ?? tag
                   )}
-
-                  {/* Action */}
-                  <div className="border-t border-[#f3f4f6] pt-4 mt-auto">
-                    {hasFullAccess ? (
-                      <Link
-                        href={`/data-products/${product.id}?from=catalog`}
-                        className="w-full flex items-center justify-center gap-2 h-[42px] rounded-[8px] bg-[#56a09a] text-white text-[14px] font-medium hover:bg-[#4a908a] transition-colors"
-                      >
-                        <Eye className="w-4 h-4" />
-                        {t('dataCatalog.viewProduct')}
-                      </Link>
-                    ) : isPending ? (
-                      <button
-                        disabled
-                        className="w-full flex items-center justify-center gap-1.5 h-[42px] rounded-[8px] bg-orange-50 text-orange-600 border border-orange-200 cursor-default text-[14px] font-medium"
-                      >
-                        <Clock className="w-3.5 h-3.5" />
-                        {t('dataCatalog.requestPending')}
-                      </button>
-                    ) : viewOnly ? (
-                      <div className="flex gap-2">
-                        <Link
-                          href={`/data-products/${product.id}?from=catalog`}
-                          className="flex items-center justify-center w-[42px] h-[42px] rounded-[8px] border border-[#e5e7eb] text-[#6b7280] hover:bg-[#f9fafb] hover:text-[#374151] transition-colors shrink-0"
-                          title={t('dataCatalog.viewPreview')}
-                        >
-                          <Eye className="w-4 h-4" />
-                        </Link>
-                        <button
-                          onClick={() => setRequestModalProduct(product)}
-                          className="flex-1 flex items-center justify-center gap-2 h-[42px] rounded-[8px] border border-[#56a09a] text-[#56a09a] bg-transparent text-[14px] font-medium hover:bg-[#eff6f5] transition-colors"
-                        >
-                          <Lock className="w-3.5 h-3.5" />
-                          {t('dataCatalog.requestAccess')}
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        onClick={() => setRequestModalProduct(product)}
-                        className="w-full flex items-center justify-center gap-2 h-[42px] rounded-[8px] border border-[#56a09a] text-[#56a09a] bg-transparent text-[14px] font-medium hover:bg-[#eff6f5] transition-colors"
-                      >
-                        <Lock className="w-3.5 h-3.5" />
-                        {t('dataCatalog.requestAccess')}
-                      </button>
-                    )}
-                  </div>
-                </div>
+                  accessType={product.access_type}
+                  enablePreview={product.enable_preview}
+                  hasFullAccess={hasFullAccess}
+                  isPending={isPending}
+                  viewOnly={viewOnly}
+                  onRequestAccess={() => setRequestModalProduct(product)}
+                  variant={viewMode}
+                />
               );
             })}
           </div>
@@ -480,7 +355,7 @@ export default function DataCatalogPage() {
             </p>
             <div className="flex items-center gap-1">
               <button
-                className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
+                className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
                 disabled={page === 1}
                 onClick={() => setPage((p) => p - 1)}
               >
@@ -500,8 +375,8 @@ export default function DataCatalogPage() {
                     onClick={() => setPage(p as number)}
                     className={`${btnBase} ${
                       p === page
-                        ? 'bg-[#56a09a] text-white border border-[#56a09a]'
-                        : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-[#56a09a] hover:text-[#56a09a]'
+                        ? 'bg-primary text-white border border-primary'
+                        : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-primary hover:text-primary'
                     }`}
                   >
                     {p}
@@ -509,7 +384,7 @@ export default function DataCatalogPage() {
                 )
               )}
               <button
-                className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
+                className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
                 disabled={page === totalPages}
                 onClick={() => setPage((p) => p + 1)}
               >

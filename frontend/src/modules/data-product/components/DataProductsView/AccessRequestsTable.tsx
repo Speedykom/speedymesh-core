@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { Check, X } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { Avatar } from '@/common/components/ui/Avatar';
 
 interface DataProductRequestInstance {
   id: string;
@@ -45,35 +46,6 @@ function VisibilityBadge({ visibility }: { visibility: string }) {
       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium capitalize ${className}`}
     >
       {visibility || '—'}
-    </span>
-  );
-}
-
-function RequesterAvatar({
-  firstName,
-  lastName,
-}: {
-  firstName: string;
-  lastName: string;
-}) {
-  const initials =
-    (firstName?.[0]?.toUpperCase() ?? '') +
-    (lastName?.[0]?.toUpperCase() ?? '');
-
-  const colors = [
-    'bg-teal-100 text-teal-700',
-    'bg-blue-100 text-blue-700',
-    'bg-purple-100 text-purple-700',
-    'bg-amber-100 text-amber-700',
-    'bg-rose-100 text-rose-700',
-  ];
-  const color = colors[(firstName?.charCodeAt(0) ?? 0) % colors.length];
-
-  return (
-    <span
-      className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-semibold shrink-0 ${color}`}
-    >
-      {initials || '?'}
     </span>
   );
 }
@@ -165,9 +137,10 @@ export default function AccessRequestsTable() {
                 >
                   <TableCell className="py-3 px-4">
                     <div className="flex items-center gap-2.5">
-                      <RequesterAvatar
+                      <Avatar
                         firstName={e.user?.first_name}
                         lastName={e.user?.last_name}
+                        size="xs"
                       />
                       <span className="text-sm font-medium text-[#0b0b0b]">
                         {e.user?.first_name} {e.user?.last_name}

@@ -16,7 +16,7 @@ export default function GridListToggle({
         onClick={() => onChange('grid')}
         className={`h-[40px] w-[40px] flex items-center justify-center transition-colors ${
           value === 'grid'
-            ? 'bg-[#56a09a] text-white'
+            ? 'bg-primary text-white'
             : 'bg-white text-[#717171] hover:bg-gray-50'
         }`}
         aria-label="Grid view"
@@ -28,7 +28,7 @@ export default function GridListToggle({
         onClick={() => onChange('list')}
         className={`h-[40px] w-[40px] flex items-center justify-center transition-colors ${
           value === 'list'
-            ? 'bg-[#56a09a] text-white'
+            ? 'bg-primary text-white'
             : 'bg-white text-[#717171] hover:bg-gray-50'
         }`}
         aria-label="List view"

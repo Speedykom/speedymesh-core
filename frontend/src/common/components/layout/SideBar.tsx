@@ -11,6 +11,7 @@ import {
   selectSidebarExpanded,
   setSidebarExpanded,
 } from '@/common/redux/SidebarSlice';
+import { branding } from '@/common/config/branding';
 
 const SIDEBAR_IS_OPEN_KEY = 'sidebar_isOpen';
 
@@ -90,11 +91,11 @@ export default function SideBar() {
         >
           <div className="h-16 flex items-center justify-between px-6 border-b border-gray-100 flex-shrink-0">
             <Image
-              src="/speedymesh/speedymesh.png"
+              src={branding.logos.main}
               width={130}
               height={36}
-              alt="SpeedyMesh"
-              className="object-contain"
+              alt={branding.appName}
+              className="h-9 w-auto max-w-full object-contain"
               priority
             />
             <button
@@ -128,21 +129,21 @@ export default function SideBar() {
             transition={{ duration: 0.15, delay: 0.1 }}
           >
             <Image
-              src="/speedymesh/speedymesh.png"
-              width={130}
-              height={34}
-              alt="SpeedyMesh"
-              className="object-contain"
+              src={branding.logos.main}
+              width={120}
+              height={32}
+              alt={branding.appName}
+              className="h-9 w-auto max-w-full object-contain"
               priority
             />
           </motion.div>
         ) : (
           <Image
-            src="/speedymesh/favicon-speedymesh.png"
+            src={branding.logos.favicon}
             width={22}
             height={22}
-            alt="SpeedyMesh"
-            className="object-contain"
+            alt={branding.appName}
+            className="h-[22px] w-auto object-contain"
             priority
           />
         )}

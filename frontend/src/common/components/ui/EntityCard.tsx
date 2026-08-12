@@ -63,12 +63,12 @@ export default function EntityCard({
   const baseClass = [
     'entity-card group relative bg-white border rounded-[8px] shadow-sm transition-all duration-300',
     isSelected
-      ? 'border-[#56a09a] bg-[#f0fdfb] shadow-[0_0_0_4px_rgba(86,160,154,0.15)]'
+      ? 'border-primary bg-primary-50 shadow-[0_0_0_4px_rgba(86,160,154,0.15)]'
       : 'border-[#e5e7eb]',
     disabled
       ? 'opacity-60 cursor-not-allowed'
       : !isSelected
-        ? 'hover:shadow-[0_10px_30px_-8px_rgba(86,160,154,0.35)] hover:border-[#56a09a]/40'
+        ? 'hover:shadow-[0_10px_30px_-8px_rgba(86,160,154,0.35)] hover:border-primary/40'
         : '',
     isInteractive ? 'hover:-translate-y-0.5' : '',
     className,
@@ -121,7 +121,7 @@ export default function EntityCard({
                   primaryAction.onClick();
                 }}
                 disabled={disabled}
-                className="flex items-center gap-2 h-9 px-4 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[13px] font-medium rounded-[6px] transition-colors disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
+                className="flex items-center gap-2 h-9 px-4 bg-primary hover:bg-primary-hover text-white text-[13px] font-medium rounded-[6px] transition-colors disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 {primaryAction.icon}
                 {primaryAction.label}
@@ -176,7 +176,7 @@ export default function EntityCard({
         {/* Accent bar — draws from left to right on hover, matches old dashboards/charts feel */}
         {hasBelowTitleContent && (
           <div
-            className="h-0.5 rounded-full bg-[#56a09a] w-8 opacity-40 group-hover:w-16 group-hover:opacity-90 transition-all duration-500 ease-out"
+            className="h-0.5 rounded-full bg-primary w-8 opacity-40 group-hover:w-16 group-hover:opacity-90 transition-all duration-500 ease-out"
             aria-hidden
           />
         )}
@@ -211,7 +211,7 @@ export default function EntityCard({
                 primaryAction.onClick();
               }}
               disabled={disabled}
-              className="flex-1 flex items-center justify-center gap-2 h-9 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] font-medium rounded-[6px] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              className="flex-1 flex items-center justify-center gap-2 h-9 bg-primary hover:bg-primary-hover text-white text-[14px] font-medium rounded-[6px] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {primaryAction.icon}
               {primaryAction.label}

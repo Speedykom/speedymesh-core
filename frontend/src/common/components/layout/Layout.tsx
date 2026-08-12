@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 import SideBar from './SideBar';
 import { selectSidebarExpanded } from '@/common/redux/SidebarSlice';
+import { branding } from '@/common/config/branding';
 
 interface LayoutProps {
   children: ReactNode;

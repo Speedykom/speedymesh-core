@@ -9,6 +9,7 @@ import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useDispatch } from 'react-redux';
 import { useWebSocket } from '@/common/websocket/WebSocketProvider';
+import Section from '@/common/components/ui/Section';
 
 interface GeneralDataProductsProps {
   dataProduct: DataProduct;
@@ -74,30 +75,21 @@ export default function GeneralDataProducts({
           Data Pipeline intentionally removed — it has its own tab (Input
           Ports) that surfaces the same reference plus richer context. */}
       <div className="grid grid-cols-2 gap-4">
-        <div className="bg-white border border-[#ebe6e8] rounded-lg p-6 flex flex-col gap-2">
-          <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
-            {t('dataProductDetails.firstCardAccessTypeLabel')}
-          </p>
+        <Section title={t('dataProductDetails.firstCardAccessTypeLabel')}>
           <p className="text-sm font-semibold text-[#0b0b0b] capitalize">
             {dataProduct.access_type || '—'}
           </p>
-        </div>
+        </Section>
 
-        <div className="bg-white border border-[#ebe6e8] rounded-lg p-6 flex flex-col gap-2">
-          <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
-            {t('common.lastUpdate')}
-          </p>
+        <Section title={t('common.lastUpdate')}>
           <p className="text-sm font-semibold text-[#0b0b0b]">
             {formattedLastUpdate}
           </p>
-        </div>
+        </Section>
       </div>
 
       {/* Row 2: DESCRIPTION with PURPOSE / LIMITATIONS / USAGE */}
-      <div className="bg-white border border-[#ebe6e8] rounded-lg p-6 flex flex-col gap-3">
-        <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
-          {t('dataProductDetails.firstCardDescriptionLabel')}
-        </p>
+      <Section title={t('dataProductDetails.firstCardDescriptionLabel')}>
         {dataProduct.description ? (
           <div className="border-t border-[#ebe6e8] divide-y divide-[#ebe6e8]">
             {[
@@ -132,14 +124,11 @@ export default function GeneralDataProducts({
             —
           </p>
         )}
-      </div>
+      </Section>
 
       {/* Row 3: TAGS — only rendered when there are tags */}
       {dataProductTags.length > 0 && (
-        <div className="bg-white border border-[#ebe6e8] rounded-lg p-6 flex flex-col gap-3">
-          <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
-            {t('dataProductDetails.secondCardTagsLabel')}
-          </p>
+        <Section title={t('dataProductDetails.secondCardTagsLabel')}>
           <div className="flex flex-wrap gap-2">
             {dataProductTags.map((tag) => (
               <span
@@ -150,7 +139,7 @@ export default function GeneralDataProducts({
               </span>
             ))}
           </div>
-        </div>
+        </Section>
       )}
     </section>
   );

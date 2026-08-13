@@ -42,6 +42,7 @@ import {
 } from 'lucide-react';
 import TopBar from '@/common/components/layout/TopBar';
 import PageHeading from '@/common/components/ui/PageHeading';
+import Section from '@/common/components/ui/Section';
 import { InlineLoader } from '@/common/components/ui/PageLoader';
 import { Loading } from '@/common/components/ui/Loading';
 import { StatCard } from '@/common/components/ui/StatCard';
@@ -322,11 +323,12 @@ export default function ContractDetailsPage() {
             {selectedTab === '0' && (
               <div className="flex flex-col gap-8">
                 {/* Contract Metadata — 4 bordered cells */}
-                <div className="flex flex-col gap-4">
-                  <h3 className="text-[18px] font-bold leading-7 text-[#0B0B0B]">
-                    {t('dataContractDetails.contractMetadata') ||
-                      'Contract Metadata'}
-                  </h3>
+                <Section
+                  title={
+                    t('dataContractDetails.contractMetadata') ||
+                    'Contract Metadata'
+                  }
+                >
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     {[
                       {
@@ -363,16 +365,17 @@ export default function ContractDetailsPage() {
                       </div>
                     ))}
                   </div>
-                </div>
+                </Section>
 
                 <hr className="border-[#EBE6E8]" />
 
                 {/* Status & Ownership — 2 bordered cells */}
-                <div className="flex flex-col gap-4">
-                  <h3 className="text-[18px] font-bold leading-7 text-[#0B0B0B]">
-                    {t('dataContractDetails.statusOwnership') ||
-                      'Status & Ownership'}
-                  </h3>
+                <Section
+                  title={
+                    t('dataContractDetails.statusOwnership') ||
+                    'Status & Ownership'
+                  }
+                >
                   <div className="grid grid-cols-2 gap-4">
                     <div className="border border-[#EBE6E8] rounded-[8px] p-[17px] flex flex-col gap-[9px]">
                       <span className="text-[12px] font-semibold leading-4 text-[#717171]">
@@ -395,7 +398,7 @@ export default function ContractDetailsPage() {
                       </span>
                     </div>
                   </div>
-                </div>
+                </Section>
 
                 <hr className="border-[#EBE6E8]" />
 

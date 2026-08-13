@@ -333,7 +333,6 @@ export const dataProductApi: any = createApi({
     >({
       query: (dataProductId) => ({
         url: `/external/v1/dataproduct/${dataProductId}/expose`,
-        params: { key: 'test123' },
       }),
       providesTags: (result, error, dataProductId) => [
         { type: 'Exposure', id: dataProductId },
@@ -346,7 +345,6 @@ export const dataProductApi: any = createApi({
       query: ({ dataProductId, request }) => ({
         url: `/external/v1/dataproduct/${dataProductId}/expose`,
         method: 'POST',
-        params: { key: 'test123' },
         body: request,
       }),
       invalidatesTags: (result, error, { dataProductId }) => [
@@ -393,7 +391,6 @@ export const dataProductApi: any = createApi({
     >({
       query: (dataProductId) => ({
         url: `/external/v1/dataproduct/${dataProductId}/expose/analytics`,
-        params: { key: 'test123' },
       }),
       providesTags: (result, error, dataProductId) => [
         { type: 'Exposure', id: `${dataProductId}-analytics` },
@@ -406,7 +403,6 @@ export const dataProductApi: any = createApi({
       query: ({ ownerId, request }) => ({
         url: `/external/v1/dataproduct/${ownerId}/`,
         method: 'POST',
-        params: { key: 'test123' },
         body: request,
       }),
     }),
@@ -435,7 +431,6 @@ export const dataProductApi: any = createApi({
       query: ({ dataProductId, requests }) => ({
         url: `/external/v1/dataproduct/${dataProductId}/expose/bulk`,
         method: 'POST',
-        params: { key: 'test123' },
         body: { exposures: requests },
       }),
       invalidatesTags: (result, error, { dataProductId }) => [
@@ -462,7 +457,6 @@ export const dataProductApi: any = createApi({
     >({
       query: () => ({
         url: '/external/v1/exposure-templates',
-        params: { key: 'test123' },
       }),
     }),
     createExposureFromTemplate: builder.mutation<
@@ -477,7 +471,6 @@ export const dataProductApi: any = createApi({
       query: ({ dataProductId, templateId, exposureName, customDuration }) => ({
         url: `/external/v1/dataproduct/${dataProductId}/expose/from-template`,
         method: 'POST',
-        params: { key: 'test123' },
         body: {
           template_id: templateId,
           exposure_name: exposureName,

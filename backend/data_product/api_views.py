@@ -13,6 +13,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 from minio.error import S3Error
 
+from utils.keycloak_auth import get_current_user
 from utils.minio import client
 
 from .models import DataProduct, ExposedDataProduct
@@ -24,8 +25,21 @@ logger = logging.getLogger(__name__)
 @require_http_methods(["GET"])
 def exposed_data_product_metadata(request, token):
     """get metadata about an exposed data product"""
+    current_user = get_current_user(request)
+    if current_user is None:
+        return JsonResponse(
+            {"detail": "Not authenticated."},
+            status=401
+        )
     try:
         exposure = ExposedDataProduct.objects.get(token_value=token)
+        data_product = DataProduct.objects.get(id=exposure.data_product_id)
+
+        if str(data_product.owner_id) != str(current_user.get("id")):
+            return JsonResponse(
+                {"detail": "You do not own this data product."},
+                status=403
+            )
         if not exposure.is_accessible():
             return JsonResponse({"error": "access expired" if exposure.is_expired() else "access revoked"}, status=403)
 
@@ -59,10 +73,23 @@ def exposed_data_product_metadata(request, token):
 @require_http_methods(["GET"])
 def download_exposed_data_product(request, token):
     """download an exposed data product"""
+    current_user = get_current_user(request)
+    if current_user is None:
+        return JsonResponse(
+            {"detail": "Not authenticated."},
+            status=401
+        )
     logger.info(f"Download request - token: {token}, query_params: {request.GET}")
 
     try:
         exposure = ExposedDataProduct.objects.get(token_value=token)
+        data_product = DataProduct.objects.get(id=exposure.data_product_id)
+
+        if str(data_product.owner_id) != str(current_user.get("id")):
+            return JsonResponse(
+                {"detail": "You do not own this data product."},
+                status=403
+            )
         if not exposure.is_accessible():
             return JsonResponse({"error": "access expired" if exposure.is_expired() else "access revoked"}, status=403)
 

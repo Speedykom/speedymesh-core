@@ -1899,17 +1899,10 @@ class DataProductTokenViewSet(ViewSet):
         ),
         responses={
             201: AccessTokenSerializer(),
-            403: "Invalid API key",
             404: "Data product or file not found",
         },
     )
     def create(self, request, *args, **kwargs):
-        "create an access token to share a data product with one click"
-        api_key = request.query_params.get("key")
-
-        if api_key != "test123":
-            return Response({"error": "invalid api key"}, status=status.HTTP_403_FORBIDDEN)
-
         data_product_id = kwargs.get("data_product_id")
         token_name = request.data.get("token_name")
 
@@ -1918,11 +1911,29 @@ class DataProductTokenViewSet(ViewSet):
         except DataProduct.DoesNotExist:
             return Response({"error": "data product not found"}, status=status.HTTP_404_NOT_FOUND)
 
+        current_user = get_current_user(request)
+
+        if current_user is None:
+            return Response(
+                {"detail": "Not authenticated."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        if str(data_product.owner_id) != str(current_user.get("id")):
+            return Response(
+                {"detail": "You do not own this data product."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         token = secrets.token_urlsafe(32)
         created_at = now()
         expires_at = created_at + timedelta(hours=24)
 
-        files = self.read_parquet_from_minio(data_product.owner_id, data_product.name)
+        files = self.read_parquet_from_minio(
+            data_product.owner_id,
+            data_product.name
+        )
+
         if not files:
             return Response({"error": "no files found"}, status=status.HTTP_404_NOT_FOUND)
 
@@ -2104,16 +2115,33 @@ class DataProductExposureViewSet(ViewSet):
         },
     )
     def create(self, request, data_product_id=None):
-        api_key = request.query_params.get("key")
-        if api_key != "test123":
-            return Response({"error": "invalid api key"}, status=status.HTTP_403_FORBIDDEN)
 
         try:
             data_product = DataProduct.objects.get(id=data_product_id)
         except DataProduct.DoesNotExist:
-            return Response({"error": "data product not found"}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"error": "data product not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
 
-        existing = ExposedDataProduct.objects.filter(data_product_id=data_product_id, is_active=True).first()
+        current_user = get_current_user(request)
+
+        if current_user is None:
+            return Response(
+                {"detail": "Not authenticated."},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+
+        if str(data_product.owner_id) != str(current_user.get("id")):
+            return Response(
+                {"detail": "You do not own this data product."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        existing = ExposedDataProduct.objects.filter(
+            data_product_id=data_product_id,
+            is_active=True
+        ).first()
         if existing and existing.is_accessible():
             return Response(
                 {"error": "data product is already exposed", "existing_exposure": existing.id},
@@ -2169,12 +2197,35 @@ class DataProductExposureViewSet(ViewSet):
         },
     )
     def revoke_access(self, request, token=None):
+        current_user = get_current_user(request)
+
+        if current_user is None:
+            return Response(
+                {"detail": "Not authenticated."},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+
         try:
             exposure = ExposedDataProduct.objects.get(token_value=token)
+
+            if str(exposure.owner_id) != str(current_user.get("id")):
+                return Response(
+                    {"detail": "You do not own this data product."},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+
             exposure.delete()
-            return Response({"message": "access revoked successfully"}, status=status.HTTP_200_OK)
+
+            return Response(
+                {"message": "access revoked successfully"},
+                status=status.HTTP_200_OK
+            )
+
         except ExposedDataProduct.DoesNotExist:
-            return Response({"error": "token not found"}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"error": "token not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
 
 
 class PublicDataProductViewSet(ViewSet):

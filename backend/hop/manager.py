@@ -18,12 +18,15 @@ SPEED-648/654 — and use the helpers here for every daemon interaction.
 
 All tunables come from the environment, so a deployment changes image, limits
 or network by configuration, never by editing code.
-This is a behaviour-neutral consolidation: the values default to exactly what
-the code used inline before.
+The container shape retains the defaults that the lifecycle callers used
+before this module became their single owner.
 """
+
+import io
 import json
 import logging
 import os
+import tarfile
 
 import docker
 
@@ -37,6 +40,7 @@ HOP_INSTANCE_PREFIX = "hop_instance_of_"
 QUEUE_NAME = "hop_waiting_queue"
 ALLOC_LOCK = "hop_alloc_lock"
 PORT_BASE = 61000
+HOP_WEBAPP_LIB = "/usr/local/tomcat/webapps/ROOT/WEB-INF/lib"
 
 
 def hop_instance_label(username):
@@ -57,7 +61,7 @@ def strip_hop_instance_prefix(hop_label):
     contain underscores resolve correctly.
     """
     if hop_label.startswith(HOP_INSTANCE_PREFIX):
-        return hop_label[len(HOP_INSTANCE_PREFIX):]
+        return hop_label[len(HOP_INSTANCE_PREFIX) :]
     return hop_label
 
 
@@ -71,13 +75,15 @@ def get_mem_limit():
 
 
 def get_jvm_opts():
-    return os.getenv(
-        "HOP_JVM_OPTS", "-Xms1g -Xmx3g -XX:MaxMetaspaceSize=200m -XX:+UseG1GC"
-    )
+    return os.getenv("HOP_JVM_OPTS", "-Xms1g -Xmx3g -XX:MaxMetaspaceSize=200m -XX:+UseG1GC")
 
 
 def get_nb_instances():
     return int(os.getenv("NB_HOP_INSTANCES", "2"))
+
+
+def get_commons_net_jar():
+    return os.getenv("HOP_COMMONS_NET_JAR", "/hop/libs/commons-net-3.11.1.jar")
 
 
 # The login path and the queue consumer historically attach the container to
@@ -125,9 +131,7 @@ def ensure_network(client, name):
 
 def list_hop_containers(client, running_only=False):
     """Every Hop workspace container (running + stopped unless running_only)."""
-    return client.containers.list(
-        all=not running_only, filters={"label": HOP_INSTANCE_LABEL}
-    )
+    return client.containers.list(all=not running_only, filters={"label": HOP_INSTANCE_LABEL})
 
 
 def find_container(client, hop_instance_string):
@@ -151,8 +155,14 @@ def get_container_by_name(client, name):
 
 # --- lifecycle mutations (the single writer) -------------------------------
 def create_container(
-    client, *, hop_instance_string, username, user_id, assigned_port,
-    network, publish_port,
+    client,
+    *,
+    hop_instance_string,
+    username,
+    user_id,
+    assigned_port,
+    network,
+    publish_port,
 ):
     """Create a per-user Hop container — the single ``containers.run`` for a
     workspace, so image, memory, JVM options and labels are identical for the
@@ -220,16 +230,25 @@ def run_one_time_setup(container, username, user_id):
     """
     minio = minio_env()
 
-    download_jar = (
-        "wget -O /usr/local/tomcat/webapps/ROOT/WEB-INF/lib/commons-net-3.8.0.jar "
-        "https://repo1.maven.org/maven2/commons-net/commons-net/3.8.0/"
-        "commons-net-3.8.0.jar"
-    )
-    result = container.exec_run(download_jar)
-    if result.exit_code != 0:
-        logger.warning("hop setup: FTP jar download failed: %s", result.output.decode())
-    else:
-        logger.info("hop setup: FTP jar downloaded")
+    jar_path = get_commons_net_jar()
+    try:
+        with open(jar_path, "rb") as jar_file:
+            jar_content = jar_file.read()
+    except OSError as exc:
+        raise RuntimeError(f"Bundled Hop FTP library is unavailable: {jar_path}") from exc
+    if not jar_content:
+        raise RuntimeError(f"Bundled Hop FTP library is empty: {jar_path}")
+
+    archive_buffer = io.BytesIO()
+    jar_name = os.path.basename(jar_path)
+    with tarfile.open(fileobj=archive_buffer, mode="w") as archive:
+        archive_entry = tarfile.TarInfo(jar_name)
+        archive_entry.size = len(jar_content)
+        archive_entry.mode = 0o644
+        archive.addfile(archive_entry, io.BytesIO(jar_content))
+    if not container.put_archive(HOP_WEBAPP_LIB, archive_buffer.getvalue()):
+        raise RuntimeError("Bundled Hop FTP library could not be installed")
+    logger.info("hop setup: bundled FTP library installed")
 
     project_path = "/usr/local/tomcat/webapps/ROOT/config/projects/default"
     container.exec_run(f"mkdir -p {project_path}")
@@ -256,14 +275,12 @@ def run_one_time_setup(container, username, user_id):
     if minio:
         ftp_cmd = (
             f"cd {external_files_path} && wget -r -nd "
-            f"\"ftp://{minio['access_key']}:{minio['secret_key']}@{minio['host']}"
-            f"/pipelines/external_files/{user_id}/\""
+            f'"ftp://{minio["access_key"]}:{minio["secret_key"]}@{minio["host"]}'
+            f'/pipelines/external_files/{user_id}/"'
         )
         result = container.exec_run(f"bash -c '{ftp_cmd}'")
         if result.exit_code != 0:
-            logger.warning(
-                "hop setup: external files sync failed: %s", result.output.decode()
-            )
+            logger.warning("hop setup: external files sync failed: %s", result.output.decode())
         else:
             logger.info("hop setup: external files synced")
 

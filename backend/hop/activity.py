@@ -1,13 +1,14 @@
 import logging
 import os
-
-logger = logging.getLogger(__name__)
-import time
 import threading
+import time
+
 import docker
 
 from hop import manager
 from utils.keycloak_auth import get_active_session_user_ids, get_user_id_by_username
+
+logger = logging.getLogger(__name__)
 
 SESSION_LOST_PREFIX = "hop_session_lost:"
 
@@ -36,7 +37,7 @@ def _strip_hop_instance_prefix(hop_label: str) -> str:
     themselves contain underscores resolve correctly.
     """
     if hop_label.startswith(HOP_INSTANCE_PREFIX):
-        return hop_label[len(HOP_INSTANCE_PREFIX):]
+        return hop_label[len(HOP_INSTANCE_PREFIX) :]
     return hop_label
 
 
@@ -100,7 +101,9 @@ def _run_cleanup(redis_client) -> None:
 
                 sessionless_for = now - float(raw)
                 if sessionless_for >= grace:
-                    logger.info(f"[hop cleanup] removing {container.name} (sessionless {sessionless_for:.0f}s >= {grace}s)")
+                    logger.info(
+                        f"[hop cleanup] removing {container.name} (sessionless {sessionless_for:.0f}s >= {grace}s)"
+                    )
                     try:
                         manager.stop_container(container, remove=True)
                         redis_client.delete(key)
@@ -120,8 +123,8 @@ def start_inactivity_cleanup(redis_client) -> None:
             return
         _cleanup_started = True
 
-    t = threading.Thread(
-        target=_run_cleanup, args=(redis_client,), daemon=True, name="hop-inactivity-cleanup"
-    )
+    t = threading.Thread(target=_run_cleanup, args=(redis_client,), daemon=True, name="hop-inactivity-cleanup")
     t.start()
-    logger.info(f"[hop cleanup] session-based cleanup thread started (poll={get_poll_interval()}s, grace={get_inactivity_timeout()}s)")
+    logger.info(
+        f"[hop cleanup] session-based cleanup thread started (poll={get_poll_interval()}s, grace={get_inactivity_timeout()}s)"
+    )

@@ -7,16 +7,6 @@ export const DATA_PRODUCT_TAB_QUERY_VALUES = {
   governance: 'governance',
 } as const;
 
-export const DATA_PRODUCT_TAB_INDEXES = {
-  general: 0,
-  inputPorts: 1,
-  outputPorts: 2,
-  auditTrail: 3,
-  governance: 4,
-  accessRequestHistory: 5,
-  preview: 6,
-} as const;
-
 export type NotificationMetadata = Record<string, unknown> | null | undefined;
 
 const isSupportedDataProductPath = (targetUrl: string) =>

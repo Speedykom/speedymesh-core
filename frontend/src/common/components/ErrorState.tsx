@@ -55,7 +55,7 @@ export const ErrorState = ({
         {onRetry ? (
           <button
             onClick={onRetry}
-            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-[#56a09a] hover:bg-[#4a908a] text-[14px] text-white transition-colors"
+            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-primary hover:bg-primary-hover text-[14px] text-white transition-colors"
           >
             <RefreshCw className="w-4 h-4" />
             {retryLabel}

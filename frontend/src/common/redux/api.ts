@@ -113,26 +113,31 @@ export const baseQuery: BaseQueryFn<
   }
 
   if (result.error?.status === 401) {
-    // The logout endpoint sends the refresh token itself — a 401 there means
-    // the session is already dead, so skip the refresh attempt.
-    if (api.endpoint !== 'logout') {
-      if (!refreshPromise) {
-        refreshPromise = tryRefreshToken().finally(() => {
-          refreshPromise = null;
-        });
+    const sentAuthHeader =
+      !!result.meta?.request?.headers?.get('authorization');
+
+    if (sentAuthHeader) {
+      // The logout endpoint sends the refresh token itself — a 401 there means
+      // the session is already dead, so skip the refresh attempt.
+      if (api.endpoint !== 'logout') {
+        if (!refreshPromise) {
+          refreshPromise = tryRefreshToken().finally(() => {
+            refreshPromise = null;
+          });
+        }
+
+        const refreshed = await refreshPromise;
+
+        if (refreshed) {
+          // prepareHeaders will pick up the new token from secureLocalStorage
+          return baseQueryWithAuthHeader(args, api, extraOptions);
+        }
       }
 
-      const refreshed = await refreshPromise;
-
-      if (refreshed) {
-        // prepareHeaders will pick up the new token from secureLocalStorage
-        return baseQueryWithAuthHeader(args, api, extraOptions);
-      }
+      // Refresh token expired/missing or this was a logout call — end the session
+      api.dispatch({ payload: undefined, type: 'auth/clearCredentials' });
+      router.push('/');
     }
-
-    // Refresh token expired/missing or this was a logout call — end the session
-    api.dispatch({ payload: undefined, type: 'auth/clearCredentials' });
-    router.push('/');
   } else if (result.error) {
     const supportCode = result.meta?.response?.headers.get('X-Request-ID');
     const status = result.error.status;
@@ -147,6 +152,8 @@ export const baseQuery: BaseQueryFn<
       toast.error(i18n.t('apiError.supportCode', { code: supportCode }));
     }
   }
+  // For non-401 errors, return the error as-is so RTK Query can handle it properly
+  // This preserves the backend error response structure
 
   return result;
 };

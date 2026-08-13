@@ -1,22 +1,25 @@
+import json
 import logging
-import requests
-
-logger = logging.getLogger(__name__)
 import os
+from io import BytesIO
+
 import pandas as pd
 import pyarrow.parquet as pq
+import requests
 import yaml
-import json
-from io import BytesIO
-from utils.minio import client
-from minio.error import S3Error
-from rest_framework.viewsets import ViewSet
-from rest_framework.decorators import action
-from django.http import JsonResponse
 from django.core.exceptions import ObjectDoesNotExist
-from data_product.models import DataProduct
-from drf_yasg.utils import swagger_auto_schema
+from django.http import JsonResponse
 from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
+from minio.error import S3Error
+from rest_framework.decorators import action
+from rest_framework.viewsets import ViewSet
+
+from data_product.models import DataProduct
+from utils.minio import client
+
+logger = logging.getLogger(__name__)
+
 
 class DataProductAssistantView(ViewSet):
     keycloak_scopes = {
@@ -29,10 +32,12 @@ class DataProductAssistantView(ViewSet):
         tags=["AI Model"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=['question'],
+            required=["question"],
             properties={
-                'question': openapi.Schema(type=openapi.TYPE_STRING, description="Question to ask about the data product"),
-            }
+                "question": openapi.Schema(
+                    type=openapi.TYPE_STRING, description="Question to ask about the data product"
+                ),
+            },
         ),
         responses={
             200: openapi.Response(description="AI model analysis result"),
@@ -40,7 +45,7 @@ class DataProductAssistantView(ViewSet):
             500: "Failed to read data or AI model error",
         },
     )
-    @action(detail=True, methods=['post'], url_path='query-model')
+    @action(detail=True, methods=["post"], url_path="query-model")
     def analyse_data(self, request, pk=None):
         try:
             data_product = DataProduct.objects.get(id=pk)
@@ -52,17 +57,17 @@ class DataProductAssistantView(ViewSet):
                 file_obj = client.get_object(bucket_name, file_path)
                 file_data = file_obj.read()
                 file_buffer = BytesIO(file_data)
-                extension = file_path.split('.')[-1].lower()
+                extension = file_path.split(".")[-1].lower()
 
-                type_file = extension if extension in ['parquet', 'csv', 'yaml', 'yml', 'txt', 'json'] else ' '
+                type_file = extension if extension in ["parquet", "csv", "yaml", "yml", "txt", "json"] else " "
 
                 key = f"{type_file}_data"
 
-                if extension == 'parquet':
+                if extension == "parquet":
                     minio_content[key] = self.read_parquet(file_buffer)
                 # elif extension == 'csv':
                 #     minio_content[key] = self.read_csv(file_buffer)
-                elif extension in ['yaml', 'yml']:
+                elif extension in ["yaml", "yml"]:
                     minio_content[key] = self.read_yaml(file_buffer)
                 # elif extension == 'txt':
                 #     minio_content[key] = self.read_txt(file_buffer)
@@ -77,21 +82,31 @@ class DataProductAssistantView(ViewSet):
             return JsonResponse({"error": f"Failed to read data: {str(e)}"}, status=500)
         question = request.data.get("question")
 
-        parquet_data = json.dumps(minio_content.get('parquet_data', {}), default=str)
+        parquet_data = json.dumps(minio_content.get("parquet_data", {}), default=str)
         # yaml_data = json.dumps(minio_content.get('yaml_data', {}))
 
         try:
             if request.data.get("suggestion"):
                 response = requests.post(
                     "http://model_api:1111/query",
-                    json={"parquet_data": parquet_data, "data_type": request.data.get("dataType"), "suggestion": request.data.get("suggestion"), "product_name": data_product.name},
-                    timeout=60
+                    json={
+                        "parquet_data": parquet_data,
+                        "data_type": request.data.get("dataType"),
+                        "suggestion": request.data.get("suggestion"),
+                        "product_name": data_product.name,
+                    },
+                    timeout=60,
                 )
-            else :
+            else:
                 response = requests.post(
                     "http://model_api:1111/query",
-                    json={"question": question, "parquet_data": parquet_data, "data_type": request.data.get("dataType"), "product_name": data_product.name},
-                    timeout=60
+                    json={
+                        "question": question,
+                        "parquet_data": parquet_data,
+                        "data_type": request.data.get("dataType"),
+                        "product_name": data_product.name,
+                    },
+                    timeout=60,
                 )
             response.raise_for_status()
         except requests.exceptions.RequestException as e:
@@ -107,29 +122,34 @@ class DataProductAssistantView(ViewSet):
         try:
             bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
             files = []
-            extensions = ('.parquet', '.csv', '.yaml', '.yml', '.xlsx', '.xls', '.txt', '.json')
+            extensions = (".parquet", ".csv", ".yaml", ".yml", ".xlsx", ".xls", ".txt", ".json")
             objects = client.list_objects(
                 bucket_name,
                 prefix=f"{user_id}/{dp_name}/",
             )
             for obj in objects:
-                if not obj.object_name.endswith('/') and obj.object_name.lower().endswith(extensions):
+                if not obj.object_name.endswith("/") and obj.object_name.lower().endswith(extensions):
                     files.append(obj.object_name)
             return files
         except S3Error:
             logger.exception("Failed to read AI model input from MinIO")
             return None
+
     def read_parquet(self, file_obj):
         table = pq.read_table(file_obj)
         df = table.to_pandas()
         df = df.replace({pd.NaT: None})
         return df.to_dict()
+
     def read_csv(self, file_obj):
         df = pd.read_csv(file_obj)
         return df.to_dict()
+
     def read_yaml(self, file_obj):
         return yaml.safe_load(file_obj)
+
     def read_txt(self, file_obj):
-        return file_obj.read().decode('utf-8')
+        return file_obj.read().decode("utf-8")
+
     def read_json(self, file_obj):
         return json.load(file_obj)

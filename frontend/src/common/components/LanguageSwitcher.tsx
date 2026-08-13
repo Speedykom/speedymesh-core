@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { Globe } from 'lucide-react';
 import i18n from '@/i18n';
+
+const LANGUAGES = [
+  { code: 'en', label: 'English' },
+  { code: 'fr', label: 'Français' },
+];
 
 export default function LanguageSwitcher() {
   const [langOpen, setLangOpen] = useState(false);
   const langRef = useRef<HTMLDivElement>(null);
-  const currentLang = (i18n.language ?? 'en').toUpperCase().slice(0, 2);
+  const current = (i18n.language ?? 'en').slice(0, 2).toLowerCase();
+  const currentLang = current.toUpperCase();
+  const currentLabel =
+    LANGUAGES.find((l) => l.code === current)?.label ?? 'English';
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -20,10 +27,10 @@ export default function LanguageSwitcher() {
     <div ref={langRef} className="relative">
       <button
         onClick={() => setLangOpen((v) => !v)}
-        className="flex items-center gap-1.5 text-[13px] font-medium text-gray-500 hover:text-gray-700 transition-colors px-2.5 py-1.5 rounded-lg hover:bg-gray-100"
+        className="flex items-center gap-2 text-gray-600 hover:text-gray-800 transition-colors focus:outline-none"
       >
-        <Globe size={14} />
-        <span>{currentLang}</span>
+        <span className="text-sm font-medium tracking-wide">{currentLang}</span>
+        <span className="text-sm">{currentLabel}</span>
         <svg
           width="12"
           height="12"
@@ -39,24 +46,27 @@ export default function LanguageSwitcher() {
         </svg>
       </button>
       {langOpen && (
-        <div className="absolute right-0 mt-1 w-36 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden z-50">
-          {[
-            { code: 'en', label: 'English' },
-            { code: 'fr', label: 'Français' },
-          ].map(({ code, label }) => (
+        <div
+          role="listbox"
+          className="absolute right-0 mt-2 w-48 origin-top-right bg-white border border-gray-100 rounded-xl shadow-lg overflow-hidden z-50 py-2"
+        >
+          {LANGUAGES.map(({ code, label }) => (
             <button
               key={code}
+              role="option"
+              aria-selected={current === code}
               onClick={() => {
                 i18n.changeLanguage(code);
                 localStorage.setItem('language', code);
                 setLangOpen(false);
               }}
-              className={`w-full text-left px-4 py-2.5 text-[13px] transition-colors ${
-                i18n.language === code
-                  ? 'bg-primary/10 text-primary font-semibold'
-                  : 'text-gray-700 hover:bg-gray-50'
+              className={`flex items-center w-full px-4 py-3 text-sm transition-colors hover:bg-gray-50 ${
+                current === code ? 'font-medium text-gray-900' : 'text-gray-700'
               }`}
             >
+              <span className="mr-3 w-6 h-6 flex items-center justify-center rounded-md bg-gray-100 text-xs font-bold">
+                {code.toUpperCase()}
+              </span>
               {label}
             </button>
           ))}

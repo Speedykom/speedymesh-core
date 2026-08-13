@@ -3,6 +3,9 @@
         var canvas = document.getElementById('sm-canvas');
         if (!canvas) return;
         var ctx = canvas.getContext('2d');
+        var token = getComputedStyle(document.documentElement)
+            .getPropertyValue('--color-primary').trim() || '86 160 154';
+        var rgb = token.split(/\s+/).join(',');
         var particles = [];
 
         function init() {
@@ -38,7 +41,7 @@
                         ctx.beginPath();
                         ctx.moveTo(particles[i].x, particles[i].y);
                         ctx.lineTo(particles[j].x, particles[j].y);
-                        ctx.strokeStyle = 'rgba(13,148,136,' + (.18 * (1 - d / 130)) + ')';
+                        ctx.strokeStyle = 'rgba(' + rgb + ',' + (.18 * (1 - d / 130)) + ')';
                         ctx.lineWidth = 1;
                         ctx.stroke();
                     }
@@ -46,15 +49,15 @@
             }
             particles.forEach(function (p) {
                 var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 5);
-                g.addColorStop(0, 'rgba(20,184,166,.18)');
-                g.addColorStop(1, 'rgba(20,184,166,0)');
+                g.addColorStop(0, 'rgba(' + rgb + ',.18)');
+                g.addColorStop(1, 'rgba(' + rgb + ',0)');
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, p.r * 5, 0, Math.PI * 2);
                 ctx.fillStyle = g;
                 ctx.fill();
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                ctx.fillStyle = 'rgba(13,148,136,.75)';
+                ctx.fillStyle = 'rgba(' + rgb + ',.75)';
                 ctx.fill();
                 p.x += p.vx; p.y += p.vy;
                 if (p.x < 0 || p.x > canvas.width)  p.vx *= -1;

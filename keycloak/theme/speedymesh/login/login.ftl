@@ -41,14 +41,6 @@
             transform: translateY(-1px);
         }
 
-        /* Logo: the file and its box are declared by the brand token file, so
-           this template stays brand-agnostic. */
-        .brand-logo {
-            width: var(--brand-logo-width, 148px);
-            height: var(--brand-logo-height, 27px);
-            background: var(--brand-logo, none) no-repeat left center / contain;
-        }
-
         /* Responsive split — show visualization panel at 700 px+ */
         #sm-vis-panel  { display: none; }
         #sm-divider    { display: none; }
@@ -102,7 +94,7 @@
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M19 12H5M12 5l-7 7 7 7"/>
                         </svg>
-                        Back to home
+                        ${msg("backToHome")}
                     </a>
                 </div>
                 <script>
@@ -184,10 +176,6 @@
                         </div>
 
                         <#if realm.resetPasswordAllowed>
-                            <#-- Carry the language chosen here into the app's reset page, which
-                                 reads ?lang= — otherwise the page always opens in English.
-                                 currentLanguageTag is the language code ("fr"); locale.current is
-                                 the display label ("Français"), so it is only a fallback. -->
                             <#assign resetLangParam = "">
                             <#if realm.internationalizationEnabled && locale??>
                                 <#if locale.currentLanguageTag?? && locale.currentLanguageTag?has_content>
@@ -198,8 +186,7 @@
                             </#if>
                             <div class="text-right" style="margin-top:-4px;">
                                 <a tabindex="5" href="<#if client?? && client.baseUrl?has_content>${client.baseUrl}/forgot-password${resetLangParam}<#else>${url.loginResetCredentialsUrl}</#if>"
-                                    class="text-sm text-primary hover:text-primary-hover font-medium">
-
+                                    class="sm-text-link text-sm text-primary font-medium hover:underline">
                                     ${msg("doForgotPassword")}
                                 </a>
                             </div>

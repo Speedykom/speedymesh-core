@@ -7,9 +7,11 @@ import {
   ChevronDown,
   LogOut,
   Mail,
+  Menu as MenuIcon,
   PanelLeftClose,
   PanelLeftOpen,
   User as UserIconLucide,
+  X,
 } from 'lucide-react';
 import { Menu, Transition } from '@headlessui/react';
 import Link from 'next/link';
@@ -23,8 +25,10 @@ import {
   useLogoutMutation,
 } from '@/modules/auth/auth';
 import {
+  selectMobileNavOpen,
   selectSidebarExpanded,
   setSidebarExpanded,
+  toggleMobileNav,
 } from '@/common/redux/SidebarSlice';
 import Breadcrumbs from '@/common/components/ui/Breadcrumbs';
 import { toast } from 'react-toastify';
@@ -50,6 +54,7 @@ interface LanguageOption {
 export default function TopBar() {
   const myId = selectCurrentUserId(store.getState());
   const isSidebarExpanded = useSelector(selectSidebarExpanded);
+  const isMobileNavOpen = useSelector(selectMobileNavOpen);
   // The +16px on top of the sidebar width gives the toggle button visible
   // breathing room from the sidebar edge instead of butting right up against it.
   const sidebarPadding = isSidebarExpanded ? 'md:pl-[276px]' : 'md:pl-[86px]';
@@ -184,6 +189,19 @@ export default function TopBar() {
         className={`flex justify-between items-center h-full pl-4 ${sidebarPadding} pr-4 md:pr-8`}
       >
         <div className="flex items-center min-w-0 gap-3">
+          <button
+            onClick={() => dispatch(toggleMobileNav())}
+            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
+            aria-label={isMobileNavOpen ? 'Close navigation' : 'Open navigation'}
+            aria-expanded={isMobileNavOpen}
+          >
+            {isMobileNavOpen ? (
+              <X className="w-5 h-5" />
+            ) : (
+              <MenuIcon className="w-5 h-5" />
+            )}
+          </button>
+
           <button
             onClick={toggleSidebar}
             className="hidden md:inline-flex items-center justify-center p-2 rounded-md text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"

@@ -148,13 +148,13 @@ export default function DataContractsList() {
               t('dataContract.searchPlaceholder') ||
               'Search for data contracts by name'
             }
-            className="w-full h-[41px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors"
+            className="w-full h-[41px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
           />
         </div>
 
         <button
           onClick={() => setAddComponent(true)}
-          className="flex items-center gap-2 h-[40px] px-5 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
+          className="flex items-center gap-2 h-[40px] px-5 bg-primary hover:bg-primary-hover text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
           data-testid="dc-add-button"
         >
           <Plus className="w-4 h-4" />
@@ -312,7 +312,7 @@ export default function DataContractsList() {
 
                   <div className="flex items-center gap-1">
                     <button
-                      className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
+                      className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
                       disabled={currentPage === 1}
                       onClick={() => setCurrentPage((p) => p - 1)}
                       data-testid="dc-prev"
@@ -334,8 +334,8 @@ export default function DataContractsList() {
                           onClick={() => setCurrentPage(p)}
                           className={`${btnBase} ${
                             p === currentPage
-                              ? 'bg-[#56a09a] text-white border border-[#56a09a]'
-                              : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-[#56a09a] hover:text-[#56a09a]'
+                              ? 'bg-primary text-white border border-primary'
+                              : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-primary hover:text-primary'
                           }`}
                         >
                           {p}
@@ -344,7 +344,7 @@ export default function DataContractsList() {
                     )}
 
                     <button
-                      className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
+                      className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
                       disabled={currentPage === totalPages}
                       onClick={() => setCurrentPage((p) => p + 1)}
                       data-testid="dc-next"

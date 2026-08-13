@@ -34,6 +34,8 @@ COPY_HOP_FILES_DIR = os.path.abspath(os.path.join(BASE_DIR, os.getenv("HOP_PIPEL
 
 COHIS_BASE_URL = os.getenv("COHIS_BASE_URL", "https://portal.example.org/api/")
 
+COHIS_ENABLED = os.getenv("COHIS_ENABLED", "false").lower() in ("1", "true", "yes")
+
 # Outbound allowlist for the DHIS2 proxy. "*" allows any host resolving to a
 # public address; an empty value denies all outbound requests (fail closed).
 DHIS2_ALLOWED_HOSTS = [host.strip().lower() for host in os.getenv("DHIS2_ALLOWED_HOSTS", "").split(",") if host.strip()]
@@ -62,9 +64,11 @@ CORS_ORIGIN_WHITELIST = env.list(
 
 CONTROLLABLE_APPS = {
     "ai_model": "AI_MODEL_ENABLED",
+    "datahub": "DATAHUB_ENABLED",
+    "backup": "BACKUP_ENABLED",
 }
 ENABLED_APPS = [
-    app_name for app_name, env_var in CONTROLLABLE_APPS.items() if os.getenv(env_var, "false").lower() == "true"
+    app_name for app_name, env_var in CONTROLLABLE_APPS.items() if os.getenv(env_var, "false").lower() in {"1", "true"}
 ]
 # Application definition
 
@@ -96,8 +100,6 @@ INSTALLED_APPS = [
     "access_request",
     "organization",
     "policy_team",
-    "backup",
-    "datahub",
     "shared_datasets",
     "audit_log",
     "invitations",

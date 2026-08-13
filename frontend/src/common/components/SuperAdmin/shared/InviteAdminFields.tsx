@@ -61,7 +61,7 @@ export function InviteAdminFields({
             className={`block w-full pl-10 pr-4 py-2.5 bg-white border rounded-lg text-[14px] text-gray-900 outline-none focus:ring-1 placeholder-gray-400 shadow-sm transition-shadow disabled:opacity-50 ${
               displayEmailError
                 ? 'border-red-400 focus:border-red-400 focus:ring-red-200'
-                : 'border-gray-200 focus:border-[#5ca69e] focus:ring-[#5ca69e]'
+                : 'border-gray-200 focus:border-primary focus:ring-primary'
             }`}
           />
         </div>
@@ -88,7 +88,7 @@ export function InviteAdminFields({
           disabled={disabled}
           placeholder={t('usersView.inviteModal.messagePlaceholder')}
           rows={3}
-          className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm transition-shadow resize-none disabled:opacity-50"
+          className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder-gray-400 shadow-sm transition-shadow resize-none disabled:opacity-50"
         />
         <p
           className={`text-[12px] mt-1 ${message.length >= MAX_MESSAGE ? 'text-red-500' : message.length >= MAX_MESSAGE * 0.8 ? 'text-amber-500' : 'text-gray-400'}`}
@@ -114,8 +114,8 @@ export function InviteAdminFields({
               disabled={disabled}
               className={`flex-1 py-2 rounded-lg border text-[13.5px] font-medium transition-colors disabled:opacity-50 ${
                 lang === l
-                  ? 'bg-[#5ca69e] border-[#5ca69e] text-white shadow-sm'
-                  : 'bg-white border-gray-200 text-gray-600 hover:border-[#5ca69e] hover:text-[#5ca69e]'
+                  ? 'bg-primary border-primary text-white shadow-sm'
+                  : 'bg-white border-gray-200 text-gray-600 hover:border-primary hover:text-primary'
               }`}
             >
               {l === 'EN'

@@ -16,11 +16,13 @@ import { useAuth } from '@/common/hooks/use-auth';
 
 type Status = 'loading' | 'invalid' | 'valid' | 'success';
 
+type FormError = { key: string } | { text: string };
+
 /** Field-scoped errors render under their input; `form` covers whole-request failures. */
 type FieldErrors = {
-  newPassword?: string;
-  confirmPassword?: string;
-  form?: string;
+  newPassword?: FormError;
+  confirmPassword?: FormError;
+  form?: FormError;
 };
 
 const inputClass = (hasError: boolean) =>
@@ -67,16 +69,18 @@ export default function ResetPasswordForm() {
     // Report every field problem at once rather than one per submit.
     const nextErrors: FieldErrors = {};
     if (!newPassword) {
-      nextErrors.newPassword = t('forgotPassword.reset.newPasswordRequired');
+      nextErrors.newPassword = {
+        key: 'forgotPassword.reset.newPasswordRequired',
+      };
     } else if (newPassword.length < 8) {
-      nextErrors.newPassword = t('forgotPassword.reset.tooShort');
+      nextErrors.newPassword = { key: 'forgotPassword.reset.tooShort' };
     }
     if (!confirmPassword) {
-      nextErrors.confirmPassword = t(
-        'forgotPassword.reset.confirmPasswordRequired'
-      );
+      nextErrors.confirmPassword = {
+        key: 'forgotPassword.reset.confirmPasswordRequired',
+      };
     } else if (newPassword !== confirmPassword) {
-      nextErrors.confirmPassword = t('forgotPassword.reset.mismatch');
+      nextErrors.confirmPassword = { key: 'forgotPassword.reset.mismatch' };
     }
     setErrors(nextErrors);
     if (nextErrors.newPassword || nextErrors.confirmPassword) {
@@ -96,10 +100,18 @@ export default function ResetPasswordForm() {
         return;
       }
       setErrors({
-        form: err?.data?.errorMessage ?? t('forgotPassword.reset.genericError'),
+        form: err?.data?.errorMessage
+          ? { text: err.data.errorMessage }
+          : { key: 'forgotPassword.reset.genericError' },
       });
     }
   };
+
+  // Resolved at render, so a language switch re-translates visible errors.
+  const text = (e?: FormError) => (e ? ('key' in e ? t(e.key) : e.text) : '');
+  const newPasswordError = text(errors.newPassword);
+  const confirmPasswordError = text(errors.confirmPassword);
+  const formError = text(errors.form);
 
   let content: JSX.Element;
 
@@ -200,13 +212,13 @@ export default function ResetPasswordForm() {
                 )}
               </button>
             </div>
-            {errors.newPassword && (
+            {newPasswordError && (
               <p
                 id="new-password-error"
                 aria-live="polite"
                 className="mt-2 text-sm text-red-600"
               >
-                {errors.newPassword}
+                {newPasswordError}
               </p>
             )}
           </div>
@@ -242,19 +254,19 @@ export default function ResetPasswordForm() {
                 )}
               </button>
             </div>
-            {errors.confirmPassword && (
+            {confirmPasswordError && (
               <p
                 id="confirm-password-error"
                 aria-live="polite"
                 className="mt-2 text-sm text-red-600"
               >
-                {errors.confirmPassword}
+                {confirmPasswordError}
               </p>
             )}
           </div>
-          {errors.form && (
+          {formError && (
             <p aria-live="polite" className="text-sm text-red-600">
-              {errors.form}
+              {formError}
             </p>
           )}
           <Button

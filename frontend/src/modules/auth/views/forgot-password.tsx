@@ -11,34 +11,41 @@ import { useAuth } from '@/common/hooks/use-auth';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+type FormError = { key: string } | { text: string };
+
 export default function ForgotPasswordForm() {
   const { t } = useTranslation();
   const { signInWithKeyCloak } = useAuth();
   const [email, setEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<FormError | null>(null);
   const [resetPassword, { isLoading }] = useResetPasswordMutation();
+
+  // Resolved at render, so a language switch re-translates a visible error.
+  const errorText = error ? ('key' in error ? t(error.key) : error.text) : '';
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
-      setError(t('forgotPassword.request.emailRequired'));
+      setError({ key: 'forgotPassword.request.emailRequired' });
       return;
     }
     if (!EMAIL_PATTERN.test(trimmedEmail)) {
-      setError(t('forgotPassword.request.emailInvalid'));
+      setError({ key: 'forgotPassword.request.emailInvalid' });
       return;
     }
 
-    setError('');
+    setError(null);
     try {
       await resetPassword({ email: trimmedEmail }).unwrap();
       setSubmitted(true);
     } catch (err: any) {
       setError(
-        err?.data?.errorMessage ?? t('forgotPassword.request.genericError')
+        err?.data?.errorMessage
+          ? { text: err.data.errorMessage }
+          : { key: 'forgotPassword.request.genericError' }
       );
     }
   };
@@ -78,18 +85,18 @@ export default function ForgotPasswordForm() {
             aria-invalid={Boolean(error)}
             aria-describedby={error ? 'email-error' : undefined}
             className={`w-full pl-10 pr-3 py-2.5 border rounded-lg text-sm focus:outline-none focus:ring-1 ${error
-              ? 'border-red-300 focus:border-red-400 focus:ring-red-400'
-              : 'border-gray-200 focus:border-primary focus:ring-primary'
+                ? 'border-red-300 focus:border-red-400 focus:ring-red-400'
+                : 'border-gray-200 focus:border-primary focus:ring-primary'
               }`}
           />
         </div>
-        {error && (
+        {errorText && (
           <p
             id="email-error"
             aria-live="polite"
             className="mt-2 text-sm text-red-600"
           >
-            {error}
+            {errorText}
           </p>
         )}
       </div>

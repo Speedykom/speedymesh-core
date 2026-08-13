@@ -2510,7 +2510,7 @@
     "searching": "Recherche en cours...",
     "noUsers": "Aucun utilisateur trouvé.",
     "noResults": "Aucun utilisateur ne correspond à \"{{query}}\".",
-    "title": "Comptes d'application",
+    "title": "Comptes",
     "userTypeLabel": "Type d'utilisateur",
     "userTypes": {
       "all": "Tous les types d'utilisateurs",

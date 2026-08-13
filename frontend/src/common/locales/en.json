@@ -2585,7 +2585,7 @@
     "searching": "Searching...",
     "noUsers": "No users found.",
     "noResults": "No users match \"{{query}}\".",
-    "title": "Application Accounts",
+    "title": "Accounts",
     "userTypeLabel": "User Type",
     "userTypes": {
       "all": "All User Types",

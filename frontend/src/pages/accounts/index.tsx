@@ -30,6 +30,10 @@ import { ActionCard } from '@/common/components/SuperAdmin/shared/ActionCard';
 import { InviteAdminFields } from '@/common/components/SuperAdmin/shared/InviteAdminFields';
 import Modal from '@/common/components/ui/Modal';
 import { Avatar } from '@/common/components/ui/Avatar';
+import {
+  FilterPanel,
+  type FilterSection,
+} from '@/common/components/ui/FilterPanel';
 import { EMAIL_RE } from '@/common/components/SuperAdmin/shared/types';
 
 const ROLE_INVITE_PERMISSIONS: Record<string, string[]> = {
@@ -438,27 +442,6 @@ function TruncatedText({
       {text}
     </span>
   );
-}
-
-function useModalFade(onClose: () => void) {
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setVisible(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
-
-  const close = () => {
-    setVisible(false);
-    setTimeout(onClose, 200);
-  };
-
-  const closeWith = (cb: () => void) => {
-    setVisible(false);
-    setTimeout(cb, 200);
-  };
-
-  return { visible, close, closeWith };
 }
 
 function InviteUserModal({
@@ -901,198 +884,6 @@ function InviteUserModal({
         )}
       </div>
     </Modal>
-  );
-}
-
-function FiltersModal({
-  onClose,
-  onApply,
-  initialActive,
-  initialInactive,
-  initialOrg,
-  initialTeam,
-  isSuperAdmin,
-}: {
-  onClose: () => void;
-  onApply: (
-    active: boolean,
-    inactive: boolean,
-    org: string,
-    team: string
-  ) => void;
-  initialActive: boolean;
-  initialInactive: boolean;
-  initialOrg: string;
-  initialTeam: string;
-  isSuperAdmin: boolean;
-}) {
-  const { t } = useTranslation();
-  const { visible, close } = useModalFade(onClose);
-  const [activeChecked, setActiveChecked] = useState(initialActive);
-  const [inactiveChecked, setInactiveChecked] = useState(initialInactive);
-  const [orgFilter, setOrgFilter] = useState(initialOrg);
-  const [teamFilter, setTeamFilter] = useState(initialTeam);
-
-  const { data: orgsRaw } = useListOrganizationsQuery();
-  const { data: teamsRaw } = useListTeamsQuery();
-
-  const allOrgs = useMemo<SelectOption[]>(() => {
-    const list = (orgsRaw as any)?.organizations ?? [];
-    return list.map((o: any) => ({ value: o.name, label: o.name }));
-  }, [orgsRaw]);
-
-  const teamsForOrg = useMemo<SelectOption[]>(() => {
-    const list = (teamsRaw as any)?.teams ?? [];
-    return list
-      .filter((t: any) => !orgFilter || t.path?.split('/')?.[1] === orgFilter)
-      .map((t: any) => ({
-        value: t.name,
-        label: t.name,
-        sublabel: t.path?.split('/')?.[1] ?? '',
-      }));
-  }, [teamsRaw, orgFilter]);
-
-  return (
-    <div
-      className={`fixed inset-0 z-[10000] flex items-center justify-center px-4 transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
-    >
-      <div
-        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
-        onClick={close}
-      />
-      <div
-        className={`relative bg-white rounded-2xl shadow-xl w-full max-w-[420px] overflow-hidden transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
-      >
-        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100">
-          <h2 className="text-[17px] font-semibold text-gray-900">
-            {t('usersView.filters.title')}
-          </h2>
-          <button
-            onClick={close}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-            aria-label="Close"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M18 6 6 18" />
-              <path d="m6 6 12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <div className="px-6 py-5 border-b border-gray-100">
-          <p className="text-[13.5px] font-semibold text-gray-700 mb-4">
-            {t('usersView.filters.accountStatus')}
-          </p>
-          <div className="space-y-3">
-            {[
-              {
-                label: t('usersView.filters.active'),
-                checked: activeChecked,
-                onChange: () => setActiveChecked((v) => !v),
-              },
-              {
-                label: t('usersView.filters.inactive'),
-                checked: inactiveChecked,
-                onChange: () => setInactiveChecked((v) => !v),
-              },
-            ].map(({ label, checked, onChange }) => (
-              <label
-                key={label}
-                className="flex items-center gap-3 cursor-pointer group"
-              >
-                <div
-                  onClick={onChange}
-                  className={`w-[18px] h-[18px] rounded-[4px] border-2 flex items-center justify-center flex-shrink-0 transition-colors ${checked ? 'bg-primary border-primary' : 'border-gray-300 group-hover:border-primary'}`}
-                >
-                  {checked && (
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="11"
-                      height="11"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="white"
-                      strokeWidth="3.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M20 6 9 17l-5-5" />
-                    </svg>
-                  )}
-                </div>
-                <span className="text-[14px] text-gray-700 select-none">
-                  {label}
-                </span>
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <div className="px-6 py-5 border-b border-gray-100 space-y-4">
-          <div>
-            <label className="block text-[13.5px] font-semibold text-gray-700 mb-2">
-              {t('usersView.filters.organization')}
-            </label>
-            <CustomSelect
-              options={allOrgs}
-              value={orgFilter}
-              onChange={(v) => {
-                setOrgFilter(v);
-                setTeamFilter('');
-              }}
-              placeholder={t('usersView.filters.allOrganizations')}
-            />
-          </div>
-          {!isSuperAdmin && (
-            <div>
-              <label className="block text-[13.5px] font-semibold text-gray-700 mb-2">
-                {t('usersView.filters.team')}
-              </label>
-              <CustomSelect
-                options={teamsForOrg}
-                value={teamFilter}
-                onChange={setTeamFilter}
-                placeholder={t('usersView.filters.allTeams')}
-                disabled={teamsForOrg.length === 0}
-              />
-            </div>
-          )}
-        </div>
-
-        <div className="px-6 py-4 flex items-center gap-3">
-          <button
-            onClick={() => {
-              setActiveChecked(false);
-              setInactiveChecked(false);
-              setOrgFilter('');
-              setTeamFilter('');
-            }}
-            className="flex-1 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-          >
-            {t('usersView.filters.reset')}
-          </button>
-          <button
-            onClick={() => {
-              onApply(activeChecked, inactiveChecked, orgFilter, teamFilter);
-              close();
-            }}
-            className="flex-1 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[14px] font-medium transition-colors shadow-sm"
-          >
-            {t('usersView.filters.apply')}
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -1752,7 +1543,6 @@ export default function AccountsPage() {
     'allUsers'
   );
   const [showInviteModal, setShowInviteModal] = useState(false);
-  const [showFiltersModal, setShowFiltersModal] = useState(false);
   const [invitedEmail, setInvitedEmail] = useState('');
   const [disableTarget, setDisableTarget] = useState<UserTarget | null>(null);
   const [enableTarget, setEnableTarget] = useState<UserTarget | null>(null);
@@ -1762,10 +1552,9 @@ export default function AccountsPage() {
   >(null);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterActive, setFilterActive] = useState(false);
-  const [filterInactive, setFilterInactive] = useState(false);
-  const [filterOrg, setFilterOrg] = useState('');
-  const [filterTeam, setFilterTeam] = useState('');
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | 'active' | 'inactive'
+  >('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [invCurrentPage, setInvCurrentPage] = useState(1);
 
@@ -1773,8 +1562,6 @@ export default function AccountsPage() {
 
   const { data, isLoading, isFetching, refetch } = useListAccountsQuery({
     ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
-    ...(filterOrg ? { org: filterOrg } : {}),
-    ...(filterTeam ? { team: filterTeam } : {}),
   });
 
   const { data: roleData } = useGetRealmRoleOfUserQuery();
@@ -1794,7 +1581,7 @@ export default function AccountsPage() {
     invCurrentPage * INV_PAGE_SIZE
   );
 
-  const filteredUsers = useMemo(() => {
+  const baseUsers = useMemo(() => {
     let all = data?.users ?? [];
     if (isSuperAdmin) {
       all = all.filter((u) =>
@@ -1803,10 +1590,23 @@ export default function AccountsPage() {
         )
       );
     }
-    if (filterActive && !filterInactive) return all.filter((u) => u.enabled);
-    if (filterInactive && !filterActive) return all.filter((u) => !u.enabled);
     return all;
-  }, [data?.users, filterActive, filterInactive, isSuperAdmin]);
+  }, [data?.users, isSuperAdmin]);
+
+  const statusCounts = useMemo(
+    () => ({
+      all: baseUsers.length,
+      active: baseUsers.filter((u) => u.enabled).length,
+      inactive: baseUsers.filter((u) => !u.enabled).length,
+    }),
+    [baseUsers]
+  );
+
+  const filteredUsers = useMemo(() => {
+    if (statusFilter === 'active') return baseUsers.filter((u) => u.enabled);
+    if (statusFilter === 'inactive') return baseUsers.filter((u) => !u.enabled);
+    return baseUsers;
+  }, [baseUsers, statusFilter]);
 
   const totalUsers = filteredUsers.length;
   const totalPages = Math.ceil(totalUsers / PAGE_SIZE);
@@ -1817,23 +1617,42 @@ export default function AccountsPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearch, filterActive, filterInactive, filterOrg, filterTeam]);
+  }, [debouncedSearch, statusFilter]);
 
   useEffect(() => {
     setInvCurrentPage(1);
   }, [activeTab]);
 
-  const handleApplyFilters = (
-    active: boolean,
-    inactive: boolean,
-    org: string,
-    team: string
-  ) => {
-    setFilterActive(active);
-    setFilterInactive(inactive);
-    setFilterOrg(org);
-    setFilterTeam(team);
-  };
+  const activeFilterCount = statusFilter !== 'all' ? 1 : 0;
+
+  const filterSections: FilterSection[] = [
+    {
+      type: 'radio-list',
+      label: t('usersView.filters.accountStatus'),
+      value: statusFilter,
+      onChange: (v) => setStatusFilter(v as 'all' | 'active' | 'inactive'),
+      options: [
+        {
+          value: 'all',
+          label: t('usersView.filters.all'),
+          count: statusCounts.all,
+          dot: null,
+        },
+        {
+          value: 'active',
+          label: t('usersView.filters.active'),
+          count: statusCounts.active,
+          dot: '#10b981',
+        },
+        {
+          value: 'inactive',
+          label: t('usersView.filters.inactive'),
+          count: statusCounts.inactive,
+          dot: '#ef4444',
+        },
+      ],
+    },
+  ];
 
   const pageButtons = useMemo(() => {
     if (totalPages <= 7)
@@ -1921,17 +1740,6 @@ export default function AccountsPage() {
           }}
           allowedRoles={allowedRoles}
           currentUserRole={currentUserRole}
-        />
-      )}
-      {showFiltersModal && (
-        <FiltersModal
-          onClose={() => setShowFiltersModal(false)}
-          onApply={handleApplyFilters}
-          initialActive={filterActive}
-          initialInactive={filterInactive}
-          initialOrg={filterOrg}
-          initialTeam={filterTeam}
-          isSuperAdmin={isSuperAdmin}
         />
       )}
       {invitedEmail && (
@@ -2047,28 +1855,15 @@ export default function AccountsPage() {
             >
               {t('usersView.newUserButton')}
             </button>
-            <button
-              onClick={() => setShowFiltersModal(true)}
-              className={`flex-1 sm:flex-none border hover:bg-gray-50 px-4 py-2.5 rounded-lg text-[14px] font-medium flex items-center justify-center gap-2 transition-colors shadow-sm ${filterActive || filterInactive ? 'bg-primary-50 border-primary text-primary' : 'bg-white border-gray-200 text-gray-700'}`}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-              </svg>
-              {t('usersView.filtersButton')}
-              {(filterActive || filterInactive) && (
-                <span className="w-2 h-2 rounded-full bg-primary flex-shrink-0" />
-              )}
-            </button>
+            <FilterPanel
+              sections={filterSections}
+              activeCount={activeFilterCount}
+              onClear={() => setStatusFilter('all')}
+              label={t('usersView.filtersButton')}
+              clearLabel={t('usersView.filters.reset')}
+              align="right"
+              className="flex-1 sm:flex-none"
+            />
           </div>
         </div>
 

@@ -2465,7 +2465,8 @@
       "team": "Team",
       "allTeams": "All teams",
       "reset": "Reset",
-      "apply": "Apply Filters"
+      "apply": "Apply Filters",
+      "all": "All"
     },
     "inviteModal": {
       "title": "Invite User",
@@ -2512,9 +2513,7 @@
       "orgRequired": "Please select or create an organisation for this Organisation Admin.",
       "teamRequired": "Please select or create a team for this Team Admin.",
       "newTeam": "New",
-      "newOrg": "New",
       "teamNameAvailable": "Name available",
-      "orgNameAvailable": "Name available",
       "teamNamePlaceholder": "Enter team name",
       "createTeamBtn": "Create Team",
       "errorTeamExists": "A team with this name already exists in this organisation.",

@@ -2390,7 +2390,8 @@
       "team": "Équipe",
       "allTeams": "Toutes les équipes",
       "reset": "Réinitialiser",
-      "apply": "Appliquer les filtres"
+      "apply": "Appliquer les filtres",
+      "all": "Tous"
     },
     "inviteModal": {
       "title": "Inviter un utilisateur",
@@ -2432,14 +2433,12 @@
       "creatingOrg": "Création en cours...",
       "errorOrgExists": "Une organisation portant ce nom existe déjà.",
       "errorOrgCreate": "Échec de la création de l'organisation. Veuillez réessayer.",
-      "newOrg": "Nouvelle",
+      "newOrg": "Nouveau",
       "orgNameAvailable": "Nom disponible",
       "orgRequired": "Veuillez sélectionner ou créer une organisation pour cet Administrateur d'organisation.",
       "teamRequired": "Veuillez sélectionner ou créer une équipe pour cet Administrateur d'équipe.",
       "newTeam": "Nouveau",
-      "newOrg": "Nouveau",
       "teamNameAvailable": "Nom disponible",
-      "orgNameAvailable": "Nom disponible",
       "teamNamePlaceholder": "Saisir le nom de l'équipe",
       "createTeamBtn": "Créer l'équipe",
       "errorTeamExists": "Une équipe portant ce nom existe déjà dans cette organisation.",

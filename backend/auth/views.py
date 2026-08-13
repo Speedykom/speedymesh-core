@@ -11,7 +11,7 @@ from django.core.mail import send_mail
 from django.http import JsonResponse
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
-from keycloak.exceptions import KeycloakAuthenticationError
+from keycloak.exceptions import KeycloakAuthenticationError, KeycloakError
 from rest_framework import status
 from rest_framework.permissions import AllowAny, BasePermission
 from rest_framework.response import Response
@@ -549,7 +549,22 @@ class PasswordAPI(APIView):
             keycloak_admin = get_keycloak_admin()
             keycloak_admin.set_user_password(user_id=user_id, password=newPassword, temporary=False)
             return Response({"message": "Password created successfully"}, status=status.HTTP_200_OK)
+        except KeycloakError as error:
+            # Keycloak rejects a password that fails the realm policy with a 4xx.
+            # Report it as a 400 so the user sees which rule failed instead of a
+            # generic server error they cannot act on.
+            if 400 <= (error.response_code or 500) < 500:
+                logger.info("Keycloak rejected the new password: %s", error)
+                return Response(
+                    {"errorMessage": "Password does not meet the password policy"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            logger.exception("Keycloak failed to set the user password")
+            return Response(
+                {"errorMessage": "Unable to create user password"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
         except Exception:
+            logger.exception("Unable to set the user password")
             return Response(
                 {"errorMessage": "Unable to create user password"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )

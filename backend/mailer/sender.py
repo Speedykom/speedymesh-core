@@ -100,4 +100,8 @@ def SendMail(
         img.add_header("Content-Disposition", "inline", filename="logo.png")
         msg.attach(img)
 
-    msg.send(fail_silently=True)
+    try:
+        msg.send(fail_silently=False)
+    except Exception:
+        logger.exception("Failed to send the password reset email to %s", email)
+        raise

@@ -36,6 +36,7 @@
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": true,
+  "passwordPolicy": "length(8)",
   "editUsernameAllowed": false,
   "bruteForceProtected": true,
   "permanentLockout": false,

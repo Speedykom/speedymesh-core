@@ -655,49 +655,59 @@ class ResetPasswordAPI(APIView):
             },
         ),
         responses={
-            200: "Reset password link sent",
-            404: "Account not found",
+            200: "Reset password link sent if the address has an account",
             500: "Unable to reset the user password",
         },
     )
     def post(self, request, **kwargs):
         """
-        Endpoint for sending email reset password
+        Endpoint for sending email reset password.
+
+        The response is identical whether or not the address has an account: a
+        distinct status or message would let anyone enumerate registered emails.
         """
         try:
             keycloak_admin = get_keycloak_admin()
             users = keycloak_admin.get_users({"email": request.data.get("email", None)})
-
-            if len(users) == 0:
-                return Response({"errorMessage": "Account not found"}, status=status.HTTP_404_NOT_FOUND)
-
-            user = users[0]
-
-            now = datetime.utcnow()
-            payload = {
-                "id": user["id"],
-                "purpose": PASSWORD_RESET_PURPOSE,
-                "jti": secrets.token_urlsafe(16),
-                "iat": now,
-                "exp": now + PASSWORD_RESET_TOKEN_TTL,
-            }
-
-            token = jwt.encode(payload, PASSWORD_RESET_SIGNING_KEY, algorithm="HS256")
-            redirectUri = f"{REST_REDIRECT_URI}?tok={token}"
-
-            SendMail(
-                # None: subject follows the recipient's Keycloak language.
-                None,
-                user,
-                redirectUri,
-                expiry_minutes=int(PASSWORD_RESET_TOKEN_TTL.total_seconds() // 60),
-            )
-
-            return Response({"message": "Reset password link has been sent to your email"}, status=status.HTTP_200_OK)
         except Exception:
+            # A lookup failure is independent of whether the account exists, so
+            # reporting it reveals nothing.
+            logger.exception("Password reset request failed while looking up the account")
             return Response(
                 {"errorMessage": "Unable to reset the user password"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+
+        if users:
+            # Mail failures are logged, never surfaced: a 500 here would only ever
+            # happen for an address that does have an account.
+            try:
+                user = users[0]
+
+                now = datetime.utcnow()
+                payload = {
+                    "id": user["id"],
+                    "purpose": PASSWORD_RESET_PURPOSE,
+                    "jti": secrets.token_urlsafe(16),
+                    "iat": now,
+                    "exp": now + PASSWORD_RESET_TOKEN_TTL,
+                }
+
+                token = jwt.encode(payload, PASSWORD_RESET_SIGNING_KEY, algorithm="HS256")
+                redirectUri = f"{REST_REDIRECT_URI}?tok={token}"
+
+                SendMail(
+                    # None: subject follows the recipient's Keycloak language.
+                    None,
+                    user,
+                    redirectUri,
+                    expiry_minutes=int(PASSWORD_RESET_TOKEN_TTL.total_seconds() // 60),
+                )
+            except Exception:
+                logger.exception("Failed to send the password reset email")
+        else:
+            logger.info("Password reset requested for an address with no account")
+
+        return Response({"message": "Reset password link has been sent to your email"}, status=status.HTTP_200_OK)
 
     """
     API endpoint to verify reset password token

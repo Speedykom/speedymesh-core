@@ -1690,8 +1690,7 @@
     "LoginBtn": "Login",
     "WelcomeMessage": "Welcome to {{appName}}",
     "WelcomeText": "A secure and scalable platform for decentralized data sharing.",
-    "WelcomeText2": "Built for trust, interoperability, and cross-sector collaboration.",
-    "ForgotPassword": "Forgot password?"
+    "WelcomeText2": "Built for trust, interoperability, and cross-sector collaboration."
   },
   "forgotPassword": {
     "request": {

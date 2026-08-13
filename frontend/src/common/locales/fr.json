@@ -1690,8 +1690,7 @@
     "LoginBtn": "Connexion",
     "WelcomeMessage": "Bienvenue sur {{appName}}",
     "WelcomeText": "Une plateforme sécurisée et évolutive pour le partage décentralisé de données.",
-    "WelcomeText2": "Conçue pour la confiance, l’interopérabilité et la collaboration intersectorielle.",
-    "ForgotPassword": "Mot de passe oublié ?"
+    "WelcomeText2": "Conçue pour la confiance, l’interopérabilité et la collaboration intersectorielle."
   },
   "forgotPassword": {
     "request": {

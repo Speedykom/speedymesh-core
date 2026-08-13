@@ -12,12 +12,14 @@ import {
   useConfirmResetPasswordMutation,
 } from '@/modules/user/user';
 import LanguageSwitcher from '@/common/components/LanguageSwitcher';
+import { useAuth } from '@/common/hooks/use-auth';
 
 type Status = 'loading' | 'invalid' | 'valid' | 'success';
 
 export default function ResetPasswordForm() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { signInWithKeyCloak } = useAuth();
   const [status, setStatus] = useState<Status>('loading');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -131,7 +133,7 @@ export default function ResetPasswordForm() {
           {t('forgotPassword.reset.successText')}
         </p>
         <Button
-          onClick={() => router.push('/')}
+          onClick={signInWithKeyCloak}
           className="w-full bg-primary hover:bg-primary text-white rounded-lg border-0 py-4 text-base font-medium"
         >
           {t('forgotPassword.reset.goToLogin')}

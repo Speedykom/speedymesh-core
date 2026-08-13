@@ -3,14 +3,15 @@
 import { useState } from 'react';
 import { Button } from '@tremor/react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { Mail, CheckCircle2 } from 'lucide-react';
 import { useResetPasswordMutation } from '@/modules/user/user';
 import LanguageSwitcher from '@/common/components/LanguageSwitcher';
+import { useAuth } from '@/common/hooks/use-auth';
 
 export default function ForgotPasswordForm() {
   const { t } = useTranslation();
+  const { signInWithKeyCloak } = useAuth();
   const [email, setEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
@@ -38,12 +39,13 @@ export default function ForgotPasswordForm() {
       <p className="text-gray-600 text-sm leading-relaxed">
         {t('forgotPassword.request.successText')}
       </p>
-      <Link
-        href="/"
+      <button
+        type="button"
+        onClick={signInWithKeyCloak}
         className="inline-block text-primary text-sm font-medium hover:underline"
       >
         {t('forgotPassword.request.backToLogin')}
-      </Link>
+      </button>
     </div>
   ) : (
     <form onSubmit={handleSubmit} className="w-full space-y-5">
@@ -72,12 +74,13 @@ export default function ForgotPasswordForm() {
       >
         {t('forgotPassword.request.submitBtn')}
       </Button>
-      <Link
-        href="/"
-        className="block text-center text-primary text-sm font-medium hover:underline"
+      <button
+        type="button"
+        onClick={signInWithKeyCloak}
+        className="block w-full text-center text-primary text-sm font-medium hover:underline"
       >
         {t('forgotPassword.request.backToLogin')}
-      </Link>
+      </button>
     </form>
   );
 

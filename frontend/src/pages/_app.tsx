@@ -14,6 +14,7 @@ import '@xyflow/react/dist/style.css';
 import { inter } from '@/lib/typography';
 import { WebSocketProvider } from '../common/websocket/WebSocketProvider';
 import { useEffect } from 'react';
+import { useRouter } from 'next/router';
 import { useLazyHopInstancesCheckoutQuery } from '@/modules/pipeline/hop';
 import { getHopCheckoutPollDelay } from '@/modules/pipeline/hop-polling';
 import { SearchProvider } from '@/common/contexts/SearchContext';
@@ -58,6 +59,31 @@ function HopInstancesPoller() {
   return null;
 }
 
+function LanguageFromQuery() {
+  // The Keycloak login page appends ?lang= to its forgot-password link, and the
+  // reset email appends it to the reset link, so a language chosen outside the
+  // app carries into it instead of the page opening in English.
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!router.isReady) return;
+
+    const raw = Array.isArray(router.query.lang)
+      ? router.query.lang[0]
+      : router.query.lang;
+    if (!raw) return;
+
+    const lang = raw.slice(0, 2).toLowerCase();
+    const supported = Object.keys(i18n.options.resources ?? {});
+    if (!supported.includes(lang) || i18n.language === lang) return;
+
+    i18n.changeLanguage(lang);
+    localStorage.setItem('language', lang);
+  }, [router.isReady, router.query.lang]);
+
+  return null;
+}
+
 function CsrApp({ Component, pageProps }: AppProps) {
   // ErrorBoundary wraps the whole tree — providers, the Hop poller and the
   // toast container included — so a render failure anywhere (e.g. a malformed
@@ -73,6 +99,7 @@ function CsrApp({ Component, pageProps }: AppProps) {
               <I18nextProvider i18n={i18n}>
                 <WebSocketProvider>
                   <BreadcrumbsProvider>
+                    <LanguageFromQuery />
                     <HopInstancesPoller />
                     <div className={inter.className}>
                       <Component {...pageProps} />

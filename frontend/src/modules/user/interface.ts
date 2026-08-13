@@ -55,6 +55,7 @@ export interface UserResponse {
 }
 export type ResetRequest = {
   email: string;
+  user_language?: string;
 };
 
 export type ResetPasswordRequest = {

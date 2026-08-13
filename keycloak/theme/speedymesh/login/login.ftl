@@ -184,8 +184,20 @@
                         </div>
 
                         <#if realm.resetPasswordAllowed>
+                            <#-- Carry the language chosen here into the app's reset page, which
+                                 reads ?lang= — otherwise the page always opens in English.
+                                 currentLanguageTag is the language code ("fr"); locale.current is
+                                 the display label ("Français"), so it is only a fallback. -->
+                            <#assign resetLangParam = "">
+                            <#if realm.internationalizationEnabled && locale??>
+                                <#if locale.currentLanguageTag?? && locale.currentLanguageTag?has_content>
+                                    <#assign resetLangParam = "?lang=" + locale.currentLanguageTag?lower_case?substring(0,2)>
+                                <#elseif locale.current?has_content>
+                                    <#assign resetLangParam = "?lang=" + locale.current?lower_case?substring(0,2)>
+                                </#if>
+                            </#if>
                             <div class="text-right" style="margin-top:-4px;">
-                                <a tabindex="5" href="<#if client?? && client.baseUrl?has_content>${client.baseUrl}/forgot-password<#else>${url.loginResetCredentialsUrl}</#if>"
+                                <a tabindex="5" href="<#if client?? && client.baseUrl?has_content>${client.baseUrl}/forgot-password${resetLangParam}<#else>${url.loginResetCredentialsUrl}</#if>"
                                     class="text-sm text-primary hover:text-primary-hover font-medium">
 
                                     ${msg("doForgotPassword")}

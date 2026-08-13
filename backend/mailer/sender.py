@@ -54,12 +54,13 @@ def SendMail(
     user: dict,
     redirectUri: str,
     expiry_minutes: int = 30,
+    language: str | None = None,
 ):
     email = user.get("email")
     if not email:
         return
 
-    lang = _resolve_language(_user_language(user))
+    lang = _resolve_language(language or _user_language(user))
     template_file = os.path.join(_BACKEND_DIR, "email_templates", f"reset_password_{lang}.jinja.html")
 
     # The logo is sent as an inline CID attachment rather than a base64 data URI,

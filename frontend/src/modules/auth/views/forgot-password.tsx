@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@tremor/react';
 import Image from 'next/image';
 import { useTranslation } from 'react-i18next';
+import i18n from '@/i18n';
 import { Mail, CheckCircle2 } from 'lucide-react';
 import { useResetPasswordMutation } from '@/modules/user/user';
 import LanguageSwitcher from '@/common/components/LanguageSwitcher';
@@ -36,7 +37,11 @@ export default function ForgotPasswordForm() {
 
     setError('');
     try {
-      await resetPassword({ email: trimmedEmail }).unwrap();
+      await resetPassword({
+        email: trimmedEmail,
+        // The email is written in the language this page is being read in.
+        user_language: (i18n.language || 'en').slice(0, 2).toUpperCase(),
+      }).unwrap();
       setSubmitted(true);
     } catch {
       setError('forgotPassword.request.genericError');
@@ -77,10 +82,11 @@ export default function ForgotPasswordForm() {
             placeholder={t('forgotPassword.request.emailPlaceholder')}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? 'email-error' : undefined}
-            className={`w-full pl-10 pr-3 py-2.5 border rounded-lg text-sm focus:outline-none focus:ring-1 ${error
-              ? 'border-red-300 focus:border-red-400 focus:ring-red-400'
-              : 'border-gray-200 focus:border-primary focus:ring-primary'
-              }`}
+            className={`w-full pl-10 pr-3 py-2.5 border rounded-lg text-sm focus:outline-none focus:ring-1 ${
+              error
+                ? 'border-red-300 focus:border-red-400 focus:ring-red-400'
+                : 'border-gray-200 focus:border-primary focus:ring-primary'
+            }`}
           />
         </div>
         {errorText && (

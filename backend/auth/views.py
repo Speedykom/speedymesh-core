@@ -652,6 +652,11 @@ class ResetPasswordAPI(APIView):
             required=["email"],
             properties={
                 "email": openapi.Schema(type=openapi.TYPE_STRING, description="Email address of the account to reset"),
+                "user_language": openapi.Schema(
+                    type=openapi.TYPE_STRING,
+                    enum=["EN", "FR"],
+                    description="Language for the reset email; defaults to the account's Keycloak locale.",
+                ),
             },
         ),
         responses={
@@ -677,6 +682,8 @@ class ResetPasswordAPI(APIView):
                 {"errorMessage": "Unable to reset the user password"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
 
+        user_language = request.data.get("user_language") or None
+
         if users:
             # Mail failures are logged, never surfaced: a 500 here would only ever
             # happen for an address that does have an account.
@@ -694,13 +701,17 @@ class ResetPasswordAPI(APIView):
 
                 token = jwt.encode(payload, PASSWORD_RESET_SIGNING_KEY, algorithm="HS256")
                 redirectUri = f"{REST_REDIRECT_URI}?tok={token}"
+                if user_language:
+                    # So the page the link opens is in the same language as the email.
+                    redirectUri += f"&lang={user_language.lower()[:2]}"
 
                 SendMail(
-                    # None: subject follows the recipient's Keycloak language.
+                    # None: subject follows the language resolved by the mailer.
                     None,
                     user,
                     redirectUri,
                     expiry_minutes=int(PASSWORD_RESET_TOKEN_TTL.total_seconds() // 60),
+                    language=user_language,
                 )
             except Exception:
                 logger.exception("Failed to send the password reset email")

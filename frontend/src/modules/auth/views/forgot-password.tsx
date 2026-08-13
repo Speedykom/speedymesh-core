@@ -9,6 +9,8 @@ import { useResetPasswordMutation } from '@/modules/user/user';
 import LanguageSwitcher from '@/common/components/LanguageSwitcher';
 import { useAuth } from '@/common/hooks/use-auth';
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export default function ForgotPasswordForm() {
   const { t } = useTranslation();
   const { signInWithKeyCloak } = useAuth();
@@ -19,9 +21,20 @@ export default function ForgotPasswordForm() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setError(t('forgotPassword.request.emailRequired'));
+      return;
+    }
+    if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      setError(t('forgotPassword.request.emailInvalid'));
+      return;
+    }
+
     setError('');
     try {
-      await resetPassword({ email }).unwrap();
+      await resetPassword({ email: trimmedEmail }).unwrap();
       setSubmitted(true);
     } catch (err: any) {
       setError(
@@ -48,7 +61,8 @@ export default function ForgotPasswordForm() {
       </button>
     </div>
   ) : (
-    <form onSubmit={handleSubmit} className="w-full space-y-5">
+    <form onSubmit={handleSubmit} noValidate className="w-full space-y-5">
+      {/* noValidate: the browser's native bubble ignores design, so validate in JS. */}
       <div>
         <label className="block text-sm text-gray-700 mb-1">
           {t('forgotPassword.request.emailLabel')}
@@ -61,10 +75,23 @@ export default function ForgotPasswordForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder={t('forgotPassword.request.emailPlaceholder')}
-            className="w-full pl-10 pr-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'email-error' : undefined}
+            className={`w-full pl-10 pr-3 py-2.5 border rounded-lg text-sm focus:outline-none focus:ring-1 ${error
+              ? 'border-red-300 focus:border-red-400 focus:ring-red-400'
+              : 'border-gray-200 focus:border-primary focus:ring-primary'
+              }`}
           />
         </div>
-        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+        {error && (
+          <p
+            id="email-error"
+            aria-live="polite"
+            className="mt-2 text-sm text-red-600"
+          >
+            {error}
+          </p>
+        )}
       </div>
       <Button
         type="submit"

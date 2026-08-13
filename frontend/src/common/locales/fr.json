@@ -1702,6 +1702,8 @@
       "successTitle": "Vérifiez votre e-mail",
       "successText": "Si un compte existe pour cette adresse e-mail, nous avons envoyé un lien pour réinitialiser votre mot de passe.",
       "backToLogin": "Retour à la connexion",
+      "emailRequired": "Saisissez votre adresse e-mail",
+      "emailInvalid": "Saisissez une adresse e-mail valide",
       "genericError": "Impossible d’envoyer le lien de réinitialisation. Veuillez réessayer."
     },
     "reset": {
@@ -1711,6 +1713,8 @@
       "confirmPasswordLabel": "Confirmez le nouveau mot de passe",
       "confirmPasswordPlaceholder": "Ressaisissez le nouveau mot de passe",
       "submitBtn": "Réinitialiser le mot de passe",
+      "newPasswordRequired": "Saisissez un nouveau mot de passe",
+      "confirmPasswordRequired": "Ressaisissez votre nouveau mot de passe",
       "tooShort": "Le mot de passe doit contenir au moins 8 caractères",
       "mismatch": "Les mots de passe ne correspondent pas",
       "genericError": "Impossible de réinitialiser le mot de passe. Veuillez réessayer.",

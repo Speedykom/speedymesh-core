@@ -16,6 +16,19 @@ import { useAuth } from '@/common/hooks/use-auth';
 
 type Status = 'loading' | 'invalid' | 'valid' | 'success';
 
+/** Field-scoped errors render under their input; `form` covers whole-request failures. */
+type FieldErrors = {
+  newPassword?: string;
+  confirmPassword?: string;
+  form?: string;
+};
+
+const inputClass = (hasError: boolean) =>
+  `w-full pl-10 pr-10 py-2.5 border rounded-lg text-sm focus:outline-none focus:ring-1 ${hasError
+    ? 'border-red-300 focus:border-red-400 focus:ring-red-400'
+    : 'border-gray-200 focus:border-primary focus:ring-primary'
+  }`;
+
 export default function ResetPasswordForm() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -25,7 +38,7 @@ export default function ResetPasswordForm() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState<FieldErrors>({});
 
   const [verifyResetToken] = useVerifyResetTokenMutation();
   const [confirmResetPassword, { isLoading }] =
@@ -50,14 +63,23 @@ export default function ResetPasswordForm() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError('');
 
-    if (newPassword.length < 8) {
-      setError(t('forgotPassword.reset.tooShort'));
-      return;
+    // Report every field problem at once rather than one per submit.
+    const nextErrors: FieldErrors = {};
+    if (!newPassword) {
+      nextErrors.newPassword = t('forgotPassword.reset.newPasswordRequired');
+    } else if (newPassword.length < 8) {
+      nextErrors.newPassword = t('forgotPassword.reset.tooShort');
     }
-    if (newPassword !== confirmPassword) {
-      setError(t('forgotPassword.reset.mismatch'));
+    if (!confirmPassword) {
+      nextErrors.confirmPassword = t(
+        'forgotPassword.reset.confirmPasswordRequired'
+      );
+    } else if (newPassword !== confirmPassword) {
+      nextErrors.confirmPassword = t('forgotPassword.reset.mismatch');
+    }
+    setErrors(nextErrors);
+    if (nextErrors.newPassword || nextErrors.confirmPassword) {
       return;
     }
 
@@ -73,9 +95,9 @@ export default function ResetPasswordForm() {
         setStatus('invalid');
         return;
       }
-      setError(
-        err?.data?.errorMessage ?? t('forgotPassword.reset.genericError')
-      );
+      setErrors({
+        form: err?.data?.errorMessage ?? t('forgotPassword.reset.genericError'),
+      });
     }
   };
 
@@ -146,7 +168,8 @@ export default function ResetPasswordForm() {
         <h1 className="font-bold text-3xl text-gray-900 mb-8">
           {t('forgotPassword.reset.title')}
         </h1>
-        <form onSubmit={handleSubmit} className="w-full space-y-5">
+        {/* noValidate: the browser's native bubble ignores design, so validate in JS. */}
+        <form onSubmit={handleSubmit} noValidate className="w-full space-y-5">
           <div>
             <label className="block text-sm text-gray-700 mb-1">
               {t('forgotPassword.reset.newPasswordLabel')}
@@ -159,7 +182,11 @@ export default function ResetPasswordForm() {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder={t('forgotPassword.reset.newPasswordPlaceholder')}
-                className="w-full pl-10 pr-10 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                aria-invalid={Boolean(errors.newPassword)}
+                aria-describedby={
+                  errors.newPassword ? 'new-password-error' : undefined
+                }
+                className={inputClass(Boolean(errors.newPassword))}
               />
               <button
                 type="button"
@@ -173,6 +200,15 @@ export default function ResetPasswordForm() {
                 )}
               </button>
             </div>
+            {errors.newPassword && (
+              <p
+                id="new-password-error"
+                aria-live="polite"
+                className="mt-2 text-sm text-red-600"
+              >
+                {errors.newPassword}
+              </p>
+            )}
           </div>
           <div>
             <label className="block text-sm text-gray-700 mb-1">
@@ -188,7 +224,11 @@ export default function ResetPasswordForm() {
                 placeholder={t(
                   'forgotPassword.reset.confirmPasswordPlaceholder'
                 )}
-                className="w-full pl-10 pr-10 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                aria-invalid={Boolean(errors.confirmPassword)}
+                aria-describedby={
+                  errors.confirmPassword ? 'confirm-password-error' : undefined
+                }
+                className={inputClass(Boolean(errors.confirmPassword))}
               />
               <button
                 type="button"
@@ -202,8 +242,21 @@ export default function ResetPasswordForm() {
                 )}
               </button>
             </div>
+            {errors.confirmPassword && (
+              <p
+                id="confirm-password-error"
+                aria-live="polite"
+                className="mt-2 text-sm text-red-600"
+              >
+                {errors.confirmPassword}
+              </p>
+            )}
           </div>
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {errors.form && (
+            <p aria-live="polite" className="text-sm text-red-600">
+              {errors.form}
+            </p>
+          )}
           <Button
             type="submit"
             loading={isLoading}

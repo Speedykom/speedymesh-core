@@ -1702,6 +1702,8 @@
       "successTitle": "Check your email",
       "successText": "If an account exists for that email address, we've sent a link to reset your password.",
       "backToLogin": "Back to login",
+      "emailRequired": "Enter your email address",
+      "emailInvalid": "Enter a valid email address",
       "genericError": "Unable to send the reset link. Please try again."
     },
     "reset": {
@@ -1711,6 +1713,8 @@
       "confirmPasswordLabel": "Confirm new password",
       "confirmPasswordPlaceholder": "Re-enter new password",
       "submitBtn": "Reset password",
+      "newPasswordRequired": "Enter a new password",
+      "confirmPasswordRequired": "Re-enter your new password",
       "tooShort": "Password must be at least 8 characters",
       "mismatch": "Passwords do not match",
       "genericError": "Unable to reset the password. Please try again.",

@@ -126,6 +126,38 @@ export default function GrowthChart({
       .attr('font-family', 'sans-serif')
       .text((d) => String(d));
 
+    // Skip intermediate month labels once there isn't enough width to fit
+    // one per month without overlapping. Walk left to right and only keep a
+    // label once it's at least minLabelSpacing past the last kept one, then
+    // make sure the most recent month is always included — swapping out the
+    // last greedily-kept label for it if the two would otherwise land too
+    // close together. Because x-positions only increase with index, the
+    // final pair is then guaranteed to be at least minLabelSpacing apart:
+    // whatever label preceded the swapped-out one was already that far from
+    // it, and the most recent month's position is never behind it.
+    const minLabelSpacing = 42;
+    const visibleLabelIndexList: number[] = [];
+    let lastShownX = -Infinity;
+    months.forEach((_, i) => {
+      if (monthXPos[i] - lastShownX >= minLabelSpacing) {
+        visibleLabelIndexList.push(i);
+        lastShownX = monthXPos[i];
+      }
+    });
+    const lastMonthIndex = months.length - 1;
+    const lastShownIndex =
+      visibleLabelIndexList[visibleLabelIndexList.length - 1];
+    if (lastShownIndex !== lastMonthIndex) {
+      if (
+        visibleLabelIndexList.length > 1 &&
+        monthXPos[lastMonthIndex] - lastShownX < minLabelSpacing
+      ) {
+        visibleLabelIndexList.pop();
+      }
+      visibleLabelIndexList.push(lastMonthIndex);
+    }
+    const visibleLabelIndices = new Set(visibleLabelIndexList);
+
     months.forEach((mo, i) => {
       g.append('line')
         .attr('x1', monthXPos[i])
@@ -134,14 +166,17 @@ export default function GrowthChart({
         .attr('y2', iH + 5)
         .attr('stroke', '#d1d5db')
         .attr('stroke-width', 1.5);
-      g.append('text')
-        .attr('x', monthXPos[i])
-        .attr('y', iH + 20)
-        .attr('text-anchor', 'middle')
-        .attr('fill', '#9ca3af')
-        .attr('font-size', 12)
-        .attr('font-family', 'sans-serif')
-        .text(tlRef.current.months[i]);
+
+      if (visibleLabelIndices.has(i)) {
+        g.append('text')
+          .attr('x', monthXPos[i])
+          .attr('y', iH + 20)
+          .attr('text-anchor', 'middle')
+          .attr('fill', '#9ca3af')
+          .attr('font-size', 12)
+          .attr('font-family', 'sans-serif')
+          .text(tlRef.current.months[i]);
+      }
     });
 
     const lineGen = d3
@@ -345,7 +380,7 @@ export default function GrowthChart({
         )}
       </div>
 
-      <div className="flex justify-center items-center space-x-5 mt-4">
+      <div className="flex flex-wrap justify-center items-center gap-x-5 gap-y-2 mt-4 px-2">
         {series.map((s, i) => (
           <div
             key={s.key}

@@ -64,7 +64,10 @@ const EmbeddedDashboard: React.FC<EmbeddedDashboardProps> = ({
   return (
     <>
       {isActive && (
-        <div ref={ref} className="h-screen embed-iframe-container" />
+        <div
+          ref={ref}
+          className="h-[calc(100vh-4rem)] embed-iframe-container"
+        />
       )}
     </>
   );

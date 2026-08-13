@@ -69,6 +69,7 @@ export const WithAction: Story = {
 };
 
 export const Stacked: Story = {
+  args: { title: 'Contract Metadata', children: null },
   render: () => (
     <div className="flex flex-col gap-6 max-w-2xl">
       <Section title="Contract Metadata">

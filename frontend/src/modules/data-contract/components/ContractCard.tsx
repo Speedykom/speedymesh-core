@@ -24,7 +24,7 @@ interface ContractCardProps {
 }
 
 const STATUS_BADGE: Record<string, { bg: string; text: string }> = {
-  active: { bg: '#DCFCE7', text: '#56A09A' },
+  active: { bg: '#DCFCE7', text: 'rgb(var(--color-primary))' },
   draft: { bg: '#F3F4F6', text: '#6B7280' },
   deprecated: { bg: '#FEF3C7', text: '#D97706' },
 };

@@ -5,6 +5,7 @@ import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import Tabs from '@/common/components/ui/Tabs';
 import {
   useListAccountsQuery,
   useGetRealmRoleOfUserQuery,
@@ -26,7 +27,9 @@ import {
 import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
 import { InlineCreator } from '@/common/components/SuperAdmin/shared/InlineCreator';
 import { ActionCard } from '@/common/components/SuperAdmin/shared/ActionCard';
+import { InviteAdminFields } from '@/common/components/SuperAdmin/shared/InviteAdminFields';
 import Modal from '@/common/components/ui/Modal';
+import { Avatar } from '@/common/components/ui/Avatar';
 import { EMAIL_RE } from '@/common/components/SuperAdmin/shared/types';
 
 const ROLE_INVITE_PERMISSIONS: Record<string, string[]> = {
@@ -134,7 +137,7 @@ function CustomSelect({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={searchPlaceholder ?? 'Search...'}
-                className="w-full pl-9 pr-3 py-2 text-[14px] text-gray-900 placeholder-gray-400 border border-gray-200 rounded-lg outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e]"
+                className="w-full pl-9 pr-3 py-2 text-[14px] text-gray-900 placeholder-gray-400 border border-gray-200 rounded-lg outline-none focus:border-primary focus:ring-1 focus:ring-primary"
               />
             </div>
           </div>
@@ -151,14 +154,14 @@ function CustomSelect({
                     setOpen(false);
                   }}
                   className={`px-4 py-3 cursor-pointer hover:bg-gray-50 transition-colors ${
-                    opt.value === value ? 'bg-[#eff6f5]' : ''
+                    opt.value === value ? 'bg-primary-50' : ''
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       {opt.icon && (
                         <span
-                          className={`flex-shrink-0 ${opt.value === value ? 'text-[#5ca69e]' : 'text-gray-400'}`}
+                          className={`flex-shrink-0 ${opt.value === value ? 'text-primary' : 'text-gray-400'}`}
                         >
                           {opt.icon}
                         </span>
@@ -166,7 +169,7 @@ function CustomSelect({
                       <span
                         className={`text-[13.5px] truncate ${
                           opt.value === value
-                            ? 'text-[#5ca69e] font-medium'
+                            ? 'text-primary font-medium'
                             : 'text-gray-900'
                         }`}
                       >
@@ -378,6 +381,7 @@ const RowActions = ({
   disableLabel,
   deleteLabel,
   isSuperAdmin,
+  username,
   onEnable,
   onDisable,
   onDelete,
@@ -387,6 +391,7 @@ const RowActions = ({
   disableLabel: string;
   deleteLabel: string;
   isSuperAdmin: boolean;
+  username?: string;
   onEnable: () => void;
   onDisable: () => void;
   onDelete: () => void;
@@ -395,6 +400,7 @@ const RowActions = ({
     <button
       onClick={isEnabled ? onDisable : onEnable}
       disabled={isSuperAdmin}
+      data-testid={`um-toggle-${username ?? ''}`}
       title={isEnabled ? disableLabel : enableLabel}
       aria-label={isEnabled ? disableLabel : enableLabel}
       className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
@@ -410,18 +416,13 @@ const RowActions = ({
     <button
       onClick={onDelete}
       disabled={isSuperAdmin}
+      data-testid={`um-delete-${username ?? ''}`}
       title={deleteLabel}
       aria-label={deleteLabel}
       className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${isSuperAdmin ? 'text-gray-300 cursor-not-allowed' : 'text-[#ef4444] hover:bg-red-50 hover:text-[#dc2626]'}`}
     >
       <TrashIcon />
     </button>
-  </div>
-);
-
-const Avatar = ({ initial }: { initial: string }) => (
-  <div className="w-10 h-10 rounded-full bg-[#5ca69e] text-white flex-shrink-0 flex items-center justify-center font-medium text-[16px]">
-    {initial.toUpperCase()}
   </div>
 );
 
@@ -473,7 +474,7 @@ function InviteUserModal({
 }) {
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
-  const [emailFormatError, setEmailFormatError] = useState('');
+  const [emailError, setEmailError] = useState('');
   const role = allowedRoles[0] ?? '';
   const [targetId, setTargetId] = useState('');
   const [message, setMessage] = useState('');
@@ -562,7 +563,7 @@ function InviteUserModal({
   const handleSend = async () => {
     if (!email || !role) return;
     if (!EMAIL_RE.test(email.trim())) {
-      setEmailFormatError(t('usersView.inviteModal.invalidEmail'));
+      setEmailError(t('usersView.inviteModal.invalidEmail'));
       return;
     }
     if (showOrgSelector && !targetId) {
@@ -662,13 +663,13 @@ function InviteUserModal({
               isCreatingTeam ||
               isCreatingOrg ||
               !email ||
-              !!emailFormatError ||
+              !!emailError ||
               !EMAIL_RE.test(email.trim()) ||
               orgMode === 'create' ||
               teamMode === 'create' ||
               (showOrgSelector && !targetId)
             }
-            className="px-5 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading
               ? t('usersView.inviteModal.sending')
@@ -686,106 +687,26 @@ function InviteUserModal({
           <p className="text-[13px] text-blue-500 mt-0.5">{roleNote}</p>
         </div>
 
-        {/* Email Address */}
-        <div>
-          <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-            {t('usersView.inviteModal.emailLabel')}{' '}
-            <span className="text-red-500">*</span>
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <rect width="20" height="16" x="2" y="4" rx="2" />
-                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-              </svg>
-            </div>
-            <input
-              type="email"
-              placeholder={t('usersView.inviteModal.emailPlaceholder')}
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setApiError('');
-                if (emailFormatError) setEmailFormatError('');
-              }}
-              onBlur={() => {
-                const trimmed = email.trim();
-                if (trimmed && !EMAIL_RE.test(trimmed)) {
-                  setEmailFormatError(t('usersView.inviteModal.invalidEmail'));
-                } else {
-                  setEmailFormatError('');
-                }
-              }}
-              className={`block w-full pl-10 pr-4 py-2.5 bg-white border rounded-lg text-[14px] text-gray-900 outline-none placeholder-gray-400 shadow-sm transition-shadow ${
-                emailFormatError
-                  ? 'border-red-400 focus:border-red-400 focus:ring-1 focus:ring-red-300'
-                  : 'border-gray-200 focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e]'
-              }`}
-            />
-          </div>
-          {(emailFormatError || apiError) && (
-            <p className="text-[12.5px] text-red-500 mt-1.5">
-              {emailFormatError || apiError}
-            </p>
-          )}
-        </div>
+        <InviteAdminFields
+          email={email}
+          onEmailChange={(v) => {
+            setEmail(v);
+            setApiError('');
+            if (emailError) setEmailError('');
+          }}
+          emailError={emailError}
+          message={message}
+          onMessageChange={setMessage}
+          lang={lang}
+          onLangChange={setLang}
+          disabled={isLoading || isCreatingOrg || isCreatingTeam}
+        />
 
-        {/* Invitation Message */}
-        <div>
-          <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-            {t('usersView.inviteModal.messageLabel')}{' '}
-            <span className="text-gray-400 text-[12px] font-normal">
-              {t('usersView.inviteModal.optional')}
-            </span>
-          </label>
-          <textarea
-            placeholder={t('usersView.inviteModal.messagePlaceholder')}
-            value={message}
-            onChange={(e) => setMessage(e.target.value.slice(0, 300))}
-            rows={4}
-            className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm transition-shadow resize-none"
-          />
-          <p className="text-[12px] text-gray-400 mt-1">
-            {t('usersView.inviteModal.characters', {
-              count: message.length,
-              max: 300,
-            })}
-          </p>
-        </div>
-
-        <div>
-          <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-            {t('usersView.inviteModal.langLabel')}
-          </label>
-          <div className="flex gap-2">
-            {(['EN', 'FR'] as const).map((l) => (
-              <button
-                key={l}
-                type="button"
-                onClick={() => setLang(l)}
-                className={`flex-1 py-2 rounded-lg border text-[13.5px] font-medium transition-colors ${
-                  lang === l
-                    ? 'bg-[#5ca69e] border-[#5ca69e] text-white shadow-sm'
-                    : 'bg-white border-gray-200 text-gray-600 hover:border-[#5ca69e] hover:text-[#5ca69e]'
-                }`}
-              >
-                {l === 'EN'
-                  ? t('usersView.inviteModal.langEN')
-                  : t('usersView.inviteModal.langFR')}
-              </button>
-            ))}
+        {apiError && (
+          <div className="flex items-start gap-2 px-3 py-2.5 bg-red-50 border border-red-200 rounded-lg text-[12.5px] text-red-700">
+            <span>{apiError}</span>
           </div>
-        </div>
+        )}
 
         {/* Organisation selector (super_admin → org_admin) */}
         {showOrgSelector && (
@@ -818,7 +739,7 @@ function InviteUserModal({
                   {pendingOrgName}
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-[#56a09a] font-semibold uppercase tracking-wide">
+                  <span className="text-[11px] text-primary font-semibold uppercase tracking-wide">
                     {t('usersView.inviteModal.newOrg')}
                   </span>
                   <button
@@ -841,14 +762,12 @@ function InviteUserModal({
                   icon={<Building2 size={16} />}
                   title={t('usersView.inviteModal.orgLabel')}
                   description={t('usersView.inviteModal.selectOrgDesc')}
-                  color="#56a09a"
                   onClick={() => setOrgMode('select')}
                 />
                 <ActionCard
                   icon={<Plus size={16} />}
                   title={t('usersView.inviteModal.createNewOrg')}
                   description={t('usersView.inviteModal.createOrgDesc')}
-                  color="#56a09a"
                   onClick={() => setOrgMode('create')}
                 />
               </div>
@@ -917,7 +836,7 @@ function InviteUserModal({
                   {pendingTeamName}
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-[#5ca69e] font-semibold uppercase tracking-wide">
+                  <span className="text-[11px] text-primary font-semibold uppercase tracking-wide">
                     {t('usersView.inviteModal.newTeam')}
                   </span>
                   <button
@@ -940,14 +859,12 @@ function InviteUserModal({
                   icon={<Users size={16} />}
                   title={t('usersView.inviteModal.teamLabel')}
                   description={t('usersView.inviteModal.selectTeamDesc')}
-                  color="#5ca69e"
                   onClick={() => setTeamMode('select')}
                 />
                 <ActionCard
                   icon={<Plus size={16} />}
                   title={t('usersView.inviteModal.createNewTeam')}
                   description={t('usersView.inviteModal.createTeamDesc')}
-                  color="#5ca69e"
                   onClick={() => setTeamMode('create')}
                 />
               </div>
@@ -1095,7 +1012,7 @@ function FiltersModal({
               >
                 <div
                   onClick={onChange}
-                  className={`w-[18px] h-[18px] rounded-[4px] border-2 flex items-center justify-center flex-shrink-0 transition-colors ${checked ? 'bg-[#5ca69e] border-[#5ca69e]' : 'border-gray-300 group-hover:border-[#5ca69e]'}`}
+                  className={`w-[18px] h-[18px] rounded-[4px] border-2 flex items-center justify-center flex-shrink-0 transition-colors ${checked ? 'bg-primary border-primary' : 'border-gray-300 group-hover:border-primary'}`}
                 >
                   {checked && (
                     <svg
@@ -1169,7 +1086,7 @@ function FiltersModal({
               onApply(activeChecked, inactiveChecked, orgFilter, teamFilter);
               close();
             }}
-            className="flex-1 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm"
+            className="flex-1 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[14px] font-medium transition-colors shadow-sm"
           >
             {t('usersView.filters.apply')}
           </button>
@@ -1273,7 +1190,7 @@ function EnableUserModal({
           height="22"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="#5ca69e"
+          className="stroke-primary"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -1558,7 +1475,11 @@ function buildUserColumns(
           `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim();
         return (
           <div className="flex items-center gap-3 min-w-0">
-            <Avatar initial={user.firstName?.[0] ?? 'U'} />
+            <Avatar
+              firstName={user.firstName}
+              lastName={user.lastName}
+              size="md"
+            />
             <div className="flex flex-col min-w-0">
               <TruncatedText
                 text={fullName}
@@ -1655,6 +1576,7 @@ function buildUserColumns(
         disableLabel={t('usersView.actions.disable')}
         deleteLabel={t('usersView.actions.delete')}
         isSuperAdmin={user.realm_role?.includes('super_admin') ?? false}
+        username={user.username}
         onEnable={() => onTarget.enable(user)}
         onDisable={() => onTarget.disable(user)}
         onDelete={() => onTarget.del(user)}
@@ -1789,7 +1711,7 @@ function buildInvitationColumns(
               aria-label={resendLabel}
               className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
                 isPending
-                  ? 'text-[#5ca69e] hover:bg-[#eef5f4] hover:text-[#4f928a]'
+                  ? 'text-primary hover:bg-primary-50 hover:text-primary-hover'
                   : 'text-gray-300 cursor-not-allowed'
               }`}
             >
@@ -2080,7 +2002,7 @@ export default function AccountsPage() {
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="animate-spin text-[#5ca69e]"
+                  className="animate-spin text-primary"
                 >
                   <path d="M21 12a9 9 0 1 1-6.219-8.56" />
                 </svg>
@@ -2103,16 +2025,17 @@ export default function AccountsPage() {
             </div>
             <input
               type="text"
+              data-testid="um-user-search"
               placeholder={t('usersView.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              className="block w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 transition-shadow shadow-sm"
+              className="block w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder-gray-400 transition-shadow shadow-sm"
             />
             {isFetching && (
-              <p className="absolute left-0 -bottom-5 text-[12px] text-[#5ca69e]">
+              <p className="absolute left-0 -bottom-5 text-[12px] text-primary">
                 {t('usersView.searching')}
               </p>
             )}
@@ -2120,13 +2043,13 @@ export default function AccountsPage() {
           <div className="flex items-center gap-3 mt-2 sm:mt-0">
             <button
               onClick={() => setShowInviteModal(true)}
-              className="flex-1 sm:flex-none bg-[#5ca69e] hover:bg-[#4f928a] text-white px-4 py-2.5 rounded-lg text-[14px] font-medium transition-colors shadow-sm whitespace-nowrap"
+              className="flex-1 sm:flex-none bg-primary hover:bg-primary-hover text-white px-4 py-2.5 rounded-lg text-[14px] font-medium transition-colors shadow-sm whitespace-nowrap"
             >
               {t('usersView.newUserButton')}
             </button>
             <button
               onClick={() => setShowFiltersModal(true)}
-              className={`flex-1 sm:flex-none border hover:bg-gray-50 px-4 py-2.5 rounded-lg text-[14px] font-medium flex items-center justify-center gap-2 transition-colors shadow-sm ${filterActive || filterInactive ? 'bg-[#eef5f4] border-[#5ca69e] text-[#5ca69e]' : 'bg-white border-gray-200 text-gray-700'}`}
+              className={`flex-1 sm:flex-none border hover:bg-gray-50 px-4 py-2.5 rounded-lg text-[14px] font-medium flex items-center justify-center gap-2 transition-colors shadow-sm ${filterActive || filterInactive ? 'bg-primary-50 border-primary text-primary' : 'bg-white border-gray-200 text-gray-700'}`}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -2143,43 +2066,30 @@ export default function AccountsPage() {
               </svg>
               {t('usersView.filtersButton')}
               {(filterActive || filterInactive) && (
-                <span className="w-2 h-2 rounded-full bg-[#5ca69e] flex-shrink-0" />
+                <span className="w-2 h-2 rounded-full bg-primary flex-shrink-0" />
               )}
             </button>
           </div>
         </div>
 
-        <div className="flex gap-5 sm:gap-8 border-b border-gray-200 mb-6 overflow-x-auto scrollbar-none">
-          {(
-            [
-              { key: 'allUsers', count: totalUsers },
-              {
-                key: 'pendingInvitations',
-                count: pendingInvitations.filter(
-                  (inv) => inv.status === 'pending'
-                ).length,
-              },
-            ] as const
-          ).map(({ key, count }) => {
-            const active = activeTab === key;
-            return (
-              <button
-                key={key}
-                onClick={() => setActiveTab(key)}
-                className={`flex items-center gap-2 sm:gap-2.5 pb-3 sm:pb-3.5 border-b-2 flex-shrink-0 transition-colors ${active ? 'border-[#5ca69e] text-[#5ca69e]' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
-              >
-                <span className="text-[13.5px] sm:text-[14.5px] font-medium">
-                  {t(`usersView.tabs.${key}`)}
-                </span>
-                <span
-                  className={`py-0.5 px-2 rounded-md text-[11px] sm:text-[12px] font-semibold ${active ? 'bg-[#eef5f4] text-[#5ca69e]' : 'bg-gray-100 text-gray-500'}`}
-                >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <Tabs
+          tabs={[
+            {
+              key: 'allUsers',
+              label: t('usersView.tabs.allUsers'),
+              count: totalUsers,
+            },
+            {
+              key: 'pendingInvitations',
+              label: t('usersView.tabs.pendingInvitations'),
+              count: pendingInvitations.filter(
+                (inv) => inv.status === 'pending'
+              ).length,
+            },
+          ]}
+          activeKey={activeTab}
+          onChange={setActiveTab}
+        />
 
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
           {activeTab === 'pendingInvitations' && (
@@ -2258,7 +2168,7 @@ export default function AccountsPage() {
                         <button
                           key={p}
                           onClick={() => setInvCurrentPage(p)}
-                          className={`w-[34px] h-[34px] flex items-center justify-center rounded-lg text-[14px] font-medium transition-colors ${p === invCurrentPage ? 'bg-[#5ca69e] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50'}`}
+                          className={`w-[34px] h-[34px] flex items-center justify-center rounded-lg text-[14px] font-medium transition-colors ${p === invCurrentPage ? 'bg-primary text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50'}`}
                         >
                           {p}
                         </button>
@@ -2374,7 +2284,7 @@ export default function AccountsPage() {
                         <button
                           key={p}
                           onClick={() => setCurrentPage(p)}
-                          className={`w-[34px] h-[34px] flex items-center justify-center rounded-lg text-[14px] font-medium transition-colors ${p === currentPage ? 'bg-[#5ca69e] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50'}`}
+                          className={`w-[34px] h-[34px] flex items-center justify-center rounded-lg text-[14px] font-medium transition-colors ${p === currentPage ? 'bg-primary text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50'}`}
                         >
                           {p}
                         </button>

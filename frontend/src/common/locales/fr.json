@@ -1,7 +1,7 @@
 {
   "onboarding": {
     "badge": "Intégration par invitation",
-    "welcomeTitle": "Bienvenue sur SpeedyMesh",
+    "welcomeTitle": "Bienvenue sur {{appName}}",
     "welcomeSubtitle": "Commencez avec {{org}} en configurant votre compte",
     "welcomeSubtitleGeneric": "Configurez votre compte pour commencer",
     "stepReview": "Vérification",
@@ -343,7 +343,8 @@
     "errors": {
       "nameRequired": "Vous devez sélectionner un utilisateur pour l'administrateur de l'équipe.",
       "teamNameAlreadyExists": "Le nom de l'équipe existe déjà.",
-      "unexpectedError": "Une erreur inattendue s'est produite. Veuillez contacter l'administrateur."
+      "unexpectedError": "Une erreur inattendue s'est produite. Veuillez contacter l'administrateur.",
+      "inviteFailedTeamCreated": "L'invitation a échoué et l'équipe n'a pas pu être supprimée. Veuillez la supprimer manuellement ou contacter un administrateur."
     },
     "managementValidationFields": {
       "teamName": "Le nom de l'équipe est requis."
@@ -1621,7 +1622,7 @@
     "helpText": "Le port d'entrée montre comment les données brutes entrent dans ce produit — il est lié au pipeline en amont responsable de l'ingestion et de la livraison des données."
   },
   "learnMore": {
-    "learnMoreText": "Savoir plus à propos de SpeedyMesh"
+    "learnMoreText": "Savoir plus à propos de {{appName}}"
   },
   "lightweightProduct": {
     "contractStep": {
@@ -1687,7 +1688,7 @@
   },
   "login": {
     "LoginBtn": "Connexion",
-    "WelcomeMessage": "Bienvenue sur SpeedyMesh",
+    "WelcomeMessage": "Bienvenue sur {{appName}}",
     "WelcomeText": "Une plateforme sécurisée et évolutive pour le partage décentralisé de données.",
     "WelcomeText2": "Conçue pour la confiance, l’interopérabilité et la collaboration intersectorielle."
   },
@@ -2124,7 +2125,7 @@
     "teamsLabel": "Date de création"
   },
   "topbar": {
-    "homeTitle": "Speedymesh Data Space Framework",
+    "homeTitle": "{{appName}} Data Space Framework",
     "accessRequests": "Demandes d'accès",
     "admin": "Admin",
     "appAccounts": "Comptes d’applications",
@@ -2363,7 +2364,7 @@
       "noteForOrgAdmin": "Les invitations d'administrateur d'organisation sont réservées aux administrateurs d'équipe",
       "noteForTeamAdmin": "Les invitations d'administrateur d'équipe sont réservées aux utilisateurs standard",
       "emailLabel": "Adresse e-mail",
-      "emailPlaceholder": "hello@speedykom.de",
+      "emailPlaceholder": "nouvel.utilisateur@{{appDomain}}",
       "invalidEmail": "Veuillez saisir une adresse e-mail valide.",
       "messageLabel": "Message d'invitation",
       "optional": "Optionnel",
@@ -2689,6 +2690,8 @@
     "inviteNewAdmin": "Inviter un nouvel admin",
     "messageLabel": "Message",
     "messagePlaceholder": "Ajouter un message personnel (facultatif)...",
+    "pendingTitle": "Activation en attente",
+    "pendingDesc": "L'invitation sera envoyée une fois l'organisation créée.",
     "orgCreatedInviteEmailExists": "Organisation créée. L'adresse email est déjà utilisée.",
     "orgCreatedInviteFailed": "Organisation créée, mais l'invitation n'a pas pu être envoyée.",
     "orgCreatedInvitePending": "Organisation créée. Cet email a déjà une invitation en attente.",

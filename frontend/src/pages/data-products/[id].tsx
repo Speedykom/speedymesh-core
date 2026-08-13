@@ -53,6 +53,8 @@ import type { DagDetails } from '@/modules/process/interface';
 import { Delete } from '@/modules/data-product/views/delete';
 import { motion, AnimatePresence } from 'framer-motion';
 import TopBar from '@/common/components/layout/TopBar';
+import { Loading } from '@/common/components/ui/Loading';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import ShareDataProductModal from '@/modules/data-product/components/ShareDataProduct';
 import EditDataProduct from '@/modules/data-product/views/edit';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
@@ -85,8 +87,8 @@ function DataProductPreviewTab({
 
   if (isLoading)
     return (
-      <div className="p-4 text-gray-600">
-        {t('common.loading') || 'Loading...'}
+      <div className="flex items-center justify-center py-24">
+        <PageLoader />
       </div>
     );
   if (error) {
@@ -308,13 +310,7 @@ export default function DataProductDetailsPage() {
   }, [router.query.tab, permissionData]);
 
   if (productLoading) {
-    return (
-      <Layout>
-        <div className="flex justify-center items-center h-full">
-          <div className="text-xl text-gray-600">Loading...</div>
-        </div>
-      </Layout>
-    );
+    return <Loading />;
   }
 
   if (productError) {
@@ -337,15 +333,7 @@ export default function DataProductDetailsPage() {
     );
   }
 
-  if (rolesLoading || permissionLoading) {
-    return (
-      <Layout>
-        <div className="flex justify-center items-center h-full">
-          <div className="text-xl text-gray-600">Loading...</div>
-        </div>
-      </Layout>
-    );
-  }
+  if (rolesLoading || permissionLoading) return <Loading />;
   if (rolesError || permissionError) {
     return (
       <Layout>

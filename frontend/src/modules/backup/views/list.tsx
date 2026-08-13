@@ -8,7 +8,7 @@ import {
   TableHeaderCell,
   Switch,
 } from '@tremor/react';
-import { Loader } from '@/common/components/ui/Loader';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import {
   useGetBackupsQuery,
   useCreateDagRunMutation,
@@ -144,9 +144,7 @@ export default function BackupList() {
       <div className="mt-5">
         {isLoading ? (
           <div className="flex h-96 bg-white shadow-md border rounded-md items-center justify-center">
-            <div className="w-16 h-16">
-              <Loader />
-            </div>
+            <PageLoader />
           </div>
         ) : (
           isSuccess && (

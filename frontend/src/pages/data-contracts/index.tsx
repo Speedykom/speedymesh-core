@@ -4,17 +4,16 @@ import TopBar from '@/common/components/layout/TopBar';
 import { usePermission } from '@/common/hooks/use-permission';
 import DataContractList from '@/modules/data-contract/views/list';
 import { useMeQuery } from '@modules/auth/auth';
-import { useTranslation } from 'react-i18next';
 import { SearchProvider } from '@/common/contexts/SearchContext';
+import { Loading } from '@/common/components/ui/Loading';
 
 export default function DataContracts() {
-  const { t } = useTranslation();
   const { hasPermission } = usePermission();
   const { data: userData, isLoading } = useMeQuery('');
 
   // Check team or organization membership
   const isMemberOfTeamOrOrg = userData?.team_org_membership;
-  if (isLoading) return <p>{t('common.loading')}</p>;
+  if (isLoading) return <Loading />;
 
   return (
     <SearchProvider>

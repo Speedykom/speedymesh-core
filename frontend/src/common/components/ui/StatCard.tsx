@@ -41,7 +41,7 @@ export function StatCard(props: StatCardProps) {
     return (
       <motion.div
         whileHover={hoverAnimation}
-        className={`flex items-center justify-between gap-3 p-4 rounded-lg border border-gray-100 ${className}`}
+        className={`flex items-center justify-between gap-3 p-4 rounded-lg border border-[#EBE6E8] ${className}`}
         style={{ borderLeftWidth: '4px', borderLeftColor: props.borderColor }}
       >
         <span className="text-[13px] text-gray-500 truncate min-w-0">
@@ -64,7 +64,7 @@ export function StatCard(props: StatCardProps) {
     return (
       <motion.div
         whileHover={hoverAnimation}
-        className={`bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 ${className}`}
+        className={`bg-white rounded-xl border border-[#EBE6E8] shadow-sm px-5 py-4 ${className}`}
       >
         <div
           className={`w-8 h-8 rounded-lg flex items-center justify-center mb-3 ${accent}`}
@@ -86,7 +86,7 @@ export function StatCard(props: StatCardProps) {
   return (
     <motion.div
       whileHover={hoverAnimation}
-      className={`bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 flex items-center gap-4 ${className}`}
+      className={`bg-white rounded-xl border border-[#EBE6E8] shadow-sm px-5 py-4 flex items-center gap-4 ${className}`}
     >
       <div
         className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${accent}`}

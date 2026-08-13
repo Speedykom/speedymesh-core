@@ -4,16 +4,13 @@
 import { useTranslation } from 'react-i18next';
 import { useState, useEffect } from 'react';
 import { usePermission } from '@/common/hooks/use-permission';
-import { useModal } from '@/common/hooks/use-modal';
 import {
   useGetAllPipelinesQuery,
   useDownloadPipelineQuery,
   useUploadTemplateMutation,
 } from '../pipeline';
-import { AddPipeline } from './add';
 import { DeletePipeline } from './delete';
-import { UploadPipeline } from './upload';
-import { TemplateModal } from './template-modal';
+import { CreatePipelineModal } from './CreatePipelineModal';
 import { toast } from 'react-toastify';
 import { skipToken } from '@reduxjs/toolkit/query/react';
 import UploadFilesModal from './upload-modal';
@@ -37,7 +34,7 @@ import { PageLoader } from '@/common/components/ui/PageLoader';
 export const MyPipelines = () => {
   const { hasPermission } = usePermission();
   const { t } = useTranslation();
-  const [template, setTemplate] = useState<any>();
+  const [createModalOpen, setCreateModalOpen] = useState(false);
   const [uploadModal, setUploadModal] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [selectedPipeline, setSelectedPipeline] = useState('');
@@ -51,8 +48,6 @@ export const MyPipelines = () => {
   >(null);
   const [deletePipelineId, setDeletePipelineId] = useState<string | null>(null);
   const defaultPageSize = 6;
-  const { showModal, hideModal } = useModal();
-
   const [debouncedSearch] = useDebounce(localSearch, 500);
 
   const { data, refetch, isFetching } = useGetAllPipelinesQuery({
@@ -117,27 +112,7 @@ export const MyPipelines = () => {
     }
   }, [downloadData, downloadError, selectedPipeline]);
 
-  const showConfirmModal = () =>
-    showModal({
-      title: '',
-      Component: () => (
-        <TemplateModal onSelect={onSelect} hideModal={hideModal} />
-      ),
-      props: { width: 'w-[660px]', height: 'h-auto' },
-    });
-
-  const showUploadModal = () =>
-    showModal({
-      title: '',
-      Component: () => (
-        <UploadPipeline
-          hideModal={hideModal}
-          refetch={refetch}
-          onSuccess={() => setSuccessAction('create')}
-        />
-      ),
-      props: { width: 'w-[500px]', height: 'h-auto' },
-    });
+  const showUploadModal = () => setUploadModal(true);
 
   const showPipelineDeleteConfirmModal = (name: string) =>
     setDeletePipelineId(name);
@@ -157,26 +132,6 @@ export const MyPipelines = () => {
   };
 
   const downloadPipeline = (name: string) => setSelectedPipeline(name);
-
-  const onSelect = (res: any) => {
-    if (!res) return;
-    setTemplate(res);
-    setTimeout(() => {
-      showModal({
-        title: '',
-        Component: () => (
-          <AddPipeline
-            template={res}
-            hideModal={hideModal}
-            goBack={showConfirmModal}
-            refetch={refetch}
-            onSuccess={() => setSuccessAction('create')}
-          />
-        ),
-        props: { width: 'w-[660px]', height: 'h-auto' },
-      });
-    }, 0);
-  };
 
   const FILTER_OPTIONS = [
     { value: '', label: t('pipeline.list.all') },
@@ -360,7 +315,7 @@ export const MyPipelines = () => {
             {/* Keep this stable element identifier. */}
             <button
               data-testid="create-pipeline-button"
-              onClick={showConfirmModal}
+              onClick={() => setCreateModalOpen(true)}
               className="flex items-center gap-2 h-[40px] px-5 bg-primary hover:bg-primary-hover text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
             >
               <Plus className="w-[18px] h-[18px]" />
@@ -430,6 +385,13 @@ export const MyPipelines = () => {
 
       {renderCards()}
       {renderPagination()}
+
+      <CreatePipelineModal
+        isOpen={createModalOpen}
+        onClose={() => setCreateModalOpen(false)}
+        refetch={refetch}
+        onSuccess={() => setSuccessAction('create')}
+      />
 
       <UploadFilesModal
         isOpen={uploadModal}

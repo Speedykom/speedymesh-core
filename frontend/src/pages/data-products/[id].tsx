@@ -432,7 +432,7 @@ export default function DataProductDetailsPage() {
               {(isOwner() || isEditor()) && (
                 <button
                   onClick={() => setIsEditOpen(true)}
-                  className="flex items-center gap-2 h-9 px-3 border border-[#ebe6e8] rounded-md bg-white text-sm font-medium text-[#0b0b0b] shadow-sm hover:bg-gray-50 transition-colors duration-200"
+                  className="flex items-center gap-2 h-9 px-3 border border-[#EBE6E8] rounded-md bg-white text-sm font-medium text-[#0b0b0b] shadow-sm hover:bg-gray-50 transition-colors duration-200"
                   title={t('dataProductDetails.editButton')}
                 >
                   <Pencil className="h-4 w-4" />
@@ -448,7 +448,7 @@ export default function DataProductDetailsPage() {
                     ref={shareButtonRef}
                     data-share-button
                     onClick={handleShareExternally}
-                    className="flex items-center gap-2 h-9 px-3 border border-[#ebe6e8] rounded-md bg-white text-sm font-medium text-[#0b0b0b] shadow-sm hover:bg-gray-50 transition-colors duration-200"
+                    className="flex items-center gap-2 h-9 px-3 border border-[#EBE6E8] rounded-md bg-white text-sm font-medium text-[#0b0b0b] shadow-sm hover:bg-gray-50 transition-colors duration-200"
                   >
                     <Share2 className="h-4 w-4" />
                     {t('dataProduct.share.title')}
@@ -476,7 +476,7 @@ export default function DataProductDetailsPage() {
                       dataProduct.name
                     )
                   }
-                  className="flex items-center gap-2 h-9 px-3 border border-[#ebe6e8] rounded-md bg-white text-sm font-medium text-[#e7000b] shadow-sm hover:bg-red-50 transition-colors duration-200"
+                  className="flex items-center gap-2 h-9 px-3 border border-[#EBE6E8] rounded-md bg-white text-sm font-medium text-[#e7000b] shadow-sm hover:bg-red-50 transition-colors duration-200"
                 >
                   <Trash2 className="h-4 w-4" />
                   {t('dataProductDetails.deleteButton')}
@@ -603,7 +603,7 @@ export default function DataProductDetailsPage() {
 
         {/* Summary stat bar */}
         <div className="grid grid-cols-4 gap-3">
-          <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
+          <div className="bg-white border border-[#EBE6E8] rounded-xl px-5 py-4 flex flex-col gap-3">
             <div className="w-8 h-8 bg-purple-50 rounded-lg flex items-center justify-center">
               <User className="w-4 h-4 text-purple-500" />
             </div>
@@ -617,7 +617,7 @@ export default function DataProductDetailsPage() {
             </div>
           </div>
 
-          <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
+          <div className="bg-white border border-[#EBE6E8] rounded-xl px-5 py-4 flex flex-col gap-3">
             <div className="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center">
               <Users className="w-4 h-4 text-blue-500" />
             </div>
@@ -631,7 +631,7 @@ export default function DataProductDetailsPage() {
             </div>
           </div>
 
-          <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
+          <div className="bg-white border border-[#EBE6E8] rounded-xl px-5 py-4 flex flex-col gap-3">
             <div className="w-8 h-8 bg-amber-50 rounded-lg flex items-center justify-center">
               <Clock className="w-4 h-4 text-amber-500" />
             </div>
@@ -645,8 +645,8 @@ export default function DataProductDetailsPage() {
             </div>
           </div>
 
-          <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
-            <div className="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center">
+          <div className="bg-white border border-[#EBE6E8] rounded-xl px-5 py-4 flex flex-col gap-3">
+            <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
               <CalendarDays className="w-4 h-4 text-primary" />
             </div>
             <div>
@@ -666,7 +666,7 @@ export default function DataProductDetailsPage() {
             {[...Array(3)].map((_, i) => (
               <div
                 key={i}
-                className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3 animate-pulse"
+                className="bg-white border border-[#EBE6E8] rounded-xl px-5 py-4 flex flex-col gap-3 animate-pulse"
               >
                 <div className="w-8 h-8 bg-gray-100 rounded-lg" />
                 <div>
@@ -680,7 +680,7 @@ export default function DataProductDetailsPage() {
           <>
             {/* Segments · Total Size · Created At */}
             <div className="grid grid-cols-3 gap-3">
-              <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
+              <div className="bg-white border border-[#EBE6E8] rounded-xl px-5 py-4 flex flex-col gap-3">
                 <div className="w-8 h-8 bg-indigo-50 rounded-lg flex items-center justify-center">
                   <Layers className="w-4 h-4 text-indigo-500" />
                 </div>
@@ -694,7 +694,7 @@ export default function DataProductDetailsPage() {
                 </div>
               </div>
 
-              <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
+              <div className="bg-white border border-[#EBE6E8] rounded-xl px-5 py-4 flex flex-col gap-3">
                 <div className="w-8 h-8 bg-orange-50 rounded-lg flex items-center justify-center">
                   <HardDrive className="w-4 h-4 text-orange-500" />
                 </div>
@@ -710,7 +710,7 @@ export default function DataProductDetailsPage() {
                 </div>
               </div>
 
-              <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
+              <div className="bg-white border border-[#EBE6E8] rounded-xl px-5 py-4 flex flex-col gap-3">
                 <div className="w-8 h-8 bg-green-50 rounded-lg flex items-center justify-center">
                   <Database className="w-4 h-4 text-green-600" />
                 </div>
@@ -726,7 +726,7 @@ export default function DataProductDetailsPage() {
             </div>
 
             {/* Dimensions — full-width card */}
-            <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
+            <div className="bg-white border border-[#EBE6E8] rounded-xl px-5 py-4 flex flex-col gap-3">
               <div className="w-8 h-8 bg-rose-50 rounded-lg flex items-center justify-center">
                 <Tag className="w-4 h-4 text-rose-500" />
               </div>
@@ -740,7 +740,7 @@ export default function DataProductDetailsPage() {
                     {dsInfo.last_segment.dimensions.map((dim: string) => (
                       <span
                         key={dim}
-                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-medium bg-gray-50 border border-[#ebe6e8] text-[#0b0b0b]"
+                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-medium bg-gray-50 border border-[#EBE6E8] text-[#0b0b0b]"
                       >
                         {dim}
                       </span>
@@ -790,7 +790,7 @@ export default function DataProductDetailsPage() {
               dataTabVisible &&
               (isOwner() || isEditor() || isConsumer() ? (
                 hasDataLoading ? (
-                  <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
+                  <div className="bg-white rounded-lg border border-[#EBE6E8] overflow-hidden min-h-[463px] flex items-center justify-center">
                     <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                   </div>
                 ) : hasDataResp?.has_data ? (

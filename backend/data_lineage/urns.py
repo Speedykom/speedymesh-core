@@ -1,0 +1,63 @@
+"""Datahub URN builders for Speedymesh assets:
+
+Datahub URNS are case sensitive and structure sensitive
+"""
+
+from __future__ import annotations
+
+# platform identifiers as they appear in DataHub (urn:li:dataPlatform:<platform>).
+PLATFORM_CLICKHOUSE = "clickhouse"
+PLATFORM_S3 = "s3"
+PLATFORM_POSTGRES = "postgres"
+PLATFORM_AIRFLOW = "airflow"
+
+DEFAULT_ENV = "PROD"
+
+DEFAULT_AIRFLOW_CLUSTER = "prod"
+
+
+def data_platform_urn(platform: str) -> str:
+    return f"urn:li:dataPlatform:{platform}"
+
+
+def dataset_urn(platform: str, name: str, env: str = DEFAULT_ENV) -> str:
+    """Build a dataset URN: urn:li:dataset:(urn:li:dataPlatform:<p>,<name>,<env>)."""
+    return f"urn:li:dataset:({data_platform_urn(platform)},{name},{env})"
+
+
+def clickhouse_dataset_urn(table: str, database: str = "default", env: str = DEFAULT_ENV) -> str:
+    """ClickHouse table for a data product. Table name == DataProduct.name."""
+    return dataset_urn(PLATFORM_CLICKHOUSE, f"{database}.{table}", env)
+
+
+def minio_dataset_urn(owner_id: str, name: str, bucket: str = "data-products",
+                      env: str = DEFAULT_ENV) -> str:
+    """MinIO parquet object for a data product.
+    """
+    key = f"{owner_id}/{name}/{name}.parquet"
+    return dataset_urn(PLATFORM_S3, f"{bucket}/{key}", env)
+
+
+def postgres_dataset_urn(table: str, schema: str = "public", database: str = "speedymesh",
+                         env: str = DEFAULT_ENV) -> str:
+    """Backend Postgres table (3-level name: <db>.<schema>.<table>)."""
+    return dataset_urn(PLATFORM_POSTGRES, f"{database}.{schema}.{table}", env)
+
+
+def airflow_flow_urn(dag_id: str, cluster: str = DEFAULT_AIRFLOW_CLUSTER) -> str:
+    """DataFlow URN for a data product's Airflow DAG. DAG id == DataProduct.name."""
+    return f"urn:li:dataFlow:({PLATFORM_AIRFLOW},{dag_id},{cluster})"
+
+
+def airflow_job_urn(dag_id: str, task_id: str, cluster: str = DEFAULT_AIRFLOW_CLUSTER) -> str:
+    """DataJob URN for a single Airflow task inside a data product's DAG."""
+    return f"urn:li:dataJob:({airflow_flow_urn(dag_id, cluster)},{task_id})"
+
+
+def entity_type_from_urn(urn: str) -> str:
+    """Return the DataHub entity type embedded in a URN (e.g. "dataset")."""
+    # urn:li:<entityType>:(...)
+    try:
+        return urn.split(":", 3)[2]
+    except IndexError:  # pragma: no cover - defensive
+        return ""

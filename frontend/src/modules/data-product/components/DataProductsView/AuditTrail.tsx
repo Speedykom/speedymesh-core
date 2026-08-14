@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { InlineLoader } from '@/common/components/ui/PageLoader';
 import { Edit, History, ChevronDown } from 'lucide-react';
 import type {
   DataProduct,
@@ -26,7 +27,7 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
   if (isLoading) {
     return (
       <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[463px] flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+        <InlineLoader />
       </div>
     );
   }

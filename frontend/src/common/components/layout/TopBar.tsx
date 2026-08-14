@@ -192,7 +192,9 @@ export default function TopBar() {
           <button
             onClick={() => dispatch(toggleMobileNav())}
             className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
-            aria-label={isMobileNavOpen ? 'Close navigation' : 'Open navigation'}
+            aria-label={
+              isMobileNavOpen ? 'Close navigation' : 'Open navigation'
+            }
             aria-expanded={isMobileNavOpen}
           >
             {isMobileNavOpen ? (

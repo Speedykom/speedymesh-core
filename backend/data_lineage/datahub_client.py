@@ -29,8 +29,7 @@ class DataHubAuthError(DataHubUnavailable):
 
 
 class DataHubClient:
-    def __init__(self, base_url: Optional[str] = None, token: Optional[str] = None,
-                 timeout: float = DEFAULT_TIMEOUT):
+    def __init__(self, base_url: Optional[str] = None, token: Optional[str] = None, timeout: float = DEFAULT_TIMEOUT):
         self.base_url = (base_url or os.environ.get("DATAHUB_BASE_URL_GMS") or "").rstrip("/")
         self.token = token or os.environ.get("DATAHUB_TOKEN_GMS") or ""
         self.timeout = timeout
@@ -64,13 +63,11 @@ class DataHubClient:
 
     def _get(self, url: str, params: Optional[dict] = None) -> requests.Response:
         try:
-            return self._session.get(url, headers=self._headers, params=params,
-                                     timeout=self.timeout)
+            return self._session.get(url, headers=self._headers, params=params, timeout=self.timeout)
         except requests.RequestException as exc:
             raise DataHubUnavailable(f"GMS request failed: {exc}") from exc
 
-    def get_entity(self, entity_type: str, urn: str,
-                   aspects: Optional[list] = None) -> Optional[dict]:
+    def get_entity(self, entity_type: str, urn: str, aspects: Optional[list] = None) -> Optional[dict]:
         self._require_config()
         encoded = quote(urn, safe="")
         url = f"{self.base_url}/entity/{entity_type.lower()}/{encoded}"
@@ -134,8 +131,7 @@ class DataHubClient:
             logger.warning("GraphQL returned errors: %s", body["errors"])
         return body.get("data") or {}
 
-    def get_relationships(self, urn: str, types: list, direction: str = "INCOMING",
-                          count: int = 100) -> list:
+    def get_relationships(self, urn: str, types: list, direction: str = "INCOMING", count: int = 100) -> list:
         query = (
             "query rel($urn: String!, $types: [String!]!, $direction: RelationshipDirection!, "
             "$count: Int!) {\n"
@@ -148,9 +144,15 @@ class DataHubClient:
             "  }\n"
             "}"
         )
-        data = self.graphql(query, {
-            "urn": urn, "types": types, "direction": direction, "count": count,
-        })
+        data = self.graphql(
+            query,
+            {
+                "urn": urn,
+                "types": types,
+                "direction": direction,
+                "count": count,
+            },
+        )
         entity = data.get("entity") or {}
         rel = entity.get("relationships") or {}
         return rel.get("relationships") or []

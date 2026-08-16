@@ -30,16 +30,15 @@ def clickhouse_dataset_urn(table: str, database: str = "default", env: str = DEF
     return dataset_urn(PLATFORM_CLICKHOUSE, f"{database}.{table}", env)
 
 
-def minio_dataset_urn(owner_id: str, name: str, bucket: str = "data-products",
-                      env: str = DEFAULT_ENV) -> str:
-    """MinIO parquet object for a data product.
-    """
+def minio_dataset_urn(owner_id: str, name: str, bucket: str = "data-products", env: str = DEFAULT_ENV) -> str:
+    """MinIO parquet object for a data product."""
     key = f"{owner_id}/{name}/{name}.parquet"
     return dataset_urn(PLATFORM_S3, f"{bucket}/{key}", env)
 
 
-def postgres_dataset_urn(table: str, schema: str = "public", database: str = "speedymesh",
-                         env: str = DEFAULT_ENV) -> str:
+def postgres_dataset_urn(
+    table: str, schema: str = "public", database: str = "speedymesh", env: str = DEFAULT_ENV
+) -> str:
     """Backend Postgres table (3-level name: <db>.<schema>.<table>)."""
     return dataset_urn(PLATFORM_POSTGRES, f"{database}.{schema}.{table}", env)
 

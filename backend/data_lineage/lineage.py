@@ -35,28 +35,29 @@ EDGE_META = {
     (STAGE_AIRFLOW, STAGE_MINIO): {
         "relationship": "ORCHESTRATES_WRITE",
         "description": "The Airflow DAG runs the pipeline and writes the product "
-                       "output as a parquet object into MinIO.",
+        "output as a parquet object into MinIO.",
     },
     (STAGE_MINIO, STAGE_CLICKHOUSE): {
         "relationship": "LOADED_INTO",
-        "description": "The MinIO parquet object is loaded into the ClickHouse "
-                       "analytical table.",
+        "description": "The MinIO parquet object is loaded into the ClickHouse analytical table.",
     },
     (STAGE_CLICKHOUSE, STAGE_BACKEND_DB): {
         "relationship": "REGISTERED_IN",
         "description": "The analytical dataset is registered and governed as a data "
-                       "product in the SpeedyMesh backend database.",
+        "product in the SpeedyMesh backend database.",
     },
     (STAGE_BACKEND_DB, STAGE_SUPERSET): {
         "relationship": "VISUALIZED_IN",
-        "description": "The data product is exposed to the Superset BI layer for "
-                       "dashboards and charts.",
+        "description": "The data product is exposed to the Superset BI layer for dashboards and charts.",
     },
 }
 
 KNOWN_RELATIONSHIP_TYPES = [
-    "DownstreamOf", "Consumes", "Produces",
-    "DataProcessInstanceProduces", "IsPartOf",
+    "DownstreamOf",
+    "Consumes",
+    "Produces",
+    "DataProcessInstanceProduces",
+    "IsPartOf",
 ]
 
 
@@ -111,8 +112,7 @@ class LineageService:
                 "dag_id": name,
                 "orchestrator": "airflow",
                 "cluster": urns.DEFAULT_AIRFLOW_CLUSTER,
-                "role": "Orchestrates the product pipeline (ingest -> MinIO -> "
-                        "ClickHouse -> Superset).",
+                "role": "Orchestrates the product pipeline (ingest -> MinIO -> ClickHouse -> Superset).",
             },
         )
         aspects = self._fetch(node, "dataflow", urn)
@@ -140,15 +140,17 @@ class LineageService:
                 continue
             info = aspects.get("dataJobInfo", {})
             io = aspects.get("dataJobInputOutput", {})
-            jobs.append({
-                "urn": job_urn,
-                "job_id": aspects.get("dataJobKey", {}).get("jobId"),
-                "name": info.get("name"),
-                "type": info.get("type"),
-                "external_url": info.get("externalUrl"),
-                "input_datasets": io.get("inputDatasets") or [],
-                "output_datasets": io.get("outputDatasets") or [],
-            })
+            jobs.append(
+                {
+                    "urn": job_urn,
+                    "job_id": aspects.get("dataJobKey", {}).get("jobId"),
+                    "name": info.get("name"),
+                    "type": info.get("type"),
+                    "external_url": info.get("externalUrl"),
+                    "input_datasets": io.get("inputDatasets") or [],
+                    "output_datasets": io.get("outputDatasets") or [],
+                }
+            )
         return jobs
 
     def _child_job_urns(self, flow_urn: str) -> list:
@@ -204,9 +206,7 @@ class LineageService:
         return node
 
     def _backend_db_node(self, data_product) -> dict:
-        urn = urns.postgres_dataset_urn(
-            BACKEND_REGISTRY_TABLE, schema="public", database=BACKEND_DB_NAME
-        )
+        urn = urns.postgres_dataset_urn(BACKEND_REGISTRY_TABLE, schema="public", database=BACKEND_DB_NAME)
         node = self._base_node(
             stage=STAGE_BACKEND_DB,
             layer="operational",
@@ -219,8 +219,7 @@ class LineageService:
                 "schema": "public",
                 "table": BACKEND_REGISTRY_TABLE,
                 "data_product_id": str(data_product.id),
-                "role": "SpeedyMesh backend database that registers and governs the "
-                        "data product definition.",
+                "role": "SpeedyMesh backend database that registers and governs the data product definition.",
             },
         )
         self._enrich_dataset(node, urn)
@@ -241,7 +240,7 @@ class LineageService:
                 "backing_table": f"{CLICKHOUSE_DATABASE}.{name}",
                 "role": "BI layer where the product is visualized (charts/dashboards).",
                 "note": "Superset entities are not ingested into DataHub; the linking "
-                        "Airflow task is used as the technical anchor for this stage.",
+                "Airflow task is used as the technical anchor for this stage.",
             },
         )
         try:
@@ -296,13 +295,15 @@ class LineageService:
                 nested = ftype.get("type")
                 if isinstance(nested, dict) and nested:
                     type_name = next(iter(nested.keys())).split(".")[-1]
-            fields.append({
-                "name": field.get("fieldPath"),
-                "type": type_name,
-                "native_type": native,
-                "nullable": field.get("nullable", True),
-                "description": field.get("description"),
-            })
+            fields.append(
+                {
+                    "name": field.get("fieldPath"),
+                    "type": type_name,
+                    "native_type": native,
+                    "nullable": field.get("nullable", True),
+                    "description": field.get("description"),
+                }
+            )
         return fields
 
     def _real_relationships(self, urn: str) -> dict:
@@ -312,11 +313,13 @@ class LineageService:
                 rels = self.client.get_relationships(urn, KNOWN_RELATIONSHIP_TYPES, direction)
                 for rel in rels:
                     entity = (rel or {}).get("entity") or {}
-                    result[key].append({
-                        "type": rel.get("type"),
-                        "urn": entity.get("urn"),
-                        "entity_type": entity.get("type"),
-                    })
+                    result[key].append(
+                        {
+                            "type": rel.get("type"),
+                            "urn": entity.get("urn"),
+                            "entity_type": entity.get("type"),
+                        }
+                    )
         except DataHubError:
             pass
         return result
@@ -341,21 +344,23 @@ class LineageService:
     @staticmethod
     def _build_edges(by_stage: dict) -> list:
         edges = []
-        for upstream, downstream in zip(FLOW_ORDER, FLOW_ORDER[1:]):
+        for upstream, downstream in zip(FLOW_ORDER, FLOW_ORDER[1:], strict=False):
             meta = EDGE_META[(upstream, downstream)]
             up_node = by_stage[upstream]
             down_node = by_stage[downstream]
             datahub_confirmed = LineageService._edge_confirmed_in_datahub(up_node, down_node)
-            edges.append({
-                "upstream": upstream,
-                "downstream": downstream,
-                "upstream_urn": up_node.get("urn"),
-                "downstream_urn": down_node.get("urn"),
-                "relationship": meta["relationship"],
-                "description": meta["description"],
-                "origin": "data-flow-topology",
-                "datahub_confirmed": datahub_confirmed,
-            })
+            edges.append(
+                {
+                    "upstream": upstream,
+                    "downstream": downstream,
+                    "upstream_urn": up_node.get("urn"),
+                    "downstream_urn": down_node.get("urn"),
+                    "relationship": meta["relationship"],
+                    "description": meta["description"],
+                    "origin": "data-flow-topology",
+                    "datahub_confirmed": datahub_confirmed,
+                }
+            )
         return edges
 
     @staticmethod

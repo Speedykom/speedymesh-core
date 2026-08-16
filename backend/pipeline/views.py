@@ -31,12 +31,6 @@ from utils.ssrf_guard import UnsafeURLError, validate_allowlisted_https_url
 from utils.update_hpl_file import update_cohis_pipeline_template, update_hpl_file_data, update_hpl_file_password
 
 from .models import Pipeline
-from django.conf import settings
-from django.core.paginator import Paginator
-from utils.keycloak_auth import get_user_by_id
-import magic
-from drf_yasg.utils import swagger_auto_schema
-from drf_yasg import openapi
 from .validator import check_pipeline_validity
 
 logger = logging.getLogger(__name__)
@@ -247,9 +241,7 @@ class PipelineListView(APIView):
         # Server-side module policy: reject COHIS pipeline creation when the
         # integration is disabled for this deployment. A COHIS create is any
         # request carrying COHIS parameters or selecting a COHIS template
-        requests_cohis = bool(cohis_token or cohis_datasets) or (
-            bool(template) and "cohis" in template.lower()
-        )
+        requests_cohis = bool(cohis_token or cohis_datasets) or (bool(template) and "cohis" in template.lower())
         if requests_cohis and not settings.COHIS_ENABLED:
             return Response(
                 {
@@ -1326,9 +1318,7 @@ class TemplateView(APIView):
                 pipelines_templates.extend(process_templates(user_templates, f"templates/{user_id}/"))
 
             if not settings.COHIS_ENABLED:
-                pipelines_templates = [
-                    t for t in pipelines_templates if "cohis" not in t["name"].lower()
-                ]
+                pipelines_templates = [t for t in pipelines_templates if "cohis" not in t["name"].lower()]
 
             return Response({"status": "success", "data": pipelines_templates}, status=200)
         except Exception as e:

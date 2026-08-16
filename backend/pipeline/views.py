@@ -1,36 +1,37 @@
-from io import BytesIO
-import os
 import json
+import logging
+import os
 import re
-import docker
-import requests
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework import status
-from utils.minio import client
-from minio.commonconfig import CopySource, REPLACE
+import time
 from datetime import datetime
+from io import BytesIO
+from urllib.parse import urljoin
+
+import docker
+import magic
+import pyclamd
+import requests
+from django.conf import settings
+from django.core.paginator import Paginator
+from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
+from minio.commonconfig import REPLACE, CopySource
+from rest_framework import status
+from rest_framework.parsers import MultiPartParser
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
 from data_product.models import DataProduct
-from utils.keycloak_auth import retrieve_current_user_id, get_current_user_id
+from utils.aead import AeadError, decrypt_text, encrypt_text
 from utils.audit_logger import log_pipeline_created, log_pipeline_deleted
 from utils.hop_pipeline_generator import generate_hop_pipeline
-from rest_framework.parsers import MultiPartParser
-from .validator import check_pipeline_validity
-import pyclamd
-import time
-import logging
-from datetime import datetime, timedelta
-from urllib.parse import urljoin
-from utils.aead import AeadError, decrypt_text, encrypt_text
-from utils.update_hpl_file import update_hpl_file_password, update_hpl_file_data, update_cohis_pipeline_template
-from utils.ssrf_guard import validate_allowlisted_https_url, UnsafeURLError
-from django.conf import settings
+from utils.keycloak_auth import get_current_user_id, get_user_by_id, retrieve_current_user_id
+from utils.minio import client
+from utils.ssrf_guard import UnsafeURLError, validate_allowlisted_https_url
+from utils.update_hpl_file import update_cohis_pipeline_template, update_hpl_file_data, update_hpl_file_password
+
 from .models import Pipeline
-from django.core.paginator import Paginator
-from utils.keycloak_auth import get_user_by_id
-import magic
-from drf_yasg.utils import swagger_auto_schema
-from drf_yasg import openapi
+from .validator import check_pipeline_validity
 
 logger = logging.getLogger(__name__)
 DHIS2_PASSWORD_CONTEXT = "password:dhis2"
@@ -41,6 +42,8 @@ minio_access_key = os.getenv("MINIO_ACCESS_KEY")
 minio_secret_key = os.getenv("MINIO_SECRET_KEY")
 minio_ftp_server = os.getenv("MINIO_HOST")
 minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_ftp_server}"
+
+
 class AirflowInstance:
     url = os.getenv("AIRFLOW_API")
     username = os.getenv("AIRFLOW_USER")
@@ -70,12 +73,12 @@ class EditAccessProcess:
                     time.sleep(self.retry_interval)
                 else:
                     logging.error(f"Failed to write to {self.file} after {self.max_retries} attempts.")
-                    raise Exception(f"Failed to edit file {self.file} after {self.max_retries} attempts.")
+                    raise Exception(f"Failed to edit file {self.file} after {self.max_retries} attempts.") from e
 
     def remote_request_edit(self, payload):
         for attempt in range(self.max_retries):
             try:
-                data = BytesIO(json.dumps(payload).encode('utf-8'))
+                data = BytesIO(json.dumps(payload).encode("utf-8"))
                 client.put_object(
                     "pipelines",
                     self.file.lstrip("/"),
@@ -83,11 +86,12 @@ class EditAccessProcess:
                     length=data.getbuffer().nbytes,
                 )
                 break
-            except Exception as e:
+            except Exception:
                 if attempt < self.max_retries - 1:
                     time.sleep(self.retry_interval)
                 else:
-                    raise Exception(f"Failed to edit file {self.file} after {self.max_retries} attempts.")
+                    raise Exception(f"Failed to edit file {self.file} after {self.max_retries} attempts.") from None
+
 
 class PipelineListView(APIView):
     keycloak_scopes = {
@@ -96,34 +100,34 @@ class PipelineListView(APIView):
     }
 
     def __init__(self):
-        self.permitted_characters_regex = re.compile(
-            r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$'
-        )
+        self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
 
     @swagger_auto_schema(
         operation_summary="List pipelines",
         operation_description="Returns paginated pipelines for the current user. Supports `search`, `filter_field`, `filter_value`, `page`, and `page_size` (-1 returns all) query params.",
         tags=["Pipelines"],
         manual_parameters=[
-            openapi.Parameter('page', openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
-            openapi.Parameter('page_size', openapi.IN_QUERY, type=openapi.TYPE_STRING, description="Items per page, or -1 for all"),
-            openapi.Parameter('search', openapi.IN_QUERY, type=openapi.TYPE_STRING),
-            openapi.Parameter('filter_field', openapi.IN_QUERY, type=openapi.TYPE_STRING),
-            openapi.Parameter('filter_value', openapi.IN_QUERY, type=openapi.TYPE_STRING),
+            openapi.Parameter("page", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
+            openapi.Parameter(
+                "page_size", openapi.IN_QUERY, type=openapi.TYPE_STRING, description="Items per page, or -1 for all"
+            ),
+            openapi.Parameter("search", openapi.IN_QUERY, type=openapi.TYPE_STRING),
+            openapi.Parameter("filter_field", openapi.IN_QUERY, type=openapi.TYPE_STRING),
+            openapi.Parameter("filter_value", openapi.IN_QUERY, type=openapi.TYPE_STRING),
         ],
         responses={200: openapi.Response(description="Paginated pipeline list")},
     )
     def get(self, request, query=None):
         """Get pipelines with pagination and search"""
         user_id = get_current_user_id(request)
-        page = int(request.query_params.get('page', 1))
-        page_size = request.query_params.get('page_size', 10)
+        page = int(request.query_params.get("page", 1))
+        page_size = request.query_params.get("page_size", 10)
         # Special value -1 means get all items
-        if page_size != '-1':
+        if page_size != "-1":
             page_size = min(int(page_size), 50)
-        search_term = request.query_params.get('search', query)
-        filter_field = request.query_params.get('filter_field')
-        filter_value = request.query_params.get('filter_value')
+        search_term = request.query_params.get("search", query)
+        filter_field = request.query_params.get("filter_field")
+        filter_value = request.query_params.get("filter_value")
 
         try:
             # Query from PostgreSQL using optimized indexes
@@ -131,62 +135,69 @@ class PipelineListView(APIView):
             if search_term:
                 queryset = queryset.filter(name__icontains=search_term)
             if filter_field and filter_value:
-                if filter_field.endswith('__ne'):
+                if filter_field.endswith("__ne"):
                     queryset = queryset.exclude(**{filter_field[:-4]: filter_value})
                 else:
                     queryset = queryset.filter(**{filter_field: filter_value})
-            queryset = queryset.order_by('-created')
-            
+            queryset = queryset.order_by("-created")
+
             # Handle pagination
-            if page_size == '-1':
+            if page_size == "-1":
                 # Return all items without pagination
                 total_items = queryset.count()
-                pipelines = [{
-                    "name": p.name,
-                    "description": p.description,
-                    "check_status": p.check_status,
-                    "check_text": p.check_text,
-                    "created": p.created.isoformat()
-                } for p in queryset]
-                
-                return Response({
-                    "status": "success",
-                    "data": pipelines,
-                    "pagination": {
-                        "page": 1,
-                        "page_size": total_items,
-                        "total_items": total_items,
-                        "total_pages": 1
+                pipelines = [
+                    {
+                        "name": p.name,
+                        "description": p.description,
+                        "check_status": p.check_status,
+                        "check_text": p.check_text,
+                        "created": p.created.isoformat(),
                     }
-                })
+                    for p in queryset
+                ]
+
+                return Response(
+                    {
+                        "status": "success",
+                        "data": pipelines,
+                        "pagination": {
+                            "page": 1,
+                            "page_size": total_items,
+                            "total_items": total_items,
+                            "total_pages": 1,
+                        },
+                    }
+                )
             else:
                 # Use pagination
                 paginator = Paginator(queryset, page_size)
                 page_obj = paginator.get_page(page)
-                
-                pipelines = [{
-                    "name": p.name,
-                    "description": p.description,
-                    "check_status": p.check_status,
-                    "check_text": p.check_text,
-                    "created": p.created.isoformat()
-                } for p in page_obj]
-                
-                return Response({
-                    "status": "success",
-                    "data": pipelines,
-                    "pagination": {
-                        "page": page,
-                        "page_size": page_size,
-                        "total_items": paginator.count,
-                        "total_pages": paginator.num_pages
+
+                pipelines = [
+                    {
+                        "name": p.name,
+                        "description": p.description,
+                        "check_status": p.check_status,
+                        "check_text": p.check_text,
+                        "created": p.created.isoformat(),
                     }
-                })
+                    for p in page_obj
+                ]
+
+                return Response(
+                    {
+                        "status": "success",
+                        "data": pipelines,
+                        "pagination": {
+                            "page": page,
+                            "page_size": page_size,
+                            "total_items": paginator.count,
+                            "total_pages": paginator.num_pages,
+                        },
+                    }
+                )
         except Exception as e:
-            return Response(
-                {"status": "error", "message": str(e)},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+            return Response({"status": "error", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     @swagger_auto_schema(
         operation_summary="Create a pipeline from a template",
@@ -194,13 +205,13 @@ class PipelineListView(APIView):
         tags=["Pipelines"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=['name', 'template'],
+            required=["name", "template"],
             properties={
-                'name': openapi.Schema(type=openapi.TYPE_STRING),
-                'description': openapi.Schema(type=openapi.TYPE_STRING),
-                'template': openapi.Schema(type=openapi.TYPE_STRING),
-                'password': openapi.Schema(type=openapi.TYPE_STRING),
-            }
+                "name": openapi.Schema(type=openapi.TYPE_STRING),
+                "description": openapi.Schema(type=openapi.TYPE_STRING),
+                "template": openapi.Schema(type=openapi.TYPE_STRING),
+                "password": openapi.Schema(type=openapi.TYPE_STRING),
+            },
         ),
         responses={
             201: openapi.Response(description="Pipeline created"),
@@ -221,11 +232,26 @@ class PipelineListView(APIView):
         orgUnitLevel = request.data.get("orgUnitLevel")
         cohis_token = request.data.get("cohisToken")
         cohis_datasets = request.data.get("cohisDatasets", [])  # Support multiple datasets
-        
+
         # Backward compatibility: if cohisDataset is provided, use it as a single-item list
         cohis_dataset = request.data.get("cohisDataset")
         if cohis_dataset and not cohis_datasets:
             cohis_datasets = [cohis_dataset]
+
+        # Server-side module policy: reject COHIS pipeline creation when the
+        # integration is disabled for this deployment. A COHIS create is any
+        # request carrying COHIS parameters or selecting a COHIS template
+        requests_cohis = bool(cohis_token or cohis_datasets) or (bool(template) and "cohis" in template.lower())
+        if requests_cohis and not settings.COHIS_ENABLED:
+            return Response(
+                {
+                    "status": "error",
+                    "code": "COHIS_DISABLED",
+                    "message": "COHIS integration is disabled for this deployment.",
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         if not self.permitted_characters_regex.search(name):
             return Response(
                 {"status": "Fail", "message": "Pipeline name contains unpermitted characters"},
@@ -246,8 +272,8 @@ class PipelineListView(APIView):
                 description=description,
                 owner_id=user_id,
                 minio_path=hpl_file_path,
-                check_status='pending',
-                check_text=''
+                check_status="pending",
+                check_text="",
             )
             if template:
                 template_path = f"templates/{template}"
@@ -307,13 +333,9 @@ class PipelineListView(APIView):
                     updated_bytes_io = BytesIO(updated_content.encode("utf-8"))
                     length = len(updated_bytes_io.getvalue())
                     client.put_object(
-                        "pipelines",
-                        hpl_file_path,
-                        data=updated_bytes_io,
-                        length=length,
-                        content_type="application/xml"
+                        "pipelines", hpl_file_path, data=updated_bytes_io, length=length, content_type="application/xml"
                     )
-                except:
+                except Exception:
                     pipeline.delete()  # Cleanup on failure
                     return Response(
                         {"status": "error", "message": "Updating file in Minio failed"},
@@ -324,7 +346,7 @@ class PipelineListView(APIView):
                 try:
                     # Import COHIS API function
                     from shared_datasets.cohis_api import download_parquet_file_content
-                    
+
                     print(f"DEBUG: Starting COHIS integration for {len(cohis_datasets)} datasets: {cohis_datasets}")
 
                     downloaded_files = []
@@ -335,47 +357,44 @@ class PipelineListView(APIView):
 
                         file_content = download_parquet_file_content(cohis_token, cohis_dataset)
                         print(f"DEBUG: Downloaded file content for {cohis_dataset}, size: {len(file_content)} bytes")
-                        
+
                         # Save the parquet file to MinIO in the pipeline folder
                         parquet_file_path = f"{pipeline_folder}{cohis_dataset}"
-                        if not parquet_file_path.endswith('.parquet'):
-                            parquet_file_path += '.parquet'
-                        
+                        if not parquet_file_path.endswith(".parquet"):
+                            parquet_file_path += ".parquet"
+
                         parquet_bytes_io = BytesIO(file_content)
                         client.put_object(
                             "pipelines",
                             parquet_file_path,
                             data=parquet_bytes_io,
                             length=len(file_content),
-                            content_type="application/octet-stream"
+                            content_type="application/octet-stream",
                         )
                         print(f"DEBUG: Saved parquet file to: {parquet_file_path}")
                         downloaded_files.append(cohis_dataset)
-                    
+
                     # Update the pipeline template with COHIS parameters
                     response = client.get_object("pipelines", hpl_file_path)
                     xml_content = response.read()
                     updated_content = update_cohis_pipeline_template(xml_content, cohis_token, downloaded_files)
-                    
+
                     updated_bytes_io = BytesIO(updated_content.encode("utf-8"))
                     length = len(updated_bytes_io.getvalue())
                     client.put_object(
-                        "pipelines",
-                        hpl_file_path,
-                        data=updated_bytes_io,
-                        length=length,
-                        content_type="application/xml"
+                        "pipelines", hpl_file_path, data=updated_bytes_io, length=length, content_type="application/xml"
                     )
                     print(f"DEBUG: Updated pipeline template successfully with {len(downloaded_files)} files")
-                    
+
                 except Exception as e:
                     print(f"DEBUG: COHIS integration error: {str(e)}")
                     import traceback
+
                     traceback.print_exc()
                     pipeline.delete()  # Cleanup on failure
                     return Response(
                         {"status": "error", "message": f"COHIS integration failed: {str(e)}"},
-                        status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                        status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                     )
 
             valid_pipeline, check_text = check_pipeline_validity(name, user_id)
@@ -388,17 +407,17 @@ class PipelineListView(APIView):
                 pipeline_id=pipeline.id,
                 request=request,
                 metadata={
-                    'name': pipeline.name,
-                    'description': pipeline.description,
-                    'template': template,
-                    'creation_method': 'template'
-                }
+                    "name": pipeline.name,
+                    "description": pipeline.description,
+                    "template": template,
+                    "creation_method": "template",
+                },
             )
 
             return Response({"status": "success"}, status=status.HTTP_200_OK)
         except AeadError:
             logger.exception("Unable to process pipeline password")
-            if 'pipeline' in locals():
+            if "pipeline" in locals():
                 pipeline.delete()
             return Response(
                 {
@@ -408,13 +427,11 @@ class PipelineListView(APIView):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
         except Exception as e:
-            if 'pipeline' in locals():
+            if "pipeline" in locals():
                 pipeline.delete()  # Cleanup on failure
-            return Response(
-                {"status": "error", "message": str(e)},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
-            
+            return Response({"status": "error", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
 class MergePipelineCreateView(APIView):
     keycloak_scopes = {
         "POST": "pipeline:add",
@@ -426,11 +443,11 @@ class MergePipelineCreateView(APIView):
         tags=["Pipelines"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=['name', 'dataProducts'],
+            required=["name", "dataProducts"],
             properties={
-                'name': openapi.Schema(type=openapi.TYPE_STRING),
-                'dataProducts': openapi.Schema(type=openapi.TYPE_ARRAY, items=openapi.Schema(type=openapi.TYPE_OBJECT)),
-            }
+                "name": openapi.Schema(type=openapi.TYPE_STRING),
+                "dataProducts": openapi.Schema(type=openapi.TYPE_ARRAY, items=openapi.Schema(type=openapi.TYPE_OBJECT)),
+            },
         ),
         responses={
             201: openapi.Response(description="Merge pipeline created"),
@@ -449,9 +466,9 @@ class MergePipelineCreateView(APIView):
         if not isinstance(data_products, list) or len(data_products) < 2:
             return Response(
                 {"status": "Fail", "message": "At least two data products must be selected."},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
-        
+
         # Check if pipeline already exists
         if Pipeline.objects.filter(owner_id=user_id, name=name).exists():
             return Response(
@@ -461,7 +478,7 @@ class MergePipelineCreateView(APIView):
                 },
                 status=status.HTTP_409_CONFLICT,
             )
-            
+
         input_paths = {}
         schemas = {}
 
@@ -482,7 +499,7 @@ class MergePipelineCreateView(APIView):
                 logger.error(f"Error while copying file {data_product_path}: {e}")
                 return Response(
                     {"status": "Fail", "message": f"Error copying file: {str(e)}"},
-                    status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 )
         # Sync the external parquet files into user specific Hop container
         try:
@@ -492,25 +509,25 @@ class MergePipelineCreateView(APIView):
             hop_instance = None
             all_containers = DockerClient.containers.list(all=True, filters={"label": "hop_instance"})
             for container in all_containers:
-                if container.labels.get('hop_instance') == hop_instance_string:
+                if container.labels.get("hop_instance") == hop_instance_string:
                     hop_instance = container
                     break
-            
+
             if not hop_instance:
                 print(f"no container found with hop_instance label: {hop_instance_string}")
                 return Response(
                     {"status": "Fail", "message": "user's hop instance not found"},
                     status=status.HTTP_404_NOT_FOUND,
                 )
-            elif hop_instance.status != 'running':
+            elif hop_instance.status != "running":
                 return Response(
                     {"status": "Fail", "message": "User's hop instance is not running"},
                     status=status.HTTP_503_SERVICE_UNAVAILABLE,
                 )
             else:
                 # download the external file from FTP to hop container
-                external_files_path = f"/usr/local/tomcat/webapps/ROOT/config/projects/default/external_files"
-                ftp_download_cmd = f"cd {external_files_path} && wget -r -nd -N \"ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/external_files/{user_id}/\""            
+                external_files_path = "/usr/local/tomcat/webapps/ROOT/config/projects/default/external_files"
+                ftp_download_cmd = f'cd {external_files_path} && wget -r -nd -N "ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/external_files/{user_id}/"'
                 download_result = hop_instance.exec_run(f"bash -c '{ftp_download_cmd}'")
                 if download_result.exit_code != 0:
                     logger.error("failed to download external files from FTP: %s", download_result.output.decode())
@@ -520,7 +537,7 @@ class MergePipelineCreateView(APIView):
             logger.error("Error syncing external files into Hop container: %s", e)
             return Response(
                 {"status": "Fail", "message": "Error syncing files into Hop container."},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
         try:
             # Create pipeline in PostgreSQL
@@ -528,16 +545,11 @@ class MergePipelineCreateView(APIView):
                 name=name,
                 owner_id=user_id,
                 minio_path=f"pipelines-created/{user_id}/{name}/{name}.hpl",
-                check_status='pending',
-                check_text=''
+                check_status="pending",
+                check_text="",
             )
 
-            generate_hop_pipeline(
-                user_id=user_id,
-                name=name,
-                input_paths=input_paths,
-                schema_fields=schemas
-            )
+            generate_hop_pipeline(user_id=user_id, name=name, input_paths=input_paths, schema_fields=schemas)
 
             valid_pipeline, check_text = check_pipeline_validity(name, user_id)
             pipeline.check_status = "success" if valid_pipeline else "failed"
@@ -549,24 +561,20 @@ class MergePipelineCreateView(APIView):
                 pipeline_id=pipeline.id,
                 request=request,
                 metadata={
-                    'name': pipeline.name,
-                    'creation_method': 'merge_pipeline',
-                    'data_products_count': len(data_products) if data_products else 0
-                }
+                    "name": pipeline.name,
+                    "creation_method": "merge_pipeline",
+                    "data_products_count": len(data_products) if data_products else 0,
+                },
             )
 
             return Response(
-                {"status": "Success", "message": "Merge pipeline created successfully."},
-                status=status.HTTP_200_OK
+                {"status": "Success", "message": "Merge pipeline created successfully."}, status=status.HTTP_200_OK
             )
         except Exception as e:
             logger.error("Error creating merged pipeline: %s", e)
-            if 'pipeline' in locals():
+            if "pipeline" in locals():
                 pipeline.delete()
-            return Response(
-                {"status": "Fail", "message": str(e)},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+            return Response({"status": "Fail", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 class PipelineCheckNameView(APIView):
@@ -593,22 +601,23 @@ class PipelineDetailView(APIView):
         Test FTP connection to minio
         """
         import ftplib
+
         try:
-            if ':' in minio_host:
-                host, port = minio_host.split(':')
+            if ":" in minio_host:
+                host, port = minio_host.split(":")
                 port = int(port)
             else:
                 host = minio_host
                 port = 21
-            
+
             ftp = ftplib.FTP()
             ftp.connect(host, port, timeout)
             ftp.login(minio_access_key, minio_secret_key)
             ftp.quit()
-            
+
             print(f"FTP connection to {minio_host} successful")
             return True
-            
+
         except Exception as e:
             print(f"FTP connection to {minio_host} failed: {e}")
             return False
@@ -633,66 +642,72 @@ class PipelineDetailView(APIView):
 
             # Get pipeline from PostgreSQL
             pipeline = Pipeline.objects.get(owner_id=user_id, name=name)
-            
+
             # Automatically open user_file in visual editor when HopUI opens
             minio_access_key = os.getenv("MINIO_ACCESS_KEY")
             minio_secret_key = os.getenv("MINIO_SECRET_KEY")
             minio_host = os.getenv("MINIO_HOST")
-            
+
             minio_access_key = os.getenv("MINIO_ACCESS_KEY")
             minio_secret_key = os.getenv("MINIO_SECRET_KEY")
             minio_host = os.getenv("MINIO_HOST")
-            
+
             if not all([minio_access_key, minio_secret_key, minio_host]):
                 print("minio configuration incomplete, skipping file operations")
                 ftp_available = False
             else:
                 ftp_available = self.check_ftp_connectivity(minio_host, minio_access_key, minio_secret_key)
-            
+
             if ftp_available:
                 try:
                     minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_host}"
                     url = f"ftp://{minio_ftp}/pipelines/pipelines-created/{user_id}/{name}/{name}.hpl"
                     payload = {"names": [url]}
-                    
+
                     edit_hop = EditAccessProcess(file=remote_file)
                     edit_hop.remote_request_edit(payload)
                     print("successfully opened pipeline in hop web UI")
-                    
+
                     hop_client = docker.from_env()
-                    
+
                     # find container by hop_instance label value
                     user_hop_container = None
                     all_containers = hop_client.containers.list(all=True, filters={"label": "hop_instance"})
                     for container in all_containers:
-                        if container.labels.get('hop_instance') == hop_instance_string:
+                        if container.labels.get("hop_instance") == hop_instance_string:
                             user_hop_container = container
                             break
-                    
+
                     if not user_hop_container:
                         print(f"no container found with hop_instance label: {hop_instance_string}")
-                    elif user_hop_container.status != 'running':
-                        print(f"container with hop_instance {hop_instance_string} is not running (status: {user_hop_container.status})")
+                    elif user_hop_container.status != "running":
+                        print(
+                            f"container with hop_instance {hop_instance_string} is not running (status: {user_hop_container.status})"
+                        )
                     else:
                         hop_container_response = user_hop_container.exec_run(
                             f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_ftp}/pipelines/opened-pipelines/{user_id}/data-orch.list"
                         )
-                        
+
                         if hop_container_response.exit_code != 0:
-                            print(f"could not update data-orch.list => curl exit code: {hop_container_response.exit_code}")
+                            print(
+                                f"could not update data-orch.list => curl exit code: {hop_container_response.exit_code}"
+                            )
 
                         # Download external files
                         wget_response = user_hop_container.exec_run(
                             f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/ -P /files/external_files/"
-                        )    
+                        )
                         if wget_response.exit_code != 0:
-                            print(f"Warning: External files download failed => wget exit code: {wget_response.exit_code}")
-                            
+                            print(
+                                f"Warning: External files download failed => wget exit code: {wget_response.exit_code}"
+                            )
+
                 except Exception as file_error:
                     print(f"Warning: File operations failed: {file_error}")
             else:
                 print("FTP service is down or unreachable, skipping all file operations")
-            
+
             response_data = {
                 "name": pipeline.name,
                 "description": pipeline.description,
@@ -701,19 +716,14 @@ class PipelineDetailView(APIView):
                 "created": pipeline.created.isoformat(),
                 "instance": hop_instance_string,
             }
-            
+
             return Response(response_data, status=status.HTTP_200_OK)
 
         except Pipeline.DoesNotExist:
-            return Response(
-                {"status": "error", "message": "Pipeline not found"},
-                status=status.HTTP_404_NOT_FOUND
-            )
+            return Response({"status": "error", "message": "Pipeline not found"}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
-            return Response(
-                {"status": "error", "message": str(e)},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+            return Response({"status": "error", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
     @swagger_auto_schema(
         operation_summary="Update a pipeline",
         operation_description="Updates pipeline metadata and re-validates the pipeline file.",
@@ -721,9 +731,9 @@ class PipelineDetailView(APIView):
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
             properties={
-                'description': openapi.Schema(type=openapi.TYPE_STRING),
-                'created': openapi.Schema(type=openapi.TYPE_STRING, format='date-time'),
-            }
+                "description": openapi.Schema(type=openapi.TYPE_STRING),
+                "created": openapi.Schema(type=openapi.TYPE_STRING, format="date-time"),
+            },
         ),
         responses={
             200: "Updated successfully",
@@ -735,28 +745,22 @@ class PipelineDetailView(APIView):
         user_id = retrieve_current_user_id(request)
         try:
             pipeline = Pipeline.objects.get(owner_id=user_id, name=name)
-            fields = ['description','created']
+            fields = ["description", "created"]
             for field in fields:
                 if field in request.data:
                     setattr(pipeline, field, request.data[field])
-            
+
             valid_pipeline, check_text = check_pipeline_validity(name, user_id)
             pipeline.check_status = "success" if valid_pipeline else "failed"
             pipeline.check_text = check_text
             pipeline.save()
-            
+
             return Response({"status": "success"}, status=status.HTTP_200_OK)
-            
+
         except Pipeline.DoesNotExist:
-            return Response(
-                {"status": "error", "message": "Pipeline not found"},
-                status=status.HTTP_404_NOT_FOUND
-            )
+            return Response({"status": "error", "message": "Pipeline not found"}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
-            return Response(
-                {"status": "error", "message": str(e)},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+            return Response({"status": "error", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     @swagger_auto_schema(
         operation_summary="Delete pipeline local file",
@@ -822,9 +826,7 @@ class PipelineDownloadView(APIView):
         user_id = retrieve_current_user_id(request)
         try:
             # Check if the pipeline exists
-            client_response = client.get_object(
-                "pipelines", f"pipelines-created/{user_id}/{name}/{name}.hpl"
-            )
+            client_response = client.get_object("pipelines", f"pipelines-created/{user_id}/{name}/{name}.hpl")
 
             # Read the data from the response
             data = client_response.read()
@@ -854,9 +856,7 @@ class PipelineUploadView(APIView):
     }
 
     def __init__(self):
-        self.permitted_characters_regex = re.compile(
-            r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$'
-        )
+        self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
 
     @swagger_auto_schema(
         operation_summary="Upload a pipeline file",
@@ -880,8 +880,10 @@ class PipelineUploadView(APIView):
         scan_result = cd.scan_stream(uploaded_file.read())
         if scan_result is not None:
             logging.error(f"Malicious Pipeline uploaded : {scan_result}")
-            return Response({'errorMessage': f'Malicious File Upload: {scan_result}'}, status=status.HTTP_400_BAD_REQUEST)
-        # seeking to 0 in the uploaded_file because scan_stream does not release the pointer
+            return Response(
+                {"errorMessage": f"Malicious File Upload: {scan_result}"}, status=status.HTTP_400_BAD_REQUEST
+            )
+            # seeking to 0 in the uploaded_file because scan_stream does not release the pointer
             return Response(
                 {"errorMessage": f"Malicious File Upload: {scan_result}"},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -911,8 +913,8 @@ class PipelineUploadView(APIView):
                 description=description,
                 owner_id=user_id,
                 minio_path=f"pipelines-created/{user_id}/{name}/{name}.hpl",
-                check_status='pending',
-                check_text=''
+                check_status="pending",
+                check_text="",
             )
 
             # Save to Minio
@@ -921,7 +923,7 @@ class PipelineUploadView(APIView):
                     bucket_name="pipelines",
                     object_name=pipeline.minio_path,
                     data=uploaded_file,
-                    length=uploaded_file.size
+                    length=uploaded_file.size,
                 )
             except Exception as e:
                 pipeline.delete()
@@ -938,22 +940,20 @@ class PipelineUploadView(APIView):
                 pipeline_id=pipeline.id,
                 request=request,
                 metadata={
-                    'name': pipeline.name,
-                    'description': pipeline.description,
-                    'creation_method': 'upload',
-                    'file_size': uploaded_file.size
-                }
+                    "name": pipeline.name,
+                    "description": pipeline.description,
+                    "creation_method": "upload",
+                    "file_size": uploaded_file.size,
+                },
             )
 
             return Response({"status": "success"}, status=status.HTTP_200_OK)
 
         except Exception as e:
-            if 'pipeline' in locals():
+            if "pipeline" in locals():
                 pipeline.delete()
-            return Response(
-                {"status": "error", "message": str(e)},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+            return Response({"status": "error", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 
 class PipelineUploadExternalFilesView(APIView):
     parser_classes = (MultiPartParser,)
@@ -963,9 +963,7 @@ class PipelineUploadExternalFilesView(APIView):
     }
 
     def __init__(self):
-        self.permitted_characters_regex = re.compile(
-            r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$'
-        )
+        self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
 
     @swagger_auto_schema(
         operation_summary="Upload an external file for a pipeline",
@@ -981,13 +979,13 @@ class PipelineUploadExternalFilesView(APIView):
     )
     def post(self, request, format=None):
         """Endpoint for uploading an external file to an existing pipeline"""
-        
+
         DockerClient = docker.from_env()
-        
+
         user_id = get_current_user_id(request)
         username = get_user_by_id(user_id)["username"]
         hop_instance_string = f"hop_instance_of_{username}"
-        
+
         # name = request.data.get("name")
         # todo no need to pass a description for external files as this will never be used
         uploaded_file = request.FILES.get("uploadedFile")
@@ -1050,35 +1048,35 @@ class PipelineUploadExternalFilesView(APIView):
                     local_file.write(chunk)
 
             object_name = f"external_files/{user_id}/{name}"
-            result = client.put_object(
+            client.put_object(
                 bucket_name="pipelines",
                 object_name=object_name,
                 data=open(local_save_path, "rb"),
                 length=os.path.getsize(local_save_path),
             )
-            
+
             hop_instance = None
             all_containers = DockerClient.containers.list(all=True, filters={"label": "hop_instance"})
             for container in all_containers:
-                if container.labels.get('hop_instance') == hop_instance_string:
+                if container.labels.get("hop_instance") == hop_instance_string:
                     hop_instance = container
                     break
-            
+
             if not hop_instance:
                 print(f"no container found with hop_instance label: {hop_instance_string}")
                 return Response(
                     {"status": "Fail", "message": "user's hop instance not found"},
                     status=status.HTTP_404_NOT_FOUND,
                 )
-            elif hop_instance.status != 'running':
+            elif hop_instance.status != "running":
                 return Response(
                     {"status": "Fail", "message": "User's hop instance is not running"},
                     status=status.HTTP_503_SERVICE_UNAVAILABLE,
                 )
             else:
                 # download the external file from FTP to hop container
-                external_files_path = f"/usr/local/tomcat/webapps/ROOT/config/projects/default/external_files"
-                ftp_download_cmd = f"cd {external_files_path} && wget -r -nd -N \"ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/external_files/{user_id}/\""            
+                external_files_path = "/usr/local/tomcat/webapps/ROOT/config/projects/default/external_files"
+                ftp_download_cmd = f'cd {external_files_path} && wget -r -nd -N "ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/external_files/{user_id}/"'
                 download_result = hop_instance.exec_run(f"bash -c '{ftp_download_cmd}'")
                 if download_result.exit_code != 0:
                     print(f"failed to download external files from FTP: {download_result.output.decode()}")
@@ -1105,8 +1103,12 @@ class PipelineDeleteView(APIView):
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
             properties={
-                'dags': openapi.Schema(type=openapi.TYPE_ARRAY, items=openapi.Schema(type=openapi.TYPE_STRING), description="List of DAG IDs to deactivate before deletion"),
-            }
+                "dags": openapi.Schema(
+                    type=openapi.TYPE_ARRAY,
+                    items=openapi.Schema(type=openapi.TYPE_STRING),
+                    description="List of DAG IDs to deactivate before deletion",
+                ),
+            },
         ),
         responses={
             200: "Deleted successfully",
@@ -1132,15 +1134,13 @@ class PipelineDeleteView(APIView):
         user_id = get_current_user_id(request)
         # Define object paths
         hpl_object_name = f"pipelines-created/{user_id}/{name}/{name}.hpl"
-        timestamp = datetime.now().strftime('%Y%m%d%H%M%S')
-        backup_hpl_object_name = (
-            f"pipelines-deleted/{user_id}/{name}_{timestamp}/{name}.hpl"
-        )
+        timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+        backup_hpl_object_name = f"pipelines-deleted/{user_id}/{name}_{timestamp}/{name}.hpl"
 
         # Check Minio first
         minio_exists = True
         try:
-            hpl_meta_data = client.stat_object("pipelines", hpl_object_name)
+            client.stat_object("pipelines", hpl_object_name)
         except Exception:
             minio_exists = False
 
@@ -1169,31 +1169,21 @@ class PipelineDeleteView(APIView):
                 return Response(
                     {
                         "status": "error",
-                        "message": f"Unable to backup files",
+                        "message": "Unable to backup files",
                     },
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 )
 
-        success_response = {
-            "status": "success",
-            "minio_deleted": False,
-            "postgres_deleted": False
-        }
+        success_response = {"status": "success", "minio_deleted": False, "postgres_deleted": False}
 
         # Delete from Minio if exists
         if minio_exists:
             try:
                 objects = client.list_objects(
-                    "pipelines", 
-                    prefix=f"pipelines-created/{user_id}/{name}/",
-                    include_version=True
+                    "pipelines", prefix=f"pipelines-created/{user_id}/{name}/", include_version=True
                 )
                 for obj in objects:
-                    client.remove_object(
-                        "pipelines",
-                        obj.object_name,
-                        version_id=obj.version_id
-                    )
+                    client.remove_object("pipelines", obj.object_name, version_id=obj.version_id)
                 success_response["minio_deleted"] = True
             except Exception as e:
                 logging.error(f"Error deleting from Minio: {str(e)}")
@@ -1207,12 +1197,12 @@ class PipelineDeleteView(APIView):
                     pipeline_id=pipeline.id,
                     request=request,
                     metadata={
-                        'name': pipeline.name,
-                        'description': pipeline.description,
-                        'minio_deleted': success_response["minio_deleted"]
-                    }
+                        "name": pipeline.name,
+                        "description": pipeline.description,
+                        "minio_deleted": success_response["minio_deleted"],
+                    },
                 )
-                
+
                 pipeline.delete()
                 success_response["postgres_deleted"] = True
             except Exception as e:
@@ -1327,6 +1317,9 @@ class TemplateView(APIView):
                 user_templates = client.list_objects("pipelines", prefix=f"templates/{user_id}/")
                 pipelines_templates.extend(process_templates(user_templates, f"templates/{user_id}/"))
 
+            if not settings.COHIS_ENABLED:
+                pipelines_templates = [t for t in pipelines_templates if "cohis" not in t["name"].lower()]
+
             return Response({"status": "success", "data": pipelines_templates}, status=200)
         except Exception as e:
             return Response(
@@ -1340,7 +1333,7 @@ class TemplateView(APIView):
         tags=["Pipelines"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            properties={'name': openapi.Schema(type=openapi.TYPE_STRING)},
+            properties={"name": openapi.Schema(type=openapi.TYPE_STRING)},
         ),
         responses={
             200: "Saved as template",
@@ -1370,6 +1363,8 @@ class TemplateView(APIView):
                 {"status": "error", "message": f"Unable to save pipeline {name} as Template: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
+
 class DHIS2View(APIView):
     keycloak_scopes = {
         "POST": "pipeline:read",
@@ -1437,11 +1432,11 @@ class DHIS2View(APIView):
         tags=["Pipelines"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=['base_url', 'username', 'password'],
+            required=["base_url", "username", "password"],
             properties={
-                'base_url': openapi.Schema(type=openapi.TYPE_STRING),
-                'username': openapi.Schema(type=openapi.TYPE_STRING),
-                'password': openapi.Schema(type=openapi.TYPE_STRING),
+                "base_url": openapi.Schema(type=openapi.TYPE_STRING),
+                "username": openapi.Schema(type=openapi.TYPE_STRING),
+                "password": openapi.Schema(type=openapi.TYPE_STRING),
             },
         ),
         responses={

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Button } from '@tremor/react';
-import { Loader } from '@/common/components/ui/Loader';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useGetProcessQuery } from '../process';
 import { DagDetails, DagDetailsResponse } from '../interface';
@@ -170,9 +170,7 @@ export default function ProcessChainList() {
       <div className="mt-5">
         {isLoading && (
           <div className="flex h-96 bg-white shadow-md border rounded-md items-center justify-center">
-            <div className="w-16 h-16">
-              <Loader />
-            </div>
+            <PageLoader />
           </div>
         )}
         {isSuccess && pipelineList && (

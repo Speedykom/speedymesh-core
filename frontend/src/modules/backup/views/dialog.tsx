@@ -5,6 +5,7 @@ import punycode from 'punycode';
 import Orchestration from '../components/StepperElements/Orchestration';
 import History from '../components/StepperElements/History';
 import { DagDetails } from '../interface';
+import Tabs from '@/common/components/ui/Tabs';
 
 export default function BackupRestoreDialog({
   isOpen,
@@ -72,20 +73,21 @@ export default function BackupRestoreDialog({
                 <h1 className="text-4xl text-center my-4 text-[#4B4B4B] font-semibold">
                   {t('backupRestoreDialog.chainText')} {backupName}
                 </h1>
-                <div className="flex space-x-4 py-4">
-                  <button
-                    className={`p-2 rounded-md ${activeTab === 'orchestration' ? 'bg-gray-200' : ''}`}
-                    onClick={() => setActiveTab('orchestration')}
-                  >
-                    {t('backupRestoreDialog.orchestration')}
-                  </button>
-                  <button
-                    className={`p-2 rounded-md ${activeTab === 'history' ? 'bg-gray-200' : ''}`}
-                    onClick={() => setActiveTab('history')}
-                  >
-                    {t('backupRestoreDialog.history')}
-                  </button>
-                </div>
+                <Tabs
+                  tabs={[
+                    {
+                      key: 'orchestration',
+                      label: t('backupRestoreDialog.orchestration'),
+                    },
+                    {
+                      key: 'history',
+                      label: t('backupRestoreDialog.history'),
+                    },
+                  ]}
+                  activeKey={activeTab}
+                  onChange={setActiveTab}
+                  className="mt-4 mb-0"
+                />
                 <div className="pt-4">{renderTabContent()}</div>
               </Dialog.Panel>
             </Transition.Child>

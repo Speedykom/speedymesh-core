@@ -15,7 +15,7 @@ interface PropertyFormProps {
 }
 
 const INPUT_CLS =
-  'w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white';
+  'w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white';
 
 export const PropertyForm = ({
   newProperty,
@@ -57,7 +57,7 @@ export const PropertyForm = ({
       {/* Header */}
       <div className="flex items-center justify-between">
         <p className="text-[13px] font-semibold text-[#0B0B0B] flex items-center gap-1.5">
-          <Plus className="w-3.5 h-3.5 text-[#56A09A]" />
+          <Plus className="w-3.5 h-3.5 text-primary" />
           {editingProperty !== null
             ? t('dataContract.addDataContract.sections.editProperty')
             : t('dataContract.addDataContract.sections.addNewProperty')}
@@ -119,8 +119,8 @@ export const PropertyForm = ({
                 }
                 className={`flex items-center gap-1.5 px-2.5 py-2 rounded-[6px] border text-[12px] font-medium transition-colors ${
                   isSelected
-                    ? 'border-[#56A09A] bg-[#56A09A]/8 text-[#56A09A]'
-                    : 'border-[#EBE6E8] text-[#717171] hover:border-[#56A09A] hover:text-[#56A09A]'
+                    ? 'border-primary bg-primary/8 text-primary'
+                    : 'border-[#EBE6E8] text-[#717171] hover:border-primary hover:text-primary'
                 }`}
                 data-testid={`dc-prop-type-${type.value}`}
               >
@@ -157,8 +157,8 @@ export const PropertyForm = ({
                 onClick={() => toggleConstraint(constraint.value)}
                 className={`flex items-center gap-1.5 px-3 h-[32px] rounded-[6px] border text-[12px] font-medium transition-colors ${
                   isSelected
-                    ? 'border-[#56A09A] bg-[#56A09A]/8 text-[#56A09A]'
-                    : 'border-[#EBE6E8] text-[#717171] hover:border-[#56A09A] hover:text-[#56A09A]'
+                    ? 'border-primary bg-primary/8 text-primary'
+                    : 'border-[#EBE6E8] text-[#717171] hover:border-primary hover:text-primary'
                 }`}
                 data-testid={`dc-prop-constraint-${constraint.value}`}
               >
@@ -182,7 +182,7 @@ export const PropertyForm = ({
         <button
           onClick={handleAddProperty}
           disabled={!isPropertyValid()}
-          className="flex items-center justify-center gap-1.5 h-[34px] px-4 bg-[#56A09A] hover:bg-[#4a908a] disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
+          className="flex items-center justify-center gap-1.5 h-[34px] px-4 bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
           data-testid="dc-prop-save"
         >
           <Save className="w-3.5 h-3.5" />

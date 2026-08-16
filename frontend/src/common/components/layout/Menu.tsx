@@ -136,7 +136,14 @@ const ManagementLinks: Array<IManagementLinks> = [
   },
 ];
 
-export const SideNavLinks = ({ isOpen }: { isOpen: boolean }) => {
+export const SideNavLinks = ({
+  isOpen,
+  onNavigate,
+}: {
+  isOpen: boolean;
+  /** Called when a link is clicked, e.g. to close the mobile drawer on navigation. */
+  onNavigate?: () => void;
+}) => {
   const { hasPermission } = usePermission();
   const { t } = useTranslation();
   const router = useRouter();
@@ -218,6 +225,7 @@ export const SideNavLinks = ({ isOpen }: { isOpen: boolean }) => {
                     className={itemBase(active, isOpen)}
                     title={isOpen ? undefined : t(`menu.${item.title}`)}
                     aria-current={active ? 'page' : undefined}
+                    onClick={onNavigate}
                   >
                     {activeAccent(active)}
                     <Icon
@@ -255,6 +263,7 @@ export const SideNavLinks = ({ isOpen }: { isOpen: boolean }) => {
                   className={itemBase(active, isOpen)}
                   title={isOpen ? undefined : t(link.text)}
                   aria-current={active ? 'page' : undefined}
+                  onClick={onNavigate}
                 >
                   {activeAccent(active)}
                   <LinkIcon

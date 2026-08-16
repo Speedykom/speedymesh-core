@@ -57,7 +57,7 @@ export default function CatalogCard({
         </span>
       )}
       {enablePreview && (
-        <span className="flex items-center gap-1 text-[12px] px-2.5 py-1 rounded-full font-medium bg-[#eff6f5] text-[#56a09a] border border-[#ccede9] whitespace-nowrap">
+        <span className="flex items-center gap-1 text-[12px] px-2.5 py-1 rounded-full font-medium bg-primary-50 text-primary border border-primary-100 whitespace-nowrap">
           <Eye className="w-3 h-3" />
           {t('dataCatalog.preview')}
         </span>
@@ -87,7 +87,7 @@ export default function CatalogCard({
                 {tagNames.slice(0, 2).map((tag) => (
                   <span
                     key={tag}
-                    className="px-2.5 py-0.5 rounded-full text-[12px] bg-[#eff6f5] text-[#56a09a] font-medium"
+                    className="px-2.5 py-0.5 rounded-full text-[12px] bg-primary-50 text-primary font-medium"
                   >
                     {tag}
                   </span>
@@ -123,7 +123,7 @@ export default function CatalogCard({
     secondaryAction = (
       <button
         onClick={() => router.push(`/data-products/${productId}?from=catalog`)}
-        className="flex-1 flex items-center justify-center gap-2 h-[42px] rounded-[8px] bg-[#56a09a] text-white text-[14px] font-medium hover:bg-[#4a908a] transition-colors"
+        className="flex-1 flex items-center justify-center gap-2 h-[42px] rounded-[8px] bg-primary text-white text-[14px] font-medium hover:bg-primary-hover transition-colors"
       >
         <Eye className="w-4 h-4" />
         {t('dataCatalog.viewProduct')}
@@ -153,7 +153,7 @@ export default function CatalogCard({
         </button>
         <button
           onClick={onRequestAccess}
-          className="flex-1 flex items-center justify-center gap-2 h-[42px] rounded-[8px] border border-[#56a09a] text-[#56a09a] bg-transparent text-[14px] font-medium hover:bg-[#eff6f5] transition-colors"
+          className="flex-1 flex items-center justify-center gap-2 h-[42px] rounded-[8px] border border-primary text-primary bg-transparent text-[14px] font-medium hover:bg-primary-50 transition-colors"
         >
           <Lock className="w-3.5 h-3.5" />
           {t('dataCatalog.requestAccess')}
@@ -164,7 +164,7 @@ export default function CatalogCard({
     secondaryAction = (
       <button
         onClick={onRequestAccess}
-        className="flex-1 flex items-center justify-center gap-2 h-[42px] rounded-[8px] border border-[#56a09a] text-[#56a09a] bg-transparent text-[14px] font-medium hover:bg-[#eff6f5] transition-colors"
+        className="flex-1 flex items-center justify-center gap-2 h-[42px] rounded-[8px] border border-primary text-primary bg-transparent text-[14px] font-medium hover:bg-primary-50 transition-colors"
       >
         <Lock className="w-3.5 h-3.5" />
         {t('dataCatalog.requestAccess')}

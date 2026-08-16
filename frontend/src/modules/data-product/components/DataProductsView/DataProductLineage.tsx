@@ -237,7 +237,6 @@ function StageNode({ data, selected }: NodeProps) {
 
 const nodeTypes = { stageNode: StageNode };
 
-
 function KeyValueRows({ obj }: { obj: Record<string, unknown> }) {
   const entries = Object.entries(obj || {}).filter(
     ([, v]) => v !== null && v !== undefined && v !== ''
@@ -267,7 +266,6 @@ function NodeDetail({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const meta = STAGE_META[node.stage] ?? FALLBACK_META;
   const tech = node.technical;
   const status = nodeStatus(node);
   const statusMeta = useStatusMeta(status);
@@ -450,7 +448,6 @@ function NodeDetail({
     </div>
   );
 }
-
 
 function buildNodes(
   data: DataProductLineageResponse,

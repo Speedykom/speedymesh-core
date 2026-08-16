@@ -100,6 +100,7 @@ INSTALLED_APPS = [
     "access_request",
     "organization",
     "policy_team",
+    "data_lineage",
     "shared_datasets",
     "audit_log",
     "invitations",

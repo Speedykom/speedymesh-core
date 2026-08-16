@@ -1,15 +1,31 @@
-import { ReactNode } from 'react';
+import { useState, useEffect, ReactNode } from 'react';
 import { useSelector } from 'react-redux';
+import { useRouter } from 'next/router';
 import SideBar from './SideBar';
 import { selectSidebarExpanded } from '@/common/redux/SidebarSlice';
-import { branding } from '@/common/config/branding';
+import { PageLoader } from '../ui/PageLoader';
 
 interface LayoutProps {
   children: ReactNode;
 }
 
 export default function Layout({ children }: LayoutProps) {
+  const [routeLoading, setRouteLoading] = useState(false);
   const isSidebarExpanded = useSelector(selectSidebarExpanded);
+  const router = useRouter();
+
+  useEffect(() => {
+    const start = () => setRouteLoading(true);
+    const done = () => setRouteLoading(false);
+    router.events.on('routeChangeStart', start);
+    router.events.on('routeChangeComplete', done);
+    router.events.on('routeChangeError', done);
+    return () => {
+      router.events.off('routeChangeStart', start);
+      router.events.off('routeChangeComplete', done);
+      router.events.off('routeChangeError', done);
+    };
+  }, [router]);
 
   return (
     <>
@@ -25,6 +41,17 @@ export default function Layout({ children }: LayoutProps) {
           </div>
         </div>
       </main>
+
+      {/* Route-change overlay: sits below TopBar (z-30) and sidebar (z-[501]) */}
+      {routeLoading && (
+        <div
+          className={`fixed top-16 right-0 bottom-0 z-20 flex items-center justify-center bg-gray-100 left-0 ${
+            isSidebarExpanded ? 'md:left-[260px]' : 'md:left-[70px]'
+          }`}
+        >
+          <PageLoader />
+        </div>
+      )}
       {/* <Footer /> */}
     </>
   );

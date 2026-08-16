@@ -4,16 +4,15 @@ import { Unauthorized } from '@/common/components/ui/Unauth';
 import { usePermission } from '@/common/hooks/use-permission';
 import { DashboardList } from '@/modules/superset/views/List';
 import { useMeQuery } from '@modules/auth/auth';
-import { useTranslation } from 'react-i18next';
+import { Loading } from '@/common/components/ui/Loading';
 
 export default function Dashboard() {
-  const { t } = useTranslation();
   const { hasPermission } = usePermission();
   const { data: userData, isLoading } = useMeQuery('');
 
   // Check team or organization membership
   const isMemberOfTeamOrOrg = userData?.team_org_membership;
-  if (isLoading) return <p>{t('common.loading')}</p>;
+  if (isLoading) return <Loading />;
 
   return (
     <Layout>

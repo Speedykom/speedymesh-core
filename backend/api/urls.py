@@ -14,6 +14,7 @@ from team import views as team_view
 from users import views as users_view
 
 urlpatterns = [
+    path("lineage/", include("data_lineage.urls")),
     path("map/", organizations_view.OrganizationMap.as_view()),
     ## ---------------------- Auth Endpoints -----------------------------------
     path("auth/token", auth_view.KeycloakTokenAPI.as_view()),

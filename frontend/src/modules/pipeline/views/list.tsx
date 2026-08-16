@@ -32,6 +32,7 @@ import PipelineCard from '../components/PipelineCard';
 import GridListToggle from '@/common/components/ui/GridListToggle';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 
 export const MyPipelines = () => {
   const { hasPermission } = usePermission();
@@ -188,7 +189,7 @@ export const MyPipelines = () => {
       if (isFetching) {
         return (
           <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary" />
+            <PageLoader />
           </div>
         );
       }

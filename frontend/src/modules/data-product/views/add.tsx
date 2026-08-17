@@ -45,6 +45,7 @@ import type {
 import { useGetCurrentUserTeamsQuery, userApi } from '@modules/user/user';
 import { useListDataContractsQuery } from '@/modules/data-contract/data-contract';
 import type { DataContract } from '@/modules/data-contract/interface';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 
 interface AddDataProductProps {
   isOpen: boolean;
@@ -717,17 +718,13 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       {t('dataProduct.add.inputData')}{' '}
                       <span className="text-red-500">*</span>
                     </label>
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9ca3af] pointer-events-none" />
-                      <input
-                        data-testid="dp-pipeline-search"
-                        type="text"
-                        value={pipelineSearch}
-                        onChange={(e) => setPipelineSearch(e.target.value)}
-                        placeholder="Search pipelines..."
-                        className="w-full pl-9 pr-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                      />
-                    </div>
+                    <SearchInput
+                      data-testid="dp-pipeline-search"
+                      value={pipelineSearch}
+                      onChange={setPipelineSearch}
+                      debounceMs={0}
+                      placeholder={t('createProduct.pipelineSearchPlaceholder')}
+                    />
                     <p className="text-[12px] text-[#717171]">
                       Choose the data source for this product
                     </p>
@@ -970,7 +967,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                           placeholder={
                             isTagsLoading
                               ? t('common.loading')
-                              : 'Search or create tags…'
+                              : t('createProduct.tagSearchPlaceholder')
                           }
                           disabled={isTagsLoading}
                           className="w-full pl-9 pr-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white disabled:opacity-50"
@@ -1065,17 +1062,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       Search or Select Data Contract{' '}
                       <span className="text-red-500">*</span>
                     </label>
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9ca3af] pointer-events-none" />
-                      <input
-                        data-testid="dp-contract-search"
-                        type="text"
-                        value={contractSearch}
-                        onChange={(e) => setContractSearch(e.target.value)}
-                        placeholder="Search contracts..."
-                        className="w-full pl-9 pr-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                      />
-                    </div>
+                    <SearchInput
+                      data-testid="dp-contract-search"
+                      value={contractSearch}
+                      onChange={setContractSearch}
+                      placeholder={t('createProduct.contractSearchPlaceholder')}
+                    />
                   </div>
 
                   <div className="space-y-2">

@@ -429,7 +429,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                       setTagDropdownOpen(true);
                     }}
                     onFocus={() => setTagDropdownOpen(true)}
-                    placeholder="Search or create a tag..."
+                    placeholder={t('createProduct.tagSearchPlaceholder')}
                     className={INPUT_CLS}
                   />
 

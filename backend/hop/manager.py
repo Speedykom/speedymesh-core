@@ -21,6 +21,7 @@ or network by configuration, never by editing code.
 The container shape retains the defaults that the lifecycle callers used
 before this module became their single owner.
 """
+
 import io
 import json
 import logging
@@ -60,7 +61,7 @@ def strip_hop_instance_prefix(hop_label):
     contain underscores resolve correctly.
     """
     if hop_label.startswith(HOP_INSTANCE_PREFIX):
-        return hop_label[len(HOP_INSTANCE_PREFIX):]
+        return hop_label[len(HOP_INSTANCE_PREFIX) :]
     return hop_label
 
 
@@ -74,9 +75,7 @@ def get_mem_limit():
 
 
 def get_jvm_opts():
-    return os.getenv(
-        "HOP_JVM_OPTS", "-Xms1g -Xmx3g -XX:MaxMetaspaceSize=200m -XX:+UseG1GC"
-    )
+    return os.getenv("HOP_JVM_OPTS", "-Xms1g -Xmx3g -XX:MaxMetaspaceSize=200m -XX:+UseG1GC")
 
 
 def get_nb_instances():
@@ -132,9 +131,7 @@ def ensure_network(client, name):
 
 def list_hop_containers(client, running_only=False):
     """Every Hop workspace container (running + stopped unless running_only)."""
-    return client.containers.list(
-        all=not running_only, filters={"label": HOP_INSTANCE_LABEL}
-    )
+    return client.containers.list(all=not running_only, filters={"label": HOP_INSTANCE_LABEL})
 
 
 def find_container(client, hop_instance_string):
@@ -158,8 +155,14 @@ def get_container_by_name(client, name):
 
 # --- lifecycle mutations (the single writer) -------------------------------
 def create_container(
-    client, *, hop_instance_string, username, user_id, assigned_port,
-    network, publish_port,
+    client,
+    *,
+    hop_instance_string,
+    username,
+    user_id,
+    assigned_port,
+    network,
+    publish_port,
 ):
     """Create a per-user Hop container — the single ``containers.run`` for a
     workspace, so image, memory, JVM options and labels are identical for the
@@ -272,14 +275,12 @@ def run_one_time_setup(container, username, user_id):
     if minio:
         ftp_cmd = (
             f"cd {external_files_path} && wget -r -nd "
-            f"\"ftp://{minio['access_key']}:{minio['secret_key']}@{minio['host']}"
-            f"/pipelines/external_files/{user_id}/\""
+            f'"ftp://{minio["access_key"]}:{minio["secret_key"]}@{minio["host"]}'
+            f'/pipelines/external_files/{user_id}/"'
         )
         result = container.exec_run(f"bash -c '{ftp_cmd}'")
         if result.exit_code != 0:
-            logger.warning(
-                "hop setup: external files sync failed: %s", result.output.decode()
-            )
+            logger.warning("hop setup: external files sync failed: %s", result.output.decode())
         else:
             logger.info("hop setup: external files synced")
 

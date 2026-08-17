@@ -1,14 +1,26 @@
-import sys
 import os
-import environ
+import sys
 from pathlib import Path
+
+import environ
 from django.core.management.utils import get_random_secret_key
 
 # --- Disable Prometheus during management commands ---
-MANAGEMENT_COMMANDS = {'makemigrations', 'migrate', 'showmigrations', 'createsuperuser', 'collectstatic', 'test', 'create_predefined_domains', 'create_predefined_tags', 'regenerate_dataproducts_yaml', 'regenerate_datacontracts_yaml'}
+MANAGEMENT_COMMANDS = {
+    "makemigrations",
+    "migrate",
+    "showmigrations",
+    "createsuperuser",
+    "collectstatic",
+    "test",
+    "create_predefined_domains",
+    "create_predefined_tags",
+    "regenerate_dataproducts_yaml",
+    "regenerate_datacontracts_yaml",
+}
 
 if len(sys.argv) > 1 and sys.argv[1] in MANAGEMENT_COMMANDS:
-    os.environ['ENABLE_PROMETHEUS'] = 'false'
+    os.environ["ENABLE_PROMETHEUS"] = "false"
     PROMETHEUS_EXPORT_MIGRATIONS = False
 else:
     PROMETHEUS_EXPORT_MIGRATIONS = True
@@ -17,14 +29,16 @@ env = environ.Env()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-HOP_FILES_DIR = os.path.abspath(
-    os.path.join(BASE_DIR, os.getenv("HOP_TEMPLATE_PATH", ""))
-)
-COPY_HOP_FILES_DIR = os.path.abspath(
-    os.path.join(BASE_DIR, os.getenv("HOP_PIPELINE_PATH", ""))
-)
+HOP_FILES_DIR = os.path.abspath(os.path.join(BASE_DIR, os.getenv("HOP_TEMPLATE_PATH", "")))
+COPY_HOP_FILES_DIR = os.path.abspath(os.path.join(BASE_DIR, os.getenv("HOP_PIPELINE_PATH", "")))
 
 COHIS_BASE_URL = os.getenv("COHIS_BASE_URL", "https://portal.example.org/api/")
+
+COHIS_ENABLED = os.getenv("COHIS_ENABLED", "false").lower() in ("1", "true", "yes")
+
+# Outbound allowlist for the DHIS2 proxy. "*" allows any host resolving to a
+# public address; an empty value denies all outbound requests (fail closed).
+DHIS2_ALLOWED_HOSTS = [host.strip().lower() for host in os.getenv("DHIS2_ALLOWED_HOSTS", "").split(",") if host.strip()]
 
 OPERATOR_DID = os.getenv("OPERATOR_DID", "did:web:example.org")
 
@@ -49,11 +63,12 @@ CORS_ORIGIN_WHITELIST = env.list(
 )
 
 CONTROLLABLE_APPS = {
-    'ai_model': 'AI_MODEL_ENABLED',
+    "ai_model": "AI_MODEL_ENABLED",
+    "datahub": "DATAHUB_ENABLED",
+    "backup": "BACKUP_ENABLED",
 }
 ENABLED_APPS = [
-    app_name for app_name, env_var in CONTROLLABLE_APPS.items()
-    if os.getenv(env_var, 'false').lower() == 'true'
+    app_name for app_name, env_var in CONTROLLABLE_APPS.items() if os.getenv(env_var, "false").lower() in {"1", "true"}
 ]
 # Application definition
 
@@ -85,8 +100,7 @@ INSTALLED_APPS = [
     "access_request",
     "organization",
     "policy_team",
-    "backup",
-    "datahub",
+    "data_lineage",
     "shared_datasets",
     "audit_log",
     "invitations",
@@ -138,19 +152,19 @@ TEMPLATES = [
 ]
 
 SWAGGER_SETTINGS = {
-    'SECURITY_DEFINITIONS': {
-        'Bearer': {
-            'type': 'apiKey',
-            'name': 'Authorization',
-            'in': 'header',
-            'description': 'JWT Authorization header using the Bearer scheme. Example: "Bearer your_token_here"',
+    "SECURITY_DEFINITIONS": {
+        "Bearer": {
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header",
+            "description": 'JWT Authorization header using the Bearer scheme. Example: "Bearer your_token_here"',
         }
     },
-    'USE_SESSION_AUTH': False,
-    'DEFAULT_MODEL_RENDERING': 'example',
-    'DOC_EXPANSION': 'none',
-    'VALIDATOR_URL': None,
-    'JSON_EDITOR': True,
+    "USE_SESSION_AUTH": False,
+    "DEFAULT_MODEL_RENDERING": "example",
+    "DOC_EXPANSION": "none",
+    "VALIDATOR_URL": None,
+    "JSON_EDITOR": True,
 }
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
@@ -258,9 +272,7 @@ REST_FRAMEWORK = {
         "rest_framework.authentication.SessionAuthentication",
         "rest_framework.authentication.TokenAuthentication",
     ),
-    "DEFAULT_PERMISSION_CLASSES": (
-        "core.permissions.IsKeycloakAuthenticated",
-    ),
+    "DEFAULT_PERMISSION_CLASSES": ("core.permissions.IsKeycloakAuthenticated",),
     # Keycloak-aware throttles: our bearer tokens never populate request.user,
     # so the stock throttles would key every token request off the client IP
     # (all users behind one NAT sharing a bucket). These key off the verified
@@ -302,16 +314,12 @@ if TESTING:
 CORS_ALLOW_ALL_ORIGINS = env.bool("CORS_ORIGIN_ALLOW_ALL", False)
 # TooManyRequestsWatcher middleware: warn after N 429s within W seconds, per process.
 TOO_MANY_REQUESTS_WARN_AFTER = int(os.getenv("TOO_MANY_REQUESTS_WARN_AFTER", "10"))
-TOO_MANY_REQUESTS_WARN_WINDOW_SECONDS = float(
-    os.getenv("TOO_MANY_REQUESTS_WARN_WINDOW_SECONDS", "30")
-)
+TOO_MANY_REQUESTS_WARN_WINDOW_SECONDS = float(os.getenv("TOO_MANY_REQUESTS_WARN_WINDOW_SECONDS", "30"))
 
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOWED_ORIGINS = CORS_ORIGIN_WHITELIST
 
-CSRF_TRUSTED_ORIGINS = env.list(
-    "CSRF_TRUSTED_ORIGINS", default=["https://portal.example.org"]
-)
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=["https://portal.example.org"])
 
 # Excempt list - URL paths that doesn't need Keycloak Authorization
 KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
@@ -342,9 +350,7 @@ KEYCLOAK_CONFIG = {
     "KEYCLOAK_DEFAULT_ACCESS": "DENY",  # DENY or ALLOW
     "KEYCLOAK_METHOD_VALIDATE_TOKEN": "INTROSPECT",
     "KEYCLOAK_SERVER_URL": os.getenv("KEYCLOAK_SERVER_URL"),
-    "KEYCLOAK_INTERNAL_SERVER_URL": os.getenv(
-        "BASE_URL"
-    ),  # @todo : rename env var BASE_URL
+    "KEYCLOAK_INTERNAL_SERVER_URL": os.getenv("BASE_URL"),  # @todo : rename env var BASE_URL
     "KEYCLOAK_CLIENT_SECRET_KEY": os.getenv("CLIENT_SECRET"),
     "KEYCLOAK_ADMIN_USERNAME": os.getenv("KEYCLOAK_ADMIN_USERNAME"),
     "KEYCLOAK_ADMIN_PASSWORD": os.getenv("KEYCLOAK_ADMIN_PASSWORD"),
@@ -398,4 +404,4 @@ CHANNEL_LAYERS = {
 
 APPEND_SLASH = False
 PROMETHEUS_METRICS_EXPORT_PORT = 8128
-PROMETHEUS_METRICS_EXPORT_ADDRESS = '0.0.0.0'
+PROMETHEUS_METRICS_EXPORT_ADDRESS = "0.0.0.0"

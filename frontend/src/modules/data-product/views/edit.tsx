@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Select, SelectItem } from '@tremor/react';
 import { FileText, X, Tag as TagIcon, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { InlineLoader } from '@/common/components/ui/PageLoader';
 import {
   dataProductApi,
   useUpdateDataProductMutation,
@@ -29,10 +30,10 @@ interface EditDataProductProps {
 type Tag = { id: string; name: string };
 
 const INPUT_CLS =
-  'w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white';
+  'w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white';
 
 const TEXTAREA_CLS =
-  'w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors resize-none bg-white';
+  'w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none bg-white';
 
 const EditDataProduct: React.FC<EditDataProductProps> = ({
   isOpen,
@@ -236,7 +237,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                   <span className="text-[12px] font-medium text-[#717171]">
                     Data Product :
                   </span>
-                  <span className="inline-flex items-center px-2.5 py-1 bg-[#56A09A]/10 text-[#56A09A] rounded-full text-[12px] font-semibold max-w-xs truncate">
+                  <span className="inline-flex items-center px-2.5 py-1 bg-primary/10 text-primary rounded-full text-[12px] font-semibold max-w-xs truncate">
                     {formData.name}
                   </span>
                 </div>
@@ -251,8 +252,8 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
 
             {/* Step context header */}
             <div className="flex items-center gap-3 px-6 py-3 border-b border-[#EBE6E8]">
-              <div className="w-9 h-9 rounded-[8px] bg-[#56A09A]/10 flex items-center justify-center flex-shrink-0">
-                <FileText className="w-[18px] h-[18px] text-[#56A09A]" />
+              <div className="w-9 h-9 rounded-[8px] bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <FileText className="w-[18px] h-[18px] text-primary" />
               </div>
               <div>
                 <p className="text-[14px] font-semibold text-[#0B0B0B] leading-5">
@@ -348,8 +349,8 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                           onClick={() => handleInputChange('access_type', type)}
                           className={`flex-1 h-[38px] rounded-[8px] text-[13px] font-medium border transition-colors ${
                             isSelected
-                              ? 'bg-[#56A09A]/10 text-[#56A09A] border-[#56A09A]'
-                              : 'bg-white text-[#717171] border-[#EBE6E8] hover:border-[#56A09A] hover:text-[#56A09A]'
+                              ? 'bg-primary/10 text-primary border-primary'
+                              : 'bg-white text-[#717171] border-[#EBE6E8] hover:border-primary hover:text-primary'
                           }`}
                         >
                           {labels[type]}
@@ -404,7 +405,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                         return (
                           <span
                             key={tagId}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#56A09A]/10 text-[#56A09A] rounded-full text-[12px] font-medium"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary/10 text-primary rounded-full text-[12px] font-medium"
                           >
                             <TagIcon className="w-3 h-3" />
                             {tagObj?.name ?? tagId}
@@ -436,9 +437,8 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                   {tagDropdownOpen && (
                     <div className="absolute z-10 w-full mt-1 bg-white border border-[#EBE6E8] rounded-[8px] shadow-lg max-h-44 overflow-y-auto">
                       {isTagsLoading ? (
-                        <div className="flex items-center gap-2 px-3 py-2 text-[13px] text-[#717171]">
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          Loading tags...
+                        <div className="px-3 py-2">
+                          <InlineLoader label="Loading tags..." />
                         </div>
                       ) : (
                         <>
@@ -450,9 +450,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                                 e.preventDefault();
                                 handleTagSelect(tag.id);
                               }}
-                              className="w-full text-left px-3 py-2 text-[13px] text-[#0B0B0B] hover:bg-[#56A09A]/5 transition-colors flex items-center gap-2"
+                              className="w-full text-left px-3 py-2 text-[13px] text-[#0B0B0B] hover:bg-primary/5 transition-colors flex items-center gap-2"
                             >
-                              <TagIcon className="w-3.5 h-3.5 text-[#56A09A]" />
+                              <TagIcon className="w-3.5 h-3.5 text-primary" />
                               {tag.name}
                             </button>
                           ))}
@@ -469,7 +469,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                                   handleTagCreate();
                                 }}
                                 disabled={isCreatingTag}
-                                className="w-full text-left px-3 py-2 text-[13px] text-[#56A09A] font-medium hover:bg-[#56A09A]/5 transition-colors flex items-center gap-2"
+                                className="w-full text-left px-3 py-2 text-[13px] text-primary font-medium hover:bg-primary/5 transition-colors flex items-center gap-2"
                               >
                                 {isCreatingTag ? (
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -507,7 +507,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 disabled={!isFormValid}
                 className={`px-5 py-2 text-[13px] font-medium rounded-[8px] transition-colors ${
                   isFormValid
-                    ? 'bg-[#56A09A] text-white hover:bg-[#4a8f89]'
+                    ? 'bg-primary text-white hover:bg-primary-hover'
                     : 'bg-[#EBE6E8] text-[#717171] cursor-not-allowed'
                 }`}
               >

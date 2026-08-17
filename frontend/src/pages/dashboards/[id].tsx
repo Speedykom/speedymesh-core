@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { embedDashboard } from '@superset-ui/embedded-sdk';
 import Layout from '@/common/components/layout/Layout';
+import TopBar from '@/common/components/layout/TopBar';
 import getConfig from 'next/config';
 import { usePermission } from '@/common/hooks/use-permission';
 import { Unauthorized } from '@/common/components/ui/Unauth';
@@ -57,7 +58,11 @@ export default function SupersetDashboard() {
 
   return (
     <Layout>
-      <div ref={ref} className="h-screen embed-iframe-container" />
+      <TopBar />
+      {/* 4rem accounts for the fixed top bar; Layout's own content padding
+          still adds a small amount of scroll beyond this, which is preferable
+          to the previous h-screen overflowing by the top bar's height too. */}
+      <div ref={ref} className="h-[calc(100vh-4rem)] embed-iframe-container" />
     </Layout>
   );
 }

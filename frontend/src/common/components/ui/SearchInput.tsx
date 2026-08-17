@@ -11,6 +11,7 @@ interface SearchInputProps {
   minChars?: number;
   showClearButton?: boolean;
   isLoading?: boolean;
+  autoFocus?: boolean;
   'data-testid'?: string;
   className?: string;
 }
@@ -23,6 +24,7 @@ export function SearchInput({
   minChars = 0,
   showClearButton = true,
   isLoading = false,
+  autoFocus = false,
   'data-testid': dataTestId,
   className,
 }: SearchInputProps) {
@@ -60,6 +62,7 @@ export function SearchInput({
         value={inputValue}
         onChange={(e) => setInputValue(e.target.value)}
         placeholder={placeholder}
+        autoFocus={autoFocus}
         data-testid={dataTestId}
         className="w-full h-10 pl-10 pr-9 rounded-lg border border-gray-200 text-sm text-gray-900 placeholder-gray-400 bg-white outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors shadow-sm"
       />

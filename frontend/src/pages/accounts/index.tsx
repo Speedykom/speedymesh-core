@@ -1104,9 +1104,11 @@ function FiltersModal({
 function InviteSuccessModal({
   email,
   onClose,
+  onViewInvitation,
 }: {
   email: string;
   onClose: () => void;
+  onViewInvitation: () => void;
 }) {
   const { t } = useTranslation();
 
@@ -1124,6 +1126,7 @@ function InviteSuccessModal({
         </>
       }
       confirmLabel={t('usersView.successModal.viewUser')}
+      onConfirm={onViewInvitation}
       onClose={onClose}
     />
   );
@@ -1943,6 +1946,7 @@ export default function AccountsPage() {
         <InviteSuccessModal
           email={invitedEmail}
           onClose={() => setInvitedEmail('')}
+          onViewInvitation={() => setActiveTab('pendingInvitations')}
         />
       )}
       {disableTarget && (

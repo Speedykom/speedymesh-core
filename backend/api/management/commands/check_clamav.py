@@ -1,5 +1,5 @@
 """
-    Startup gate for mandatory virus scanning
+Startup gate for mandatory virus scanning
 """
 
 from django.core.management.base import BaseCommand, CommandError
@@ -14,5 +14,5 @@ class Command(BaseCommand):
         try:
             ping_clamav()
         except ClamAVScanError as exc:
-            raise CommandError(f"ClamAV is not reachable: {exc}")
+            raise CommandError(f"ClamAV is not reachable: {exc}") from exc
         self.stdout.write(self.style.SUCCESS("ClamAV is reachable."))

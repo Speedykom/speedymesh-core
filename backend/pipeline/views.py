@@ -9,7 +9,6 @@ from urllib.parse import urljoin
 
 import docker
 import magic
-import pyclamd
 import requests
 from django.conf import settings
 from django.core.paginator import Paginator
@@ -24,8 +23,8 @@ from rest_framework.views import APIView
 from data_product.models import DataProduct
 from utils.aead import AeadError, decrypt_text, encrypt_text
 from utils.audit_logger import log_pipeline_created, log_pipeline_deleted
-from utils.hop_pipeline_generator import generate_hop_pipeline
 from utils.clamav import ClamAVScanError, scan_file_for_viruses, virus_scan_unavailable_response
+from utils.hop_pipeline_generator import generate_hop_pipeline
 from utils.keycloak_auth import get_current_user_id, get_user_by_id, retrieve_current_user_id
 from utils.minio import client
 from utils.ssrf_guard import UnsafeURLError, validate_allowlisted_https_url
@@ -884,7 +883,9 @@ class PipelineUploadView(APIView):
             return virus_scan_unavailable_response()
         if scan_result is not None:
             logging.error(f"Malicious Pipeline uploaded : {scan_result}")
-            return Response({'errorMessage': f'Malicious File Upload: {scan_result}'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"errorMessage": f"Malicious File Upload: {scan_result}"}, status=status.HTTP_400_BAD_REQUEST
+            )
         # seeking to 0 in the uploaded_file because scan_stream does not release the pointer
         uploaded_file.seek(0)
 

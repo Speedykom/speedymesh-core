@@ -6,9 +6,7 @@ from rest_framework import status
 from rest_framework.response import Response
 
 VIRUS_SCAN_UNAVAILABLE_CODE = "virus_scan_unavailable"
-VIRUS_SCAN_UNAVAILABLE_MESSAGE = (
-    "Virus scanning service is unavailable. Please try again later."
-)
+VIRUS_SCAN_UNAVAILABLE_MESSAGE = "Virus scanning service is unavailable. Please try again later."
 
 
 class ClamAVScanError(Exception):
@@ -33,7 +31,7 @@ def scan_file_for_viruses(uploaded_file):
 
 def ping_clamav():
     """
-        Verifies ClamAV is reachable
+    Verifies ClamAV is reachable
     """
     try:
         cd = pyclamd.ClamdNetworkSocket(host=settings.CLAMAV_HOST, port=settings.CLAMAV_PORT)

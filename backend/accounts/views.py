@@ -4,7 +4,6 @@ import smtplib
 from datetime import datetime, timezone
 from email.mime.text import MIMEText
 
-import pyclamd
 from django.conf import settings
 from django.core.cache import cache
 from django.http import (
@@ -651,7 +650,9 @@ class UserAvatarView(APIView):
             return virus_scan_unavailable_response()
         if scan_result is not None:
             logging.error(f"Malicious File Upload in Avatar : {scan_result}")
-            return Response({'errorMessage': f'Malicious File Upload: {scan_result}'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"errorMessage": f"Malicious File Upload: {scan_result}"}, status=status.HTTP_400_BAD_REQUEST
+            )
         # seeking to 0 in the uploaded_file because scan_stream does not release the pointer
         uploaded_file.seek(0)
 

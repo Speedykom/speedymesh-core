@@ -643,6 +643,8 @@ class UserAvatarView(APIView):
             return HttpResponseBadRequest("Bad request: User ID parameter is missing.")
 
         uploaded_file = request.FILES.get("uploadedFile")
+        if not uploaded_file:
+            return HttpResponseBadRequest("No file uploaded.")
 
         try:
             scan_result = scan_file_for_viruses(uploaded_file)
@@ -656,8 +658,6 @@ class UserAvatarView(APIView):
         # seeking to 0 in the uploaded_file because scan_stream does not release the pointer
         uploaded_file.seek(0)
 
-        if not uploaded_file:
-            return HttpResponseBadRequest("No file uploaded.")
         try:
             bucket_name = "avatars"
             prefix = f"{user_id}/"

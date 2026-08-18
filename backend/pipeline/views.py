@@ -876,6 +876,11 @@ class PipelineUploadView(APIView):
         name = request.data.get("name")
         description = request.data.get("description")
         uploaded_file = request.FILES.get("uploadedFile")
+        if not uploaded_file:
+            return Response(
+                {"status": "Fail", "message": "No file uploaded"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         try:
             scan_result = scan_file_for_viruses(uploaded_file)
@@ -987,6 +992,11 @@ class PipelineUploadExternalFilesView(APIView):
         # name = request.data.get("name")
         # todo no need to pass a description for external files as this will never be used
         uploaded_file = request.FILES.get("uploadedFile")
+        if not uploaded_file:
+            return Response(
+                {"status": "Fail", "message": "No file uploaded"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         name = uploaded_file.name
         file_extension = os.path.splitext(name)[1]
         if not file_extension:

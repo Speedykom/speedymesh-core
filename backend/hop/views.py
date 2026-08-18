@@ -408,7 +408,19 @@ def provision_hop_instance(username, user_id):
             # rather than before provisioning means every failure path above
             # leaves their position intact instead of silently dropping them.
             if claimed_from_queue:
-                redis_client_for_hop.lrem(redis_queue_name, 0, hop_instance_string)
+                try:
+                    redis_client_for_hop.lrem(redis_queue_name, 0, hop_instance_string)
+                except Exception:
+                    # The workspace is already up. Failing to tidy the queue must
+                    # not abort the login, which would leave a running container
+                    # holding a slot while the user gets no credentials. A left
+                    # over entry is harmless now: the guard above serves this
+                    # same user again while they are next in line.
+                    logger.warning(
+                        "could not clear the waiting-queue entry for %s; the workspace is running",
+                        username,
+                        exc_info=True,
+                    )
         finally:
             redis_client_for_hop.delete(manager.ALLOC_LOCK)
 

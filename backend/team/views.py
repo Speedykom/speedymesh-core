@@ -592,8 +592,12 @@ class TeamUsers(APIView):
 
 
 class CurrentUserTeamsView(APIView):
+    # Subject-bound: this only ever returns the caller's own memberships, so
+    # it only needs the self-service scope every authenticated role holds —
+    # not the administrative "team:read" scope, which standard_user and
+    # team_admin are never granted (SPEED-821).
     keycloak_scopes = {
-        "GET": "team:read",
+        "GET": "user:read",
     }
 
     @swagger_auto_schema(
@@ -606,10 +610,12 @@ class CurrentUserTeamsView(APIView):
         """
         Retrieve the list of teams that the current user is a part of
         """
-        try:
-            current_user_id = retrieve_current_user_id(request)
-            user_teams = get_current_user_teams(current_user_id)
+        current_user_id = retrieve_current_user_id(request)
+        if not current_user_id:
+            return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
 
+        try:
+            user_teams = get_current_user_teams(current_user_id)
             return Response({"teams": user_teams}, status=status.HTTP_200_OK)
 
         except Exception as e:

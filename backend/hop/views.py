@@ -309,16 +309,11 @@ def provision_hop_instance(username, user_id):
             # starting them here would jump the line and exceed capacity.
             already_running = existing_container is not None and existing_container.status == "running"
             if not already_running:
-                if hop_instance_string in current_queue:
-                    return JsonResponse(
-                        {
-                            "status": "error",
-                            "message": "No Hop instance slot is currently available. You are in the waiting queue.",
-                        },
-                        status=503,
-                    )
                 if number_of_running_hop_instances >= MAX_RUNNING_INSTANCES:
-                    redis_client_for_hop.lpush(redis_queue_name, hop_instance_string)
+                    # full house: wait. only enqueue once, a user who is already
+                    # waiting must not get a second entry.
+                    if hop_instance_string not in current_queue:
+                        redis_client_for_hop.lpush(redis_queue_name, hop_instance_string)
                     return JsonResponse(
                         {
                             "status": "error",
@@ -326,6 +321,14 @@ def provision_hop_instance(username, user_id):
                         },
                         status=503,
                     )
+                if hop_instance_string in current_queue:
+                    # a slot IS free, but a leftover entry from an earlier full
+                    # house is still queued for this user. serving them here is
+                    # not jumping the line, there is capacity. refusing would
+                    # lock them out for good (SPEED-854): the only queue drain
+                    # is the authenticated checkout poll, and they cannot reach
+                    # it while login itself is what keeps failing.
+                    redis_client_for_hop.lrem(redis_queue_name, 0, hop_instance_string)
 
             for i in range(MAX_RUNNING_INSTANCES + 1):
                 potential_port = str(manager.PORT_BASE + i)

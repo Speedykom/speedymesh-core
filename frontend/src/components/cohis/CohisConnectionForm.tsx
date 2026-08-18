@@ -36,10 +36,6 @@ export const CohisConnectionForm: React.FC<CohisConnectionFormProps> = ({
     onConfigChange({ ...config, token: value });
   };
 
-  const handleBaseUrlChange = (value: string) => {
-    onConfigChange({ ...config, baseUrl: value });
-  };
-
   const handleDatasetToggle = (datasetId: string) => {
     const isCurrentlySelected = selectedDatasets.includes(datasetId);
     if (isCurrentlySelected) {
@@ -63,28 +59,6 @@ export const CohisConnectionForm: React.FC<CohisConnectionFormProps> = ({
         </h3>
 
         <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              {t('cohisIntegration.baseUrl', 'Base URL')}
-              <span className="text-red-500 ml-1">*</span>
-            </label>
-            <TextInput
-              type="url"
-              value={config.baseUrl}
-              onChange={(e) => handleBaseUrlChange(e.target.value)}
-              placeholder="https://data.example.com/api/"
-              error={!!validationErrors.baseUrl}
-              errorMessage={validationErrors.baseUrl}
-              className="w-full"
-            />
-            <p className="text-xs text-gray-500 mt-1">
-              {t(
-                'cohisIntegration.baseUrlHelp',
-                'The base URL of the COHIS API endpoint'
-              )}
-            </p>
-          </div>
-
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               {t('cohisIntegration.token', 'Authentication Token')}
@@ -118,7 +92,7 @@ export const CohisConnectionForm: React.FC<CohisConnectionFormProps> = ({
           <div className="flex items-center gap-3">
             <Button
               onClick={onTestConnection}
-              disabled={isConnecting || !config.token || !config.baseUrl}
+              disabled={isConnecting || !config.token}
               loading={isConnecting}
               className="bg-green-600 hover:bg-green-700"
             >

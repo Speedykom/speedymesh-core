@@ -1,49 +1,58 @@
-from rest_framework import status
-from rest_framework.response import Response
-from .serializers import DataContractSerializer
-from utils.minio import client
-from minio.error import S3Error
-from utils.yaml_generator import DataContractYamlGenerator
-from rest_framework.viewsets import ViewSet
-from rest_framework.views import APIView
-from data_contract.models import DataContract as DataContractModel
-from data_product.models import DataProduct as DataProductModel, ValidationResult
-from django.utils import timezone
-from utils.keycloak_auth import get_current_user_teams, get_keycloak_admin, get_team_admins, list_users_with_roles_on_data_product
-from utils.keycloak_auth import retrieve_current_user_id
-from utils.audit_logger import log_data_contract_created, log_data_contract_deleted
-from utils.decorators import team_org_membership_required
-from drf_yasg.utils import swagger_auto_schema
-from drf_yasg import openapi
-import logging
-import os
-import json
-import yaml
 import io
-import re
-#from datacontract import DataContract  
-from datacontract.data_contract import DataContract as DataContractCLI
-import tempfile
-import os
-from utils.notification_service import NotificationService
-from urllib.parse import unquote
-from data_product.serializers import ValidationResultSerializer
-from django.conf import settings
-from asgiref.sync import async_to_sync
-from channels.layers import get_channel_layer
-from minio.commonconfig import CopySource
-from django.db import transaction
+import json
 import logging
-import portalocker
-from portalocker.exceptions import LockException
+import os
+import re
+import tempfile
 from contextlib import contextmanager
 from pathlib import Path
+from urllib.parse import unquote
+
+import portalocker
+import yaml
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
+
+# from datacontract import DataContract
+from datacontract.data_contract import DataContract as DataContractCLI
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
+from minio.commonconfig import CopySource
+from minio.error import S3Error
+from portalocker.exceptions import LockException
+from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework.viewsets import ViewSet
+
+from data_contract.models import DataContract as DataContractModel
+from data_product.models import DataProduct as DataProductModel
+from data_product.models import ValidationResult
+from data_product.serializers import ValidationResultSerializer
+from utils.audit_logger import log_data_contract_created, log_data_contract_deleted
+from utils.decorators import team_org_membership_required
+from utils.keycloak_auth import (
+    get_current_user_teams,
+    get_keycloak_admin,
+    get_team_admins,
+    list_users_with_roles_on_data_product,
+    retrieve_current_user_id,
+)
+from utils.minio import client
+from utils.notification_service import NotificationService
+from utils.yaml_generator import DataContractYamlGenerator
+
+from .serializers import DataContractSerializer
 
 logger = logging.getLogger(__name__)
 
-# MinIO bucket names as a global constant 
+# MinIO bucket names as a global constant
 DATA_CONTRACTS_BUCKET_NAME = settings.DATA_CONTRACTS_BUCKET_NAME
 DATA_PRODUCTS_BUCKET_NAME = settings.DATA_PRODUCTS_BUCKET_NAME
+
 
 @contextmanager
 def validation_lock(lock_path: str, timeout: int = 60):
@@ -51,14 +60,10 @@ def validation_lock(lock_path: str, timeout: int = 60):
     Path(lock_path).parent.mkdir(parents=True, exist_ok=True)
 
     # used portalocker's context manager; mode 'a' to avoid truncating the file
-    lock = portalocker.Lock(
-        lock_path,
-        mode='a',
-        flags=portalocker.LOCK_EX,
-        timeout=timeout
-    )
+    lock = portalocker.Lock(lock_path, mode="a", flags=portalocker.LOCK_EX, timeout=timeout)
     with lock:
         yield
+
 
 def validate_and_format_yaml(yaml_content: str) -> str:
     """
@@ -69,43 +74,54 @@ def validate_and_format_yaml(yaml_content: str) -> str:
         formatted_yaml = yaml.dump(yaml_data, sort_keys=False, default_flow_style=False)
         return formatted_yaml
     except yaml.YAMLError as yaml_error:
-        raise ValueError(f"Invalid YAML format: {str(yaml_error)}")
+        raise ValueError(f"Invalid YAML format: {str(yaml_error)}") from yaml_error
+
 
 class DataContractViewSet(ViewSet):
     """
     ViewSet for creating, retrieving, updating, and deleting DataContract objects in the DB.
     """
-    
+
     keycloak_scopes = {
         "GET": "data-contract:read",
         "PUT": "data-contract:update",
         "DELETE": "data-contract:delete",
-        "POST": "data-contract:add"
+        "POST": "data-contract:add",
     }
 
     def __init__(self):
         self.notification_service = NotificationService()
-    
+
     serializer_class = DataContractSerializer
-    
+
     @swagger_auto_schema(
         operation_summary="List data contracts",
         operation_description="Returns all data contracts. Supports optional `search_name` and `active` query params.",
         tags=["Data Contracts"],
         manual_parameters=[
-            openapi.Parameter('search_name', openapi.IN_QUERY, type=openapi.TYPE_STRING, description="Filter by name (case-insensitive)"),
-            openapi.Parameter('active', openapi.IN_QUERY, type=openapi.TYPE_STRING, description="If set, returns only active contracts (latest 5)"),
+            openapi.Parameter(
+                "search_name",
+                openapi.IN_QUERY,
+                type=openapi.TYPE_STRING,
+                description="Filter by name (case-insensitive)",
+            ),
+            openapi.Parameter(
+                "active",
+                openapi.IN_QUERY,
+                type=openapi.TYPE_STRING,
+                description="If set, returns only active contracts (latest 5)",
+            ),
         ],
         responses={200: DataContractSerializer(many=True)},
     )
-    @team_org_membership_required 
+    @team_org_membership_required
     def list(self, request):
         # Should be uncommented when filtering by team and data product is implemented
         # team = request.GET.get('team')
         # dp = request.GET.get('dataproduct')
-        search_name = request.GET.get('search_name', '').strip()
-        active = request.GET.get('active')
-        
+        search_name = request.GET.get("search_name", "").strip()
+        active = request.GET.get("active")
+
         queryset = DataContractModel.objects.all()
 
         # Should be uncommented when filtering by team and data product is implemented
@@ -122,17 +138,17 @@ class DataContractViewSet(ViewSet):
             if search_name != "":
                 queryset = queryset.filter(name__icontains=search_name)
 
-            queryset = queryset.order_by('-contractCreatedTs')
+            queryset = queryset.order_by("-contractCreatedTs")
             serializer = DataContractSerializer(queryset, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         if search_name:
             queryset = queryset.filter(name__icontains=search_name)
-        
-        queryset = queryset.order_by('-contractCreatedTs')
+
+        queryset = queryset.order_by("-contractCreatedTs")
         serializer = DataContractSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
-    
+
     @swagger_auto_schema(
         operation_summary="Retrieve a data contract",
         operation_description="Returns a specific data contract by ID, including the owner's email from Keycloak.",
@@ -142,22 +158,22 @@ class DataContractViewSet(ViewSet):
             404: "Data contract not found",
         },
     )
-    @team_org_membership_required 
+    @team_org_membership_required
     def retrieve(self, request, pk=None):
         """Retrieve a specific DataContract by ID and fetch the owner's email from Keycloak"""
         try:
             # Fetch the DataContract object from the database
             data_contract = DataContractModel.objects.get(id=pk)
-            
+
             keycloak_admin = get_keycloak_admin()
-            
+
             # Retrieve the owner id from the data contract team property
-            owner_id = next((member.get('userID') for member in data_contract.team if member.get('role') == 'owner'))
+            owner_id = next((member.get("userID") for member in data_contract.team if member.get("role") == "owner"))
             if owner_id:
                 try:
                     # Fetch the owner's email from Keycloak
                     owner_info = keycloak_admin.get_user(owner_id)
-                    owner_email = owner_info.get('email', None) 
+                    owner_email = owner_info.get("email", None)
                 except Exception:
                     # If Keycloak lookup fails, set the owner email to None
                     owner_email = None
@@ -167,27 +183,33 @@ class DataContractViewSet(ViewSet):
             serializer = DataContractSerializer(data_contract)
             data = serializer.data
             # Add the owner's email to the response
-            data['owner_email'] = owner_email
-            
+            data["owner_email"] = owner_email
+
             return Response(data, status=status.HTTP_200_OK)
-        
+
         except DataContractModel.DoesNotExist:
             return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
-    
+
     @swagger_auto_schema(
         operation_summary="Check data contract name availability",
         operation_description="Returns whether the given name is available (not already used by another data contract).",
         tags=["Data Contracts"],
         manual_parameters=[
-            openapi.Parameter('name', openapi.IN_QUERY, type=openapi.TYPE_STRING, required=True, description="Data contract name to check"),
+            openapi.Parameter(
+                "name",
+                openapi.IN_QUERY,
+                type=openapi.TYPE_STRING,
+                required=True,
+                description="Data contract name to check",
+            ),
         ],
         responses={
             200: openapi.Schema(
                 type=openapi.TYPE_OBJECT,
                 properties={
-                    'valid': openapi.Schema(type=openapi.TYPE_BOOLEAN),
-                    'exists': openapi.Schema(type=openapi.TYPE_BOOLEAN),
-                }
+                    "valid": openapi.Schema(type=openapi.TYPE_BOOLEAN),
+                    "exists": openapi.Schema(type=openapi.TYPE_BOOLEAN),
+                },
             ),
         },
     )
@@ -219,7 +241,7 @@ class DataContractViewSet(ViewSet):
             500: "MinIO error",
         },
     )
-    @team_org_membership_required 
+    @team_org_membership_required
     def update(self, request, pk=None):
         """Update an existing DataContract and update its YAML file in MinIO."""
 
@@ -232,14 +254,16 @@ class DataContractViewSet(ViewSet):
         current_user_id = retrieve_current_user_id(request)
         try:
             # Retrieve the owner ID from the data-contract team property
-            owner_id = next((member.get('userID') for member in data_contract.team if member.get('role') == 'owner'))
+            owner_id = next((member.get("userID") for member in data_contract.team if member.get("role") == "owner"))
         except (StopIteration, TypeError):
-            return Response({"error": "DataContract owner information is missing or invalid"},
-                            status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response(
+                {"error": "DataContract owner information is missing or invalid"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
         if current_user_id != owner_id:
             return Response(
                 {"message": "Unauthorized: You do not have permission to update this DataContract."},
-                status=status.HTTP_401_UNAUTHORIZED
+                status=status.HTTP_401_UNAUTHORIZED,
             )
 
         # Update user-provided fields
@@ -248,9 +272,11 @@ class DataContractViewSet(ViewSet):
         # Update backend-controlled fields
         major, minor, patch = self.parse_version(data_contract.version)
         new_version = f"{major}.{minor}.{patch + 1}"
-        updated_data.update({
-            'version': new_version,
-        })
+        updated_data.update(
+            {
+                "version": new_version,
+            }
+        )
 
         # Partially update the data-contract fields
         serializer = DataContractSerializer(data_contract, data=updated_data, partial=True)
@@ -271,7 +297,7 @@ class DataContractViewSet(ViewSet):
             # Generate and upload the updated YAML to MinIO
             yaml_generator = DataContractYamlGenerator()
             yaml_string = yaml_generator.generateODCSDataContractYaml(updated_contract)
-            yaml_bytes = yaml_string.encode('utf-8')
+            yaml_bytes = yaml_string.encode("utf-8")
             length = len(yaml_bytes)
             object_name = f"{updated_contract.name}/{updated_contract.name}.yaml"
             client.put_object(
@@ -280,21 +306,20 @@ class DataContractViewSet(ViewSet):
                 data=io.BytesIO(yaml_bytes),
                 length=length,
                 content_type="application/x-yaml",
-                metadata={"uploaded": f"{timezone.now()}"}
+                metadata={"uploaded": f"{timezone.now()}"},
             )
 
             # Return the updated data-contract with success message and status code
             return Response(
-                {
-                    "message": "DataContract updated successfully",
-                    "data": DataContractSerializer(updated_contract).data
-                },
-                status=status.HTTP_200_OK
+                {"message": "DataContract updated successfully", "data": DataContractSerializer(updated_contract).data},
+                status=status.HTTP_200_OK,
             )
 
         except S3Error as e:
             logging.error(f"Failed to upload updated YAML to MinIO: {str(e)}")
-            return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response(
+                {"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
     @swagger_auto_schema(
         operation_summary="Delete a data contract",
@@ -307,7 +332,7 @@ class DataContractViewSet(ViewSet):
             500: "Unexpected error",
         },
     )
-    @team_org_membership_required 
+    @team_org_membership_required
     def destroy(self, request, pk=None):
         """Delete a DataContract and all its versions from MinIO"""
         try:
@@ -320,22 +345,26 @@ class DataContractViewSet(ViewSet):
             # Role and permission checks
             try:
                 # Retrieve the owner id from the data contract team property
-                owner_id = next((member.get('userID') for member in data_contract.team if member.get('role') == 'owner'))      
+                owner_id = next(
+                    (member.get("userID") for member in data_contract.team if member.get("role") == "owner")
+                )
             except (StopIteration, TypeError):
-                return Response({"error": "DataContract owner information is missing or invalid."},
-                                status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+                return Response(
+                    {"error": "DataContract owner information is missing or invalid."},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                )
             if current_user_id != owner_id:
                 return Response(
                     {"message": "Unauthorized: You do not have permission to delete this DataContract."},
-                    status=status.HTTP_401_UNAUTHORIZED
+                    status=status.HTTP_401_UNAUTHORIZED,
                 )
             try:
                 keycloak_admin = get_keycloak_admin()
                 owner_info = keycloak_admin.get_user(owner_id)
-                owner_name = owner_info.get('username')
+                owner_name = owner_info.get("username")
             except Exception as e:
                 return Response({"error": f"Auth failed: {str(e)}"}, status=status.HTTP_401_UNAUTHORIZED)
-            
+
             # Delete all versions of the DataContract from MinIO
             try:
                 object_name = f"{data_contract.name}/{data_contract.name}.yaml"
@@ -345,21 +374,20 @@ class DataContractViewSet(ViewSet):
                 for version in versions:
                     client.remove_object(DATA_CONTRACTS_BUCKET_NAME, version.object_name, version_id=version.version_id)
             except S3Error as e:
-                return Response({"error": f"Failed to delete MinIO versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-            
+                return Response(
+                    {"error": f"Failed to delete MinIO versions: {str(e)}"},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                )
+
             contract_name = data_contract.name
-            
+
             # Log data contract deletion event before deleting
             log_data_contract_deleted(
                 data_contract_id=data_contract.id,
                 request=request,
-                metadata={
-                    'name': data_contract.name,
-                    'version': data_contract.version,
-                    'status': data_contract.status
-                }
+                metadata={"name": data_contract.name, "version": data_contract.version, "status": data_contract.status},
             )
-            
+
             # Delete the DataContract from the database
             data_contract.delete()
 
@@ -368,12 +396,12 @@ class DataContractViewSet(ViewSet):
             unique_admin_ids = set()
             if user_groups:
                 for group in user_groups:
-                    team_id = group.get('id')  # Assumes each group has an 'id' attribute.
+                    team_id = group.get("id")  # Assumes each group has an 'id' attribute.
                     admins = get_team_admins(team_id)
                     for admin in admins:
-                        if admin['id'] != owner_id:  # Exclude the owner.
-                            unique_admin_ids.add(admin['id'])
-            
+                        if admin["id"] != owner_id:  # Exclude the owner.
+                            unique_admin_ids.add(admin["id"])
+
             # Send notifications to all unique team admins
             for admin_id in unique_admin_ids:
                 self.notification_service.notify_user_sync(
@@ -404,11 +432,11 @@ class DataContractViewSet(ViewSet):
             500: "MinIO error",
         },
     )
-    @team_org_membership_required 
+    @team_org_membership_required
     def create(self, request):
         """
-           A method used to create a new ODCS-compliant data contract in 
-           PostgreSQL Database and stores its YAML in MinIO
+        A method used to create a new ODCS-compliant data contract in
+        PostgreSQL Database and stores its YAML in MinIO
         """
         # Basic request metadata
         try:
@@ -427,7 +455,7 @@ class DataContractViewSet(ViewSet):
         try:
             owner_id = retrieve_current_user_id(request)
             owner_info = keycloak_admin.get_user(owner_id)
-            owner_name = owner_info.get('username')
+            owner_name = owner_info.get("username")
         except Exception as e:
             return Response({"error": f"Auth failed: {str(e)}"}, status=status.HTTP_401_UNAUTHORIZED)
 
@@ -438,27 +466,33 @@ class DataContractViewSet(ViewSet):
         except Exception as _keys_e:
             pass
 
-        # backend-controlled fields 
+        # backend-controlled fields
         current_time = timezone.now()
-        data.update({
-            'api_version': 'v3.0.1',
-            'kind': 'DataContract',
-            'version': '1.0.0',        # Initial version set by the backend
-            'team': [{                 # Add data-contract creator as a team member (role: owner)
-                'userID': owner_id,
-                'username': owner_name,
-                'role': 'owner',
-            }],
-            'servers': [{              # Static server configuration
-            'server': 'minio-server',
-            'type': 's3',
-            'endpointUrl': os.getenv("MINIO_ENDPOINT_URL"),
-            'bucket': DATA_PRODUCTS_BUCKET_NAME,
-            'description': 'MinIO S3 bucket for data storage and validation',
-            'format': 'parquet'
-            }],
-            'contractCreatedTs': current_time,
-        })
+        data.update(
+            {
+                "api_version": "v3.0.1",
+                "kind": "DataContract",
+                "version": "1.0.0",  # Initial version set by the backend
+                "team": [
+                    {  # Add data-contract creator as a team member (role: owner)
+                        "userID": owner_id,
+                        "username": owner_name,
+                        "role": "owner",
+                    }
+                ],
+                "servers": [
+                    {  # Static server configuration
+                        "server": "minio-server",
+                        "type": "s3",
+                        "endpointUrl": os.getenv("MINIO_ENDPOINT_URL"),
+                        "bucket": DATA_PRODUCTS_BUCKET_NAME,
+                        "description": "MinIO S3 bucket for data storage and validation",
+                        "format": "parquet",
+                    }
+                ],
+                "contractCreatedTs": current_time,
+            }
+        )
         try:
             pass
         except Exception as _enrich_e:
@@ -466,12 +500,9 @@ class DataContractViewSet(ViewSet):
         serializer = DataContractSerializer(data=data)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-        name = serializer.validated_data['name']
+        name = serializer.validated_data["name"]
         if DataContractModel.objects.filter(name=name).exists():
-            return Response(
-                {"error": "Data contract with this name already exists"},
-                status=status.HTTP_409_CONFLICT  
-            )
+            return Response({"error": "Data contract with this name already exists"}, status=status.HTTP_409_CONFLICT)
         try:
             if not client.bucket_exists(DATA_CONTRACTS_BUCKET_NAME):
                 client.make_bucket(DATA_CONTRACTS_BUCKET_NAME)
@@ -481,10 +512,10 @@ class DataContractViewSet(ViewSet):
             # Save the new DataContract object to the postgreSQL database
             new_data_contract = serializer.save()
 
-            # Generate and upload YAML on MinIO 
+            # Generate and upload YAML on MinIO
             yaml_generator = DataContractYamlGenerator()
             yaml_string = yaml_generator.generateODCSDataContractYaml(new_data_contract)
-            yaml_bytes = yaml_string.encode('utf-8')
+            yaml_bytes = yaml_string.encode("utf-8")
             length = len(yaml_bytes)
             object_name = f"{new_data_contract.name}/{new_data_contract.name}.yaml"
             client.put_object(
@@ -493,17 +524,17 @@ class DataContractViewSet(ViewSet):
                 data=io.BytesIO(yaml_bytes),
                 length=length,
                 content_type="application/x-yaml",
-                metadata={"uploaded": f"{timezone.now()}"}
+                metadata={"uploaded": f"{timezone.now()}"},
             )
             user_groups = get_current_user_teams(owner_id)
             unique_admin_ids = set()
             if user_groups:
                 for group in user_groups:
-                    team_id = group.get('id') 
+                    team_id = group.get("id")
                     admins = get_team_admins(team_id)
                     for admin in admins:
-                        if admin['id'] != owner_id:  # Avoid notifying the owner twice.
-                            unique_admin_ids.add(admin['id'])
+                        if admin["id"] != owner_id:  # Avoid notifying the owner twice.
+                            unique_admin_ids.add(admin["id"])
             # Send concise admin notifications only (no verbose owner success notification)
             for admin_id in unique_admin_ids:
                 self.notification_service.notify_user_sync(
@@ -522,19 +553,26 @@ class DataContractViewSet(ViewSet):
                 data_contract_id=new_data_contract.id,
                 request=request,
                 metadata={
-                    'name': new_data_contract.name,
-                    'version': new_data_contract.version,
-                    'status': new_data_contract.status
-                }
+                    "name": new_data_contract.name,
+                    "version": new_data_contract.version,
+                    "status": new_data_contract.status,
+                },
             )
 
             # Return the new created data-contract with success message and status code
-            return Response({"message": "DataContract created successfully", "data": DataContractSerializer(new_data_contract).data},status=status.HTTP_201_CREATED)
+            return Response(
+                {
+                    "message": "DataContract created successfully",
+                    "data": DataContractSerializer(new_data_contract).data,
+                },
+                status=status.HTTP_201_CREATED,
+            )
         except S3Error as e:
             logging.error(f"Failed to upload YAML to MinIO: {str(e)}")
-            return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response(
+                {"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
-        
     @swagger_auto_schema(
         operation_summary="List YAML versions of a data contract",
         operation_description="Lists all stored versions of the data contract's YAML file in MinIO.",
@@ -553,33 +591,29 @@ class DataContractViewSet(ViewSet):
         prefix = f"{object_name}/"
 
         try:
-            versions = client.list_objects(
-                DATA_CONTRACTS_BUCKET_NAME,
-                prefix=prefix,
-                include_version=True
-            )
+            versions = client.list_objects(DATA_CONTRACTS_BUCKET_NAME, prefix=prefix, include_version=True)
 
             version_list = []
             for version in versions:
-                version_list.append({
-                    'object_name': version.object_name,
-                    'version_id': version.version_id,
-                    'is_latest': version.is_latest,
-                    'last_modified': version.last_modified,
-                    'size': version.size,
-                    'etag': version.etag,
-                })
+                version_list.append(
+                    {
+                        "object_name": version.object_name,
+                        "version_id": version.version_id,
+                        "is_latest": version.is_latest,
+                        "last_modified": version.last_modified,
+                        "size": version.size,
+                        "etag": version.etag,
+                    }
+                )
 
-            return Response(
-                {"status": "success", "versions": version_list},
-                status=status.HTTP_200_OK
-            )
+            return Response({"status": "success", "versions": version_list}, status=status.HTTP_200_OK)
 
         except S3Error as e:
             return Response(
                 {"status": "error", "message": f"Unable to fetch versions for {object_name}: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
     @swagger_auto_schema(
         operation_summary="Get a specific YAML version",
         operation_description="Fetches and validates the YAML content of a specific MinIO version of the data contract.",
@@ -645,7 +679,10 @@ class DataContractViewSet(ViewSet):
                     error_message = f"S3 operation failed: {str(e)}"
 
                 return Response(
-                    {"status": "error", "message": f"Unable to fetch the YAML for {object_path} version {version_id}: {error_message}"},
+                    {
+                        "status": "error",
+                        "message": f"Unable to fetch the YAML for {object_path} version {version_id}: {error_message}",
+                    },
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 )
 
@@ -656,12 +693,13 @@ class DataContractViewSet(ViewSet):
                 {"status": "error", "message": f"An unexpected error occurred: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
     def parse_version(self, version_str):
-        #Extract semantic version components
+        # Extract semantic version components
         try:
-            return tuple(map(int, version_str.split('.')[:3]))
+            return tuple(map(int, version_str.split(".")[:3]))
         except (ValueError, AttributeError):
-            return (1, 0, 0) 
+            return (1, 0, 0)
 
     @swagger_auto_schema(
         operation_summary="Roll back a data contract to a previous version",
@@ -669,10 +707,10 @@ class DataContractViewSet(ViewSet):
         tags=["Data Contracts"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=['version_id'],
+            required=["version_id"],
             properties={
-                'version_id': openapi.Schema(type=openapi.TYPE_STRING, description="MinIO version ID to roll back to"),
-            }
+                "version_id": openapi.Schema(type=openapi.TYPE_STRING, description="MinIO version ID to roll back to"),
+            },
         ),
         responses={
             200: "Rolled back successfully",
@@ -685,10 +723,10 @@ class DataContractViewSet(ViewSet):
     def rollback(self, request, pk=None):
         """Roll back to a previous version of a DataContract"""
         try:
-            version_id = request.data.get('version_id')
+            version_id = request.data.get("version_id")
             if not version_id:
                 return Response({"error": "Version ID is required"}, status=status.HTTP_400_BAD_REQUEST)
-            
+
             with transaction.atomic():
                 data_contract = DataContractModel.objects.select_for_update().get(id=pk)
 
@@ -700,8 +738,8 @@ class DataContractViewSet(ViewSet):
                         source=CopySource(
                             bucket_name=DATA_CONTRACTS_BUCKET_NAME,
                             object_name=f"{data_contract.name}/{data_contract.name}.yaml",
-                            version_id=version_id
-                        )
+                            version_id=version_id,
+                        ),
                     )
                 except S3Error as e:
                     if e.code == "NoSuchVersion":
@@ -709,34 +747,24 @@ class DataContractViewSet(ViewSet):
                     raise
 
                 # 2. Fetch restored (latest) version content
-                obj = client.get_object(
-                    DATA_CONTRACTS_BUCKET_NAME,
-                    f"{data_contract.name}/{data_contract.name}.yaml"
-                )
+                obj = client.get_object(DATA_CONTRACTS_BUCKET_NAME, f"{data_contract.name}/{data_contract.name}.yaml")
                 yaml_content = obj.data.decode("utf-8")
                 contract_data = yaml.safe_load(yaml_content)
-                
+
                 # 3. Normalize schema field
-                schema = contract_data.get('schema', {})
+                schema = contract_data.get("schema", {})
                 if isinstance(schema, list) and schema:
                     schema = schema[0]
-                contract_data['schema'] = schema
-                
+                contract_data["schema"] = schema
+
                 # 4. Update DB accordingly
-                serializer = DataContractSerializer(
-                    data_contract,
-                    data=contract_data,
-                    partial=False
-                )
-            
+                serializer = DataContractSerializer(data_contract, data=contract_data, partial=False)
+
                 if not serializer.is_valid():
                     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
                 serializer.save()
 
-                return Response(
-                    {"message": "DataContract rolled back successfully"},
-                    status=status.HTTP_200_OK 
-                )
+                return Response({"message": "DataContract rolled back successfully"}, status=status.HTTP_200_OK)
         except DataContractModel.DoesNotExist:
             return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
         except S3Error as e:
@@ -746,15 +774,13 @@ class DataContractViewSet(ViewSet):
             logger.error(f"Unexpected error during rollback: {str(e)}", exc_info=True)
             return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+
 class MinioWebhookView(APIView):
     @swagger_auto_schema(
         operation_summary="MinIO webhook — trigger data contract validation",
         operation_description="Receives MinIO bucket notifications. Triggers validation when a parquet or YAML file is uploaded.",
         tags=["Data Contracts"],
-        request_body=openapi.Schema(
-            type=openapi.TYPE_OBJECT,
-            description="MinIO S3 event notification payload"
-        ),
+        request_body=openapi.Schema(type=openapi.TYPE_OBJECT, description="MinIO S3 event notification payload"),
         responses={
             200: "Validation triggered",
             400: "Invalid payload",
@@ -768,34 +794,33 @@ class MinioWebhookView(APIView):
             return Response({"error": "Empty payload"}, status=400)
         try:
             # Parse webhook payload
-            payload = json.loads(request.body.decode('utf-8'))
-            bucket = payload['Records'][0]['s3']['bucket']['name']
-            object_key = unquote(payload['Records'][0]['s3']['object']['key'])
-            if bucket == DATA_PRODUCTS_BUCKET_NAME and object_key.endswith('.parquet'):
-                parquet_file_storage_details = {
-                    "location": f"s3://{bucket}/{object_key}",
-                    "filepath": object_key
-                }
+            payload = json.loads(request.body.decode("utf-8"))
+            bucket = payload["Records"][0]["s3"]["bucket"]["name"]
+            object_key = unquote(payload["Records"][0]["s3"]["object"]["key"])
+            if bucket == DATA_PRODUCTS_BUCKET_NAME and object_key.endswith(".parquet"):
+                parquet_file_storage_details = {"location": f"s3://{bucket}/{object_key}", "filepath": object_key}
                 # Extract user-id and data-product-name from object key
-                match = re.match(r'^([a-zA-Z0-9_\-]+)/([a-zA-Z0-9_\-]+)/', object_key)
+                match = re.match(r"^([a-zA-Z0-9_\-]+)/([a-zA-Z0-9_\-]+)/", object_key)
                 if not match:
                     return Response({"error": "Invalid object key format"}, status=400)
                 user_id, data_product_name = match.groups()
                 # Fetch data product and trigger validation
                 try:
-                    data_product = (
-                        DataProductModel.objects.get(
-                            team__members__contains=[{"role": "owner", "id": str(user_id)}],
-                            name=data_product_name,
-                        )
+                    data_product = DataProductModel.objects.get(
+                        team__members__contains=[{"role": "owner", "id": str(user_id)}],
+                        name=data_product_name,
                     )
                     output_ports = data_product.output_ports
                     # identify assoacited data-contract
-                    data_contract_id = data_product.output_ports[0].get('dataContractId', None) if output_ports else None
+                    data_contract_id = (
+                        data_product.output_ports[0].get("dataContractId", None) if output_ports else None
+                    )
                     if not data_contract_id:
                         return Response("No associated DataContract found for this DataProduct!", status=400)
                     # Trigger validation for the data-product with the identified associated data-contract
-                    validation_result = trigger_validation(data_contract_id, parquet_file_storage_details, data_product.id)
+                    validation_result = trigger_validation(
+                        data_contract_id, parquet_file_storage_details, data_product.id
+                    )
                     if "error" in validation_result:
                         return Response({"error": validation_result["error"]}, status=400)
                     logger.info(f"Validation completed for data product {data_product_name}")
@@ -809,29 +834,39 @@ class MinioWebhookView(APIView):
                                     "data_product_id": str(data_product.id),
                                     "validation_id": str(validation_result["id"]),
                                 },
-                            }
+                            },
                         )
                     except Exception as e:
                         logger.error(f"Failed to send WebSocket notification: {str(e)}")
                     serializer = ValidationResultSerializer(validation_result)
-                    return Response(serializer.data, status=200)  
-                except (DataProductModel.DoesNotExist):
+                    return Response(serializer.data, status=200)
+                except DataProductModel.DoesNotExist:
                     return Response("DataProduct not found", status=404)
                 except Exception as e:
                     return Response({"error": f"Unexpected error: {str(e)}"}, status=500)
-                
-            elif bucket == DATA_CONTRACTS_BUCKET_NAME and object_key.endswith('.yaml'):
-                #Trigger validation for all data-products using the new updated data-contract
-                data_contract_name = object_key.split('/')[0]
+
+            elif bucket == DATA_CONTRACTS_BUCKET_NAME and object_key.endswith(".yaml"):
+                # Trigger validation for all data-products using the new updated data-contract
+                data_contract_name = object_key.split("/")[0]
                 try:
                     try:
                         data_contract = DataContractModel.objects.get(name=data_contract_name)
                     except DataContractModel.DoesNotExist:
-                        return Response({"error": f"Data contract with name {data_contract_name} not found"}, status=status.HTTP_404_NOT_FOUND)
-                    data_products = DataProductModel.objects.filter(output_ports__contains=[{"dataContractId": str(data_contract.id)}])
+                        return Response(
+                            {"error": f"Data contract with name {data_contract_name} not found"},
+                            status=status.HTTP_404_NOT_FOUND,
+                        )
+                    data_products = DataProductModel.objects.filter(
+                        output_ports__contains=[{"dataContractId": str(data_contract.id)}]
+                    )
                     if not data_products.exists():
-                        return Response({"message": f"No validations triggered Since No data products found associated to the data-contract {data_contract_name} "}, status=404)
-                    
+                        return Response(
+                            {
+                                "message": f"No validations triggered Since No data products found associated to the data-contract {data_contract_name} "
+                            },
+                            status=404,
+                        )
+
                     validation_results = []
                     errors = []
                     for data_product in data_products:
@@ -840,15 +875,14 @@ class MinioWebhookView(APIView):
                         filename = f"{data_product_name}.parquet"
                         filepath = f"{owner_id}/{data_product_name}/{filename}"
                         location = f"s3://{DATA_PRODUCTS_BUCKET_NAME}/{filepath}"
-                        parquet_file_storage_details = {
-                            "location": location,
-                            "filepath": filepath
-                        }
+                        parquet_file_storage_details = {"location": location, "filepath": filepath}
                         # Trigger validation for each identified data-product
-                        validation_result = trigger_validation(data_contract.id, parquet_file_storage_details, data_product.id)
+                        validation_result = trigger_validation(
+                            data_contract.id, parquet_file_storage_details, data_product.id
+                        )
                         if "error" in validation_result:
                             errors.append(validation_result["error"])
-                        else: 
+                        else:
                             validation_results.append(validation_result)
                             # Send WebSocket notification
                             try:
@@ -860,7 +894,7 @@ class MinioWebhookView(APIView):
                                             "data_product_id": str(data_product.id),
                                             "validation_id": str(validation_result["id"]),
                                         },
-                                    }
+                                    },
                                 )
                             except Exception as e:
                                 logger.error(f"Failed to send WebSocket notification: {str(e)}")
@@ -868,12 +902,15 @@ class MinioWebhookView(APIView):
                         return Response({"errors": errors}, status=400)
                     if validation_results:
                         serializer = ValidationResultSerializer(validation_results, many=True)
-                        return Response({"message": "Validation completed", "result": serializer.data}, status=status.HTTP_200_OK)
+                        return Response(
+                            {"message": "Validation completed", "result": serializer.data}, status=status.HTTP_200_OK
+                        )
                 except Exception as e:
                     return Response({"error": f"Unexpected error: {str(e)}"}, status=500)
         except Exception as e:
             return Response(f"Error: {str(e)}", status=500)
-    
+
+
 def trigger_validation(data_contract_id, parquet_file_storage_details, data_product_id):
     """
     Validate a DataContract using the `datacontract` Python library and save results to DB.
@@ -894,17 +931,21 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
 
         temp_file_path = None
         try:
-            with validation_lock(os.path.join(tempfile.gettempdir(), f"datacontract_{data_contract_id}.lock"), timeout=60):
+            with validation_lock(
+                os.path.join(tempfile.gettempdir(), f"datacontract_{data_contract_id}.lock"), timeout=60
+            ):
                 # Dynamically update the servers field with the provided location and filepath
-                updated_servers = data_contract_dict['servers'][0].copy()  # Base server config
-                updated_servers.update({
-                    'location': parquet_file_storage_details["location"],
-                    'filepath': parquet_file_storage_details["filepath"],
-                })
-                data_contract_dict['servers'] = [updated_servers]
+                updated_servers = data_contract_dict["servers"][0].copy()  # Base server config
+                updated_servers.update(
+                    {
+                        "location": parquet_file_storage_details["location"],
+                        "filepath": parquet_file_storage_details["filepath"],
+                    }
+                )
+                data_contract_dict["servers"] = [updated_servers]
 
                 # Create a temporary file and write YAML content to it
-                with tempfile.NamedTemporaryFile(mode='w', delete=False, suffix=".yaml") as temp_yaml_file:
+                with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".yaml") as temp_yaml_file:
                     yaml.safe_dump(data_contract_dict, temp_yaml_file)
                     temp_yaml_file.flush()
                     temp_file_path = temp_yaml_file.name
@@ -918,29 +959,21 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
                     "type": check.type,
                     "name": check.name,
                     "result": check.result.value,
-                    "reason": check.reason if hasattr(check, 'reason') else None,
+                    "reason": check.reason if hasattr(check, "reason") else None,
                     "details": {
-                        "model": check.model if hasattr(check, 'model') else None,
-                        "field": check.field if hasattr(check, 'field') else None,
-                        "diagnostics": check.diagnostics if hasattr(check, 'diagnostics') else None,
-                    }
+                        "model": check.model if hasattr(check, "model") else None,
+                        "field": check.field if hasattr(check, "field") else None,
+                        "diagnostics": check.diagnostics if hasattr(check, "diagnostics") else None,
+                    },
                 }
                 for check in run.checks
             ]
-            # Format logs 
+            # Format logs
             logs = [
-                {
-                    "level": log.level,
-                    "message": log.message,
-                    "timestamp": log.timestamp.isoformat()
-                }
-                for log in run.logs
+                {"level": log.level, "message": log.message, "timestamp": log.timestamp.isoformat()} for log in run.logs
             ]
             # Prepare details JSON
-            details = {
-                "server": run.server,
-                "logs":logs
-            }
+            details = {"server": run.server, "logs": logs}
             validation_result = {
                 "id": str(run.runId),
                 "data_contract": data_contract,
@@ -959,22 +992,24 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
             # Notify consumers on validation failure
             if run.result.value == "failed":
                 notification_service = NotificationService()
-                #Fetch users with consumer role (includes owner and editor due to composite roles)
+                # Fetch users with consumer role (includes owner and editor due to composite roles)
                 user_roles = list_users_with_roles_on_data_product(data_product_id)
                 notifiedUserIds = set()
                 for user in user_roles:
                     if any(role in ["owner", "editor", "consumer"] for role in user.get("permissions", [])):
                         notifiedUserIds.add(user["user_id"])
-                data_contract_owner_id = next((member.get('userID') for member in data_contract.team if member.get('role') == 'owner'), None)
+                data_contract_owner_id = next(
+                    (member.get("userID") for member in data_contract.team if member.get("role") == "owner"), None
+                )
                 if data_contract_owner_id:
                     notifiedUserIds.add(data_contract_owner_id)  # Add data contract owner to notification list
                 failure_reasons = [
                     f"{check['name']}: {check['reason'] or 'No reason provided'}"
-                    for check in checks_results if check["result"] == "failed"
-                ]  
+                    for check in checks_results
+                    if check["result"] == "failed"
+                ]
                 failure_message = (
-                    "\n".join(failure_reasons) 
-                    if failure_reasons else "Validation failed without specific reasons."
+                    "\n".join(failure_reasons) if failure_reasons else "Validation failed without specific reasons."
                 )
                 formatted_message = (
                     f"DATA PRODUCT '{data_product.name}' (ID: {data_product_id}) failed validation.\n\n"
@@ -988,19 +1023,22 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
                             user_id=user_id,
                             message=formatted_message,
                             title="Data Contract Validation Failure",
-                            notification_type="VALIDATION_FAILURE"
+                            notification_type="VALIDATION_FAILURE",
                         )
                     except Exception as e:
                         logger.error(f"Failed to send notification to user {user_id}: {str(e)}")
 
             return validation_result
-        
+
         except LockException:
             logger.info("Validation skipped: lock busy for data contract %s", data_contract_id)
-            return {"error": "Validation already running for this data contract. Please try again shortly.", "code": "VALIDATION_LOCKED"}
+            return {
+                "error": "Validation already running for this data contract. Please try again shortly.",
+                "code": "VALIDATION_LOCKED",
+            }
 
         finally:
-            if temp_file_path  and os.path.exists(temp_file_path):
+            if temp_file_path and os.path.exists(temp_file_path):
                 os.remove(temp_file_path)
     except DataContractModel.DoesNotExist:
         return {"error": "Data contract not found"}

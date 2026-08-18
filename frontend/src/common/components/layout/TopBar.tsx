@@ -7,9 +7,11 @@ import {
   ChevronDown,
   LogOut,
   Mail,
+  Menu as MenuIcon,
   PanelLeftClose,
   PanelLeftOpen,
   User as UserIconLucide,
+  X,
 } from 'lucide-react';
 import { Menu, Transition } from '@headlessui/react';
 import Link from 'next/link';
@@ -23,8 +25,10 @@ import {
   useLogoutMutation,
 } from '@/modules/auth/auth';
 import {
+  selectMobileNavOpen,
   selectSidebarExpanded,
   setSidebarExpanded,
+  toggleMobileNav,
 } from '@/common/redux/SidebarSlice';
 import Breadcrumbs from '@/common/components/ui/Breadcrumbs';
 import { toast } from 'react-toastify';
@@ -38,8 +42,8 @@ import {
   useGetUserRolesQuery,
 } from '@/modules/user/user';
 import { store } from '@/common/redux/store';
-import Image from 'next/image';
 import { useWebSocket } from '@/common/websocket/WebSocketProvider';
+import { Avatar } from '@/common/components/ui/Avatar';
 
 interface LanguageOption {
   code: string;
@@ -50,6 +54,7 @@ interface LanguageOption {
 export default function TopBar() {
   const myId = selectCurrentUserId(store.getState());
   const isSidebarExpanded = useSelector(selectSidebarExpanded);
+  const isMobileNavOpen = useSelector(selectMobileNavOpen);
   // The +16px on top of the sidebar width gives the toggle button visible
   // breathing room from the sidebar edge instead of butting right up against it.
   const sidebarPadding = isSidebarExpanded ? 'md:pl-[276px]' : 'md:pl-[86px]';
@@ -185,6 +190,21 @@ export default function TopBar() {
       >
         <div className="flex items-center min-w-0 gap-3">
           <button
+            onClick={() => dispatch(toggleMobileNav())}
+            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
+            aria-label={
+              isMobileNavOpen ? 'Close navigation' : 'Open navigation'
+            }
+            aria-expanded={isMobileNavOpen}
+          >
+            {isMobileNavOpen ? (
+              <X className="w-5 h-5" />
+            ) : (
+              <MenuIcon className="w-5 h-5" />
+            )}
+          </button>
+
+          <button
             onClick={toggleSidebar}
             className="hidden md:inline-flex items-center justify-center p-2 rounded-md text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
             aria-label={
@@ -303,29 +323,18 @@ export default function TopBar() {
             {({ open }) => (
               <>
                 <Menu.Button
+                  data-testid="user-menu"
                   className={`inline-flex items-center gap-2.5 pl-1 pr-2.5 py-1 rounded-lg transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 ${
                     open ? 'bg-gray-100' : 'hover:bg-gray-50'
                   }`}
                 >
-                  <div
-                    className={`flex items-center justify-center w-9 h-9 rounded-full bg-primary text-white overflow-hidden transition-shadow ${
-                      open ? 'ring-2 ring-primary/30' : ''
-                    }`}
-                  >
-                    {imageData ? (
-                      <Image
-                        src={imageData || '/placeholder.svg'}
-                        width={36}
-                        height={36}
-                        alt=""
-                        className="w-full h-full rounded-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-sm font-semibold">
-                        {username?.charAt(0).toUpperCase() || 'X'}
-                      </span>
-                    )}
-                  </div>
+                  <Avatar
+                    imageSrc={imageData}
+                    firstName={currentUser?.given_name}
+                    lastName={currentUser?.family_name}
+                    name={username}
+                    size="sm"
+                  />
                   <div className="hidden md:flex flex-col items-start leading-tight">
                     <span className="text-sm font-semibold text-gray-800">
                       {username || t('topbar.user')}
@@ -352,21 +361,13 @@ export default function TopBar() {
                   <Menu.Items className="absolute right-0 w-64 mt-2 origin-top-right bg-white rounded-xl shadow-lg ring-1 ring-black/5 focus:outline-none z-50 border border-gray-100 overflow-hidden">
                     <div className="p-4 border-b border-gray-100 bg-gray-50/50">
                       <div className="flex items-center gap-3">
-                        <div className="flex-shrink-0 w-12 h-12 rounded-full bg-primary flex items-center justify-center text-white overflow-hidden">
-                          {imageData ? (
-                            <Image
-                              src={imageData || '/placeholder.svg'}
-                              width={48}
-                              height={48}
-                              alt=""
-                              className="w-full h-full rounded-full object-cover"
-                            />
-                          ) : (
-                            <span className="text-lg font-semibold">
-                              {username?.charAt(0).toUpperCase() || 'X'}
-                            </span>
-                          )}
-                        </div>
+                        <Avatar
+                          imageSrc={imageData}
+                          firstName={currentUser?.given_name}
+                          lastName={currentUser?.family_name}
+                          name={username}
+                          size="lg"
+                        />
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-gray-800 truncate">
                             {username || t('topbar.user')}

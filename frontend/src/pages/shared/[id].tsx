@@ -22,6 +22,8 @@ import {
   // useGetDataProductExposuresQuery,
   useGetExposureDetailsQuery,
 } from '@/modules/data-product/data-product';
+import { Loading } from '@/common/components/ui/Loading';
+import { branding } from '@/common/config/branding';
 
 const formatDate = (dateString: string) => {
   const date = new Date(dateString);
@@ -248,20 +250,7 @@ export default function SharedDataProductPage() {
   };
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-primary/5 via-white to-primary/10 flex items-center justify-center">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="text-center"
-        >
-          <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto mb-4" />
-          <p className="text-lg text-gray-600 font-medium">
-            Loading shared data product...
-          </p>
-        </motion.div>
-      </div>
-    );
+    return <Loading />;
   }
 
   if (error || !exposureDetails) {
@@ -322,8 +311,8 @@ export default function SharedDataProductPage() {
                   className="flex-shrink-0"
                 >
                   <Image
-                    src="/speedymesh/speedymesh.png"
-                    alt="SpeedyMesh"
+                    src={branding.logos.main}
+                    alt={branding.appName}
                     width={180}
                     height={72}
                     className="h-12 w-auto"
@@ -668,10 +657,10 @@ export default function SharedDataProductPage() {
                   </span>
                 </div>
                 <p className="text-sm text-gray-600 max-w-3xl mx-auto leading-relaxed">
-                  This is a secure, time-limited link powered by SpeedyMesh to
-                  access shared data. Links automatically expire after the
-                  specified duration for security. All downloads are tracked and
-                  monitored for compliance.
+                  This is a secure, time-limited link powered by{' '}
+                  {branding.appName} to access shared data. Links automatically
+                  expire after the specified duration for security. All
+                  downloads are tracked and monitored for compliance.
                 </p>
               </CardContent>
             </Card>

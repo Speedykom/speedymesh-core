@@ -2134,7 +2134,8 @@
         "uploadPipelineFile": "Upload data pipeline file",
         "error": "File upload failed",
         "errorInvalidType": "Only .hpl data pipeline files are supported.",
-        "errorTooManyFiles": "Please upload only one file."
+        "errorTooManyFiles": "Please upload only one file.",
+        "virusScanUnavailable": "Virus scanning is unavailable, so the upload was rejected. Please try again later."
       },
       "pipelineName": "Pipeline Name",
       "alreadyExists": "A pipeline with this name already exists. Please choose a different name."

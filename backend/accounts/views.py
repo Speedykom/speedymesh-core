@@ -4,7 +4,6 @@ import smtplib
 from datetime import datetime, timezone
 from email.mime.text import MIMEText
 
-import pyclamd
 from django.conf import settings
 from django.core.cache import cache
 from django.http import (
@@ -23,6 +22,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from utils.audit_logger import audit_logger
+from utils.clamav import ClamAVScanError, scan_file_for_viruses, virus_scan_unavailable_response
 from utils.generators import get_random_secret
 from utils.keycloak_auth import get_current_user_id, get_keycloak_admin, is_user_active_admin
 from utils.minio import client
@@ -625,11 +625,12 @@ class UserAvatarView(APIView):
 
     @swagger_auto_schema(
         operation_summary="Upload user avatar",
-        operation_description="Uploads a new avatar image for a specific user to MinIO. Runs a virus scan before storing.",
+        operation_description="Uploads a new avatar image for a specific user to MinIO. Always runs a virus scan before storing.",
         tags=["Users"],
         responses={
             200: "Avatar uploaded successfully",
             400: "Bad request or malicious file detected",
+            503: "Virus scanner unavailable",
             500: "Upload failed",
         },
     )
@@ -642,9 +643,13 @@ class UserAvatarView(APIView):
             return HttpResponseBadRequest("Bad request: User ID parameter is missing.")
 
         uploaded_file = request.FILES.get("uploadedFile")
+        if not uploaded_file:
+            return HttpResponseBadRequest("No file uploaded.")
 
-        cd = pyclamd.ClamdNetworkSocket(host="clamav", port=3310)
-        scan_result = cd.scan_stream(uploaded_file.read())
+        try:
+            scan_result = scan_file_for_viruses(uploaded_file)
+        except ClamAVScanError:
+            return virus_scan_unavailable_response()
         if scan_result is not None:
             logging.error(f"Malicious File Upload in Avatar : {scan_result}")
             return Response(
@@ -653,8 +658,6 @@ class UserAvatarView(APIView):
         # seeking to 0 in the uploaded_file because scan_stream does not release the pointer
         uploaded_file.seek(0)
 
-        if not uploaded_file:
-            return HttpResponseBadRequest("No file uploaded.")
         try:
             bucket_name = "avatars"
             prefix = f"{user_id}/"

@@ -4,7 +4,9 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DagDetails } from '@/modules/process/interface';
 import { useDeletePipelineMutation } from '../pipeline';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import { Status } from '@/common/components/ui/Status';
 
 type DeletePipelineProps = {
   hideModal: () => void;
@@ -72,7 +74,7 @@ export const DeletePipeline = ({
       {/* Loading spinner */}
       {isLoading && (
         <div className="flex items-center justify-center py-8">
-          <div className="w-8 h-8 border-2 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
+          <PageLoader />
         </div>
       )}
 
@@ -120,17 +122,14 @@ export const DeletePipeline = ({
                           : (process.schedule_interval ?? '—')}
                       </td>
                       <td className="px-4 py-2.5">
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-medium ${
+                        <Status
+                          status={process.status ? 'active' : 'inactive'}
+                          label={t(
                             process.status
-                              ? 'bg-[#f3f4f6] text-[#6b7280]'
-                              : 'bg-[#dcfce7] border border-[#bbf7d0] text-[#166534]'
-                          }`}
-                        >
-                          {process.status
-                            ? t('pipeline.delete.inactive')
-                            : t('pipeline.delete.active')}
-                        </span>
+                              ? t('pipeline.delete.active')
+                              : t('pipeline.delete.inactive')
+                          )}
+                        />
                       </td>
                     </tr>
                   )

@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import EntityCard from '@/common/components/ui/EntityCard';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import { getStatusClassName } from '@/common/components/ui/Status';
 
 interface ContractCardProps {
   id: string;
@@ -22,12 +23,6 @@ interface ContractCardProps {
   variant?: 'grid' | 'list';
   onDeleted?: () => void;
 }
-
-const STATUS_BADGE: Record<string, { bg: string; text: string }> = {
-  active: { bg: '#DCFCE7', text: '#56A09A' },
-  draft: { bg: '#F3F4F6', text: '#6B7280' },
-  deprecated: { bg: '#FEF3C7', text: '#D97706' },
-};
 
 export default function ContractCard({
   id,
@@ -77,8 +72,6 @@ export default function ContractCard({
       ).length
     : 0;
 
-  const badge = STATUS_BADGE[status] ?? STATUS_BADGE.draft;
-
   return (
     <>
       <EntityCard
@@ -87,7 +80,7 @@ export default function ContractCard({
         title={title}
         status={{
           label: status,
-          style: { backgroundColor: badge.bg, color: badge.text },
+          className: `${getStatusClassName(status)}`,
         }}
         metadata={[
           { label: t('contractCard.owner'), value: owner?.username ?? '—' },

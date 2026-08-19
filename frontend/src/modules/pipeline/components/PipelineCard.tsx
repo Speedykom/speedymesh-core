@@ -10,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import EntityCard from '@/common/components/ui/EntityCard';
+import { getStatusClassName } from '@/common/components/ui/Status';
 
 interface PipelineCardProps {
   name: string;
@@ -57,7 +58,7 @@ export default function PipelineCard({
   const actionMenu = (
     <div className="relative" data-action-menu ref={menuRef}>
       <button
-        className="h-9 w-9 flex-shrink-0 flex items-center justify-center border border-[#ebe6e8] rounded-[6px] text-[#717171] hover:text-[#56a09a] hover:border-[#56a09a] hover:bg-[#f0fdfb] transition-colors"
+        className="h-9 w-9 flex-shrink-0 flex items-center justify-center border border-[#ebe6e8] rounded-[6px] text-[#717171] hover:text-primary hover:border-primary hover:bg-primary-50 transition-colors"
         onClick={() => setMenuOpen((v) => !v)}
         title="Actions"
       >
@@ -72,7 +73,7 @@ export default function PipelineCard({
             }}
             className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-[#1f2937] hover:bg-gray-50 transition-colors whitespace-nowrap"
           >
-            <Upload className="w-4 h-4 text-[#56a09a] shrink-0" />
+            <Upload className="w-4 h-4 text-primary shrink-0" />
             {t('pipeline.actions.uploadExternalFiles')}
           </button>
           <button
@@ -82,7 +83,7 @@ export default function PipelineCard({
             }}
             className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-[#1f2937] hover:bg-gray-50 transition-colors whitespace-nowrap"
           >
-            <Download className="w-4 h-4 text-[#56a09a] shrink-0" />
+            <Download className="w-4 h-4 text-primary shrink-0" />
             {t('dataPipelines.download')}
           </button>
           <button
@@ -93,7 +94,7 @@ export default function PipelineCard({
             disabled={checkStatus === 'failed'}
             className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-[#1f2937] hover:bg-gray-50 transition-colors whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <Plus className="w-4 h-4 text-[#56a09a] shrink-0" />
+            <Plus className="w-4 h-4 text-primary shrink-0" />
             {t('dataPipelines.saveBtn')}
           </button>
           <div className="h-px bg-[#e5e7eb] mx-2 my-1" />
@@ -130,9 +131,7 @@ export default function PipelineCard({
         label: isValid
           ? t('dataPipelines.validB')
           : t('dataPipelines.invalidB'),
-        className: isValid
-          ? 'bg-[#dcfce7] text-[#166534]'
-          : 'bg-[#fee2e2] text-[#991b1b]',
+        className: getStatusClassName(isValid ? 'success' : 'danger'),
       }}
       metadata={metadata}
       primaryAction={{

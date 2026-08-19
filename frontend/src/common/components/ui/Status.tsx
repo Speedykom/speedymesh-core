@@ -68,6 +68,10 @@ const STATUS_MAP: Record<string, StatusMeta> = {
     variant: 'danger',
     icon: <LuAlertCircle className={ICON_SIZE} />,
   },
+  deprecated: {
+    variant: 'warning',
+    icon: <LuAlertCircle className={ICON_SIZE} />,
+  },
   error: { variant: 'danger', icon: <LuAlertCircle className={ICON_SIZE} /> },
   suspended: { variant: 'purple', icon: <LuPause className={ICON_SIZE} /> },
 };
@@ -116,6 +120,11 @@ const VARIANT_STYLES: Record<StatusVariant, VariantStyle> = {
     dotText: 'text-info',
   },
 };
+
+export function getStatusClassName(status: string): string {
+  const variant = STATUS_MAP[status.toLowerCase()]?.variant ?? 'neutral';
+  return VARIANT_STYLES[variant].pill;
+}
 
 interface StatusProps {
   status: string;

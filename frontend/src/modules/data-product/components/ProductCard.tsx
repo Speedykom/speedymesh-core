@@ -3,6 +3,7 @@ import { Eye, Trash2, Check, MousePointerClick } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
 import EntityCard from '@/common/components/ui/EntityCard';
+import { getStatusClassName } from '@/common/components/ui/Status';
 
 interface ProductCardProps {
   title: string;
@@ -20,16 +21,6 @@ interface ProductCardProps {
   onDelete?: () => void;
   variant?: 'grid' | 'list';
 }
-
-const STATUS_STYLES: Record<string, { bg: string; text: string }> = {
-  success: { bg: 'bg-[#dcfce7]', text: 'text-[#166534]' },
-  running: { bg: 'bg-[#fef9c2]', text: 'text-[#854d0e]' },
-  queued: { bg: 'bg-[#fef9c2]', text: 'text-[#854d0e]' },
-  pending: { bg: 'bg-[#f3f4f6]', text: 'text-[#6b7280]' },
-  failed: { bg: 'bg-[#fee2e2]', text: 'text-[#991b1b]' },
-  error: { bg: 'bg-[#fee2e2]', text: 'text-[#991b1b]' },
-  unknown: { bg: 'bg-[#f3f4f6]', text: 'text-[#6b7280]' },
-};
 
 export default function ProductCard({
   title,
@@ -50,10 +41,10 @@ export default function ProductCard({
   const { t } = useTranslation();
   const router = useRouter();
 
-  const normalized = (dagStatus || '').toLowerCase();
-  const statusStyle = STATUS_STYLES[normalized];
   const statusLabel = dagStatus
-    ? t(`dataProduct.status.${normalized}`, { defaultValue: dagStatus })
+    ? t(`dataProduct.status.${dagStatus.toLowerCase()}`, {
+        defaultValue: dagStatus,
+      })
     : undefined;
 
   const gridMetadata = [
@@ -82,7 +73,7 @@ export default function ProductCard({
                 {tags.slice(0, 3).map((tag) => (
                   <span
                     key={tag}
-                    className="text-[11px] text-[#56a09a] bg-[rgba(86,160,154,0.1)] px-2 py-0.5 rounded-full"
+                    className="text-[11px] text-primary bg-[rgba(86,160,154,0.1)] px-2 py-0.5 rounded-full"
                   >
                     {tag}
                   </span>
@@ -122,8 +113,8 @@ export default function ProductCard({
         data-testid="dp-select-btn"
         className={`flex-1 h-10 rounded-[6px] flex items-center justify-center gap-2 text-[13px] font-semibold border-2 transition-all duration-150 ${
           isSelected
-            ? 'bg-[#56a09a] text-white border-[#56a09a]'
-            : 'bg-[#eff6f5] text-[#56a09a] border-[#56a09a] hover:bg-[#dff4f2]'
+            ? 'bg-primary text-white border-primary'
+            : 'bg-primary-50 text-primary border-primary hover:bg-primary-100'
         }`}
         onClick={(e) => {
           e.stopPropagation();
@@ -176,10 +167,10 @@ export default function ProductCard({
         variant={variant}
         title={disabled ? '···' : title}
         status={
-          statusLabel && statusStyle
+          statusLabel && dagStatus
             ? {
                 label: statusLabel,
-                className: `${statusStyle.bg} ${statusStyle.text}`,
+                className: `${getStatusClassName(dagStatus)}`,
               }
             : undefined
         }
@@ -190,7 +181,7 @@ export default function ProductCard({
         isSelected={selectable ? isSelected : undefined}
         className={
           selectable && isSelected
-            ? '!border-[#56a09a] shadow-[0_0_0_4px_rgba(86,160,154,0.22)]'
+            ? '!border-primary shadow-[0_0_0_4px_rgba(86,160,154,0.22)]'
             : ''
         }
       />

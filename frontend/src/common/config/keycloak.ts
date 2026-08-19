@@ -46,6 +46,7 @@ export const loginWithKeycloak = async (redirectUri: string): Promise<void> => {
       onLoad: 'login-required',
       redirectUri,
       checkLoginIframe: false,
+      // The backend does the code exchange (auth/views.py) and sends no code_verifier, so PKCE must stay off
       pkceMethod: false,
     });
   } catch (error) {

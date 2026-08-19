@@ -1,6 +1,8 @@
 import { useRouter } from 'next/router';
 
 import React, { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'react-toastify';
 import { loginWithKeycloak } from '@/common/config/keycloak';
 import {
   selectIsAuthenticated,
@@ -52,6 +54,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   const router = useRouter();
   const oauthRef = useRef<OAuthParams | null>(null);
   const isLoginPage = router.pathname === '/';
+  const { t } = useTranslation();
 
   useEffect(() => {
     if (
@@ -70,6 +73,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
     loginWithKeycloak(`${window.location.origin}/`).catch((error) => {
       // eslint-disable-next-line no-console
       console.error('Keycloak sign-in failed', error);
+      toast.error(t('login.signInFailed'), { position: 'top-right' });
     });
   };
 

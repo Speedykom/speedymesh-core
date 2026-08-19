@@ -634,7 +634,8 @@
     "notSet": "Not Set",
     "lastUpdate": "Last Update",
     "refresh": "Refresh",
-    "retry": "Retry"
+    "retry": "Retry",
+    "limitedAccessWarning": "Some elements may not be visible due to limited access. You are not assigned to any organization or team!"
   },
   "contractCard": {
     "typeBadge": "Data Contract",

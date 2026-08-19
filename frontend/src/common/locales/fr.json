@@ -630,7 +630,8 @@
     "notSet": "Non défini",
     "lastUpdate": "Dernière mise à jour",
     "refresh": "Actualiser",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "limitedAccessWarning": "Certains éléments peuvent ne pas être visibles en raison d'un accès limité. Vous n'êtes pas assigné à une organisation ou une équipe !"
   },
   "contractCard": {
     "typeBadge": "Contrat de données",

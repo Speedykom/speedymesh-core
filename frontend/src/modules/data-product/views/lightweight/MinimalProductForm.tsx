@@ -25,6 +25,10 @@ interface MinimalProductFormProps {
   errors: Record<string, string>;
   domains: Domain[];
   isNameChecking?: boolean;
+  teamName?: string;
+  isTeamsBusy?: boolean;
+  teamsError?: boolean;
+  onRetryTeam?: () => void;
 }
 
 const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
@@ -33,6 +37,10 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
   errors,
   domains,
   isNameChecking,
+  teamName,
+  isTeamsBusy,
+  teamsError,
+  onRetryTeam,
 }) => {
   const { t } = useTranslation();
 
@@ -101,6 +109,54 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
 
   return (
     <div className="space-y-5" data-testid="product-step">
+      {/* Owning Team — resolved automatically, no picker (SPEED-821: never
+          silently submit an empty team, and never leave a failed lookup
+          stuck for the rest of this wizard session). */}
+      <div className="space-y-1.5">
+        <label className="block text-[13px] font-medium text-[#0B0B0B]">
+          {t('dataProduct.add.team')} <span className="text-red-500">*</span>
+        </label>
+        <div className="flex items-center gap-2">
+          <p
+            data-testid="lw-team-status"
+            data-state={
+              isTeamsBusy
+                ? 'loading'
+                : teamsError
+                  ? 'error'
+                  : teamName
+                    ? 'ready'
+                    : 'missing'
+            }
+            aria-live="polite"
+            className={`text-[13px] ${
+              teamsError || (!isTeamsBusy && !teamName)
+                ? 'text-red-500'
+                : 'text-[#717171]'
+            }`}
+          >
+            {isTeamsBusy
+              ? t('common.loading')
+              : teamsError
+                ? t('dataProduct.add.failedToLoadTeams')
+                : teamName || t('addLightweightProduct.errors.teamRequired')}
+          </p>
+          {teamsError && !isTeamsBusy && onRetryTeam && (
+            <button
+              type="button"
+              onClick={onRetryTeam}
+              data-testid="lw-team-retry"
+              className="text-[13px] font-medium text-primary hover:underline"
+            >
+              {t('common.retry')}
+            </button>
+          )}
+        </div>
+        <p className="text-[12px] text-[#717171]">
+          {t('dataProduct.add.teamInfo')}
+        </p>
+      </div>
+
       {/* Product Name */}
       <div>
         <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">

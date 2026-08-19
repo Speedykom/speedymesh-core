@@ -86,6 +86,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
     isLoading: isTeamsLoading,
     isFetching: isTeamsFetching,
     error: teamsError,
+    refetch: refetchTeams,
   } = useGetCurrentUserTeamsQuery(undefined, {
     skip: !isOpen,
     refetchOnMountOrArgChange: true,
@@ -170,8 +171,9 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
     );
 
   // Auto-select the caller's own team silently — same as the main creation
-  // flow. SPEED-821: clear stale team state on loading/empty/denied instead
-  // of leaving a previous open's team (or nothing) in place.
+  // flow. SPEED-821: while the lookup is in flight this returns early
+  // (submission stays blocked via isTeamsBusy); once it settles empty or
+  // denied, clear any stale team from a previous open instead of leaving it.
   useEffect(() => {
     if (!isOpen || isTeamsBusy) return;
     const team = teamsError ? undefined : teamsList?.teams?.[0];
@@ -760,6 +762,10 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                       }}
                       domains={domainsData || []}
                       isNameChecking={isNameChecking}
+                      teamName={formData.teamData.name}
+                      isTeamsBusy={isTeamsBusy}
+                      teamsError={!!teamsError}
+                      onRetryTeam={refetchTeams}
                     />
                   )}
 

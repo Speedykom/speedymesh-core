@@ -124,6 +124,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     isLoading: isTeamsLoading,
     isFetching: isTeamsFetching,
     error: teamsError,
+    refetch: refetchTeams,
   } = useGetCurrentUserTeamsQuery(undefined, {
     skip: !isOpen,
     refetchOnMountOrArgChange: true,
@@ -854,31 +855,47 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       {t('dataProduct.add.team')}{' '}
                       <span className="text-red-500">*</span>
                     </label>
-                    <p
-                      data-testid="dp-team-status"
-                      data-state={
-                        isTeamsBusy
-                          ? 'loading'
+                    <div className="flex items-center gap-2">
+                      <p
+                        data-testid="dp-team-status"
+                        data-state={
+                          isTeamsBusy
+                            ? 'loading'
+                            : teamsError
+                              ? 'error'
+                              : formData.teamData.id
+                                ? 'ready'
+                                : 'missing'
+                        }
+                        data-team-id={formData.teamData.id || undefined}
+                        aria-live="polite"
+                        className={`text-[13px] ${
+                          teamsError || (!isTeamsBusy && !formData.teamData.id)
+                            ? 'text-red-500'
+                            : 'text-[#717171]'
+                        }`}
+                      >
+                        {isTeamsBusy
+                          ? t('common.loading')
                           : teamsError
-                            ? 'error'
-                            : formData.teamData.id
-                              ? 'ready'
-                              : 'missing'
-                      }
-                      data-team-id={formData.teamData.id || undefined}
-                      aria-live="polite"
-                      className={`text-[13px] ${
-                        teamsError || (!isTeamsBusy && !formData.teamData.id)
-                          ? 'text-red-500'
-                          : 'text-[#717171]'
-                      }`}
-                    >
-                      {isTeamsBusy
-                        ? t('common.loading')
-                        : teamsError
-                          ? t('dataProduct.add.failedToLoadTeams')
-                          : formData.teamData.name || t('errors.teamRequired')}
-                    </p>
+                            ? t('dataProduct.add.failedToLoadTeams')
+                            : formData.teamData.name ||
+                              t('errors.teamRequired')}
+                      </p>
+                      {/* SPEED-821 review: a failed lookup must not be
+                          terminal for the wizard session — retry re-fetches
+                          without resetting anything the user has typed. */}
+                      {teamsError && !isTeamsBusy && (
+                        <button
+                          type="button"
+                          onClick={() => refetchTeams()}
+                          data-testid="dp-team-retry"
+                          className="text-[13px] font-medium text-primary hover:underline"
+                        >
+                          {t('common.retry')}
+                        </button>
+                      )}
+                    </div>
                     <p className="text-[12px] text-[#717171]">
                       {t('dataProduct.add.teamInfo')}
                     </p>

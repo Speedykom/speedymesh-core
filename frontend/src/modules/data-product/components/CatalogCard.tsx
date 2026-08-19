@@ -141,7 +141,7 @@ export default function CatalogCard({
     );
   } else if (viewOnly) {
     secondaryAction = (
-      <div className="flex-1 flex gap-2">
+      <div className="flex-1 flex gap-3">
         <button
           onClick={() =>
             router.push(`/data-products/${productId}?from=catalog`)
@@ -153,7 +153,7 @@ export default function CatalogCard({
         </button>
         <button
           onClick={onRequestAccess}
-          className="flex-1 flex items-center justify-center gap-2 h-[42px] rounded-[8px] border border-primary text-primary bg-transparent text-[14px] font-medium hover:bg-primary-50 transition-colors"
+          className="flex-1 flex items-center justify-center gap-2 h-[42px] px-4 rounded-[8px] border border-primary text-primary bg-transparent text-[14px] font-medium hover:bg-primary-50 transition-colors"
         >
           <Lock className="w-3.5 h-3.5" />
           {t('dataCatalog.requestAccess')}

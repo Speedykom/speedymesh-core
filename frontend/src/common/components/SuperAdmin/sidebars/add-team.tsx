@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { X, Mail, Check, Plus, ArrowLeft } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useRouter } from 'next/router';
 import {
@@ -9,7 +8,13 @@ import {
   useDeleteTeamMutation,
   useSendInvitationMutation,
 } from '@/modules/admin/admin';
-import AdminUserSelect from './AdminUserSelect';
+import { TeamFormFields } from '../shared/TeamFormFields';
+import {
+  type AdminSelectorResult,
+  EMPTY_ADMIN_RESULT,
+} from '../shared/AdminSelector';
+import Modal from '@/common/components/ui/Modal';
+import { EMAIL_RE } from '../shared/types';
 
 export default function CreateTeamModal({
   isOpen,
@@ -26,90 +31,90 @@ export default function CreateTeamModal({
   const [deleteTeam] = useDeleteTeamMutation();
   const [sendInvitation, { isLoading: isSendingInvite }] =
     useSendInvitationMutation();
+
   const [createdTeam, setCreatedTeam] = useState<{
     name: string;
     id: string;
   } | null>(null);
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    reset,
-  } = useForm();
-
-  const [inviteMode, setInviteMode] = useState(false);
-  const [selectedUser, setSelectedUser] = useState<{
-    id: string;
-    username: string;
-  } | null>(null);
-  const [message, setMessage] = useState('');
+  const [teamName, setTeamName] = useState('');
+  const [teamNameError, setTeamNameError] = useState('');
+  const [adminResult, setAdminResult] =
+    useState<AdminSelectorResult>(EMPTY_ADMIN_RESULT);
+  const [inviteEmailError, setInviteEmailError] = useState('');
 
   useEffect(() => {
     if (!isOpen) {
-      reset();
-      setSelectedUser(null);
-      setInviteMode(false);
-      setMessage('');
+      setTeamName('');
+      setTeamNameError('');
+      setAdminResult(EMPTY_ADMIN_RESULT);
+      setInviteEmailError('');
       setCreatedTeam(null);
     }
-  }, [isOpen, reset]);
+  }, [isOpen]);
 
-  async function onSubmit(data: any) {
+  const handleSubmit = async () => {
+    const trimmedName = teamName.trim();
+    if (!trimmedName) {
+      setTeamNameError(t('addTeamSidebar.managementValidationFields.teamName'));
+      return;
+    }
+    if (trimmedName.length < 3) {
+      setTeamNameError(t('addTeamSidebar.teamNameMinLength'));
+      return;
+    }
+    setTeamNameError('');
+
     if (!organization_name) {
       toast.error(t('addTeamSidebar.errors.unexpectedError'));
       return;
     }
 
-    // Step 1: create the team
     let newTeamId = '';
     try {
       const result = await createTeam({
-        team_name: data.teamName,
-        team_admin_id: inviteMode ? '' : (selectedUser?.id ?? ''),
+        team_name: trimmedName,
+        team_admin_id:
+          adminResult.mode === 'existing' ? (adminResult.userId ?? '') : '',
         organization_name,
       }).unwrap();
       newTeamId = result?.created_group?.id ?? '';
     } catch (err: any) {
       const msg = err?.data?.error || '';
-      if (
-        msg.includes('Sibling group named') ||
-        msg.includes('already exists')
-      ) {
-        reset();
-        toast.error(t('addTeamSidebar.errors.teamNameAlreadyExists'));
-      } else {
-        toast.error(t('addTeamSidebar.errors.unexpectedError'));
-      }
+      toast.error(
+        msg.includes('Sibling group named') || msg.includes('already exists')
+          ? t('addTeamSidebar.errors.teamNameAlreadyExists')
+          : t('addTeamSidebar.errors.unexpectedError')
+      );
       return;
     }
 
-    // Step 2: send invitation (invite mode only, email provided) — roll back team on failure
-    if (inviteMode && data.adminEmail?.trim()) {
+    if (adminResult.mode === 'invite' && adminResult.email.trim()) {
       try {
         await sendInvitation({
-          email: data.adminEmail,
+          email: adminResult.email.trim(),
           role: 'team_admin',
           target_id: newTeamId,
-          message: message || undefined,
-          lang: i18n.language?.toUpperCase().slice(0, 2) || 'EN',
+          message: adminResult.message || undefined,
+          lang:
+            adminResult.lang ||
+            i18n.language?.toUpperCase().slice(0, 2) ||
+            'EN',
         }).unwrap();
       } catch (err: any) {
-        // Roll back: delete the team that was just created
         try {
           await deleteTeam({ id: newTeamId }).unwrap();
         } catch {}
-        const msg =
-          err?.data?.error || t('addTeamSidebar.errors.unexpectedError');
-        toast.error(msg);
+        toast.error(
+          err?.data?.error || t('addTeamSidebar.errors.unexpectedError')
+        );
         return;
       }
     }
 
-    setCreatedTeam({ name: data.teamName, id: newTeamId });
-  }
+    setCreatedTeam({ name: trimmedName, id: newTeamId });
+  };
 
-  if (!isOpen) return null;
-
+  // Success screen
   if (createdTeam) {
     return (
       <div className="fixed inset-0 z-[10000] flex items-center justify-center">
@@ -139,193 +144,64 @@ export default function CreateTeamModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-
-      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md mx-4 z-10">
-        {/* Header */}
-        <div className="flex items-start justify-between p-6 pb-4">
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900">
-              {t('createTeamModal.title')}
-            </h2>
-            <p className="text-sm text-gray-500 mt-0.5">
-              {t('createTeamModal.subtitle')}
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1 hover:bg-gray-100 rounded-lg transition-colors ml-4"
-          >
-            <X size={18} className="text-gray-500" />
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="px-6 pb-2 space-y-5">
-          {/* Team Name */}
-          <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-gray-700">
-              {t('createTeamModal.teamNameLabel')}
-              <span className="text-red-500 ml-0.5">*</span>
-            </label>
-            <input
-              type="text"
-              placeholder={t('createTeamModal.teamNamePlaceholder')}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
-              {...register('teamName', {
-                required: t(
-                  'addTeamSidebar.managementValidationFields.teamName'
-                ),
-                minLength: {
-                  value: 3,
-                  message: t('addTeamSidebar.teamNameMinLength'),
-                },
-              })}
-            />
-            {errors.teamName && (
-              <p className="text-red-500 text-xs">
-                {errors.teamName.message as string}
-              </p>
-            )}
-          </div>
-
-          {/* Admin section */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label className="block text-sm font-medium text-gray-700">
-                {t('createTeamModal.selectAdminLabel')}
-              </label>
-              {!inviteMode && (
-                <button
-                  type="button"
-                  onClick={() => setInviteMode(true)}
-                  className="text-sm text-primary hover:text-primary-hover font-medium flex items-center gap-1"
-                >
-                  <Plus size={16} />
-                  {t('createTeamModal.inviteNewAdmin')}
-                </button>
-              )}
-            </div>
-
-            {!inviteMode ? (
-              /* Existing user dropdown — shared with the edit-team flow.
-                 Only lists team admins not yet assigned to a team. */
-              <AdminUserSelect
-                selectedUserId={selectedUser?.id ?? null}
-                selectedUsername={selectedUser?.username}
-                onSelect={(u) =>
-                  setSelectedUser({ id: u.id, username: u.username ?? '' })
-                }
-                onlyUnassigned
-                labels={{
-                  placeholder: t('addTeamSidebar.selectUser'),
-                  search: t('addTeamSidebar.searchForUsers'),
-                  loading: t('editTeamSidebar.loading'),
-                  noUsers: t('addTeamSidebar.noUsersFound'),
-                  disabled: t('editTeamSidebar.disabled'),
-                  available: t('editTeamSidebar.available'),
-                  adminOf: (team: string) =>
-                    t('editTeamSidebar.adminOf', { team }),
-                }}
-              />
-            ) : (
-              /* Invite new admin form */
-              <div className="space-y-4">
-                <button
-                  type="button"
-                  onClick={() => setInviteMode(false)}
-                  className="text-sm text-gray-500 hover:text-gray-700 flex items-center gap-1"
-                >
-                  <ArrowLeft size={16} />
-                  {t('createTeamModal.backToSelection')}
-                </button>
-
-                {/* Pending activation banner */}
-                <div className="bg-blue-50 border border-blue-100 rounded-lg p-3">
-                  <p className="text-sm font-medium text-blue-700">
-                    {t('createTeamModal.pendingTitle')}
-                  </p>
-                  <p className="text-xs text-blue-600 mt-0.5">
-                    {t('createTeamModal.pendingDesc')}
-                  </p>
-                </div>
-
-                {/* Email */}
-                <div className="space-y-1.5">
-                  <label className="block text-sm font-medium text-gray-700">
-                    {t('createTeamModal.emailLabel')}
-                    <span className="text-red-500 ml-0.5">*</span>
-                  </label>
-                  <div className="relative">
-                    <Mail
-                      size={15}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                    />
-                    <input
-                      type="email"
-                      placeholder={t('createTeamModal.emailPlaceholder')}
-                      className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
-                      {...register('adminEmail', {
-                        pattern: {
-                          value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                          message: 'Invalid email address',
-                        },
-                      })}
-                    />
-                  </div>
-                  {errors.adminEmail && (
-                    <p className="text-red-500 text-xs">
-                      {errors.adminEmail.message as string}
-                    </p>
-                  )}
-                </div>
-
-                {/* Invitation message */}
-                <div className="space-y-1.5">
-                  <label className="block text-sm font-medium text-gray-700">
-                    {t('createTeamModal.messageLabel')}
-                  </label>
-                  <textarea
-                    placeholder={t('createTeamModal.messagePlaceholder')}
-                    maxLength={300}
-                    rows={3}
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary resize-none"
-                  />
-                  <p className="text-xs text-gray-400">
-                    {t('createTeamModal.charCounter', {
-                      count: message.length,
-                    })}
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="flex gap-3 px-6 py-5">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('createTeamModal.title')}
+      subtitle={t('createTeamModal.subtitle')}
+      footer={
+        <>
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors"
+            disabled={isLoading || isSendingInvite}
+            className="px-5 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
           >
             {t('createTeamModal.cancelBtn')}
           </button>
           <button
             type="button"
-            onClick={handleSubmit(onSubmit)}
-            disabled={isLoading || isSendingInvite}
-            className="flex-1 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
+            onClick={handleSubmit}
+            disabled={
+              isLoading ||
+              isSendingInvite ||
+              teamName.trim().length < 3 ||
+              (adminResult.mode === 'existing' && !adminResult.userId) ||
+              (adminResult.mode === 'invite' &&
+                (!adminResult.email.trim() ||
+                  !EMAIL_RE.test(adminResult.email.trim())))
+            }
+            className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isLoading || isSendingInvite
               ? t('createTeamModal.creating')
               : t('createTeamModal.createBtn')}
           </button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <TeamFormFields
+        teamName={teamName}
+        onTeamNameChange={(v) => {
+          setTeamName(v);
+          const trimmed = v.trim();
+          if (trimmed.length > 0 && trimmed.length < 3) {
+            setTeamNameError(t('addTeamSidebar.teamNameMinLength'));
+          } else {
+            setTeamNameError('');
+          }
+        }}
+        teamNameError={teamNameError}
+        onAdminChange={(result) => {
+          if (result.email !== adminResult.email) setInviteEmailError('');
+          setAdminResult(result);
+        }}
+        emailError={inviteEmailError}
+        showPendingBanner
+        pendingBannerTitle={t('createTeamModal.pendingTitle')}
+        pendingBannerDesc={t('createTeamModal.pendingDesc')}
+        onlyUnassigned
+      />
+    </Modal>
   );
 }

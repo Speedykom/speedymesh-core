@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { Unauthorized } from '@/common/components/ui/Unauth';
@@ -18,7 +19,7 @@ import OrgAdminOrganisationSection from '@/common/components/Profile/OrgAdminOrg
 const ProfileShell = ({ children }: { children: React.ReactNode }) => {
   const { t } = useTranslation();
   return (
-    <div className="max-w-4xl mx-auto py-8 px-6">
+    <div>
       <PageHeading
         title={t('user.profile.title')}
         subtitle={t('user.profile.subtitle')}
@@ -65,14 +66,13 @@ const OrgAdminProfile = () => (
 );
 
 export default function ProfileLayout() {
-  const { t } = useTranslation();
   const { data: rolesData, isLoading: rolesLoading } = useGetUserRolesQuery();
 
   const renderByRole = () => {
     if (rolesLoading) {
       return (
-        <div className="flex items-center justify-center h-full py-24">
-          <p className="text-gray-500">{t('common.loading')}</p>
+        <div className="flex items-center justify-center py-24">
+          <PageLoader />
         </div>
       );
     }

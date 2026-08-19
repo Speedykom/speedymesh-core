@@ -9,6 +9,7 @@ import {
   useClearMutation,
 } from '../../redux/notificationsApi';
 import { getNotificationTargetHref } from '../../constants/notificationTargets';
+import { logger } from '@/common/utils/logger';
 
 interface Notification {
   id: string;
@@ -41,7 +42,7 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
       await markAllRead({}).unwrap();
     } catch (error) {
       // eslint-disable-next-line no-console
-      console.error(error);
+      logger.error(error);
     }
   };
 
@@ -50,7 +51,7 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
       await markRead(id).unwrap();
     } catch (error) {
       // eslint-disable-next-line no-console
-      console.error(error);
+      logger.error(error);
     }
   };
 
@@ -59,7 +60,7 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
       await clear(id).unwrap();
     } catch (error) {
       // eslint-disable-next-line no-console
-      console.error(error);
+      logger.error(error);
     }
   };
 
@@ -74,7 +75,7 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
         await markRead(notification.id).unwrap();
       } catch (error) {
         // eslint-disable-next-line no-console
-        console.error(error);
+        logger.error(error);
       }
     }
 

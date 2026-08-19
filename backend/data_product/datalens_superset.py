@@ -2,6 +2,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import re
 import time
 from datetime import datetime, timezone
@@ -78,9 +79,13 @@ def verify_datalens_publish_token(token: str, secret: str, data_product_id: str)
         raise DataLensPublishError("INVALID_DATALENS_TOKEN", "Invalid DataLens publish token payload.", 401) from exc
 
     if payload.get("purpose") != "superset_publish":
-        raise DataLensPublishError("INVALID_DATALENS_TOKEN", "DataLens token is not valid for Superset publishing.", 401)
+        raise DataLensPublishError(
+            "INVALID_DATALENS_TOKEN", "DataLens token is not valid for Superset publishing.", 401
+        )
     if str(payload.get("data_product_id") or "") != str(data_product_id):
-        raise DataLensPublishError("DATALENS_CONTEXT_MISMATCH", "DataLens context does not match this data product.", 403)
+        raise DataLensPublishError(
+            "DATALENS_CONTEXT_MISMATCH", "DataLens context does not match this data product.", 403
+        )
     try:
         exp = int(payload.get("exp") or 0)
     except (TypeError, ValueError) as exc:
@@ -143,7 +148,9 @@ def datalens_user_has_consume_access(user_id: str, data_product: Any) -> bool:
 
     resource_team_ids = set(_attribute_values(resource_attrs, "team_id"))
     access_types = {value.replace("-", "_") for value in _attribute_values(resource_attrs, "access_type")}
-    if access_types.intersection({"public", "teamonly", "team_only"}) and resource_team_ids.intersection(user_group_ids):
+    if access_types.intersection({"public", "teamonly", "team_only"}) and resource_team_ids.intersection(
+        user_group_ids
+    ):
         return True
 
     for group in user_groups:
@@ -182,7 +189,9 @@ def normalize_chart_request(raw: dict[str, Any]) -> dict[str, Any]:
     encodings = raw.get("encodings") or raw.get("encoding_map") or raw.get("encodingMap") or {}
     fields = raw.get("fields") or []
     field_lookup = {field.get("id"): field for field in fields if isinstance(field, dict) and field.get("id")}
-    field_lookup_by_name = {field.get("name"): field for field in fields if isinstance(field, dict) and field.get("name")}
+    field_lookup_by_name = {
+        field.get("name"): field for field in fields if isinstance(field, dict) and field.get("name")
+    }
 
     resolved_encodings = {}
     for channel, encoding in encodings.items():
@@ -200,7 +209,9 @@ def normalize_chart_request(raw: dict[str, Any]) -> dict[str, Any]:
             "semantic_type": encoding.get("semantic_type") or field_meta.get("semantic_type"),
         }
 
-    columns = raw.get("columns") or [field.get("name") for field in fields if isinstance(field, dict) and field.get("name")]
+    columns = raw.get("columns") or [
+        field.get("name") for field in fields if isinstance(field, dict) and field.get("name")
+    ]
     return {
         "chart_id": raw.get("chart_id") or raw.get("chartId"),
         "chart_name": raw.get("chart_name") or raw.get("chartName"),
@@ -410,7 +421,9 @@ def _align_chart_with_dataset(chart: dict[str, Any], dataset: dict[str, Any]) ->
     columns = []
     field_meta = {field.get("name"): field for field in chart.get("fields") or [] if isinstance(field, dict)}
     for column in chart.get("columns") or []:
-        columns.append(_resolve_dataset_field(column, field_meta.get(column) or {"field": column}, column_names, main_dttm_col))
+        columns.append(
+            _resolve_dataset_field(column, field_meta.get(column) or {"field": column}, column_names, main_dttm_col)
+        )
 
     return {
         **chart,
@@ -530,10 +543,16 @@ class SupersetChartClient:
         if not self.base_url:
             raise DataLensPublishError("SUPERSET_NOT_CONFIGURED", "Superset API base URL is not configured.", 500)
 
+        # ClickHouse is the only analytics engine (SPEED-611/464). On a machine
+        # upgraded across the Druid removal, a dead dataset with the same table
+        # name can still sit on the old "Apache Druid" connection alongside the
+        # live one on "SpeedyMesh ClickHouse", so a name-only lookup is
+        # ambiguous. Fetch every match with its connection and prefer the one
+        # on the platform ClickHouse connection (SPEED-701).
         query = {
-            "columns": ["id", "table_name", "explore_url"],
+            "columns": ["id", "table_name", "explore_url", "database.database_name"],
             "filters": [{"col": "table_name", "opr": "eq", "value": table_name}],
-            "page_size": 2,
+            "page_size": 100,
         }
         try:
             response = requests.get(
@@ -543,7 +562,9 @@ class SupersetChartClient:
                 timeout=30,
             )
         except requests.RequestException as exc:
-            raise DataLensPublishError("SUPERSET_DATASET_LOOKUP_FAILED", "Could not reach Superset dataset API.", 502) from exc
+            raise DataLensPublishError(
+                "SUPERSET_DATASET_LOOKUP_FAILED", "Could not reach Superset dataset API.", 502
+            ) from exc
         if response.status_code >= 400:
             raise DataLensPublishError("SUPERSET_DATASET_LOOKUP_FAILED", response.text, 502)
 
@@ -558,36 +579,35 @@ class SupersetChartClient:
                 "Superset did not return a valid dataset lookup response.",
                 502,
             )
-        try:
-            count = int(body.get("count") or 0)
-        except (TypeError, ValueError) as exc:
+        result = body.get("result")
+        if not isinstance(result, list):
             raise DataLensPublishError(
                 "SUPERSET_DATASET_LOOKUP_FAILED",
                 "Superset did not return a valid dataset lookup response.",
                 502,
-            ) from exc
-        if count == 0:
+            )
+        candidates = [d for d in result if isinstance(d, dict) and d.get("id")]
+        if not candidates:
             raise DataLensPublishError(
                 "SUPERSET_DATASET_NOT_FOUND",
                 "This data product does not have a Superset dataset yet.",
                 404,
             )
-        if count > 1:
-            raise DataLensPublishError(
-                "SUPERSET_DATASET_AMBIGUOUS",
-                "More than one Superset dataset matches this data product.",
-                409,
-            )
-        result = body.get("result")
-        if not isinstance(result, list) or not result:
-            raise DataLensPublishError(
-                "SUPERSET_DATASET_NOT_FOUND",
-                "This data product does not have a Superset dataset yet.",
-                404,
-            )
-        dataset = result[0]
-        if not isinstance(dataset, dict) or not dataset.get("id"):
-            raise DataLensPublishError("SUPERSET_DATASET_LOOKUP_FAILED", "Superset did not return dataset details.", 502)
+
+        if len(candidates) > 1:
+            # disambiguate by the platform ClickHouse connection
+            ch_conn = os.getenv("SUPERSET_SPEEDYMESH_DB_NAME", "SpeedyMesh ClickHouse").strip('"')
+            on_clickhouse = [d for d in candidates if ((d.get("database") or {}).get("database_name") or "") == ch_conn]
+            if len(on_clickhouse) == 1:
+                candidates = on_clickhouse
+            else:
+                raise DataLensPublishError(
+                    "SUPERSET_DATASET_AMBIGUOUS",
+                    "More than one Superset dataset matches this data product.",
+                    409,
+                )
+
+        dataset = candidates[0]
         details = self.get_dataset(dataset["id"])
         if dataset.get("explore_url") and not details.get("explore_url"):
             details["explore_url"] = dataset["explore_url"]
@@ -601,7 +621,9 @@ class SupersetChartClient:
                 timeout=30,
             )
         except requests.RequestException as exc:
-            raise DataLensPublishError("SUPERSET_DATASET_LOOKUP_FAILED", "Could not reach Superset dataset API.", 502) from exc
+            raise DataLensPublishError(
+                "SUPERSET_DATASET_LOOKUP_FAILED", "Could not reach Superset dataset API.", 502
+            ) from exc
         if response.status_code >= 400:
             raise DataLensPublishError("SUPERSET_DATASET_LOOKUP_FAILED", response.text, 502)
 
@@ -612,7 +634,9 @@ class SupersetChartClient:
         )
         result = body.get("result") if isinstance(body, dict) and isinstance(body.get("result"), dict) else body
         if not isinstance(result, dict) or not result.get("id"):
-            raise DataLensPublishError("SUPERSET_DATASET_LOOKUP_FAILED", "Superset did not return dataset details.", 502)
+            raise DataLensPublishError(
+                "SUPERSET_DATASET_LOOKUP_FAILED", "Superset did not return dataset details.", 502
+            )
         return result
 
     def create_chart(self, payload: dict[str, Any]) -> dict[str, Any]:
@@ -625,7 +649,9 @@ class SupersetChartClient:
         try:
             response = requests.post(self._url("chart/"), headers=headers, json=payload, timeout=30)
         except requests.RequestException as exc:
-            raise DataLensPublishError("SUPERSET_CHART_CREATE_FAILED", "Could not reach Superset chart API.", 502) from exc
+            raise DataLensPublishError(
+                "SUPERSET_CHART_CREATE_FAILED", "Could not reach Superset chart API.", 502
+            ) from exc
         if response.status_code >= 400:
             raise DataLensPublishError("SUPERSET_CHART_CREATE_FAILED", response.text, 502)
 

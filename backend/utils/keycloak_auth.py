@@ -1,39 +1,75 @@
-from dataclasses import dataclass
-from keycloak import KeycloakAdmin, KeycloakOpenID, KeycloakUMA, KeycloakOpenIDConnection
-from django.conf import settings
-from typing import Any, Dict, Union
-from core.user_id import get_current_user_id as get_current_user_id_thread, get_current_user_name
-import jwt
-from rest_framework.response import Response
-from rest_framework import status
-import re
-from data_product.models import DataProduct
-from enum import Enum
-from keycloak.uma_permissions import Resource, Scope
-from keycloak.exceptions import KeycloakPostError
 import logging
+import re
+from dataclasses import dataclass
+from enum import Enum
+from typing import Any, Dict, Union
+from urllib.parse import urlsplit
+
+from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
+from keycloak import KeycloakAdmin, KeycloakOpenID, KeycloakOpenIDConnection, KeycloakUMA
+from keycloak.exceptions import KeycloakGetError, KeycloakPostError, raise_error_from_response
+from keycloak.uma_permissions import Resource, Scope
+
+from core.user_id import get_current_user_id as get_current_user_id_thread
+from core.user_id import get_current_user_name
+from data_product.models import DataProduct
+
 logger = logging.getLogger(__name__)
+
+
+def _keycloak_url(config: Dict[str, Any], setting_name: str) -> str:
+    """Validate a Keycloak base URL while preserving its optional context path."""
+    raw_url = config.get(setting_name)
+    if not isinstance(raw_url, str) or not raw_url:
+        raise ImproperlyConfigured(f"{setting_name} must be a complete http or https URL.")
+
+    url = raw_url
+    try:
+        parsed = urlsplit(url)
+        _ = parsed.port  # Validate the port, if present.
+    except ValueError as exc:
+        raise ImproperlyConfigured(f"{setting_name} is not a valid URL.") from exc
+
+    if (
+        parsed.scheme not in {"http", "https"}
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or "?" in url
+        or "#" in url
+        or "\\" in url
+        or any(character.isspace() for character in url)
+    ):
+        raise ImproperlyConfigured(
+            f"{setting_name} must be a complete http or https URL without userinfo, query, or fragment."
+        )
+
+    return url.rstrip("/") + "/"
+
 
 class DataProductScope(Enum):
     VIEW = "view"
     EDIT = "edit"
     OWN = "own"
     CONSUME = "consume"
-    
+
+
 @dataclass
 class UserDataProductPermission:
     id: str
-    #keycloak_id: str
+    # keycloak_id: str
     scopes: list[DataProductScope]
 
     @classmethod
     def from_keycloak(cls, raw: Dict[Any, Any]) -> "UserDataProductPermission":
         return cls(
-            #keycloak_id=raw["rsid"],
-            #id=raw.get("rsname", "")[3:], #rsname is `dp_{id}`
+            # keycloak_id=raw["rsid"],
+            # id=raw.get("rsname", "")[3:], #rsname is `dp_{id}`
             id=raw["rsid"],
             scopes=[DataProductScope(scope) for scope in raw.get("scopes", [])],
         )
+
     def to_dict(self) -> dict:
         return {
             "id": self.id,
@@ -55,7 +91,7 @@ def get_current_user_id(request=None) -> Union[str, None]:
             # Prefer request.userinfo when present (Keycloak middleware)
             cur_user = getattr(request, "userinfo", None)
             if cur_user:
-                return cur_user.get('sub') or cur_user.get('preferred_username')
+                return cur_user.get("sub") or cur_user.get("preferred_username")
 
             # Fallback: decode Authorization header (bearer token)
             token_sub = retrieve_current_user_id(request)
@@ -65,7 +101,7 @@ def get_current_user_id(request=None) -> Union[str, None]:
             # Fallback: request.current_user populated upstream
             current_user = getattr(request, "current_user", None)
             if isinstance(current_user, dict):
-                return current_user.get('id') or current_user.get('username')
+                return current_user.get("id") or current_user.get("username")
         except Exception:
             # Swallow and return None so callers can return 401 instead of 500
             pass
@@ -90,25 +126,28 @@ def get_current_user_profile(user_id):
         return None
 
 
-
 def get_keycloak_admin():
     config = settings.KEYCLOAK_CONFIG
+    server_url = _keycloak_url(config, "KEYCLOAK_INTERNAL_URL")
     return KeycloakAdmin(
-        server_url=config['KEYCLOAK_INTERNAL_SERVER_URL'] + "/auth",
-        username=config['KEYCLOAK_ADMIN_USERNAME'],
-        password=config['KEYCLOAK_ADMIN_PASSWORD'],
-        realm_name=config['KEYCLOAK_REALM'],
+        server_url=server_url,
+        username=config["KEYCLOAK_ADMIN_USERNAME"],
+        password=config["KEYCLOAK_ADMIN_PASSWORD"],
+        realm_name=config["KEYCLOAK_REALM"],
         user_realm_name="master",
-        verify=False)
+        verify=False,
+    )
 
 
 def get_keycloak_uma():
     config = settings.KEYCLOAK_CONFIG
+    server_url = _keycloak_url(config, "KEYCLOAK_INTERNAL_URL")
     keycloak_connection = KeycloakOpenIDConnection(
-                        server_url=config['KEYCLOAK_INTERNAL_SERVER_URL'] + "/auth",
-       			        realm_name=config['KEYCLOAK_REALM'],
-                        client_id=config['KEYCLOAK_CLIENT_ID'],
-                        client_secret_key=config['KEYCLOAK_CLIENT_SECRET_KEY'])	
+        server_url=server_url,
+        realm_name=config["KEYCLOAK_REALM"],
+        client_id=config["KEYCLOAK_CLIENT_ID"],
+        client_secret_key=config["KEYCLOAK_CLIENT_SECRET_KEY"],
+    )
     keycloak_uma = KeycloakUMA(connection=keycloak_connection)
     return keycloak_uma
 
@@ -135,9 +174,7 @@ def get_current_user(request):
 
         user_groups = keycloak_admin.get_user_groups(user_id)
         teams = [g["id"] for g in user_groups if g.get("path", "").count("/") > 1]
-        organizations = [
-            g["id"] for g in user_groups if g.get("path", "").count("/") == 1
-        ]
+        organizations = [g["id"] for g in user_groups if g.get("path", "").count("/") == 1]
 
         user_realm_roles = keycloak_admin.get_realm_roles_of_user(user_id)
         roles = [r["name"] for r in (user_realm_roles or [])]
@@ -155,6 +192,7 @@ def get_current_user(request):
         logger.exception("Failed to build user context from JWT fallback")
         return None
 
+
 def get_client_id():
     config = settings.KEYCLOAK_CONFIG
     keycloak_admin = get_keycloak_admin()
@@ -164,38 +202,40 @@ def get_client_id():
             return client["id"]
     return None
 
-def get_keycloak_openid(request = None) -> KeycloakOpenID:
-        """
-        :param get_response:
-        """
-        config = settings.KEYCLOAK_CONFIG
 
-        # Read configurations
-        try:
-            server_url = config['KEYCLOAK_SERVER_URL']
-            client_id = config['KEYCLOAK_CLIENT_ID']
-            realm = config['KEYCLOAK_REALM']
-        except KeyError as e:
-            raise Exception("KEYCLOAK_SERVER_URL, KEYCLOAK_CLIENT_ID or KEYCLOAK_REALM not found.")
+def get_keycloak_openid(request=None) -> KeycloakOpenID:
+    """
+    :param get_response:
+    """
+    config = settings.KEYCLOAK_CONFIG
 
-        client_secret_key = config.get('KEYCLOAK_CLIENT_SECRET_KEY', None)
+    # Read configurations
+    try:
+        # Browser-facing issuer URL: tokens are validated against this, so it must
+        # match what the portal used to obtain them (SPEED-811).
+        server_url = _keycloak_url(config, "KEYCLOAK_PUBLIC_URL")
+        client_id = config["KEYCLOAK_CLIENT_ID"]
+        realm = config["KEYCLOAK_REALM"]
+    except KeyError:
+        raise ImproperlyConfigured("KEYCLOAK_PUBLIC_URL, KEYCLOAK_CLIENT_ID or KEYCLOAK_REALM not found.") from None
 
-        # Create Keycloak instance
-        if request is None:
-            custom_headers = {}
-        else:
-            custom_headers = {
-                "X-Forwarded-For": request.headers.get('X-Forwarded-For')
-            }
+    client_secret_key = config.get("KEYCLOAK_CLIENT_SECRET_KEY", None)
 
-        keycloak = KeycloakOpenID(server_url=server_url,
-                                       client_id=client_id,
-                                       realm_name=realm,
-                                       client_secret_key=client_secret_key,
-                                       custom_headers=custom_headers,
-                                       verify=False) # @todo : add env var for local dev
-        return keycloak
+    # Create Keycloak instance
+    if request is None:
+        custom_headers = {}
+    else:
+        custom_headers = {"X-Forwarded-For": request.headers.get("X-Forwarded-For")}
 
+    keycloak = KeycloakOpenID(
+        server_url=server_url,
+        client_id=client_id,
+        realm_name=realm,
+        client_secret_key=client_secret_key,
+        custom_headers=custom_headers,
+        verify=False,
+    )  # @todo : add env var for local dev
+    return keycloak
 
 
 def retrieve_current_user_id(request):
@@ -208,30 +248,44 @@ def retrieve_current_user_id(request):
 
         token = parts[1]
 
-        config = settings.KEYCLOAK_CONFIG
+        expected_client_id = settings.KEYCLOAK_CONFIG.get("KEYCLOAK_CLIENT_ID")
+        if not expected_client_id:
+            logger.warning("Token validation failed; expected client id is not configured")
+            return None
+
         keycloak_openid = get_keycloak_openid(request)
         try:
             decoded = keycloak_openid.decode_token(
                 token,
                 validate=True,
                 check_claims={
-                    "exp": {"essential": True},
-                    "aud": {"essential": False},
+                    "exp": None,
+                    "azp": expected_client_id,
                 },
             )
+            audience = decoded.get("aud")
+            if isinstance(audience, str):
+                valid_audience = bool(audience)
+            else:
+                valid_audience = (
+                    isinstance(audience, list)
+                    and bool(audience)
+                    and all(isinstance(value, str) and value for value in audience)
+                )
+            if not valid_audience:
+                logger.warning("Token validation failed; audience is missing or malformed")
+                return None
             return decoded.get("sub")
         except Exception:
-            logger.warning("JWKS validation failed, falling back to unverified decode")
-            decoded = jwt.decode(token, options={"verify_signature": False})
-            return decoded.get("sub")
+            logger.warning("Token validation failed; rejecting request")
+            return None
     except Exception:
         return None
 
 
-
 def get_team_admins(team_id):
     keycloak_admin = get_keycloak_admin()
-    all_members = keycloak_admin.get_group_members(team_id, {"briefRepresentation":False})
+    all_members = keycloak_admin.get_group_members(team_id, {"briefRepresentation": False})
     admins = []
     for member in all_members:
         member_realm_roles = keycloak_admin.get_realm_roles_of_user(member["id"])
@@ -239,6 +293,7 @@ def get_team_admins(team_id):
         if "team_admin" in member_realm_roles:
             admins.append(member)
     return admins
+
 
 def get_all_teams():
     keycloak_admin = get_keycloak_admin()
@@ -248,8 +303,8 @@ def get_all_teams():
         # Skip the Governance Group as it's not a real organization
         if group.get("name") == "Governance Group":
             continue
-        if 'subGroups' in group:
-            teams.extend(group['subGroups']) 
+        if "subGroups" in group:
+            teams.extend(group["subGroups"])
     return teams
 
 
@@ -259,6 +314,21 @@ def get_all_teams_admins():
     for team in teams:
         teams_admins.extend(get_team_admins(team["id"]))
     return teams_admins
+
+
+def get_all_orgs():
+    keycloak_admin = get_keycloak_admin()
+    return [g for g in keycloak_admin.get_groups() if g.get("name") != "Governance Group"]
+
+
+def get_all_org_admins():
+    orgs = get_all_orgs()
+    org_admins = []
+    for org in orgs:
+        admin = get_organization_admin(org["id"])
+        if admin:
+            org_admins.append(admin)
+    return org_admins
 
 
 def get_organization_admin(organization_id):
@@ -271,29 +341,28 @@ def get_organization_admin(organization_id):
     return None
 
 
-
 def is_user_active_admin(user_id):
     """
     Check if a user is currently an active Team Admin or Organization Admin.
     Returns True if the user is an admin, False otherwise.
-    
-    Note: Being a member of the "Governance Group" (Policy Team) alone does not 
-    count as being an active admin - this is an exception to allow deletion/disable 
+
+    Note: Being a member of the "Governance Group" (Policy Team) alone does not
+    count as being an active admin - this is an exception to allow deletion/disable
     of users who are only in the governance group.
     """
     try:
         keycloak_admin = get_keycloak_admin()
-        
+
         # Check if user has admin roles
         user_realm_roles = keycloak_admin.get_realm_roles_of_user(user_id)
         user_role_names = [role["name"] for role in user_realm_roles]
-        
+
         is_team_admin = "team_admin" in user_role_names
         is_org_admin = "organization_admin" in user_role_names
-        
+
         if not (is_team_admin or is_org_admin):
             return False
-        
+
         # For Team Admins: Check if they are currently assigned to any team
         if is_team_admin:
             # Get all teams and check if this user is the admin of any team
@@ -303,7 +372,7 @@ def is_user_active_admin(user_id):
                 for admin in team_admins:
                     if admin["id"] == user_id:
                         return True
-        
+
         # For Organization Admins: Check if they are currently assigned to any organization
         if is_org_admin:
             # Get all organizations (top-level groups) and check if this user is the admin
@@ -311,17 +380,15 @@ def is_user_active_admin(user_id):
             for group in all_groups:
                 # Organizations are top-level groups (path count is 1)
                 # Exclude the "Governance Group" from blocking deletion/disable
-                if (group["path"].count("/") == 1 and 
-                    group.get("name") != "Governance Group"):
+                if group["path"].count("/") == 1 and group.get("name") != "Governance Group":
                     org_members = keycloak_admin.get_group_members(group["id"])
-                    # First member is typically the admin
-                    if org_members and org_members[0]["id"] == user_id:
+                    if any(member["id"] == user_id for member in org_members):
                         return True
-        
+
         return False
-        
-    except Exception as e:
-        # If there's an error, assume user might be an admin to be safe
+
+    except Exception:
+        logger.exception("is_user_active_admin lookup failed for user %s; blocking as a precaution", user_id)
         return True
 
 
@@ -346,16 +413,14 @@ def list_data_products_permissions(current_user):
     combined_set = set(external_dp_editor) | set(external_dp_viewer)
     combined_list = list(combined_set)
     for id in combined_list:
-        perm=[]
+        perm = []
         if id in external_dp_viewer:
             perm.append("viewer")
         if id in external_dp_editor:
             perm.append("editor")
-        data_products.append({
-            "id":id,
-            "permissions":perm
-        })
+        data_products.append({"id": id, "permissions": perm})
     return data_products
+
 
 def get_current_user_organizations(current_user_id):
     keycloak_admin = get_keycloak_admin()
@@ -372,6 +437,7 @@ def get_current_user_organizations(current_user_id):
         if group.get("path") and group["path"].count("/") == 1
     ]
 
+
 def get_current_user_teams(current_user_id):
     keycloak_admin = get_keycloak_admin()
     groups = keycloak_admin.get_user_groups(current_user_id)
@@ -386,14 +452,17 @@ def get_current_user_teams(current_user_id):
             path_parts = group["path"].split("/")
             organization = path_parts[1] if len(path_parts) > 1 else None
             # Add the organization field to the team
-            teams.append({
-                "id": group.get("id"),
-                "name": group.get("name"),
-                "path": group.get("path"),
-                "organization": organization,
-            })
+            teams.append(
+                {
+                    "id": group.get("id"),
+                    "name": group.get("name"),
+                    "path": group.get("path"),
+                    "organization": organization,
+                }
+            )
 
     return teams
+
 
 # Temporary function to fetch users with roles on data product - to be replaced with custom SPI in Keycloak
 def list_users_with_roles_on_data_product(data_product_id):
@@ -401,7 +470,7 @@ def list_users_with_roles_on_data_product(data_product_id):
         "own": ["edit", "consume", "view"],
         "edit": ["consume", "view"],
         "consume": ["view"],
-        "view": []
+        "view": [],
     }
     users = {}
     keycloak_admin = get_keycloak_admin()
@@ -425,7 +494,6 @@ def list_users_with_roles_on_data_product(data_product_id):
 
     dp_resource = keycloak_uma.resource_set_read(str(data_product_id))
 
-
     user_consumers = dp_resource["attributes"].get("user_consumers", [])
     team_consumers = dp_resource["attributes"].get("team_consumers", [])
 
@@ -438,12 +506,11 @@ def list_users_with_roles_on_data_product(data_product_id):
         for member in team_members:
             add_permission_to_user(member, DataProductScope.CONSUME.value)
 
-    
-    access_type = dp_resource['attributes'].get("access_type", ["private"])[0]
-    team_id = dp_resource['attributes'].get("team_id", [])[0]
+    access_type = dp_resource["attributes"].get("access_type", ["private"])[0]
+    team_id = dp_resource["attributes"].get("team_id", [])[0]
     team_members = keycloak_admin.get_group_members(team_id)
     team_admin = get_team_admins(team_id)[0]
-    dp_creator_id = dp_resource['attributes'].get("creator", [""])[0]
+    dp_creator_id = dp_resource["attributes"].get("creator", [""])[0]
     dp_creator = keycloak_admin.get_user(dp_creator_id)
 
     add_permission_to_user(dp_creator, DataProductScope.OWN.value)
@@ -456,29 +523,30 @@ def list_users_with_roles_on_data_product(data_product_id):
     user_roles = []
     for data in users.values():
         user = data["user"]
-    
+
         # Get user roles and groups from keycloak
         user_groups = keycloak_admin.get_user_groups(user_id=user["id"])
         # Extract all users' teams and organizations
-        user_teams = [
-        group["name"]
-        for group in user_groups
-        if group.get("path") and group["path"].count("/") > 1
-        ]
-        user_organizations = list(set(
-            group['path'].split("/")[1] if '/' in group['path'] else None
-            for group in user_groups
-            if 'parentGroup' not in group or group['parentGroup'] == "/"
-        ))
+        user_teams = [group["name"] for group in user_groups if group.get("path") and group["path"].count("/") > 1]
+        user_organizations = list(
+            set(
+                group["path"].split("/")[1] if "/" in group["path"] else None
+                for group in user_groups
+                if "parentGroup" not in group or group["parentGroup"] == "/"
+            )
+        )
 
-        user_roles.append({
-            "user_id": user["id"],
-            "username": user["username"],
-            "permissions": data["permissions"],
-            "user_teams": user_teams or [],
-            "user_organizations": user_organizations or []
-        })
-    return user_roles  
+        user_roles.append(
+            {
+                "user_id": user["id"],
+                "username": user["username"],
+                "permissions": data["permissions"],
+                "user_teams": user_teams or [],
+                "user_organizations": user_organizations or [],
+            }
+        )
+    return user_roles
+
 
 def get_active_session_user_ids():
     """
@@ -493,10 +561,29 @@ def get_active_session_user_ids():
     keycloak_admin = get_keycloak_admin()
     client_id = get_client_id()
     try:
-        sessions = keycloak_admin.get_client_all_sessions(client_id)
-        return {session['userId'] for session in sessions}
-    except Exception as e:
-        print(f"Error fetching sessions from Keycloak: {e}")
+        # Keycloak caps this endpoint at `max` sessions per call (server default
+        # 100), and python-keycloak's get_client_all_sessions passes no paging,
+        # so it silently truncates once more than 100 sessions exist (e.g. while
+        # provisioning is in progress). A genuinely-active user missing from
+        # this set makes the hop reaper treat them as sessionless and kill their
+        # workspace, so page through every session explicitly.
+        conn = keycloak_admin.connection
+        base = f"admin/realms/{conn.realm_name}/clients/{client_id}/user-sessions"
+        page = 100
+        first = 0
+        user_ids = set()
+        while True:
+            response = conn.raw_get(f"{base}?first={first}&max={page}")
+            batch = raise_error_from_response(response, KeycloakGetError)
+            if not batch:
+                break
+            user_ids.update(session["userId"] for session in batch)
+            if len(batch) < page:
+                break
+            first += page
+        return user_ids
+    except Exception:
+        logger.exception("Failed to fetch sessions from Keycloak")
         return None
 
 
@@ -517,9 +604,10 @@ def get_user_by_id(user_id):
     try:
         user = keycloak_admin.get_user(user_id)
         return user
-    except Exception as e:
-        print(f"error fetching user by id: {e}")
+    except Exception:
+        logger.exception("Failed to fetch user by ID")
         return None
+
 
 def get_user_id_by_username(username: str):
     """get the Keycloak userid for a given username"""
@@ -529,18 +617,19 @@ def get_user_id_by_username(username: str):
         if users:
             return users[0]["id"]
         return None
-    except Exception as e:
-        print(f"error fetching userid for username: '{username}': {e}")
+    except Exception:
+        logger.exception("Failed to resolve user ID")
         return None
 
 
-def get_user_dp_permissions(request, data_product_id ="", scopes: list[DataProductScope] = []):
+def get_user_dp_permissions(request, data_product_id="", scopes: list[DataProductScope] = None):
+    scopes = scopes if scopes is not None else []
     try:
-        auth_header = request.META.get('HTTP_AUTHORIZATION').split()
+        auth_header = request.META.get("HTTP_AUTHORIZATION").split()
         token = auth_header[1] if len(auth_header) == 2 else auth_header[0]
         keycloak_openid = get_keycloak_openid()
         if not data_product_id and not scopes:
-            result = keycloak_openid.uma_permissions(token,[])
+            result = keycloak_openid.uma_permissions(token, [])
         else:
             resource = Resource(data_product_id)
             permissions = []
@@ -549,12 +638,12 @@ def get_user_dp_permissions(request, data_product_id ="", scopes: list[DataProdu
                     permissions.append(resource(Scope(scope.value)))
             else:
                 permissions.append(resource)
-            
+
             result = keycloak_openid.uma_permissions(token, permissions)
         return [UserDataProductPermission.from_keycloak(raw) for raw in result]
     except KeycloakPostError:
         return []
-    except Exception as e:
+    except Exception:
         raise
 
 
@@ -562,7 +651,6 @@ def user_has_dp_permission(request, data_product_id, scope: DataProductScope):
     if get_user_dp_permissions(request, data_product_id, [scope]):
         return True
     return False
-
 
 
 def grant_consume_permission_to_user(user_id, data_product_id):
@@ -610,7 +698,8 @@ def grant_consume_permission_to_user(user_id, data_product_id):
     except Exception:
         logger.exception(
             "Error granting consume permission to user %s for dp %s",
-            user_id, data_product_id,
+            user_id,
+            data_product_id,
         )
         return False
 
@@ -654,7 +743,8 @@ def revoke_consume_permission_from_user(user_id, data_product_id):
                 except Exception:
                     logger.error(
                         "Rollback failed for user %s on dp %s during revoke",
-                        user_id, data_product_id,
+                        user_id,
+                        data_product_id,
                     )
             raise
 
@@ -662,7 +752,8 @@ def revoke_consume_permission_from_user(user_id, data_product_id):
     except Exception:
         logger.exception(
             "Error revoking consume permission from user %s for dp %s",
-            user_id, data_product_id,
+            user_id,
+            data_product_id,
         )
         return False
 
@@ -680,15 +771,15 @@ def grant_consume_permission_to_team(team_id, data_product_id):
             keycloak_admin.update_group(team["id"], team)
         # add consumer to data_product resource attribute
         keycloak_uma = get_keycloak_uma()
-        resource : Dict = keycloak_uma.resource_set_read(str(data_product_id))
+        resource: Dict = keycloak_uma.resource_set_read(str(data_product_id))
         resource_consumers = resource["attributes"].get("team_consumers", [])
         if str(team_id) not in resource_consumers:
             resource_consumers.append(str(team_id))
             resource["attributes"]["team_consumers"] = resource_consumers
             keycloak_uma.resource_set_update(resource["_id"], resource)
         return True
-    except Exception as e:
-        print(f"Error granting consume permission to team {team_id} for data product {data_product_id}: {e}")
+    except Exception:
+        logger.exception("Failed to grant data product consume permission")
         return False
 
 
@@ -712,11 +803,11 @@ def revoke_consume_permission_from_team(team_id, data_product_id):
             resource["attributes"]["team_consumers"] = resource_consumers
             keycloak_uma.resource_set_update(resource["_id"], resource)
         return True
-    except Exception as e:
-        print(f"Error revoking consume permission from team {team_id} for data product {data_product_id}: {e}")
+    except Exception:
+        logger.exception("Failed to revoke data product consume permission")
         return False
 
-        
+
 def update_dp_access_type_in_keycloak(data_product: DataProduct, new_access_type: str):
     try:
         keycloak_uma = get_keycloak_uma()
@@ -724,6 +815,6 @@ def update_dp_access_type_in_keycloak(data_product: DataProduct, new_access_type
         resource["attributes"]["access_type"] = new_access_type
         keycloak_uma.resource_set_update(resource["_id"], resource)
         return True
-    except Exception as e:
-        print(f"Error updating access type for data product {data_product.id} in Keycloak: {e}")
+    except Exception:
+        logger.exception("Failed to update data product access type in Keycloak")
         return False

@@ -1,5 +1,8 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
-import type { DataProductPreviewResponse } from './interface';
+import type {
+  DataProductPreviewResponse,
+  DataProductLineageResponse,
+} from './interface';
 import { baseQuery } from '@/common/redux/api';
 import type {
   CreateTokenRequest,
@@ -27,11 +30,13 @@ export const dataProductApi: any = createApi({
   baseQuery,
   tagTypes: [
     'DataProduct',
+    'AccessRequest',
     'Tag',
     'ValidationResult',
     'ValidationHistory',
     'Exposure',
     'Domain',
+    'Permissions',
   ],
   endpoints: (builder) => ({
     listDataProducts: builder.query<
@@ -56,6 +61,16 @@ export const dataProductApi: any = createApi({
       }),
       providesTags: [{ type: 'DataProduct', id: 'LIST' }],
     }),
+    listDataProductsCatalog: builder.query<
+      DataProduct[],
+      { page?: number; search?: string; tags?: string; domain?: string }
+    >({
+      query: ({ page = 1, search = '', tags = '', domain = '' }) => ({
+        url: '/dataproduct/catalog/',
+        params: { page, search, tags, ...(domain ? { domain } : {}) },
+      }),
+      providesTags: [{ type: 'DataProduct', id: 'CATALOG' }],
+    }),
     getDataProduct: builder.query<DataProduct, string>({
       query: (id) => `/dataproduct/${id}/`,
       providesTags: ['DataProduct'],
@@ -69,13 +84,24 @@ export const dataProductApi: any = createApi({
       }),
       providesTags: ['DataProduct'],
     }),
+    getDataProductLineage: builder.query<DataProductLineageResponse, string>({
+      query: (id) => `/lineage/dataproduct/${id}/`,
+      providesTags: (result, error, id) => [{ type: 'DataProduct', id }],
+    }),
+    getDataProductLineageByName: builder.query<
+      DataProductLineageResponse,
+      string
+    >({
+      query: (name) =>
+        `/lineage/dataproduct/by-name/${encodeURIComponent(name)}/`,
+    }),
     createDataProduct: builder.mutation<void, DataProductCreateUpdateRequest>({
       query: (dataProduct) => ({
         url: '/dataproduct',
         method: 'POST',
         body: dataProduct,
       }),
-      invalidatesTags: [{ type: 'DataProduct', id: 'LIST' }],
+      invalidatesTags: [{ type: 'DataProduct', id: 'LIST' }, 'Permissions'],
     }),
     createLightweightDataProduct: builder.mutation<
       {
@@ -91,7 +117,7 @@ export const dataProductApi: any = createApi({
         method: 'POST',
         body: dataProduct,
       }),
-      invalidatesTags: [{ type: 'DataProduct', id: 'LIST' }],
+      invalidatesTags: [{ type: 'DataProduct', id: 'LIST' }, 'Permissions'],
     }),
     checkDagStatus: builder.mutation<
       {
@@ -150,6 +176,7 @@ export const dataProductApi: any = createApi({
     }),
     getDataProductsPermissions: builder.query<DataProductPermission[], void>({
       query: () => '/dataproduct/permissions/',
+      providesTags: ['Permissions'],
     }),
     getDataProductPermissionsById: builder.query<DataProductPermission, string>(
       {
@@ -291,7 +318,7 @@ export const dataProductApi: any = createApi({
       ],
     }),
     getDataProductHasData: builder.query<
-      { hasData: boolean },
+      { has_data: boolean },
       { dataProductId: string }
     >({
       query: ({ dataProductId }) => `/dataproduct/${dataProductId}/has-data/`,
@@ -466,8 +493,11 @@ export const dataProductApi: any = createApi({
 
 export const {
   useListDataProductsQuery,
+  useListDataProductsCatalogQuery,
   useGetDataProductQuery,
   useGetDataProductPreviewQuery,
+  useGetDataProductLineageQuery,
+  useGetDataProductLineageByNameQuery,
   useCreateDataProductMutation,
   useCreateLightweightDataProductMutation,
   useUpdateDataProductMutation,

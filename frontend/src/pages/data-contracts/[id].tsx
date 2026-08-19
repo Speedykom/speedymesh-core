@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useState, Fragment } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/router';
 import {
   useGetDataContractQuery,
@@ -15,15 +15,17 @@ import type {
   Version,
 } from '../../modules/data-contract/interface';
 import Layout from '@/common/components/layout/Layout';
+import { BackButton } from '@/common/components/ui/BackButton';
 import { useTranslation } from 'react-i18next';
-import { Dialog, Transition } from '@headlessui/react';
 import yaml from 'js-yaml';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { EditDataContract } from '../../modules/data-contract/views/edit';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { RollbackButton } from '@/modules/data-contract/components/RollbackButton';
 import { useListDataProductsQuery } from '@/modules/data-product/data-product';
+import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
+import { logger } from '@/common/utils/logger';
 import {
-  ArrowLeft,
   Edit3,
   Trash2,
   FileText,
@@ -31,16 +33,26 @@ import {
   Database,
   Eye,
   AlertTriangle,
-  Loader2,
   Shield,
   Package,
+  Users,
+  Tag,
+  List,
+  Calendar,
+  PlayCircle,
 } from 'lucide-react';
 import TopBar from '@/common/components/layout/TopBar';
 import PageHeading from '@/common/components/ui/PageHeading';
+import { InlineLoader } from '@/common/components/ui/PageLoader';
+import { Loading } from '@/common/components/ui/Loading';
+import { StatCard } from '@/common/components/ui/StatCard';
+import Tabs from '@/common/components/ui/Tabs';
 import { YamlPreview } from '@/modules/data-contract/components/yamlPreview';
+import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
+import { Unauthorized } from '@/common/components/ui/Unauth';
 
 const STATUS_BADGE: Record<string, { bg: string; text: string }> = {
-  active: { bg: '#DCFCE7', text: '#56A09A' },
+  active: { bg: '#DCFCE7', text: 'rgb(var(--color-primary))' },
   draft: { bg: '#F3F4F6', text: '#1E2939' },
   deprecated: { bg: '#FEF3C7', text: '#D97706' },
 };
@@ -49,9 +61,9 @@ export default function ContractDetailsPage() {
   const router = useRouter();
   const { id } = router.query;
   const { t } = useTranslation();
-  const [selectedTab, setSelectedTab] = useState(0);
+  const [selectedTab, setSelectedTab] = useState('0');
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
-  const [deleteInput, setDeleteInput] = useState('');
+  const [showUpdateSuccess, setShowUpdateSuccess] = useState(false);
   const [showEditForm, setShowEditForm] = useState(false);
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(
     null
@@ -68,6 +80,8 @@ export default function ContractDetailsPage() {
   } = useGetDataContractQuery(contractId || '', {
     skip: !contractId,
   });
+
+  useSetLastBreadcrumb(contract?.name);
 
   const owner = contract?.team.find(
     (member: TeamMember) => member.role === 'owner'
@@ -100,6 +114,9 @@ export default function ContractDetailsPage() {
     filter: 'All',
     tab: '1',
   });
+  const { data: roleData, isLoading: roleLoading } =
+    useGetRealmRoleOfUserQuery();
+  const isSuperAdmin = roleData?.user_data.role === 'super_admin';
   const dataProducts = dataProductsResponse?.resources ?? [];
   const consumerProducts = dataProducts.filter((p: any) =>
     p.output_ports?.some(
@@ -122,28 +139,18 @@ export default function ContractDetailsPage() {
 
   const [deleteDataContract] = useDeleteDataContractMutation();
 
-  const canDelete = deleteInput.toLowerCase() === 'delete';
-
-  const openDelete = () => {
-    setDeleteInput('');
-    setShowDeleteConfirmation(true);
-  };
-
-  const closeDelete = () => {
-    setDeleteInput('');
-    setShowDeleteConfirmation(false);
-  };
+  const openDelete = () => setShowDeleteConfirmation(true);
+  const closeDelete = () => setShowDeleteConfirmation(false);
   const closeEditForm = () => setShowEditForm(false);
 
   const handleDelete = async () => {
-    if (!canDelete || !contractId) return;
+    if (!contractId) return;
     try {
       await deleteDataContract(contractId).unwrap();
-      closeDelete();
-      router.push('/data-contracts');
+      router.push('/data-contracts?deleted=1');
     } catch (err) {
       // eslint-disable-next-line no-console
-      console.error(err);
+      logger.error(err);
     }
   };
 
@@ -165,30 +172,29 @@ export default function ContractDetailsPage() {
     STATUS_BADGE[contract?.status?.toLowerCase() ?? ''] ?? STATUS_BADGE.draft;
 
   const tabs = [
-    { id: 0, label: t('dataContractDetails.generalInformation') },
-    { id: 1, label: t('dataContractDetails.schema') },
-    { id: 2, label: t('dataContractDetails.yamlRepresentation') },
-    { id: 3, label: t('dataContractDetails.versionsTab') },
+    { key: '0', label: t('dataContractDetails.generalInformation') },
+    { key: '1', label: t('dataContractDetails.schema') },
+    { key: '2', label: t('dataContractDetails.yamlRepresentation') },
+    { key: '3', label: t('dataContractDetails.versionsTab') },
     {
-      id: 4,
+      key: '4',
       label:
         t('dataContractDetails.linkedDataProducts') || 'Linked Data Products',
     },
   ];
 
-  if (isLoading || isLoadingVersions) {
+  if (roleLoading) return null;
+
+  if (isSuperAdmin) {
     return (
       <Layout>
-        <div className="flex justify-center items-center h-full">
-          <div className="flex items-center gap-3 text-[#56A09A]">
-            <Loader2 className="w-8 h-8 animate-spin" />
-            <div className="text-xl font-medium">
-              {t('dataContractDetails.loading')}
-            </div>
-          </div>
-        </div>
+        <Unauthorized />
       </Layout>
     );
+  }
+
+  if (isLoading || isLoadingVersions) {
+    return <Loading />;
   }
 
   if (error || yamlVersionError) {
@@ -229,17 +235,15 @@ export default function ContractDetailsPage() {
           panelState={showEditForm}
           closePanel={closeEditForm}
           refetch={refetch}
+          onSuccess={() => setShowUpdateSuccess(true)}
         />
       ) : (
-        <div className="min-h-full px-8 py-6 flex flex-col gap-6">
+        <div className="min-h-full flex flex-col gap-6">
           {/* ── Back link ── */}
-          <button
+          <BackButton
+            label={t('dataContractDetails.backTitle')}
             onClick={() => router.push('/data-contracts')}
-            className="inline-flex items-center gap-2 text-[16px] leading-6 text-[#56A09A] hover:text-[#4a908a] transition-colors w-fit"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {t('dataContractDetails.back')}
-          </button>
+          />
 
           {/* ── Page header ── */}
           <div className="flex items-start justify-between">
@@ -290,59 +294,48 @@ export default function ContractDetailsPage() {
               {
                 label: t('dataContractDetails.schemaType'),
                 value: contract.schema.physicalType,
+                icon: FileText,
+                accent: 'bg-primary/10 text-primary',
               },
               {
                 label: t('dataContractDetails.properties'),
                 value: schemaProperties.length,
+                icon: List,
+                accent: 'bg-[#00426b]/10 text-[#00426b]',
               },
               {
                 label: t('dataContractDetails.versions'),
                 value: versions.length,
+                icon: History,
+                accent: 'bg-amber-50 text-amber-600',
               },
               {
                 label:
                   t('dataContractDetails.activeConsumers') ||
                   'Active Consumers',
                 value: consumerProducts.length,
+                icon: Users,
+                accent: 'bg-[#655dfc]/10 text-[#655dfc]',
               },
             ].map((stat) => (
-              <div
+              <StatCard
                 key={stat.label}
-                className="bg-white border border-[#EBE6E8] rounded-[8px] p-[17px] flex flex-col gap-1"
-              >
-                <span className="text-[12px] font-semibold leading-4 text-[#0B0B0B]">
-                  {stat.label}
-                </span>
-                <span className="text-[18px] font-bold leading-7 text-[#0B0B0B]">
-                  {stat.value}
-                </span>
-              </div>
+                variant="hero"
+                label={stat.label}
+                value={stat.value}
+                icon={stat.icon}
+                accent={stat.accent}
+              />
             ))}
           </div>
 
           {/* ── Tab bar (standalone, NOT inside the card) ── */}
-          <div className="border-b border-[#EBE6E8] pb-px">
-            <div className="flex items-start gap-8">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setSelectedTab(tab.id)}
-                  className={`pb-[14px] pt-3 px-1 text-[14px] font-medium leading-5 border-b-2 -mb-px transition-colors whitespace-nowrap ${
-                    selectedTab === tab.id
-                      ? 'border-[#56A09A] text-[#56A09A]'
-                      : 'border-transparent text-[#717171] hover:text-[#0B0B0B]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <Tabs tabs={tabs} activeKey={selectedTab} onChange={setSelectedTab} />
 
           {/* ── Content card (separate from tabs, with gap above) ── */}
           <div className="bg-white border border-[#EBE6E8] rounded-[8px] p-[33px] mt-6">
             {/* ── General Information ── */}
-            {selectedTab === 0 && (
+            {selectedTab === '0' && (
               <div className="flex flex-col gap-8">
                 {/* Contract Metadata — 4 bordered cells */}
                 <div className="flex flex-col gap-4">
@@ -446,10 +439,10 @@ export default function ContractDetailsPage() {
                       </p>
                     </div>
                     <div className="p-[21px] rounded-[8px] bg-[#f0fdf4] border border-[#b9f8cf] flex flex-col gap-2">
-                      <span className="text-[14px] font-semibold leading-5 text-[#56a09a]">
+                      <span className="text-[14px] font-semibold leading-5 text-primary">
                         {t('dataContractDetails.usageLabel') || 'Usage'}
                       </span>
-                      <p className="text-[14px] leading-5 text-[#56a09a]">
+                      <p className="text-[14px] leading-5 text-primary">
                         {contract.description.usage || '—'}
                       </p>
                     </div>
@@ -459,7 +452,7 @@ export default function ContractDetailsPage() {
             )}
 
             {/* ── Schema Tab ── */}
-            {selectedTab === 1 && (
+            {selectedTab === '1' && (
               <div className="flex flex-col gap-6">
                 {/* Schema Fields table */}
                 <div className="flex flex-col gap-4">
@@ -624,7 +617,7 @@ export default function ContractDetailsPage() {
                   return (
                     <div className="flex flex-col gap-4">
                       <div className="flex items-center gap-2">
-                        <Shield className="w-5 h-5 text-[#56A09A]" />
+                        <Shield className="w-5 h-5 text-primary" />
                         <h3 className="text-[18px] font-bold leading-7 text-[#0B0B0B]">
                           {t('dataContract.addDataContract.qualityChecksLabel')}
                         </h3>
@@ -732,7 +725,7 @@ export default function ContractDetailsPage() {
             )}
 
             {/* ── YAML Tab ── */}
-            {selectedTab === 2 && (
+            {selectedTab === '2' && (
               <div className="flex flex-col gap-4">
                 <h3 className="text-[18px] font-bold leading-7 text-[#0B0B0B]">
                   {t('dataContractDetails.yamlRepresentation')}
@@ -745,14 +738,14 @@ export default function ContractDetailsPage() {
             )}
 
             {/* ── Versions Tab ── */}
-            {selectedTab === 3 && (
+            {selectedTab === '3' && (
               <div className="flex flex-col gap-6">
                 {/* Header */}
                 <div className="flex items-center justify-between">
                   <h3 className="text-[18px] font-bold leading-7 text-[#0B0B0B]">
                     {t('dataContractDetails.versionHistory')}
                   </h3>
-                  <span className="text-[14px] font-semibold text-[#56A09A]">
+                  <span className="text-[14px] font-semibold text-primary">
                     {versions.length}{' '}
                     {t('dataContractDetails.totalVersions') || 'Total Versions'}
                   </span>
@@ -776,7 +769,7 @@ export default function ContractDetailsPage() {
                               background: isCurrent
                                 ? 'rgba(0,141,93,0.05)'
                                 : '#ffffff',
-                              border: `1px solid ${isCurrent ? '#56a09a' : '#ebe6e8'}`,
+                              border: `1px solid ${isCurrent ? 'rgb(var(--color-primary))' : '#ebe6e8'}`,
                               boxShadow: isCurrent
                                 ? '0px 4px 6px -1px rgba(0,0,0,0.1), 0px 2px 4px -2px rgba(0,0,0,0.1)'
                                 : 'none',
@@ -790,7 +783,7 @@ export default function ContractDetailsPage() {
                                     {versionLabel}
                                   </span>
                                   {isCurrent ? (
-                                    <span className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 bg-[#dcfce7] text-[#56a09a]">
+                                    <span className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 bg-[#dcfce7] text-primary">
                                       {t('dataContractDetails.current')}
                                     </span>
                                   ) : (
@@ -863,35 +856,41 @@ export default function ContractDetailsPage() {
                     </div>
 
                     {/* Footer stats bar */}
-                    <div className="bg-[#f9fafb] border border-[#EBE6E8] rounded-[8px] p-[17px] grid grid-cols-3 gap-4">
+                    <div className="grid grid-cols-3 gap-4">
                       {[
                         {
                           label:
                             t('dataContractDetails.currentVersion') ||
                             'Current Version',
                           value: contract.version,
+                          icon: Tag,
+                          accent: 'bg-primary/10 text-primary',
                         },
                         {
                           label:
                             t('dataContractDetails.totalVersions') ||
                             'Total Versions',
                           value: versions.length,
+                          icon: History,
+                          accent: 'bg-[#00426b]/10 text-[#00426b]',
                         },
                         {
                           label:
                             t('dataContractDetails.lastUpdated') ||
                             'Last Updated',
                           value: formatDate(versions[0]?.last_modified),
+                          icon: Calendar,
+                          accent: 'bg-amber-50 text-amber-600',
                         },
                       ].map((stat) => (
-                        <div key={stat.label} className="flex flex-col gap-1">
-                          <span className="text-[12px] font-semibold leading-4 text-[#717171]">
-                            {stat.label}
-                          </span>
-                          <span className="text-[18px] font-bold leading-7 text-[#0B0B0B]">
-                            {stat.value}
-                          </span>
-                        </div>
+                        <StatCard
+                          key={stat.label}
+                          variant="hero"
+                          label={stat.label}
+                          value={stat.value}
+                          icon={stat.icon}
+                          accent={stat.accent}
+                        />
                       ))}
                     </div>
                   </>
@@ -905,11 +904,10 @@ export default function ContractDetailsPage() {
                 )}
 
                 {isLoadingYamlVersion && (
-                  <div className="flex items-center justify-center py-4 gap-2">
-                    <Loader2 className="w-5 h-5 animate-spin text-[#56A09A]" />
-                    <span className="text-[14px] text-[#717171]">
-                      {t('dataContractDetails.loadingYaml')}
-                    </span>
+                  <div className="flex items-center justify-center py-4">
+                    <InlineLoader
+                      label={t('dataContractDetails.loadingYaml')}
+                    />
                   </div>
                 )}
                 {yamlVersionError && (
@@ -924,7 +922,7 @@ export default function ContractDetailsPage() {
             )}
 
             {/* ── Linked Data Products Tab ── */}
-            {selectedTab === 4 &&
+            {selectedTab === '4' &&
               (() => {
                 const running = consumerProducts.filter((p: any) => {
                   const at = (p.access_type ?? '').toLowerCase();
@@ -956,35 +954,32 @@ export default function ContractDetailsPage() {
                             t('dataContractDetails.totalDataProducts') ||
                             'Total Data Products',
                           value: consumerProducts.length,
-                          color: '#56a09a',
+                          icon: Database,
+                          accent: 'bg-primary/10 text-primary',
                         },
                         {
                           label: t('dataContractDetails.running') || 'Running',
                           value: running,
-                          color: '#56a09a',
+                          icon: PlayCircle,
+                          accent: 'bg-emerald-50 text-emerald-600',
                         },
                         {
                           label:
                             t('dataContractDetails.stoppedError') ||
                             'Stopped / Error',
                           value: stoppedOrError,
-                          color: '#717171',
+                          icon: AlertTriangle,
+                          accent: 'bg-red-50 text-red-600',
                         },
                       ].map((stat) => (
-                        <div
+                        <StatCard
                           key={stat.label}
-                          className="bg-[#f9fafb] border border-[#EBE6E8] rounded-[8px] px-4 py-3 flex flex-col gap-1"
-                        >
-                          <span
-                            className="text-[22px] font-bold leading-7"
-                            style={{ color: stat.color }}
-                          >
-                            {stat.value}
-                          </span>
-                          <span className="text-[12px] font-semibold leading-4 text-[#717171]">
-                            {stat.label}
-                          </span>
-                        </div>
+                          variant="hero"
+                          label={stat.label}
+                          value={stat.value}
+                          icon={stat.icon}
+                          accent={stat.accent}
+                        />
                       ))}
                     </div>
 
@@ -1078,7 +1073,8 @@ export default function ContractDetailsPage() {
                                               }
                                             : {
                                                 background: '#dcfce7',
-                                                color: '#56a09a',
+                                                color:
+                                                  'rgb(var(--color-primary))',
                                               }
                                         }
                                       >
@@ -1102,7 +1098,7 @@ export default function ContractDetailsPage() {
                                       style={{ minWidth: 80 }}
                                     >
                                       {product.version ? (
-                                        <span className="inline-flex items-center h-[22px] px-2 rounded-full text-[11px] font-semibold bg-[#f0fdf4] text-[#56a09a] whitespace-nowrap">
+                                        <span className="inline-flex items-center h-[22px] px-2 rounded-full text-[11px] font-semibold bg-[#f0fdf4] text-primary whitespace-nowrap">
                                           {product.version.startsWith('v')
                                             ? product.version
                                             : `v${product.version}`}
@@ -1137,99 +1133,53 @@ export default function ContractDetailsPage() {
       )}
 
       {/* ── Delete confirmation dialog ── */}
-      <Transition show={showDeleteConfirmation} as={Fragment}>
-        <Dialog
-          as="div"
-          className="fixed inset-0 z-[10000] overflow-y-auto"
+      {showDeleteConfirmation && (
+        <ConfirmationModal
+          variant="danger"
+          zIndexClassName="z-[10000]"
+          title={t('dataContract.deleteDataContract.confirmDel')}
+          detail={contract?.name}
+          warning={
+            <>
+              {t('dataContract.deleteDataContract.textDel')}{' '}
+              {t('dataContract.deleteDataContract.cannotUndo')}
+            </>
+          }
+          requireConfirmationText={t(
+            'dataContract.deleteDataContract.confirmWord'
+          )}
+          confirmationPrompt={
+            <>
+              {t('dataContract.deleteDataContract.typeToConfirm')}{' '}
+              <span className="font-semibold text-gray-700">
+                &quot;{t('dataContract.deleteDataContract.confirmWord')}&quot;
+              </span>{' '}
+              {t('dataContract.deleteDataContract.toConfirm')}
+            </>
+          }
+          confirmationPlaceholder={t(
+            'dataContract.deleteDataContract.confirmWord'
+          )}
+          confirmationMismatch={t(
+            'dataContract.deleteDataContract.nameMismatch'
+          )}
+          confirmLabel={t('dataContract.deleteDataContract.deleteButton')}
+          cancelLabel={t('dataContract.deleteDataContract.cancelButton')}
+          onConfirm={handleDelete}
           onClose={closeDelete}
-        >
-          <div className="min-h-screen px-4 flex items-center justify-center">
-            <Transition.Child
-              as={Fragment}
-              enter="ease-out duration-200"
-              enterFrom="opacity-0"
-              enterTo="opacity-100"
-              leave="ease-in duration-150"
-              leaveFrom="opacity-100"
-              leaveTo="opacity-0"
-            >
-              <Dialog.Overlay className="fixed inset-0 bg-black/40 backdrop-blur-[2px]" />
-            </Transition.Child>
-            <Transition.Child
-              as={Fragment}
-              enter="ease-out duration-200"
-              enterFrom="opacity-0 scale-95"
-              enterTo="opacity-100 scale-100"
-              leave="ease-in duration-150"
-              leaveFrom="opacity-100 scale-100"
-              leaveTo="opacity-0 scale-95"
-            >
-              <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl p-8 flex flex-col items-center text-center">
-                <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center mb-5">
-                  <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
-                    <AlertTriangle className="w-5 h-5 text-red-600" />
-                  </div>
-                </div>
-                <Dialog.Title
-                  as="h3"
-                  className="text-[20px] font-bold text-[#0B0B0B] mb-2"
-                >
-                  {t('dataContract.deleteDataContract.confirmDel')}
-                </Dialog.Title>
-                <p className="text-[14px] text-[#717171] leading-6 mb-6">
-                  {t('dataContract.deleteDataContract.textDel')}{' '}
-                  <span className="font-semibold text-[#0B0B0B]">
-                    {t('dataContract.deleteDataContract.cannotUndo')}
-                  </span>
-                </p>
-                <div className="w-full mb-6 text-left">
-                  <label className="block text-[13px] font-medium text-[#717171] mb-1.5">
-                    {t('dataContract.deleteDataContract.typeToConfirm')}{' '}
-                    <span className="font-bold text-[#0B0B0B]">
-                      &quot;delete&quot;
-                    </span>{' '}
-                    {t('dataContract.deleteDataContract.toConfirm')}
-                  </label>
-                  <input
-                    type="text"
-                    value={deleteInput}
-                    onChange={(e) => setDeleteInput(e.target.value)}
-                    onKeyDown={(e) =>
-                      e.key === 'Enter' && canDelete && handleDelete()
-                    }
-                    placeholder="delete"
-                    autoFocus
-                    className="w-full h-[42px] px-3 border border-[#EBE6E8] rounded-[8px] text-[14px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400 transition-colors"
-                  />
-                  {deleteInput.length > 0 && !canDelete && (
-                    <p className="mt-1.5 text-[12px] text-red-500">
-                      {t('dataContract.deleteDataContract.nameMismatch')}
-                    </p>
-                  )}
-                </div>
-                <div className="flex w-full gap-3">
-                  <button
-                    type="button"
-                    onClick={closeDelete}
-                    className="flex-1 h-[42px] border border-[#EBE6E8] rounded-[8px] text-[14px] font-medium text-[#717171] hover:bg-gray-50 transition-colors"
-                  >
-                    {t('dataContract.deleteDataContract.cancelButton')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleDelete}
-                    disabled={!canDelete}
-                    className="flex-1 h-[42px] bg-red-600 hover:bg-red-700 disabled:bg-red-200 disabled:cursor-not-allowed text-white rounded-[8px] text-[14px] font-medium transition-colors flex items-center justify-center gap-2"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    {t('dataContract.deleteDataContract.deleteButton')}
-                  </button>
-                </div>
-              </div>
-            </Transition.Child>
-          </div>
-        </Dialog>
-      </Transition>
+        />
+      )}
+
+      {showUpdateSuccess && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t('dataContract.actionSuccess.update')}
+          message={t('dataContract.editDataContract.successMessage')}
+          confirmLabel={t('dataContract.actionSuccess.close')}
+          onClose={() => setShowUpdateSuccess(false)}
+        />
+      )}
     </Layout>
   );
 }

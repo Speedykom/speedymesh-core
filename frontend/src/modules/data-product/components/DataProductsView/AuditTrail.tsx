@@ -1,12 +1,15 @@
-import Link from 'next/link';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Edit } from 'lucide-react';
+import { InlineLoader } from '@/common/components/ui/PageLoader';
+import { Edit, History, ChevronDown } from 'lucide-react';
 import type {
   DataProduct,
   DataProductVersion,
 } from '@/modules/data-product/interface';
 import { useListDataProductYAMLVersionsQuery } from '@/modules/data-product/data-product';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
+import DifferenceViewer from './DifferenceViewer';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 
 interface AuditTrailProps {
   dataProduct: DataProduct;
@@ -14,13 +17,19 @@ interface AuditTrailProps {
 
 export default function AuditTrail({ dataProduct }: AuditTrailProps) {
   const { t } = useTranslation();
+  const [openVersionId, setOpenVersionId] = useState<string | null>(null);
+
   const { data, isLoading } = useListDataProductYAMLVersionsQuery({
     id: dataProduct.id,
     objectName: `${dataProduct.name}.yaml`,
   });
 
   if (isLoading) {
-    return <div className="text-gray-600 p-4">{t('auditTrail.loading')}</div>;
+    return (
+      <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[463px] flex items-center justify-center">
+        <InlineLoader />
+      </div>
+    );
   }
 
   const versions = data?.versions || [];
@@ -34,88 +43,122 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
     });
 
   if (sortedVersions.length < 2) {
-    return <div className="text-gray-600 p-4">{t('auditTrail.noChanges')}</div>;
+    return (
+      <EmptyState
+        icon={History}
+        title={t('auditTrail.noChangesTitle') || 'No Changes Yet'}
+        description={
+          t('auditTrail.noChangesDesc') ||
+          'No configuration changes have been recorded for this data product. Changes will appear here once updates are made.'
+        }
+      />
+    );
   }
 
-  const itemVariants = {
-    hidden: { opacity: 0, x: -20 },
-    visible: { opacity: 1, x: 0 },
-  };
+  const entries = sortedVersions.filter(
+    (_: DataProductVersion, i: number) => i < sortedVersions.length - 1
+  );
+
+  const objectName = `${dataProduct.name}.yaml`;
 
   return (
-    <motion.div
-      initial="hidden"
-      animate="visible"
-      variants={{
-        visible: {
-          transition: {
-            staggerChildren: 0.1,
-          },
-        },
-      }}
-      className="bg-white border border-gray-200 p-6 rounded-lg shadow-md my-6"
+    <motion.section
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+      className="flex flex-col gap-4"
     >
-      <div className="mb-6">
-        <h2 className="text-2xl font-bold text-gray-900">
-          {t('auditTrail.auditTrail')}
-        </h2>
-        <p className="text-base text-gray-600 mt-1">{t('auditTrail.title')}</p>
-      </div>
-      <div className="space-y-6">
-        {sortedVersions.map((version: DataProductVersion, index: number) => {
-          if (index === sortedVersions.length - 1) return null;
-          const lastModifiedDate = new Date(
-            version.last_modified
-          ).toLocaleString();
-          return (
-            <motion.div
-              key={version.version_id}
-              className="flex flex-col sm:flex-row max-w-2xl"
-              variants={itemVariants}
-            >
-              <div className="flex justify-center sm:justify-start items-center sm:basis-1/12 mx-2 relative mb-2 sm:mb-0">
-                <motion.div
-                  className="border border-gray-300 p-2 rounded-full bg-gray-50 text-gray-700"
-                  whileHover={{ scale: 1.1, rotate: 10 }}
-                  transition={{ type: 'spring', stiffness: 400, damping: 10 }}
+      <div className="bg-white border border-[#ebe6e8] rounded-lg overflow-hidden">
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-[#ebe6e8] flex items-center gap-3">
+          <div className="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center shrink-0">
+            <History className="w-4 h-4 text-primary" />
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
+              {t('auditTrail.auditTrail')}
+            </p>
+            <p className="text-sm font-semibold text-[#0b0b0b]">
+              {t('auditTrail.title')}
+            </p>
+          </div>
+        </div>
+
+        {/* Timeline entries */}
+        <div className="divide-y divide-[#ebe6e8]">
+          {entries.map((version: DataProductVersion, index: number) => {
+            const isOpen = openVersionId === version.version_id;
+            const lastModifiedDate = new Date(
+              version.last_modified
+            ).toLocaleString();
+
+            return (
+              <motion.div
+                key={version.version_id}
+                initial={{ opacity: 0, x: -8 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.2, delay: index * 0.05 }}
+              >
+                {/* Row */}
+                <button
+                  onClick={() =>
+                    setOpenVersionId(isOpen ? null : version.version_id)
+                  }
+                  className="w-full flex items-center gap-4 px-5 py-4 hover:bg-[#f9fafb] transition-colors text-left"
                 >
-                  <Edit size={24} />
-                </motion.div>
-                {index < sortedVersions.length - 2 && (
-                  <div className="absolute left-1/2 top-full h-full w-px bg-gray-300 transform -translate-x-1/2 sm:hidden" />
-                )}
-                {index < sortedVersions.length - 2 && (
-                  <div className="absolute left-1/2 top-full h-full w-px bg-gray-300 transform -translate-x-1/2 hidden sm:block" />
-                )}
-              </div>
-              <div className="sm:basis-11/12 pl-4 sm:pl-0">
-                <p className="font-semibold text-gray-800 text-base">
-                  <span className="cursor-pointer font-bold text-blue-600 hover:text-blue-700 transition-colors duration-200">
-                    {dataProduct.name}{' '}
-                  </span>
-                  {t('auditTrail.update')}{' '}
-                  <span className="text-gray-500 font-normal">
-                    {t('auditTrail.lastModified')} {lastModifiedDate}
-                  </span>
-                  <span className="text-blue-600 cursor-pointer ml-2 hover:text-blue-700 transition-colors duration-200">
-                    <Link
-                      href={{
-                        pathname: `/data-products/history/${dataProduct.id}`,
-                        query: {
-                          name: dataProduct.name,
-                          versionId: version.version_id,
-                        },
-                      }}
-                    >
+                  <div className="w-8 h-8 bg-[#f9fafb] border border-[#ebe6e8] rounded-lg flex items-center justify-center shrink-0">
+                    <Edit className="w-4 h-4 text-[#717171]" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm text-[#0b0b0b]">
+                      <span className="font-semibold">{dataProduct.name}</span>{' '}
+                      <span className="text-[#717171]">
+                        {t('auditTrail.update')}
+                      </span>
+                    </p>
+                    <p className="text-xs text-[#717171] mt-0.5">
+                      {t('auditTrail.lastModified')} {lastModifiedDate}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-xs font-medium text-primary">
                       {t('auditTrail.changes')}
-                    </Link>
-                  </span>
-                </p>
-              </div>
-            </motion.div>
-          );
-        })}
+                    </span>
+                    <motion.div
+                      animate={{ rotate: isOpen ? 180 : 0 }}
+                      transition={{ duration: 0.2 }}
+                    >
+                      <ChevronDown className="w-4 h-4 text-[#717171]" />
+                    </motion.div>
+                  </div>
+                </button>
+
+                {/* Inline diff */}
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      key="diff"
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.25 }}
+                      className="overflow-hidden border-t border-[#ebe6e8]"
+                    >
+                      <div className="px-5 py-5 bg-[#f9fafb]">
+                        <DifferenceViewer
+                          dataProductId={dataProduct.id}
+                          objectName={objectName}
+                          versionId={version.version_id}
+                        />
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.div>
+            );
+          })}
+        </div>
       </div>
-    </motion.div>
+    </motion.section>
   );
 }

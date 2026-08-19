@@ -1,18 +1,35 @@
 import Layout from '@/common/components/layout/Layout';
 import TeamManagement from '@/common/components/SuperAdmin/team-management';
-import { useGetTeamsOfOrganizationAdminQuery } from '@/modules/admin/admin';
+import {
+  useGetTeamsOfOrganizationAdminQuery,
+  useGetRealmRoleOfUserQuery,
+} from '@/modules/admin/admin';
+import { Unauthorized } from '@/common/components/ui/Unauth';
 import { useTranslation } from 'react-i18next';
 import TopBar from '@/common/components/layout/TopBar';
 import PageHeading from '@/common/components/ui/PageHeading';
 
 export default function OrganizationDetails() {
   const { t } = useTranslation();
-  const { data } = useGetTeamsOfOrganizationAdminQuery({});
+  const { data, isLoading } = useGetTeamsOfOrganizationAdminQuery({});
+  const { data: roleData, isLoading: roleLoading } =
+    useGetRealmRoleOfUserQuery();
+  const isSuperAdmin = roleData?.user_data.role === 'super_admin';
+
+  if (roleLoading) return null;
+
+  if (isSuperAdmin) {
+    return (
+      <Layout>
+        <Unauthorized />
+      </Layout>
+    );
+  }
 
   return (
     <Layout>
       <TopBar />
-      <div className="p-6 max-w-7xl mx-auto">
+      <div>
         <PageHeading
           title={t('teamsPage.title')}
           subtitle={t('teamsPage.subtitle')}
@@ -21,6 +38,7 @@ export default function OrganizationDetails() {
         <TeamManagement
           teams={data?.teams || []}
           organization_name={data?.organization_name || ''}
+          isLoading={isLoading}
         />
       </div>
     </Layout>

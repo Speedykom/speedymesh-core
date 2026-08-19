@@ -1,4 +1,5 @@
 from rest_framework import serializers
+
 from .models import AccessRequest
 
 
@@ -18,12 +19,8 @@ class AccessRequestSerializer(serializers.ModelSerializer):
     """
 
     # ── Extra write-only fields (not on the model, consumed in create) ────
-    selected_team = serializers.CharField(
-        write_only=True, required=False, allow_blank=True, default=""
-    )
-    selected_team_name = serializers.CharField(
-        write_only=True, required=False, allow_blank=True, default=""
-    )
+    selected_team = serializers.CharField(write_only=True, required=False, allow_blank=True, default="")
+    selected_team_name = serializers.CharField(write_only=True, required=False, allow_blank=True, default="")
 
     # ── Convenience read-only fields ──────────────────────────────────────
     can_cancel = serializers.BooleanField(read_only=True, source="can_be_cancelled")
@@ -79,18 +76,14 @@ class AccessRequestSerializer(serializers.ModelSerializer):
         if not value:
             raise serializers.ValidationError("Purpose is required.")
         if len(value) < 10:
-            raise serializers.ValidationError(
-                "Please provide a more detailed purpose (at least 10 characters)."
-            )
+            raise serializers.ValidationError("Please provide a more detailed purpose (at least 10 characters).")
         return value
 
     def validate_access_scope(self, value):
         value = (value or "").strip().upper()
         valid = {c[0] for c in AccessRequest.AccessScope.choices}
         if value not in valid:
-            raise serializers.ValidationError(
-                f"access_scope must be one of: {', '.join(sorted(valid))}"
-            )
+            raise serializers.ValidationError(f"access_scope must be one of: {', '.join(sorted(valid))}")
         return value
 
     def validate(self, attrs):
@@ -100,9 +93,7 @@ class AccessRequestSerializer(serializers.ModelSerializer):
             team_id = attrs.get("selected_team", "").strip()
             team_name = attrs.get("selected_team_name", "").strip()
             if not team_id:
-                raise serializers.ValidationError(
-                    {"selected_team": "Team ID is required for team-scoped requests."}
-                )
+                raise serializers.ValidationError({"selected_team": "Team ID is required for team-scoped requests."})
             if not team_name:
                 raise serializers.ValidationError(
                     {"selected_team_name": "Team name is required for team-scoped requests."}

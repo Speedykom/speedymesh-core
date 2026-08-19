@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Search } from 'lucide-react';
-import { useListUsersWithTeamRolesQuery } from '@/modules/admin/admin';
+import {
+  useListUsersWithTeamRolesQuery,
+  useListUsersWithRolesQuery,
+} from '@/modules/admin/admin';
 
 export interface AdminUser {
   id: string;
@@ -31,13 +34,10 @@ interface AdminUserSelectProps {
   excludeTeamId?: string;
   /** Only list team admins that are not assigned to any team (create flow). */
   onlyUnassigned?: boolean;
+  /** Switch to org-admin eligible users instead of team-role users. */
+  variant?: 'team' | 'org';
 }
 
-/**
- * Shared "assign team admin" dropdown used by both the create-team and
- * edit-team flows. Lists team admins from useListUsersWithTeamRolesQuery with
- * availability / disabled / "admin of <team>" badges.
- */
 export default function AdminUserSelect({
   selectedUserId,
   selectedUsername,
@@ -46,12 +46,21 @@ export default function AdminUserSelect({
   excludeUserId,
   excludeTeamId,
   onlyUnassigned,
+  variant = 'team',
 }: AdminUserSelectProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
 
-  const { data, isLoading } = useListUsersWithTeamRolesQuery();
+  const { data: teamData, isLoading: isTeamLoading } =
+    useListUsersWithTeamRolesQuery(undefined, { skip: variant === 'org' });
+  const { data: orgData, isLoading: isOrgLoading } = useListUsersWithRolesQuery(
+    undefined,
+    { skip: variant !== 'org' }
+  );
+
+  const data = variant === 'org' ? orgData : teamData;
+  const isLoading = variant === 'org' ? isOrgLoading : isTeamLoading;
   const users = useMemo(() => (data?.users || []) as AdminUser[], [data]);
 
   useEffect(() => {
@@ -89,7 +98,7 @@ export default function AdminUserSelect({
           setOpen((v) => !v);
           setQuery('');
         }}
-        className="w-full flex items-center justify-between px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] shadow-sm outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] hover:border-gray-300 transition-colors"
+        className="w-full flex items-center justify-between px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] shadow-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary hover:border-gray-300 transition-colors"
       >
         <span className={selectedUsername ? 'text-gray-900' : 'text-gray-400'}>
           {selectedUsername || labels.placeholder}
@@ -110,7 +119,7 @@ export default function AdminUserSelect({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={labels.search}
-                className="w-full pl-9 pr-3 py-2 text-[14px] text-gray-900 placeholder-gray-400 border border-gray-200 rounded-lg outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e]"
+                className="w-full pl-9 pr-3 py-2 text-[14px] text-gray-900 placeholder-gray-400 border border-gray-200 rounded-lg outline-none focus:border-primary focus:ring-1 focus:ring-primary"
               />
             </div>
           </div>
@@ -133,7 +142,7 @@ export default function AdminUserSelect({
                       setOpen(false);
                     }}
                     className={`px-4 py-3 cursor-pointer hover:bg-gray-50 transition-colors ${
-                      user.id === selectedUserId ? 'bg-[#eff6f5]' : ''
+                      user.id === selectedUserId ? 'bg-primary-50' : ''
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -141,7 +150,7 @@ export default function AdminUserSelect({
                         <span
                           className={`text-[13.5px] truncate ${
                             user.id === selectedUserId
-                              ? 'text-[#5ca69e] font-medium'
+                              ? 'text-primary font-medium'
                               : 'text-gray-900'
                           }`}
                         >

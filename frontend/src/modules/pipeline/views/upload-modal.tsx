@@ -8,6 +8,7 @@ import {
   UploadZone,
   type UploadZoneHandle,
 } from '@/common/components/ui/UploadZone';
+import { getUploadErrorMessage } from '@/common/utils/uploadError';
 
 export default function UploadFilesModal({
   isOpen,
@@ -71,6 +72,7 @@ export default function UploadFilesModal({
     setUploadError(null);
     const newStatuses: Record<string, string> = {};
     const newProgress: Record<string, number> = {};
+    let serverError: string | null = null;
 
     // Initialize progress for all files
     files.forEach((file) => {
@@ -114,6 +116,9 @@ export default function UploadFilesModal({
             setUploadProgress((prev) => ({ ...prev, [file.name]: 100 }));
             return isOk;
           } catch (err) {
+            serverError =
+              serverError ??
+              getUploadErrorMessage(err, t, 'hopUploadModal.uploadError');
             newStatuses[file.name] = 'error';
             setFileStatuses((prev) => ({ ...prev, [file.name]: 'error' }));
             return false;
@@ -134,7 +139,7 @@ export default function UploadFilesModal({
         setIsOpen(false);
       } else {
         // Keep modal open, show error summary
-        setUploadError(t('hopUploadModal.uploadError'));
+        setUploadError(serverError ?? t('hopUploadModal.uploadError'));
         uploadFail();
         clearInterval(progressInterval);
         await new Promise((resolve) => setTimeout(resolve, 600));

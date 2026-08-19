@@ -1,0 +1,35 @@
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+extend-exclude = ["*/migrations/*", "staticfiles/*"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "DJ",  # flake8-django
+]
+ignore = [
+    "E501", # line length is enforced by the formatter, not worth double-reporting
+    "DJ001", # null=True on CharField/TextField is already baked into several existing
+             # models/migrations; changing it is a schema decision, not a lint fix
+]
+
+[tool.ruff.lint.per-file-ignores]
+"access_request/views.py" = ["F403", "F405"]
+"accounts/views.py" = ["F403", "F405"]
+
+[tool.ruff.lint.isort]
+known-first-party = [
+    "core", "api", "accounts", "access_request", "audit_log", "auth",
+    "backup", "dashboard", "data_contract", "data_product", "datahub",
+    "domain", "hop", "invitations", "mailer", "notification", "organization",
+    "pipeline", "playground", "policy_team", "process", "roles",
+    "shared_datasets", "supersets", "tag", "team", "users", "utils",
+]
+
+[tool.ruff.format]
+quote-style = "double"

@@ -140,7 +140,7 @@ function ActivityPageShell({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
   return (
     <Layout>
-      <TopBar route="home" />
+      <TopBar />
       <div className="-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 font-sans text-[#1f2937] antialiased min-h-screen">
         <div className="max-w-[900px] mx-auto">
           <motion.header
@@ -269,7 +269,7 @@ export default function ActivityPage() {
   if (rolesLoading) {
     return (
       <Layout>
-        <TopBar route="home" />
+        <TopBar />
         <div className="flex items-center justify-center h-full py-24">
           <p className="text-gray-500">{t('common.loading')}</p>
         </div>
@@ -289,7 +289,7 @@ export default function ActivityPage() {
 
   return (
     <Layout>
-      <TopBar route="home" />
+      <TopBar />
       <Unauthorized />
     </Layout>
   );

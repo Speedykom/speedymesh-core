@@ -49,6 +49,8 @@ import {
   Bell,
   BarChart3,
 } from 'lucide-react';
+import { Loading } from '@/common/components/ui/Loading';
+import { Avatar } from '@/common/components/ui/Avatar';
 import { ActivityFeed } from './activityShared';
 import { StatCard } from '@/common/components/ui/StatCard';
 
@@ -83,113 +85,6 @@ function formatMonthLabel(yyyyMM: string, locale: string): string {
   }).format(d);
 }
 
-const cardContainer = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.08, delayChildren: 0.15 } },
-};
-
-const cardItem = {
-  hidden: { opacity: 0, y: 24 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' } },
-};
-function ActivityFeed({
-  activities,
-  isLoading,
-  viewAllLabel,
-  noActivityLabel,
-}: {
-  activities: ActivityItem[];
-  isLoading: boolean;
-  viewAllLabel: string;
-  noActivityLabel: string;
-}) {
-  const { t, i18n } = useTranslation();
-  return (
-    <>
-      {isLoading ? (
-        <div className="flex flex-col gap-4">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="flex gap-4 py-4 animate-pulse">
-              <div className="w-5 h-5 rounded-full bg-gray-200 flex-shrink-0 mt-0.5" />
-              <div className="flex-1 space-y-2">
-                <div className="h-3 bg-gray-200 rounded w-1/4" />
-                <div className="h-3 bg-gray-100 rounded w-1/2" />
-                <div className="h-2 bg-gray-100 rounded w-1/6" />
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : activities.length === 0 ? (
-        <p className="text-[14px] text-gray-400 text-center py-8">
-          {noActivityLabel}
-        </p>
-      ) : (
-        <div className="flex flex-col">
-          {activities.map((activity, idx) => {
-            const meta = EVENT_META[activity.event_type] ?? DEFAULT_EVENT_META;
-            const isLast = idx === activities.length - 1;
-            return (
-              <div
-                key={activity.id}
-                className={`flex items-start gap-4 py-5 ${isLast ? 'last:border-0 last:pb-0' : 'border-b border-gray-100'}`}
-              >
-                <div
-                  className="flex-shrink-0 mt-0.5"
-                  style={{ color: meta.color }}
-                >
-                  {meta.icon}
-                </div>
-                <div>
-                  <h3 className="text-[14px] font-medium text-gray-900">
-                    {t(`homeDashboard.eventType.${activity.event_type}`, {
-                      defaultValue: activity.event_type.replace(/_/g, ' '),
-                    })}
-                  </h3>
-                  {(activity.resource_name || activity.user_name) && (
-                    <p className="text-[13px] text-gray-500 mt-1">
-                      {[activity.resource_name, activity.user_name]
-                        .filter(Boolean)
-                        .join(' — ')}
-                    </p>
-                  )}
-                  <p className="text-[12px] text-gray-400 mt-1.5">
-                    {formatRelativeTime(activity.timestamp, i18n.language)}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {!isLoading && activities.length > 0 && (
-        <div className="mt-8 text-center pb-2">
-          <a
-            href="#"
-            className="text-[13.5px] font-medium text-[#5ca69e] hover:underline flex items-center justify-center gap-1"
-          >
-            {viewAllLabel}
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M5 12h14" />
-              <path d="m12 5 7 7-7 7" />
-            </svg>
-          </a>
-        </div>
-      )}
-    </>
-  );
-}
-
 const SUPER_ADMIN_CHART_SERIES_META: ChartSeries[] = [
   {
     key: 'organisations',
@@ -206,7 +101,7 @@ const SUPER_ADMIN_CHART_SERIES_META: ChartSeries[] = [
   {
     key: 'products',
     labelKey: 'homeDashboard.legendProducts',
-    color: '#5ca69e',
+    color: 'rgb(var(--color-primary))',
     values: [],
   },
 ];
@@ -255,7 +150,7 @@ function SuperAdminDashboard() {
           </header>
 
           {/* KPI Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
             <StatCard
               variant="hero"
               label={t('homeDashboard.totalOrganisations')}
@@ -294,7 +189,7 @@ function SuperAdminDashboard() {
           </div>
 
           {/* Growth Chart */}
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6">
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6 min-w-0 overflow-hidden">
             <div className="px-6 py-5 border-b border-gray-100">
               <h2 className="text-[17px] font-medium text-gray-900">
                 {t('homeDashboard.chartTitle')}
@@ -303,7 +198,7 @@ function SuperAdminDashboard() {
                 {t('homeDashboard.chartSubtitle')}
               </p>
             </div>
-            <div className="p-6 pb-8">
+            <div className="p-4 sm:p-6 pb-8">
               <GrowthChart
                 months={chartMonths}
                 series={chartSeries}
@@ -398,7 +293,7 @@ function OrgAdminDashboard() {
             />
           </header>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
             <StatCard
               variant="hero"
               label={t('orgDashboard.teamsInOrganisation')}
@@ -436,7 +331,7 @@ function OrgAdminDashboard() {
             />
           </div>
 
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6">
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6 min-w-0 overflow-hidden">
             <div className="px-6 py-5 border-b border-gray-100">
               <h2 className="text-[17px] font-medium text-gray-900">
                 {t('orgDashboard.chartTitle')}
@@ -445,7 +340,7 @@ function OrgAdminDashboard() {
                 {t('orgDashboard.chartSubtitle')}
               </p>
             </div>
-            <div className="p-6 pb-8">
+            <div className="p-4 sm:p-6 pb-8">
               <GrowthChart
                 months={chartMonths}
                 series={chartSeries}
@@ -478,7 +373,7 @@ const TEAM_ADMIN_CHART_SERIES_META: ChartSeries[] = [
   {
     key: 'pipeline_runs',
     labelKey: 'teamDashboard.legendPipelines',
-    color: '#5ca69e',
+    color: 'rgb(var(--color-primary))',
     values: [],
   },
   {
@@ -499,7 +394,7 @@ const USER_CHART_SERIES_META: ChartSeries[] = [
   {
     key: 'my_products',
     labelKey: 'userDashboard.legendMyProducts',
-    color: '#5ca69e',
+    color: 'rgb(var(--color-primary))',
     values: [],
   },
   {
@@ -595,12 +490,12 @@ function TeamAdminDashboard() {
     {
       label: t('teamDashboard.inboundRequests'),
       value: stats?.inbound_requests ?? 0,
-      borderColor: '#56a09a',
+      borderColor: 'rgb(var(--color-primary))',
     },
     {
       label: t('teamDashboard.outboundRequests'),
       value: stats?.outbound_requests ?? 0,
-      borderColor: '#56a09a',
+      borderColor: 'rgb(var(--color-primary))',
     },
     {
       label: t('teamDashboard.teamMembers'),
@@ -622,7 +517,7 @@ function TeamAdminDashboard() {
             />
           </header>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
             <StatCard
               variant="hero"
               label={t('teamDashboard.activePipelines')}
@@ -661,7 +556,7 @@ function TeamAdminDashboard() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-6">
-            <div className="lg:col-span-3 bg-white rounded-xl border border-gray-200 shadow-sm">
+            <div className="lg:col-span-3 bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden">
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('teamDashboard.chartTitle')}
@@ -670,7 +565,7 @@ function TeamAdminDashboard() {
                   {t('teamDashboard.chartSubtitle')}
                 </p>
               </div>
-              <div className="p-6 pb-8">
+              <div className="p-4 sm:p-6 pb-8">
                 <GrowthChart
                   months={chartMonths}
                   series={chartSeries}
@@ -733,9 +628,6 @@ function TeamAdminDashboard() {
                 ) : (
                   <div className="flex flex-col gap-1">
                     {inboundRequests.map((req) => {
-                      const initials = (req.requester_name ||
-                        req.requester ||
-                        '?')[0].toUpperCase();
                       const isPending = req.status === 'PENDING';
                       const isProcessing = processingIds.has(req.id);
                       const statusColor =
@@ -755,9 +647,10 @@ function TeamAdminDashboard() {
                           key={req.id}
                           className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 transition-colors"
                         >
-                          <div className="w-9 h-9 rounded-full bg-[#5ca69e] flex items-center justify-center text-white text-[13px] font-medium flex-shrink-0">
-                            {initials}
-                          </div>
+                          <Avatar
+                            name={req.requester_name || req.requester}
+                            size="sm"
+                          />
                           <div className="flex-1 min-w-0">
                             <p className="text-[13px] font-medium text-gray-900 truncate">
                               {req.requester}
@@ -778,7 +671,7 @@ function TeamAdminDashboard() {
                                   handleRequestDecision(req.id, 'APPROVED')
                                 }
                                 disabled={isProcessing}
-                                className="flex items-center gap-1 px-3 py-1.5 text-[12px] font-medium text-white bg-[#5ca69e] rounded-md hover:bg-[#4d9590] transition-colors disabled:opacity-50"
+                                className="flex items-center gap-1 px-3 py-1.5 text-[12px] font-medium text-white bg-primary rounded-md hover:bg-primary-hover transition-colors disabled:opacity-50"
                               >
                                 <svg
                                   xmlns="http://www.w3.org/2000/svg"
@@ -829,7 +722,7 @@ function TeamAdminDashboard() {
                   <div className="mt-4 text-center">
                     <a
                       href="#"
-                      className="text-[13.5px] font-medium text-[#5ca69e] hover:underline"
+                      className="text-[13.5px] font-medium text-primary hover:underline"
                     >
                       {t('teamDashboard.viewAllRequests')}
                     </a>
@@ -979,7 +872,7 @@ function StandardUserDashboard() {
           </header>
 
           {/* KPI Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
             <StatCard
               variant="hero"
               label={t('userDashboard.myDataProducts')}
@@ -1134,7 +1027,7 @@ function StandardUserDashboard() {
                             </span>
                           </div>
                           {req.status === 'APPROVED' && (
-                            <button className="flex-shrink-0 px-3 py-1.5 text-[12px] font-medium text-white bg-[#5ca69e] rounded-md hover:bg-[#4d9590] transition-colors">
+                            <button className="flex-shrink-0 px-3 py-1.5 text-[12px] font-medium text-white bg-primary rounded-md hover:bg-primary-hover transition-colors">
                               {t('userDashboard.viewProduct')}
                             </button>
                           )}
@@ -1148,7 +1041,7 @@ function StandardUserDashboard() {
                     <div className="mt-4 text-center">
                       <a
                         href="#"
-                        className="text-[13.5px] font-medium text-[#5ca69e] hover:underline"
+                        className="text-[13.5px] font-medium text-primary hover:underline"
                       >
                         {t('userDashboard.viewAllRequests')}
                       </a>
@@ -1231,11 +1124,11 @@ function StandardUserDashboard() {
                           {product.owner}
                         </span>
                         {product.isOpen ? (
-                          <button className="px-3 py-1.5 text-[12px] font-medium text-[#0f7b6c] border border-[#0f7b6c] rounded-md hover:bg-[#f0fdf9] transition-colors whitespace-nowrap">
+                          <button className="px-3 py-1.5 text-[12px] font-medium text-primary-700 border border-primary-700 rounded-md hover:bg-primary-50 transition-colors whitespace-nowrap">
                             {t('userDashboard.dataHubViewBtn')}
                           </button>
                         ) : (
-                          <button className="px-3 py-1.5 text-[12px] font-medium text-white bg-[#0f7b6c] rounded-md hover:bg-[#0d6b5e] transition-colors whitespace-nowrap">
+                          <button className="px-3 py-1.5 text-[12px] font-medium text-white bg-primary-700 rounded-md hover:bg-primary-800 transition-colors whitespace-nowrap">
                             {t('userDashboard.dataHubRequestBtn')}
                           </button>
                         )}
@@ -1251,7 +1144,7 @@ function StandardUserDashboard() {
               <div className="px-6 py-4 text-center border-t border-gray-100">
                 <a
                   href="#"
-                  className="text-[13.5px] font-medium text-[#5ca69e] hover:underline"
+                  className="text-[13.5px] font-medium text-primary hover:underline"
                 >
                   {t('userDashboard.dataHubExplore')}
                 </a>
@@ -1265,18 +1158,10 @@ function StandardUserDashboard() {
 }
 
 export default function Home() {
-  const { t } = useTranslation();
   const { data: rolesData, isLoading: rolesLoading } = useGetUserRolesQuery();
 
   if (rolesLoading) {
-    return (
-      <Layout>
-        <TopBar />
-        <div className="flex items-center justify-center h-full py-24">
-          <p className="text-gray-500">{t('common.loading')}</p>
-        </div>
-      </Layout>
-    );
+    return <Loading />;
   }
 
   const isSuperAdmin = rolesData?.roles?.includes('super_admin');

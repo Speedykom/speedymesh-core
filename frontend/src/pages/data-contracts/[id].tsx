@@ -49,7 +49,7 @@ import { StatCard } from '@/common/components/ui/StatCard';
 import Tabs from '@/common/components/ui/Tabs';
 import { YamlPreview } from '@/modules/data-contract/components/yamlPreview';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
-import { Unauthorized } from '@/common/components/common/unauth';
+import { Unauthorized } from '@/common/components/ui/Unauth';
 
 const STATUS_BADGE: Record<string, { bg: string; text: string }> = {
   active: { bg: '#DCFCE7', text: 'rgb(var(--color-primary))' },

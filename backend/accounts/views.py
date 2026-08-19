@@ -30,6 +30,8 @@ from utils.minio import client
 from .models import *
 from .serializers import *
 
+logger = logging.getLogger(__name__)
+
 
 def homepage():
     return HttpResponse('<h2 style="text-align:center">Welcome to SpeedyMesh API Page</h2>')
@@ -496,7 +498,6 @@ class UserRolesView(APIView):
             (caller-supplied ids/representations are never trusted),
           - audit-logs actor, target, roles and the decision outcome.
         """
-        logger = logging.getLogger(__name__)
         target_id = kwargs["id"]
         actor_id = get_current_user_id(request)
 

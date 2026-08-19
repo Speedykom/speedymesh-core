@@ -223,7 +223,7 @@ def resolve_owned_team(user_id, submitted_team_id):
 
     Returns None if the id is blank or the caller is not a member of it.
     """
-    team_id = (submitted_team_id or "").strip()
+    team_id = str(submitted_team_id).strip() if submitted_team_id is not None else ""
     if not team_id:
         return None
     for team in get_current_user_teams(user_id):
@@ -641,7 +641,8 @@ class DataProductViewSet(ViewSet):
                     {"status": "error", "message": "Invalid team payload."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            submitted_team_id = (submitted_team.get("id") or "").strip()
+            raw_team_id = submitted_team.get("id")
+            submitted_team_id = str(raw_team_id).strip() if raw_team_id is not None else ""
             if not submitted_team_id:
                 return Response(
                     {"status": "error", "message": "Team is required."},
@@ -665,8 +666,9 @@ class DataProductViewSet(ViewSet):
                     }
                 ],
             }
-            if owned_team.get("organization"):
-                payload["organization"] = owned_team["organization"]
+            # Unconditional, matching the full create path: the caller's
+            # organization is always server-verified, never client-sent.
+            payload["organization"] = str(owned_team.get("organization") or "")
 
             serializer = LightweightDataProductSerializer(data=payload)
             if not serializer.is_valid():
@@ -1195,7 +1197,8 @@ class DataProductViewSet(ViewSet):
         team = request.data.get("team") or {}
         if not isinstance(team, dict):
             return Response({"message": "Invalid team payload."}, status=400)
-        team_id = (team.get("id") or "").strip()
+        raw_team_id = team.get("id")
+        team_id = str(raw_team_id).strip() if raw_team_id is not None else ""
 
         if not team_id:
             return Response({"message": "Team is required."}, status=status.HTTP_400_BAD_REQUEST)

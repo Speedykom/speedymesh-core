@@ -1,6 +1,7 @@
 import logging
 from functools import wraps
 
+import jwt
 from rest_framework import status
 from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
@@ -15,11 +16,30 @@ SUPER_ADMIN_ROLE = "super_admin"
 def _is_super_admin(request) -> bool:
     """
     return True if the authenticated user has the super_admin realm role.
+
+    CurrentUserMiddleware sets request.current_user to None whenever it cannot
+    build the user context (an unreachable Keycloak, for example), so in that
+    case the bearer token is the only remaining source of roles. Without this
+    fallback the check returns False there and DenySuperAdmin fails open.
+
+    The token is decoded without signature verification deliberately: the
+    result is only ever used to deny access, so an unverified or forged token
+    can lock a caller out but can never grant privileges.
     """
     current_user = getattr(request, "current_user", None)
-    if current_user is None:
+    if current_user is not None:
+        return SUPER_ADMIN_ROLE in current_user.get("roles", [])
+
+    try:
+        auth_header = request.META.get("HTTP_AUTHORIZATION", "")
+        parts = auth_header.split()
+        if len(parts) != 2 or parts[0].lower() != "bearer":
+            return False
+        decoded = jwt.decode(parts[1], options={"verify_signature": False})
+        realm_roles = decoded.get("realm_access", {}).get("roles", [])
+        return SUPER_ADMIN_ROLE in realm_roles
+    except Exception:
         return False
-    return SUPER_ADMIN_ROLE in current_user.get("roles", [])
 
 
 class DenySuperAdmin(BasePermission):

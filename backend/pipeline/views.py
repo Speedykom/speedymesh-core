@@ -9,7 +9,6 @@ from urllib.parse import urljoin
 
 import docker
 import magic
-import pyclamd
 import requests
 from django.conf import settings
 from django.core.paginator import Paginator
@@ -24,6 +23,7 @@ from rest_framework.views import APIView
 from data_product.models import DataProduct
 from utils.aead import AeadError, decrypt_text, encrypt_text
 from utils.audit_logger import log_pipeline_created, log_pipeline_deleted
+from utils.clamav import ClamAVScanError, scan_file_for_viruses, virus_scan_unavailable_response
 from utils.hop_pipeline_generator import generate_hop_pipeline
 from utils.keycloak_auth import get_current_user_id, get_user_by_id, retrieve_current_user_id
 from utils.minio import client
@@ -31,13 +31,6 @@ from utils.ssrf_guard import UnsafeURLError, validate_allowlisted_https_url
 from utils.update_hpl_file import update_cohis_pipeline_template, update_hpl_file_data, update_hpl_file_password
 
 from .models import Pipeline
-from django.conf import settings
-from django.core.paginator import Paginator
-from utils.keycloak_auth import get_user_by_id
-import magic
-from drf_yasg.utils import swagger_auto_schema
-from drf_yasg import openapi
-
 from .validator import check_pipeline_validity
 
 logger = logging.getLogger(__name__)
@@ -248,9 +241,7 @@ class PipelineListView(APIView):
         # Server-side module policy: reject COHIS pipeline creation when the
         # integration is disabled for this deployment. A COHIS create is any
         # request carrying COHIS parameters or selecting a COHIS template
-        requests_cohis = bool(cohis_token or cohis_datasets) or (
-            bool(template) and "cohis" in template.lower()
-        )
+        requests_cohis = bool(cohis_token or cohis_datasets) or (bool(template) and "cohis" in template.lower())
         if requests_cohis and not settings.COHIS_ENABLED:
             return Response(
                 {
@@ -875,6 +866,7 @@ class PipelineUploadView(APIView):
             200: "Upload successful",
             400: "Validation error or malicious file",
             409: "Pipeline already exists",
+            503: "Virus scanner unavailable",
             500: "Internal server error",
         },
     )
@@ -884,18 +876,20 @@ class PipelineUploadView(APIView):
         name = request.data.get("name")
         description = request.data.get("description")
         uploaded_file = request.FILES.get("uploadedFile")
+        if not uploaded_file:
+            return Response(
+                {"status": "Fail", "message": "No file uploaded"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-        cd = pyclamd.ClamdNetworkSocket(host="clamav", port=3310)
-        scan_result = cd.scan_stream(uploaded_file.read())
+        try:
+            scan_result = scan_file_for_viruses(uploaded_file)
+        except ClamAVScanError:
+            return virus_scan_unavailable_response()
         if scan_result is not None:
             logging.error(f"Malicious Pipeline uploaded : {scan_result}")
             return Response(
                 {"errorMessage": f"Malicious File Upload: {scan_result}"}, status=status.HTTP_400_BAD_REQUEST
-            )
-            # seeking to 0 in the uploaded_file because scan_stream does not release the pointer
-            return Response(
-                {"errorMessage": f"Malicious File Upload: {scan_result}"},
-                status=status.HTTP_400_BAD_REQUEST,
             )
         # seeking to 0 in the uploaded_file because scan_stream does not release the pointer
         uploaded_file.seek(0)
@@ -982,7 +976,7 @@ class PipelineUploadExternalFilesView(APIView):
             200: "File uploaded successfully",
             400: "Validation error or malicious file",
             404: "Hop instance not found",
-            503: "Hop instance not running",
+            503: "Hop instance not running, or virus scanner unavailable (see 'code')",
             500: "Internal server error",
         },
     )
@@ -998,6 +992,11 @@ class PipelineUploadExternalFilesView(APIView):
         # name = request.data.get("name")
         # todo no need to pass a description for external files as this will never be used
         uploaded_file = request.FILES.get("uploadedFile")
+        if not uploaded_file:
+            return Response(
+                {"status": "Fail", "message": "No file uploaded"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         name = uploaded_file.name
         file_extension = os.path.splitext(name)[1]
         if not file_extension:
@@ -1031,8 +1030,10 @@ class PipelineUploadExternalFilesView(APIView):
         local_save_path = f"/hop/pipelines/external_files/{name}"
 
         # Scan the file for viruses
-        cd = pyclamd.ClamdNetworkSocket(host="clamav", port=3310)
-        scan_result = cd.scan_stream(uploaded_file.read())
+        try:
+            scan_result = scan_file_for_viruses(uploaded_file)
+        except ClamAVScanError:
+            return virus_scan_unavailable_response()
         if scan_result is not None:
             logging.error(f"Malicious Pipeline uploaded: {scan_result}")
             return Response(
@@ -1327,9 +1328,7 @@ class TemplateView(APIView):
                 pipelines_templates.extend(process_templates(user_templates, f"templates/{user_id}/"))
 
             if not settings.COHIS_ENABLED:
-                pipelines_templates = [
-                    t for t in pipelines_templates if "cohis" not in t["name"].lower()
-                ]
+                pipelines_templates = [t for t in pipelines_templates if "cohis" not in t["name"].lower()]
 
             return Response({"status": "success", "data": pipelines_templates}, status=200)
         except Exception as e:

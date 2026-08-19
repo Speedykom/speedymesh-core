@@ -632,7 +632,9 @@
     "validating": "Validating...",
     "checking": "checking...",
     "notSet": "Not Set",
-    "lastUpdate": "Last Update"
+    "lastUpdate": "Last Update",
+    "refresh": "Refresh",
+    "retry": "Retry"
   },
   "contractCard": {
     "typeBadge": "Data Contract",
@@ -1359,7 +1361,41 @@
     "noDataForDataModel": "No data available yet to display the data model.",
     "dataModelError": "Unable to load the data model at the moment.",
     "dataTabReadyTitle": "Data Available",
-    "dataTabReadyDesc": "Records have been ingested into this data product."
+    "dataTabReadyDesc": "Records have been ingested into this data product.",
+    "secondTabLineage": "Lineage",
+    "lineage": {
+      "title": "Data Flow Lineage",
+      "subtitle": "Upstream to downstream flow across Airflow, MinIO, ClickHouse, the backend database and Superset.",
+      "loading": "Loading lineage…",
+      "error": "Unable to load lineage.",
+      "empty": "No lineage available for this data product yet.",
+      "statusResolved": "In DataHub",
+      "statusAuthError": "Auth error",
+      "statusUnavailable": "Unavailable",
+      "statusAbsent": "Not ingested",
+      "fields": "fields",
+      "tasks": "tasks",
+      "contextTitle": "Context",
+      "schemaTitle": "Schema",
+      "tasksTitle": "Pipeline tasks",
+      "propertiesTitle": "Properties",
+      "colName": "Column",
+      "colType": "Type",
+      "openExternal": "Open task in Airflow",
+      "openInSource": "Open in source",
+      "datahubEdges": "DataHub relationships",
+      "resolvedOf": "{{resolved}}/{{total}} in DataHub",
+      "authWarning": "Auth issue",
+      "legendConfirmed": "Confirmed edge",
+      "legendInferred": "Data-flow topology",
+      "stage": {
+        "airflow": "Airflow DAG",
+        "minio": "MinIO",
+        "clickhouse": "ClickHouse",
+        "backend_db": "Backend DB",
+        "superset": "Superset"
+      }
+    }
   },
   "dataProductExecution": {
     "controlProcess": "Control the execution process:",
@@ -2098,7 +2134,8 @@
         "uploadPipelineFile": "Upload data pipeline file",
         "error": "File upload failed",
         "errorInvalidType": "Only .hpl data pipeline files are supported.",
-        "errorTooManyFiles": "Please upload only one file."
+        "errorTooManyFiles": "Please upload only one file.",
+        "virusScanUnavailable": "Virus scanning is unavailable, so the upload was rejected. Please try again later."
       },
       "pipelineName": "Pipeline Name",
       "alreadyExists": "A pipeline with this name already exists. Please choose a different name."

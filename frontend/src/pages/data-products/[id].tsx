@@ -37,6 +37,7 @@ import AuditTrail from '@/modules/data-product/components/DataProductsView/Audit
 import ExecutionHistory from '@/modules/data-product/components/DataProductsView/ExecutionHistory';
 import ValidationTab from '@/modules/data-product/components/DataProductsView/ValidationTab';
 import Charts from '@/modules/process/components/StepperElements/Charts';
+import DataProductLineage from '@/modules/data-product/components/DataProductsView/DataProductLineage';
 import {
   useGetDataProductPermissionsByIdQuery,
   useGetDataProductQuery,
@@ -53,6 +54,8 @@ import type { DagDetails } from '@/modules/process/interface';
 import { Delete } from '@/modules/data-product/views/delete';
 import { motion, AnimatePresence } from 'framer-motion';
 import TopBar from '@/common/components/layout/TopBar';
+import { Loading } from '@/common/components/ui/Loading';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import ShareDataProductModal from '@/modules/data-product/components/ShareDataProduct';
 import EditDataProduct from '@/modules/data-product/views/edit';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
@@ -87,8 +90,8 @@ function DataProductPreviewTab({
 
   if (isLoading)
     return (
-      <div className="p-4 text-gray-600">
-        {t('common.loading') || 'Loading...'}
+      <div className="flex items-center justify-center py-24">
+        <PageLoader />
       </div>
     );
   if (error) {
@@ -160,6 +163,7 @@ export type TabId =
   | 'execution'
   | 'charts'
   | 'validation'
+  | 'lineage'
   | 'auditTrail'
   | 'governance';
 
@@ -323,13 +327,7 @@ export default function DataProductDetailsPage() {
   }
 
   if (productLoading) {
-    return (
-      <Layout>
-        <div className="flex justify-center items-center h-full">
-          <div className="text-xl text-gray-600">Loading...</div>
-        </div>
-      </Layout>
-    );
+    return <Loading />;
   }
 
   if (productError) {
@@ -352,15 +350,7 @@ export default function DataProductDetailsPage() {
     );
   }
 
-  if (rolesLoading || permissionLoading) {
-    return (
-      <Layout>
-        <div className="flex justify-center items-center h-full">
-          <div className="text-xl text-gray-600">Loading...</div>
-        </div>
-      </Layout>
-    );
-  }
+  if (rolesLoading || permissionLoading) return <Loading />;
   if (rolesError || permissionError) {
     return (
       <Layout>
@@ -397,6 +387,8 @@ export default function DataProductDetailsPage() {
           ),
         ]
       : []),
+    // Visible to all roles
+    tab('lineage', t('dataProductDetails.secondTabLineage')),
     // Editor and above
     ...(isOwner() || isEditor()
       ? [
@@ -864,6 +856,12 @@ export default function DataProductDetailsPage() {
               (isOwner() || isEditor() || isConsumer()) && (
                 <ValidationTab dataProductId={productId as string} />
               )}
+            {activeTab === 'lineage' && (
+              <DataProductLineage
+                dataProductId={productId}
+                dataProductName={dataProduct.name}
+              />
+            )}
             {activeTab === 'auditTrail' && (isOwner() || isEditor()) && (
               <AuditTrail dataProduct={dataProduct} />
             )}

@@ -628,7 +628,9 @@
     "validating": "validation...",
     "checking": "vérification...",
     "notSet": "Non défini",
-    "lastUpdate": "Dernière mise à jour"
+    "lastUpdate": "Dernière mise à jour",
+    "refresh": "Actualiser",
+    "retry": "Réessayer"
   },
   "contractCard": {
     "typeBadge": "Contrat de données",
@@ -1359,7 +1361,41 @@
     "noDataForDataModel": "Aucune donnée disponible pour afficher le modèle de données.",
     "dataModelError": "Impossible de charger le modèle de données actuellement.",
     "dataTabReadyTitle": "Données disponibles",
-    "dataTabReadyDesc": "Des enregistrements ont été ingérés dans ce produit de données."
+    "dataTabReadyDesc": "Des enregistrements ont été ingérés dans ce produit de données.",
+    "secondTabLineage": "Lignée",
+    "lineage": {
+      "title": "Lignée du flux de données",
+      "subtitle": "Flux amont vers aval à travers Airflow, MinIO, ClickHouse, la base de données backend et Superset.",
+      "loading": "Chargement de la lignée…",
+      "error": "Impossible de charger la lignée.",
+      "empty": "Aucune lignée disponible pour ce produit de données pour le moment.",
+      "statusResolved": "Dans DataHub",
+      "statusAuthError": "Erreur d'authentification",
+      "statusUnavailable": "Indisponible",
+      "statusAbsent": "Non ingéré",
+      "fields": "champs",
+      "tasks": "tâches",
+      "contextTitle": "Contexte",
+      "schemaTitle": "Schéma",
+      "tasksTitle": "Tâches du pipeline",
+      "propertiesTitle": "Propriétés",
+      "colName": "Colonne",
+      "colType": "Type",
+      "openExternal": "Ouvrir la tâche dans Airflow",
+      "openInSource": "Ouvrir dans la source",
+      "datahubEdges": "Relations DataHub",
+      "resolvedOf": "{{resolved}}/{{total}} dans DataHub",
+      "authWarning": "Problème d'authentification",
+      "legendConfirmed": "Lien confirmé",
+      "legendInferred": "Topologie du flux de données",
+      "stage": {
+        "airflow": "DAG Airflow",
+        "minio": "MinIO",
+        "clickhouse": "ClickHouse",
+        "backend_db": "Base backend",
+        "superset": "Superset"
+      }
+    }
   },
   "dataProductExecution": {
     "controlProcess": "Contrôlez le processus d'exécution:",
@@ -2023,7 +2059,8 @@
         "uploadPipelineFile": "Télécharger le fichier du pipeline de données",
         "error": "Échec du téléchargement du fichier",
         "errorInvalidType": "Seuls les fichiers .hpl de pipeline de données sont pris en charge.",
-        "errorTooManyFiles": "Veuillez télécharger un seul fichier."
+        "errorTooManyFiles": "Veuillez télécharger un seul fichier.",
+        "virusScanUnavailable": "L'analyse antivirus est indisponible, le téléversement a donc été rejeté. Veuillez réessayer plus tard."
       },
       "pipelineName": "Nom du Pipeline de Données",
       "alreadyExists": "Un pipeline avec ce nom existe déjà. Veuillez choisir un nom différent."

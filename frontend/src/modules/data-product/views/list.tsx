@@ -48,6 +48,7 @@ import {
 } from '../interface';
 import getConfig from 'next/config';
 import secureLocalStorage from 'react-secure-storage';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 
 function GrantedProductCard({
   resourceId,
@@ -339,7 +340,9 @@ export default function DataProductList() {
 
   if (permissionsLoading)
     return (
-      <p className="p-8 text-[#6b7280]">{t('dataProduct.list.loading')}</p>
+      <div className="flex items-center justify-center py-24">
+        <PageLoader />
+      </div>
     );
   if (isError || permissionsError)
     return (

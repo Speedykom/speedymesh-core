@@ -5,11 +5,10 @@ import { usePermission } from '@/common/hooks/use-permission';
 import DataContractList from '@/modules/data-contract/views/list';
 import { useMeQuery } from '@modules/auth/auth';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
-import { useTranslation } from 'react-i18next';
 import { SearchProvider } from '@/common/contexts/SearchContext';
+import { Loading } from '@/common/components/ui/Loading';
 
 export default function DataContracts() {
-  const { t } = useTranslation();
   const { hasPermission } = usePermission();
   const { data: userData, isLoading } = useMeQuery('');
   const { data: roleData, isLoading: roleLoading } =
@@ -18,7 +17,7 @@ export default function DataContracts() {
 
   // Check team or organization membership
   const isMemberOfTeamOrOrg = userData?.team_org_membership;
-  if (isLoading || roleLoading) return <p>{t('common.loading')}</p>;
+  if (isLoading || roleLoading) return <Loading />;
 
   return (
     <SearchProvider>

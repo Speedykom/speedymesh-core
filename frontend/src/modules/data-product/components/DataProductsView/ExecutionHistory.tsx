@@ -29,6 +29,7 @@ import {
   useGetTaskLogQuery,
 } from '../../../process/process';
 import { DagRun } from '@/modules/process/interface';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import CopyLogsButton from './CopyLogsButton';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 
@@ -665,7 +666,7 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
   if (!isSearching && isLoading) {
     return (
       <div className="flex items-center justify-center h-40">
-        <TfiReload size={32} className="animate-spin text-primary" />
+        <PageLoader />
       </div>
     );
   }

@@ -49,6 +49,7 @@ import {
   Bell,
   BarChart3,
 } from 'lucide-react';
+import { Loading } from '@/common/components/ui/Loading';
 import { Avatar } from '@/common/components/ui/Avatar';
 import { StatCard } from '@/common/components/ui/StatCard';
 
@@ -1749,18 +1750,10 @@ function StandardUserDashboard() {
 }
 
 export default function Home() {
-  const { t } = useTranslation();
   const { data: rolesData, isLoading: rolesLoading } = useGetUserRolesQuery();
 
   if (rolesLoading) {
-    return (
-      <Layout>
-        <TopBar />
-        <div className="flex items-center justify-center h-full py-24">
-          <p className="text-gray-500">{t('common.loading')}</p>
-        </div>
-      </Layout>
-    );
+    return <Loading />;
   }
 
   const isSuperAdmin = rolesData?.roles?.includes('super_admin');

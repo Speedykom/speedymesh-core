@@ -32,7 +32,6 @@ import {
   Database,
   Eye,
   AlertTriangle,
-  Loader2,
   Shield,
   Package,
   Users,
@@ -43,6 +42,8 @@ import {
 } from 'lucide-react';
 import TopBar from '@/common/components/layout/TopBar';
 import PageHeading from '@/common/components/ui/PageHeading';
+import { InlineLoader } from '@/common/components/ui/PageLoader';
+import { Loading } from '@/common/components/ui/Loading';
 import { StatCard } from '@/common/components/ui/StatCard';
 import Tabs from '@/common/components/ui/Tabs';
 import { YamlPreview } from '@/modules/data-contract/components/yamlPreview';
@@ -192,18 +193,7 @@ export default function ContractDetailsPage() {
   }
 
   if (isLoading || isLoadingVersions) {
-    return (
-      <Layout>
-        <div className="flex justify-center items-center h-full">
-          <div className="flex items-center gap-3 text-primary">
-            <Loader2 className="w-8 h-8 animate-spin" />
-            <div className="text-xl font-medium">
-              {t('dataContractDetails.loading')}
-            </div>
-          </div>
-        </div>
-      </Layout>
-    );
+    return <Loading />;
   }
 
   if (error || yamlVersionError) {
@@ -913,11 +903,10 @@ export default function ContractDetailsPage() {
                 )}
 
                 {isLoadingYamlVersion && (
-                  <div className="flex items-center justify-center py-4 gap-2">
-                    <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                    <span className="text-[14px] text-[#717171]">
-                      {t('dataContractDetails.loadingYaml')}
-                    </span>
+                  <div className="flex items-center justify-center py-4">
+                    <InlineLoader
+                      label={t('dataContractDetails.loadingYaml')}
+                    />
                   </div>
                 )}
                 {yamlVersionError && (

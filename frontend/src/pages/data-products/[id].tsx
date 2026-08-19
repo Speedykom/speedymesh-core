@@ -7,7 +7,6 @@ import {
   TableCell,
 } from '@tremor/react';
 import {
-  ArrowLeft,
   CalendarDays,
   Clock,
   Database,
@@ -24,6 +23,8 @@ import {
   Users,
 } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
+import { BackButton } from '@/common/components/ui/BackButton';
+import Tabs, { type TabItem } from '@/common/components/ui/Tabs';
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/modules/data-product/components/DataProductsView/GeneralDataProductsTab';
@@ -36,6 +37,7 @@ import AuditTrail from '@/modules/data-product/components/DataProductsView/Audit
 import ExecutionHistory from '@/modules/data-product/components/DataProductsView/ExecutionHistory';
 import ValidationTab from '@/modules/data-product/components/DataProductsView/ValidationTab';
 import Charts from '@/modules/process/components/StepperElements/Charts';
+import DataProductLineage from '@/modules/data-product/components/DataProductsView/DataProductLineage';
 import {
   useGetDataProductPermissionsByIdQuery,
   useGetDataProductQuery,
@@ -49,19 +51,23 @@ import {
 } from '@/modules/process/process';
 import { useGetUserRolesQuery } from '@modules/user/user';
 import type { DagDetails } from '@/modules/process/interface';
-import { useModal } from '@/common/hooks/use-modal';
 import { Delete } from '@/modules/data-product/views/delete';
 import { motion, AnimatePresence } from 'framer-motion';
 import TopBar from '@/common/components/layout/TopBar';
+import { Loading } from '@/common/components/ui/Loading';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import ShareDataProductModal from '@/modules/data-product/components/ShareDataProduct';
 import EditDataProduct from '@/modules/data-product/views/edit';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
+import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
+import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
+import { Unauthorized } from '@/common/components/ui/Unauth';
 import getConfig from 'next/config';
 import { DATA_PRODUCT_TAB_QUERY_VALUES } from '@/common/constants/notificationTargets';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { usePermission } from '@/common/hooks/use-permission';
-import { Unauthorized } from '@/common/components/ui/Unauth';
 
 const { publicRuntimeConfig } = getConfig();
 
@@ -85,8 +91,8 @@ function DataProductPreviewTab({
 
   if (isLoading)
     return (
-      <div className="p-4 text-gray-600">
-        {t('common.loading') || 'Loading...'}
+      <div className="flex items-center justify-center py-24">
+        <PageLoader />
       </div>
     );
   if (error) {
@@ -158,11 +164,11 @@ export type TabId =
   | 'execution'
   | 'charts'
   | 'validation'
+  | 'lineage'
   | 'auditTrail'
   | 'governance';
 
 export default function DataProductDetailsPage() {
-  const { showModal, hideModal } = useModal();
   const router = useRouter();
   const { id } = router.query;
   const [activeTab, setActiveTab] = useState<TabId>('general');
@@ -171,6 +177,7 @@ export default function DataProductDetailsPage() {
     useState<boolean>(false);
   const [isShareUIVisible, setIsShareUIVisible] = useState<boolean>(false);
   const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
+  const [successAction, setSuccessAction] = useState<'update' | null>(null);
 
   const productId = Array.isArray(id) ? id[0] : id;
   const shareButtonRef = useRef<HTMLButtonElement>(null);
@@ -181,24 +188,15 @@ export default function DataProductDetailsPage() {
       { skip: !productId }
     );
 
+  const [deleteTarget, setDeleteTarget] = useState<{
+    productId: string;
+    dagId: string;
+  } | null>(null);
+
   const showDataProductDeleteConfirmModal = (
     productId: string,
     dagId: string
-  ) => {
-    showModal({
-      title: `${t('dataProduct.delete.title')}`,
-      Component: () => (
-        <div>
-          <Delete
-            productId={productId}
-            dagId={dagId}
-            hideModal={hideModal}
-            handleCancel={hideModal}
-          />
-        </div>
-      ),
-    });
-  };
+  ) => setDeleteTarget({ productId, dagId });
 
   const {
     data: dataProduct,
@@ -212,6 +210,8 @@ export default function DataProductDetailsPage() {
   const process = (processResponse?.dags as DagDetails[])?.find(
     (dag) => dag.dag_id === dataProduct?.name
   );
+
+  useSetLastBreadcrumb(dataProduct?.name);
 
   const { data: dagData } = useGetDagByIdQuery(dataProduct?.name ?? '', {
     skip: !dataProduct?.name,
@@ -253,6 +253,9 @@ export default function DataProductDetailsPage() {
 
   const { data: myRequestsData, refetch: refetchMyAccessRequests } =
     useGetMyAccessRequestsQuery();
+  const { data: roleData, isLoading: roleLoading } =
+    useGetRealmRoleOfUserQuery();
+  const isSuperAdmin = roleData?.user_data.role === 'super_admin';
   const existingRequest = myRequestsData?.requests?.find(
     (r) =>
       r.resource.id === productId &&
@@ -316,14 +319,18 @@ export default function DataProductDetailsPage() {
     }
   }, [router.query.tab, permissionData]);
 
-  if (productLoading) {
+  if (roleLoading) return null;
+
+  if (isSuperAdmin) {
     return (
       <Layout>
-        <div className="flex justify-center items-center h-full">
-          <div className="text-xl text-gray-600">Loading...</div>
-        </div>
+        <Unauthorized />
       </Layout>
     );
+  }
+
+  if (productLoading) {
+    return <Loading />;
   }
 
   if (productError) {
@@ -354,7 +361,7 @@ export default function DataProductDetailsPage() {
     );
   }
 
-  if (rolesLoading || permissionLoading) {
+  if (rolesLoading || permissionLoading) return <Loading />;
     return (
       <Layout>
         <div className="flex justify-center items-center h-full">
@@ -363,6 +370,7 @@ export default function DataProductDetailsPage() {
       </Layout>
     );
   }
+  if (rolesLoading || permissionLoading) return <Loading />;
   if (rolesError || permissionError) {
     return (
       <Layout>
@@ -377,19 +385,38 @@ export default function DataProductDetailsPage() {
     dataProduct.team?.members?.find((m: TeamMember) => m.role === 'owner')
       ?.name ?? t('common.notSet');
 
-  const tabBtn = (tab: TabId, label: string) => (
-    <button
-      key={tab}
-      onClick={() => handleTabChange(tab)}
-      className={`px-4 py-3 text-sm border-b-2 whitespace-nowrap transition-colors duration-200 ${
-        activeTab === tab
-          ? 'text-primary border-primary font-medium'
-          : 'text-[#717171] border-transparent hover:text-primary'
-      }`}
-    >
-      {label}
-    </button>
-  );
+  const tab = (key: TabId, label: string): TabItem<TabId> => ({ key, label });
+
+  const tabItems: TabItem<TabId>[] = [
+    // Visible to all roles
+    tab('general', t('dataProductDetails.firstTabGeneral')),
+    tab('inputPorts', t('dataProductDetails.firstTabInputPorts')),
+    tab('outputPorts', t('dataProductDetails.firstTabOutputPorts')),
+    // Data tab: consumers+ and public viewers with preview enabled
+    ...(dataTabVisible
+      ? [tab('data', t('dataProductDetails.firstTabData'))]
+      : []),
+    // Consumer and above
+    ...(isOwner() || isEditor() || isConsumer()
+      ? [
+          tab('execution', t('dataProductDetails.secondTabExecution')),
+          tab('charts', t('dataProductDetails.secondTabChart')),
+          tab(
+            'validation',
+            t('dataProductDetails.fourthCardDataContractLabel')
+          ),
+        ]
+      : []),
+    // Visible to all roles
+    tab('lineage', t('dataProductDetails.secondTabLineage')),
+    // Editor and above
+    ...(isOwner() || isEditor()
+      ? [
+          tab('auditTrail', t('dataProductDetails.firstTabAuditTrail')),
+          tab('governance', t('dataProductDetails.firstTabGovernance')),
+        ]
+      : []),
+  ];
 
   return (
     <Layout>
@@ -404,7 +431,8 @@ export default function DataProductDetailsPage() {
         {/* Header */}
         <div className="flex flex-col gap-2">
           {/* Breadcrumb */}
-          <button
+          <BackButton
+            label={t('dataProduct.back')}
             onClick={() =>
               router.push(
                 router.query.from === 'catalog'
@@ -412,12 +440,7 @@ export default function DataProductDetailsPage() {
                   : '/data-products'
               )
             }
-            className="flex items-center gap-1.5 w-fit text-sm font-medium text-[#717171] hover:text-[#0b0b0b] transition-colors duration-200"
-            title={t('dataProduct.backTitle')}
-          >
-            <ArrowLeft className="h-4 w-4" />
-            {t('dataProduct.back')}
-          </button>
+          />
 
           {/* Name + badges (left) · Action buttons (right) */}
           <div className="flex items-center justify-between gap-4">
@@ -504,6 +527,20 @@ export default function DataProductDetailsPage() {
                   isOpen={isEditOpen}
                   onClose={() => setIsEditOpen(false)}
                   formDataInput={dataProduct}
+                  onSuccess={() => setSuccessAction('update')}
+                />
+              )}
+
+              {successAction && (
+                <ConfirmationModal
+                  variant="success"
+                  solidIcon
+                  title={t(`dataProduct.actionSuccess.${successAction}`)}
+                  message={t(
+                    `dataProduct.actionSuccess.${successAction}Message`
+                  )}
+                  confirmLabel={t('dataProduct.actionSuccess.close')}
+                  onClose={() => setSuccessAction(null)}
                 />
               )}
             </div>
@@ -525,7 +562,7 @@ export default function DataProductDetailsPage() {
                 ? 'bg-orange-50 border-orange-200'
                 : existingRequest?.status === 'APPROVED'
                   ? 'bg-green-50/50 border-green-200/60'
-                  : 'bg-[#56a09a]/[0.05] border-[#56a09a]/20'
+                  : 'bg-primary/[0.05] border-primary/20'
             }`}
           >
             <div className="flex items-center gap-3 min-w-0">
@@ -535,7 +572,7 @@ export default function DataProductDetailsPage() {
                     ? 'bg-orange-100'
                     : existingRequest?.status === 'APPROVED'
                       ? 'bg-green-100/80'
-                      : 'bg-[#56a09a]/10'
+                      : 'bg-primary/10'
                 }`}
               >
                 {existingRequest?.status === 'PENDING' ? (
@@ -543,9 +580,9 @@ export default function DataProductDetailsPage() {
                 ) : existingRequest?.status === 'APPROVED' ? (
                   <Eye className="w-4 h-4 text-green-600" />
                 ) : dataProduct?.enable_preview ? (
-                  <Eye className="w-4 h-4 text-[#56a09a]" />
+                  <Eye className="w-4 h-4 text-primary" />
                 ) : (
-                  <Lock className="w-4 h-4 text-[#56a09a]" />
+                  <Lock className="w-4 h-4 text-primary" />
                 )}
               </div>
               <div className="min-w-0">
@@ -555,7 +592,7 @@ export default function DataProductDetailsPage() {
                       ? 'text-orange-700'
                       : existingRequest?.status === 'APPROVED'
                         ? 'text-green-800'
-                        : 'text-[#2d6b66]'
+                        : 'text-primary-700'
                   }`}
                 >
                   {dataProduct?.enable_preview
@@ -569,7 +606,7 @@ export default function DataProductDetailsPage() {
                       ? 'text-orange-600'
                       : existingRequest?.status === 'APPROVED'
                         ? 'text-green-600'
-                        : 'text-[#3d8a84]'
+                        : 'text-primary-hover'
                   }`}
                 >
                   {dataProduct?.enable_preview
@@ -593,7 +630,7 @@ export default function DataProductDetailsPage() {
               ) : (
                 <button
                   onClick={() => setIsAccessManagementDialogOpen(true)}
-                  className="flex items-center gap-2 h-9 px-4 text-sm font-medium rounded-lg bg-[#56a09a] text-white hover:bg-[#4a908a] transition-colors duration-200"
+                  className="flex items-center gap-2 h-9 px-4 text-sm font-medium rounded-lg bg-primary text-white hover:bg-primary-hover transition-colors duration-200"
                 >
                   <KeyRound className="w-4 h-4" />
                   {t('accessManagement.requestAccessBtn')}
@@ -648,8 +685,8 @@ export default function DataProductDetailsPage() {
           </div>
 
           <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
-            <div className="w-8 h-8 bg-teal-50 rounded-lg flex items-center justify-center">
-              <CalendarDays className="w-4 h-4 text-teal-600" />
+            <div className="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center">
+              <CalendarDays className="w-4 h-4 text-primary" />
             </div>
             <div>
               <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
@@ -763,32 +800,12 @@ export default function DataProductDetailsPage() {
               Consumer:                            + Data · Execution · Charts · Validation
               Editor:                              + Audit Trail · Governance
               Owner:                               (same as Editor) */}
-        <div className="w-full overflow-x-auto border-b border-[#ebe6e8]">
-          <div className="flex items-stretch">
-            {/* Visible to all roles */}
-            {tabBtn('general', t('dataProductDetails.firstTabGeneral'))}
-            {tabBtn('inputPorts', t('dataProductDetails.firstTabInputPorts'))}
-            {tabBtn('outputPorts', t('dataProductDetails.firstTabOutputPorts'))}
-            {/* Data tab: consumers+ and public viewers with preview enabled */}
-            {dataTabVisible &&
-              tabBtn('data', t('dataProductDetails.firstTabData'))}
-            {/* Consumer and above */}
-            {(isOwner() || isEditor() || isConsumer()) &&
-              tabBtn('execution', t('dataProductDetails.secondTabExecution'))}
-            {(isOwner() || isEditor() || isConsumer()) &&
-              tabBtn('charts', t('dataProductDetails.secondTabChart'))}
-            {(isOwner() || isEditor() || isConsumer()) &&
-              tabBtn(
-                'validation',
-                t('dataProductDetails.fourthCardDataContractLabel')
-              )}
-            {/* Editor and above */}
-            {(isOwner() || isEditor()) &&
-              tabBtn('auditTrail', t('dataProductDetails.firstTabAuditTrail'))}
-            {(isOwner() || isEditor()) &&
-              tabBtn('governance', t('dataProductDetails.firstTabGovernance'))}
-          </div>
-        </div>
+        <Tabs
+          tabs={tabItems}
+          activeKey={activeTab}
+          onChange={handleTabChange}
+          className="mb-0"
+        />
 
         {/* Tab content */}
         <AnimatePresence mode="wait">
@@ -813,7 +830,7 @@ export default function DataProductDetailsPage() {
               (isOwner() || isEditor() || isConsumer() ? (
                 hasDataLoading ? (
                   <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
-                    <div className="w-8 h-8 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
+                    <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                   </div>
                 ) : hasDataResp?.has_data ? (
                   <div className="flex flex-col gap-3">
@@ -859,6 +876,12 @@ export default function DataProductDetailsPage() {
               (isOwner() || isEditor() || isConsumer()) && (
                 <ValidationTab dataProductId={productId as string} />
               )}
+            {activeTab === 'lineage' && (
+              <DataProductLineage
+                dataProductId={productId}
+                dataProductName={dataProduct.name}
+              />
+            )}
             {activeTab === 'auditTrail' && (isOwner() || isEditor()) && (
               <AuditTrail dataProduct={dataProduct} />
             )}
@@ -868,6 +891,15 @@ export default function DataProductDetailsPage() {
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {deleteTarget && (
+        <Delete
+          productId={deleteTarget.productId}
+          dagId={deleteTarget.dagId}
+          hideModal={() => setDeleteTarget(null)}
+          handleCancel={() => setDeleteTarget(null)}
+        />
+      )}
     </Layout>
   );
 }

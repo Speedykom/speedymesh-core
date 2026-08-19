@@ -18,8 +18,10 @@ import { CreateUserSidebar } from './addUserSidebar';
 import { DeleteUserModal } from './DeleteUserModal';
 import { DisableUserModal } from './DisableUserModal';
 import { EnableUserModal } from './EnableUserModal';
-import { Dialog } from '@headlessui/react';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { motion, AnimatePresence } from 'framer-motion';
+import { PageLoader } from '@/common/components/ui/PageLoader';
+import { Avatar } from '@/common/components/ui/Avatar';
 import {
   Search,
   Filter,
@@ -86,6 +88,9 @@ export const UserList = () => {
   const [isDisableModalOpen, setIsDisableModalOpen] = useState(false);
   const [isEnableModalOpen, setIsEnableModalOpen] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [successAction, setSuccessAction] = useState<
+    'delete' | 'enable' | 'disable' | 'add' | null
+  >(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [selectedUserType, setSelectedUserType] = useState('all');
@@ -189,13 +194,17 @@ export const UserList = () => {
     setIsDeleteModalOpen(true);
   };
 
-  const handleSuccess = async (action: 'delete' | 'enable' | 'disable') => {
-    // Manually refetch the data after successful deletion
+  const handleSuccess = async (
+    action: 'delete' | 'enable' | 'disable' | 'add'
+  ) => {
+    // Manually refetch the data after a successful action
     await refetch();
     // If we're on the last page and it becomes empty after deletion, go to previous page
     if (action === 'delete' && currentUsers.length === 1 && currentPage > 1) {
       setCurrentPage(currentPage - 1);
     }
+    // Show the centered success popup for the completed action
+    setSuccessAction(action);
   };
 
   const clearAllFilters = () => {
@@ -218,7 +227,11 @@ export const UserList = () => {
         className={`overflow-y-auto bg-white fixed top-16 right-0 bottom-0 z-[10000] transform transition-transform duration-300 ease-in-out ${sidebar ? 'w-[340px] translate-x-0' : 'w-0 translate-x-full'}`}
       >
         <div className="h-full">
-          <CreateUserSidebar setSidebar={setSidebar} sidebar={sidebar} />
+          <CreateUserSidebar
+            setSidebar={setSidebar}
+            sidebar={sidebar}
+            onSuccess={() => handleSuccess('add')}
+          />
         </div>
       </div>
       <PageHeading
@@ -259,7 +272,7 @@ export const UserList = () => {
                         exit={{ opacity: 0, scale: 0.8 }}
                         transition={{ duration: 0.2 }}
                       >
-                        <Loader2 className="h-4 w-4 text-blue-500 animate-spin" />
+                        <Loader2 className="h-4 w-4 text-[#56a09a] animate-spin" />
                       </motion.div>
                     ) : (
                       <motion.div
@@ -391,12 +404,7 @@ export const UserList = () => {
         <Card className="bg-white">
           {isLoading ? (
             <div className="flex justify-center items-center py-12">
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-              >
-                <Loader2 className="h-8 w-8 text-blue-500" />
-              </motion.div>
+              <PageLoader />
             </div>
           ) : (
             <>
@@ -452,9 +460,12 @@ export const UserList = () => {
                         >
                           <TableCell>
                             <div className="flex items-center gap-x-3">
-                              <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center text-white font-semibold text-sm">
-                                {user.firstName[0] || 'U'}
-                              </div>
+                              <Avatar
+                                firstName={user.firstName}
+                                lastName={user.lastName}
+                                name={user.username}
+                                size="md"
+                              />
                               <div>
                                 <div className="font-medium text-gray-800">
                                   {user.firstName} {user.lastName}
@@ -653,55 +664,37 @@ export const UserList = () => {
         </Card>
       </div>
 
-      <Dialog
-        open={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
-        className="relative z-[10000]"
-      >
-        <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
-        <div className="fixed inset-0 flex items-center justify-center p-4">
-          <Dialog.Panel className="mx-auto max-w-sm rounded bg-white p-6">
-            <DeleteUserModal
-              userId={selectedUserId || ''}
-              onClose={() => setIsDeleteModalOpen(false)}
-              onSuccess={() => handleSuccess('delete')}
-            />
-          </Dialog.Panel>
-        </div>
-      </Dialog>
-      <Dialog
-        open={isDisableModalOpen}
-        onClose={() => setIsDisableModalOpen(false)}
-        className="relative z-[10000]"
-      >
-        <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
-        <div className="fixed inset-0 flex items-center justify-center p-4">
-          <Dialog.Panel className="mx-auto max-w-sm rounded bg-white p-6">
-            <DisableUserModal
-              userId={selectedUserId || ''}
-              onClose={() => setIsDisableModalOpen(false)}
-              onSuccess={() => handleSuccess('disable')}
-            />
-          </Dialog.Panel>
-        </div>
-      </Dialog>
-
-      <Dialog
-        open={isEnableModalOpen}
-        onClose={() => setIsEnableModalOpen(false)}
-        className="relative z-[10000]"
-      >
-        <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
-        <div className="fixed inset-0 flex items-center justify-center p-4">
-          <Dialog.Panel className="mx-auto max-w-sm rounded bg-white p-6">
-            <EnableUserModal
-              userId={selectedUserId || ''}
-              onClose={() => setIsEnableModalOpen(false)}
-              onSuccess={() => handleSuccess('enable')}
-            />
-          </Dialog.Panel>
-        </div>
-      </Dialog>
+      {isDeleteModalOpen && (
+        <DeleteUserModal
+          userId={selectedUserId || ''}
+          onClose={() => setIsDeleteModalOpen(false)}
+          onSuccess={() => handleSuccess('delete')}
+        />
+      )}
+      {isDisableModalOpen && (
+        <DisableUserModal
+          userId={selectedUserId || ''}
+          onClose={() => setIsDisableModalOpen(false)}
+          onSuccess={() => handleSuccess('disable')}
+        />
+      )}
+      {isEnableModalOpen && (
+        <EnableUserModal
+          userId={selectedUserId || ''}
+          onClose={() => setIsEnableModalOpen(false)}
+          onSuccess={() => handleSuccess('enable')}
+        />
+      )}
+      {successAction && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t(`usersView.actionSuccess.${successAction}.title`)}
+          message={t(`usersView.actionSuccess.${successAction}.message`)}
+          confirmLabel={t('usersView.actionSuccess.close')}
+          onClose={() => setSuccessAction(null)}
+        />
+      )}
     </div>
   );
 };

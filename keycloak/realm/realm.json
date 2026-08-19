@@ -2204,6 +2204,7 @@
             "config": {
               "scopes": "[\"pipeline:read\",\"pipeline:update\",\"pipeline:add\",\"pipeline:delete\"]",
               "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"super_admin_policy\"]"
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\"]"
             }
           },
           {
@@ -2226,6 +2227,7 @@
             "config": {
               "scopes": "[\"data-product:read\",\"data-product:add\",\"data-product:delete\",\"data-product:update\"]",
               "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"super_admin_policy\"]"
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\"]"
             }
           },
           {
@@ -2237,6 +2239,7 @@
             "config": {
               "scopes": "[\"data-contract:delete\",\"data-contract:read\",\"data-contract:update\",\"data-contract:add\"]",
               "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"super_admin_policy\"]"
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\"]"
             }
           },
           {
@@ -2258,7 +2261,7 @@
             "decisionStrategy": "AFFIRMATIVE",
             "config": {
               "scopes": "[\"team:read\",\"team:update\",\"team:add\",\"team:remove\"]",
-              "applyPolicies": "[\"organization_owner_policy\",\"super_admin_policy\"]"
+              "applyPolicies": "[\"organization_owner_policy\"]"
             }
           },
           {

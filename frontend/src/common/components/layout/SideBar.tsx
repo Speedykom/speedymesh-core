@@ -2,31 +2,36 @@ import { useEffect, useState } from 'react';
 import { motion, useAnimation, AnimatePresence } from 'framer-motion';
 import { SideNavLinks } from './Menu';
 import Image from 'next/image';
-import { ChevronLeft, ChevronRight, Menu } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
+  closeMobileNav,
   selectMenuVisibility,
+  selectMobileNavOpen,
+  selectSidebarExpanded,
   setSidebarExpanded,
 } from '@/common/redux/SidebarSlice';
+import { branding } from '@/common/config/branding';
 
 const SIDEBAR_IS_OPEN_KEY = 'sidebar_isOpen';
 
 export default function SideBar() {
-  const [isOpen, setIsOpen] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem(SIDEBAR_IS_OPEN_KEY);
-      return saved ? saved === 'true' : true;
-    }
-    return true;
-  });
+  const dispatch = useDispatch();
+  const isOpen = useSelector(selectSidebarExpanded);
+  const mobileMenuOpen = useSelector(selectMobileNavOpen);
   const [isMobile, setIsMobile] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const controls = useAnimation();
-  const dispatch = useDispatch();
 
+  // Restore the last expanded/collapsed state on mount. The toggle button
+  // (now in TopBar) writes to Redux; we mirror Redux to localStorage so the
+  // choice survives reloads.
   useEffect(() => {
-    dispatch(setSidebarExpanded(isOpen));
+    if (typeof window === 'undefined') return;
+    const saved = localStorage.getItem(SIDEBAR_IS_OPEN_KEY);
+    if (saved !== null) {
+      dispatch(setSidebarExpanded(saved === 'true'));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -36,12 +41,7 @@ export default function SideBar() {
     }
   }, [isOpen]);
 
-  const toggleSidebar = () => {
-    const next = !isOpen;
-    setIsOpen(next);
-    dispatch(setSidebarExpanded(next));
-  };
-  const toggleMobileMenu = () => setMobileMenuOpen((prev) => !prev);
+  const closeMobileMenu = () => dispatch(closeMobileNav());
 
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768);
@@ -67,16 +67,6 @@ export default function SideBar() {
   if (isMobile) {
     return (
       <>
-        <div className="fixed top-4 left-4 z-[9999]">
-          <button
-            onClick={toggleMobileMenu}
-            className="bg-white rounded-full p-2 border border-gray-200 shadow-md text-gray-600 hover:text-primary transition-colors duration-300"
-            aria-label="Open navigation"
-          >
-            <Menu className="w-6 h-6" />
-          </button>
-        </div>
-
         <AnimatePresence>
           {mobileMenuOpen && (
             <motion.div
@@ -86,7 +76,7 @@ export default function SideBar() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.25, ease: 'easeOut' }}
               className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[9998]"
-              onClick={toggleMobileMenu}
+              onClick={closeMobileMenu}
             />
           )}
         </AnimatePresence>
@@ -99,18 +89,25 @@ export default function SideBar() {
           transition={{ duration: 0.3, ease: 'easeInOut' }}
           className="fixed left-0 top-0 bottom-0 w-64 bg-white border-r border-gray-100 z-[9999] flex flex-col"
         >
-          <div className="h-16 flex items-center px-6 border-b border-gray-100 flex-shrink-0">
+          <div className="h-16 flex items-center justify-between px-6 border-b border-gray-100 flex-shrink-0">
             <Image
-              src="/speedymesh/speedymesh.png"
+              src={branding.logos.main}
               width={130}
               height={36}
-              alt="SpeedyMesh"
-              className="object-contain"
+              alt={branding.appName}
+              className="h-9 w-auto max-w-full object-contain"
               priority
             />
+            <button
+              onClick={closeMobileMenu}
+              className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
+              aria-label="Close navigation"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
           <div className="flex-1 overflow-y-auto">
-            <SideNavLinks isOpen={true} />
+            <SideNavLinks isOpen={true} onNavigate={closeMobileMenu} />
           </div>
         </motion.div>
       </>
@@ -123,24 +120,8 @@ export default function SideBar() {
       initial={{ width: isOpen ? '260px' : '70px' }}
       className="bg-white h-screen flex flex-col fixed left-0 top-0 z-[501] border-r border-gray-100 overflow-hidden"
     >
-      <div
-        className={`h-16 flex items-center flex-shrink-0 border-b border-gray-100 ${
-          isOpen ? 'gap-3 px-4' : 'justify-center'
-        }`}
-      >
-        <button
-          onClick={toggleSidebar}
-          className="flex-shrink-0 p-1.5 rounded-md hover:bg-gray-100 text-gray-500 hover:text-gray-700 transition-colors duration-200"
-          aria-label={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-        >
-          {isOpen ? (
-            <ChevronLeft className="w-4 h-4" />
-          ) : (
-            <ChevronRight className="w-4 h-4" />
-          )}
-        </button>
-
-        {isOpen && (
+      <div className="h-16 flex items-center justify-center flex-shrink-0 border-b border-gray-100 px-2">
+        {isOpen ? (
           <motion.div
             initial={false}
             animate={{ opacity: 1 }}
@@ -148,14 +129,23 @@ export default function SideBar() {
             transition={{ duration: 0.15, delay: 0.1 }}
           >
             <Image
-              src="/speedymesh/speedymesh.png"
+              src={branding.logos.main}
               width={120}
               height={32}
-              alt="SpeedyMesh"
-              className="object-contain"
+              alt={branding.appName}
+              className="h-9 w-auto max-w-full object-contain"
               priority
             />
           </motion.div>
+        ) : (
+          <Image
+            src={branding.logos.favicon}
+            width={22}
+            height={22}
+            alt={branding.appName}
+            className="h-[22px] w-auto object-contain"
+            priority
+          />
         )}
       </div>
 

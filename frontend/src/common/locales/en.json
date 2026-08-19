@@ -1,7 +1,7 @@
 {
   "onboarding": {
     "badge": "Invitation Onboarding",
-    "welcomeTitle": "Welcome to SpeedyMesh",
+    "welcomeTitle": "Welcome to {{appName}}",
     "welcomeSubtitle": "Get started with {{org}} by setting up your account",
     "welcomeSubtitleGeneric": "Set up your account to get started",
     "stepReview": "Review",
@@ -343,7 +343,8 @@
     "errors": {
       "nameRequired": "You must select a user for the team admin.",
       "teamNameAlreadyExists": "Team name already exists.",
-      "unexpectedError": "An unexpected error occurred. Please contact the administrator."
+      "unexpectedError": "An unexpected error occurred. Please contact the administrator.",
+      "inviteFailedTeamCreated": "Invitation failed and the team could not be removed. Please delete it manually or contact an administrator."
     },
     "managementValidationFields": {
       "teamName": "Team name is required."
@@ -403,6 +404,10 @@
     "password": "Enter password",
     "roleL": "Role",
     "textDel": "Are you sure you want to delete this item? This action cannot be undone.",
+    "typeToConfirm": "Type",
+    "confirmWord": "delete",
+    "toConfirm": "to confirm.",
+    "nameMismatch": "The text does not match. Please type the confirmation word exactly.",
     "userLabel": "Username"
   },
   "adminsManagement": {
@@ -627,7 +632,9 @@
     "validating": "Validating...",
     "checking": "checking...",
     "notSet": "Not Set",
-    "lastUpdate": "Last Update"
+    "lastUpdate": "Last Update",
+    "refresh": "Refresh",
+    "retry": "Retry"
   },
   "contractCard": {
     "typeBadge": "Data Contract",
@@ -952,6 +959,12 @@
       "cancelButton": "Cancel",
       "deleteButton": "Delete Data Contract"
     },
+    "actionSuccess": {
+      "close": "Close",
+      "create": "Data Contract Created",
+      "update": "Data Contract Updated",
+      "delete": "Data Contract Deleted"
+    },
     "errorLoadingContract": "Error loading data contract",
     "loading": "Loading...",
     "noContractsFoundMessage": "No data contracts found",
@@ -1102,6 +1115,13 @@
     "noFilterResults": "No pipelines match your filters."
   },
   "dataProduct": {
+    "actionSuccess": {
+      "close": "Close",
+      "update": "Data Product Updated",
+      "updateMessage": "The data product has been updated successfully.",
+      "delete": "Data Product Deleted",
+      "deleteMessage": "The data product has been deleted successfully."
+    },
     "status": {
       "success": "Success",
       "running": "Running",
@@ -1341,7 +1361,41 @@
     "noDataForDataModel": "No data available yet to display the data model.",
     "dataModelError": "Unable to load the data model at the moment.",
     "dataTabReadyTitle": "Data Available",
-    "dataTabReadyDesc": "Records have been ingested into this data product."
+    "dataTabReadyDesc": "Records have been ingested into this data product.",
+    "secondTabLineage": "Lineage",
+    "lineage": {
+      "title": "Data Flow Lineage",
+      "subtitle": "Upstream to downstream flow across Airflow, MinIO, ClickHouse, the backend database and Superset.",
+      "loading": "Loading lineage…",
+      "error": "Unable to load lineage.",
+      "empty": "No lineage available for this data product yet.",
+      "statusResolved": "In DataHub",
+      "statusAuthError": "Auth error",
+      "statusUnavailable": "Unavailable",
+      "statusAbsent": "Not ingested",
+      "fields": "fields",
+      "tasks": "tasks",
+      "contextTitle": "Context",
+      "schemaTitle": "Schema",
+      "tasksTitle": "Pipeline tasks",
+      "propertiesTitle": "Properties",
+      "colName": "Column",
+      "colType": "Type",
+      "openExternal": "Open task in Airflow",
+      "openInSource": "Open in source",
+      "datahubEdges": "DataHub relationships",
+      "resolvedOf": "{{resolved}}/{{total}} in DataHub",
+      "authWarning": "Auth issue",
+      "legendConfirmed": "Confirmed edge",
+      "legendInferred": "Data-flow topology",
+      "stage": {
+        "airflow": "Airflow DAG",
+        "minio": "MinIO",
+        "clickhouse": "ClickHouse",
+        "backend_db": "Backend DB",
+        "superset": "Superset"
+      }
+    }
   },
   "dataProductExecution": {
     "controlProcess": "Control the execution process:",
@@ -1500,17 +1554,17 @@
     "userRequired": "A user must be selected"
   },
   "DeleteTeamSidebar": {
-    "deleteTeamSuccess": "Team deleted successfully",
-    "cancelButton": "Cancel",
+    "confirmDel": "Delete Team",
+    "textDel": "This will permanently delete this team and remove all of its members.",
     "cannotUndo": "This action cannot be undone.",
-    "confirmDel": "Delete Organization",
-    "confirmWord": "confirm",
-    "deleteButton": "Delete",
-    "deleteTeamError": "Failed to delete organization.",
-    "nameMismatch": "The name does not match.",
-    "textDel": "You are about to permanently delete this organization and all of its data.",
-    "toConfirm": "to proceed.",
-    "typeToConfirm": "Type"
+    "typeToConfirm": "Please type",
+    "toConfirm": "to confirm.",
+    "confirmWord": "delete",
+    "nameMismatch": "The text does not match. Please type the confirmation word exactly.",
+    "cancelButton": "Cancel",
+    "deleteButton": "Delete Team",
+    "deleteTeamSuccess": "Team deleted successfully",
+    "deleteTeamError": "Failed to delete team. Please try again."
   },
   "errors": {
     "accessTypeRequired": "Access type is required",
@@ -1604,7 +1658,7 @@
     "helpText": "The input port shows how raw data enters this product — it links to the upstream pipeline responsible for ingesting and delivering data for processing."
   },
   "learnMore": {
-    "learnMoreText": "Learn More about SpeedyMesh"
+    "learnMoreText": "Learn More about {{appName}}"
   },
   "lightweightProduct": {
     "contractStep": {
@@ -1670,7 +1724,7 @@
   },
   "login": {
     "LoginBtn": "Login",
-    "WelcomeMessage": "Welcome to SpeedyMesh",
+    "WelcomeMessage": "Welcome to {{appName}}",
     "WelcomeText": "A secure and scalable platform for decentralized data sharing.",
     "WelcomeText2": "Built for trust, interoperability, and cross-sector collaboration."
   },
@@ -1727,6 +1781,12 @@
     "11": "December"
   },
   "accessRequestList": {
+    "actionSuccess": {
+      "close": "Close",
+      "approved": "Request Approved",
+      "denied": "Request Denied",
+      "revoked": "Access Revoked"
+    },
     "title": "Access Requests",
     "subtitle": "Manage incoming access requests to your data products and track requests you've sent.",
     "statCards": {
@@ -1983,6 +2043,11 @@
     "YESTERDAY": "YESTERDAY"
   },
   "pipeline": {
+    "actionSuccess": {
+      "close": "Close",
+      "create": "Pipeline Created",
+      "delete": "Pipeline Deleted"
+    },
     "actions": {
       "addPipeline": "Add Pipeline",
       "createPipeline": "Create Pipeline",
@@ -2026,7 +2091,8 @@
       "processStatus": "Status",
       "successMessage": "Data Pipeline deleted successfully",
       "title": "Delete Data Pipeline: ",
-      "warningMessage": "Warning! After deleting the data pipeline, the following process chains will be disabled:"
+      "warningMessage": "Warning! After deleting the data pipeline, the following process chains will be disabled:",
+      "warningMessageNoChains": "Warning! Deleting this data pipeline cannot be undone."
     },
     "list": {
       "all": "All",
@@ -2068,7 +2134,8 @@
         "uploadPipelineFile": "Upload data pipeline file",
         "error": "File upload failed",
         "errorInvalidType": "Only .hpl data pipeline files are supported.",
-        "errorTooManyFiles": "Please upload only one file."
+        "errorTooManyFiles": "Please upload only one file.",
+        "virusScanUnavailable": "Virus scanning is unavailable, so the upload was rejected. Please try again later."
       },
       "pipelineName": "Pipeline Name",
       "alreadyExists": "A pipeline with this name already exists. Please choose a different name."
@@ -2170,7 +2237,7 @@
     "teamsLabel": "Creation Date"
   },
   "topbar": {
-    "homeTitle": "Speedymesh Data Space Framework",
+    "homeTitle": "{{appName}} Data Space Framework",
     "accessRequests": "Access Requests",
     "admin": "Admin",
     "appAccounts": "App Accounts",
@@ -2409,7 +2476,7 @@
       "noteForOrgAdmin": "Organisation Admin invitations are for team administrators only",
       "noteForTeamAdmin": "Team Admin invitations are for standard users only",
       "emailLabel": "Email Address",
-      "emailPlaceholder": "hello@speedykom.de",
+      "emailPlaceholder": "new.user@{{appDomain}}",
       "invalidEmail": "Please enter a valid email address.",
       "messageLabel": "Invitation Message",
       "optional": "Optional",
@@ -2464,21 +2531,52 @@
       "title": "Enable User",
       "description": "Re-enabling \"{{name}}\" will restore their access to the platform.",
       "cancel": "Cancel",
-      "confirm": "Enable User"
+      "confirm": "Enable User",
+      "typeToConfirm": "Type",
+      "confirmWord": "enable",
+      "toConfirm": "to confirm.",
+      "nameMismatch": "The text does not match. Please type the confirmation word exactly."
     },
     "disableModal": {
       "title": "Disable User",
       "description": "Disabling \"{{name}}\" will prevent them from accessing the platform. You can re-enable them at any time.",
       "confirming": "Disabling user — you can still cancel...",
       "cancel": "Cancel",
-      "confirm": "Disable User"
+      "confirm": "Disable User",
+      "typeToConfirm": "Type",
+      "confirmWord": "disable",
+      "toConfirm": "to confirm.",
+      "nameMismatch": "The text does not match. Please type the confirmation word exactly."
     },
     "deleteModal": {
       "title": "Delete User",
       "description": "This will permanently delete \"{{name}}\" and all associated data. This action cannot be undone.",
       "confirming": "Deleting user — you can still cancel...",
       "cancel": "Cancel",
-      "confirm": "Delete User"
+      "confirm": "Delete User",
+      "typeToConfirm": "Type",
+      "confirmWord": "delete",
+      "toConfirm": "to confirm.",
+      "nameMismatch": "The text does not match. Please type the confirmation word exactly."
+    },
+    "actionSuccess": {
+      "close": "Close",
+      "delete": {
+        "title": "User Deleted",
+        "message": "The user has been permanently deleted."
+      },
+      "disable": {
+        "title": "User Disabled",
+        "message": "The user has been disabled and can no longer access the platform."
+      },
+      "enable": {
+        "title": "User Enabled",
+        "message": "The user has been enabled and can access the platform again."
+      },
+      "add": {
+        "title": "User Created",
+        "message": "The new user account has been created successfully."
+      }
     },
     "tabs": {
       "allUsers": "All Users",
@@ -2703,6 +2801,8 @@
     "inviteAdminLabel": "Invite Administrator",
     "inviteNewAdmin": "Invite New Admin",
     "messageLabel": "Message",
+    "pendingTitle": "Pending Activation",
+    "pendingDesc": "The invitation will be sent once the organization is created.",
     "messagePlaceholder": "Add a personal message (optional)...",
     "orgCreatedInviteEmailExists": "Organization created. The email address is already in use.",
     "orgCreatedInviteFailed": "Organization created, but the invitation could not be sent.",
@@ -2710,8 +2810,9 @@
     "orgNameLabel": "Organization Name",
     "orgNamePlaceholder": "e.g., Acme Corporation",
     "subtitle": "Create a new organization and invite an administrator.",
-    "successMessage": "Organization created successfully.",
-    "successMessageWithInvite": "Organization created and invitation sent.",
+    "successTitle": "Organization Created",
+    "successMessage": "The organization has been created successfully.",
+    "successMessageWithInvite": "The organization was created and an invitation has been sent to the administrator.",
     "title": "Create Organization",
     "selectAdminLabel": "Organisation Administrator",
     "selectExistingAdminBtn": "Select Existing Admin",
@@ -2779,5 +2880,9 @@
     "description": "An unexpected error occurred while rendering this page. You can reload to try again or go back to the home page.",
     "reload": "Reload",
     "home": "Go to home"
+  },
+  "apiError": {
+    "supportCode": "Something went wrong. Support code: {{code}}",
+    "supportCodeLabel": "Support code"
   }
 }

@@ -6,6 +6,7 @@ import {
   useCheckEmailAvailabilityMutation,
 } from '@/modules/admin/admin';
 import { toast } from 'react-toastify';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { OrgFormFields } from './shared/OrgFormFields';
 import {
   type AdminSelectorResult,
@@ -31,6 +32,10 @@ export default function CreateOrgModal({
     useState<AdminSelectorResult>(EMPTY_ADMIN_RESULT);
   const [emailError, setEmailError] = useState('');
 
+  const [successState, setSuccessState] = useState<{
+    email: string | null;
+  } | null>(null);
+
   const [createOrganization, { isLoading: isCreating }] =
     useCreateOrganizationMutation();
   const [sendInvitation, { isLoading: isSending }] =
@@ -48,6 +53,7 @@ export default function CreateOrgModal({
     setOrgNameError('');
     setAdminResult(EMPTY_ADMIN_RESULT);
     setEmailError('');
+    setSuccessState(null);
   };
 
   const handleClose = () => {
@@ -125,11 +131,13 @@ export default function CreateOrgModal({
             ? { message: adminResult.message.trim() }
             : {}),
         }).unwrap();
-        toast.success(t('createOrgModal.successMessageWithInvite'));
+        setSuccessState({ email: adminResult.email.trim() });
+        return;
       } catch (err: any) {
         const errorMsg: string = err?.data?.error?.toLowerCase() ?? '';
         const hasPendingInvite = errorMsg.includes('pending invitation');
         const userExists = err?.status === 409 && !hasPendingInvite;
+        // Org was already created — inform the user clearly (partial success)
         toast.warning(
           hasPendingInvite
             ? t('createOrgModal.orgCreatedInvitePending')
@@ -137,14 +145,37 @@ export default function CreateOrgModal({
               ? t('createOrgModal.orgCreatedInviteEmailExists')
               : t('createOrgModal.orgCreatedInviteFailed')
         );
+        reset();
+        onClose();
+        return;
       }
-    } else {
-      toast.success(t('createOrgModal.successMessage'));
     }
 
-    reset();
-    onClose();
+    // Clean success (org created, no invite needed) — show a confirmation popup
+    // instead of a toast, so org creation gives the same feedback as other actions.
+    setSuccessState({ email: null });
   };
+
+  if (successState) {
+    return (
+      <ConfirmationModal
+        variant="success"
+        solidIcon
+        title={t('createOrgModal.successTitle')}
+        message={
+          successState.email
+            ? t('createOrgModal.successMessageWithInvite')
+            : t('createOrgModal.successMessage')
+        }
+        detail={successState.email ?? undefined}
+        confirmLabel={t('buttons.close')}
+        onClose={() => {
+          reset();
+          onClose();
+        }}
+      />
+    );
+  }
 
   return (
     <Modal
@@ -166,7 +197,7 @@ export default function CreateOrgModal({
             type="button"
             onClick={handleSubmit}
             disabled={isLoading || orgName.trim().length < 3 || isInviteInvalid}
-            className="px-5 py-2.5 rounded-lg bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+            className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isLoading
               ? t('createOrgModal.creatingBtn')

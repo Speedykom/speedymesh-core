@@ -11,7 +11,8 @@ import {
   isValidObjectOrPropertyName,
   validateDummyData,
 } from '@/common/utils/formValidators';
-import { X, Edit3, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
+import { X, Edit3, CheckCircle, AlertCircle } from 'lucide-react';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 
 import type {
   Property,
@@ -33,12 +34,14 @@ interface EditDataContractProps {
   panelState: boolean;
   closePanel: () => void;
   refetch: () => void;
+  onSuccess?: () => void;
 }
 
 export const EditDataContract = ({
   panelState,
   closePanel,
   refetch,
+  onSuccess,
 }: EditDataContractProps) => {
   const { handleSubmit } = useForm({ mode: 'onChange' });
   const { t } = useTranslation();
@@ -407,9 +410,9 @@ export const EditDataContract = ({
         },
       }).unwrap();
 
-      toast.success(t('dataContract.editDataContract.successMessage'));
       refetch();
       closePanel();
+      onSuccess?.();
     } catch (err) {
       toast.error(t('dataContract.editDataContract.errorMessage'));
     }
@@ -494,11 +497,10 @@ export const EditDataContract = ({
   if (isLoading) {
     return (
       <div className="fixed inset-0 bg-black/50 z-[10000] flex items-center justify-center p-4">
-        <div className="bg-white rounded-lg p-6 flex items-center gap-3">
-          <Loader2 className="w-6 h-6 animate-spin text-primary" />
-          <span className="text-lg font-medium">
-            {t('dataContract.loading')}
-          </span>
+        <div className="bg-white rounded-lg p-6">
+          <div className="flex items-center justify-center py-12">
+            <PageLoader />
+          </div>
         </div>
       </div>
     );

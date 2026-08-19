@@ -39,7 +39,7 @@ export default function OrganizationNode({
         position={Position.Top}
         id="top"
         style={{
-          background: '#56A09A',
+          background: 'rgb(var(--color-primary))',
           width: 8,
           height: 8,
           border: '2px solid white',
@@ -50,7 +50,7 @@ export default function OrganizationNode({
         position={Position.Right}
         id="right"
         style={{
-          background: '#56A09A',
+          background: 'rgb(var(--color-primary))',
           width: 8,
           height: 8,
           border: '2px solid white',
@@ -61,7 +61,7 @@ export default function OrganizationNode({
         position={Position.Bottom}
         id="bottom"
         style={{
-          background: '#56A09A',
+          background: 'rgb(var(--color-primary))',
           width: 8,
           height: 8,
           border: '2px solid white',
@@ -72,7 +72,7 @@ export default function OrganizationNode({
         position={Position.Left}
         id="left"
         style={{
-          background: '#56A09A',
+          background: 'rgb(var(--color-primary))',
           width: 8,
           height: 8,
           border: '2px solid white',

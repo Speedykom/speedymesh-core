@@ -14,7 +14,7 @@ export function BackButton({
   return (
     <button
       onClick={onClick}
-      className={`inline-flex items-center gap-2 text-[16px] leading-6 text-[#56A09A] hover:text-[#4a908a] transition-colors w-fit ${className}`}
+      className={`inline-flex items-center gap-2 text-[16px] leading-6 text-primary hover:text-primary-hover transition-colors w-fit ${className}`}
     >
       <ArrowLeft className="w-4 h-4" />
       {label}

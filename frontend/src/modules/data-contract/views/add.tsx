@@ -578,9 +578,9 @@ export const AddDataContract = ({
                     <div
                       className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold border-2 transition-all duration-200 ${
                         isCompleted
-                          ? 'bg-[#56A09A] border-[#56A09A] text-white shadow-sm'
+                          ? 'bg-primary border-primary text-white shadow-sm'
                           : isActive
-                            ? 'bg-white border-[#56A09A] text-[#56A09A] shadow-sm'
+                            ? 'bg-white border-primary text-primary shadow-sm'
                             : 'bg-white border-[#EBE6E8] text-[#717171]'
                       } ${isClickable ? 'cursor-pointer group-hover:shadow-md group-hover:scale-105' : 'cursor-default'}`}
                     >
@@ -595,10 +595,10 @@ export const AddDataContract = ({
                     <span
                       className={`text-[12px] font-medium text-center leading-tight transition-colors ${
                         isActive
-                          ? 'text-[#56A09A]'
+                          ? 'text-primary'
                           : isCompleted
                             ? isClickable
-                              ? 'text-[#0B0B0B] group-hover:text-[#56A09A]'
+                              ? 'text-[#0B0B0B] group-hover:text-primary'
                               : 'text-[#0B0B0B]'
                             : 'text-[#717171]'
                       }`}
@@ -612,7 +612,7 @@ export const AddDataContract = ({
                     <div className="flex-1 mx-3 mt-5">
                       <div
                         className={`h-[2px] rounded-full transition-all duration-300 ${
-                          index < currentStep ? 'bg-[#56A09A]' : 'bg-[#EBE6E8]'
+                          index < currentStep ? 'bg-primary' : 'bg-[#EBE6E8]'
                         }`}
                       />
                     </div>
@@ -639,8 +639,8 @@ export const AddDataContract = ({
                 const Icon = meta.icon;
                 return (
                   <div className="flex items-center gap-3 mb-5 pb-5 border-b border-[#EBE6E8]">
-                    <div className="w-9 h-9 rounded-[8px] bg-[#56A09A]/10 flex items-center justify-center flex-shrink-0">
-                      <Icon className="w-4.5 h-4.5 text-[#56A09A]" />
+                    <div className="w-9 h-9 rounded-[8px] bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <Icon className="w-4.5 h-4.5 text-primary" />
                     </div>
                     <div>
                       <p className="text-[14px] font-semibold text-[#0B0B0B] leading-5">
@@ -765,7 +765,7 @@ export const AddDataContract = ({
               <button
                 onClick={() => handleSubmit(handleSave)()}
                 disabled={!isFormValid()}
-                className="flex items-center gap-1.5 h-[34px] px-5 bg-[#56A09A] hover:bg-[#4a908a] disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
+                className="flex items-center gap-1.5 h-[34px] px-5 bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
                 data-testid="dc-create"
               >
                 <Check className="w-4 h-4" />
@@ -775,7 +775,7 @@ export const AddDataContract = ({
               <button
                 onClick={nextStep}
                 disabled={!isStepValid(currentStep)}
-                className="flex items-center gap-1.5 h-[34px] px-5 bg-[#56A09A] hover:bg-[#4a908a] disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
+                className="flex items-center gap-1.5 h-[34px] px-5 bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
                 data-testid="dc-next"
               >
                 {t('dataContract.addDataContract.buttons.next')}

@@ -1,25 +1,30 @@
 import logging
-import re
-import requests
 import os
-from rest_framework.response import Response
+import re
+
+import requests
 from django.http import StreamingHttpResponse
-from rest_framework.views import APIView
+from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
+from keycloak import KeycloakPostError
 from rest_framework import status
 from rest_framework.permissions import AllowAny
-from keycloak import KeycloakPostError
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
 from core.keycloak_impersonation import get_auth_token
 from utils.decorators import team_org_membership_required
-from drf_yasg.utils import swagger_auto_schema
-from drf_yasg import openapi
+
 log = logging.getLogger("SupersetAPI")
+
 
 class SupersetAPI(APIView):
     def authorize(self, headers):
         token = get_auth_token()
-        headers['Authorization'] = f"Bearer {token['access_token']}"
+        headers["Authorization"] = f"Bearer {token['access_token']}"
         log.debug("Added authorization header to Superset request")
         return headers
+
 
 class ListDashboardsAPI(SupersetAPI):
     """
@@ -43,20 +48,24 @@ class ListDashboardsAPI(SupersetAPI):
         """
         log.debug("Listing Superset dashboards with query %s", query)
         url = f"{os.getenv('SUPERSET_BASE_URL')}/dashboard/"
-        headers = self.authorize({
-            "Content-Type": "application/json",
-        })
-        if query:
-            params = {
-                "q": '{"filters": [{"col": "dashboard_title", "opr": "ct", "value": "'+query+'"}]}'
+        headers = self.authorize(
+            {
+                "Content-Type": "application/json",
             }
+        )
+        if query:
+            params = {"q": '{"filters": [{"col": "dashboard_title", "opr": "ct", "value": "' + query + '"}]}'}
             superset_response = requests.get(url=url, headers=headers, params=params)
         else:
             params = {}
             superset_response = requests.get(url=url, headers=headers, params=params)
 
         if superset_response.status_code != 200:
-            log.error("Listing of Superset dashboards failed with code %d: %s", superset_response.status_code, superset_response.text)
+            log.error(
+                "Listing of Superset dashboards failed with code %d: %s",
+                superset_response.status_code,
+                superset_response.text,
+            )
             return Response(
                 {"errorMessage": superset_response.text},
                 status=superset_response.status_code,
@@ -88,23 +97,24 @@ class ListChartsAPI(SupersetAPI):
         Endpoint for listing superset charts
         """
         url = f"{os.getenv('SUPERSET_BASE_URL')}/chart/"
-        headers = self.authorize({
-            "Content-Type": "application/json",
-        })
+        headers = self.authorize(
+            {
+                "Content-Type": "application/json",
+            }
+        )
 
         if query:
             params = {
-                "q": '{"filters": [{"col": "slice_name", "opr": "ct", "value": "'+query+'"}], "columns": ["slice_url", "slice_name", "viz_type", "datasource_name_text", "created_by", "created_on_delta_humanized", "changed_by"], "page_size": 1000000}'
+                "q": '{"filters": [{"col": "slice_name", "opr": "ct", "value": "'
+                + query
+                + '"}], "columns": ["slice_url", "slice_name", "viz_type", "datasource_name_text", "created_by", "created_on_delta_humanized", "changed_by"], "page_size": 1000000}'
             }
             response = requests.get(url=url, headers=headers, params=params)
         else:
             response = requests.get(url=url, headers=headers)
 
-
         if response.status_code != 200:
-            return Response(
-                {"errorMessage": response.json()}, status=response.status_code
-            )
+            return Response({"errorMessage": response.json()}, status=response.status_code)
 
         return Response(response.json(), status=status.HTTP_200_OK)
 
@@ -124,7 +134,7 @@ class EnableEmbed(SupersetAPI):
         tags=["Superset"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            properties={'uid': openapi.Schema(type=openapi.TYPE_STRING, description="Dashboard UID")},
+            properties={"uid": openapi.Schema(type=openapi.TYPE_STRING, description="Dashboard UID")},
         ),
         responses={200: openapi.Response(description="Embed config")},
     )
@@ -137,9 +147,11 @@ class EnableEmbed(SupersetAPI):
 
         url = f"{os.getenv('SUPERSET_BASE_URL')}/dashboard/{uid}/embedded"
 
-        headers = self.authorize({
-            "Content-Type": "application/json",
-        })
+        headers = self.authorize(
+            {
+                "Content-Type": "application/json",
+            }
+        )
 
         response = requests.post(
             url,
@@ -148,9 +160,7 @@ class EnableEmbed(SupersetAPI):
         )
 
         if response.status_code != 200:
-            return Response(
-                {"errorMessage": response.json()}, status=response.status_code
-            )
+            return Response({"errorMessage": response.json()}, status=response.status_code)
 
         return Response(response.json(), status=status.HTTP_200_OK)  # result.uuid
 
@@ -183,6 +193,7 @@ class GetEmbeddable(SupersetAPI):
 
         return Response(response.json(), status=response.status_code)  # result.uuid
 
+
 class GetThumbnail(SupersetAPI):
     keycloak_scopes = {
         "GET": "dashboard:read",
@@ -204,8 +215,8 @@ class GetThumbnail(SupersetAPI):
         """
         Endpoint for getting dashboard thumbnail
         """
-        superset_base_url = os.getenv('SUPERSET_BASE_URL')
-        dashboard_id = kwargs['id']
+        superset_base_url = os.getenv("SUPERSET_BASE_URL")
+        dashboard_id = kwargs["id"]
         dashboard_meta_url = f"{superset_base_url}/dashboard/{dashboard_id}"
         headers = self.authorize({})
 
@@ -214,13 +225,12 @@ class GetThumbnail(SupersetAPI):
             if not meta_data_response.ok:
                 logging.error("Failed to fetch dashboard metadata (status code %d)", meta_data_response.status_code)
                 return Response(
-                    {"errorMessage": "Dashboard not found or inaccessible"},
-                    status=meta_data_response.status_code
+                    {"errorMessage": "Dashboard not found or inaccessible"}, status=meta_data_response.status_code
                 )
 
-            dashboard_data = meta_data_response.json()['result']
-            thumbnail_url = dashboard_data.get('thumbnail_url')
-            chart_count = len(dashboard_data.get('charts', []))
+            dashboard_data = meta_data_response.json()["result"]
+            thumbnail_url = dashboard_data.get("thumbnail_url")
+            chart_count = len(dashboard_data.get("charts", []))
 
             # Handle empty dashboards by returning 204
             if chart_count == 0:
@@ -232,31 +242,23 @@ class GetThumbnail(SupersetAPI):
                 return self._trigger_thumbnail_generation(dashboard_id, headers)
 
             superset_root_url = re.search(r"^(.*?)(?:/api/v\d+)?$", superset_base_url).group(1)
-            thumbnail_response = requests.get(
-                f"{superset_root_url}{thumbnail_url}",
-                headers=headers,
-                stream=True
-            )
+            thumbnail_response = requests.get(f"{superset_root_url}{thumbnail_url}", headers=headers, stream=True)
 
             if thumbnail_response.ok:
                 return StreamingHttpResponse(
                     thumbnail_response.iter_content(chunk_size=None),
                     status=thumbnail_response.status_code,
-                    content_type=thumbnail_response.headers.get('Content-Type')
+                    content_type=thumbnail_response.headers.get("Content-Type"),
                 )
 
             logging.error("Failed to read thumbnail (status code %d)", thumbnail_response.status_code)
             return Response(
-                {"errorMessage": "Failed to read thumbnail from Superset"},
-                status=thumbnail_response.status_code
+                {"errorMessage": "Failed to read thumbnail from Superset"}, status=thumbnail_response.status_code
             )
 
-        except Exception as e:
+        except Exception:
             logging.exception("Unexpected error in thumbnail generation")
-            return Response(
-                {"errorMessage": "Internal server error during thumbnail processing"},
-                status=500
-            )
+            return Response({"errorMessage": "Internal server error during thumbnail processing"}, status=500)
 
     def _trigger_thumbnail_generation(self, dashboard_id, headers):
         """Explicitly trigger thumbnail generation if none exists"""
@@ -264,14 +266,9 @@ class GetThumbnail(SupersetAPI):
         response = requests.post(generate_url, headers=headers)
 
         if response.status_code == 202:
-            return Response(
-                {"message": "Thumbnail generation in progress"},
-                status=202
-            )
-        return Response(
-            {"errorMessage": "Failed to generate thumbnail"},
-            status=response.status_code
-        )
+            return Response({"message": "Thumbnail generation in progress"}, status=202)
+        return Response({"errorMessage": "Failed to generate thumbnail"}, status=response.status_code)
+
 
 class GetFavoriteStatus(SupersetAPI):
     """
@@ -293,7 +290,7 @@ class GetFavoriteStatus(SupersetAPI):
         """
         Endpoint for getting dashboard favorite status for the current user
         """
-        if query == '[]' or query == None:
+        if query == "[]" or query is None:
             return Response({"result": "No favorite dashboard were provided"}, status=status.HTTP_400_BAD_REQUEST)
 
         url = f"{os.getenv('SUPERSET_BASE_URL')}/dashboard/favorite_status/?q={query}"
@@ -301,6 +298,7 @@ class GetFavoriteStatus(SupersetAPI):
 
         response = requests.get(url, headers=headers)
         return Response(response.json(), status=response.status_code)  # result.uuid
+
 
 class AddFavorite(SupersetAPI):
     """
@@ -317,7 +315,7 @@ class AddFavorite(SupersetAPI):
         tags=["Superset"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            properties={'id': openapi.Schema(type=openapi.TYPE_STRING, description="Dashboard ID")},
+            properties={"id": openapi.Schema(type=openapi.TYPE_STRING, description="Dashboard ID")},
         ),
         responses={200: openapi.Response(description="Favorite added")},
     )
@@ -329,9 +327,11 @@ class AddFavorite(SupersetAPI):
         id = request.data.get("id", None)
 
         url = f"{os.getenv('SUPERSET_BASE_URL')}/dashboard/{id}/favorites/"
-        headers = self.authorize({
-            "Content-Type": "application/json",
-        })
+        headers = self.authorize(
+            {
+                "Content-Type": "application/json",
+            }
+        )
 
         response = requests.post(
             url,
@@ -340,11 +340,10 @@ class AddFavorite(SupersetAPI):
         )
 
         if response.status_code != 200:
-            return Response(
-                {"errorMessage": response.json()}, status=response.status_code
-            )
+            return Response({"errorMessage": response.json()}, status=response.status_code)
 
         return Response(response.json(), status=status.HTTP_200_OK)
+
 
 class RemoveFavorite(SupersetAPI):
     """
@@ -361,7 +360,7 @@ class RemoveFavorite(SupersetAPI):
         tags=["Superset"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            properties={'id': openapi.Schema(type=openapi.TYPE_STRING, description="Dashboard ID")},
+            properties={"id": openapi.Schema(type=openapi.TYPE_STRING, description="Dashboard ID")},
         ),
         responses={200: openapi.Response(description="Favorite removed")},
     )
@@ -373,9 +372,11 @@ class RemoveFavorite(SupersetAPI):
         id = request.data.get("id", None)
 
         url = f"{os.getenv('SUPERSET_BASE_URL')}/dashboard/{id}/favorites/"
-        headers = self.authorize({
-            "Content-Type": "application/json",
-        })
+        headers = self.authorize(
+            {
+                "Content-Type": "application/json",
+            }
+        )
 
         response = requests.delete(
             url,
@@ -383,11 +384,10 @@ class RemoveFavorite(SupersetAPI):
             headers=headers,
         )
         if response.status_code != 200:
-            return Response(
-                {"errorMessage": response.json()}, status=response.status_code
-            )
+            return Response({"errorMessage": response.json()}, status=response.status_code)
 
         return Response(response.json(), status=status.HTTP_200_OK)
+
 
 class GuestTokenApi(SupersetAPI):
     """
@@ -404,7 +404,7 @@ class GuestTokenApi(SupersetAPI):
         tags=["Superset"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            properties={'id': openapi.Schema(type=openapi.TYPE_STRING, description="Dashboard ID")},
+            properties={"id": openapi.Schema(type=openapi.TYPE_STRING, description="Dashboard ID")},
         ),
         responses={200: openapi.Response(description="Guest token")},
     )
@@ -414,9 +414,11 @@ class GuestTokenApi(SupersetAPI):
         Endpoint for getting superset guest token
         """
         url = f"{os.getenv('SUPERSET_BASE_URL')}/security/guest_token/"
-        headers = self.authorize({
-            "Content-Type": "application/json",
-        })
+        headers = self.authorize(
+            {
+                "Content-Type": "application/json",
+            }
+        )
 
         payload = {
             "user": {
@@ -431,9 +433,7 @@ class GuestTokenApi(SupersetAPI):
         response = requests.post(url, json=payload, headers=headers)
 
         if response.status_code != 200:
-            return Response(
-                {"errorMessage": response.json()}, status=response.status_code
-            )
+            return Response({"errorMessage": response.json()}, status=response.status_code)
 
         return Response(response.json(), status=status.HTTP_200_OK)
 
@@ -463,10 +463,7 @@ class CsrfTokenApi(SupersetAPI):
         try:
             auth_token = get_auth_token()
         except KeycloakPostError as err:
-            return {
-                "status": err.response_code,
-                "message": err.error_message
-            }
+            return {"status": err.response_code, "message": err.error_message}
 
         headers = {
             "Authorization": f"Bearer {auth_token['access_token']}",
@@ -475,8 +472,6 @@ class CsrfTokenApi(SupersetAPI):
         response = requests.get(url=url, headers=headers)
 
         if response.status_code != 200:
-            return Response(
-                {"errorMessage": response.json()}, status=response.status_code
-            )
+            return Response({"errorMessage": response.json()}, status=response.status_code)
 
         return Response({"data": response.json()}, status=status.HTTP_200_OK)

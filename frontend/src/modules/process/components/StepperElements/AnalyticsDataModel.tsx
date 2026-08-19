@@ -1,6 +1,7 @@
 import React from 'react';
 import { useGetDatasourceInfoQuery } from '../../process';
 import { useTranslation } from 'react-i18next';
+import { InlineLoader } from '@/common/components/ui/PageLoader';
 
 interface DatasourceInfoProps {
   dataSourceName: string;
@@ -10,7 +11,7 @@ const DatasourceInfo: React.FC<DatasourceInfoProps> = ({ dataSourceName }) => {
   const { data, error, isLoading } = useGetDatasourceInfoQuery(dataSourceName);
   const { t } = useTranslation();
 
-  if (isLoading) return <div>Loading...</div>;
+  if (isLoading) return <InlineLoader />;
   if (error) return <div>An error occurred</div>;
   if (!data) return <div>No data available</div>;
 

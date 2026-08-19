@@ -1209,7 +1209,7 @@ class DataProductViewSet(ViewSet):
                 metadata={"uploaded": f"{timezone.now()}"},
             )
         except S3Error as e:
-            logging.error(f"Failed to upload YAML to MinIO: {str(e)}")
+            logger.exception("Failed to upload data product YAML to MinIO")
             return Response(
                 {"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
@@ -1295,7 +1295,7 @@ class DataProductViewSet(ViewSet):
                 last_update=timezone.now(),
             )
         except Exception as e:
-            logging.error(f"Error updating data product: {str(e)}")
+            logger.exception("Failed to update data product")
             return Response(
                 {"error": f"An error occurred during update: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
@@ -1323,11 +1323,11 @@ class DataProductViewSet(ViewSet):
                 metadata={"uploaded": f"{timezone.now()}"},
             )
 
-            logging.info(f"Successfully uploaded updated YAML to MinIO for {updated_product.name}")
+            logger.info(f"Successfully uploaded updated YAML to MinIO for {updated_product.name}")
 
         except (S3Error, Exception) as e:
             error_type = "S3Error" if isinstance(e, S3Error) else "Error"
-            logging.error(f"Failed to upload YAML to MinIO ({error_type}): {str(e)}")
+            logger.exception("Failed to upload updated data product YAML (%s)", error_type)
 
         return Response(DataProductSerializer(updated_product).data, status=status.HTTP_200_OK)
 
@@ -1956,14 +1956,14 @@ class DataProductTokenViewSet(ViewSet):
 
                 return http_response
 
-            except S3Error as e:
-                print(f"Error downloading file: {e}")
+            except S3Error:
+                logger.exception("Failed to download data product file")
                 return Response({"error": "download failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
         except AccessToken.DoesNotExist:
             return Response({"error": "invalid token"}, status=status.HTTP_404_NOT_FOUND)
-        except Exception as e:
-            print(f"Unexpected error: {e}")
+        except Exception:
+            logger.exception("Unexpected data product token error")
             return Response({"error": "internal server error"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     @swagger_auto_schema(
@@ -2007,8 +2007,8 @@ class DataProductTokenViewSet(ViewSet):
 
         except AccessToken.DoesNotExist:
             return Response({"error": "token not found"}, status=status.HTTP_404_NOT_FOUND)
-        except Exception as e:
-            print(f"Unexpected error: {e}")
+        except Exception:
+            logger.exception("Unexpected data product token error")
             return Response({"error": "internal server error"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 

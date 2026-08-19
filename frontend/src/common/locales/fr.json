@@ -2880,5 +2880,9 @@
     "description": "Une erreur inattendue s'est produite lors de l'affichage de cette page. Vous pouvez recharger pour réessayer ou revenir à l'accueil.",
     "reload": "Recharger",
     "home": "Aller à l'accueil"
+  },
+  "apiError": {
+    "supportCode": "Une erreur est survenue. Code d'assistance : {{code}}",
+    "supportCodeLabel": "Code d'assistance"
   }
 }

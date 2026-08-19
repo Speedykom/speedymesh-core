@@ -33,6 +33,7 @@ import {
 import Breadcrumbs from '@/common/components/ui/Breadcrumbs';
 import { toast } from 'react-toastify';
 import NotificationPopup from './NotificationPopup';
+import { logger } from '@/common/utils/logger';
 import {
   useGetNotificationsQuery,
   useGetUnreadCountQuery,
@@ -99,7 +100,7 @@ export default function TopBar() {
       .then(() => {
         return logoutFromHop().catch((err) => {
           // eslint-disable-next-line no-console
-          console.warn(err);
+          logger.warn(err);
         });
       })
       .then(() => {

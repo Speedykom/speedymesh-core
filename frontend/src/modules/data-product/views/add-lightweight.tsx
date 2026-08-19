@@ -1,18 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import ReactDOM from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Zap,
-  X,
-  ChevronLeft,
-  ChevronRight,
+  Workflow,
   FileText,
   ClipboardList,
   Check,
   ExternalLink,
-  Loader2,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import {
+  EntityModal,
+  type EntityModalStep,
+} from '@/common/components/ui/EntityModal';
 import {
   useCheckDataProductNameQuery,
   useCreateLightweightDataProductMutation,
@@ -48,27 +46,26 @@ interface AddLightweightProductProps {
   onCreationSuccess?: () => void;
 }
 
-const STEP_LABELS = ['Pipeline', 'Contract', 'Details'] as const;
-
-const STEP_META = [
+const STEPS: EntityModalStep[] = [
   {
-    icon: Zap,
+    label: 'Pipeline',
+    icon: Workflow,
     title: 'Data Pipeline',
     subtitle: 'Set up your Apache Hop pipeline.',
   },
   {
+    label: 'Contract',
     icon: FileText,
     title: 'Data Contract',
     subtitle: 'Define your data schema and structure.',
   },
   {
+    label: 'Details',
     icon: ClipboardList,
     title: 'Product Details',
     subtitle: 'Configure metadata, domain, and tags.',
   },
 ];
-
-const TOTAL_STEPS = STEP_LABELS.length;
 
 const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
   isOpen,
@@ -106,6 +103,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
     string | null
   >(null);
   const [supersetRootUrl, setSupersetRootUrl] = useState<string | null>(null);
+  const [isDone, setIsDone] = useState(false);
 
   const initialState = {
     name: '',
@@ -245,6 +243,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
     setPipelineCreated(false);
     setSelectedExistingContractId(null);
     setSupersetRootUrl(null);
+    setIsDone(false);
     onClose();
   };
 
@@ -526,7 +525,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
       setSupersetRootUrl(creation?.superset_root_url ?? null);
       toast.success(t('addLightweightProduct.success'));
       if (onCreationSuccess) onCreationSuccess();
-      setCurrentStep(3);
+      setIsDone(true);
     } catch (error: any) {
       toast.error(
         error?.data?.message ||
@@ -539,389 +538,197 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
     }
   };
 
-  const isDone = currentStep === 3;
-  const wizardStep = Math.min(currentStep, 2);
-  const StepIcon = STEP_META[wizardStep].icon;
-  const stepTitle = STEP_META[wizardStep].title;
-  const stepSubtitle = STEP_META[wizardStep].subtitle;
+  return (
+    <EntityModal
+      isOpen={isOpen}
+      onClose={handleOnClose}
+      title={t('addLightweightProduct.title')}
+      steps={STEPS}
+      currentStep={isDone ? STEPS.length : currentStep}
+      visitedSteps={visitedSteps}
+      isStepValid={isStepValid}
+      onStepClick={isDone ? () => {} : setCurrentStep}
+      onPrevious={() => setCurrentStep((s) => s - 1)}
+      onNext={handleNext}
+      onSubmit={handleSubmit}
+      previousLabel={t('createProduct.prev')}
+      nextLabel={t('dataProduct.add.nextButton')}
+      submitLabel={
+        isSubmitting
+          ? t('addLightweightProduct.publishing')
+          : t('addLightweightProduct.publish')
+      }
+      cancelLabel={t('common.cancel')}
+      isSubmitDisabled={!isStepValid(2) || isSubmitting || isNameChecking}
+      isSubmitting={isSubmitting}
+      hideFooter={isDone}
+      data-testid="lw-add-panel"
+      closeTestId="lw-add-close"
+      prevTestId="wizard-prev"
+      nextTestId="wizard-next"
+      cancelTestId="wizard-cancel"
+      submitTestId="wizard-publish"
+    >
+      <div>
+        {/* Unified error summary */}
+        {Object.keys(errors).length > 0 && !isDone && (
+          <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-[10px]">
+            <p className="text-[12px] font-semibold text-red-700 mb-1.5">
+              {t(
+                'addLightweightProduct.errors.formHasErrors',
+                'Please fix the following errors:'
+              )}
+            </p>
+            <ul className="space-y-0.5">
+              {Object.values(errors).map((msg, i) => (
+                <li
+                  key={i}
+                  className="text-[12px] text-red-600 flex items-start gap-1.5"
+                >
+                  <span className="mt-1 w-1 h-1 rounded-full bg-red-500 flex-shrink-0" />
+                  {msg}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
-  return ReactDOM.createPortal(
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-        >
-          <motion.div
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl flex flex-col overflow-hidden"
-            style={{ maxHeight: '90vh' }}
-            initial={{ opacity: 0, scale: 0.97, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 8 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-          >
-            {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#EBE6E8]">
-              <div className="flex items-center gap-2">
-                <Zap className="w-5 h-5 text-primary" />
-                <h2 className="text-[16px] font-semibold text-[#0B0B0B]">
-                  {t('addLightweightProduct.title')}
-                </h2>
-              </div>
+        {currentStep === 0 && !isDone && (
+          <HopPipelineEditor
+            pipelineList={pipelineList}
+            onChange={(pipelineData) =>
+              handleInputChange('pipelineData', {
+                ...formData.pipelineData,
+                ...pipelineData,
+              })
+            }
+            errors={{
+              ...errors,
+              ...(pipelineNameHasError && !errors.pipeline
+                ? {
+                    pipeline: t('pipeline.validation.pipelineAlreadyExists'),
+                  }
+                : {}),
+            }}
+            isPipelineNameChecking={isPipelineNameChecking}
+            initialPipelineName={formData.pipelineData.name}
+          />
+        )}
+
+        {currentStep === 1 && !isDone && (
+          <MinimalContractForm
+            contractData={formData.contractData}
+            onChange={(contractData) =>
+              handleInputChange('contractData', contractData)
+            }
+            errors={{
+              ...errors,
+              ...(contractNameHasError &&
+              contractNameCheck &&
+              !errors.contractName
+                ? {
+                    contractName: t(
+                      'addLightweightProduct.errors.contractNameAlreadyExists'
+                    ),
+                  }
+                : {}),
+            }}
+            isContractNameChecking={isContractNameChecking}
+            existingContractId={selectedExistingContractId ?? undefined}
+            onSelectExistingContract={setSelectedExistingContractId}
+          />
+        )}
+
+        {currentStep === 2 && !isDone && (
+          <MinimalProductForm
+            formData={formData as any}
+            handleInputChange={handleInputChange}
+            errors={{
+              ...errors,
+              ...(nameHasError && nameCheck && !errors.name
+                ? {
+                    name: t('addLightweightProduct.errors.nameAlreadyExists'),
+                  }
+                : {}),
+            }}
+            domains={domainsData || []}
+            isNameChecking={isNameChecking}
+            teamName={formData.teamData.name}
+            isTeamsBusy={isTeamsBusy}
+            teamsError={!!teamsError}
+            onRetryTeam={refetchTeams}
+          />
+        )}
+
+        {/* Success screen */}
+        {isDone && (
+          <div className="py-8 flex flex-col items-center text-center">
+            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+              <Check className="w-8 h-8 text-primary" />
+            </div>
+            <h3 className="text-[18px] font-semibold text-[#0B0B0B] mb-2">
+              {t('addLightweightProduct.confirmStepTitle')}
+            </h3>
+            <p className="text-[13px] text-[#717171] mb-6 max-w-sm">
+              {t('addLightweightProduct.confirmStepMessage')}
+            </p>
+
+            <div className="w-full max-w-md grid grid-cols-2 gap-3 mb-6 text-left">
+              {[
+                {
+                  label: t('addLightweightProduct.labels.productName'),
+                  value: formData.name,
+                },
+                {
+                  label: t('addLightweightProduct.labels.pipelineName'),
+                  value: formData.pipelineData?.name,
+                },
+                {
+                  label: t('addLightweightProduct.labels.contractName'),
+                  value: formData.contractData?.name,
+                },
+                {
+                  label: t('addLightweightProduct.labels.scheduleInterval'),
+                  value: formData.scheduleInterval,
+                },
+              ].map(({ label, value }) => (
+                <div
+                  key={label}
+                  className="px-3 py-2.5 bg-primary/5 rounded-[8px] border border-primary/10"
+                >
+                  <p className="text-[11px] text-[#717171] mb-0.5">{label}</p>
+                  <p className="text-[13px] font-medium text-[#0B0B0B] truncate">
+                    {value || '—'}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-3">
               <button
                 onClick={handleOnClose}
-                className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                className="px-4 py-2 text-[13px] font-medium text-[#717171] bg-white border border-[#EBE6E8] rounded-[8px] hover:border-[#0B0B0B]/20 transition-colors"
+                data-testid="wizard-close"
               >
-                <X className="w-5 h-5 text-[#717171]" />
+                {t('common.close')}
               </button>
-            </div>
-
-            {/* Step indicators */}
-            {!isDone && (
-              <div className="px-8 py-5 border-b border-[#EBE6E8]">
-                <div className="flex items-start justify-center">
-                  {STEP_LABELS.map((label, idx) => {
-                    const isActive = idx === currentStep;
-                    const wasVisited = visitedSteps.has(idx);
-                    const isCompleted =
-                      idx < currentStep || (wasVisited && isStepValid(idx));
-                    const isClickable = isCompleted && !isActive;
-                    return (
-                      <div key={idx} className="flex items-start">
-                        {/* Step node */}
-                        <button
-                          type="button"
-                          disabled={!isClickable}
-                          onClick={() => isClickable && setCurrentStep(idx)}
-                          className="flex flex-col items-center gap-2 group focus:outline-none w-[72px]"
-                        >
-                          {/* Circle */}
-                          <div
-                            className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold border-2 transition-all duration-200 ${
-                              isCompleted
-                                ? 'bg-primary border-primary text-white shadow-sm'
-                                : isActive
-                                  ? 'bg-white border-primary text-primary shadow-sm'
-                                  : 'bg-white border-[#EBE6E8] text-[#717171]'
-                            } ${isClickable ? 'cursor-pointer group-hover:shadow-md group-hover:scale-105' : 'cursor-default'}`}
-                          >
-                            {isCompleted && !isActive ? (
-                              <Check className="w-4 h-4" />
-                            ) : (
-                              <span className="text-[14px]">{idx + 1}</span>
-                            )}
-                          </div>
-                          {/* Label */}
-                          <span
-                            className={`text-[11px] font-medium text-center leading-tight transition-colors ${
-                              isActive
-                                ? 'text-primary'
-                                : isCompleted
-                                  ? isClickable
-                                    ? 'text-[#0B0B0B] group-hover:text-primary'
-                                    : 'text-[#0B0B0B]'
-                                  : 'text-[#717171]'
-                            }`}
-                          >
-                            {label}
-                          </span>
-                        </button>
-                        {/* Connector line */}
-                        {idx < TOTAL_STEPS - 1 && (
-                          <div className="w-24 mx-2 mt-5">
-                            <div
-                              className={`h-[2px] rounded-full transition-all duration-300 ${
-                                idx < currentStep
-                                  ? 'bg-primary'
-                                  : 'bg-[#EBE6E8]'
-                              }`}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Step context header */}
-            {!isDone && (
-              <div className="flex items-center gap-3 px-6 py-3 border-b border-[#EBE6E8]">
-                <div className="w-9 h-9 rounded-[8px] bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <StepIcon className="w-[18px] h-[18px] text-primary" />
-                </div>
-                <div>
-                  <p className="text-[14px] font-semibold text-[#0B0B0B] leading-5">
-                    {stepTitle}
-                  </p>
-                  <p className="text-[12px] text-[#717171] leading-4 mt-0.5">
-                    {stepSubtitle}
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* Body */}
-            <div className="flex-1 overflow-y-auto px-6 py-5">
-              {/* Unified error summary — shown after a failed Next/Publish attempt */}
-              {Object.keys(errors).length > 0 && !isDone && (
-                <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-[10px]">
-                  <p className="text-[12px] font-semibold text-red-700 mb-1.5">
-                    {t(
-                      'addLightweightProduct.errors.formHasErrors',
-                      'Please fix the following errors:'
-                    )}
-                  </p>
-                  <ul className="space-y-0.5">
-                    {Object.values(errors).map((msg, i) => (
-                      <li
-                        key={i}
-                        className="text-[12px] text-red-600 flex items-start gap-1.5"
-                      >
-                        <span className="mt-1 w-1 h-1 rounded-full bg-red-500 flex-shrink-0" />
-                        {msg}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={currentStep}
-                  initial={{ opacity: 0, x: 10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -10 }}
-                  transition={{ duration: 0.15 }}
+              {supersetRootUrl && (
+                <a
+                  href={supersetRootUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium bg-primary text-white rounded-[8px] hover:bg-primary-hover transition-colors"
+                  data-testid="wizard-open-superset"
                 >
-                  {currentStep === 0 && (
-                    <HopPipelineEditor
-                      pipelineList={pipelineList}
-                      onChange={(pipelineData) =>
-                        handleInputChange('pipelineData', {
-                          ...formData.pipelineData,
-                          ...pipelineData,
-                        })
-                      }
-                      errors={{
-                        ...errors,
-                        ...(pipelineNameHasError && !errors.pipeline
-                          ? {
-                              pipeline: t(
-                                'pipeline.validation.pipelineAlreadyExists'
-                              ),
-                            }
-                          : {}),
-                      }}
-                      isPipelineNameChecking={isPipelineNameChecking}
-                      initialPipelineName={formData.pipelineData.name}
-                    />
-                  )}
-
-                  {currentStep === 1 && (
-                    <MinimalContractForm
-                      contractData={formData.contractData}
-                      onChange={(contractData) =>
-                        handleInputChange('contractData', contractData)
-                      }
-                      errors={{
-                        ...errors,
-                        ...(contractNameHasError &&
-                        contractNameCheck &&
-                        !errors.contractName
-                          ? {
-                              contractName: t(
-                                'addLightweightProduct.errors.contractNameAlreadyExists'
-                              ),
-                            }
-                          : {}),
-                      }}
-                      isContractNameChecking={isContractNameChecking}
-                      existingContractId={
-                        selectedExistingContractId ?? undefined
-                      }
-                      onSelectExistingContract={setSelectedExistingContractId}
-                    />
-                  )}
-
-                  {currentStep === 2 && (
-                    <MinimalProductForm
-                      formData={formData as any}
-                      handleInputChange={handleInputChange}
-                      errors={{
-                        ...errors,
-                        ...(nameHasError && nameCheck && !errors.name
-                          ? {
-                              name: t(
-                                'addLightweightProduct.errors.nameAlreadyExists'
-                              ),
-                            }
-                          : {}),
-                      }}
-                      domains={domainsData || []}
-                      isNameChecking={isNameChecking}
-                      teamName={formData.teamData.name}
-                      isTeamsBusy={isTeamsBusy}
-                      teamsError={!!teamsError}
-                      onRetryTeam={refetchTeams}
-                    />
-                  )}
-
-                  {/* Success screen */}
-                  {currentStep === 3 && (
-                    <div className="py-8 flex flex-col items-center text-center">
-                      <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-                        <Check className="w-8 h-8 text-primary" />
-                      </div>
-                      <h3 className="text-[18px] font-semibold text-[#0B0B0B] mb-2">
-                        {t('addLightweightProduct.confirmStepTitle')}
-                      </h3>
-                      <p className="text-[13px] text-[#717171] mb-6 max-w-sm">
-                        {t('addLightweightProduct.confirmStepMessage')}
-                      </p>
-
-                      <div className="w-full max-w-md grid grid-cols-2 gap-3 mb-6 text-left">
-                        {[
-                          {
-                            label: t(
-                              'addLightweightProduct.labels.productName'
-                            ),
-                            value: formData.name,
-                          },
-                          {
-                            label: t(
-                              'addLightweightProduct.labels.pipelineName'
-                            ),
-                            value: formData.pipelineData?.name,
-                          },
-                          {
-                            label: t(
-                              'addLightweightProduct.labels.contractName'
-                            ),
-                            value: formData.contractData?.name,
-                          },
-                          {
-                            label: t(
-                              'addLightweightProduct.labels.scheduleInterval'
-                            ),
-                            value: formData.scheduleInterval,
-                          },
-                        ].map(({ label, value }) => (
-                          <div
-                            key={label}
-                            className="px-3 py-2.5 bg-primary/5 rounded-[8px] border border-primary/10"
-                          >
-                            <p className="text-[11px] text-[#717171] mb-0.5">
-                              {label}
-                            </p>
-                            <p className="text-[13px] font-medium text-[#0B0B0B] truncate">
-                              {value || '—'}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="flex items-center gap-3">
-                        <button
-                          onClick={handleOnClose}
-                          className="px-4 py-2 text-[13px] font-medium text-[#717171] bg-white border border-[#EBE6E8] rounded-[8px] hover:border-[#0B0B0B]/20 transition-colors"
-                          data-testid="wizard-close"
-                        >
-                          {t('common.close')}
-                        </button>
-                        {supersetRootUrl && (
-                          <a
-                            href={supersetRootUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium bg-primary text-white rounded-[8px] hover:bg-primary-hover transition-colors"
-                            data-testid="wizard-open-superset"
-                          >
-                            {t('addLightweightProduct.openInSupersetButton')}
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </motion.div>
-              </AnimatePresence>
+                  {t('addLightweightProduct.openInSupersetButton')}
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
             </div>
-
-            {/* Footer */}
-            {!isDone && (
-              <div className="flex items-center justify-between px-6 py-4 border-t border-[#EBE6E8] bg-[#FAFAFA]">
-                <div>
-                  {currentStep > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setCurrentStep((s) => s - 1)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium text-[#717171] hover:text-[#0B0B0B] transition-colors"
-                      data-testid="wizard-prev"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                      {t('createProduct.prev')}
-                    </button>
-                  )}
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleOnClose}
-                    className="px-4 py-2 text-[13px] font-medium text-[#717171] bg-white border border-[#EBE6E8] rounded-[8px] hover:border-[#0B0B0B]/20 transition-colors"
-                  >
-                    {t('common.cancel')}
-                  </button>
-                  {currentStep < 2 ? (
-                    <button
-                      type="button"
-                      onClick={handleNext}
-                      className="inline-flex items-center gap-1.5 px-5 py-2 text-[13px] font-medium rounded-[8px] transition-colors bg-primary text-white hover:bg-primary-hover"
-                      data-testid="wizard-next"
-                    >
-                      {t('dataProduct.add.nextButton')}
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleSubmit}
-                      disabled={isSubmitting || isNameChecking}
-                      className={`inline-flex items-center gap-1.5 px-5 py-2 text-[13px] font-medium rounded-[8px] transition-colors ${
-                        !isSubmitting && !isNameChecking
-                          ? 'bg-primary text-white hover:bg-primary-hover'
-                          : 'bg-[#EBE6E8] text-[#717171] cursor-not-allowed'
-                      }`}
-                      data-testid="wizard-publish"
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          {t('addLightweightProduct.publishing')}
-                        </>
-                      ) : isNameChecking ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          {t('common.checking', 'Checking...')}
-                        </>
-                      ) : (
-                        <>
-                          <Zap className="w-4 h-4" />
-                          {t('addLightweightProduct.publish')}
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>,
-    document.body
+          </div>
+        )}
+      </div>
+    </EntityModal>
   );
 };
 

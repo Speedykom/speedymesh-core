@@ -37,6 +37,7 @@ import AuditTrail from '@/modules/data-product/components/DataProductsView/Audit
 import ExecutionHistory from '@/modules/data-product/components/DataProductsView/ExecutionHistory';
 import ValidationTab from '@/modules/data-product/components/DataProductsView/ValidationTab';
 import Charts from '@/modules/process/components/StepperElements/Charts';
+import DataProductLineage from '@/modules/data-product/components/DataProductsView/DataProductLineage';
 import {
   useGetDataProductPermissionsByIdQuery,
   useGetDataProductQuery,
@@ -53,12 +54,16 @@ import type { DagDetails } from '@/modules/process/interface';
 import { Delete } from '@/modules/data-product/views/delete';
 import { motion, AnimatePresence } from 'framer-motion';
 import TopBar from '@/common/components/layout/TopBar';
+import { Loading } from '@/common/components/ui/Loading';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import ShareDataProductModal from '@/modules/data-product/components/ShareDataProduct';
 import EditDataProduct from '@/modules/data-product/views/edit';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
+import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
+import { Unauthorized } from '@/common/components/ui/Unauth';
 import getConfig from 'next/config';
 import { DATA_PRODUCT_TAB_QUERY_VALUES } from '@/common/constants/notificationTargets';
 import { EmptyState } from '@/common/components/ui/EmptyState';
@@ -85,8 +90,8 @@ function DataProductPreviewTab({
 
   if (isLoading)
     return (
-      <div className="p-4 text-gray-600">
-        {t('common.loading') || 'Loading...'}
+      <div className="flex items-center justify-center py-24">
+        <PageLoader />
       </div>
     );
   if (error) {
@@ -158,6 +163,7 @@ export type TabId =
   | 'execution'
   | 'charts'
   | 'validation'
+  | 'lineage'
   | 'auditTrail'
   | 'governance';
 
@@ -246,6 +252,9 @@ export default function DataProductDetailsPage() {
 
   const { data: myRequestsData, refetch: refetchMyAccessRequests } =
     useGetMyAccessRequestsQuery();
+  const { data: roleData, isLoading: roleLoading } =
+    useGetRealmRoleOfUserQuery();
+  const isSuperAdmin = roleData?.user_data.role === 'super_admin';
   const existingRequest = myRequestsData?.requests?.find(
     (r) =>
       r.resource.id === productId &&
@@ -307,14 +316,18 @@ export default function DataProductDetailsPage() {
     }
   }, [router.query.tab, permissionData]);
 
-  if (productLoading) {
+  if (roleLoading) return null;
+
+  if (isSuperAdmin) {
     return (
       <Layout>
-        <div className="flex justify-center items-center h-full">
-          <div className="text-xl text-gray-600">Loading...</div>
-        </div>
+        <Unauthorized />
       </Layout>
     );
+  }
+
+  if (productLoading) {
+    return <Loading />;
   }
 
   if (productError) {
@@ -337,15 +350,7 @@ export default function DataProductDetailsPage() {
     );
   }
 
-  if (rolesLoading || permissionLoading) {
-    return (
-      <Layout>
-        <div className="flex justify-center items-center h-full">
-          <div className="text-xl text-gray-600">Loading...</div>
-        </div>
-      </Layout>
-    );
-  }
+  if (rolesLoading || permissionLoading) return <Loading />;
   if (rolesError || permissionError) {
     return (
       <Layout>
@@ -382,6 +387,8 @@ export default function DataProductDetailsPage() {
           ),
         ]
       : []),
+    // Visible to all roles
+    tab('lineage', t('dataProductDetails.secondTabLineage')),
     // Editor and above
     ...(isOwner() || isEditor()
       ? [
@@ -535,7 +542,7 @@ export default function DataProductDetailsPage() {
                 ? 'bg-orange-50 border-orange-200'
                 : existingRequest?.status === 'APPROVED'
                   ? 'bg-green-50/50 border-green-200/60'
-                  : 'bg-[#56a09a]/[0.05] border-[#56a09a]/20'
+                  : 'bg-primary/[0.05] border-primary/20'
             }`}
           >
             <div className="flex items-center gap-3 min-w-0">
@@ -545,7 +552,7 @@ export default function DataProductDetailsPage() {
                     ? 'bg-orange-100'
                     : existingRequest?.status === 'APPROVED'
                       ? 'bg-green-100/80'
-                      : 'bg-[#56a09a]/10'
+                      : 'bg-primary/10'
                 }`}
               >
                 {existingRequest?.status === 'PENDING' ? (
@@ -553,9 +560,9 @@ export default function DataProductDetailsPage() {
                 ) : existingRequest?.status === 'APPROVED' ? (
                   <Eye className="w-4 h-4 text-green-600" />
                 ) : dataProduct?.enable_preview ? (
-                  <Eye className="w-4 h-4 text-[#56a09a]" />
+                  <Eye className="w-4 h-4 text-primary" />
                 ) : (
-                  <Lock className="w-4 h-4 text-[#56a09a]" />
+                  <Lock className="w-4 h-4 text-primary" />
                 )}
               </div>
               <div className="min-w-0">
@@ -565,7 +572,7 @@ export default function DataProductDetailsPage() {
                       ? 'text-orange-700'
                       : existingRequest?.status === 'APPROVED'
                         ? 'text-green-800'
-                        : 'text-[#2d6b66]'
+                        : 'text-primary-700'
                   }`}
                 >
                   {dataProduct?.enable_preview
@@ -579,7 +586,7 @@ export default function DataProductDetailsPage() {
                       ? 'text-orange-600'
                       : existingRequest?.status === 'APPROVED'
                         ? 'text-green-600'
-                        : 'text-[#3d8a84]'
+                        : 'text-primary-hover'
                   }`}
                 >
                   {dataProduct?.enable_preview
@@ -603,7 +610,7 @@ export default function DataProductDetailsPage() {
               ) : (
                 <button
                   onClick={() => setIsAccessManagementDialogOpen(true)}
-                  className="flex items-center gap-2 h-9 px-4 text-sm font-medium rounded-lg bg-[#56a09a] text-white hover:bg-[#4a908a] transition-colors duration-200"
+                  className="flex items-center gap-2 h-9 px-4 text-sm font-medium rounded-lg bg-primary text-white hover:bg-primary-hover transition-colors duration-200"
                 >
                   <KeyRound className="w-4 h-4" />
                   {t('accessManagement.requestAccessBtn')}
@@ -658,8 +665,8 @@ export default function DataProductDetailsPage() {
           </div>
 
           <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
-            <div className="w-8 h-8 bg-teal-50 rounded-lg flex items-center justify-center">
-              <CalendarDays className="w-4 h-4 text-teal-600" />
+            <div className="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center">
+              <CalendarDays className="w-4 h-4 text-primary" />
             </div>
             <div>
               <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
@@ -803,7 +810,7 @@ export default function DataProductDetailsPage() {
               (isOwner() || isEditor() || isConsumer() ? (
                 hasDataLoading ? (
                   <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
-                    <div className="w-8 h-8 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
+                    <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                   </div>
                 ) : hasDataResp?.has_data ? (
                   <div className="flex flex-col gap-3">
@@ -849,6 +856,12 @@ export default function DataProductDetailsPage() {
               (isOwner() || isEditor() || isConsumer()) && (
                 <ValidationTab dataProductId={productId as string} />
               )}
+            {activeTab === 'lineage' && (
+              <DataProductLineage
+                dataProductId={productId}
+                dataProductName={dataProduct.name}
+              />
+            )}
             {activeTab === 'auditTrail' && (isOwner() || isEditor()) && (
               <AuditTrail dataProduct={dataProduct} />
             )}

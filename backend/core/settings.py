@@ -34,6 +34,8 @@ COPY_HOP_FILES_DIR = os.path.abspath(os.path.join(BASE_DIR, os.getenv("HOP_PIPEL
 
 COHIS_BASE_URL = os.getenv("COHIS_BASE_URL", "https://portal.example.org/api/")
 
+COHIS_ENABLED = os.getenv("COHIS_ENABLED", "false").lower() in ("1", "true", "yes")
+
 # Outbound allowlist for the DHIS2 proxy. "*" allows any host resolving to a
 # public address; an empty value denies all outbound requests (fail closed).
 DHIS2_ALLOWED_HOSTS = [host.strip().lower() for host in os.getenv("DHIS2_ALLOWED_HOSTS", "").split(",") if host.strip()]
@@ -62,10 +64,15 @@ CORS_ORIGIN_WHITELIST = env.list(
 
 CONTROLLABLE_APPS = {
     "ai_model": "AI_MODEL_ENABLED",
+    "datahub": "DATAHUB_ENABLED",
+    "backup": "BACKUP_ENABLED",
 }
 ENABLED_APPS = [
-    app_name for app_name, env_var in CONTROLLABLE_APPS.items() if os.getenv(env_var, "false").lower() == "true"
+    app_name for app_name, env_var in CONTROLLABLE_APPS.items() if os.getenv(env_var, "false").lower() in {"1", "true"}
 ]
+
+CLAMAV_HOST = os.getenv("CLAMAV_HOST", "clamav")
+CLAMAV_PORT = int(os.getenv("CLAMAV_PORT", "3310"))
 # Application definition
 
 INSTALLED_APPS = [
@@ -96,8 +103,7 @@ INSTALLED_APPS = [
     "access_request",
     "organization",
     "policy_team",
-    "backup",
-    "datahub",
+    "data_lineage",
     "shared_datasets",
     "audit_log",
     "invitations",
@@ -315,6 +321,7 @@ TOO_MANY_REQUESTS_WARN_WINDOW_SECONDS = float(os.getenv("TOO_MANY_REQUESTS_WARN_
 
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOWED_ORIGINS = CORS_ORIGIN_WHITELIST
+CORS_EXPOSE_HEADERS = ["X-Request-ID"]
 
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=["https://portal.example.org"])
 

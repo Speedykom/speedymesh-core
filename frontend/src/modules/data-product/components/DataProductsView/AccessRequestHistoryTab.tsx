@@ -56,7 +56,7 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
   if (isLoading) {
     return (
       <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[463px] flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -69,8 +69,8 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
     return (
       <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
         <div className="flex flex-col items-center text-center w-[437px] px-4">
-          <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
-            <Users className="w-12 h-12 text-teal-600" />
+          <div className="w-24 h-24 bg-primary-50 rounded-[16px] flex items-center justify-center mb-8">
+            <Users className="w-12 h-12 text-primary" />
           </div>
           <h3
             className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"

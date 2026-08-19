@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.http import HttpResponse
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -6,6 +7,18 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import cohis_api
+
+
+def _cohis_disabled_response():
+    """Server-side module policy: COHIS integration disabled for this deployment."""
+    return Response(
+        {
+            "status": "error",
+            "code": "COHIS_DISABLED",
+            "message": "COHIS integration is disabled for this deployment.",
+        },
+        status=status.HTTP_404_NOT_FOUND,
+    )
 
 
 class ListParquetFilesView(APIView):
@@ -31,6 +44,9 @@ class ListParquetFilesView(APIView):
         },
     )
     def get(self, request):
+        if not settings.COHIS_ENABLED:
+            return _cohis_disabled_response()
+
         token = request.query_params.get("token")
 
         if not token:
@@ -66,6 +82,9 @@ class DownloadParquetFileView(APIView):
         },
     )
     def get(self, request, file_name):
+        if not settings.COHIS_ENABLED:
+            return _cohis_disabled_response()
+
         token = request.query_params.get("token")
 
         if not token:

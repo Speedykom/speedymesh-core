@@ -4,6 +4,7 @@ import { useAuth } from '@/common/hooks/use-auth';
 import { Button } from '@tremor/react';
 import Image from 'next/image';
 import { useTranslation } from 'react-i18next';
+import { branding } from '@/common/config/branding';
 
 export default function LoginForm() {
   const { signInWithKeyCloak } = useAuth();
@@ -38,10 +39,10 @@ export default function LoginForm() {
         </div>
         <div>
           <Image
-            src={'/speedymesh/speedymesh.png'}
+            src={branding.logos.main}
             width={400}
             height={400}
-            alt={'SpeedyMesh logo'}
+            alt={`${branding.appName} logo`}
           />
         </div>
       </div>
@@ -49,10 +50,10 @@ export default function LoginForm() {
       <div className="flex md:hidden flex-col justify-center items-center h-[80vh] px-6">
         <div className="mb-10">
           <Image
-            src={'/speedymesh/speedymesh.png'}
+            src={branding.logos.main}
             width={280}
             height={280}
-            alt={'SpeedyMesh logo'}
+            alt={`${branding.appName} logo`}
           />
         </div>
         <div className="space-y-8 text-center">

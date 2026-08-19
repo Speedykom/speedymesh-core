@@ -21,6 +21,7 @@ import { DisableUserModal } from './DisableUserModal';
 import { EnableUserModal } from './EnableUserModal';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { motion, AnimatePresence } from 'framer-motion';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import { Avatar } from '@/common/components/ui/Avatar';
 import {
   Search,
@@ -265,7 +266,7 @@ export const UserList = () => {
                         exit={{ opacity: 0, scale: 0.8 }}
                         transition={{ duration: 0.2 }}
                       >
-                        <Loader2 className="h-4 w-4 text-blue-500 animate-spin" />
+                        <Loader2 className="h-4 w-4 text-[#56a09a] animate-spin" />
                       </motion.div>
                     ) : (
                       <motion.div
@@ -397,12 +398,7 @@ export const UserList = () => {
         <Card className="bg-white">
           {isLoading ? (
             <div className="flex justify-center items-center py-12">
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-              >
-                <Loader2 className="h-8 w-8 text-blue-500" />
-              </motion.div>
+              <PageLoader />
             </div>
           ) : (
             <>

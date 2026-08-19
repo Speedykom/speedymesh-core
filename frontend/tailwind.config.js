@@ -1,3 +1,34 @@
+// ---------------------------------------------------------------------------
+// Brand color theming via CSS Custom Properties.
+//
+// Colors are NOT hardcoded here — each token maps to a CSS variable holding
+// RGB channels (e.g. `--color-primary-500: 86 160 154`). The actual values
+// live in per-deployment theme files (public/themes/<deployment>-theme.css),
+// loaded at runtime by _document based on the deployment type. This lets a
+// deployment be re-themed without rebuilding.
+//
+// The `<alpha-value>` placeholder keeps Tailwind opacity modifiers working
+// (e.g. `bg-primary/10`, `ring-primary/20`).
+// ---------------------------------------------------------------------------
+const c = (name) => `rgb(var(--color-${name}) / <alpha-value>)`;
+
+// Build a 50..950 ramp (+ DEFAULT/hover) of CSS-variable references.
+const scale = (name) => ({
+  50: c(`${name}-50`),
+  100: c(`${name}-100`),
+  200: c(`${name}-200`),
+  300: c(`${name}-300`),
+  400: c(`${name}-400`),
+  500: c(`${name}-500`),
+  600: c(`${name}-600`),
+  700: c(`${name}-700`),
+  800: c(`${name}-800`),
+  900: c(`${name}-900`),
+  950: c(`${name}-950`),
+  DEFAULT: c(name),
+  hover: c(`${name}-hover`),
+});
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
@@ -27,90 +58,63 @@ module.exports = {
       },
 
       colors: {
-        // light mode
+        // All values reference CSS variables defined in the active
+        // deployment theme (public/themes/<deployment>-theme.css).
         tremor: {
           brand: {
-            primary: '#56A09A',
-            faint: '#e6f2f1',
-            muted: '#a8c8c5',
-            subtle: '#7db4af',
-            DEFAULT: '#56A09A',
-            emphasis: '#3d6e69',
-            inverted: '#ffffff', // white
+            primary: c('tremor-brand-primary'),
+            faint: c('tremor-brand-faint'),
+            muted: c('tremor-brand-muted'),
+            subtle: c('tremor-brand-subtle'),
+            DEFAULT: c('tremor-brand-default'),
+            emphasis: c('tremor-brand-emphasis'),
+            inverted: c('tremor-brand-inverted'),
           },
           background: {
-            muted: '#f9fafb', // gray-50
-            subtle: '#f3f4f6', // gray-100
-            DEFAULT: '#ffffff', // white
-            emphasis: '#374151', // gray-700
+            muted: c('tremor-background-muted'),
+            subtle: c('tremor-background-subtle'),
+            DEFAULT: c('tremor-background-default'),
+            emphasis: c('tremor-background-emphasis'),
           },
           border: {
-            DEFAULT: '#e5e7eb', // gray-200
+            DEFAULT: c('tremor-border-default'),
           },
           ring: {
-            DEFAULT: '#e5e7eb', // gray-200
+            DEFAULT: c('tremor-ring-default'),
           },
           content: {
-            subtle: '#9ca3af', // gray-400
-            DEFAULT: '#6b7280', // gray-500
-            emphasis: '#374151', // gray-700
-            strong: '#111827', // gray-900
-            inverted: '#ffffff', // white
+            subtle: c('tremor-content-subtle'),
+            DEFAULT: c('tremor-content-default'),
+            emphasis: c('tremor-content-emphasis'),
+            strong: c('tremor-content-strong'),
+            inverted: c('tremor-content-inverted'),
           },
         },
-        primary: {
-          50: 'rgb(var(--color-primary-50) / <alpha-value>)',
-          100: 'rgb(var(--color-primary-100) / <alpha-value>)',
-          200: 'rgb(var(--color-primary-200) / <alpha-value>)',
-          300: 'rgb(var(--color-primary-300) / <alpha-value>)',
-          400: 'rgb(var(--color-primary-400) / <alpha-value>)',
-          500: 'rgb(var(--color-primary-500) / <alpha-value>)',
-          600: 'rgb(var(--color-primary-600) / <alpha-value>)',
-          700: 'rgb(var(--color-primary-700) / <alpha-value>)',
-          800: 'rgb(var(--color-primary-800) / <alpha-value>)',
-          900: 'rgb(var(--color-primary-900) / <alpha-value>)',
-          950: 'rgb(var(--color-primary-950) / <alpha-value>)',
-          DEFAULT: 'rgb(var(--color-primary) / <alpha-value>)',
-          hover: 'rgb(var(--color-primary-hover) / <alpha-value>)',
-        },
-        secondary: {
-          50: 'rgb(var(--color-secondary-50) / <alpha-value>)',
-          100: 'rgb(var(--color-secondary-100) / <alpha-value>)',
-          200: 'rgb(var(--color-secondary-200) / <alpha-value>)',
-          300: 'rgb(var(--color-secondary-300) / <alpha-value>)',
-          400: 'rgb(var(--color-secondary-400) / <alpha-value>)',
-          500: 'rgb(var(--color-secondary-500) / <alpha-value>)',
-          600: 'rgb(var(--color-secondary-600) / <alpha-value>)',
-          700: 'rgb(var(--color-secondary-700) / <alpha-value>)',
-          800: 'rgb(var(--color-secondary-800) / <alpha-value>)',
-          900: 'rgb(var(--color-secondary-900) / <alpha-value>)',
-          950: 'rgb(var(--color-secondary-950) / <alpha-value>)',
-          DEFAULT: 'rgb(var(--color-secondary) / <alpha-value>)',
-          hover: 'rgb(var(--color-secondary-hover) / <alpha-value>)',
-        },
+        primary: scale('primary'),
+        secondary: scale('secondary'),
         bright: {
-          DEFAULT: 'rgb(var(--color-bright) / <alpha-value>)',
-          hover: 'rgb(var(--color-bright-hover) / <alpha-value>)',
+          DEFAULT: c('bright'),
+          hover: c('bright-hover'),
         },
         accent: {
-          DEFAULT: 'rgb(var(--color-accent) / <alpha-value>)',
-          hover: 'rgb(var(--color-accent-hover) / <alpha-value>)',
+          DEFAULT: c('accent'),
+          hover: c('accent-hover'),
         },
         success: {
-          DEFAULT: 'rgb(var(--color-success) / <alpha-value>)', // green
-          hover: 'rgb(var(--color-success-hover) / <alpha-value>)',
+          DEFAULT: c('success'),
+          hover: c('success-hover'),
         },
         warning: {
-          DEFAULT: 'rgb(var(--color-warning) / <alpha-value>)', // yellow
-          hover: 'rgb(var(--color-warning-hover) / <alpha-value>)',
+          DEFAULT: c('warning'),
+          hover: c('warning-hover'),
         },
         danger: {
-          DEFAULT: 'rgb(var(--color-danger) / <alpha-value>)', // red
-          hover: 'rgb(var(--color-danger-hover) / <alpha-value>)',
+          DEFAULT: c('danger'),
+          hover: c('danger-hover'),
         },
         info: {
-          DEFAULT: 'rgb(var(--color-info) / <alpha-value>)',
-          hover: 'rgb(var(--color-info-hover) / <alpha-value>)',
+          DEFAULT: c('info'),
+          hover: c('info-hover'),
         },
         purple: {
           DEFAULT: 'rgb(var(--color-purple) / <alpha-value>)',

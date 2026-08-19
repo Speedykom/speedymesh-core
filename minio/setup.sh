@@ -48,7 +48,10 @@ mc admin config set "minio-remote" notify_webhook:$DATA_CONTRACT_WEBHOOK_IDENTIF
   queue_limit="10000"
 
 # Restart MinIO to apply webhook configuration
-mc admin service restart "minio-remote"
+# --json keeps the restart non-interactive: current mc versions otherwise try
+# to open a restart UI on /dev/tty, fail in the compose container, and leave
+# the webhook targets unapplied (SPEED-859).
+mc admin service restart "minio-remote" --json
 
 # Add event notification for .parquet uploads to data-products bucket
 mc event add minio-remote/data-products arn:minio:sqs::$DATA_PRODUCT_WEBHOOK_IDENTIFIER:webhook \

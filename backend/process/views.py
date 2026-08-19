@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 import re
@@ -11,6 +12,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 
+from utils import airflow_factory
 from utils.decorators import object_access_required
 from utils.keycloak_auth import get_current_user, get_current_user_profile, get_keycloak_admin
 
@@ -61,10 +63,21 @@ class AirflowInstance:
 
 SupersetUrl = os.getenv("SUPERSET_PUBLIC_URL")
 
+# Mirrors airflow/plugins/dag_factory/schema.py, which stays authoritative.
+DAG_ID_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
+PIPELINE_NAME_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,116}$")
+
+
+def _as_description(value) -> str:
+    """Render a description payload as text; the wizard sends a dict."""
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value
+    return json.dumps(value, sort_keys=True)
+
 
 class DagDTO:
-    factory_id = "FACTORY"
-
     def __init__(
         self,
         owner,
@@ -183,9 +196,6 @@ class ProcessView(ViewSet):
         "DELETE": "process:delete",
     }
 
-    def __init__(self):
-        self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
-
     @swagger_auto_schema(
         operation_summary="List process chains",
         operation_description="Returns all Airflow DAGs owned by the current user, enriched with latest run status and dataset info. Supports optional `query` and `taskId` filters.",
@@ -292,8 +302,7 @@ class ProcessView(ViewSet):
     def create(self, request):
         """Create a process chain"""
         try:
-            # Create DagDTO object
-            # Object contains config that will be passed to the dag factory to create new dag from templates
+            # DagDTO holds the config the factory stores for the DAG builder
             current_user = get_current_user(request)
             owner_id = current_user["id"]
             keycloak_admin = get_keycloak_admin()
@@ -323,12 +332,12 @@ class ProcessView(ViewSet):
                 schedule_interval=schedule_interval,
                 date=datetime.fromisoformat(request.data["date"]),
             )
-            if not self.permitted_characters_regex.search(new_dag_config.dag_id):
+            if not DAG_ID_PATTERN.match(new_dag_config.dag_id):
                 return Response(
                     {"status": "failed", "message": "DAG ID contains unpermitted characters"},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            if not self.permitted_characters_regex.search(new_dag_config.pipeline_name):
+            if not PIPELINE_NAME_PATTERN.match(new_dag_config.pipeline_name):
                 return Response(
                     {"status": "failed", "message": "Pipeline name contains unpermitted characters"},
                     status=status.HTTP_400_BAD_REQUEST,
@@ -345,37 +354,23 @@ class ProcessView(ViewSet):
                     status=status.HTTP_409_CONFLICT,
                 )
 
-            # Run factory by passing config to create a process chain
-            airflow_internal_url = AirflowInstance.url.removesuffix("/api/v1")
-            pipeline_name_id = new_dag_config.pipeline_name.encode("idna").decode()
-
-            # Get use_existing_pipeline from request, default to False if not provided
-            use_existing_pipeline = request.data.get("use_existing_pipeline", False)
-
-            # Prepare DAG configuration
             dag_conf = {
-                "owner": f"{new_dag_config.owner}",
-                "description": f"{new_dag_config.description}",
-                "user_id": f"{new_dag_config.user_id}",
-                "dag_id": f"{new_dag_config.dag_id}",
-                "dag_display_name": f"{new_dag_config.dag_display_name}",
-                "date": f"{new_dag_config.date.year}, {new_dag_config.date.month}, {new_dag_config.date.day}",
-                "schedule_interval": f"{new_dag_config.schedule_interval}",
-                "pipeline_display_name": f"{new_dag_config.pipeline_name}.hpl",  # task display name
-                "pipeline_name": f"{pipeline_name_id}.hpl",  # represents task id
-                "use_existing_pipeline": str(use_existing_pipeline).lower(),
+                "owner": new_dag_config.owner,
+                "description": _as_description(new_dag_config.description),
+                "user_id": new_dag_config.user_id,
+                "dag_id": new_dag_config.dag_id,
+                "display_name": new_dag_config.dag_display_name,
+                "start_date": new_dag_config.date.date().isoformat(),
+                "schedule": new_dag_config.schedule_interval,
+                "pipeline_file": f"{new_dag_config.pipeline_name}.hpl",
             }
 
-            airflow_response = requests.post(
-                f"{airflow_internal_url}/factory",
-                auth=(AirflowInstance.username, AirflowInstance.password),
-                json={"dag_conf": dag_conf},
-            )
+            airflow_response = airflow_factory.create_config(dag_conf)
 
             if airflow_response.ok:
                 return Response({"status": "success"}, status=status.HTTP_201_CREATED)
             else:
-                logger.error(f"Airflow API failed: {airflow_response.status_code} {airflow_response.text}")
+                logger.error(f"Airflow factory failed: {airflow_response.status_code} {airflow_response.text}")
                 return Response(
                     {"status": "failed", "message": "Internal Server Error"},
                     status=airflow_response.status_code,
@@ -436,19 +431,15 @@ class ProcessView(ViewSet):
     @object_access_required(may_access_dag)
     def update(self, request, dag_id=None):
         """update process chain pipeline"""
-        old_pipeline = request.data["old_pipeline"]
         new_pipeline = request.data["new_pipeline"]
 
-        airflow_internal_url = AirflowInstance.url.removesuffix("/api/v1")
-        airflow_response = requests.put(
-            f"{airflow_internal_url}/factory",
-            auth=(AirflowInstance.username, AirflowInstance.password),
-            json={
-                "old_pipeline": f"{old_pipeline}",
-                "new_pipeline": f"{new_pipeline}",
-                "dag": f"{dag_id}",
-            },
-        )
+        if not PIPELINE_NAME_PATTERN.match(new_pipeline):
+            return Response(
+                {"status": "failed", "message": "Pipeline name contains unpermitted characters"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        airflow_response = airflow_factory.set_pipeline(dag_id, f"{new_pipeline}.hpl")
 
         if airflow_response.ok:
             return Response({"status": "success"}, status=status.HTTP_201_CREATED)

@@ -29,6 +29,7 @@ from ruamel.yaml import YAML
 
 from data_contract.models import DataContract
 from tag.models import Tag
+from utils import airflow_factory
 from utils.audit_logger import log_data_product_created, log_data_product_deleted, log_data_product_downloaded
 from utils.dag_cleanup import delete_superset_dataset
 from utils.decorators import team_org_membership_required
@@ -1437,13 +1438,8 @@ class DataProductViewSet(ViewSet):
                     {"error": "Airflow DAG metadata cleanup failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
                 )
 
-            # 3. Delete Airflow DAG file
-            airflow_factory_url = AirflowInstance.url.removesuffix("/api/v1") + "/factory"
-            file_response = requests.delete(
-                airflow_factory_url,
-                params={"dag_id": dag_id},
-                auth=(AirflowInstance.username, AirflowInstance.password),
-            )
+            # 3. Delete the Airflow pipeline config
+            file_response = airflow_factory.delete_config(dag_id)
             if file_response.status_code not in [200, 404]:
                 logger.error(f"Airflow file deletion failed: {file_response.text}")
                 return Response(

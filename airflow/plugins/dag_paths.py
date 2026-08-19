@@ -1,24 +1,21 @@
 """Path-containment helpers for the Airflow DAG factory endpoint.
 
-Kept import-light on purpose (only the standard library, no airflow/flask), so
-the containment logic can be unit-tested in any Python environment without an
-Airflow runtime. SPEED-643/642/644: the factory used to build DAG file paths
-straight from request input, which allowed traversal reads/writes/deletes
-outside the DAG directory. Every file operation now routes through
-``resolve_dag_path`` and rejects anything that is not an immediate ``.py``
-child of the configured DAG root.
+Standard library only, no airflow/flask, so the containment logic can be
+unit-tested in any Python environment without an Airflow runtime. Every file
+operation routes through ``resolve_dag_path``/``resolve_config_path``, which
+accept only an immediate child of the configured root with the expected
+extension.
 """
 
 import os
 
-# A DAG id is a single path segment: letters, digits, underscore, hyphen.
-# No dots (blocks "..", hidden files and double extensions), no separators,
-# no whitespace, no encoded traversal.
+# Dots are excluded so "..", hidden files and double extensions cannot appear.
 _SAFE_SEGMENT = frozenset(
     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
 )
 
 DEFAULT_DAG_ROOT = "/opt/airflow/dags"
+DEFAULT_CONFIG_ROOT = "/opt/airflow/dag_configs"
 
 
 class UnsafeDagPathError(ValueError):
@@ -30,22 +27,29 @@ def is_safe_segment(name: str) -> bool:
     return bool(name) and all(ch in _SAFE_SEGMENT for ch in name)
 
 
-def resolve_dag_path(dag_id: str, root: str = DEFAULT_DAG_ROOT) -> str:
-    """Return the absolute path of ``<root>/<dag_id>.py``, or raise.
+def resolve_dag_path(
+    dag_id: str, root: str = DEFAULT_DAG_ROOT, suffix: str = ".py"
+) -> str:
+    """Return the absolute path of ``<root>/<dag_id><suffix>``, or raise.
 
     Rejects empty/None ids, ids with separators, dots, encoded separators,
-    absolute paths, and any target that does not resolve to a direct ``.py``
-    child of ``root`` (covers symlink escapes via realpath).
+    absolute paths, and any target that does not resolve to a direct child of
+    ``root`` with ``suffix`` (covers symlink escapes via realpath).
     """
     if not isinstance(dag_id, str) or not is_safe_segment(dag_id):
         raise UnsafeDagPathError(f"invalid DAG id: {dag_id!r}")
 
     root_real = os.path.realpath(root)
-    candidate = os.path.realpath(os.path.join(root_real, f"{dag_id}.py"))
+    candidate = os.path.realpath(os.path.join(root_real, f"{dag_id}{suffix}"))
 
-    # must sit directly inside the DAG root (parent is exactly the root)
+    # parent must be exactly the root
     if os.path.dirname(candidate) != root_real:
         raise UnsafeDagPathError(f"DAG path escapes root: {dag_id!r}")
-    if not candidate.endswith(".py"):
-        raise UnsafeDagPathError(f"DAG path is not a .py file: {dag_id!r}")
+    if not candidate.endswith(suffix):
+        raise UnsafeDagPathError(f"DAG path is not a {suffix} file: {dag_id!r}")
     return candidate
+
+
+def resolve_config_path(dag_id: str, root: str = DEFAULT_CONFIG_ROOT) -> str:
+    """Return the absolute path of ``<root>/<dag_id>.json``, or raise."""
+    return resolve_dag_path(dag_id, root=root, suffix=".json")

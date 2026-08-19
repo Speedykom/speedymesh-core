@@ -2,16 +2,13 @@ from airflow.models import Variable
 from pyarrow import fs, parquet as pq
 from typing import Dict, List
 
-minio_url = Variable.get("minio_url")
-minio_access_key = Variable.get("minio_access_key")
-minio_secret_key = Variable.get("minio_secret_key")
-
 def read_parquet_schema(key: str) -> pq.ParquetSchema:
     """Read parquet schema from MinIO"""
+    # Read at call time: at import time this runs during DAG parsing.
     s3 = fs.S3FileSystem(
-        access_key=minio_access_key,
-        secret_key=minio_secret_key,
-        endpoint_override=minio_url,
+        access_key=Variable.get("minio_access_key"),
+        secret_key=Variable.get("minio_secret_key"),
+        endpoint_override=Variable.get("minio_url"),
         region="us-east-2",
         scheme="http"
     )

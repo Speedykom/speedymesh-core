@@ -4,7 +4,7 @@ import {
   useGetTeamsOfOrganizationAdminQuery,
   useGetRealmRoleOfUserQuery,
 } from '@/modules/admin/admin';
-import { Unauthorized } from '@/common/components/common/unauth';
+import { Unauthorized } from '@/common/components/ui/Unauth';
 import { useTranslation } from 'react-i18next';
 import TopBar from '@/common/components/layout/TopBar';
 import PageHeading from '@/common/components/ui/PageHeading';

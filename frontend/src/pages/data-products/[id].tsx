@@ -62,6 +62,8 @@ import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
+import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
+import { Unauthorized } from '@/common/components/common/unauth';
 import getConfig from 'next/config';
 import { DATA_PRODUCT_TAB_QUERY_VALUES } from '@/common/constants/notificationTargets';
 import { EmptyState } from '@/common/components/ui/EmptyState';
@@ -250,6 +252,9 @@ export default function DataProductDetailsPage() {
 
   const { data: myRequestsData, refetch: refetchMyAccessRequests } =
     useGetMyAccessRequestsQuery();
+  const { data: roleData, isLoading: roleLoading } =
+    useGetRealmRoleOfUserQuery();
+  const isSuperAdmin = roleData?.user_data.role === 'super_admin';
   const existingRequest = myRequestsData?.requests?.find(
     (r) =>
       r.resource.id === productId &&
@@ -310,6 +315,16 @@ export default function DataProductDetailsPage() {
       setActiveTab('governance');
     }
   }, [router.query.tab, permissionData]);
+
+  if (roleLoading) return null;
+
+  if (isSuperAdmin) {
+    return (
+      <Layout>
+        <Unauthorized />
+      </Layout>
+    );
+  }
 
   if (productLoading) {
     return <Loading />;

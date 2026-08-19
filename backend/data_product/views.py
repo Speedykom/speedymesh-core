@@ -217,7 +217,6 @@ class DataProductViewSet(ViewSet):
     """
     ViewSet for managing DataProduct objects in DB.
     """
-
     keycloak_scopes = {
         "GET": "data-product:read",
         "POST": "data-product:add",
@@ -1672,6 +1671,9 @@ class DataProductAccessViewSet(ViewSet):
     """
     ViewSet for managing DataProduct objects in DB.
     """
+    keycloak_scopes = {
+        "GET": "data-product:read",
+    }
 
     keycloak_scopes = {
         "GET": "data-product:read",
@@ -1806,6 +1808,11 @@ class DataProductTokenViewSet(ViewSet):
         "GET": "data-product:read",
         "POST": "data-product:add",
     }
+
+    def get_permissions(self):
+        if self.action == "download":
+            return [AllowAny()]
+        return []
 
     def read_parquet_from_minio(self, dp_owner_id, dp_name):
         "read the Parquet file associated with the data product id"

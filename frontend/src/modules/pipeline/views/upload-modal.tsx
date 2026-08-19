@@ -1,17 +1,13 @@
 import type React from 'react';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Dialog } from '@headlessui/react';
-import { useDropzone, type FileWithPath } from 'react-dropzone';
 import { useTranslation } from 'react-i18next';
 import { useUploadExternalFilesMutation } from '../pipeline';
+import { LuX, LuUploadCloud, LuAlertCircle } from 'react-icons/lu';
 import {
-  LuX,
-  LuUploadCloud,
-  LuFile,
-  LuCheckCircle,
-  LuXCircle,
-  LuAlertCircle,
-} from 'react-icons/lu';
+  UploadZone,
+  type UploadZoneHandle,
+} from '@/common/components/ui/UploadZone';
 
 export default function UploadFilesModal({
   isOpen,
@@ -33,74 +29,14 @@ export default function UploadFilesModal({
   const [uploadExternalFiles, { isLoading }] = useUploadExternalFilesMutation();
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
 
-  const { acceptedFiles, getRootProps, getInputProps, isDragActive, inputRef } =
-    useDropzone({
-      accept: {
-        'text/csv': ['.csv'],
-        'application/vnd.ms-excel': ['.xls'],
-        'application/x-ole-storage': ['.xls'],
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': [
-          '.xlsx',
-        ],
-        'application/xml': ['.xml'],
-        'text/xml': ['.xml'],
-        'application/json': ['.json'],
-        'application/octet-stream': ['.parquet'],
-        'text/plain': ['.csv', '.xml', '.json'],
-      },
-      onDropRejected: (fileRejections) => {
-        const errors = fileRejections.flatMap((fr) => fr.errors);
-        const hasInvalidFilename = errors.some(
-          (e) => e.code === 'invalid-filename'
-        );
-        const hasInvalidType = errors.some(
-          (e) => e.code === 'file-invalid-type'
-        );
-        if (hasInvalidFilename) {
-          setUploadError(t('hopUploadModal.validationFilename'));
-        } else if (hasInvalidType) {
-          setUploadError(t('hopUploadModal.validationExtenstion'));
-        } else {
-          setUploadError(t('hopUploadModal.uploadError'));
-        }
-      },
-      onDropAccepted: () => {
-        setUploadError(null);
-      },
-      validator: (file) => {
-        if (!permittedCharactersRegex.test(file.name)) {
-          return {
-            code: 'invalid-filename',
-            message: t('hopUploadModal.invalidFilenameMessage'),
-          };
-        }
-        const allowedExtensions = [
-          '.csv',
-          '.xls',
-          '.xlsx',
-          '.xml',
-          '.json',
-          '.parquet',
-        ];
-        const ext = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
-        if (!allowedExtensions.includes(ext)) {
-          return {
-            code: 'file-invalid-type',
-            message: t('hopUploadModal.validationExtenstion'),
-          };
-        }
-        return null;
-      },
-    });
+  const [files, setFiles] = useState<File[]>([]);
+  const uploadZoneRef = useRef<UploadZoneHandle>(null);
 
   const clearFiles = useCallback(() => {
     setUploadError(null);
-    if (inputRef.current) {
-      inputRef.current.value = '';
-      const event = new Event('change', { bubbles: true });
-      inputRef.current.dispatchEvent(event);
-    }
-  }, [inputRef]);
+    setFiles([]);
+    uploadZoneRef.current?.clear();
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
@@ -109,16 +45,6 @@ export default function UploadFilesModal({
       clearFiles();
     }
   }, [isOpen, clearFiles]);
-
-  const getFileIcon = (fileName: string) => {
-    const status = fileStatuses[fileName];
-    if (status === 'success') {
-      return <LuCheckCircle className="w-4 h-4 text-green-500" />;
-    } else if (status === 'error') {
-      return <LuXCircle className="w-4 h-4 text-red-500" />;
-    }
-    return <LuFile className="w-4 h-4 text-gray-400" />;
-  };
 
   const formatFileSize = (bytes: number) => {
     if (bytes === 0) return `0 ${t('hopUploadModal.bytes')}`;
@@ -135,61 +61,9 @@ export default function UploadFilesModal({
     );
   };
 
-  const files = acceptedFiles.map((file: FileWithPath) => (
-    <li
-      key={file.name}
-      className="bg-gray-50 rounded-lg p-3 border border-gray-200"
-    >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3 flex-1 min-w-0">
-          {getFileIcon(file.name)}
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-gray-900 truncate">
-              {file.name}
-            </p>
-            <p className="text-xs text-gray-500">{formatFileSize(file.size)}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <span
-            className={`text-xs px-2 py-1 rounded-full font-medium ${
-              fileStatuses[file.name] === 'success'
-                ? 'bg-green-100 text-green-700'
-                : fileStatuses[file.name] === 'error'
-                  ? 'bg-red-100 text-red-700'
-                  : 'bg-gray-100 text-gray-600'
-            }`}
-          >
-            {fileStatuses[file.name] === 'success'
-              ? t('hopUploadModal.uploaded')
-              : fileStatuses[file.name] === 'error'
-                ? t('hopUploadModal.failed')
-                : t('hopUploadModal.pending')}
-          </span>
-        </div>
-      </div>
-      {uploadProgress[file.name] !== undefined && (
-        <div className="mt-2">
-          <div className="flex justify-between text-xs text-gray-600 mb-1">
-            <span>{t('hopUploadModal.uploading')}</span>
-            <span>{Math.round(uploadProgress[file.name])}%</span>
-          </div>
-          <div className="w-full bg-gray-200 rounded-full h-2">
-            <div
-              className="bg-primary h-2 rounded-full transition-all duration-300 ease-out"
-              style={{
-                width: `${uploadProgress[file.name]}%`,
-              }}
-            />
-          </div>
-        </div>
-      )}
-    </li>
-  ));
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (acceptedFiles.length === 0) {
+    if (files.length === 0) {
       setUploadError(t('hopUploadModal.validationEmpty'));
       return;
     }
@@ -199,7 +73,7 @@ export default function UploadFilesModal({
     const newProgress: Record<string, number> = {};
 
     // Initialize progress for all files
-    acceptedFiles.forEach((file) => {
+    files.forEach((file) => {
       newProgress[file.name] = 0;
     });
     setUploadProgress(newProgress);
@@ -223,7 +97,7 @@ export default function UploadFilesModal({
     try {
       // Process all files independently and do not short-circuit on one error
       const results = await Promise.allSettled(
-        acceptedFiles.map(async (file) => {
+        files.map(async (file) => {
           const formData = new FormData();
           formData.append('uploadedFile', file);
           try {
@@ -312,54 +186,88 @@ export default function UploadFilesModal({
               </button>
             </div>
             <form onSubmit={handleSubmit} className="p-6">
-              <div
-                {...getRootProps()}
-                className={`border-2 border-dashed rounded-xl p-8 cursor-pointer transition-all duration-200 ${
-                  isDragActive
-                    ? 'border-primary bg-primary/5 scale-[1.02]'
-                    : 'border-gray-300 hover:border-primary/50 hover:bg-gray-50'
-                } ${isLoading ? 'pointer-events-none opacity-50' : ''}`}
-              >
-                <input {...getInputProps()} />
-                <div className="text-center">
-                  <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <LuUploadCloud
-                      className={`w-8 h-8 ${isDragActive ? 'text-primary' : 'text-gray-400'}`}
-                    />
-                  </div>
-                  <p className="text-lg font-medium text-gray-900 mb-2">
-                    {isDragActive
-                      ? t('hopUploadModal.dropFilesHere')
-                      : t('hopUploadModal.uploadFiles')}
-                  </p>
-                  <p className="text-sm text-gray-500 mb-4">
-                    {isDragActive
-                      ? t('hopUploadModal.drag')
-                      : t('hopUploadModal.dragDescription')}
-                  </p>
-                  <div className="inline-flex items-center px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary/90 transition-colors duration-200">
-                    {t('hopUploadModal.chooseFiles')}
-                  </div>
-                  <p className="text-xs text-gray-400 mt-3">
-                    {t('hopUploadModal.supportedFormats')}
-                  </p>
-                </div>
-              </div>
-              {acceptedFiles.length > 0 && (
-                <div className="mt-6">
-                  <div className="flex items-center justify-between mb-3">
-                    <h4 className="font-medium text-gray-900">
-                      {t('hopUploadModal.selectedFiles')}
-                    </h4>
-                    <span className="text-sm text-gray-500">
-                      {acceptedFiles.length} {t('hopUploadModal.fileCount')}
-                    </span>
-                  </div>
-                  <ul className="space-y-2 max-h-48 overflow-y-auto">
-                    {files}
-                  </ul>
-                </div>
-              )}
+              <UploadZone
+                ref={uploadZoneRef}
+                disabled={isLoading}
+                accept={{
+                  'text/csv': ['.csv'],
+                  'application/vnd.ms-excel': ['.xls'],
+                  'application/x-ole-storage': ['.xls'],
+                  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':
+                    ['.xlsx'],
+                  'application/xml': ['.xml'],
+                  'text/xml': ['.xml'],
+                  'application/json': ['.json'],
+                  'application/octet-stream': ['.parquet'],
+                  'text/plain': ['.csv', '.xml', '.json'],
+                }}
+                validator={(file) => {
+                  if (!permittedCharactersRegex.test(file.name)) {
+                    return {
+                      code: 'invalid-filename',
+                      message: t('hopUploadModal.invalidFilenameMessage'),
+                    };
+                  }
+                  const allowedExtensions = [
+                    '.csv',
+                    '.xls',
+                    '.xlsx',
+                    '.xml',
+                    '.json',
+                    '.parquet',
+                  ];
+                  const ext = file.name
+                    .slice(file.name.lastIndexOf('.'))
+                    .toLowerCase();
+                  if (!allowedExtensions.includes(ext)) {
+                    return {
+                      code: 'file-invalid-type',
+                      message: t('hopUploadModal.validationExtenstion'),
+                    };
+                  }
+                  return null;
+                }}
+                onDropAccepted={(accepted) => {
+                  setFiles(accepted);
+                  setUploadError(null);
+                }}
+                onDropRejected={(fileRejections) => {
+                  const errors = fileRejections.flatMap((fr) => fr.errors);
+                  const hasInvalidFilename = errors.some(
+                    (e) => e.code === 'invalid-filename'
+                  );
+                  const hasInvalidType = errors.some(
+                    (e) => e.code === 'file-invalid-type'
+                  );
+                  if (hasInvalidFilename) {
+                    setUploadError(t('hopUploadModal.validationFilename'));
+                  } else if (hasInvalidType) {
+                    setUploadError(t('hopUploadModal.validationExtenstion'));
+                  } else {
+                    setUploadError(t('hopUploadModal.uploadError'));
+                  }
+                }}
+                idleLabel={t('hopUploadModal.uploadFiles')}
+                dragActiveLabel={t('hopUploadModal.dropFilesHere')}
+                helperText={t('hopUploadModal.dragDescription')}
+                dragActiveHelperText={t('hopUploadModal.drag')}
+                actionLabel={t('hopUploadModal.chooseFiles')}
+                footerText={t('hopUploadModal.supportedFormats')}
+                selectedFilesLabel={t('hopUploadModal.selectedFiles')}
+                fileCountLabel={t('hopUploadModal.fileCount')}
+                statusLabels={{
+                  pending: t('hopUploadModal.pending'),
+                  success: t('hopUploadModal.uploaded'),
+                  error: t('hopUploadModal.failed'),
+                }}
+                files={files.map((file) => ({
+                  file,
+                  status: (fileStatuses[file.name] as any) || 'pending',
+                  progress: uploadProgress[file.name],
+                }))}
+                formatFileSize={formatFileSize}
+              />
+
               {uploadError && (
                 <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
                   <LuAlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
@@ -384,9 +292,9 @@ export default function UploadFilesModal({
                 </button>
                 <button
                   type="submit"
-                  disabled={isLoading || acceptedFiles.length === 0}
+                  disabled={isLoading || files.length === 0}
                   className={`px-6 py-2 text-sm font-medium text-white rounded-lg transition-all duration-200 ${
-                    isLoading || acceptedFiles.length === 0
+                    isLoading || files.length === 0
                       ? 'bg-gray-400 cursor-not-allowed'
                       : 'bg-primary hover:bg-primary/90 shadow-sm hover:shadow-md'
                   }`}

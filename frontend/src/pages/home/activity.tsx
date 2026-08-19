@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import Link from 'next/link';
@@ -12,7 +12,7 @@ import { useGetOrgRecentActivityQuery } from '@/modules/org-dashboard/org-dashbo
 import { useGetTeamRecentActivityQuery } from '@/modules/team-dashboard/team-dashboard';
 import { useGetUserRecentActivityQuery } from '@/modules/user-dashboard/user-dashboard';
 import type { ActivityItem } from '@/modules/superadmin-dashboard/interface';
-import { ActivityFeed } from './activityShared';
+import { ActivityFeed } from '@/modules/home/components/ActivityFeed';
 
 // One page is fetched from the server at a time (server-side limit/offset).
 // Event-type scoping per role is applied server-side, so the client renders
@@ -36,15 +36,22 @@ function PaginatedActivityFeed({
 }) {
   const { t } = useTranslation();
 
-  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
-
-  // Snap back to page 1 if the data shrinks below the current page.
+  const lastSettledTotal = useRef(totalCount);
   useEffect(() => {
-    if (page > totalPages) onPageChange(1);
-  }, [page, totalPages, onPageChange]);
+    if (!isLoading) lastSettledTotal.current = totalCount;
+  }, [isLoading, totalCount]);
+  const knownTotal = isLoading ? lastSettledTotal.current : totalCount;
 
-  const startItem = totalCount > 0 ? (page - 1) * PAGE_SIZE + 1 : 0;
-  const endItem = Math.min(page * PAGE_SIZE, totalCount);
+  const totalPages = Math.max(1, Math.ceil(knownTotal / PAGE_SIZE));
+
+  // Snap back to page 1 if the data genuinely shrank below the current page --
+  // only ever judged on a settled response, never on a mid-fetch 0.
+  useEffect(() => {
+    if (!isLoading && page > totalPages) onPageChange(1);
+  }, [isLoading, page, totalPages, onPageChange]);
+
+  const startItem = knownTotal > 0 ? (page - 1) * PAGE_SIZE + 1 : 0;
+  const endItem = Math.min(page * PAGE_SIZE, knownTotal);
 
   const getPageNumbers = (): (number | '...')[] => {
     const pages: (number | '...')[] = [];
@@ -74,7 +81,7 @@ function PaginatedActivityFeed({
         noActivityLabel={noActivityLabel}
       />
 
-      {totalCount > 0 && (
+      {knownTotal > 0 && (
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-6 pt-4 border-t border-gray-100">
           <p className="text-[13px] text-[#6b7280]">
             {t('pagination.showing')}{' '}
@@ -82,7 +89,7 @@ function PaginatedActivityFeed({
               {startItem}–{endItem}
             </span>{' '}
             {t('pagination.of')}{' '}
-            <span className="font-medium text-[#1f2937]">{totalCount}</span>{' '}
+            <span className="font-medium text-[#1f2937]">{knownTotal}</span>{' '}
             {t('pagination.results')}
           </p>
 
@@ -109,11 +116,10 @@ function PaginatedActivityFeed({
                   <button
                     key={p}
                     onClick={() => onPageChange(p)}
-                    className={`w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors ${
-                      p === page
+                    className={`w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors ${p === page
                         ? 'bg-primary text-white border border-primary'
                         : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-primary hover:text-primary'
-                    }`}
+                      }`}
                   >
                     {p}
                   </button>

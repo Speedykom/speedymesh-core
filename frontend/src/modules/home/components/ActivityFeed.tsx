@@ -25,89 +25,89 @@ import {
 
 export const EVENT_META: Record<string, { color: string; icon: ReactNode }> = {
   DATA_PRODUCT_CREATED: {
-    color: '#5ca69e',
+    color: 'rgb(var(--color-primary))',
     icon: <Package size={20} />,
   },
   DATA_PRODUCT_DELETED: {
-    color: '#5ca69e',
+    color: '#ef4444',
     icon: <Trash2 size={20} />,
   },
   DATA_PRODUCT_DOWNLOADED: {
-    color: '#5ca69e',
+    color: '#3b82f6',
     icon: <Download size={20} />,
   },
   PIPELINE_CREATED: {
-    color: '#5ca69e',
+    color: '#8b5cf6',
     icon: <Workflow size={20} />,
   },
   PIPELINE_DELETED: {
-    color: '#5ca69e',
+    color: '#ef4444',
     icon: <Trash2 size={20} />,
   },
   DATA_CONTRACT_CREATED: {
-    color: '#5ca69e',
+    color: '#f59e0b',
     icon: <FileCheck size={20} />,
   },
   DATA_CONTRACT_DELETED: {
-    color: '#5ca69e',
+    color: '#ef4444',
     icon: <Trash2 size={20} />,
   },
   ACCESS_REQUEST_SUBMITTED: {
-    color: '#5ca69e',
+    color: '#3b82f6',
     icon: <Clock size={20} />,
   },
   ACCESS_REQUEST_APPROVED: {
-    color: '#5ca69e',
+    color: '#10b981',
     icon: <CircleCheck size={20} />,
   },
   ACCESS_REQUEST_REVOKED: {
-    color: '#5ca69e',
+    color: '#f97316',
     icon: <CircleX size={20} />,
   },
   COMMENT_ADDED: {
-    color: '#5ca69e',
+    color: '#6b7280',
     icon: <MessageSquare size={20} />,
   },
   ORGANIZATION_CREATED: {
-    color: '#5ca69e',
+    color: 'rgb(var(--color-primary))',
     icon: <Building2 size={20} />,
   },
   USER_INVITED: {
-    color: '#5ca69e',
+    color: '#3b82f6',
     icon: <UserPlus size={20} />,
   },
   INVITATION_ACCEPTED: {
-    color: '#5ca69e',
+    color: '#10b981',
     icon: <UserCheck size={20} />,
   },
   TEAM_CREATED: {
-    color: '#5ca69e',
+    color: 'rgb(var(--color-primary))',
     icon: <Users size={20} />,
   },
   TEAM_ADMIN_INVITED: {
-    color: '#5ca69e',
+    color: '#655dfc',
     icon: <ShieldPlus size={20} />,
   },
   TEAM_ADMIN_ACCOUNT_ACTIVATED: {
-    color: '#5ca69e',
+    color: '#10b981',
     icon: <ShieldCheck size={20} />,
   },
   USER_DEACTIVATED: {
-    color: '#5ca69e',
+    color: '#ef4444',
     icon: <UserMinus size={20} />,
   },
   USER_REACTIVATED: {
-    color: '#5ca69e',
+    color: '#10b981',
     icon: <UserCheck size={20} />,
   },
   USER_DELETED: {
-    color: '#5ca69e',
+    color: '#ef4444',
     icon: <Trash2 size={20} />,
   },
 };
 
 export const DEFAULT_EVENT_META = {
-  color: '#5ca69e',
+  color: '#9ca3af',
   icon: <Circle size={20} />,
 };
 
@@ -223,7 +223,7 @@ export function ActivityFeed({
         >
           <Link
             href={viewAllHref}
-            className="text-[13.5px] font-medium text-[#5ca69e] hover:underline flex items-center justify-center gap-1"
+            className="text-[13.5px] font-medium text-primary hover:underline flex items-center justify-center gap-1"
           >
             {viewAllLabel}
             <svg

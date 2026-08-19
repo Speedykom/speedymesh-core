@@ -51,7 +51,7 @@ import {
 } from 'lucide-react';
 import { Loading } from '@/common/components/ui/Loading';
 import { Avatar } from '@/common/components/ui/Avatar';
-import { ActivityFeed } from './activityShared';
+import { ActivityFeed } from '@/modules/home/components/ActivityFeed';
 import { StatCard } from '@/common/components/ui/StatCard';
 
 function useCountUp(target: number, duration = 900, delay = 0) {

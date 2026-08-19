@@ -546,8 +546,8 @@ def get_active_session_user_ids():
                 break
             first += page
         return user_ids
-    except Exception as e:
-        print(f"Error fetching sessions from Keycloak: {e}")
+    except Exception:
+        logger.exception("Failed to fetch sessions from Keycloak")
         return None
 
 
@@ -568,8 +568,8 @@ def get_user_by_id(user_id):
     try:
         user = keycloak_admin.get_user(user_id)
         return user
-    except Exception as e:
-        print(f"error fetching user by id: {e}")
+    except Exception:
+        logger.exception("Failed to fetch user by ID")
         return None
 
 
@@ -581,8 +581,8 @@ def get_user_id_by_username(username: str):
         if users:
             return users[0]["id"]
         return None
-    except Exception as e:
-        print(f"error fetching userid for username: '{username}': {e}")
+    except Exception:
+        logger.exception("Failed to resolve user ID")
         return None
 
 
@@ -742,8 +742,8 @@ def grant_consume_permission_to_team(team_id, data_product_id):
             resource["attributes"]["team_consumers"] = resource_consumers
             keycloak_uma.resource_set_update(resource["_id"], resource)
         return True
-    except Exception as e:
-        print(f"Error granting consume permission to team {team_id} for data product {data_product_id}: {e}")
+    except Exception:
+        logger.exception("Failed to grant data product consume permission")
         return False
 
 
@@ -767,8 +767,8 @@ def revoke_consume_permission_from_team(team_id, data_product_id):
             resource["attributes"]["team_consumers"] = resource_consumers
             keycloak_uma.resource_set_update(resource["_id"], resource)
         return True
-    except Exception as e:
-        print(f"Error revoking consume permission from team {team_id} for data product {data_product_id}: {e}")
+    except Exception:
+        logger.exception("Failed to revoke data product consume permission")
         return False
 
 
@@ -779,6 +779,6 @@ def update_dp_access_type_in_keycloak(data_product: DataProduct, new_access_type
         resource["attributes"]["access_type"] = new_access_type
         keycloak_uma.resource_set_update(resource["_id"], resource)
         return True
-    except Exception as e:
-        print(f"Error updating access type for data product {data_product.id} in Keycloak: {e}")
+    except Exception:
+        logger.exception("Failed to update data product access type in Keycloak")
         return False

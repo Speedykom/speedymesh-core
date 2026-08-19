@@ -5,6 +5,8 @@ from django.db import transaction
 
 from utils.keycloak_auth import DataProductScope, get_keycloak_uma, get_team_admins
 
+logger = logging.getLogger(__name__)
+
 
 def trigger_keycloak_resource_creation(data_product, user_id):
     """
@@ -31,7 +33,7 @@ def trigger_keycloak_resource_creation(data_product, user_id):
             keycloak_uma.resource_set_create(resource)
 
         except Exception:
-            logging.exception(f"[async keycloak setup] failed for DataProduct {data_product.id}")
+            logger.exception(f"[async keycloak setup] failed for DataProduct {data_product.id}")
 
     # ensure this only runs after the DataProduct save transaction commits
     transaction.on_commit(lambda: threading.Thread(target=async_setup, daemon=True).start())
@@ -71,7 +73,7 @@ def trigger_notify_users_of_data_product_creation(data_product, current_user, no
                         )
 
         except Exception:
-            logging.exception("[async notify users] failed")
+            logger.exception("[async notify users] failed")
 
     # ensure this only runs after the DataProduct save transaction commits
     transaction.on_commit(lambda: threading.Thread(target=async_notify, daemon=True).start())

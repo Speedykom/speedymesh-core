@@ -338,10 +338,10 @@ def provision_hop_instance(username, user_id):
                 if container.status != "running":
                     manager.start_container(container)
                 else:
-                    print(f"container {container.name} is already running")
+                    logger.info("container %s is already running", container.name)
             else:
                 # container doesn't exist => create a new one
-                print(f"Creating new container with hop_instance: {hop_instance_string}")
+                logger.info("creating new container with hop_instance %s", hop_instance_string)
                 is_new_container = True
 
                 # no free port means every Hop slot is taken; refuse rather than
@@ -648,11 +648,11 @@ class HopInstancesCheckout(APIView):
         try:
             all_items = redis_client_for_hop.lrange(redis_queue_name, 0, -1)
             all_items = [item.decode("utf-8") if isinstance(item, bytes) else item for item in all_items]
-        except Exception as e:
-            print(f"redis connection error: {e}")
+        except Exception:
+            logger.exception("redis connection error")
             return JsonResponse({"status": "error", "message": "redis connection failed"}, status=500)
 
-        print("all items in queue:", all_items)
+        logger.debug("hop queue contains %d item(s)", len(all_items))
 
         client = manager.get_client()
 
@@ -680,7 +680,7 @@ class HopInstancesCheckout(APIView):
             if number_of_running_hop_instances < MAX_RUNNING_INSTANCES:
                 # example of queued item: hop_instance_of_dhia
                 queued_item = redis_client_for_hop.rpop(redis_queue_name)
-                print(f"popped apache hop instance: {queued_item}")
+                logger.info("popped apache hop instance %s", queued_item)
 
                 if not queued_item:
                     return Response({"status": "no hop instance available in queue"}, status=200)
@@ -695,9 +695,9 @@ class HopInstancesCheckout(APIView):
                     container = existing_container
                     if container.status != "running":
                         manager.start_container(container)
-                        print(f"container restarted with hop_instance: {queued_item}")
+                        logger.info("container restarted with hop_instance %s", queued_item)
                     else:
-                        print(f"container already running with hop_instance: {queued_item}")
+                        logger.info("container already running with hop_instance %s", queued_item)
                 else:
                     assigned_port = None
                     hop_instance_used_ports = set()
@@ -745,7 +745,7 @@ class HopInstancesCheckout(APIView):
                         created_container = container
                         manager.run_one_time_setup(container, username, user_id)
 
-                        print(f"container started with name: {container.name}, hop_instance: {queued_item}")
+                        logger.info("container started with name %s, hop_instance %s", container.name, queued_item)
         except Exception as e:
             if created_container is not None:
                 try:

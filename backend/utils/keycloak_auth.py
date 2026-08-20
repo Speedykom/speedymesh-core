@@ -238,8 +238,14 @@ def get_keycloak_openid(request=None) -> KeycloakOpenID:
     return keycloak
 
 
-def retrieve_current_user_id(request):
-    """Extract user ID from the bearer token, with signature validation."""
+def retrieve_verified_token_claims(request):
+    """Decode the bearer token with signature validation and return its claims.
+
+    Returns None if there is no bearer token, or if decoding, signature
+    verification, or audience validation fails for any reason. Callers on an
+    auth/permission path must treat None as indeterminate and deny, never as
+    an implicit allow.
+    """
     try:
         auth_header = request.META.get("HTTP_AUTHORIZATION", "")
         parts = auth_header.split()
@@ -275,12 +281,20 @@ def retrieve_current_user_id(request):
             if not valid_audience:
                 logger.warning("Token validation failed; audience is missing or malformed")
                 return None
-            return decoded.get("sub")
+            return decoded
         except Exception:
             logger.warning("Token validation failed; rejecting request")
             return None
     except Exception:
         return None
+
+
+def retrieve_current_user_id(request):
+    """Extract user ID from the bearer token, with signature validation."""
+    claims = retrieve_verified_token_claims(request)
+    if claims is None:
+        return None
+    return claims.get("sub")
 
 
 def get_team_admins(team_id):

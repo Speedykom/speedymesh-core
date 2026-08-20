@@ -16,6 +16,7 @@ import {
   useCreateLightweightDataProductMutation,
   useListDomainsQuery,
 } from '../data-product';
+import { isModuleEnabled } from '@/common/utils/modules';
 import type { Description, Team } from '../interface';
 import {
   useCreateDataContractMutation,
@@ -670,7 +671,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
               >
                 {t('common.close')}
               </button>
-              {supersetRootUrl && (
+              {isModuleEnabled('superset') && supersetRootUrl && (
                 <a
                   href={supersetRootUrl}
                   target="_blank"

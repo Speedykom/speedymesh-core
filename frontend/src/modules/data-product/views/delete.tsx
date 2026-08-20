@@ -18,6 +18,7 @@ import MediaQuery from 'react-responsive';
 import Link from 'next/link';
 import getConfig from 'next/config';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import { isModuleEnabled } from '@/common/utils/modules';
 
 interface ModalProps {
   handleCancel: () => void;
@@ -45,11 +46,12 @@ export const Delete = ({
 }: ModalProps) => {
   const { t } = useTranslation();
   const [deleteDataProduct] = useDeleteDataProductMutation();
+  const moduleIsEnabled = isModuleEnabled('superset');
   const {
     data: charts,
     isLoading: isChartsLoading,
     isSuccess: isChartsSuccess,
-  } = useGetChartsQuery('');
+  } = useGetChartsQuery('', { skip: !moduleIsEnabled });
   const [associatedCharts, setAssociatedCharts] = useState<any[]>([]);
   const { publicRuntimeConfig } = getConfig();
 
@@ -82,7 +84,7 @@ export const Delete = ({
       dataTestId="delete-chart-modal"
       title={t('dataProduct.delete.title')}
       warning={
-        associatedCharts.length > 0
+        moduleIsEnabled && associatedCharts.length > 0
           ? t('dataProduct.delete.chartsWarningMessage')
           : undefined
       }
@@ -97,13 +99,13 @@ export const Delete = ({
         hideModal();
       }}
     >
-      {isChartsLoading && (
+      {moduleIsEnabled && isChartsLoading && (
         <div className="flex h-32 items-center justify-center">
           <PageLoader />
         </div>
       )}
 
-      {isChartsSuccess && associatedCharts.length > 0 && (
+      {moduleIsEnabled && isChartsSuccess && associatedCharts.length > 0 && (
         <Card className="bg-white">
           <Table>
             <TableHead>

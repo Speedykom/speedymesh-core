@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
+import { isModuleEnabled } from '@/common/utils/modules';
 import GrowthChart, {
   ChartSeries,
 } from '@/modules/home/components/GrowthChart';
@@ -1643,105 +1644,107 @@ function StandardUserDashboard() {
             </div>
 
             {/* DataHub — Static */}
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden">
-              <div className="px-6 py-5 border-b border-gray-100">
-                <h2 className="text-[17px] font-medium text-gray-900">
-                  {t('userDashboard.dataHubTitle')}
-                </h2>
-                <p className="text-[13px] text-gray-500 mt-0.5">
-                  {t('userDashboard.dataHubSubtitle')}
-                </p>
-              </div>
-              <div className="divide-y divide-gray-100">
-                {dataHubProducts.map((product) => (
-                  <div key={product.name} className="px-5 py-4">
-                    {/* Tags row */}
-                    <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
-                      <span
-                        className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${product.domainClass}`}
-                      >
-                        {product.domain}
-                      </span>
-                      {product.isOpen ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#dcfce7] text-[#166534]">
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="10"
-                            height="10"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <polyline points="20 6 9 17 4 12" />
-                          </svg>
-                          {t('userDashboard.statusOpen')}
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#ffedd5] text-[#9a3412]">
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="10"
-                            height="10"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <rect
-                              x="3"
-                              y="11"
-                              width="18"
-                              height="11"
-                              rx="2"
-                              ry="2"
-                            />
-                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                          </svg>
-                          {t('userDashboard.statusLocked')}
-                        </span>
-                      )}
-                    </div>
-                    {/* Name + owner + action row */}
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <p className="text-[13px] font-semibold text-gray-900 flex-1 min-w-0 truncate mr-1">
-                        {product.name}
-                      </p>
-                      <div className="flex items-center gap-2 flex-shrink-0">
-                        <span className="text-[12px] text-gray-400 hidden sm:inline">
-                          {product.owner}
+            {isModuleEnabled('datahub') && (
+              <div className="bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden">
+                <div className="px-6 py-5 border-b border-gray-100">
+                  <h2 className="text-[17px] font-medium text-gray-900">
+                    {t('userDashboard.dataHubTitle')}
+                  </h2>
+                  <p className="text-[13px] text-gray-500 mt-0.5">
+                    {t('userDashboard.dataHubSubtitle')}
+                  </p>
+                </div>
+                <div className="divide-y divide-gray-100">
+                  {dataHubProducts.map((product) => (
+                    <div key={product.name} className="px-5 py-4">
+                      {/* Tags row */}
+                      <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                        <span
+                          className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${product.domainClass}`}
+                        >
+                          {product.domain}
                         </span>
                         {product.isOpen ? (
-                          <button className="px-3 py-1.5 text-[12px] font-medium text-primary-700 border border-primary-700 rounded-md hover:bg-primary-50 transition-colors whitespace-nowrap">
-                            {t('userDashboard.dataHubViewBtn')}
-                          </button>
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#dcfce7] text-[#166534]">
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="10"
+                              height="10"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                            {t('userDashboard.statusOpen')}
+                          </span>
                         ) : (
-                          <button className="px-3 py-1.5 text-[12px] font-medium text-white bg-primary-700 rounded-md hover:bg-primary-800 transition-colors whitespace-nowrap">
-                            {t('userDashboard.dataHubRequestBtn')}
-                          </button>
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#ffedd5] text-[#9a3412]">
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="10"
+                              height="10"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <rect
+                                x="3"
+                                y="11"
+                                width="18"
+                                height="11"
+                                rx="2"
+                                ry="2"
+                              />
+                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                            </svg>
+                            {t('userDashboard.statusLocked')}
+                          </span>
                         )}
                       </div>
+                      {/* Name + owner + action row */}
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <p className="text-[13px] font-semibold text-gray-900 flex-1 min-w-0 truncate mr-1">
+                          {product.name}
+                        </p>
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          <span className="text-[12px] text-gray-400 hidden sm:inline">
+                            {product.owner}
+                          </span>
+                          {product.isOpen ? (
+                            <button className="px-3 py-1.5 text-[12px] font-medium text-primary-700 border border-primary-700 rounded-md hover:bg-primary-50 transition-colors whitespace-nowrap">
+                              {t('userDashboard.dataHubViewBtn')}
+                            </button>
+                          ) : (
+                            <button className="px-3 py-1.5 text-[12px] font-medium text-white bg-primary-700 rounded-md hover:bg-primary-800 transition-colors whitespace-nowrap">
+                              {t('userDashboard.dataHubRequestBtn')}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      {/* Owner visible only on mobile, below name */}
+                      <p className="sm:hidden text-[11px] text-gray-400 mt-1">
+                        {product.owner}
+                      </p>
                     </div>
-                    {/* Owner visible only on mobile, below name */}
-                    <p className="sm:hidden text-[11px] text-gray-400 mt-1">
-                      {product.owner}
-                    </p>
-                  </div>
-                ))}
+                  ))}
+                </div>
+                <div className="px-6 py-4 text-center border-t border-gray-100">
+                  <a
+                    href="#"
+                    className="text-[13.5px] font-medium text-primary hover:underline"
+                  >
+                    {t('userDashboard.dataHubExplore')}
+                  </a>
+                </div>
               </div>
-              <div className="px-6 py-4 text-center border-t border-gray-100">
-                <a
-                  href="#"
-                  className="text-[13.5px] font-medium text-primary hover:underline"
-                >
-                  {t('userDashboard.dataHubExplore')}
-                </a>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       </div>

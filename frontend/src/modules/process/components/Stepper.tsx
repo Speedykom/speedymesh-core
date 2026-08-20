@@ -7,6 +7,7 @@ import { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
 import { QueryActionCreatorResult } from '@reduxjs/toolkit/dist/query/core/buildInitiate';
 import AnalyticsDataModel from './StepperElements/AnalyticsDataModel';
 import Charts from './StepperElements/Charts';
+import { isModuleEnabled } from '@/common/utils/modules';
 import { useTranslation } from 'react-i18next';
 import { Description } from '@/modules/data-product/interface';
 
@@ -67,11 +68,15 @@ export default function Stepper({
       content: <AnalyticsDataModel dataSourceName={data_source_name} />,
     },
 
-    {
-      title: t('processChains.charts'),
-      icon: <BiChart size={24} />,
-      content: <Charts createChartUrl={createChartUrl} dagId={dagId} />,
-    },
+    ...(isModuleEnabled('superset')
+      ? [
+          {
+            title: t('processChains.charts'),
+            icon: <BiChart size={24} />,
+            content: <Charts createChartUrl={createChartUrl} dagId={dagId} />,
+          },
+        ]
+      : []),
   ];
 
   const handleStepClick = (index: number) => {

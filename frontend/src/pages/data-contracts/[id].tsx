@@ -111,10 +111,10 @@ export default function ContractDetailsPage() {
   } = useGetDataContractYAMLVersionQuery(
     selectedVersionId && contract
       ? {
-          id: contract.id,
-          objectName: contract.name,
-          versionId: selectedVersionId,
-        }
+        id: contract.id,
+        objectName: contract.name,
+        versionId: selectedVersionId,
+      }
       : skipToken,
     { skip: !selectedVersionId || !contract }
   );
@@ -198,6 +198,7 @@ export default function ContractDetailsPage() {
   if (isSuperAdmin) {
     return (
       <Layout>
+        <TopBar />
         <Unauthorized />
       </Layout>
     );
@@ -207,10 +208,33 @@ export default function ContractDetailsPage() {
     return <Loading />;
   }
 
+  const notFoundState = (
+    <Layout>
+      <TopBar />
+      <div className="flex justify-center items-center min-h-[calc(100vh_-_6rem)] sm:min-h-[calc(100vh_-_7rem)] lg:min-h-[calc(100vh_-_10rem)]">
+        <EmptyState
+          variant="flat"
+          icon={FileText}
+          title={t('dataContractDetails.contractNotFound')}
+          description={t('dataContractDetails.contractNotFoundDescription')}
+        >
+          <BackButton
+            label={t('dataContractDetails.backTitle')}
+            onClick={() => router.push('/data-contracts')}
+          />
+        </EmptyState>
+      </div>
+    </Layout>
+  );
+  if ((error as any)?.status === 404) {
+    return notFoundState;
+  }
+
   if (error || yamlVersionError) {
     return (
       <Layout>
-        <div className="flex justify-center items-center h-full">
+        <TopBar />
+        <div className="flex justify-center items-center min-h-[calc(100vh_-_6rem)] sm:min-h-[calc(100vh_-_7rem)] lg:min-h-[calc(100vh_-_10rem)]">
           <ErrorState
             title={t('dataContractDetails.errorLoadingContractDetails')}
             description={t(
@@ -218,6 +242,8 @@ export default function ContractDetailsPage() {
             )}
             onRetry={refetch}
             retryLabel={t('common.retry')}
+            onHome={() => router.push('/data-contracts')}
+            homeLabel={t('dataContractDetails.backTitle')}
           />
         </div>
       </Layout>
@@ -225,23 +251,7 @@ export default function ContractDetailsPage() {
   }
 
   if (!contract) {
-    return (
-      <Layout>
-        <div className="flex justify-center items-center h-full">
-          <EmptyState
-            variant="flat"
-            icon={FileText}
-            title={t('dataContractDetails.contractNotFound')}
-            description={t('dataContractDetails.contractNotFoundDescription')}
-          >
-            <BackButton
-              label={t('dataContractDetails.backTitle')}
-              onClick={() => router.push('/data-contracts')}
-            />
-          </EmptyState>
-        </div>
-      </Layout>
-    );
+    return notFoundState;
   }
 
   return (
@@ -511,24 +521,24 @@ export default function ContractDetailsPage() {
                               )
                                 ? field.constraints
                                 : Object.keys(field)
-                                    .filter(
-                                      (k) =>
-                                        ![
-                                          'name',
-                                          'logicalType',
-                                          'physicalType',
-                                          'nullable',
-                                          'quality',
-                                          'description',
-                                          'constraints',
-                                        ].includes(k) && field[k] === true
-                                    )
-                                    .map((k) =>
-                                      k
-                                        .replace(/([A-Z])/g, '_$1')
-                                        .toUpperCase()
-                                        .replace(/^_/, '')
-                                    );
+                                  .filter(
+                                    (k) =>
+                                      ![
+                                        'name',
+                                        'logicalType',
+                                        'physicalType',
+                                        'nullable',
+                                        'quality',
+                                        'description',
+                                        'constraints',
+                                      ].includes(k) && field[k] === true
+                                  )
+                                  .map((k) =>
+                                    k
+                                      .replace(/([A-Z])/g, '_$1')
+                                      .toUpperCase()
+                                      .replace(/^_/, '')
+                                  );
                               return (
                                 <tr
                                   key={index}
@@ -1019,7 +1029,7 @@ export default function ContractDetailsPage() {
                             <tr className="bg-[#f9fafb] border-b border-[#EBE6E8]">
                               {[
                                 t('dataContractDetails.dataProduct') ||
-                                  'Data Product',
+                                'Data Product',
                                 t('dataContractDetails.pipeline') || 'Pipeline',
                                 t('dataContractDetails.status'),
                                 t('dataContractDetails.lastRun') || 'Last Run',
@@ -1095,14 +1105,14 @@ export default function ContractDetailsPage() {
                                         style={
                                           isStopped
                                             ? {
-                                                background: '#f3f4f6',
-                                                color: '#1e2939',
-                                              }
+                                              background: '#f3f4f6',
+                                              color: '#1e2939',
+                                            }
                                             : {
-                                                background: '#dcfce7',
-                                                color:
-                                                  'rgb(var(--color-primary))',
-                                              }
+                                              background: '#dcfce7',
+                                              color:
+                                                'rgb(var(--color-primary))',
+                                            }
                                         }
                                       >
                                         {statusLabel}
@@ -1115,8 +1125,8 @@ export default function ContractDetailsPage() {
                                     >
                                       {product.last_update
                                         ? new Date(
-                                            product.last_update
-                                          ).toLocaleDateString('en-GB')
+                                          product.last_update
+                                        ).toLocaleDateString('en-GB')
                                         : '—'}
                                     </td>
                                     {/* Version badge */}

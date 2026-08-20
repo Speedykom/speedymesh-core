@@ -26,7 +26,7 @@ import {
 import Layout from '@/common/components/layout/Layout';
 import { BackButton } from '@/common/components/ui/BackButton';
 import Tabs, { type TabItem } from '@/common/components/ui/Tabs';
-import { useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/modules/data-product/components/DataProductsView/GeneralDataProductsTab';
 import { useTranslation } from 'react-i18next';
@@ -309,13 +309,19 @@ export default function DataProductDetailsPage() {
     });
   };
 
-  useEffect(() => {
-    if (productError?.status === 404 || productError?.status === 401) {
+  const backToList = useCallback(
+    () =>
       router.push(
         router.query.from === 'catalog' ? '/data-catalog' : '/data-products'
-      );
+      ),
+    [router]
+  );
+
+  useEffect(() => {
+    if (productError?.status === 401) {
+      backToList();
     }
-  }, [productError, router]);
+  }, [productError, backToList]);
 
   useEffect(() => {
     const canViewGovernance =
@@ -334,6 +340,7 @@ export default function DataProductDetailsPage() {
   if (isSuperAdmin) {
     return (
       <Layout>
+        <TopBar />
         <Unauthorized />
       </Layout>
     );
@@ -343,15 +350,38 @@ export default function DataProductDetailsPage() {
     return <Loading />;
   }
 
+  const notFoundState = (
+    <Layout>
+      <TopBar />
+      <div className="flex justify-center items-center min-h-[calc(100vh_-_6rem)] sm:min-h-[calc(100vh_-_7rem)] lg:min-h-[calc(100vh_-_10rem)]">
+        <EmptyState
+          variant="flat"
+          icon={Package}
+          title={t('dataProductDetails.productNotFound')}
+          description={t('dataProductDetails.productNotFoundDescription')}
+        >
+          <BackButton label={t('dataProduct.backTitle')} onClick={backToList} />
+        </EmptyState>
+      </div>
+    </Layout>
+  );
+
+  if ((productError as any)?.status === 404) {
+    return notFoundState;
+  }
+
   if (productError) {
     return (
       <Layout>
-        <div className="flex justify-center items-center h-full">
+        <TopBar />
+        <div className="flex justify-center items-center min-h-[calc(100vh_-_6rem)] sm:min-h-[calc(100vh_-_7rem)] lg:min-h-[calc(100vh_-_10rem)]">
           <ErrorState
             title={t('dataProductDetails.errorLoadingProductDetails')}
             description={t('dataProductDetails.errorLoadingProductDescription')}
             onRetry={refetchProduct}
             retryLabel={t('common.retry')}
+            onHome={backToList}
+            homeLabel={t('dataProduct.backTitle')}
           />
         </div>
       </Layout>
@@ -359,30 +389,15 @@ export default function DataProductDetailsPage() {
   }
 
   if (!dataProduct) {
-    return (
-      <Layout>
-        <div className="flex justify-center items-center h-full">
-          <EmptyState
-            variant="flat"
-            icon={Package}
-            title={t('dataProductDetails.productNotFound')}
-            description={t('dataProductDetails.productNotFoundDescription')}
-          >
-            <BackButton
-              label={t('dataProduct.backTitle')}
-              onClick={() => router.push('/data-products')}
-            />
-          </EmptyState>
-        </div>
-      </Layout>
-    );
+    return notFoundState;
   }
 
   if (rolesLoading || permissionLoading) return <Loading />;
   if (rolesError || permissionError) {
     return (
       <Layout>
-        <div className="flex justify-center items-center h-full">
+        <TopBar />
+        <div className="flex justify-center items-center min-h-[calc(100vh_-_6rem)] sm:min-h-[calc(100vh_-_7rem)] lg:min-h-[calc(100vh_-_10rem)]">
           <ErrorState
             title={t('dataProductDetails.errorLoadingPermissions')}
             description={t(
@@ -393,6 +408,8 @@ export default function DataProductDetailsPage() {
               refetchPermissions();
             }}
             retryLabel={t('common.retry')}
+            onHome={backToList}
+            homeLabel={t('dataProduct.backTitle')}
           />
         </div>
       </Layout>
@@ -449,16 +466,7 @@ export default function DataProductDetailsPage() {
         {/* Header */}
         <div className="flex flex-col gap-4">
           {/* Breadcrumb */}
-          <BackButton
-            label={t('dataProduct.backTitle')}
-            onClick={() =>
-              router.push(
-                router.query.from === 'catalog'
-                  ? '/data-catalog'
-                  : '/data-products'
-              )
-            }
-          />
+          <BackButton label={t('dataProduct.backTitle')} onClick={backToList} />
 
           {/* Title + meta (left) · Action buttons (right) */}
           <div className="flex items-start justify-between gap-4">

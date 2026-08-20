@@ -1,6 +1,5 @@
 import React from 'react';
 import { usePermission } from '@/common/hooks/use-permission';
-import { isModuleEnabled } from '@/common/utils/modules';
 import { useTranslation } from 'react-i18next';
 import {
   House,
@@ -22,6 +21,7 @@ import { useMeQuery } from '@modules/auth/auth';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { useSelector } from 'react-redux';
 import { selectMenuVisibility } from '@/common/redux/SidebarSlice';
+import { isModuleEnabled } from '@/common/utils/modules';
 
 interface MenuItem {
   title: string;
@@ -52,7 +52,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: LayoutDashboard,
         scope: 'dashboard:read',
         requiresMembership: true,
-        module: 'superset',
+        module: 'dashboards',
       },
       {
         title: 'charts',
@@ -60,7 +60,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: BarChart2,
         scope: 'chart:read',
         requiresMembership: true,
-        module: 'superset',
+        module: 'charts',
       },
       {
         title: 'dataCatalog',
@@ -207,11 +207,11 @@ export const SideNavLinks = ({
     <nav className="px-3 py-6 space-y-10">
       {MenuData.map((group) => {
         const visibleItems = group.items.filter(
-          ({ scope, requiresMembership, deniedRole, module }: any) =>
-            (!module || isModuleEnabled(module)) &&
+          ({ scope, requiresMembership, deniedRole, module }: MenuItem) =>
             (scope === '' || hasPermission(scope)) &&
             (!requiresMembership || isUserInTeamOrOrg) &&
-            (!deniedRole || !deniedRole.includes(userRealmRole || ''))
+            (!deniedRole || !deniedRole.includes(userRealmRole || '')) &&
+            (!module || isModuleEnabled(module))
         );
         if (visibleItems.length === 0) return null;
 

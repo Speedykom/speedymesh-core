@@ -579,11 +579,12 @@ export default function ContractDetailsPage() {
                       </table>
                     </div>
                   ) : (
-                    <div className="border border-[#EBE6E8] rounded-[8px] py-12 flex flex-col items-center justify-center gap-3">
-                      <Database className="w-10 h-10 text-gray-300" />
-                      <p className="text-[14px] text-[#717171]">
-                        {t('dataContractDetails.noSchemaFields')}
-                      </p>
+                    <div className="border border-[#EBE6E8] rounded-[8px]">
+                      <EmptyState
+                        variant="flat"
+                        icon={Database}
+                        title={t('dataContractDetails.noSchemaFields')}
+                      />
                     </div>
                   )}
                 </div>
@@ -735,12 +736,12 @@ export default function ContractDetailsPage() {
                           </table>
                         </div>
                       ) : (
-                        <div className="border border-[#EBE6E8] rounded-[8px] py-10 flex flex-col items-center justify-center gap-3">
-                          <Shield className="w-10 h-10 text-gray-300" />
-                          <p className="text-[14px] text-[#717171]">
-                            {t('dataContract.noQualityChecks') ||
-                              'No quality checks'}
-                          </p>
+                        <div className="border border-[#EBE6E8] rounded-[8px]">
+                          <EmptyState
+                            variant="flat"
+                            icon={Shield}
+                            title={t('dataContract.noQualityChecks')}
+                          />
                         </div>
                       )}
                     </div>

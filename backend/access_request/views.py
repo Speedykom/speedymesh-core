@@ -423,7 +423,7 @@ class AccessRequests(APIView):
     )
     def patch(self, request):
         """endpoint for updating"""
-        current_user = get_current_user(request)
+        get_current_user(request)
 
         try:
             request_decision = request.data["request_decision"]
@@ -921,7 +921,7 @@ class RevokeAccess(APIView):
     )
     def patch(self, request, dp_id, request_id):
         """Revoke access for a data product"""
-        current_user = get_current_user(request)
+        get_current_user(request)
 
         if not user_has_dp_permission(request, dp_id, DataProductScope.OWN):
             return JsonResponse({"message": "Unauthorized"}, status=403)

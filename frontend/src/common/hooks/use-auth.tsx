@@ -4,6 +4,9 @@ import React, { useEffect, useRef } from 'react';
 import getConfig from 'next/config';
 import keycloak from '@/common/config/keycloak';
 import i18n from '@/i18n';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'react-toastify';
+import { loginWithKeycloak } from '@/common/config/keycloak';
 import {
   selectIsAuthenticated,
   setCredentials,
@@ -59,6 +62,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   const router = useRouter();
   const oauthRef = useRef<OAuthParams | null>(null);
   const isLoginPage = router.pathname === '/';
+  const { t } = useTranslation();
 
   useEffect(() => {
     if (
@@ -73,11 +77,11 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   }, [isAuthenticated, router]);
 
   const signInWithKeyCloak = () => {
-    keycloak.init({
-      onLoad: 'login-required',
-      // Must match backend KEYCLOAK_REDIRECT_URI exactly; Keycloak rejects mismatched redirect_uri
-      redirectUri: `${window.location.origin}/`,
-      checkLoginIframe: false,
+    // Must match backend KEYCLOAK_REDIRECT_URI exactly; Keycloak rejects mismatched redirect_uri
+    loginWithKeycloak(`${window.location.origin}/`).catch((error) => {
+      // eslint-disable-next-line no-console
+      console.error('Keycloak sign-in failed', error);
+      toast.error(t('login.signInFailed'), { position: 'top-right' });
     });
   };
 

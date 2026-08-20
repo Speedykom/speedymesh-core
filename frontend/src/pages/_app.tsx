@@ -20,6 +20,7 @@ import { getHopCheckoutPollDelay } from '@/modules/pipeline/hop-polling';
 import { SearchProvider } from '@/common/contexts/SearchContext';
 import { ErrorBoundary } from '@/common/components/ErrorBoundary';
 import { BreadcrumbsProvider } from '@/common/hooks/use-breadcrumbs';
+import { logger } from '@/common/utils/logger';
 
 function HopInstancesPoller() {
   // please note that this polling does not affect the system or perform any harmful actions
@@ -34,8 +35,11 @@ function HopInstancesPoller() {
 
     const poll = async () => {
       try {
-        await checkoutHopInstances().unwrap();
+        const data = await checkoutHopInstances().unwrap();
         consecutiveFailures = 0;
+        logger.debug('Hop instance poll completed', {
+          hasData: Boolean(data),
+        });
       } catch {
         consecutiveFailures += 1;
       }

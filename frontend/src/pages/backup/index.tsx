@@ -2,14 +2,13 @@ import { Unauthorized } from '@/common/components/ui/Unauth';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import BackupDagList from '@/modules/backup/views/list';
-import { useTranslation } from 'react-i18next';
 import { useGetUserRolesQuery } from '@modules/user/user';
+import { Loading } from '@/common/components/ui/Loading';
 
 export default function BackupDags() {
-  const { t } = useTranslation();
   const { data: rolesData, isLoading } = useGetUserRolesQuery();
 
-  if (isLoading) return <p>{t('common.loading')}</p>;
+  if (isLoading) return <Loading />;
 
   // Check if the user is a super-admin
   const isSuperAdmin = rolesData?.roles?.includes('super_admin');

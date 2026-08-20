@@ -11,6 +11,19 @@ then
     echo "PostgreSQL started"
 fi
 
+echo "Waiting for ClamAV..."
+CLAMAV_WAIT_TIMEOUT=${CLAMAV_WAIT_TIMEOUT:-300}
+elapsed=0
+until python manage.py check_clamav; do
+    if [ "$elapsed" -ge "$CLAMAV_WAIT_TIMEOUT" ]; then
+        echo "ClamAV virus scanner is unavailable after ${CLAMAV_WAIT_TIMEOUT}s: backend cannot start without a working virus scanner."
+        exit 1
+    fi
+    sleep 2
+    elapsed=$((elapsed + 2))
+done
+echo "ClamAV is reachable"
+
 # Apply database migrations
 python manage.py migrate
 

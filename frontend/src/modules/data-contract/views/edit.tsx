@@ -11,7 +11,12 @@ import {
   isValidObjectOrPropertyName,
   validateDummyData,
 } from '@/common/utils/formValidators';
-import { X, Edit3, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
+import { Edit3, AlertCircle } from 'lucide-react';
+import { PageLoader } from '@/common/components/ui/PageLoader';
+import {
+  EntityModal,
+  type EntityModalStep,
+} from '@/common/components/ui/EntityModal';
 
 import type {
   Property,
@@ -496,11 +501,10 @@ export const EditDataContract = ({
   if (isLoading) {
     return (
       <div className="fixed inset-0 bg-black/50 z-[10000] flex items-center justify-center p-4">
-        <div className="bg-white rounded-lg p-6 flex items-center gap-3">
-          <Loader2 className="w-6 h-6 animate-spin text-primary" />
-          <span className="text-lg font-medium">
-            {t('dataContract.loading')}
-          </span>
+        <div className="bg-white rounded-lg p-6">
+          <div className="flex items-center justify-center py-12">
+            <PageLoader />
+          </div>
         </div>
       </div>
     );
@@ -519,115 +523,97 @@ export const EditDataContract = ({
     );
   }
 
+  const STEPS: EntityModalStep[] = [
+    {
+      label: t('dataContract.editDataContract.drawerTitle'),
+      icon: Edit3,
+      title: t('dataContract.editDataContract.drawerTitle'),
+      subtitle: t('dataContract.editDataContract.drawerTitle'),
+    },
+  ];
+
   return (
-    <div className="fixed inset-0 z-[10000] bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl h-[92vh] overflow-hidden flex flex-col">
-        {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-gray-200 bg-gradient-to-r from-primary/5 to-white flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Edit3 className="w-5 h-5 text-primary" />
-            <h2 className="text-lg sm:text-xl font-semibold text-gray-900">
-              {t('dataContract.editDataContract.drawerTitle')}
-            </h2>
-          </div>
-          <button
-            onClick={closePanel}
-            className="p-2 hover:bg-gray-100 rounded-lg"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <EntityModal
+      isOpen={panelState}
+      onClose={closePanel}
+      title={t('dataContract.editDataContract.drawerTitle')}
+      steps={STEPS}
+      currentStep={0}
+      visitedSteps={new Set([0])}
+      isStepValid={() => true}
+      onStepClick={() => {}}
+      onPrevious={() => {}}
+      onNext={() => {}}
+      onSubmit={() => handleSubmit(handleSave)()}
+      submitLabel={t('buttons.saveChanges')}
+      cancelLabel={t('buttons.cancel')}
+      isSubmitDisabled={!isFormValid()}
+      data-testid="dc-edit-panel"
+      closeTestId="dc-edit-close"
+      submitTestId="dc-edit-save"
+      cancelTestId="dc-edit-cancel"
+    >
+      <div className="space-y-8">
+        <BasicInfoForm
+          formData={{
+            name: formData.name,
+            description: formData.description,
+            status: formData.status,
+          }}
+          onChangeName={(v) => handleInputChange('name', v)}
+          onChangeStatus={(v) => handleInputChange('status', v)}
+          onChangeDescription={(k, v) => handleDescriptionChange(k, v)}
+          readOnlyName
+        />
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-8">
-          {/* Basic Info */}
-          <BasicInfoForm
-            formData={{
-              name: formData.name,
-              description: formData.description,
-              status: formData.status,
-            }}
-            onChangeName={(v) => handleInputChange('name', v)}
-            onChangeStatus={(v) => handleInputChange('status', v)}
-            onChangeDescription={(k, v) => handleDescriptionChange(k, v)}
-            readOnlyName
+        <SchemaForm
+          schema={formData.schema}
+          onSchemaChange={(schema) => handleInputChange('schema', schema)}
+          isAddingProperty={isAddingProperty}
+          setIsAddingProperty={setIsAddingProperty}
+          newProperty={newProperty}
+          setNewProperty={setNewProperty}
+          editingProperty={editingProperty}
+          setEditingProperty={setEditingProperty}
+          handleAddProperty={handleAddProperty}
+          removeProperty={removeProperty}
+        />
+
+        {formData.schema.properties.length > 0 && (
+          <DummyDataTableForm
+            dummyRows={dummyRows}
+            formData={{ schema: { properties: formData.schema.properties } }}
+            dummyDataErrors={dummyDataErrors}
+            handleDummyDataChange={handleDummyDataChange}
+            addDummyRow={addDummyRow}
+            removeDummyRow={removeDummyRow}
           />
+        )}
 
-          {/* Schema */}
-          <SchemaForm
-            schema={formData.schema}
-            onSchemaChange={(schema) => handleInputChange('schema', schema)}
-            isAddingProperty={isAddingProperty}
-            setIsAddingProperty={setIsAddingProperty}
-            newProperty={newProperty}
-            setNewProperty={setNewProperty}
-            editingProperty={editingProperty}
-            setEditingProperty={setEditingProperty}
-            handleAddProperty={handleAddProperty}
-            removeProperty={removeProperty}
-          />
-
-          {/* Dummy data — reuse DummyDataTable */}
-          {formData.schema.properties.length > 0 && (
-            <DummyDataTableForm
-              dummyRows={dummyRows}
-              formData={{ schema: { properties: formData.schema.properties } }}
-              dummyDataErrors={dummyDataErrors}
-              handleDummyDataChange={handleDummyDataChange}
-              addDummyRow={addDummyRow}
-              removeDummyRow={removeDummyRow}
-            />
-          )}
-
-          {/* Quality checks — reuse QualityCheckForm */}
-          <QualityCheckForm
-            formData={formData}
-            newQualityCheck={newQualityCheck}
-            setNewQualityCheck={setNewQualityCheck}
-            newConstraint={newConstraint}
-            setNewConstraint={setNewConstraint}
-            handleAddConstraint={handleAddConstraint}
-            handleAddQualityCheck={handleAddQualityCheck}
-            handleRemoveQualityCheck={handleRemoveQualityCheck}
-            isConstraintValid={() => {
-              const isBetween = ['mustBeBetween', 'mustNotBeBetween'].includes(
-                newConstraint.operator
-              );
-              return isBetween
-                ? newConstraint.valueMin.trim() !== '' &&
-                    newConstraint.valueMax.trim() !== '' &&
-                    !isNaN(Number(newConstraint.valueMin)) &&
-                    !isNaN(Number(newConstraint.valueMax))
-                : newConstraint.operator !== '' &&
-                    newConstraint.value.trim() !== '';
-            }}
-            isQualityCheckValid={isQualityCheckValid}
-          />
-        </div>
-
-        {/* Footer */}
-        <div className="p-4 sm:p-5 border-t border-gray-200 bg-gradient-to-r from-primary/5 to-white flex items-center justify-end gap-3">
-          <button
-            onClick={closePanel}
-            className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200"
-          >
-            <X className="w-4 h-4 inline mr-2" />
-            {t('dataContract.editDataContract.cancelButton')}
-          </button>
-          <button
-            onClick={handleSubmit(handleSave)}
-            disabled={!isFormValid()}
-            className={`px-6 py-2 rounded-lg text-white ${isFormValid() ? 'bg-primary hover:bg-primary/90' : 'bg-gray-300 cursor-not-allowed'}`}
-          >
-            {isFormValid() ? (
-              <CheckCircle className="w-4 h-4 inline mr-2" />
-            ) : (
-              <AlertCircle className="w-4 h-4 inline mr-2" />
-            )}
-            {t('dataContract.editDataContract.saveButton')}
-          </button>
-        </div>
+        <QualityCheckForm
+          formData={formData}
+          newQualityCheck={newQualityCheck}
+          setNewQualityCheck={setNewQualityCheck}
+          newConstraint={newConstraint}
+          setNewConstraint={setNewConstraint}
+          handleAddConstraint={handleAddConstraint}
+          handleAddQualityCheck={handleAddQualityCheck}
+          handleRemoveQualityCheck={handleRemoveQualityCheck}
+          isConstraintValid={() => {
+            const isBetween = ['mustBeBetween', 'mustNotBeBetween'].includes(
+              newConstraint.operator
+            );
+            return isBetween
+              ? newConstraint.valueMin.trim() !== '' &&
+                  newConstraint.valueMax.trim() !== '' &&
+                  !isNaN(Number(newConstraint.valueMin)) &&
+                  !isNaN(Number(newConstraint.valueMax))
+              : newConstraint.operator !== '' &&
+                  newConstraint.value.trim() !== '';
+          }}
+          isQualityCheckValid={isQualityCheckValid}
+        />
       </div>
-    </div>
+    </EntityModal>
   );
 };

@@ -275,6 +275,73 @@ def send_invitation_email(invitation, lang: str = "EN") -> bool:
         return False
 
 
+def send_account_created_email(invitation, username: str, first_name: str, lang: str = "EN") -> bool:
+    """Confirm a freshly registered account. The password was chosen during registration, so it is
+    never echoed back — the email only restates the username and email the account was created with."""
+    try:
+        lang = lang.upper()
+        if lang not in ("EN", "FR"):
+            lang = "EN"
+
+        subject = {
+            "EN": "Your SpeedyMesh account has been created",
+            "FR": "Votre compte SpeedyMesh a été créé",
+        }[lang]
+
+        keycloak_admin = get_keycloak_admin()
+        ctx = _resolve_invite_context(invitation, keycloak_admin)
+        role_labels = ROLE_LABELS.get(lang, ROLE_LABELS["EN"])
+
+        # The logo is sent as an inline CID attachment (see below) rather than a
+        # base64 data URI, because Gmail and most webmail clients refuse to render
+        # data: image URIs in email.
+        logo_bytes = b""
+        logo_cid = "speedymesh_logo"
+        logo_path = os.path.join(_BACKEND_DIR, "email_templates", "logo.png")
+        if os.path.exists(logo_path):
+            with open(logo_path, "rb") as lf:
+                logo_bytes = lf.read()
+
+        template_file = os.path.join(_BACKEND_DIR, "email_templates", f"new_account_{lang}.jinja.html")
+        with open(template_file) as f:
+            body = Template(f.read()).render(
+                name=first_name,
+                username=username,
+                email=invitation.invited_email,
+                frontend_url=os.getenv("KEYCLOAK_REDIRECT_URI", ""),
+                logo_src=f"cid:{logo_cid}" if logo_bytes else "",
+                accent_color="#3a7a72",
+                org_name=ctx["org_name"],
+                team_name=ctx["team_name"],
+                role_label=role_labels.get(
+                    invitation.invited_role,
+                    invitation.invited_role.replace("_", " ").title(),
+                ),
+            )
+
+        msg = EmailMessage(
+            subject=subject,
+            body=body,
+            from_email=django_settings.DEFAULT_FROM_EMAIL,
+            to=[invitation.invited_email],
+        )
+        msg.content_subtype = "html"
+
+        if logo_bytes:
+            # Embed the logo as a related inline part so `cid:` resolves in the client.
+            msg.mixed_subtype = "related"
+            img = MIMEImage(logo_bytes, "png")
+            img.add_header("Content-ID", f"<{logo_cid}>")
+            img.add_header("Content-Disposition", "inline", filename="logo.png")
+            msg.attach(img)
+
+        msg.send(fail_silently=False)
+        return True
+    except Exception:
+        logger.exception("Failed to send account confirmation email to %s", invitation.invited_email)
+        return False
+
+
 class InvitationListView(APIView):
     keycloak_scopes = {
         "GET": "user:read",
@@ -553,6 +620,7 @@ class InvitationAcceptView(APIView):
         first_name = request.data.get("firstName", "").strip()
         last_name = request.data.get("lastName", "").strip()
         password = request.data.get("password", "")
+        language = request.data.get("language", "EN")
 
         if not all([username, first_name, last_name, password]):
             return Response({"error": "All fields are required."}, status=status.HTTP_400_BAD_REQUEST)
@@ -654,5 +722,7 @@ class InvitationAcceptView(APIView):
                 "username": username,
             },
         )
+
+        send_account_created_email(invitation, username, first_name, lang=language)
 
         return Response({"message": "Account created successfully."}, status=status.HTTP_201_CREATED)

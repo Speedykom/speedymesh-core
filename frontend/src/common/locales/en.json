@@ -634,7 +634,8 @@
     "notSet": "Not Set",
     "lastUpdate": "Last Update",
     "refresh": "Refresh",
-    "retry": "Retry"
+    "retry": "Retry",
+    "limitedAccessWarning": "Some elements may not be visible due to limited access. You are not assigned to any organization or team!"
   },
   "contractCard": {
     "typeBadge": "Data Contract",
@@ -1530,13 +1531,17 @@
     "inviteNote": "The current admin will remain until the new admin accepts the invitation.",
     "loading": "Loading...",
     "selectExistingUser": "Select Existing User",
-    "successMessage": "Organization updated successfully.",
-    "successMessageWithInvite": "Organization updated and invitation sent.",
+    "successNameUpdated": "Organization name updated.",
+    "successAdminUpdated": "Organization admin updated.",
+    "successNameAndAdminUpdated": "Organization name and admin updated.",
+    "successNoChanges": "No changes were made.",
+    "successInviteSent": "Invitation sent to the new admin.",
+    "successNameUpdatedWithInvite": "Organization name updated and invitation sent to the new admin.",
     "updatingBtn": "Updating...",
     "adminOf": "Admin · {{org}}",
-    "invitePending": "Organization updated. This email already has a pending invitation.",
-    "inviteEmailExists": "Organization updated. The email address is already in use.",
-    "inviteFailed": "Organization updated, but the invitation could not be sent.",
+    "invitePending": "This email already has a pending invitation.",
+    "inviteEmailExists": "The email address is already in use.",
+    "inviteFailed": "The invitation could not be sent.",
     "cancelBtn": "Cancel"
   },
   "EditTeamSidebar": {
@@ -1724,6 +1729,7 @@
   },
   "login": {
     "LoginBtn": "Login",
+    "signInFailed": "Sign-in failed. Please try again.",
     "WelcomeMessage": "Welcome to {{appName}}",
     "WelcomeText": "A secure and scalable platform for decentralized data sharing.",
     "WelcomeText2": "Built for trust, interoperability, and cross-sector collaboration."
@@ -2134,7 +2140,8 @@
         "uploadPipelineFile": "Upload data pipeline file",
         "error": "File upload failed",
         "errorInvalidType": "Only .hpl data pipeline files are supported.",
-        "errorTooManyFiles": "Please upload only one file."
+        "errorTooManyFiles": "Please upload only one file.",
+        "virusScanUnavailable": "Virus scanning is unavailable, so the upload was rejected. Please try again later."
       },
       "pipelineName": "Pipeline Name",
       "alreadyExists": "A pipeline with this name already exists. Please choose a different name."
@@ -2585,7 +2592,7 @@
     "searching": "Searching...",
     "noUsers": "No users found.",
     "noResults": "No users match \"{{query}}\".",
-    "title": "Application Accounts",
+    "title": "Accounts",
     "userTypeLabel": "User Type",
     "userTypes": {
       "all": "All User Types",
@@ -2861,11 +2868,15 @@
     "searchUsers": "Search users...",
     "selectExistingUser": "Select Existing User",
     "selectUser": "Select a user",
-    "successMessage": "Team updated successfully.",
-    "successMessageWithInvite": "Team updated and invitation sent.",
-    "invitePending": "Team updated. This email already has a pending invitation.",
-    "inviteEmailExists": "Team updated. The email address is already in use.",
-    "inviteFailed": "Team updated, but the invitation could not be sent.",
+    "successNameUpdated": "Team name updated.",
+    "successAdminUpdated": "Team admin updated.",
+    "successNameAndAdminUpdated": "Team name and admin updated.",
+    "successNoChanges": "No changes were made.",
+    "successInviteSent": "Invitation sent to the new admin.",
+    "successNameUpdatedWithInvite": "Team name updated and invitation sent to the new admin.",
+    "invitePending": "This email already has a pending invitation.",
+    "inviteEmailExists": "The email address is already in use.",
+    "inviteFailed": "The invitation could not be sent.",
     "teamName": "Team Name",
     "teamNameExists": "A team with this name already exists.",
     "teamNameMinLength": "Team name must be at least 3 characters long.",
@@ -2879,5 +2890,9 @@
     "description": "An unexpected error occurred while rendering this page. You can reload to try again or go back to the home page.",
     "reload": "Reload",
     "home": "Go to home"
+  },
+  "apiError": {
+    "supportCode": "Something went wrong. Support code: {{code}}",
+    "supportCodeLabel": "Support code"
   }
 }

@@ -20,6 +20,8 @@ import { useSearch } from '@/common/contexts/SearchContext';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import EntityCard from '@/common/components/ui/EntityCard';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import PageHeading from '@/common/components/ui/PageHeading';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 
 type ChartItem = {
   id: number;
@@ -510,20 +512,15 @@ const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
     { value: 'title_desc', label: t('charts.sortTitleDesc') },
   ];
 
-  const chartsExist = finalCharts.result.length > 0 || isFetching;
-
   return (
     <div className="h-full flex flex-col overflow-visible gap-6">
       {/* ── Header ── */}
       {!filterByDagId && (
-        <div>
-          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-            {t('topbar.charts')}
-          </h1>
-          <p className="text-[16px] text-[#6b7280] leading-6">
-            {t('charts.pageSubtitle')}
-          </p>
-        </div>
+        <PageHeading
+          title={t('topbar.charts')}
+          subtitle={t('charts.pageSubtitle')}
+          className="mb-0 flex-wrap"
+        />
       )}
 
       {/* ── Toolbar ── */}
@@ -626,7 +623,11 @@ const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
       </div>
 
       {/* ── Content ── */}
-      {!chartsExist ? (
+      {isFetching ? (
+        <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+          <PageLoader />
+        </div>
+      ) : finalCharts.result.length === 0 ? (
         <EmptyState
           icon={BarChart2}
           title={

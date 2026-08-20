@@ -1,3 +1,5 @@
+import logging
+
 from django.http import JsonResponse
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -5,6 +7,8 @@ from rest_framework.views import APIView
 
 from team.views import UserRole
 from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
+
+logger = logging.getLogger(__name__)
 
 
 def _build_user_org_team_map(keycloak_admin):
@@ -230,9 +234,7 @@ class UsersView(APIView):
                 return JsonResponse({"user_id": user_id})
 
         except Exception as e:
-            import traceback
-
-            print("Error traceback:", traceback.format_exc())
+            logger.exception("Failed to create user")
             return JsonResponse(
                 {"error": "An unexpected error occurred.", "type": str(e.__class__.__name__), "details": str(e)},
                 status=500,

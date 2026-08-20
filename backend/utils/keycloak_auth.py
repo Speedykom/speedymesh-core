@@ -3,8 +3,10 @@ import re
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Dict, Union
+from urllib.parse import urlsplit
 
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from keycloak import KeycloakAdmin, KeycloakOpenID, KeycloakOpenIDConnection, KeycloakUMA
 from keycloak.exceptions import KeycloakGetError, KeycloakPostError, raise_error_from_response
 from keycloak.uma_permissions import Resource, Scope
@@ -14,6 +16,36 @@ from core.user_id import get_current_user_name
 from data_product.models import DataProduct
 
 logger = logging.getLogger(__name__)
+
+
+def _keycloak_url(config: Dict[str, Any], setting_name: str) -> str:
+    """Validate a Keycloak base URL while preserving its optional context path."""
+    raw_url = config.get(setting_name)
+    if not isinstance(raw_url, str) or not raw_url:
+        raise ImproperlyConfigured(f"{setting_name} must be a complete http or https URL.")
+
+    url = raw_url
+    try:
+        parsed = urlsplit(url)
+        _ = parsed.port  # Validate the port, if present.
+    except ValueError as exc:
+        raise ImproperlyConfigured(f"{setting_name} is not a valid URL.") from exc
+
+    if (
+        parsed.scheme not in {"http", "https"}
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or "?" in url
+        or "#" in url
+        or "\\" in url
+        or any(character.isspace() for character in url)
+    ):
+        raise ImproperlyConfigured(
+            f"{setting_name} must be a complete http or https URL without userinfo, query, or fragment."
+        )
+
+    return url.rstrip("/") + "/"
 
 
 class DataProductScope(Enum):
@@ -96,8 +128,9 @@ def get_current_user_profile(user_id):
 
 def get_keycloak_admin():
     config = settings.KEYCLOAK_CONFIG
+    server_url = _keycloak_url(config, "KEYCLOAK_INTERNAL_URL")
     return KeycloakAdmin(
-        server_url=config["KEYCLOAK_INTERNAL_SERVER_URL"],
+        server_url=server_url,
         username=config["KEYCLOAK_ADMIN_USERNAME"],
         password=config["KEYCLOAK_ADMIN_PASSWORD"],
         realm_name=config["KEYCLOAK_REALM"],
@@ -108,8 +141,9 @@ def get_keycloak_admin():
 
 def get_keycloak_uma():
     config = settings.KEYCLOAK_CONFIG
+    server_url = _keycloak_url(config, "KEYCLOAK_INTERNAL_URL")
     keycloak_connection = KeycloakOpenIDConnection(
-        server_url=config["KEYCLOAK_INTERNAL_SERVER_URL"],
+        server_url=server_url,
         realm_name=config["KEYCLOAK_REALM"],
         client_id=config["KEYCLOAK_CLIENT_ID"],
         client_secret_key=config["KEYCLOAK_CLIENT_SECRET_KEY"],
@@ -177,11 +211,13 @@ def get_keycloak_openid(request=None) -> KeycloakOpenID:
 
     # Read configurations
     try:
-        server_url = config["KEYCLOAK_SERVER_URL"]
+        # Browser-facing issuer URL: tokens are validated against this, so it must
+        # match what the portal used to obtain them (SPEED-811).
+        server_url = _keycloak_url(config, "KEYCLOAK_PUBLIC_URL")
         client_id = config["KEYCLOAK_CLIENT_ID"]
         realm = config["KEYCLOAK_REALM"]
     except KeyError:
-        raise Exception("KEYCLOAK_SERVER_URL, KEYCLOAK_CLIENT_ID or KEYCLOAK_REALM not found.") from None
+        raise ImproperlyConfigured("KEYCLOAK_PUBLIC_URL, KEYCLOAK_CLIENT_ID or KEYCLOAK_REALM not found.") from None
 
     client_secret_key = config.get("KEYCLOAK_CLIENT_SECRET_KEY", None)
 
@@ -546,8 +582,8 @@ def get_active_session_user_ids():
                 break
             first += page
         return user_ids
-    except Exception as e:
-        print(f"Error fetching sessions from Keycloak: {e}")
+    except Exception:
+        logger.exception("Failed to fetch sessions from Keycloak")
         return None
 
 
@@ -568,8 +604,8 @@ def get_user_by_id(user_id):
     try:
         user = keycloak_admin.get_user(user_id)
         return user
-    except Exception as e:
-        print(f"error fetching user by id: {e}")
+    except Exception:
+        logger.exception("Failed to fetch user by ID")
         return None
 
 
@@ -581,8 +617,8 @@ def get_user_id_by_username(username: str):
         if users:
             return users[0]["id"]
         return None
-    except Exception as e:
-        print(f"error fetching userid for username: '{username}': {e}")
+    except Exception:
+        logger.exception("Failed to resolve user ID")
         return None
 
 
@@ -742,8 +778,8 @@ def grant_consume_permission_to_team(team_id, data_product_id):
             resource["attributes"]["team_consumers"] = resource_consumers
             keycloak_uma.resource_set_update(resource["_id"], resource)
         return True
-    except Exception as e:
-        print(f"Error granting consume permission to team {team_id} for data product {data_product_id}: {e}")
+    except Exception:
+        logger.exception("Failed to grant data product consume permission")
         return False
 
 
@@ -767,8 +803,8 @@ def revoke_consume_permission_from_team(team_id, data_product_id):
             resource["attributes"]["team_consumers"] = resource_consumers
             keycloak_uma.resource_set_update(resource["_id"], resource)
         return True
-    except Exception as e:
-        print(f"Error revoking consume permission from team {team_id} for data product {data_product_id}: {e}")
+    except Exception:
+        logger.exception("Failed to revoke data product consume permission")
         return False
 
 
@@ -779,6 +815,6 @@ def update_dp_access_type_in_keycloak(data_product: DataProduct, new_access_type
         resource["attributes"]["access_type"] = new_access_type
         keycloak_uma.resource_set_update(resource["_id"], resource)
         return True
-    except Exception as e:
-        print(f"Error updating access type for data product {data_product.id} in Keycloak: {e}")
+    except Exception:
+        logger.exception("Failed to update data product access type in Keycloak")
         return False

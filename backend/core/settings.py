@@ -70,6 +70,9 @@ CONTROLLABLE_APPS = {
 ENABLED_APPS = [
     app_name for app_name, env_var in CONTROLLABLE_APPS.items() if os.getenv(env_var, "false").lower() in {"1", "true"}
 ]
+
+CLAMAV_HOST = os.getenv("CLAMAV_HOST", "clamav")
+CLAMAV_PORT = int(os.getenv("CLAMAV_PORT", "3310"))
 # Application definition
 
 INSTALLED_APPS = [
@@ -318,6 +321,7 @@ TOO_MANY_REQUESTS_WARN_WINDOW_SECONDS = float(os.getenv("TOO_MANY_REQUESTS_WARN_
 
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOWED_ORIGINS = CORS_ORIGIN_WHITELIST
+CORS_EXPOSE_HEADERS = ["X-Request-ID"]
 
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=["https://portal.example.org"])
 
@@ -349,8 +353,12 @@ KEYCLOAK_CONFIG = {
     "KEYCLOAK_CLIENT_ID": os.getenv("CLIENT_ID"),
     "KEYCLOAK_DEFAULT_ACCESS": "DENY",  # DENY or ALLOW
     "KEYCLOAK_METHOD_VALIDATE_TOKEN": "INTROSPECT",
-    "KEYCLOAK_SERVER_URL": os.getenv("KEYCLOAK_SERVER_URL"),
-    "KEYCLOAK_INTERNAL_SERVER_URL": os.getenv("BASE_URL"),  # @todo : rename env var BASE_URL
+    # Runtime launchers must set both URLs explicitly. Compose maps the
+    # deployment-level variables to these backend process-level names.
+    # Browser-reachable issuer URL, including an optional legacy context path.
+    "KEYCLOAK_PUBLIC_URL": os.getenv("KEYCLOAK_PUBLIC_URL"),
+    # Service-to-service URL, including an optional legacy context path.
+    "KEYCLOAK_INTERNAL_URL": os.getenv("KEYCLOAK_INTERNAL_URL"),
     "KEYCLOAK_CLIENT_SECRET_KEY": os.getenv("CLIENT_SECRET"),
     "KEYCLOAK_ADMIN_USERNAME": os.getenv("KEYCLOAK_ADMIN_USERNAME"),
     "KEYCLOAK_ADMIN_PASSWORD": os.getenv("KEYCLOAK_ADMIN_PASSWORD"),

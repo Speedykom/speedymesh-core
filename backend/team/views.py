@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 
 from invitations.models import UserInvitation
 from utils.audit_logger import audit_logger
+from utils.decorators import DenySuperAdmin
 from utils.keycloak_auth import (
     get_all_teams_admins,
     get_current_user_teams,
@@ -20,6 +21,11 @@ from utils.policy_team_manager import can_remove_from_group
 
 # Create your views here.
 class TeamsView(APIView):
+    # NOTE: team:read/add/update/remove are also granted via the "Organization
+    # Management" Keycloak permission, which is (intentionally) super_admin_policy
+    # only — so removing super_admin_policy from "Team Management" alone does not
+    # isolate super admins here. DenySuperAdmin stays until that overlap is resolved.
+    permission_classes = [DenySuperAdmin]
     keycloak_scopes = {"GET": "team:read", "POST": "team:add", "PUT": "team:add", "DELETE": "team:remove"}
 
     @swagger_auto_schema(
@@ -374,6 +380,7 @@ class UserRole(Enum):
 
 
 class TeamMemberManagement(APIView):
+    permission_classes = [DenySuperAdmin]
     keycloak_scopes = {"GET": "user:read", "POST": "user:add", "DELETE": "users:delete"}
 
     @swagger_auto_schema(
@@ -561,6 +568,9 @@ class TeamMemberManagement(APIView):
 
 
 class TeamUsers(APIView):
+    # NOTE: see TeamsView — team:read is also granted via "Organization Management"
+    # (super_admin_policy only), so DenySuperAdmin is still required here.
+    permission_classes = [DenySuperAdmin]
     keycloak_scopes = {
         "GET": "team:read",  # get free team admins
     }
@@ -592,6 +602,8 @@ class TeamUsers(APIView):
 
 
 class CurrentUserTeamsView(APIView):
+    # super_admin_policy only => so DenySuperAdmin is still required here.
+    permission_classes = [DenySuperAdmin]
     keycloak_scopes = {
         "GET": "team:read",
     }
@@ -617,6 +629,7 @@ class CurrentUserTeamsView(APIView):
 
 
 class AddTeamMembers(APIView):
+    permission_classes = [DenySuperAdmin]
     keycloak_scopes = {
         "POST": "user:read",
         "PUT": "user:add",

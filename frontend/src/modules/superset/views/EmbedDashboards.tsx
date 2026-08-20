@@ -1,6 +1,5 @@
-import { Callout, Card, Text } from '@tremor/react';
 import { DashboardListResult } from '../interface';
-import { StarIcon, PlusCircleIcon } from '@heroicons/react/24/solid';
+import { StarIcon } from '@heroicons/react/24/solid';
 import { useEffect, useRef, useState } from 'react';
 import {
   useEnableDashboardMutation,
@@ -11,6 +10,8 @@ import { embedDashboard } from '@superset-ui/embedded-sdk';
 
 import { useTranslation } from 'react-i18next';
 import Tabs from '@/common/components/ui/Tabs';
+import { EmptyState } from '@/common/components/ui/EmptyState';
+import { LayoutDashboard } from 'lucide-react';
 
 type EmbeddedDashboardProps = {
   dashboardId: string;
@@ -137,16 +138,10 @@ const ShowEmbeddedDashboards = (inputs: {
 export const NoEmbeddedDashboards = () => {
   const { t } = useTranslation();
   return (
-    <>
-      <Card className="w-full">
-        <Text>{t('home.favorite_dashboard')}</Text>
-        <Callout
-          className="mt-4 h-auto"
-          title={t('home.no_fav_dashboards_msg')}
-          icon={PlusCircleIcon}
-          color="yellow"
-        ></Callout>
-      </Card>
-    </>
+    <EmptyState
+      icon={LayoutDashboard}
+      title={t('dashboardFeature.noFavoriteDashboardsFound')}
+      description={t('home.no_fav_dashboards_msg')}
+    />
   );
 };

@@ -78,7 +78,17 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
   const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([0]));
   const [createLightweightDataProduct] =
     useCreateLightweightDataProductMutation();
-  const { data: teamsList } = useGetCurrentUserTeamsQuery();
+  const {
+    data: teamsList,
+    isLoading: isTeamsLoading,
+    isFetching: isTeamsFetching,
+    error: teamsError,
+    refetch: refetchTeams,
+  } = useGetCurrentUserTeamsQuery(undefined, {
+    skip: !isOpen,
+    refetchOnMountOrArgChange: true,
+  });
+  const isTeamsBusy = isTeamsLoading || isTeamsFetching;
   const { data: domainsData } = useListDomainsQuery();
   const [createDataContract] = useCreateDataContractMutation();
   const [createPipeline] = useCreatePipelineMutation();
@@ -158,18 +168,36 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
       (pipelineNameCheck.exists === true || pipelineNameCheck.valid === false)
     );
 
-  // Auto-select team silently — same as the main creation flow
+  // Auto-select the caller's own team silently — same as the main creation
+  // flow. SPEED-821: while the lookup is in flight this returns early
+  // (submission stays blocked via isTeamsBusy); once it settles empty or
+  // denied, clear any stale team from a previous open instead of leaving it.
   useEffect(() => {
-    if (!teamsList?.teams?.length) return;
-    if (formData.teamData.id) return;
-    const team = teamsList.teams[0];
+    if (!isOpen || isTeamsBusy) return;
+    const team = teamsError ? undefined : teamsList?.teams?.[0];
+    if (!team) {
+      if (!formData.teamData.id && !formData.organization) return;
+      setFormData((prev) => ({
+        ...prev,
+        teamData: { id: '', name: '' } as Team,
+        organization: '',
+      }));
+      return;
+    }
+    if (formData.teamData.id === team.id) return;
     setFormData((prev) => ({
       ...prev,
       teamData: { id: team.id, name: team.name } as Team,
       organization: team.organization || '',
     }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [teamsList]);
+  }, [
+    isOpen,
+    isTeamsBusy,
+    teamsError,
+    teamsList,
+    formData.teamData.id,
+    formData.organization,
+  ]);
 
   const handleInputChange = (key: string, value: any) => {
     setFormData((prev) => {
@@ -311,6 +339,13 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
         'addLightweightProduct.errors.scheduleIntervalRequired'
       );
     }
+    // SPEED-821: never let a failed/unresolved team lookup fall through to
+    // submitting an empty team — fail loudly here instead.
+    if (teamsError) {
+      newErrors.team = t('dataProduct.add.failedToLoadTeams');
+    } else if (isTeamsBusy || !formData.teamData.id) {
+      newErrors.team = t('addLightweightProduct.errors.teamRequired');
+    }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -353,7 +388,10 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
           formData.tags.length > 0 &&
           !!formData.domain &&
           !!formData.scheduleDate &&
-          !!formData.scheduleInterval
+          !!formData.scheduleInterval &&
+          !!formData.teamData.id &&
+          !isTeamsBusy &&
+          !teamsError
         );
       default:
         return false;
@@ -615,6 +653,10 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
             }}
             domains={domainsData || []}
             isNameChecking={isNameChecking}
+            teamName={formData.teamData.name}
+            isTeamsBusy={isTeamsBusy}
+            teamsError={!!teamsError}
+            onRetryTeam={refetchTeams}
           />
         )}
 

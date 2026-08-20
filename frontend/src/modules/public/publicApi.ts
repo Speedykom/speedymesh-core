@@ -30,6 +30,7 @@ export const publicApi = createApi({
         firstName: string;
         lastName: string;
         password: string;
+        language?: string;
       }
     >({
       query: ({ token, ...body }) => ({

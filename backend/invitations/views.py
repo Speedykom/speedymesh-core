@@ -341,8 +341,12 @@ def send_account_created_email(invitation, username: str, first_name: str, lang:
 
         msg.send(fail_silently=False)
         return True
-    except Exception:
-        logger.exception("Failed to send account confirmation email to %s", invitation.invited_email)
+    except Exception as error:
+        logger.error(
+            "Failed to send account confirmation email invitation_id=%s error_type=%s",
+            invitation.id,
+            type(error).__name__,
+        )
         return False
 
 

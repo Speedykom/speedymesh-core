@@ -6,7 +6,7 @@ import { toast, Slide } from 'react-toastify';
 import { useMergePipelineMutation } from '@/modules/pipeline/pipeline';
 import getConfig from 'next/config';
 import secureLocalStorage from 'react-secure-storage';
-import { logger } from '@/common/utils/logger';
+import { errorMetadata, logger } from '@/common/utils/logger';
 
 interface MergeDataProductProps {
   selectedProducts: any[];
@@ -128,7 +128,7 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
         showToast('error', t('dataProductMerge.errors.mergeFailed'));
       }
     } catch (error) {
-      logger.error('Error in handleMerge:', error);
+      logger.error('Data product merge failed', errorMetadata(error));
       showToast('error', t('dataProductMerge.errors.mergeFailed'));
     }
   };

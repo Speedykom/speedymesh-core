@@ -24,7 +24,7 @@ import { skipToken } from '@reduxjs/toolkit/query';
 import { RollbackButton } from '@/modules/data-contract/components/RollbackButton';
 import { useListDataProductsQuery } from '@/modules/data-product/data-product';
 import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
-import { logger } from '@/common/utils/logger';
+import { errorMetadata, logger } from '@/common/utils/logger';
 import {
   Edit3,
   Trash2,
@@ -156,8 +156,8 @@ export default function ContractDetailsPage() {
     try {
       await deleteDataContract(contractId).unwrap();
       router.push('/data-contracts?deleted=1');
-    } catch (err) {
-      logger.error(err);
+    } catch (error) {
+      logger.error('Data contract deletion failed', errorMetadata(error));
     }
   };
 

@@ -143,9 +143,8 @@ export const baseQuery: BaseQueryFn<
     const status = result.error.status;
 
     logger.error('API request failed', {
-      endpoint: api.endpoint,
+      requestId: supportCode || undefined,
       status,
-      supportCode: supportCode || undefined,
     });
 
     if (supportCode && (typeof status !== 'number' || status >= 500)) {

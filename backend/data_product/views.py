@@ -217,6 +217,7 @@ class DataProductViewSet(ViewSet):
     """
     ViewSet for managing DataProduct objects in DB.
     """
+
     keycloak_scopes = {
         "GET": "data-product:read",
         "POST": "data-product:add",
@@ -1671,6 +1672,7 @@ class DataProductAccessViewSet(ViewSet):
     """
     ViewSet for managing DataProduct objects in DB.
     """
+
     keycloak_scopes = {
         "GET": "data-product:read",
     }

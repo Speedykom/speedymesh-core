@@ -28,7 +28,6 @@ class TeamsView(APIView):
     permission_classes = [DenySuperAdmin]
     keycloak_scopes = {"GET": "team:read", "POST": "team:add", "PUT": "team:add", "DELETE": "team:remove"}
 
-
     @swagger_auto_schema(
         operation_summary="List teams or get a specific team",
         operation_description="Returns all teams the current user belongs to, or the subgroups of a specific team by ID.",

@@ -1,5 +1,5 @@
 """
-    API layer exposing composed DataHub lineage for data products.
+API layer exposing composed DataHub lineage for data products.
 """
 
 import logging
@@ -24,29 +24,42 @@ _LINEAGE_RESPONSE = openapi.Response(
     examples={
         "application/json": {
             "data_product": {
-                "id": "8f1c...", "name": "workingproduct1", "version": "1.0.0",
-                "domain": None, "owner": {"id": "...", "name": "..."},
-                "schedule_interval": "@daily", "tags": [],
+                "id": "8f1c...",
+                "name": "workingproduct1",
+                "version": "1.0.0",
+                "domain": None,
+                "owner": {"id": "...", "name": "..."},
+                "schedule_interval": "@daily",
+                "tags": [],
             },
             "lineage": {
                 "flow": ["airflow", "minio", "clickhouse", "backend_db", "superset"],
                 "nodes": [
                     {
-                        "stage": "clickhouse", "layer": "analytical",
-                        "platform": "clickhouse", "entity_type": "dataset",
-                        "urn": "urn:li:dataset:(urn:li:dataPlatform:clickhouse,"
-                               "default.workingproduct1,PROD)",
+                        "stage": "clickhouse",
+                        "layer": "analytical",
+                        "platform": "clickhouse",
+                        "entity_type": "dataset",
+                        "urn": "urn:li:dataset:(urn:li:dataPlatform:clickhouse,default.workingproduct1,PROD)",
                         "exists_in_datahub": True,
                         "technical": {"schema": [{"name": "Cases", "type": "NumberType"}]},
                         "context": {"database": "default", "table": "workingproduct1"},
                     }
                 ],
                 "edges": [
-                    {"upstream": "airflow", "downstream": "minio",
-                     "relationship": "ORCHESTRATES_WRITE", "datahub_confirmed": False},
+                    {
+                        "upstream": "airflow",
+                        "downstream": "minio",
+                        "relationship": "ORCHESTRATES_WRITE",
+                        "datahub_confirmed": False,
+                    },
                 ],
-                "summary": {"total_stages": 5, "stages_resolved_in_datahub": 3,
-                            "complete": True, "datahub_available": True},
+                "summary": {
+                    "total_stages": 5,
+                    "stages_resolved_in_datahub": 3,
+                    "complete": True,
+                    "datahub_available": True,
+                },
             },
         }
     },
@@ -64,8 +77,7 @@ class _BaseLineageView(APIView):
         except DataHubNotConfigured as exc:
             logger.error("DataHub not configured: %s", exc)
             return Response(
-                {"error": "DataHub GMS is not configured (DATAHUB_BASE_URL_GMS / "
-                          "DATAHUB_TOKEN_GMS missing)."},
+                {"error": "DataHub GMS is not configured (DATAHUB_BASE_URL_GMS / DATAHUB_TOKEN_GMS missing)."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
         return Response(document, status=status.HTTP_200_OK)

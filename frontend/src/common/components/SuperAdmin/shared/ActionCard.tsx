@@ -4,7 +4,6 @@ interface ActionCardProps {
   icon: React.ReactNode;
   title: string;
   description: string;
-  color: string;
   onClick: () => void;
 }
 
@@ -12,7 +11,6 @@ export function ActionCard({
   icon,
   title,
   description,
-  color,
   onClick,
 }: ActionCardProps) {
   const [hovered, setHovered] = useState(false);
@@ -25,15 +23,17 @@ export function ActionCard({
       onMouseLeave={() => setHovered(false)}
       className="flex-1 flex items-center gap-3 p-3 rounded-lg border transition-colors text-left"
       style={{
-        borderColor: hovered ? color : '#e5e7eb',
-        backgroundColor: hovered ? `${color}0d` : 'transparent',
+        borderColor: hovered ? 'rgb(var(--color-primary))' : '#e5e7eb',
+        backgroundColor: hovered
+          ? 'rgb(var(--color-primary) / 0.05)'
+          : 'transparent',
       }}
     >
       <div
         className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
-        style={{ backgroundColor: `${color}1a` }}
+        style={{ backgroundColor: 'rgb(var(--color-primary) / 0.1)' }}
       >
-        <span style={{ color }}>{icon}</span>
+        <span style={{ color: 'rgb(var(--color-primary))' }}>{icon}</span>
       </div>
       <div className="min-w-0">
         <p className="text-[13px] font-semibold text-gray-700 leading-tight">

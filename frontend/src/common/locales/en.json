@@ -1,7 +1,7 @@
 {
   "onboarding": {
     "badge": "Invitation Onboarding",
-    "welcomeTitle": "Welcome to SpeedyMesh",
+    "welcomeTitle": "Welcome to {{appName}}",
     "welcomeSubtitle": "Get started with {{org}} by setting up your account",
     "welcomeSubtitleGeneric": "Set up your account to get started",
     "stepReview": "Review",
@@ -632,7 +632,10 @@
     "validating": "Validating...",
     "checking": "checking...",
     "notSet": "Not Set",
-    "lastUpdate": "Last Update"
+    "lastUpdate": "Last Update",
+    "refresh": "Refresh",
+    "retry": "Retry",
+    "limitedAccessWarning": "Some elements may not be visible due to limited access. You are not assigned to any organization or team!"
   },
   "contractCard": {
     "typeBadge": "Data Contract",
@@ -1359,7 +1362,41 @@
     "noDataForDataModel": "No data available yet to display the data model.",
     "dataModelError": "Unable to load the data model at the moment.",
     "dataTabReadyTitle": "Data Available",
-    "dataTabReadyDesc": "Records have been ingested into this data product."
+    "dataTabReadyDesc": "Records have been ingested into this data product.",
+    "secondTabLineage": "Lineage",
+    "lineage": {
+      "title": "Data Flow Lineage",
+      "subtitle": "Upstream to downstream flow across Airflow, MinIO, ClickHouse, the backend database and Superset.",
+      "loading": "Loading lineage…",
+      "error": "Unable to load lineage.",
+      "empty": "No lineage available for this data product yet.",
+      "statusResolved": "In DataHub",
+      "statusAuthError": "Auth error",
+      "statusUnavailable": "Unavailable",
+      "statusAbsent": "Not ingested",
+      "fields": "fields",
+      "tasks": "tasks",
+      "contextTitle": "Context",
+      "schemaTitle": "Schema",
+      "tasksTitle": "Pipeline tasks",
+      "propertiesTitle": "Properties",
+      "colName": "Column",
+      "colType": "Type",
+      "openExternal": "Open task in Airflow",
+      "openInSource": "Open in source",
+      "datahubEdges": "DataHub relationships",
+      "resolvedOf": "{{resolved}}/{{total}} in DataHub",
+      "authWarning": "Auth issue",
+      "legendConfirmed": "Confirmed edge",
+      "legendInferred": "Data-flow topology",
+      "stage": {
+        "airflow": "Airflow DAG",
+        "minio": "MinIO",
+        "clickhouse": "ClickHouse",
+        "backend_db": "Backend DB",
+        "superset": "Superset"
+      }
+    }
   },
   "dataProductExecution": {
     "controlProcess": "Control the execution process:",
@@ -1494,13 +1531,17 @@
     "inviteNote": "The current admin will remain until the new admin accepts the invitation.",
     "loading": "Loading...",
     "selectExistingUser": "Select Existing User",
-    "successMessage": "Organization updated successfully.",
-    "successMessageWithInvite": "Organization updated and invitation sent.",
+    "successNameUpdated": "Organization name updated.",
+    "successAdminUpdated": "Organization admin updated.",
+    "successNameAndAdminUpdated": "Organization name and admin updated.",
+    "successNoChanges": "No changes were made.",
+    "successInviteSent": "Invitation sent to the new admin.",
+    "successNameUpdatedWithInvite": "Organization name updated and invitation sent to the new admin.",
     "updatingBtn": "Updating...",
     "adminOf": "Admin · {{org}}",
-    "invitePending": "Organization updated. This email already has a pending invitation.",
-    "inviteEmailExists": "Organization updated. The email address is already in use.",
-    "inviteFailed": "Organization updated, but the invitation could not be sent.",
+    "invitePending": "This email already has a pending invitation.",
+    "inviteEmailExists": "The email address is already in use.",
+    "inviteFailed": "The invitation could not be sent.",
     "cancelBtn": "Cancel"
   },
   "EditTeamSidebar": {
@@ -1622,7 +1663,7 @@
     "helpText": "The input port shows how raw data enters this product — it links to the upstream pipeline responsible for ingesting and delivering data for processing."
   },
   "learnMore": {
-    "learnMoreText": "Learn More about SpeedyMesh"
+    "learnMoreText": "Learn More about {{appName}}"
   },
   "lightweightProduct": {
     "contractStep": {
@@ -1688,7 +1729,8 @@
   },
   "login": {
     "LoginBtn": "Login",
-    "WelcomeMessage": "Welcome to SpeedyMesh",
+    "signInFailed": "Sign-in failed. Please try again.",
+    "WelcomeMessage": "Welcome to {{appName}}",
     "WelcomeText": "A secure and scalable platform for decentralized data sharing.",
     "WelcomeText2": "Built for trust, interoperability, and cross-sector collaboration."
   },
@@ -2098,7 +2140,8 @@
         "uploadPipelineFile": "Upload data pipeline file",
         "error": "File upload failed",
         "errorInvalidType": "Only .hpl data pipeline files are supported.",
-        "errorTooManyFiles": "Please upload only one file."
+        "errorTooManyFiles": "Please upload only one file.",
+        "virusScanUnavailable": "Virus scanning is unavailable, so the upload was rejected. Please try again later."
       },
       "pipelineName": "Pipeline Name",
       "alreadyExists": "A pipeline with this name already exists. Please choose a different name."
@@ -2200,7 +2243,7 @@
     "teamsLabel": "Creation Date"
   },
   "topbar": {
-    "homeTitle": "Speedymesh Data Space Framework",
+    "homeTitle": "{{appName}} Data Space Framework",
     "accessRequests": "Access Requests",
     "admin": "Admin",
     "appAccounts": "App Accounts",
@@ -2439,7 +2482,7 @@
       "noteForOrgAdmin": "Organisation Admin invitations are for team administrators only",
       "noteForTeamAdmin": "Team Admin invitations are for standard users only",
       "emailLabel": "Email Address",
-      "emailPlaceholder": "hello@speedykom.de",
+      "emailPlaceholder": "new.user@{{appDomain}}",
       "invalidEmail": "Please enter a valid email address.",
       "messageLabel": "Invitation Message",
       "optional": "Optional",
@@ -2549,7 +2592,7 @@
     "searching": "Searching...",
     "noUsers": "No users found.",
     "noResults": "No users match \"{{query}}\".",
-    "title": "Application Accounts",
+    "title": "Accounts",
     "userTypeLabel": "User Type",
     "userTypes": {
       "all": "All User Types",
@@ -2825,11 +2868,15 @@
     "searchUsers": "Search users...",
     "selectExistingUser": "Select Existing User",
     "selectUser": "Select a user",
-    "successMessage": "Team updated successfully.",
-    "successMessageWithInvite": "Team updated and invitation sent.",
-    "invitePending": "Team updated. This email already has a pending invitation.",
-    "inviteEmailExists": "Team updated. The email address is already in use.",
-    "inviteFailed": "Team updated, but the invitation could not be sent.",
+    "successNameUpdated": "Team name updated.",
+    "successAdminUpdated": "Team admin updated.",
+    "successNameAndAdminUpdated": "Team name and admin updated.",
+    "successNoChanges": "No changes were made.",
+    "successInviteSent": "Invitation sent to the new admin.",
+    "successNameUpdatedWithInvite": "Team name updated and invitation sent to the new admin.",
+    "invitePending": "This email already has a pending invitation.",
+    "inviteEmailExists": "The email address is already in use.",
+    "inviteFailed": "The invitation could not be sent.",
     "teamName": "Team Name",
     "teamNameExists": "A team with this name already exists.",
     "teamNameMinLength": "Team name must be at least 3 characters long.",
@@ -2843,5 +2890,9 @@
     "description": "An unexpected error occurred while rendering this page. You can reload to try again or go back to the home page.",
     "reload": "Reload",
     "home": "Go to home"
+  },
+  "apiError": {
+    "supportCode": "Something went wrong. Support code: {{code}}",
+    "supportCodeLabel": "Support code"
   }
 }

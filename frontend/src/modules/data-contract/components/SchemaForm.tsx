@@ -72,7 +72,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
             placeholder={
               t('dataContract.addDataContract.placeholders.objectName') || ''
             }
-            className={`w-full h-[38px] px-3 border rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white ${
+            className={`w-full h-[38px] px-3 border rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white ${
               schema.name &&
               !isValidObjectOrPropertyName(schema.name, t).isValid
                 ? 'border-red-400'
@@ -99,7 +99,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
             onChange={(e) =>
               onSchemaChange({ ...schema, physicalType: e.target.value })
             }
-            className="w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white"
+            className="w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white"
             data-testid="dc-physical-type-select"
           >
             <option value="">
@@ -128,7 +128,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
           </p>
           <button
             onClick={() => setIsAddingProperty(true)}
-            className="flex items-center gap-1.5 h-[30px] px-3 border border-[#56A09A] text-[#56A09A] hover:bg-[#56A09A] hover:text-white rounded-[6px] text-[13px] font-medium transition-colors"
+            className="flex items-center gap-1.5 h-[30px] px-3 border border-primary text-primary hover:bg-primary hover:text-white rounded-[6px] text-[13px] font-medium transition-colors"
             data-testid="dc-add-property"
           >
             <Plus className="w-3.5 h-3.5" />

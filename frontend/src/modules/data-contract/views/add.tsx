@@ -1,20 +1,13 @@
 import { useState, useEffect } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Check,
-  X,
-  Plus,
-  FileText,
-  Database,
-  Table2,
-  ShieldCheck,
-} from 'lucide-react';
+import { Plus, FileText, Database, Table2, ShieldCheck } from 'lucide-react';
 import { useDebounce } from 'use-debounce';
+import {
+  EntityModal,
+  type EntityModalStep,
+} from '@/common/components/ui/EntityModal';
 
 import {
   useCreateDataContractMutation,
@@ -45,38 +38,6 @@ interface AddDataContractProps {
   onSuccess?: () => void;
 }
 
-const STEP_LABELS = [
-  'dataContract.addDataContract.steps.basicInfo',
-  'dataContract.addDataContract.steps.schema',
-  'dataContract.addDataContract.steps.sampleData',
-  'dataContract.addDataContract.steps.qualityChecks',
-] as const;
-
-const STEP_META = [
-  {
-    icon: FileText,
-    titleKey: 'dataContract.addDataContract.stepMeta.contractDetails.title',
-    subtitleKey:
-      'dataContract.addDataContract.stepMeta.contractDetails.subtitle',
-  },
-  {
-    icon: Database,
-    titleKey: 'dataContract.addDataContract.stepMeta.schemaDefinition.title',
-    subtitleKey:
-      'dataContract.addDataContract.stepMeta.schemaDefinition.subtitle',
-  },
-  {
-    icon: Table2,
-    titleKey: 'dataContract.addDataContract.stepMeta.sampleData.title',
-    subtitleKey: 'dataContract.addDataContract.stepMeta.sampleData.subtitle',
-  },
-  {
-    icon: ShieldCheck,
-    titleKey: 'dataContract.addDataContract.stepMeta.qualityChecks.title',
-    subtitleKey: 'dataContract.addDataContract.stepMeta.qualityChecks.subtitle',
-  },
-];
-
 export const AddDataContract = ({
   panelState,
   closePanel,
@@ -84,6 +45,38 @@ export const AddDataContract = ({
 }: AddDataContractProps) => {
   const { handleSubmit } = useForm({ mode: 'onChange' });
   const { t } = useTranslation();
+  const STEPS: EntityModalStep[] = [
+    {
+      label: t('dataContract.addDataContract.steps.basicInfo'),
+      icon: FileText,
+      title: t('dataContract.addDataContract.stepMeta.contractDetails.title'),
+      subtitle: t(
+        'dataContract.addDataContract.stepMeta.contractDetails.subtitle'
+      ),
+    },
+    {
+      label: t('dataContract.addDataContract.steps.schema'),
+      icon: Database,
+      title: t('dataContract.addDataContract.stepMeta.schemaDefinition.title'),
+      subtitle: t(
+        'dataContract.addDataContract.stepMeta.schemaDefinition.subtitle'
+      ),
+    },
+    {
+      label: t('dataContract.addDataContract.steps.sampleData'),
+      icon: Table2,
+      title: t('dataContract.addDataContract.stepMeta.sampleData.title'),
+      subtitle: t('dataContract.addDataContract.stepMeta.sampleData.subtitle'),
+    },
+    {
+      label: t('dataContract.addDataContract.steps.qualityChecks'),
+      icon: ShieldCheck,
+      title: t('dataContract.addDataContract.stepMeta.qualityChecks.title'),
+      subtitle: t(
+        'dataContract.addDataContract.stepMeta.qualityChecks.subtitle'
+      ),
+    },
+  ];
   const [createDataContract] = useCreateDataContractMutation();
 
   const [currentStep, setCurrentStep] = useState(0);
@@ -149,10 +142,6 @@ export const AddDataContract = ({
   const shouldCheck = !!debouncedName && baseNameCheck.isValid;
   const { data: dcNameCheck, isFetching: isCheckingName } =
     useCheckDataContractNameQuery(debouncedName, { skip: !shouldCheck });
-
-  const stepLabels = STEP_LABELS.map((key) => t(key));
-  const totalSteps = stepLabels.length;
-  const isLastStep = currentStep === totalSteps - 1;
 
   useEffect(() => {
     setVisitedSteps((prev) => {
@@ -520,272 +509,114 @@ export const AddDataContract = ({
 
   const prevStep = () => setCurrentStep((prev) => Math.max(0, prev - 1));
   const nextStep = () =>
-    setCurrentStep((prev) => Math.min(totalSteps - 1, prev + 1));
-
-  if (!panelState) return null;
+    setCurrentStep((prev) => Math.min(STEPS.length - 1, prev + 1));
 
   return (
-    <div
-      className="fixed inset-0 z-[10000] bg-black/50 flex items-center justify-center p-4"
+    <EntityModal
+      isOpen={panelState}
+      onClose={handleClosePanel}
+      title={t('dataContract.addDataContract.title')}
+      subtitle={t('dataContract.addDataContract.subtitle')}
+      steps={STEPS}
+      currentStep={currentStep}
+      visitedSteps={visitedSteps}
+      isStepValid={isStepValid}
+      onStepClick={setCurrentStep}
+      onPrevious={prevStep}
+      onNext={nextStep}
+      onSubmit={() => handleSubmit(handleSave)()}
+      previousLabel={t('dataContract.addDataContract.buttons.previous')}
+      nextLabel={t('dataContract.addDataContract.buttons.next')}
+      submitLabel={t('dataContract.addDataContract.buttons.createContract')}
+      cancelLabel={t('dataContract.addDataContract.buttons.cancel')}
+      isSubmitDisabled={!isFormValid()}
       data-testid="dc-add-panel"
+      closeTestId="dc-add-close"
+      prevTestId="dc-prev"
+      nextTestId="dc-next"
+      cancelTestId="dc-cancel"
+      submitTestId="dc-create"
     >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.97 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.97 }}
-        transition={{ duration: 0.2 }}
-        className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
-      >
-        {/* Modal header */}
-        <div className="flex items-start justify-between px-6 pt-6 pb-4 border-b border-gray-200">
-          <div>
-            <h2 className="text-xl font-semibold text-gray-900">
-              {t('dataContract.addDataContract.title')}
-            </h2>
-            <p className="text-sm text-gray-500 mt-0.5">
-              {t('dataContract.addDataContract.subtitle')}
-            </p>
-          </div>
-          <button
-            onClick={handleClosePanel}
-            className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-colors"
-            data-testid="dc-add-close"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Stepper */}
-        <div className="px-8 py-5 border-b border-[#EBE6E8]">
-          <div className="flex items-start justify-between max-w-xl mx-auto">
-            {stepLabels.map((label, index) => {
-              const isActive = index === currentStep;
-              const wasVisited = visitedSteps.has(index);
-              const isCompleted =
-                index < currentStep || (wasVisited && isStepValid(index));
-              const isClickable = isCompleted && !isActive;
-
-              return (
-                <div key={index} className="flex items-start flex-1">
-                  {/* Step node */}
-                  <button
-                    type="button"
-                    disabled={!isClickable}
-                    onClick={() => isClickable && setCurrentStep(index)}
-                    className="flex flex-col items-center gap-2 group focus:outline-none w-[80px]"
-                  >
-                    {/* Circle */}
-                    <div
-                      className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold border-2 transition-all duration-200 ${
-                        isCompleted
-                          ? 'bg-[#56A09A] border-[#56A09A] text-white shadow-sm'
-                          : isActive
-                            ? 'bg-white border-[#56A09A] text-[#56A09A] shadow-sm'
-                            : 'bg-white border-[#EBE6E8] text-[#717171]'
-                      } ${isClickable ? 'cursor-pointer group-hover:shadow-md group-hover:scale-105' : 'cursor-default'}`}
-                    >
-                      {isCompleted && !isActive ? (
-                        <Check className="w-4 h-4" />
-                      ) : (
-                        <span className="text-[14px]">{index + 1}</span>
-                      )}
-                    </div>
-
-                    {/* Label */}
-                    <span
-                      className={`text-[12px] font-medium text-center leading-tight transition-colors ${
-                        isActive
-                          ? 'text-[#56A09A]'
-                          : isCompleted
-                            ? isClickable
-                              ? 'text-[#0B0B0B] group-hover:text-[#56A09A]'
-                              : 'text-[#0B0B0B]'
-                            : 'text-[#717171]'
-                      }`}
-                    >
-                      {label}
-                    </span>
-                  </button>
-
-                  {/* Connector line */}
-                  {index < totalSteps - 1 && (
-                    <div className="flex-1 mx-3 mt-5">
-                      <div
-                        className={`h-[2px] rounded-full transition-all duration-300 ${
-                          index < currentStep ? 'bg-[#56A09A]' : 'bg-[#EBE6E8]'
-                        }`}
-                      />
-                    </div>
-                  )}
-                </div>
+      {currentStep === 0 && (
+        <div data-testid="dc-step-basic">
+          <BasicInfoForm
+            formData={{
+              name: formData.name,
+              description: formData.description,
+              status: formData.status,
+            }}
+            onChangeName={(v) => {
+              handleInputChange('name', v);
+              const { isValid, errorMessage } = isValidIdentifier(
+                (v ?? '').trim(),
+                t
               );
-            })}
-          </div>
+              setNameError(isValid ? '' : errorMessage);
+            }}
+            onChangeStatus={(v) => handleInputChange('status', v)}
+            onChangeDescription={(k, v) => handleDescriptionChange(k, v)}
+            nameInvalid={!!nameError}
+            nameError={nameError}
+            nameChecking={isCheckingName}
+          />
         </div>
+      )}
 
-        {/* Step content */}
-        <div className="flex-1 overflow-y-auto px-6 py-5">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={currentStep}
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              transition={{ duration: 0.2 }}
-            >
-              {/* Step context header */}
-              {(() => {
-                const meta = STEP_META[currentStep];
-                const Icon = meta.icon;
-                return (
-                  <div className="flex items-center gap-3 mb-5 pb-5 border-b border-[#EBE6E8]">
-                    <div className="w-9 h-9 rounded-[8px] bg-[#56A09A]/10 flex items-center justify-center flex-shrink-0">
-                      <Icon className="w-4.5 h-4.5 text-[#56A09A]" />
-                    </div>
-                    <div>
-                      <p className="text-[14px] font-semibold text-[#0B0B0B] leading-5">
-                        {t(meta.titleKey)}
-                      </p>
-                      <p className="text-[12px] text-[#717171] leading-4 mt-0.5">
-                        {t(meta.subtitleKey)}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })()}
-              {currentStep === 0 && (
-                <div data-testid="dc-step-basic">
-                  <BasicInfoForm
-                    formData={{
-                      name: formData.name,
-                      description: formData.description,
-                      status: formData.status,
-                    }}
-                    onChangeName={(v) => {
-                      handleInputChange('name', v);
-                      const { isValid, errorMessage } = isValidIdentifier(
-                        (v ?? '').trim(),
-                        t
-                      );
-                      setNameError(isValid ? '' : errorMessage);
-                    }}
-                    onChangeStatus={(v) => handleInputChange('status', v)}
-                    onChangeDescription={(k, v) =>
-                      handleDescriptionChange(k, v)
-                    }
-                    nameInvalid={!!nameError}
-                    nameError={nameError}
-                    nameChecking={isCheckingName}
-                  />
-                </div>
-              )}
-
-              {currentStep === 1 && (
-                <div data-testid="dc-step-schema">
-                  <SchemaForm
-                    schema={formData.schema}
-                    onSchemaChange={(schema) =>
-                      handleInputChange('schema', schema)
-                    }
-                    isAddingProperty={isAddingProperty}
-                    setIsAddingProperty={setIsAddingProperty}
-                    newProperty={newProperty}
-                    setNewProperty={setNewProperty}
-                    editingProperty={editingProperty}
-                    setEditingProperty={setEditingProperty}
-                    handleAddProperty={handleAddProperty}
-                    removeProperty={removeProperty}
-                  />
-                </div>
-              )}
-
-              {currentStep === 2 && (
-                <div data-testid="dc-step-sample">
-                  <DummyDataTableForm
-                    dummyRows={dummyRows}
-                    formData={{
-                      schema: { properties: formData.schema.properties },
-                    }}
-                    dummyDataErrors={dummyDataErrors}
-                    handleDummyDataChange={handleDummyDataChange}
-                    addDummyRow={addDummyRow}
-                    removeDummyRow={removeDummyRow}
-                  />
-                </div>
-              )}
-
-              {currentStep === 3 && (
-                <div data-testid="dc-step-quality">
-                  <QualityCheckForm
-                    formData={{
-                      schema: {
-                        name: formData.schema.name,
-                        properties: formData.schema.properties,
-                        quality: formData.schema.quality,
-                      },
-                    }}
-                    newQualityCheck={newQualityCheck}
-                    setNewQualityCheck={setNewQualityCheck}
-                    newConstraint={newConstraint}
-                    setNewConstraint={setNewConstraint}
-                    handleAddConstraint={handleAddConstraint}
-                    handleAddQualityCheck={handleAddQualityCheck}
-                    handleRemoveQualityCheck={handleRemoveQualityCheck}
-                    isConstraintValid={isConstraintValid}
-                    isQualityCheckValid={isQualityCheckValid}
-                  />
-                </div>
-              )}
-            </motion.div>
-          </AnimatePresence>
+      {currentStep === 1 && (
+        <div data-testid="dc-step-schema">
+          <SchemaForm
+            schema={formData.schema}
+            onSchemaChange={(schema) => handleInputChange('schema', schema)}
+            isAddingProperty={isAddingProperty}
+            setIsAddingProperty={setIsAddingProperty}
+            newProperty={newProperty}
+            setNewProperty={setNewProperty}
+            editingProperty={editingProperty}
+            setEditingProperty={setEditingProperty}
+            handleAddProperty={handleAddProperty}
+            removeProperty={removeProperty}
+          />
         </div>
+      )}
 
-        {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-[#EBE6E8] bg-white">
-          <button
-            onClick={prevStep}
-            disabled={currentStep === 0}
-            className="flex items-center gap-1.5 h-[34px] px-4 border border-[#EBE6E8] hover:bg-gray-50 text-[#717171] disabled:opacity-40 disabled:cursor-not-allowed rounded-[6px] text-[13px] font-medium transition-colors"
-            data-testid="dc-prev"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            {t('dataContract.addDataContract.buttons.previous')}
-          </button>
-
-          <div className="flex items-center gap-3">
-            <button
-              onClick={handleClosePanel}
-              className="h-[34px] px-4 text-[13px] text-[#717171] hover:text-[#0B0B0B] transition-colors"
-              data-testid="dc-cancel"
-            >
-              {t('dataContract.addDataContract.buttons.cancel')}
-            </button>
-
-            {isLastStep ? (
-              <button
-                onClick={() => handleSubmit(handleSave)()}
-                disabled={!isFormValid()}
-                className="flex items-center gap-1.5 h-[34px] px-5 bg-[#56A09A] hover:bg-[#4a908a] disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
-                data-testid="dc-create"
-              >
-                <Check className="w-4 h-4" />
-                {t('dataContract.addDataContract.buttons.createContract')}
-              </button>
-            ) : (
-              <button
-                onClick={nextStep}
-                disabled={!isStepValid(currentStep)}
-                className="flex items-center gap-1.5 h-[34px] px-5 bg-[#56A09A] hover:bg-[#4a908a] disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
-                data-testid="dc-next"
-              >
-                {t('dataContract.addDataContract.buttons.next')}
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            )}
-          </div>
+      {currentStep === 2 && (
+        <div data-testid="dc-step-sample">
+          <DummyDataTableForm
+            dummyRows={dummyRows}
+            formData={{
+              schema: { properties: formData.schema.properties },
+            }}
+            dummyDataErrors={dummyDataErrors}
+            handleDummyDataChange={handleDummyDataChange}
+            addDummyRow={addDummyRow}
+            removeDummyRow={removeDummyRow}
+          />
         </div>
-      </motion.div>
-    </div>
+      )}
+
+      {currentStep === 3 && (
+        <div data-testid="dc-step-quality">
+          <QualityCheckForm
+            formData={{
+              schema: {
+                name: formData.schema.name,
+                properties: formData.schema.properties,
+                quality: formData.schema.quality,
+              },
+            }}
+            newQualityCheck={newQualityCheck}
+            setNewQualityCheck={setNewQualityCheck}
+            newConstraint={newConstraint}
+            setNewConstraint={setNewConstraint}
+            handleAddConstraint={handleAddConstraint}
+            handleAddQualityCheck={handleAddQualityCheck}
+            handleRemoveQualityCheck={handleRemoveQualityCheck}
+            isConstraintValid={isConstraintValid}
+            isQualityCheckValid={isQualityCheckValid}
+          />
+        </div>
+      )}
+    </EntityModal>
   );
 };
 

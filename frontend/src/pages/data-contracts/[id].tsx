@@ -24,15 +24,16 @@ import { skipToken } from '@reduxjs/toolkit/query';
 import { RollbackButton } from '@/modules/data-contract/components/RollbackButton';
 import { useListDataProductsQuery } from '@/modules/data-product/data-product';
 import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
+import { logger } from '@/common/utils/logger';
 import {
   Edit3,
   Trash2,
+  User,
   FileText,
   History,
   Database,
   Eye,
   AlertTriangle,
-  Loader2,
   Shield,
   Package,
   Users,
@@ -43,14 +44,25 @@ import {
 } from 'lucide-react';
 import TopBar from '@/common/components/layout/TopBar';
 import PageHeading from '@/common/components/ui/PageHeading';
+import { InlineLoader } from '@/common/components/ui/PageLoader';
+import { Loading } from '@/common/components/ui/Loading';
 import { StatCard } from '@/common/components/ui/StatCard';
 import Tabs from '@/common/components/ui/Tabs';
 import { YamlPreview } from '@/modules/data-contract/components/yamlPreview';
+import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
+import { Unauthorized } from '@/common/components/ui/Unauth';
 
-const STATUS_BADGE: Record<string, { bg: string; text: string }> = {
-  active: { bg: '#DCFCE7', text: '#56A09A' },
-  draft: { bg: '#F3F4F6', text: '#1E2939' },
-  deprecated: { bg: '#FEF3C7', text: '#D97706' },
+const STATUS_BADGE: Record<
+  string,
+  { bg: string; text: string; border: string }
+> = {
+  active: {
+    bg: '#DCFCE7',
+    text: 'rgb(var(--color-primary))',
+    border: '#bbf7d0',
+  },
+  draft: { bg: '#F3F4F6', text: '#1E2939', border: '#e5e7eb' },
+  deprecated: { bg: '#FEF3C7', text: '#D97706', border: '#fde68a' },
 };
 
 export default function ContractDetailsPage() {
@@ -110,6 +122,9 @@ export default function ContractDetailsPage() {
     filter: 'All',
     tab: '1',
   });
+  const { data: roleData, isLoading: roleLoading } =
+    useGetRealmRoleOfUserQuery();
+  const isSuperAdmin = roleData?.user_data.role === 'super_admin';
   const dataProducts = dataProductsResponse?.resources ?? [];
   const consumerProducts = dataProducts.filter((p: any) =>
     p.output_ports?.some(
@@ -143,7 +158,7 @@ export default function ContractDetailsPage() {
       router.push('/data-contracts?deleted=1');
     } catch (err) {
       // eslint-disable-next-line no-console
-      console.error(err);
+      logger.error(err);
     }
   };
 
@@ -176,19 +191,18 @@ export default function ContractDetailsPage() {
     },
   ];
 
-  if (isLoading || isLoadingVersions) {
+  if (roleLoading) return null;
+
+  if (isSuperAdmin) {
     return (
       <Layout>
-        <div className="flex justify-center items-center h-full">
-          <div className="flex items-center gap-3 text-[#56A09A]">
-            <Loader2 className="w-8 h-8 animate-spin" />
-            <div className="text-xl font-medium">
-              {t('dataContractDetails.loading')}
-            </div>
-          </div>
-        </div>
+        <Unauthorized />
       </Layout>
     );
+  }
+
+  if (isLoading || isLoadingVersions) {
+    return <Loading />;
   }
 
   if (error || yamlVersionError) {
@@ -233,63 +247,67 @@ export default function ContractDetailsPage() {
         />
       ) : (
         <div className="min-h-full flex flex-col gap-6">
-          {/* ── Back link ── */}
-          <BackButton
-            label={t('dataContractDetails.backTitle')}
-            onClick={() => router.push('/data-contracts')}
-          />
+          {/* ── Header ── */}
+          <div className="flex flex-col gap-4">
+            {/* ── Back link ── */}
+            <BackButton
+              label={t('dataContractDetails.backTitle')}
+              onClick={() => router.push('/data-contracts')}
+            />
 
-          {/* ── Page header ── */}
-          <div className="flex items-start justify-between">
-            {/* Left: title + meta */}
-            <div className="flex flex-col gap-3">
-              <PageHeading title={contract.name} className="mb-0" />
-              <div className="flex items-center gap-3 flex-wrap">
-                <span
-                  className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 capitalize"
-                  style={{ backgroundColor: badge.bg, color: badge.text }}
-                >
-                  {contract.status}
-                </span>
-                <span className="text-[14px] leading-5 text-[#717171]">
-                  {t('dataContractDetails.created') || 'Created'}:{' '}
-                  {formatDate(contract.contractCreatedTs)}
-                </span>
-                <span className="text-[14px] leading-5 text-[#717171]">
-                  {t('dataContractDetails.owner')}: {owner?.username ?? '—'}
-                </span>
+            {/* ── Page header ── */}
+            <div className="flex items-start justify-between gap-4">
+              {/* Left: title + meta */}
+              <div className="flex flex-col gap-3">
+                <PageHeading title={contract.name} className="mb-0" />
+                <div className="flex items-center gap-3 flex-wrap">
+                  <span
+                    className="px-2.5 py-0.5 text-xs font-semibold rounded-full border capitalize"
+                    style={{
+                      backgroundColor: badge.bg,
+                      color: badge.text,
+                      borderColor: badge.border,
+                    }}
+                  >
+                    {contract.status}
+                  </span>
+                </div>
               </div>
+
+              {/* Right: action buttons */}
+              {isOwner && (
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <button
+                    onClick={() => setShowEditForm(true)}
+                    className="flex items-center gap-2 h-9 px-3 bg-white border border-[#EBE6E8] rounded-md text-sm font-medium text-[#0B0B0B] shadow-sm hover:bg-gray-50 transition-colors duration-200"
+                  >
+                    <Edit3 className="w-4 h-4" />
+                    <span className="hidden sm:inline">
+                      {t('dataContractDetails.editButton')}
+                    </span>
+                  </button>
+                  <button
+                    onClick={openDelete}
+                    className="flex items-center gap-2 h-9 px-3 bg-white border border-[#EBE6E8] rounded-md text-sm font-medium text-[#e7000b] shadow-sm hover:bg-red-50 hover:border-red-200 transition-colors duration-200"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span className="hidden sm:inline">
+                      {t('dataContractDetails.deleteConfirmation.deleteButton')}
+                    </span>
+                  </button>
+                </div>
+              )}
             </div>
-
-            {/* Right: action buttons */}
-            {isOwner && (
-              <div className="flex items-center gap-2 flex-shrink-0">
-                <button
-                  onClick={() => setShowEditForm(true)}
-                  className="inline-flex items-center gap-0.5 h-9 px-[13px] bg-[#fcfbfc] border border-[#EBE6E8] rounded-[6px] text-[14px] font-medium text-[#0B0B0B] shadow-[0_1px_1px_rgba(0,0,0,0.05)] hover:bg-gray-50 transition-colors"
-                >
-                  <Edit3 className="w-4 h-4" />
-                  {t('dataContractDetails.editButton')}
-                </button>
-                <button
-                  onClick={openDelete}
-                  className="inline-flex items-center gap-2 h-9 px-[13px] bg-[#fcfbfc] border border-[#EBE6E8] rounded-[6px] text-[14px] font-medium text-[#e7000b] shadow-[0_1px_1px_rgba(0,0,0,0.05)] hover:bg-red-50 hover:border-red-200 transition-colors"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  {t('dataContractDetails.deleteConfirmation.deleteButton')}
-                </button>
-              </div>
-            )}
           </div>
 
           {/* ── Stats cards ── */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-4 gap-4">
             {[
               {
-                label: t('dataContractDetails.schemaType'),
-                value: contract.schema.physicalType,
-                icon: FileText,
-                accent: 'bg-primary/10 text-primary',
+                label: t('dataContractDetails.owner') || 'Owner',
+                value: owner?.username ?? '—',
+                icon: User,
+                accent: 'bg-purple-50 text-purple-500',
               },
               {
                 label: t('dataContractDetails.properties'),
@@ -389,8 +407,12 @@ export default function ContractDetailsPage() {
                         {t('dataContractDetails.status')}
                       </span>
                       <span
-                        className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 capitalize w-fit"
-                        style={{ backgroundColor: badge.bg, color: badge.text }}
+                        className="px-2.5 py-0.5 text-xs font-semibold rounded-full border capitalize w-fit"
+                        style={{
+                          backgroundColor: badge.bg,
+                          color: badge.text,
+                          borderColor: badge.border,
+                        }}
                       >
                         {contract.status}
                       </span>
@@ -433,10 +455,10 @@ export default function ContractDetailsPage() {
                       </p>
                     </div>
                     <div className="p-[21px] rounded-[8px] bg-[#f0fdf4] border border-[#b9f8cf] flex flex-col gap-2">
-                      <span className="text-[14px] font-semibold leading-5 text-[#56a09a]">
+                      <span className="text-[14px] font-semibold leading-5 text-primary">
                         {t('dataContractDetails.usageLabel') || 'Usage'}
                       </span>
-                      <p className="text-[14px] leading-5 text-[#56a09a]">
+                      <p className="text-[14px] leading-5 text-primary">
                         {contract.description.usage || '—'}
                       </p>
                     </div>
@@ -611,7 +633,7 @@ export default function ContractDetailsPage() {
                   return (
                     <div className="flex flex-col gap-4">
                       <div className="flex items-center gap-2">
-                        <Shield className="w-5 h-5 text-[#56A09A]" />
+                        <Shield className="w-5 h-5 text-primary" />
                         <h3 className="text-[18px] font-bold leading-7 text-[#0B0B0B]">
                           {t('dataContract.addDataContract.qualityChecksLabel')}
                         </h3>
@@ -739,7 +761,7 @@ export default function ContractDetailsPage() {
                   <h3 className="text-[18px] font-bold leading-7 text-[#0B0B0B]">
                     {t('dataContractDetails.versionHistory')}
                   </h3>
-                  <span className="text-[14px] font-semibold text-[#56A09A]">
+                  <span className="text-[14px] font-semibold text-primary">
                     {versions.length}{' '}
                     {t('dataContractDetails.totalVersions') || 'Total Versions'}
                   </span>
@@ -763,7 +785,7 @@ export default function ContractDetailsPage() {
                               background: isCurrent
                                 ? 'rgba(0,141,93,0.05)'
                                 : '#ffffff',
-                              border: `1px solid ${isCurrent ? '#56a09a' : '#ebe6e8'}`,
+                              border: `1px solid ${isCurrent ? 'rgb(var(--color-primary))' : '#ebe6e8'}`,
                               boxShadow: isCurrent
                                 ? '0px 4px 6px -1px rgba(0,0,0,0.1), 0px 2px 4px -2px rgba(0,0,0,0.1)'
                                 : 'none',
@@ -777,7 +799,7 @@ export default function ContractDetailsPage() {
                                     {versionLabel}
                                   </span>
                                   {isCurrent ? (
-                                    <span className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 bg-[#dcfce7] text-[#56a09a]">
+                                    <span className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 bg-[#dcfce7] text-primary">
                                       {t('dataContractDetails.current')}
                                     </span>
                                   ) : (
@@ -898,11 +920,10 @@ export default function ContractDetailsPage() {
                 )}
 
                 {isLoadingYamlVersion && (
-                  <div className="flex items-center justify-center py-4 gap-2">
-                    <Loader2 className="w-5 h-5 animate-spin text-[#56A09A]" />
-                    <span className="text-[14px] text-[#717171]">
-                      {t('dataContractDetails.loadingYaml')}
-                    </span>
+                  <div className="flex items-center justify-center py-4">
+                    <InlineLoader
+                      label={t('dataContractDetails.loadingYaml')}
+                    />
                   </div>
                 )}
                 {yamlVersionError && (
@@ -1068,7 +1089,8 @@ export default function ContractDetailsPage() {
                                               }
                                             : {
                                                 background: '#dcfce7',
-                                                color: '#56a09a',
+                                                color:
+                                                  'rgb(var(--color-primary))',
                                               }
                                         }
                                       >
@@ -1092,7 +1114,7 @@ export default function ContractDetailsPage() {
                                       style={{ minWidth: 80 }}
                                     >
                                       {product.version ? (
-                                        <span className="inline-flex items-center h-[22px] px-2 rounded-full text-[11px] font-semibold bg-[#f0fdf4] text-[#56a09a] whitespace-nowrap">
+                                        <span className="inline-flex items-center h-[22px] px-2 rounded-full text-[11px] font-semibold bg-[#f0fdf4] text-primary whitespace-nowrap">
                                           {product.version.startsWith('v')
                                             ? product.version
                                             : `v${product.version}`}

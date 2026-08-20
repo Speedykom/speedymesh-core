@@ -30,6 +30,7 @@ interface MenuItem {
   scope: string;
   requiresMembership?: boolean;
   deniedRole?: string[];
+  module?: string;
 }
 
 // Icons here mirror the EmptyState icon used on each destination page so the
@@ -206,7 +207,7 @@ export const SideNavLinks = ({
     <nav className="px-3 py-6 space-y-10">
       {MenuData.map((group) => {
         const visibleItems = group.items.filter(
-          ({ scope, requiresMembership, deniedRole, module }: any) =>
+          ({ scope, requiresMembership, deniedRole, module }: MenuItem) =>
             (scope === '' || hasPermission(scope)) &&
             (!requiresMembership || isUserInTeamOrOrg) &&
             (!deniedRole || !deniedRole.includes(userRealmRole || '')) &&

@@ -66,11 +66,23 @@ function isConsoleIdentifierReference(node) {
   }
 
   if (ts.isPropertyAccessExpression(node.parent) && node.parent.name === node) {
-    return isGlobalConsoleOwner(node.parent.expression);
+    // `anything.console` is treated as a console reference regardless of the
+    // owner expression: `const root = globalThis; root.console.log(...)` must
+    // not slip past an owner allowlist, and the codebase has no legitimate
+    // `.console` member on any other object.
+    return true;
+  }
+
+  if (ts.isShorthandPropertyAssignment(node.parent)) {
+    // `{ console }` reads the global console binding into an object literal
+    // and hands it on under the same name.
+    return true;
   }
 
   if (ts.isBindingElement(node.parent)) {
-    return isGlobalObjectBinding(node.parent);
+    // `const { console: c } = anything` extracts a console member no matter
+    // what the initializer is; alias tracking cannot prove it safe.
+    return true;
   }
 
   return !ts.isDeclarationName(node);
@@ -85,13 +97,13 @@ function isComputedConsoleReference(node) {
     ts.isElementAccessExpression(node.parent) &&
     node.parent.argumentExpression === node
   ) {
-    return isGlobalConsoleOwner(node.parent.expression);
+    // `anything['console']` counts, same reasoning as `.console` above.
+    return true;
   }
 
   return (
     ts.isComputedPropertyName(node.parent) &&
-    ts.isBindingElement(node.parent.parent) &&
-    isGlobalObjectBinding(node.parent.parent)
+    ts.isBindingElement(node.parent.parent)
   );
 }
 

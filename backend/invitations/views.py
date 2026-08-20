@@ -161,7 +161,7 @@ def _resolve_invite_context(invitation, keycloak_admin) -> dict:
             "username", ""
         )
     except Exception:
-        logger.warning("Could not resolve inviter %s for invitation email", invitation.inviter_id)
+        logger.warning("Could not resolve inviter for invitation email")
 
     org_name, team_name = "", ""
     if invitation.target_id:
@@ -173,7 +173,7 @@ def _resolve_invite_context(invitation, keycloak_admin) -> dict:
             elif len(parts) >= 2:
                 org_name, team_name = parts[0], parts[-1]
         except Exception:
-            logger.warning("Could not resolve target group %s for invitation email", invitation.target_id)
+            logger.warning("Could not resolve target group for invitation email")
 
     return {"inviter_name": inviter_name, "org_name": org_name, "team_name": team_name}
 
@@ -270,8 +270,12 @@ def send_invitation_email(invitation, lang: str = "EN") -> bool:
 
         msg.send(fail_silently=False)
         return True
-    except Exception:
-        logger.exception("Failed to send invitation email to %s", getattr(invitation, "invited_email", "?"))
+    except Exception as error:
+        logger.error(
+            "Failed to send invitation email invitation_id=%s error_type=%s",
+            invitation.id,
+            type(error).__name__,
+        )
         return False
 
 
@@ -521,9 +525,11 @@ class InvitationValidateView(APIView):
                     team_name = parts[-1]
                 elif len(parts) == 1:
                     organization_name = parts[0]
-            except Exception:
-                logger.exception(
-                    "Failed to fetch Keycloak group %s for invitation %s", invitation.target_id, invitation.id
+            except Exception as error:
+                logger.error(
+                    "Failed to fetch Keycloak group for invitation invitation_id=%s error_type=%s",
+                    invitation.id,
+                    type(error).__name__,
                 )
 
         return Response(
@@ -620,14 +626,18 @@ class InvitationAcceptView(APIView):
                         user_id,
                     ]
                     keycloak_admin.update_group(group_id=str(invitation.target_id), payload=group_details)
-        except Exception:
-            logger.exception("Failed to provision user for invitation %s", invitation.id)
+        except Exception as error:
+            logger.error(
+                "Failed to provision user invitation_id=%s error_type=%s",
+                invitation.id,
+                type(error).__name__,
+            )
             cleanup_id = user_id or keycloak_admin.get_user_id(username)
             if cleanup_id:
                 try:
                     keycloak_admin.delete_user(cleanup_id)
-                except Exception:
-                    logger.exception("Failed to clean up partially created user %s", cleanup_id)
+                except Exception as error:
+                    logger.error("Failed to clean up partially created user error_type=%s", type(error).__name__)
             UserInvitation.objects.filter(pk=invitation.pk).update(status=UserInvitation.STATUS_PENDING)
             return Response(
                 {"error": "Failed to create account. Please try again."},

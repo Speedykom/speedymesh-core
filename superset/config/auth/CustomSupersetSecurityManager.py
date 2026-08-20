@@ -60,14 +60,14 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 return None
             headers = {"Authorization": f"Bearer {token}"}
             url = f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/authz/protection/resource_set/{dp_id}"
-            logger.debug("Requesting resource_set for dp_id=%s", dp_id)
+            logger.debug("Requesting Keycloak resource set")
             resp = requests.get(url,headers=headers, timeout=timeout, verify=kc_tls_verify())
             resp.raise_for_status()
             resource = resp.json()
-            logger.debug("get_dp_name dp_id=%s displayName=%s", dp_id, resource.get("displayName"))
+            logger.debug("Resolved data product name from Keycloak")
             return resource.get("displayName")
-        except Exception as e:
-            logger.error(f"Error get_dp_name: {str(e)}")
+        except Exception as error:
+            logger.error("Failed to resolve data product name error_type=%s", type(error).__name__)
             return None
 
     def get_oauth_user_info(self, provider, resp):
@@ -110,8 +110,8 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                     "access_token": resp['access_token'],
                 }
 
-            except Exception as e:
-                logger.error(f"Error getting OAuth user info: {str(e)}")
+            except Exception as error:
+                logger.error("OAuth user info retrieval failed error_type=%s", type(error).__name__)
                 return {}
         else:
             return {}
@@ -135,7 +135,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 if token_info['active']:
                     user = self.find_user(username=token_info['preferred_username'])
                     if user:
-                        logger.info("Keycloak auth success username=%s", user.username)
+                        logger.info("Keycloak authentication succeeded")
                         return user
                     else:
                         try:
@@ -156,24 +156,27 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                             }
                             created_user = self.auth_user_oauth(userinfo)
                             if created_user:
-                                logger.info("User created successfully username=%s", created_user.username)
+                                logger.info("Superset user created successfully")
                                 new_user = self.find_user(username=token_info['preferred_username'])
                                 if new_user:
-                                    logger.info("Created new user username=%s", new_user.username)
+                                    logger.info("Superset user lookup after creation succeeded")
                                     return new_user
                                 else:
-                                    logger.error(f"User creation failed, user not found after creation: {token_info['preferred_username']}")
+                                    logger.error("Superset user lookup after creation failed")
                             else:
-                                logger.error("User creation failed username=%s", userinfo.get("username"))
+                                logger.error("Superset user creation failed")
                             return None
-                        except Exception as e:
-                            logger.error(f"Error creating user: {str(e)}")
+                        except Exception as error:
+                            logger.error("Superset user creation failed error_type=%s", type(error).__name__)
                             return None
                 else:
                     logger.error("Keycloak Token is invalid")
                     raise ValueError("Keycloak Token is invalid")
-            except Exception as e:
-                logger.error(f"Error during Keycloak introspection or user lookup: {str(e)}")
+            except Exception as error:
+                logger.error(
+                    "Keycloak introspection or user lookup failed error_type=%s",
+                    type(error).__name__,
+                )
                 return None
 
         if feature_flag_manager.is_feature_enabled("EMBEDDED_SUPERSET"):
@@ -211,23 +214,26 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                             "email": full_data.get("email", ""),
                             "role_keys": full_data["resource_access"][SUPERSET_KEYCLOAK_CLIENT_ID]["roles"]
                         }
-                        logger.info("Creating user in before_request username=%s roles_count=%s", userinfo.get("username"), len(userinfo.get("role_keys", [])))
+                        logger.info("Creating Superset user during request authentication")
                         created_user = sm.auth_user_oauth(userinfo)
                         if created_user:
-                            logger.info("User created successfully in before_request username=%s", created_user.username)
+                            logger.info("Superset user created during request authentication")
                             new_user = sm.find_user(username=full_data['preferred_username'])
                             if new_user:
-                                logger.info("Created new user in before_request username=%s", new_user.username)
+                                logger.info("Superset user lookup after request-time creation succeeded")
                             else:
-                                logger.error(f"User creation failed in before_request, user not found after creation: {full_data['preferred_username']}")
+                                logger.error("Superset user lookup after request-time creation failed")
                         else:
-                            logger.error(f"User creation failed in before_request: {userinfo}")
-                    except Exception as e:
-                        logger.error(f"Error creating user in before_request: {str(e)}")
+                            logger.error("Superset user creation during request authentication failed")
+                    except Exception as error:
+                        logger.error(
+                            "Superset user creation during request authentication failed error_type=%s",
+                            type(error).__name__,
+                        )
                 else:
-                    logger.info("User already exists username=%s", user.username)
-            except Exception as e:
-                logger.error(f"Error in before_request: {str(e)}")
+                    logger.info("Superset user already exists")
+            except Exception as error:
+                logger.error("Request authentication failed error_type=%s", type(error).__name__)
         elif current_user.is_authenticated and not api_token and session.get('oauth', ""):
             access_token, _ = session.get('oauth', "")
             ts = time.time()
@@ -262,8 +268,8 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 except jose.exceptions.ExpiredSignatureError:
                     session.clear()
                     redirect("/login")
-                except Exception as e:
-                    logger.error(f"Error during token refresh: {str(e)}")
+                except Exception as error:
+                    logger.error("OAuth token refresh failed error_type=%s", type(error).__name__)
                     session.clear()
                     return redirect("/login")
 
@@ -271,7 +277,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
     # order to implement a slightly more complex user account lookup logic
     def load_user_jwt(self, _jwt_header, jwt_data):
         try:
-            logger.debug("Loading user from JWT: sub=%s, preferred_username=%s",jwt_data.get("sub"), jwt_data.get("preferred_username"))
+            logger.debug("Loading Superset user from verified JWT")
 
             superset_user_name = None
             for claim in ["sub", "preferred_username"]:
@@ -300,16 +306,16 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                     "email": jwt_data.get("email", ""),
                     "role_keys": client_roles + realm_roles,
                 }
-                logger.info("Creating new user from JWT: username=%s", userinfo.get("username"))
+                logger.info("Creating Superset user from verified JWT")
                 created_user = self.auth_user_oauth(userinfo)
                 if created_user:
                     g.user = created_user
                     return created_user
                 else:
-                    logger.error("User creation failed username=%s", userinfo.get("username"))
+                    logger.error("Superset user creation from verified JWT failed")
                     return None
-        except Exception as e:
-            logger.error(f"Error loading user from JWT: {str(e)}")
+        except Exception as error:
+            logger.error("Superset user loading from verified JWT failed error_type=%s", type(error).__name__)
             return None
         
     def auth_user_oauth(self, userinfo):
@@ -319,12 +325,9 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         """
         user = super().auth_user_oauth(userinfo)
         if user is None:
-            logger.warning(
-                "auth_user_oauth: parent returned None (userinfo keys=%s)",
-                list(userinfo.keys()),
-            )
+            logger.warning("OAuth user authentication returned no Superset user")
             return None
-        logger.debug("User roles before UMA sync: %s", [r.name for r in user.roles])
+        logger.debug("Starting UMA role synchronization roles_count=%s", len(user.roles))
 
         access_token = userinfo.get("access_token")
         if not access_token:
@@ -333,7 +336,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
 
         try:
             resources = CustomSupersetSecurityManager.get_user_resources(access_token)
-            logger.debug("UMA resources for %s: %s", user.username, resources)
+            logger.debug("Fetched UMA resources resources_count=%s", len(resources))
 
             # 1) Drop any existing *_consumer roles to avoid stale permissions
             for role in list(user.roles):
@@ -346,34 +349,26 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
             for res in resources:
                 scopes = res.get("scopes") or []
                 if required_scope not in scopes:
-                    logger.debug(
-                        "Skipping resource %s (name=%s); scopes=%s do not contain '%s'",
-                        res.get("resource_id"),
-                        res.get("resource_name"),
-                        scopes,
-                        required_scope,
-                    )
+                    logger.debug("Skipping UMA resource without the required scope")
                     continue
 
                 dp_id = res["resource_id"]
                 dp_name = self.get_dp_name(dp_id)
                 if not dp_name:
-                    logger.warning(
-                        "UMA resource %s has no displayName in Keycloak; skipping", dp_id
-                    )
+                    logger.warning("UMA resource has no display name; skipping")
                     continue
 
                 rolename = f"{dp_name}_consumer"
                 role = self.find_role(rolename) or self.add_role(rolename)
                 if role not in user.roles:
                     user.roles.append(role)
-                    logger.debug("Assigned role %s to user %s", rolename, user.username)
+                    logger.debug("Assigned UMA consumer role")
 
-            logger.info("User roles after UMA sync: %s", [r.name for r in user.roles])
+            logger.info("UMA role synchronization completed roles_count=%s", len(user.roles))
             self.update_user(user)
 
-        except Exception as e:
-            logger.error("Error during UMA role sync: %s", e)
+        except Exception as error:
+            logger.error("UMA role synchronization failed error_type=%s", type(error).__name__)
 
         return user
 
@@ -438,6 +433,6 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
 
             return resources
 
-        except Exception as e:
-            logger.error(f"Failed to fetch user resources: {e}")
+        except Exception as error:
+            logger.error("Failed to fetch user resources error_type=%s", type(error).__name__)
             return []

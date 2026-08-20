@@ -81,23 +81,27 @@ class CustomAuthRemoteUserView(AuthOAuthView):
                     }
                 }
             )
-        except Exception as e:
-            log.error("Error authorizing OAuth access token: {0}".format(e))
+        except Exception as error:
+            log.error("OAuth access token authorization failed error_type=%s", type(error).__name__)
             flash("The request to sign in was denied.", "error")
             return redirect(self.appbuilder.get_url_for_login)
         if resp is None:
             flash("You denied the request to sign in.", "warning")
             return redirect(self.appbuilder.get_url_for_login)
-        log.debug("OAUTH Authorized resp: {0}".format(resp))
+        log.debug("OAuth token exchange completed provider=%s", provider)
         # Retrieves specific user info from the provider
         try:
             self.appbuilder.sm.set_oauth_session(provider, resp)
             userinfo = self.appbuilder.sm.oauth_user_info(provider, resp)
-        except Exception as e:
-            log.error("Error returning OAuth user info: {0}".format(e))
+        except Exception as error:
+            log.error(
+                "OAuth user info retrieval failed provider=%s error_type=%s",
+                provider,
+                type(error).__name__,
+            )
             user = None
         else:
-            log.debug("User info retrieved from {0}: {1}".format(provider, userinfo))
+            log.debug("OAuth user info retrieved provider=%s", provider)
             # User email is not whitelisted
             if provider in self.appbuilder.sm.oauth_whitelists:
                 whitelist = self.appbuilder.sm.oauth_whitelists[provider]
@@ -171,8 +175,6 @@ class CustomSecurityManager(AirflowSecurityManager):
                 resp["access_token"], 
                 True
             )
-            # logger.debug("Full User info from Keycloak: %s", full_data)
-
             return {
                 "username": data.get("preferred_username", ""),
                 "first_name": data.get("given_name", ""),

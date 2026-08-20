@@ -284,8 +284,12 @@ class AccessRequests(APIView):
             )
             try:
                 self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])
-            except Exception as email_err:
-                logger.error(f"Failed to send access request email: {str(email_err)}", exc_info=True)
+            except Exception as error:
+                logger.error(
+                    "Failed to send access request email access_request_id=%s error_type=%s",
+                    access_request.id,
+                    type(error).__name__,
+                )
 
             # Log access request submission event
             log_access_request_submitted(
@@ -304,8 +308,12 @@ class AccessRequests(APIView):
                 keycloak_admin = get_keycloak_admin()
                 owner_keycloak_user = keycloak_admin.get_user(data_product.owner_id)
                 owner_language = owner_keycloak_user.get("attributes", {}).get("locale", ["EN"])[0].upper()
-            except Exception as e:
-                logger.error(f"Error fetching owner's language: {str(e)}", exc_info=True)
+            except Exception as error:
+                logger.error(
+                    "Failed to resolve owner language access_request_id=%s error_type=%s",
+                    access_request.id,
+                    type(error).__name__,
+                )
                 owner_language = "EN"
 
             if owner_language == FRENCH:
@@ -323,9 +331,13 @@ class AccessRequests(APIView):
                     notification_type="INFO",
                     metadata=notification_metadata,
                 )
-                logger.info(f"Sent in-app notification to owner {data_product.owner_id} about new access request.")
-            except Exception as e:
-                logger.error(f"Failed to send in-app notification to data product owner: {str(e)}", exc_info=True)
+                logger.info("Sent owner notification for access request access_request_id=%s", access_request.id)
+            except Exception as error:
+                logger.error(
+                    "Failed to send owner notification for access request access_request_id=%s error_type=%s",
+                    access_request.id,
+                    type(error).__name__,
+                )
 
             # Notify team admins of the data product's owning team
             if data_product.team:
@@ -340,8 +352,12 @@ class AccessRequests(APIView):
                             keycloak_admin = get_keycloak_admin()
                             admin_keycloak_user = keycloak_admin.get_user(admin["id"])
                             admin_language = admin_keycloak_user.get("attributes", {}).get("locale", ["EN"])[0].upper()
-                        except Exception as e:
-                            logger.error(f"Error fetching admin's language: {str(e)}", exc_info=True)
+                        except Exception as error:
+                            logger.error(
+                                "Failed to resolve team admin language access_request_id=%s error_type=%s",
+                                access_request.id,
+                                type(error).__name__,
+                            )
                             admin_language = "EN"
 
                         if admin_language == FRENCH:
@@ -360,11 +376,23 @@ class AccessRequests(APIView):
                                 notification_type="INFO",
                                 metadata=notification_metadata,
                             )
-                            logger.info(f"Notified team admin {admin['id']} about access request.")
-                        except Exception as e:
-                            logger.error(f"Failed to notify team admin {admin['id']}: {str(e)}", exc_info=True)
-                except Exception as e:
-                    logger.error(f"Error notifying data product team admins: {str(e)}", exc_info=True)
+                            logger.info(
+                                "Sent team admin notification for access request access_request_id=%s",
+                                access_request.id,
+                            )
+                        except Exception as error:
+                            logger.error(
+                                "Failed to send team admin notification for access request "
+                                "access_request_id=%s error_type=%s",
+                                access_request.id,
+                                type(error).__name__,
+                            )
+                except Exception as error:
+                    logger.error(
+                        "Failed to notify data product team admins access_request_id=%s error_type=%s",
+                        access_request.id,
+                        type(error).__name__,
+                    )
 
         except (ImproperlyConfigured, socket_error) as e:
             return Response(
@@ -423,10 +451,10 @@ class AccessRequests(APIView):
         if request_decision.upper() == STATUS_APPROVED:
             if access_request.access_scope.upper() == SINGLE_USER_SCOPE:
                 grant_consume_permission_to_user(access_request.requester, access_request.resource)
-                logger.info(f"Assigned consumer role to user {access_request.requester}")
+                logger.info("Assigned user consumer role access_request_id=%s", request_id)
             if access_request.access_scope.upper() == TEAM_SCOPE:
                 grant_consume_permission_to_team(access_request.requester_team, access_request.resource)
-                logger.info(f"Assigned consumer role to team {access_request.requester_team}")
+                logger.info("Assigned team consumer role access_request_id=%s", request_id)
 
             # Log access request approval event
             log_access_request_approved(
@@ -493,16 +521,12 @@ class AccessRequests(APIView):
                     smtp_server.sendmail(sender, recipients, msg.as_string())
 
                 email_sent = True
-                logger.info(f"Successfully sent email notification for request {request_id} to {requester_email}")
-            except Exception as email_error:
+                logger.info("Sent access request email notification access_request_id=%s", request_id)
+            except Exception as error:
                 logger.error(
-                    f"Failed to send email notification for request {request_id}: {str(email_error)}",
-                    exc_info=True,
-                    extra={
-                        "request_id": request_id,
-                        "recipient": locals().get("requester_email", "unknown"),
-                        "resource": resource_name,
-                    },
+                    "Failed to send access request email notification access_request_id=%s error_type=%s",
+                    request_id,
+                    type(error).__name__,
                 )
 
             # Send in-app notification
@@ -514,24 +538,22 @@ class AccessRequests(APIView):
                     notification_type="INFO" if request_decision.upper() == STATUS_APPROVED else "WARNING",
                     metadata=build_access_request_notification_metadata(access_request),
                 )
-                logger.info(
-                    f"Successfully sent in-app notification for request {request_id} to user {access_request.requester}"
-                )
-            except Exception as notification_error:
+                logger.info("Sent access request in-app notification access_request_id=%s", request_id)
+            except Exception as error:
                 logger.error(
-                    f"Failed to send in-app notification for request {request_id}: {str(notification_error)}",
-                    exc_info=True,
-                    extra={"request_id": request_id, "user_id": access_request.requester, "resource": resource_name},
+                    "Failed to send access request in-app notification access_request_id=%s error_type=%s",
+                    request_id,
+                    type(error).__name__,
                 )
 
             if not email_sent:
                 logger.warning(f"Email notification failed for request {request_id}")
 
-        except Exception as e:
+        except Exception as error:
             logger.error(
-                f"Error preparing notifications for request {request_id}: {str(e)}",
-                exc_info=True,
-                extra={"request_id": request_id, "resource": resource_name, "decision": request_decision},
+                "Failed to prepare access request notifications access_request_id=%s error_type=%s",
+                request_id,
+                type(error).__name__,
             )
 
         return JsonResponse({"message": "request updated successfully"})
@@ -628,8 +650,12 @@ class UserAccessRequests(APIView):
                                 or "Unknown User",
                                 "username": user.get("username", "unknown"),
                             }
-                        except Exception as e:
-                            logger.error(f"Keycloak error for user {req.requester}: {str(e)}")
+                        except Exception as error:
+                            logger.error(
+                                "Failed to resolve access requester access_request_id=%s error_type=%s",
+                                req.id,
+                                type(error).__name__,
+                            )
                     else:
                         requester_info = {
                             "type": "team",
@@ -677,14 +703,18 @@ class UserAccessRequests(APIView):
                         }
                     )
 
-                except Exception as e:
-                    logger.error(f"Error processing request {req.id}: {str(e)}")
+                except Exception as error:
+                    logger.error(
+                        "Failed to process access request access_request_id=%s error_type=%s",
+                        req.id,
+                        type(error).__name__,
+                    )
                     continue
 
             return JsonResponse({"requests": result}, status=200)
 
         except Exception as e:
-            logger.error(f"Error in get_my_requests: {str(e)}")
+            logger.error("Failed to fetch access requests")
             return JsonResponse(
                 {"error": str(e), "message": "An error occurred while fetching your requests"}, status=500
             )
@@ -911,7 +941,7 @@ class RevokeAccess(APIView):
             result = revoke_consume_permission_from_team(access_request.requester_team, dp_id)
 
         if result is not True:
-            logger.error(f"Failed to revoke role for request {request_id}: {str(result)}")
+            logger.error("Failed to revoke consumer role access_request_id=%s", request_id)
             return JsonResponse({"message": "Failed to revoke access"}, status=500)
 
         access_request.status = "REVOKED"
@@ -975,16 +1005,12 @@ class RevokeAccess(APIView):
                     smtp_server.sendmail(sender, recipients, msg.as_string())
 
                 email_sent = True
-                logger.info(f"Successfully sent revocation email for request {request_id} to {requester_email}")
-            except Exception as email_error:
+                logger.info("Sent access revocation email access_request_id=%s", request_id)
+            except Exception as error:
                 logger.error(
-                    f"Failed to send revocation email for request {request_id}: {str(email_error)}",
-                    exc_info=True,
-                    extra={
-                        "request_id": request_id,
-                        "recipient": locals().get("requester_email", "unknown"),
-                        "resource": resource_name,
-                    },
+                    "Failed to send access revocation email access_request_id=%s error_type=%s",
+                    request_id,
+                    type(error).__name__,
                 )
 
             try:
@@ -996,21 +1022,21 @@ class RevokeAccess(APIView):
                     metadata=build_access_request_list_notification_metadata(access_request),
                 )
                 logger.info(f"Successfully sent in-app revocation notification for request {request_id}")
-            except Exception as notification_error:
+            except Exception as error:
                 logger.error(
-                    f"Failed to send in-app revocation notification for request {request_id}: {str(notification_error)}",
-                    exc_info=True,
-                    extra={"request_id": request_id, "user_id": access_request.requester, "resource": resource_name},
+                    "Failed to send access revocation in-app notification access_request_id=%s error_type=%s",
+                    request_id,
+                    type(error).__name__,
                 )
 
             if not email_sent:
                 logger.warning(f"Revocation email failed for request {request_id}")
 
-        except Exception as e:
+        except Exception as error:
             logger.error(
-                f"Error preparing revocation notifications for request {request_id}: {str(e)}",
-                exc_info=True,
-                extra={"request_id": request_id, "resource": resource_name},
+                "Failed to prepare access revocation notifications access_request_id=%s error_type=%s",
+                request_id,
+                type(error).__name__,
             )
 
         return JsonResponse({"message": "Access revoked successfully"})

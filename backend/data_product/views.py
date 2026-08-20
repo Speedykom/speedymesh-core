@@ -20,8 +20,7 @@ from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from minio.error import S3Error
 from rest_framework import status
-from rest_framework.decorators import action, permission_classes
-from rest_framework.permissions import AllowAny
+from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
@@ -1878,11 +1877,6 @@ class DataProductTokenViewSet(ViewSet):
         "POST": "data-product:add",
     }
 
-    def get_permissions(self):
-        if self.action == "download":
-            return [AllowAny()]
-        return []
-
     def read_parquet_from_minio(self, dp_owner_id, dp_name):
         "read the Parquet file associated with the data product id"
         try:
@@ -1976,8 +1970,11 @@ class DataProductTokenViewSet(ViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
-        operation_summary="Download data product via token (public)",
-        operation_description="Public endpoint to download a data product's Parquet file using a valid, non-expired token.",
+        operation_summary="Download data product via token",
+        operation_description=(
+            "Downloads a data product's Parquet file using a valid, non-expired token. "
+            "The route is not bearer-auth exempt, so callers must also be authenticated."
+        ),
         tags=["Data Products"],
         responses={
             200: openapi.Response(description="File download (binary)"),
@@ -1987,10 +1984,9 @@ class DataProductTokenViewSet(ViewSet):
         },
     )
     @action(detail=False, methods=["get"], url_path="download/(?P<token>[^/.]+)")
-    @permission_classes([AllowAny])
     def download(self, request, token=None):
         """
-        public download endpoint that accepts token
+        download endpoint that accepts a token; the caller must also be authenticated
         """
         try:
             access_token = AccessToken.objects.get(token_value=token)

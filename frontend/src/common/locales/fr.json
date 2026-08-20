@@ -1729,6 +1729,7 @@
   },
   "login": {
     "LoginBtn": "Connexion",
+    "signInFailed": "La connexion a échoué. Veuillez réessayer.",
     "WelcomeMessage": "Bienvenue sur {{appName}}",
     "WelcomeText": "Une plateforme sécurisée et évolutive pour le partage décentralisé de données.",
     "WelcomeText2": "Conçue pour la confiance, l’interopérabilité et la collaboration intersectorielle."

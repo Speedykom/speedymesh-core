@@ -46,7 +46,7 @@ import TopBar from '@/common/components/layout/TopBar';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { InlineLoader } from '@/common/components/ui/PageLoader';
 import { Loading } from '@/common/components/ui/Loading';
-import { ErrorState } from '@/common/components/ErrorState';
+import { ErrorState } from '@/common/components/ui/ErrorState';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { StatCard } from '@/common/components/ui/StatCard';
 import Tabs from '@/common/components/ui/Tabs';

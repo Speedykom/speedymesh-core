@@ -26,6 +26,7 @@ class DenySuperAdmin(BasePermission):
     """
     denies access to users with the super_admin realm role.
     """
+
     message = "Super admin users are not authorized to access this resource."
 
     def has_permission(self, request, view):

@@ -8,6 +8,7 @@ import os
 import re
 import secrets
 from datetime import timedelta
+import token
 from urllib.parse import unquote
 
 import pandas as pd
@@ -1899,10 +1900,14 @@ class DataProductTokenViewSet(ViewSet):
         ),
         responses={
             201: AccessTokenSerializer(),
+            401: "Not authenticated",
+            403: "User does not own the data product",
             404: "Data product or file not found",
         },
     )
     def create(self, request, *args, **kwargs):
+        "create an access token to share a data product with one click"
+
         data_product_id = kwargs.get("data_product_id")
         token_name = request.data.get("token_name")
 
@@ -1931,11 +1936,14 @@ class DataProductTokenViewSet(ViewSet):
 
         files = self.read_parquet_from_minio(
             data_product.owner_id,
-            data_product.name
+            data_product.name,
         )
 
         if not files:
-            return Response({"error": "no files found"}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"error": "no files found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
 
         download_url = f"/api/external/v1/dataproduct/download/{token}"
 
@@ -1981,7 +1989,6 @@ class DataProductTokenViewSet(ViewSet):
         },
     )
     @action(detail=False, methods=["get"], url_path="download/(?P<token>[^/.]+)")
-    @permission_classes([AllowAny])
     def download(self, request, token=None):
         """
         public download endpoint that accepts token
@@ -1997,6 +2004,20 @@ class DataProductTokenViewSet(ViewSet):
                 return Response(
                     {"error": "the data product associated with this token no longer exists"},
                     status=status.HTTP_404_NOT_FOUND,
+                )
+
+            current_user = get_current_user(request)
+
+            if current_user is None:
+                return Response(
+                    {"detail": "Not authenticated."},
+                    status=status.HTTP_401_UNAUTHORIZED,
+                )
+
+            if str(data_product.owner_id) != str(current_user.get("id")):
+                return Response(
+                    {"detail": "You do not own this data product."},
+                    status=status.HTTP_403_FORBIDDEN,
                 )
 
             file_path = self.read_parquet_from_minio(data_product.owner_id, data_product.name)
@@ -2108,40 +2129,31 @@ class DataProductExposureViewSet(ViewSet):
         tags=["Data Products"],
         request_body=ExposedDataProductSerializer,
         responses={
-            201: ExposedDataProductSerializer(),
-            403: "Invalid API key",
-            404: "Data product or file not found",
-            409: "Already exposed",
-        },
+    201: ExposedDataProductSerializer(),
+    404: "Data product or file not found",
+    409: "Already exposed",
+},
     )
     def create(self, request, data_product_id=None):
-
         try:
             data_product = DataProduct.objects.get(id=data_product_id)
-        except DataProduct.DoesNotExist:
-            return Response(
-                {"error": "data product not found"},
-                status=status.HTTP_404_NOT_FOUND
-            )
 
+        except DataProduct.DoesNotExist:
+            return Response({"error": "data product not found"}, status=status.HTTP_404_NOT_FOUND)
         current_user = get_current_user(request)
 
         if current_user is None:
             return Response(
                 {"detail": "Not authenticated."},
-                status=status.HTTP_401_UNAUTHORIZED
+                status=status.HTTP_401_UNAUTHORIZED,
             )
 
         if str(data_product.owner_id) != str(current_user.get("id")):
             return Response(
                 {"detail": "You do not own this data product."},
-                status=status.HTTP_403_FORBIDDEN
+                status=status.HTTP_403_FORBIDDEN,
             )
-
-        existing = ExposedDataProduct.objects.filter(
-            data_product_id=data_product_id,
-            is_active=True
-        ).first()
+        existing = ExposedDataProduct.objects.filter(data_product_id=data_product_id, is_active=True).first()
         if existing and existing.is_accessible():
             return Response(
                 {"error": "data product is already exposed", "existing_exposure": existing.id},
@@ -2181,9 +2193,36 @@ class DataProductExposureViewSet(ViewSet):
     )
     def list(self, request, data_product_id=None):
         if not data_product_id:
-            return Response({"error": "data_product_id is required"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": "data_product_id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-        exposures = ExposedDataProduct.objects.filter(data_product_id=data_product_id).order_by("-created_at")
+        try:
+            data_product = DataProduct.objects.get(id=data_product_id)
+        except DataProduct.DoesNotExist:
+            return Response(
+                {"error": "data product not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        current_user = get_current_user(request)
+
+        if current_user is None:
+            return Response(
+                {"detail": "Not authenticated."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        if str(data_product.owner_id) != str(current_user.get("id")):
+            return Response(
+                {"detail": "You do not own this data product."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        exposures = ExposedDataProduct.objects.filter(
+            data_product_id=data_product_id
+        ).order_by("-created_at")
         serializer = ExposedDataProductListSerializer(exposures, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -2197,35 +2236,43 @@ class DataProductExposureViewSet(ViewSet):
         },
     )
     def revoke_access(self, request, token=None):
-        current_user = get_current_user(request)
-
-        if current_user is None:
-            return Response(
-                {"detail": "Not authenticated."},
-                status=status.HTTP_401_UNAUTHORIZED
-            )
-
         try:
             exposure = ExposedDataProduct.objects.get(token_value=token)
+            data_product = DataProduct.objects.get(id=exposure.data_product_id)
 
-            if str(exposure.owner_id) != str(current_user.get("id")):
+            current_user = get_current_user(request)
+
+            if current_user is None:
                 return Response(
-                    {"detail": "You do not own this data product."},
-                    status=status.HTTP_403_FORBIDDEN
+                    {"detail": "Not authenticated."},
+                    status=status.HTTP_401_UNAUTHORIZED,
+                )
+
+            if str(data_product.owner_id) != str(current_user.get("id")):
+                return Response(
+                    {"detail": "You do not own this exposure."},
+                    status=status.HTTP_403_FORBIDDEN,
                 )
 
             exposure.delete()
 
             return Response(
                 {"message": "access revoked successfully"},
-                status=status.HTTP_200_OK
+                status=status.HTTP_200_OK,
             )
 
         except ExposedDataProduct.DoesNotExist:
             return Response(
                 {"error": "token not found"},
-                status=status.HTTP_404_NOT_FOUND
+                status=status.HTTP_404_NOT_FOUND,
             )
+
+        except DataProduct.DoesNotExist:
+            return Response(
+                {"error": "data product not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
 
 
 class PublicDataProductViewSet(ViewSet):
@@ -2318,7 +2365,9 @@ class PublicDataProductViewSet(ViewSet):
             return Response(serializer.data)
 
         except ExposedDataProduct.DoesNotExist:
-            return Response({"error": "invalid token"}, status=404)
+             return JsonResponse({"error": "invalid token"}, status=404)
+        except DataProduct.DoesNotExist:
+             return JsonResponse({"error": "data product not found"}, status=404)
 
     def download(self, request, token=None):
         """download with format in query parameter or default to parquet"""
@@ -2326,43 +2375,98 @@ class PublicDataProductViewSet(ViewSet):
         return self._download_file(request, token, output_format)
 
     def _download_file(self, request, token, output_format):
-        """download file method"""
+        """Download an access-token-protected data product file."""
+
+        current_user = get_current_user(request)
+        if current_user is None:
+            return Response(
+                {"detail": "Not authenticated."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
 
         try:
-            exposure = ExposedDataProduct.objects.get(token_value=token)
-            if not exposure.is_accessible():
-                return Response({"error": "access expired" if exposure.is_expired() else "access revoked"}, status=403)
-
+            exposure = AccessToken.objects.get(token_value=token)
             data_product = DataProduct.objects.get(id=exposure.data_product_id)
 
-            if output_format not in ["parquet", "csv", "excel"]:
-                return Response({"error": "unsupported format!!! use: parquet, csv, or excel"}, status=400)
+            if str(data_product.owner_id) != str(current_user.get("id")):
+                return Response(
+                    {"detail": "You do not own this data product."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
-            file_path = self._get_file_from_minio(data_product.owner_id, data_product.name)
+            if exposure.is_expired():
+                return Response(
+                    {"error": "access expired"},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+            if output_format not in ["parquet", "csv", "excel"]:
+                return Response(
+                    {"error": "unsupported format!!! use: parquet, csv, or excel"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            file_path = self._get_file_from_minio(
+                data_product.owner_id,
+                data_product.name,
+            )
+
             if not file_path:
-                return Response({"error": "file not found"}, status=404)
+                return Response(
+                    {"error": "file not found"},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
 
             bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
             response = client.get_object(bucket_name, file_path)
             parquet_data = response.read()
 
-            converted_data, content_type = self._convert_parquet_to_format(parquet_data, output_format)
-            base_filename = os.path.splitext(exposure.file_name or "file")[0]
-            extension = {"parquet": ".parquet", "csv": ".csv", "excel": ".xlsx"}[output_format]
+            converted_data, content_type = self._convert_parquet_to_format(
+                parquet_data,
+                output_format,
+            )
 
-            resp = HttpResponse(converted_data, content_type=content_type)
-            resp["Content-Disposition"] = f'attachment; filename="{base_filename}{extension}"'
+            base_filename = os.path.splitext(
+                exposure.file_name or "file"
+            )[0]
+            extension = {
+                "parquet": ".parquet",
+                "csv": ".csv",
+                "excel": ".xlsx",
+            }[output_format]
+
+            resp = HttpResponse(
+                converted_data,
+                content_type=content_type,
+            )
+            resp["Content-Disposition"] = (
+                f'attachment; filename="{base_filename}{extension}"'
+            )
             resp["Content-Length"] = len(converted_data)
 
             return resp
 
-        except ExposedDataProduct.DoesNotExist:
-            return Response({"error": "invalid token"}, status=404)
-        except S3Error as e:
-            logger.error(f"S3Error: {e}")
-            return Response({"error": "download failed"}, status=500)
+        except AccessToken.DoesNotExist:
+            return Response(
+                {"error": "invalid token"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        except DataProduct.DoesNotExist:
+            return Response(
+                {"error": "data product not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
         except ValueError as e:
-            return Response({"error": str(e)}, status=400)
+            return Response(
+                {"error": str(e)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         except Exception as e:
-            logger.error(f"Unexpected error: {e}", exc_info=True)
-            return Response({"error": "internal server error"}, status=500)
+            logger.error(
+                f"Unexpected error during token download: {e}",
+                exc_info=True,
+            )
+            return Response(
+                {"error": "internal server error"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )

@@ -1977,7 +1977,7 @@ export default function AccountsPage() {
           }}
         />
       )}
-{successAction && (
+      {successAction && (
         <ConfirmationModal
           variant="success"
           solidIcon
@@ -2132,7 +2132,7 @@ export default function AccountsPage() {
             </>
           )}
 
-{activeTab === 'allUsers' && (
+          {activeTab === 'allUsers' && (
             <>
               <EntityTable
                 bare

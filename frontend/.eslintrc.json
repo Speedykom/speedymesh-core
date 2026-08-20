@@ -17,5 +17,13 @@
         "ts": "never"
       }
     ]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/common/utils/logger.ts"],
+      "rules": {
+        "no-console": "off"
+      }
+    }
+  ]
 }

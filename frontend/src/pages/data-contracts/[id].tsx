@@ -157,7 +157,6 @@ export default function ContractDetailsPage() {
       await deleteDataContract(contractId).unwrap();
       router.push('/data-contracts?deleted=1');
     } catch (err) {
-      // eslint-disable-next-line no-console
       logger.error(err);
     }
   };

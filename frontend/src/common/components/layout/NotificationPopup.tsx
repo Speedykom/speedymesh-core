@@ -41,7 +41,6 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
     try {
       await markAllRead({}).unwrap();
     } catch (error) {
-      // eslint-disable-next-line no-console
       logger.error(error);
     }
   };
@@ -50,7 +49,6 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
     try {
       await markRead(id).unwrap();
     } catch (error) {
-      // eslint-disable-next-line no-console
       logger.error(error);
     }
   };
@@ -59,7 +57,6 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
     try {
       await clear(id).unwrap();
     } catch (error) {
-      // eslint-disable-next-line no-console
       logger.error(error);
     }
   };
@@ -74,7 +71,6 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
       try {
         await markRead(notification.id).unwrap();
       } catch (error) {
-        // eslint-disable-next-line no-console
         logger.error(error);
       }
     }

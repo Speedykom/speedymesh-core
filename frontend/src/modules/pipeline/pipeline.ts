@@ -149,7 +149,6 @@ export const pipelineApi = createApi({
           await queryFulfilled;
           dispatch(processApi.util.invalidateTags(['process']));
         } catch (error) {
-          // eslint-disable-next-line no-console
           logger.error(error);
         }
       },

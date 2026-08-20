@@ -1,5 +1,3 @@
-/* eslint-disable no-console */
-
 type LogContext = unknown[];
 
 const isDevelopment = process.env.NODE_ENV !== 'production';

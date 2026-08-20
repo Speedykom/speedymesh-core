@@ -42,7 +42,6 @@ export default function DeleteUserDialog({
         },
       }).unwrap();
     } catch (error) {
-      // eslint-disable-next-line no-console
       logger.error(error);
     }
   };

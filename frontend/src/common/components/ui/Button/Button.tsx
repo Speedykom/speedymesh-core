@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, type ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
 import { cn } from '@/common/utils';
+import { logger } from '@/common/utils/logger';
 import { buttonVariants } from './variants';
 import { hoverAnimationClasses } from './effects';
 import type { ButtonIconComponent, ButtonProps } from './types';
@@ -70,8 +71,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
     useEffect(() => {
       if (process.env.NODE_ENV !== 'production' && iconOnly && !ariaLabel) {
-        // eslint-disable-next-line no-console
-        console.error(
+        logger.error(
           'Button: an icon-only button (no `children`) requires an `aria-label` for screen readers.'
         );
       }

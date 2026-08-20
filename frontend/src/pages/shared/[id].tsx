@@ -231,7 +231,6 @@ export default function SharedDataProductPage() {
     skip: !id,
   });
 
-  // eslint-disable-next-line no-console
   logger.debug('Exposure details loaded', {
     hasExposureDetails: Boolean(exposureDetails),
   });
@@ -245,7 +244,6 @@ export default function SharedDataProductPage() {
     try {
       window.open(url, '_blank');
     } catch (error) {
-      // eslint-disable-next-line no-console
       logger.error(error);
     } finally {
       setTimeout(() => setDownloadingFormat(''), 1000);

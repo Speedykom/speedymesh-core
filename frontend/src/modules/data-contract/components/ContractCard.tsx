@@ -55,7 +55,6 @@ export default function ContractCard({
       await deleteDataContract(id).unwrap();
       onDeleted?.();
     } catch (error) {
-      // eslint-disable-next-line no-console
       logger.error(error);
       toast.error(t('dataContract.deleteDataContract.deleteDataContractError'));
     }

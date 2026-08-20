@@ -99,7 +99,6 @@ export default function TopBar() {
     logout()
       .then(() => {
         return logoutFromHop().catch((err) => {
-          // eslint-disable-next-line no-console
           logger.warn(err);
         });
       })

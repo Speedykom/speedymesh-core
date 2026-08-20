@@ -13,6 +13,7 @@ import {
 import { OAuthParams } from '@/modules/auth/interface';
 import { useDispatch, useSelector } from 'react-redux';
 import { Loading } from '../components/ui/Loading';
+import { logger } from '../utils/logger';
 import { parseQuery } from '../utils/misc';
 
 export interface AuthContextValue {
@@ -70,9 +71,8 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
 
   const signInWithKeyCloak = () => {
     // Must match backend KEYCLOAK_REDIRECT_URI exactly; Keycloak rejects mismatched redirect_uri
-    loginWithKeycloak(`${window.location.origin}/`).catch((error) => {
-      // eslint-disable-next-line no-console
-      console.error('Keycloak sign-in failed', error);
+    loginWithKeycloak(`${window.location.origin}/`).catch(() => {
+      logger.error('Keycloak sign-in failed');
       toast.error(t('login.signInFailed'), { position: 'top-right' });
     });
   };

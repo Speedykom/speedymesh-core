@@ -30,11 +30,8 @@ import { isModuleEnabled } from '@/common/utils/modules';
 // dataProductApi is here too — the Team Admin Home dashboard calls
 // useUpdateAccessRequestMutation from it unconditionally, regardless of
 // whether the data-products module/nav item is enabled.
-// The Superset dashboard/chart/thumbnail APIs are also core: the
-// data-product delete flow (Delete modal) calls useGetChartsQuery() directly,
-// and /dashboards/[id] mounts during render before its module guard runs.
-// HTTP requests are still suppressed while the module is disabled via the
-// RTK Query `skip` option gated on isModuleEnabled('superset') (SPEED-681).
+// Dashboard and chart hook consumers are mounted behind their respective
+// module gates, so their APIs can be omitted entirely when disabled.
 const coreApis = [
   adminApi,
   authApi,
@@ -49,14 +46,13 @@ const coreApis = [
   orgDashboardApi,
   teamDashboardApi,
   userDashboardApi,
-  dashboardApi,
-  thumbnailApi,
-  chartApi,
 ];
 
 // Feature slices — registered only when the corresponding module is enabled
 const featureApis = [
   ...(isModuleEnabled('data-contracts') ? [dataContractApi] : []),
+  ...(isModuleEnabled('dashboards') ? [dashboardApi, thumbnailApi] : []),
+  ...(isModuleEnabled('charts') ? [chartApi] : []),
   ...(isModuleEnabled('pipelines') ? [pipelineApi, hopApi, processApi] : []),
   ...(isModuleEnabled('backups') ? [backupApi] : []),
 ];

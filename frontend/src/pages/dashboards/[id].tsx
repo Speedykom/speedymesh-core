@@ -10,16 +10,29 @@ import {
   useEnableDashboardMutation,
   useGenerateGuestTokenMutation,
 } from '@/modules/superset/superset';
-import { isModuleEnabled } from '@/common/utils/modules';
+import { ModuleGate } from '@/common/components/ui/ModuleGate';
 
 const { publicRuntimeConfig } = getConfig();
 
 export default function SupersetDashboard() {
   const router = useRouter();
   const id = router.query.id as string;
+  const { hasPermission } = usePermission();
+
+  return (
+    <ModuleGate module="dashboards" fallback={<Unauthorized />}>
+      {hasPermission('dashboard:read') ? (
+        <SupersetDashboardContent id={id} />
+      ) : (
+        <Unauthorized />
+      )}
+    </ModuleGate>
+  );
+}
+
+function SupersetDashboardContent({ id }: { id: string }) {
   const [enableDashboard] = useEnableDashboardMutation();
   const [generateGuestToken] = useGenerateGuestTokenMutation();
-  const { hasPermission } = usePermission();
   const ref = useRef(null);
 
   const embedDash = async () => {
@@ -47,15 +60,11 @@ export default function SupersetDashboard() {
   };
 
   useEffect(() => {
-    if (id && isModuleEnabled('superset')) {
+    if (id) {
       embedDash();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
-
-  if (!isModuleEnabled('superset') || !hasPermission('dashboard:read')) {
-    return <Unauthorized />;
-  }
 
   return (
     <Layout>

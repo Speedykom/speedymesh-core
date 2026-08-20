@@ -6,7 +6,7 @@ import { DashboardList } from '@/modules/superset/views/List';
 import { useMeQuery } from '@modules/auth/auth';
 import { Loading } from '@/common/components/ui/Loading';
 import { useTranslation } from 'react-i18next';
-import { isModuleEnabled } from '@/common/utils/modules';
+import { ModuleGate } from '@/common/components/ui/ModuleGate';
 
 export default function Dashboard() {
   const { t } = useTranslation();
@@ -19,13 +19,13 @@ export default function Dashboard() {
 
   return (
     <Layout>
-      {isModuleEnabled('superset') &&
-      hasPermission('dashboard:read') &&
-      isMemberOfTeamOrOrg ? (
-        <>
-          <TopBar />
-          <DashboardList />
-        </>
+      {hasPermission('dashboard:read') && isMemberOfTeamOrOrg ? (
+        <ModuleGate module="dashboards" fallback={<Unauthorized />}>
+          <>
+            <TopBar />
+            <DashboardList />
+          </>
+        </ModuleGate>
       ) : (
         <div>
           {!isMemberOfTeamOrOrg && (

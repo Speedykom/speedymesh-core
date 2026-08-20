@@ -8,7 +8,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from '@tremor/react';
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useDeleteDataProductMutation } from '../data-product';
 import { toast } from 'react-toastify';
 import router from 'next/router';
@@ -18,7 +18,7 @@ import MediaQuery from 'react-responsive';
 import Link from 'next/link';
 import getConfig from 'next/config';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
-import { isModuleEnabled } from '@/common/utils/modules';
+import { ModuleGate } from '@/common/components/ui/ModuleGate';
 
 interface ModalProps {
   handleCancel: () => void;
@@ -46,25 +46,7 @@ export const Delete = ({
 }: ModalProps) => {
   const { t } = useTranslation();
   const [deleteDataProduct] = useDeleteDataProductMutation();
-  const moduleIsEnabled = isModuleEnabled('superset');
-  const {
-    data: charts,
-    isLoading: isChartsLoading,
-    isSuccess: isChartsSuccess,
-  } = useGetChartsQuery('', { skip: !moduleIsEnabled });
   const [associatedCharts, setAssociatedCharts] = useState<any[]>([]);
-  const { publicRuntimeConfig } = getConfig();
-
-  useEffect(() => {
-    if (isChartsSuccess) {
-      const filtered =
-        charts?.result.filter((element: any) => {
-          const chartdagId = element.datasource_name_text?.split('.').pop();
-          return chartdagId === dagId;
-        }) || [];
-      setAssociatedCharts(filtered);
-    }
-  }, [isChartsSuccess, charts, dagId]);
 
   const handleOk = async () => {
     const res: any = await deleteDataProduct(productId);
@@ -84,7 +66,7 @@ export const Delete = ({
       dataTestId="delete-chart-modal"
       title={t('dataProduct.delete.title')}
       warning={
-        moduleIsEnabled && associatedCharts.length > 0
+        associatedCharts.length > 0
           ? t('dataProduct.delete.chartsWarningMessage')
           : undefined
       }
@@ -99,80 +81,111 @@ export const Delete = ({
         hideModal();
       }}
     >
-      {moduleIsEnabled && isChartsLoading && (
-        <div className="flex h-32 items-center justify-center">
-          <PageLoader />
-        </div>
-      )}
-
-      {moduleIsEnabled && isChartsSuccess && associatedCharts.length > 0 && (
-        <Card className="bg-white">
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableHeaderCell>{t('charts.chartTitle')}</TableHeaderCell>
-                <MediaQuery minWidth={768}>
-                  <TableHeaderCell>
-                    {t('charts.visualizationType')}
-                  </TableHeaderCell>
-                </MediaQuery>
-                <MediaQuery minWidth={1090}>
-                  <TableHeaderCell>{t('charts.dataset')}</TableHeaderCell>
-                </MediaQuery>
-                <MediaQuery minWidth={1220}>
-                  <TableHeaderCell>{t('charts.createdBy')}</TableHeaderCell>
-                </MediaQuery>
-                <MediaQuery minWidth={1350}>
-                  <TableHeaderCell>{t('charts.createdOn')}</TableHeaderCell>
-                  <TableHeaderCell>{t('charts.modifiedBy')}</TableHeaderCell>
-                </MediaQuery>
-                <TableHeaderCell className="text-right">
-                  {t('charts.lastModified')}
-                </TableHeaderCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {associatedCharts.map((chart) => (
-                <TableRow key={chart.id}>
-                  <TableCell>
-                    <Link
-                      style={{ textDecoration: 'underline' }}
-                      href={`${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}${chart.slice_url || '#'}`}
-                      target="_blank"
-                    >
-                      {chart.slice_name}
-                    </Link>
-                  </TableCell>
-                  <MediaQuery minWidth={768}>
-                    <TableCell>{chart.viz_type}</TableCell>
-                  </MediaQuery>
-                  <MediaQuery minWidth={1090}>
-                    <TableCell>{chart.datasource_name_text}</TableCell>
-                  </MediaQuery>
-                  <MediaQuery minWidth={1220}>
-                    <TableCell>
-                      {chart.created_by?.first_name}{' '}
-                      {chart.created_by?.last_name}
-                    </TableCell>
-                  </MediaQuery>
-                  <MediaQuery minWidth={1350}>
-                    <TableCell>
-                      {translateTimeDelta(chart.created_on_delta_humanized, t)}
-                    </TableCell>
-                    <TableCell>
-                      {chart.changed_by?.first_name}{' '}
-                      {chart.changed_by?.last_name}
-                    </TableCell>
-                  </MediaQuery>
-                  <TableCell className="justify-end">
-                    {translateTimeDelta(chart.changed_on_delta_humanized, t)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
-      )}
+      <ModuleGate module="charts">
+        <AssociatedCharts
+          dagId={dagId}
+          onAssociatedChartsChange={setAssociatedCharts}
+        />
+      </ModuleGate>
     </ConfirmationModal>
   );
 };
+
+function AssociatedCharts({
+  dagId,
+  onAssociatedChartsChange,
+}: {
+  dagId: string;
+  onAssociatedChartsChange: (charts: any[]) => void;
+}) {
+  const { t } = useTranslation();
+  const { publicRuntimeConfig } = getConfig();
+  const { data: charts, isLoading, isSuccess } = useGetChartsQuery('');
+  const associatedCharts = useMemo(
+    () =>
+      charts?.result.filter((element: any) => {
+        const chartdagId = element.datasource_name_text?.split('.').pop();
+        return chartdagId === dagId;
+      }) || [],
+    [charts, dagId]
+  );
+
+  useEffect(() => {
+    onAssociatedChartsChange(associatedCharts);
+  }, [associatedCharts, onAssociatedChartsChange]);
+
+  if (isLoading) {
+    return (
+      <div className="flex h-32 items-center justify-center">
+        <PageLoader />
+      </div>
+    );
+  }
+
+  if (!isSuccess || associatedCharts.length === 0) return null;
+
+  return (
+    <Card className="bg-white">
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableHeaderCell>{t('charts.chartTitle')}</TableHeaderCell>
+            <MediaQuery minWidth={768}>
+              <TableHeaderCell>{t('charts.visualizationType')}</TableHeaderCell>
+            </MediaQuery>
+            <MediaQuery minWidth={1090}>
+              <TableHeaderCell>{t('charts.dataset')}</TableHeaderCell>
+            </MediaQuery>
+            <MediaQuery minWidth={1220}>
+              <TableHeaderCell>{t('charts.createdBy')}</TableHeaderCell>
+            </MediaQuery>
+            <MediaQuery minWidth={1350}>
+              <TableHeaderCell>{t('charts.createdOn')}</TableHeaderCell>
+              <TableHeaderCell>{t('charts.modifiedBy')}</TableHeaderCell>
+            </MediaQuery>
+            <TableHeaderCell className="text-right">
+              {t('charts.lastModified')}
+            </TableHeaderCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {associatedCharts.map((chart: any) => (
+            <TableRow key={chart.id}>
+              <TableCell>
+                <Link
+                  style={{ textDecoration: 'underline' }}
+                  href={`${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}${chart.slice_url || '#'}`}
+                  target="_blank"
+                >
+                  {chart.slice_name}
+                </Link>
+              </TableCell>
+              <MediaQuery minWidth={768}>
+                <TableCell>{chart.viz_type}</TableCell>
+              </MediaQuery>
+              <MediaQuery minWidth={1090}>
+                <TableCell>{chart.datasource_name_text}</TableCell>
+              </MediaQuery>
+              <MediaQuery minWidth={1220}>
+                <TableCell>
+                  {chart.created_by?.first_name} {chart.created_by?.last_name}
+                </TableCell>
+              </MediaQuery>
+              <MediaQuery minWidth={1350}>
+                <TableCell>
+                  {translateTimeDelta(chart.created_on_delta_humanized, t)}
+                </TableCell>
+                <TableCell>
+                  {chart.changed_by?.first_name} {chart.changed_by?.last_name}
+                </TableCell>
+              </MediaQuery>
+              <TableCell className="justify-end">
+                {translateTimeDelta(chart.changed_on_delta_humanized, t)}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </Card>
+  );
+}

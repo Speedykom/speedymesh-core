@@ -68,7 +68,7 @@ export default function Stepper({
       content: <AnalyticsDataModel dataSourceName={data_source_name} />,
     },
 
-    ...(isModuleEnabled('superset')
+    ...(isModuleEnabled('charts')
       ? [
           {
             title: t('processChains.charts'),

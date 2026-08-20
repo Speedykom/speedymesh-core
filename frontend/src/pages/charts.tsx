@@ -6,7 +6,7 @@ import { ChartList } from '@/modules/superset/views/ListChart';
 import { useMeQuery } from '@modules/auth/auth';
 import { Loading } from '@/common/components/ui/Loading';
 import { useTranslation } from 'react-i18next';
-import { isModuleEnabled } from '@/common/utils/modules';
+import { ModuleGate } from '@/common/components/ui/ModuleGate';
 
 export default function Charts() {
   const { t } = useTranslation();
@@ -19,13 +19,13 @@ export default function Charts() {
 
   return (
     <Layout>
-      {isModuleEnabled('superset') &&
-      hasPermission('chart:read') &&
-      isMemberOfTeamOrOrg ? (
-        <>
-          <TopBar />
-          <ChartList />
-        </>
+      {hasPermission('chart:read') && isMemberOfTeamOrOrg ? (
+        <ModuleGate module="charts" fallback={<Unauthorized />}>
+          <>
+            <TopBar />
+            <ChartList />
+          </>
+        </ModuleGate>
       ) : (
         <div>
           {!isMemberOfTeamOrOrg && (

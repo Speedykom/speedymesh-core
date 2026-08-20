@@ -22,6 +22,7 @@ import EntityCard from '@/common/components/ui/EntityCard';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { PageLoader } from '@/common/components/ui/PageLoader';
+import { ModuleGate } from '@/common/components/ui/ModuleGate';
 
 type ChartItem = {
   id: number;
@@ -426,7 +427,10 @@ const ChartCard = ({ item }: { item: ChartItem }) => {
 
 type ChartSortOption = 'default' | 'title_asc' | 'title_desc';
 
-const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
+const EnabledChartList = ({
+  filterByDagId = '',
+  headerAction,
+}: ChartListProps) => {
   const { t } = useTranslation();
   const { searchQuery } = useSearch();
   const { data, isFetching } = useGetChartsQuery(searchQuery);
@@ -655,5 +659,11 @@ const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
     </div>
   );
 };
+
+const ChartList = (props: ChartListProps) => (
+  <ModuleGate module="charts">
+    <EnabledChartList {...props} />
+  </ModuleGate>
+);
 
 export { ChartList };

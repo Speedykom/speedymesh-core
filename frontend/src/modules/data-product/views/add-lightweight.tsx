@@ -16,7 +16,7 @@ import {
   useCreateLightweightDataProductMutation,
   useListDomainsQuery,
 } from '../data-product';
-import { isModuleEnabled } from '@/common/utils/modules';
+import { AllModuleGate } from '@/common/components/ui/ModuleGate';
 import type { Description, Team } from '../interface';
 import {
   useCreateDataContractMutation,
@@ -671,17 +671,19 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
               >
                 {t('common.close')}
               </button>
-              {isModuleEnabled('superset') && supersetRootUrl && (
-                <a
-                  href={supersetRootUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium bg-primary text-white rounded-[8px] hover:bg-primary-hover transition-colors"
-                  data-testid="wizard-open-superset"
-                >
-                  {t('addLightweightProduct.openInSupersetButton')}
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
+              {supersetRootUrl && (
+                <AllModuleGate modules={['dashboards', 'charts']}>
+                  <a
+                    href={supersetRootUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium bg-primary text-white rounded-[8px] hover:bg-primary-hover transition-colors"
+                    data-testid="wizard-open-superset"
+                  >
+                    {t('addLightweightProduct.openInSupersetButton')}
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </AllModuleGate>
               )}
             </div>
           </div>

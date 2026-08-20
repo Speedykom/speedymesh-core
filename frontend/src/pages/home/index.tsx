@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
-import { isModuleEnabled } from '@/common/utils/modules';
+import { ModuleGate } from '@/common/components/ui/ModuleGate';
 import GrowthChart, {
   ChartSeries,
 } from '@/modules/home/components/GrowthChart';
@@ -1644,7 +1644,7 @@ function StandardUserDashboard() {
             </div>
 
             {/* DataHub — Static */}
-            {isModuleEnabled('datahub') && (
+            <ModuleGate module="datahub">
               <div className="bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden">
                 <div className="px-6 py-5 border-b border-gray-100">
                   <h2 className="text-[17px] font-medium text-gray-900">
@@ -1744,7 +1744,7 @@ function StandardUserDashboard() {
                   </a>
                 </div>
               </div>
-            )}
+            </ModuleGate>
           </div>
         </div>
       </div>

@@ -21,7 +21,10 @@ import { useMeQuery } from '@modules/auth/auth';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { useSelector } from 'react-redux';
 import { selectMenuVisibility } from '@/common/redux/SidebarSlice';
-import { isModuleEnabled } from '@/common/utils/modules';
+import {
+  isModuleEnabled,
+  type FeatureModule,
+} from '@/common/utils/modules';
 
 interface MenuItem {
   title: string;
@@ -30,7 +33,7 @@ interface MenuItem {
   scope: string;
   requiresMembership?: boolean;
   deniedRole?: string[];
-  module?: string;
+  module?: FeatureModule;
 }
 
 // Icons here mirror the EmptyState icon used on each destination page so the

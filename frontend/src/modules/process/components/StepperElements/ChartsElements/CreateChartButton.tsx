@@ -2,7 +2,7 @@ import { BarChart2 } from 'lucide-react';
 import { useGetDatasetInfoQuery } from '@/modules/process/process';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isModuleEnabled } from '@/common/utils/modules';
+import { ModuleGate } from '@/common/components/ui/ModuleGate';
 
 interface createChartButtonProps {
   createChartUrl: string | null;
@@ -13,15 +13,28 @@ export default function CreateChartButton({
   createChartUrl,
   dagId,
 }: createChartButtonProps) {
+  return (
+    <ModuleGate module="charts">
+      <EnabledCreateChartButton
+        createChartUrl={createChartUrl}
+        dagId={dagId}
+      />
+    </ModuleGate>
+  );
+}
+
+function EnabledCreateChartButton({
+  createChartUrl,
+  dagId,
+}: createChartButtonProps) {
   const { t } = useTranslation();
   const [state, setState] = useState({
     createChartUrl,
     hasDatasetUrl: !!createChartUrl,
   });
 
-  const moduleEnabled = isModuleEnabled('superset');
   const { data, isSuccess, isLoading } = useGetDatasetInfoQuery(dagId, {
-    skip: !moduleEnabled || state.hasDatasetUrl,
+    skip: state.hasDatasetUrl,
     pollingInterval: 5_000,
   });
   if (isSuccess && !isLoading && data.dataset?.url) {
@@ -34,7 +47,7 @@ export default function CreateChartButton({
 
   return (
     <button
-      disabled={!moduleEnabled || !state.hasDatasetUrl}
+      disabled={!state.hasDatasetUrl}
       onClick={() =>
         state.createChartUrl && window.open(state.createChartUrl, '_blank')
       }

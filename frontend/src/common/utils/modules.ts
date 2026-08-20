@@ -8,10 +8,6 @@ export const FEATURE_MODULES = [
   'charts',
   'access-requests',
   'backups',
-  // Superset / DataHub surfaces are gated by the same names the backend uses
-  // in CONTROLLABLE_APPS so a deployment's NEXT_PUBLIC_MODULES stays in sync
-  // with its SUPERSET_ENABLED / DATAHUB_ENABLED state (SPEED-681).
-  'superset',
   'datahub',
 ] as const;
 
@@ -33,7 +29,15 @@ const _enabledModules = (() => {
   }
 })();
 
-// Case-insensitive so module names can be supplied as 'Superset'/'superSet'
-// and still match the canonical lowercase names above.
+// Case-insensitive so deployment configuration remains forgiving while the
+// application only uses the canonical module names listed above.
 export const isModuleEnabled = (module: string): boolean =>
   _enabledModules.has(module.trim().toLowerCase());
+
+export const isAnyModuleEnabled = (
+  modules: readonly FeatureModule[]
+): boolean => modules.some(isModuleEnabled);
+
+export const areAllModulesEnabled = (
+  modules: readonly FeatureModule[]
+): boolean => modules.every(isModuleEnabled);

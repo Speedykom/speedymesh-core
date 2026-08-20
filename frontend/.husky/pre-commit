@@ -28,8 +28,8 @@ fi
 
 # Frontend: collect the staged frontend source files while we are still at the
 # repo root, where --name-only returns paths like "frontend/src/foo.ts".
-staged_files=$(git diff --cached --name-only --diff-filter=ACM -- \
-    'frontend/*.js' 'frontend/*.jsx' 'frontend/*.ts' 'frontend/*.tsx' 2>/dev/null)
+staged_files=$(git diff --cached --name-only --diff-filter=ACMR -- \
+    'frontend/src/*.js' 'frontend/src/*.jsx' 'frontend/src/*.ts' 'frontend/src/*.tsx' 2>/dev/null)
 
 if [ -z "$staged_files" ]; then
     # No staged frontend source files to check (e.g. a backend-only commit).

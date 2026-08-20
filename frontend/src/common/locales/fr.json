@@ -1070,7 +1070,9 @@
     "nullable": "Nullable",
     "totalVersions": "Versions totales",
     "previous": "Précédent",
-    "released": "Publié"
+    "released": "Publié",
+    "errorLoadingContractDescription": "Nous n'avons pas pu charger ce contrat de données. Veuillez réessayer.",
+    "contractNotFoundDescription": "Ce contrat de données n'existe pas ou vous n'y avez plus accès."
   },
   "dataContractHistory": {
     "loading": "Chargement des versions...",
@@ -1396,7 +1398,14 @@
         "backend_db": "Base backend",
         "superset": "Superset"
       }
-    }
+    },
+    "errorLoadingProductDetails": "Erreur lors du chargement des détails du produit de données",
+    "errorLoadingProductDescription": "Nous n'avons pas pu charger ce produit de données. Veuillez réessayer.",
+    "productNotFound": "Produit de données non trouvé",
+    "productNotFoundDescription": "Ce produit de données n'existe pas ou vous n'y avez plus accès.",
+    "errorLoadingPermissions": "Erreur lors du chargement des autorisations",
+    "errorLoadingPermissionsDescription": "Nous n'avons pas pu déterminer votre accès à ce produit de données. Veuillez réessayer.",
+    "errorLoadingPreview": "Impossible de charger l'aperçu"
   },
   "dataProductExecution": {
     "controlProcess": "Contrôlez le processus d'exécution:",

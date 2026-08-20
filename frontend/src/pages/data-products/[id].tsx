@@ -16,6 +16,7 @@ import {
   KeyRound,
   Layers,
   Lock,
+  Package,
   Share2,
   Tag,
   Trash2,
@@ -69,6 +70,7 @@ import { Unauthorized } from '@/common/components/ui/Unauth';
 import getConfig from 'next/config';
 import { DATA_PRODUCT_TAB_QUERY_VALUES } from '@/common/constants/notificationTargets';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { ErrorState } from '@/common/components/ErrorState';
 
 const { publicRuntimeConfig } = getConfig();
 
@@ -97,17 +99,21 @@ function DataProductPreviewTab({
       </div>
     );
   if (error) {
-    const message =
-      (error as any)?.data?.error ||
-      (error as any)?.error ||
-      'Unable to load preview';
-    return <div className="p-4 text-red-600 text-sm">{message}</div>;
+    const detail = (error as any)?.data?.error ?? (error as any)?.error;
+    return (
+      <ErrorState
+        title={t('dataProductDetails.errorLoadingPreview')}
+        description={typeof detail === 'string' ? detail : undefined}
+      />
+    );
   }
   if (!data || !data.rows || data.rows.length === 0)
     return (
-      <div className="p-4 text-gray-600">
-        {t('dataProductDetails.noDataToPreview') || 'No data to preview.'}
-      </div>
+      <EmptyState
+        variant="flat"
+        icon={Database}
+        title={t('dataProductDetails.noDataToPreview')}
+      />
     );
 
   return (
@@ -203,6 +209,7 @@ export default function DataProductDetailsPage() {
     data: dataProduct,
     error: productError,
     isLoading: productLoading,
+    refetch: refetchProduct,
   } = useGetDataProductQuery(productId || '', {
     skip: !productId,
   });
@@ -229,13 +236,17 @@ export default function DataProductDetailsPage() {
     });
   const dsInfo = datasourceInfo as any;
 
-  const { isLoading: rolesLoading, isError: rolesError } =
-    useGetUserRolesQuery();
+  const {
+    isLoading: rolesLoading,
+    isError: rolesError,
+    refetch: refetchRoles,
+  } = useGetUserRolesQuery();
 
   const {
     data: permissionData,
     error: permissionError,
     isLoading: permissionLoading,
+    refetch: refetchPermissions,
   } = useGetDataProductPermissionsByIdQuery(productId || '', {
     skip: !productId,
   });
@@ -336,7 +347,12 @@ export default function DataProductDetailsPage() {
     return (
       <Layout>
         <div className="flex justify-center items-center h-full">
-          <div className="text-xl text-red-600">Error</div>
+          <ErrorState
+            title={t('dataProductDetails.errorLoadingProductDetails')}
+            description={t('dataProductDetails.errorLoadingProductDescription')}
+            onRetry={refetchProduct}
+            retryLabel={t('common.retry')}
+          />
         </div>
       </Layout>
     );
@@ -346,7 +362,17 @@ export default function DataProductDetailsPage() {
     return (
       <Layout>
         <div className="flex justify-center items-center h-full">
-          <div className="text-xl text-gray-600">Not Found</div>
+          <EmptyState
+            variant="flat"
+            icon={Package}
+            title={t('dataProductDetails.productNotFound')}
+            description={t('dataProductDetails.productNotFoundDescription')}
+          >
+            <BackButton
+              label={t('dataProduct.backTitle')}
+              onClick={() => router.push('/data-products')}
+            />
+          </EmptyState>
         </div>
       </Layout>
     );
@@ -357,7 +383,17 @@ export default function DataProductDetailsPage() {
     return (
       <Layout>
         <div className="flex justify-center items-center h-full">
-          <div className="text-xl text-red-600">Error</div>
+          <ErrorState
+            title={t('dataProductDetails.errorLoadingPermissions')}
+            description={t(
+              'dataProductDetails.errorLoadingPermissionsDescription'
+            )}
+            onRetry={() => {
+              refetchRoles();
+              refetchPermissions();
+            }}
+            retryLabel={t('common.retry')}
+          />
         </div>
       </Layout>
     );

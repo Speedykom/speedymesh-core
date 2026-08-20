@@ -1074,7 +1074,9 @@
     "nullable": "Nullable",
     "totalVersions": "Total Versions",
     "previous": "Previous",
-    "released": "Released"
+    "released": "Released",
+    "errorLoadingContractDescription": "We could not load this data contract. Please try again.",
+    "contractNotFoundDescription": "This data contract does not exist or you no longer have access to it."
   },
   "dataContractHistory": {
     "loading": "Loading versions...",
@@ -1396,7 +1398,14 @@
         "backend_db": "Backend DB",
         "superset": "Superset"
       }
-    }
+    },
+    "errorLoadingProductDetails": "Error loading data product details",
+    "errorLoadingProductDescription": "We could not load this data product. Please try again.",
+    "productNotFound": "Data product not found",
+    "productNotFoundDescription": "This data product does not exist or you no longer have access to it.",
+    "errorLoadingPermissions": "Error loading permissions",
+    "errorLoadingPermissionsDescription": "We could not determine your access to this data product. Please try again.",
+    "errorLoadingPreview": "Unable to load preview"
   },
   "dataProductExecution": {
     "controlProcess": "Control the execution process:",

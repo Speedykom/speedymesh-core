@@ -1,12 +1,13 @@
 import { useRouter } from 'next/router';
 
 import React, { useEffect, useRef } from 'react';
-import getConfig from 'next/config';
-import keycloak from '@/common/config/keycloak';
 import i18n from '@/i18n';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import { loginWithKeycloak } from '@/common/config/keycloak';
+import {
+  loginWithKeycloak,
+  promptLoginWithKeycloak,
+} from '@/common/config/keycloak';
 import {
   selectIsAuthenticated,
   setCredentials,
@@ -17,8 +18,6 @@ import { OAuthParams } from '@/modules/auth/interface';
 import { useDispatch, useSelector } from 'react-redux';
 import { Loading } from '../components/ui/Loading';
 import { parseQuery } from '../utils/misc';
-
-const { publicRuntimeConfig } = getConfig();
 
 export interface AuthContextValue {
   signInWithKeyCloak: () => void;
@@ -86,31 +85,16 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   };
 
   const goToLogin = () => {
-    const base = (publicRuntimeConfig.NEXT_PUBLIC_KEYCLOAK_URL ?? '').replace(
-      /\/$/,
-      ''
-    );
-    const realm = encodeURIComponent(
-      publicRuntimeConfig.NEXT_PUBLIC_KEYCLOAK_REALM ?? ''
-    );
-    const nonce = () =>
-      `${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
-
-    const params = new URLSearchParams({
-      client_id: publicRuntimeConfig.NEXT_PUBLIC_KEYCLOAK_CLIENT_ID ?? '',
-      redirect_uri: `${window.location.origin}/`,
-      response_type: 'code',
-      response_mode: 'fragment',
-      scope: 'openid',
-      state: nonce(),
-      nonce: nonce(),
-      prompt: 'login',
-      kc_locale: (i18n.language || 'en').slice(0, 2),
+    // prompt=login so a user who just reset their password lands on the form
+    // rather than being waved through by the SSO session they arrived with.
+    promptLoginWithKeycloak(
+      `${window.location.origin}/`,
+      (i18n.language || 'en').slice(0, 2)
+    ).catch((error) => {
+      // eslint-disable-next-line no-console
+      console.error('Keycloak sign-in failed', error);
+      toast.error(t('login.signInFailed'), { position: 'top-right' });
     });
-
-    window.location.assign(
-      `${base}/realms/${realm}/protocol/openid-connect/auth?${params}`
-    );
   };
 
   useEffect(() => {

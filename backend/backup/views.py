@@ -507,7 +507,15 @@ class BackupFilesView(APIView):
         },
         "restore_clickhouse_db": {
             "env": "CLICKHOUSE_BACKUP_DIR",
-            "default": os.path.normpath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "..", "backups", "clickhouse_db", "backup_clickhouse")),
+            "default": os.path.normpath(
+                os.path.join(
+                    os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+                    "..",
+                    "backups",
+                    "clickhouse_db",
+                    "backup_clickhouse",
+                )
+            ),
             "pattern": r"backup_(\d{4}-\d{2}-\d{2})_clickhouse_db\.tar\.gz",
         },
     }

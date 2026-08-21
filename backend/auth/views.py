@@ -33,6 +33,9 @@ minio_secret_key = os.getenv("MINIO_SECRET_KEY")
 minio_host = os.getenv("MINIO_HOST")
 PASSWORD_RESET_PURPOSE = "password_reset"
 PASSWORD_RESET_TOKEN_TTL = timedelta(minutes=30)
+# One message for every outcome a caller is allowed to tell apart: an address
+# with an account, one without, and one we declined to look up.
+PASSWORD_RESET_ACCEPTED_MESSAGE = "Reset password link has been sent to your email"
 
 
 logger = logging.getLogger(__name__)
@@ -692,9 +695,20 @@ class ResetPasswordAPI(APIView):
                 {"errorMessage": "Unable to reset the user password"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
 
+        email = request.data.get("email")
+        if not isinstance(email, str) or not email.strip():
+            # Keycloak reads a blank email filter as "no filter" and returns the
+            # whole realm, so users[0] below would mail a working reset link for
+            # a stranger's account. Answer as we do for an address with no
+            # account, so refusing to look it up is not itself observable.
+            logger.info("Password reset requested without an email address")
+            return Response({"message": PASSWORD_RESET_ACCEPTED_MESSAGE}, status=status.HTTP_200_OK)
+
         try:
             keycloak_admin = get_keycloak_admin()
-            users = keycloak_admin.get_users({"email": request.data.get("email", None)})
+            # exact: the email filter is a substring match by default, so
+            # {"email": "a"} would enumerate every account containing an "a".
+            users = keycloak_admin.get_users({"email": email.strip(), "exact": True})
         except Exception:
             # A lookup failure is independent of whether the account exists, so
             # reporting it reveals nothing.
@@ -737,7 +751,7 @@ class ResetPasswordAPI(APIView):
         else:
             logger.info("Password reset requested for an address with no account")
 
-        return Response({"message": "Reset password link has been sent to your email"}, status=status.HTTP_200_OK)
+        return Response({"message": PASSWORD_RESET_ACCEPTED_MESSAGE}, status=status.HTTP_200_OK)
 
     """
     API endpoint to verify reset password token

@@ -6,12 +6,14 @@ controlled.
 """
 
 import logging
+import os
 from datetime import datetime, timedelta
 
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 from airflow_hop.operators import HopPipelineOperator
 
+import dag_paths
 from dag_factory import schema, store
 from speedymesh.clickhouse_ingest import ClickHouseIngestOperator
 from speedymesh.pipeline_download import download_pipeline
@@ -78,14 +80,31 @@ def build_dag(config: dict) -> DAG:
             display_name=config["display_name"],
         )
 
+        # A Superset dataset is named after the physical table it reads, so it
+        # follows table_name and not the display name.
         superset = SupersetLinkOperator(
             owner=config["owner"],
-            dataset_name=config["display_name"],
+            dataset_name=config["table_name"],
         )
 
         pipeline_minio >> hop >> clickhouse >> superset
 
     return dag
+
+
+def report_generated_dag_files(dag_root: str = None) -> int:
+    """Log the leftover generated DAG files that still define DAGs of their own."""
+    leftovers = dag_paths.generated_dag_files(dag_root or dag_paths.DEFAULT_DAG_ROOT)
+    if leftovers:
+        logger.error(
+            "%d generated DAG file(s) still in the DAG folder: %s. They run the "
+            "pre-config code and take precedence over a config with the same "
+            "dag_id; run migrate_dags_to_configs.py to convert and remove "
+            "them.",
+            len(leftovers),
+            ", ".join(os.path.basename(path) for path in leftovers),
+        )
+    return len(leftovers)
 
 
 def register_dags(namespace: dict, root: str = None) -> int:
@@ -116,4 +135,5 @@ def register_dags(namespace: dict, root: str = None) -> int:
     return registered
 
 
+report_generated_dag_files()
 register_dags(globals())

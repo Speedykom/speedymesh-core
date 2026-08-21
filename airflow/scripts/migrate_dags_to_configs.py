@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Convert factory-generated DAG files into pipeline config JSON.
 
-Reads each DAG file with ``ast.parse`` and never imports it. Run once per
-environment before the generated files are deleted:
+Reads each DAG file with ``ast.parse`` and never imports it. The files still
+have to be deleted afterwards.
 
     python3 migrate_dags_to_configs.py --dry-run
     python3 migrate_dags_to_configs.py
@@ -17,9 +17,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "plugins"))
 
 from dag_factory import schema  # noqa: E402
-
-DEFAULT_DAGS_DIR = "/opt/airflow/dags"
-DEFAULT_CONFIG_DIR = "/opt/airflow/dag_configs"
+from dag_paths import BUILDER_FILENAME, DEFAULT_CONFIG_ROOT, DEFAULT_DAG_ROOT  # noqa: E402
 
 
 class ExtractionError(Exception):
@@ -100,7 +98,6 @@ def extract(source: str) -> dict:
     return {
         "version": schema.CONFIG_VERSION,
         "dag_id": _literal(dag_call.args[0]),
-        "table_name": display_name,
         "display_name": display_name,
         "description": (
             _literal(dag_kwargs["description"]) if "description" in dag_kwargs else ""
@@ -117,7 +114,7 @@ def convert(dags_dir: str, config_dir: str, dry_run: bool) -> int:
     converted, failed = [], []
 
     for name in sorted(os.listdir(dags_dir)):
-        if not name.endswith(".py"):
+        if not name.endswith(".py") or name == BUILDER_FILENAME:
             continue
         path = os.path.join(dags_dir, name)
         try:
@@ -150,8 +147,8 @@ def convert(dags_dir: str, config_dir: str, dry_run: bool) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dags-dir", default=DEFAULT_DAGS_DIR)
-    parser.add_argument("--config-dir", default=DEFAULT_CONFIG_DIR)
+    parser.add_argument("--dags-dir", default=DEFAULT_DAG_ROOT)
+    parser.add_argument("--config-dir", default=DEFAULT_CONFIG_ROOT)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     return convert(args.dags_dir, args.config_dir, args.dry_run)

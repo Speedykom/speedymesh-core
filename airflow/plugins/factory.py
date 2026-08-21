@@ -15,13 +15,18 @@ from flask_appbuilder import BaseView as AppBuilderBaseView
 from flask_appbuilder import expose
 
 from dag_factory import schema, store
-from dag_paths import UnsafeDagPathError
+from dag_paths import UnsafeDagPathError, shadowing_dag_file
 
 bp = Blueprint("factory_endpoint", __name__)
 
 logger = logging.getLogger(__name__)
 
 MIN_TOKEN_LENGTH = 32
+
+SHADOWED_BY_DAG_FILE = (
+    "a generated DAG file with this id is still in the DAG folder and takes "
+    "precedence; run migrate_dags_to_configs.py"
+)
 
 _FACTORY_TOKEN = os.getenv("AIRFLOW_FACTORY_TOKEN", "").strip()
 _TOKEN_HEADER = "X-Factory-Token"
@@ -63,6 +68,8 @@ class Factory(AppBuilderBaseView):
         try:
             if store.get(config["dag_id"]) is not None:
                 return _error("dag_id", "already exists", 409)
+            if shadowing_dag_file(config["dag_id"]) is not None:
+                return _error("dag_id", SHADOWED_BY_DAG_FILE, 409)
             store.put(config)
         except UnsafeDagPathError as exc:
             return _error("dag_id", str(exc), 400)
@@ -86,6 +93,8 @@ class Factory(AppBuilderBaseView):
             document = store.get(dag_id)
             if document is None:
                 return _error("dag_id", "no such config", 404)
+            if shadowing_dag_file(dag_id) is not None:
+                return _error("dag_id", SHADOWED_BY_DAG_FILE, 409)
             document["pipeline_file"] = payload.get("pipeline_file")
             config = schema.validate(document)
             store.put(config)
@@ -107,12 +116,19 @@ class Factory(AppBuilderBaseView):
 
         try:
             store.delete(dag_id)
+            shadow = shadowing_dag_file(dag_id)
         except UnsafeDagPathError as exc:
             return _error("dag_id", str(exc), 400)
         except Exception:
             logger.exception("factory: deleting config for %s failed", dag_id)
             return _error("store", "could not delete the config", 500)
 
+        if shadow is not None:
+            logger.warning(
+                "factory: config for %s deleted, but %s still defines the DAG",
+                dag_id,
+                shadow,
+            )
         return Response(status=200)
 
 

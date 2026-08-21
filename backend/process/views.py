@@ -3,7 +3,7 @@ import logging
 import os
 import re
 from datetime import datetime
-from typing import Tuple, Union
+from typing import Optional, Tuple, Union
 
 import requests
 from drf_yasg import openapi
@@ -66,6 +66,18 @@ SupersetUrl = os.getenv("SUPERSET_PUBLIC_URL")
 # Mirrors airflow/plugins/dag_factory/schema.py, which stays authoritative.
 DAG_ID_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
 PIPELINE_NAME_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,116}$")
+
+
+def _pipeline_file(name) -> Optional[str]:
+    """Return the .hpl file name for a pipeline, or None when the name is not one.
+
+    Callers send the pipeline with or without the suffix; the stored config
+    carries exactly one.
+    """
+    if not isinstance(name, str):
+        return None
+    stem = name.removesuffix(".hpl")
+    return f"{stem}.hpl" if PIPELINE_NAME_PATTERN.match(stem) else None
 
 
 def _as_description(value) -> str:
@@ -337,7 +349,8 @@ class ProcessView(ViewSet):
                     {"status": "failed", "message": "DAG ID contains unpermitted characters"},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            if not PIPELINE_NAME_PATTERN.match(new_dag_config.pipeline_name):
+            pipeline_file = _pipeline_file(new_dag_config.pipeline_name)
+            if pipeline_file is None:
                 return Response(
                     {"status": "failed", "message": "Pipeline name contains unpermitted characters"},
                     status=status.HTTP_400_BAD_REQUEST,
@@ -362,7 +375,7 @@ class ProcessView(ViewSet):
                 "display_name": new_dag_config.dag_display_name,
                 "start_date": new_dag_config.date.date().isoformat(),
                 "schedule": new_dag_config.schedule_interval,
-                "pipeline_file": f"{new_dag_config.pipeline_name}.hpl",
+                "pipeline_file": pipeline_file,
             }
 
             airflow_response = airflow_factory.create_config(dag_conf)
@@ -417,9 +430,8 @@ class ProcessView(ViewSet):
         tags=["Processes"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=["old_pipeline", "new_pipeline"],
+            required=["new_pipeline"],
             properties={
-                "old_pipeline": openapi.Schema(type=openapi.TYPE_STRING),
                 "new_pipeline": openapi.Schema(type=openapi.TYPE_STRING),
             },
         ),
@@ -431,15 +443,14 @@ class ProcessView(ViewSet):
     @object_access_required(may_access_dag)
     def update(self, request, dag_id=None):
         """update process chain pipeline"""
-        new_pipeline = request.data["new_pipeline"]
-
-        if not PIPELINE_NAME_PATTERN.match(new_pipeline):
+        pipeline_file = _pipeline_file(request.data.get("new_pipeline"))
+        if pipeline_file is None:
             return Response(
                 {"status": "failed", "message": "Pipeline name contains unpermitted characters"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        airflow_response = airflow_factory.set_pipeline(dag_id, f"{new_pipeline}.hpl")
+        airflow_response = airflow_factory.set_pipeline(dag_id, pipeline_file)
 
         if airflow_response.ok:
             return Response({"status": "success"}, status=status.HTTP_201_CREATED)

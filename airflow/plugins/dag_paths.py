@@ -8,6 +8,7 @@ extension.
 """
 
 import os
+from typing import List, Optional
 
 # Dots are excluded so "..", hidden files and double extensions cannot appear.
 _SAFE_SEGMENT = frozenset(
@@ -16,6 +17,10 @@ _SAFE_SEGMENT = frozenset(
 
 DEFAULT_DAG_ROOT = "/opt/airflow/dags"
 DEFAULT_CONFIG_ROOT = "/opt/airflow/dag_configs"
+
+# The only DAG file that is allowed to be generated and remain in the DAG folder is the
+# builder itself, which is imported by Airflow to define the DAGs.
+BUILDER_FILENAME = "speedymesh_pipelines.py"
 
 
 class UnsafeDagPathError(ValueError):
@@ -53,3 +58,26 @@ def resolve_dag_path(
 def resolve_config_path(dag_id: str, root: str = DEFAULT_CONFIG_ROOT) -> str:
     """Return the absolute path of ``<root>/<dag_id>.json``, or raise."""
     return resolve_dag_path(dag_id, root=root, suffix=".json")
+
+
+def shadowing_dag_file(dag_id: str, root: str = DEFAULT_DAG_ROOT) -> Optional[str]:
+    """Return the DAG file that would take precedence over ``dag_id``, or None.
+
+    Airflow keys DAGs by id: when a generated ``<dag_id>.py`` is still in the
+    folder it wins and the config for the same id is ignored.
+    """
+    path = resolve_dag_path(dag_id, root=root)
+    return path if os.path.isfile(path) else None
+
+
+def generated_dag_files(root: str = DEFAULT_DAG_ROOT) -> List[str]:
+    """Return every leftover generated DAG file in ``root``, sorted by name."""
+    try:
+        names = sorted(os.listdir(root))
+    except OSError:
+        return []
+    return [
+        os.path.join(root, name)
+        for name in names
+        if name.endswith(".py") and name != BUILDER_FILENAME
+    ]

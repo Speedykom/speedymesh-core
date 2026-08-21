@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
-import PageHeading from '@/common/components/ui/PageHeading';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Tabs from '@/common/components/ui/Tabs';

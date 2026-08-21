@@ -197,7 +197,7 @@ export default function CreateOrgModal({
             type="button"
             onClick={handleSubmit}
             disabled={isLoading || orgName.trim().length < 3 || isInviteInvalid}
-            className="px-5 py-2.5 rounded-lg bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+            className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isLoading
               ? t('createOrgModal.creatingBtn')

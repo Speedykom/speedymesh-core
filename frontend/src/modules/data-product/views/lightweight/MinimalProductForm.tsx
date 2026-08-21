@@ -7,10 +7,10 @@ import { useGetTagsQuery, useCreateTagMutation } from '../../data-product';
 import { toast } from 'react-toastify';
 
 const INPUT_CLS =
-  'w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white';
+  'w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white';
 
 const TEXTAREA_CLS =
-  'w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors resize-none bg-white';
+  'w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none bg-white';
 
 interface MinimalProductFormProps {
   formData: {
@@ -25,6 +25,10 @@ interface MinimalProductFormProps {
   errors: Record<string, string>;
   domains: Domain[];
   isNameChecking?: boolean;
+  teamName?: string;
+  isTeamsBusy?: boolean;
+  teamsError?: boolean;
+  onRetryTeam?: () => void;
 }
 
 const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
@@ -33,6 +37,10 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
   errors,
   domains,
   isNameChecking,
+  teamName,
+  isTeamsBusy,
+  teamsError,
+  onRetryTeam,
 }) => {
   const { t } = useTranslation();
 
@@ -101,6 +109,54 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
 
   return (
     <div className="space-y-5" data-testid="product-step">
+      {/* Owning Team — resolved automatically, no picker (SPEED-821: never
+          silently submit an empty team, and never leave a failed lookup
+          stuck for the rest of this wizard session). */}
+      <div className="space-y-1.5">
+        <label className="block text-[13px] font-medium text-[#0B0B0B]">
+          {t('dataProduct.add.team')} <span className="text-red-500">*</span>
+        </label>
+        <div className="flex items-center gap-2">
+          <p
+            data-testid="lw-team-status"
+            data-state={
+              isTeamsBusy
+                ? 'loading'
+                : teamsError
+                  ? 'error'
+                  : teamName
+                    ? 'ready'
+                    : 'missing'
+            }
+            aria-live="polite"
+            className={`text-[13px] ${
+              teamsError || (!isTeamsBusy && !teamName)
+                ? 'text-red-500'
+                : 'text-[#717171]'
+            }`}
+          >
+            {isTeamsBusy
+              ? t('common.loading')
+              : teamsError
+                ? t('dataProduct.add.failedToLoadTeams')
+                : teamName || t('addLightweightProduct.errors.teamRequired')}
+          </p>
+          {teamsError && !isTeamsBusy && onRetryTeam && (
+            <button
+              type="button"
+              onClick={onRetryTeam}
+              data-testid="lw-team-retry"
+              className="text-[13px] font-medium text-primary hover:underline"
+            >
+              {t('common.retry')}
+            </button>
+          )}
+        </div>
+        <p className="text-[12px] text-[#717171]">
+          {t('dataProduct.add.teamInfo')}
+        </p>
+      </div>
+
       {/* Product Name */}
       <div>
         <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
@@ -286,7 +342,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
               return (
                 <span
                   key={tagId}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#56A09A]/10 text-[#56A09A] rounded-full text-[12px] font-medium"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary/10 text-primary rounded-full text-[12px] font-medium"
                 >
                   <TagIcon className="w-3 h-3" />
                   {tagObj?.name ?? tagId}
@@ -320,9 +376,8 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
           {tagDropdownOpen && (
             <div className="absolute z-20 w-full mt-1 bg-white border border-[#EBE6E8] rounded-[8px] shadow-lg max-h-44 overflow-y-auto">
               {isTagsLoading ? (
-                <div className="flex items-center gap-2 px-3 py-2 text-[13px] text-[#717171]">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  {t('common.loading')}
+                <div className="flex items-center justify-center px-3 py-3">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#56a09a]" />
                 </div>
               ) : (
                 <>
@@ -334,9 +389,9 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
                         e.preventDefault();
                         handleTagSelect(tag.id);
                       }}
-                      className="w-full text-left px-3 py-2 text-[13px] text-[#0B0B0B] hover:bg-[#56A09A]/5 transition-colors flex items-center gap-2"
+                      className="w-full text-left px-3 py-2 text-[13px] text-[#0B0B0B] hover:bg-primary/5 transition-colors flex items-center gap-2"
                     >
-                      <TagIcon className="w-3.5 h-3.5 text-[#56A09A]" />
+                      <TagIcon className="w-3.5 h-3.5 text-primary" />
                       {tag.name}
                     </button>
                   ))}
@@ -348,7 +403,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
                         handleTagCreate();
                       }}
                       disabled={isCreatingTag}
-                      className="w-full text-left px-3 py-2 text-[13px] text-[#56A09A] font-medium hover:bg-[#56A09A]/5 transition-colors flex items-center gap-2 border-t border-[#EBE6E8]"
+                      className="w-full text-left px-3 py-2 text-[13px] text-primary font-medium hover:bg-primary/5 transition-colors flex items-center gap-2 border-t border-[#EBE6E8]"
                     >
                       {isCreatingTag ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />

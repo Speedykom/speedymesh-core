@@ -2,5 +2,5 @@ from django.apps import AppConfig
 
 
 class AImodelConfig(AppConfig):
-    default_auto_field = 'django.db.models.BigAutoField'
-    name = 'ai_model'
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "ai_model"

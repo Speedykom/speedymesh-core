@@ -2,8 +2,9 @@ import { Unauthorized } from '@/common/components/ui/Unauth';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { useMeQuery } from '@/modules/auth/auth';
-import { useTranslation } from 'react-i18next';
 import AccessRequestsList from '@/modules/access-request/views/list';
+import { Loading } from '@/common/components/ui/Loading';
+import { useTranslation } from 'react-i18next';
 
 export default function AccessRequests() {
   const { t } = useTranslation();
@@ -11,21 +12,7 @@ export default function AccessRequests() {
 
   const isMemberOfTeamOrOrg = userData?.team_org_membership;
 
-  if (isLoading) {
-    return (
-      <>
-        <TopBar />
-        <Layout>
-          <div className="flex items-center justify-center min-h-screen px-4">
-            <div className="text-center w-full">
-              <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-              <p className="text-gray-600">{t('common.loading')}</p>
-            </div>
-          </div>
-        </Layout>
-      </>
-    );
-  }
+  if (isLoading) return <Loading />;
 
   return (
     <>

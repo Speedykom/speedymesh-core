@@ -3,6 +3,7 @@ import { Dialog, Transition } from '@headlessui/react';
 import { useGetTaskLogQuery } from '@/modules/process/process';
 import { useTranslation } from 'react-i18next';
 import { X, Copy, CheckCheck, Terminal } from 'lucide-react';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 
 interface TaskLogModalProps {
   dag_id: string;
@@ -164,8 +165,8 @@ export default function TaskLogModal({
 
                 <div className="px-5 pt-4 pb-2 bg-gray-50">
                   {isLoading && (
-                    <div className="flex items-center justify-center h-40 text-sm text-gray-500">
-                      {t('common.loading')}
+                    <div className="flex items-center justify-center h-40">
+                      <PageLoader />
                     </div>
                   )}
                   {error && (

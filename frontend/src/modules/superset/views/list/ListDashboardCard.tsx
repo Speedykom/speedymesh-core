@@ -88,7 +88,7 @@ const ListDashboardCard = ({
 
   const hero = (
     <div
-      className="relative h-44 overflow-hidden bg-gradient-to-br from-[#f0fdfb] to-gray-100 cursor-pointer group/hero"
+      className="relative h-44 overflow-hidden bg-gradient-to-br from-primary-50 to-gray-100 cursor-pointer group/hero"
       onClick={openDashboard}
     >
       <img
@@ -121,7 +121,7 @@ const ListDashboardCard = ({
 
       {/* Hover: view hint */}
       <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/hero:opacity-100 transition-opacity duration-300 pointer-events-none">
-        <div className="bg-white/90 backdrop-blur-sm rounded-[8px] px-4 py-2 flex items-center gap-2 shadow-lg text-[#4a908a] text-[13px] font-semibold">
+        <div className="bg-white/90 backdrop-blur-sm rounded-[8px] px-4 py-2 flex items-center gap-2 shadow-lg text-primary-hover text-[13px] font-semibold">
           <ExternalLink className="w-4 h-4" />
           {t('dashboardFeature.viewBtn')}
         </div>

@@ -85,7 +85,7 @@ export default function Tabs<K extends string = string>({
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={`flex items-center gap-2 sm:gap-2.5 pb-3 sm:pb-3.5 border-b-2 flex-shrink-0 transition-colors ${
               active
-                ? 'border-[#5ca69e] text-[#5ca69e]'
+                ? 'border-primary text-primary'
                 : 'border-transparent text-gray-500 hover:text-gray-700'
             }`}
           >
@@ -97,7 +97,7 @@ export default function Tabs<K extends string = string>({
               <span
                 className={`py-0.5 px-2 rounded-md text-[11px] sm:text-[12px] font-semibold ${
                   active
-                    ? 'bg-[#eef5f4] text-[#5ca69e]'
+                    ? 'bg-primary-50 text-primary'
                     : 'bg-gray-100 text-gray-500'
                 }`}
               >

@@ -1,6 +1,8 @@
 import html
 from datetime import datetime
+
 from mailer.templates.logo import SPEEDYMESH_LOGO_SRC
+
 
 def verifyEmailTemplateView(name: str, new_email: str, otp: str) -> str:
     current_year = datetime.now().year

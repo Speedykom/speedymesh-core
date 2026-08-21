@@ -1,6 +1,7 @@
 """
-    shared helpers to stop server-side proxy endpoints being used for SSRF
+shared helpers to stop server-side proxy endpoints being used for SSRF
 """
+
 import ipaddress
 import socket
 from urllib.parse import urlparse
@@ -29,17 +30,15 @@ def assert_hostname_resolves_publicly(hostname):
     try:
         addr_infos = socket.getaddrinfo(hostname, None)
     except socket.gaierror as e:
-        raise UnsafeURLError(f"Could not resolve host '{hostname}': {e}")
+        raise UnsafeURLError(f"Could not resolve host '{hostname}': {e}") from e
 
     if not addr_infos:
         raise UnsafeURLError(f"Host '{hostname}' did not resolve to any address")
 
-    for family, _type, _proto, _canonname, sockaddr in addr_infos:
+    for _family, _type, _proto, _canonname, sockaddr in addr_infos:
         ip_obj = ipaddress.ip_address(sockaddr[0])
         if _is_disallowed_ip(ip_obj):
-            raise UnsafeURLError(
-                f"Host '{hostname}' resolves to a disallowed address: {sockaddr[0]}"
-            )
+            raise UnsafeURLError(f"Host '{hostname}' resolves to a disallowed address: {sockaddr[0]}")
 
 
 def validate_allowlisted_https_url(url, allowed_hosts):

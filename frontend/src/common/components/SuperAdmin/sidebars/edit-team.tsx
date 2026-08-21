@@ -64,6 +64,14 @@ export default function EditTeamModal({
     onClose();
   };
 
+  const changeMessage = (nameChanged: boolean, adminChanged: boolean) => {
+    if (nameChanged && adminChanged)
+      return t('editTeamSidebar.successNameAndAdminUpdated');
+    if (adminChanged) return t('editTeamSidebar.successAdminUpdated');
+    if (nameChanged) return t('editTeamSidebar.successNameUpdated');
+    return t('editTeamSidebar.successNoChanges');
+  };
+
   const handleSubmit = async () => {
     const trimmed = teamName.trim();
     if (!trimmed) {
@@ -77,6 +85,8 @@ export default function EditTeamModal({
       return;
     }
     setTeamNameError('');
+
+    const nameChanged = trimmed !== (teamData?.team?.name ?? '').trim();
 
     if (adminResult.mode === 'invite') {
       if (!adminResult.email.trim()) {
@@ -117,15 +127,22 @@ export default function EditTeamModal({
             ? { message: adminResult.message.trim() }
             : {}),
         }).unwrap();
-        toast.success(t('editTeamSidebar.successMessageWithInvite'));
+        toast.success(
+          nameChanged
+            ? t('editTeamSidebar.successNameUpdatedWithInvite')
+            : t('editTeamSidebar.successInviteSent')
+        );
       } catch (err: any) {
         const errorMsg: string = err?.data?.error?.toLowerCase() ?? '';
+        const reason = errorMsg.includes('pending')
+          ? t('editTeamSidebar.invitePending')
+          : err?.status === 409
+            ? t('editTeamSidebar.inviteEmailExists')
+            : t('editTeamSidebar.inviteFailed');
         toast.warning(
-          errorMsg.includes('pending')
-            ? t('editTeamSidebar.invitePending')
-            : err?.status === 409
-              ? t('editTeamSidebar.inviteEmailExists')
-              : t('editTeamSidebar.inviteFailed')
+          nameChanged
+            ? `${t('editTeamSidebar.successNameUpdated')} ${reason}`
+            : reason
         );
       }
       handleClose();
@@ -139,7 +156,9 @@ export default function EditTeamModal({
           id: selectedTeam ?? '',
           body: { new_team_name: trimmed, new_admin_id: adminResult.userId },
         }).unwrap();
-        toast.success(t('editTeamSidebar.successMessage'));
+        toast.success(
+          changeMessage(nameChanged, adminResult.userId !== currentAdmin?.id)
+        );
         handleClose();
       } catch (err: any) {
         const lower: string = (err?.data?.error ?? '').toLowerCase();
@@ -162,7 +181,7 @@ export default function EditTeamModal({
           ...(currentAdmin ? { new_admin_id: currentAdmin.id } : {}),
         },
       }).unwrap();
-      toast.success(t('editTeamSidebar.successMessage'));
+      toast.success(changeMessage(nameChanged, false));
       handleClose();
     } catch (err: any) {
       const msg: string = (err?.data?.error ?? '').toLowerCase();
@@ -202,7 +221,7 @@ export default function EditTeamModal({
             type="button"
             onClick={handleSubmit}
             disabled={submitDisabled}
-            className="px-5 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading
               ? t('editTeamSidebar.updatingBtn')

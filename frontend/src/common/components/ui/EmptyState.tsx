@@ -18,13 +18,13 @@ export function EmptyState({
   const content = (
     <div className="flex flex-col items-center text-center max-w-[437px] px-6">
       <div
-        className={`${variant === 'flat' ? 'w-16 h-16 mb-4' : 'w-24 h-24 mb-8'} bg-teal-50 rounded-[16px] flex items-center justify-center`}
+        className={`${variant === 'flat' ? 'w-16 h-16 mb-4' : 'w-24 h-24 mb-8'} bg-primary-50 rounded-[16px] flex items-center justify-center`}
       >
         <Icon
           className={
             variant === 'flat'
-              ? 'w-8 h-8 text-teal-600'
-              : 'w-12 h-12 text-teal-600'
+              ? 'w-8 h-8 text-primary'
+              : 'w-12 h-12 text-primary'
           }
         />
       </div>

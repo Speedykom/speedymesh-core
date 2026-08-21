@@ -71,7 +71,7 @@ export default function UsersTable({ data, isLoading }: UsersTableProps) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[200px]">
-        <div className="w-7 h-7 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
+        <div className="w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }

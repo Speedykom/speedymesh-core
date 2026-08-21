@@ -1,4 +1,5 @@
 import uuid
+
 from django.db import models
 from django.utils import timezone
 
@@ -8,70 +9,68 @@ class AuditLog(models.Model):
     Immutable audit log model for tracking key user events.
     Designed for high-performance queries with proper indexing.
     """
-    
+
     # Event types as choices for better data integrity
     EVENT_TYPES = [
-        ('PIPELINE_CREATED', 'Pipeline Created'),
-        ('PIPELINE_DELETED', 'Pipeline Deleted'),
-        ('DATA_CONTRACT_CREATED', 'Data Contract Created'),
-        ('DATA_CONTRACT_DELETED', 'Data Contract Deleted'),
-        ('DATA_PRODUCT_CREATED', 'Data Product Created'),
-        ('DATA_PRODUCT_DELETED', 'Data Product Deleted'),
-        ('DATA_PRODUCT_DOWNLOADED', 'Data Product Downloaded'),
-        ('ACCESS_REQUEST_SUBMITTED', 'Access Request Submitted'),
-        ('ACCESS_REQUEST_APPROVED', 'Access Request Approved'),
-        ('ACCESS_REQUEST_REVOKED', 'Access Request Revoked'),
-        ('COMMENT_ADDED', 'Comment Added'),
-        ('ORGANIZATION_CREATED', 'Organisation Created'),
-        ('USER_INVITED', 'User Invited'),
-        ('TEAM_CREATED', 'Team Created'),
-        ('TEAM_ADMIN_INVITED', 'Team Admin Invited'),
-        ('TEAM_ADMIN_ACCOUNT_ACTIVATED', 'Team Admin Account Activated'),
-        ('USER_DEACTIVATED', 'User Deactivated'),
-        ('USER_REACTIVATED', 'User Reactivated'),
-        ('USER_DISABLED', 'User Disabled'),
-        ('USER_ENABLED', 'User Re-enabled'),
-        ('USER_DELETED', 'User Deleted'),
-        ('INVITATION_ACCEPTED', 'Invitation Accepted'),
-        ('CATALOG_VIEWED', 'Dataspace Catalog Viewed'),
-        ('NEGOTIATION_REQUESTED', 'Dataspace Negotiation Requested'),
-        ('NEGOTIATION_AGREED', 'Dataspace Negotiation Agreed'),
-        ('NEGOTIATION_DECLINED', 'Dataspace Negotiation Declined'),
-        ('TRANSFER_STARTED', 'Dataspace Transfer Started'),
-        ('TRANSFER_COMPLETED', 'Dataspace Transfer Completed'),
-        ('TRANSFER_FAILED', 'Dataspace Transfer Failed'),
-        ('POLICY_VIOLATION_OBSERVED', 'Dataspace Policy Violation Observed'),
-        ('ASSET_CATALOGUE_REGISTERED', 'Dataspace Asset Catalogue Registered'),
-        ('ASSET_CATALOGUE_WITHDRAWN', 'Dataspace Asset Catalogue Withdrawn'),
+        ("PIPELINE_CREATED", "Pipeline Created"),
+        ("PIPELINE_DELETED", "Pipeline Deleted"),
+        ("DATA_CONTRACT_CREATED", "Data Contract Created"),
+        ("DATA_CONTRACT_DELETED", "Data Contract Deleted"),
+        ("DATA_PRODUCT_CREATED", "Data Product Created"),
+        ("DATA_PRODUCT_DELETED", "Data Product Deleted"),
+        ("DATA_PRODUCT_DOWNLOADED", "Data Product Downloaded"),
+        ("ACCESS_REQUEST_SUBMITTED", "Access Request Submitted"),
+        ("ACCESS_REQUEST_APPROVED", "Access Request Approved"),
+        ("ACCESS_REQUEST_REVOKED", "Access Request Revoked"),
+        ("COMMENT_ADDED", "Comment Added"),
+        ("ORGANIZATION_CREATED", "Organisation Created"),
+        ("USER_INVITED", "User Invited"),
+        ("TEAM_CREATED", "Team Created"),
+        ("TEAM_ADMIN_INVITED", "Team Admin Invited"),
+        ("TEAM_ADMIN_ACCOUNT_ACTIVATED", "Team Admin Account Activated"),
+        ("USER_DEACTIVATED", "User Deactivated"),
+        ("USER_REACTIVATED", "User Reactivated"),
+        ("USER_DISABLED", "User Disabled"),
+        ("USER_ENABLED", "User Re-enabled"),
+        ("USER_DELETED", "User Deleted"),
+        ("INVITATION_ACCEPTED", "Invitation Accepted"),
+        ("CATALOG_VIEWED", "Dataspace Catalog Viewed"),
+        ("NEGOTIATION_REQUESTED", "Dataspace Negotiation Requested"),
+        ("NEGOTIATION_AGREED", "Dataspace Negotiation Agreed"),
+        ("NEGOTIATION_DECLINED", "Dataspace Negotiation Declined"),
+        ("TRANSFER_STARTED", "Dataspace Transfer Started"),
+        ("TRANSFER_COMPLETED", "Dataspace Transfer Completed"),
+        ("TRANSFER_FAILED", "Dataspace Transfer Failed"),
+        ("POLICY_VIOLATION_OBSERVED", "Dataspace Policy Violation Observed"),
+        ("ASSET_CATALOGUE_REGISTERED", "Dataspace Asset Catalogue Registered"),
+        ("ASSET_CATALOGUE_WITHDRAWN", "Dataspace Asset Catalogue Withdrawn"),
     ]
-    
+
     RESOURCE_TYPES = [
-        ('pipeline', 'Pipeline'),
-        ('data_contract', 'Data Contract'),
-        ('data_product', 'Data Product'),
-        ('access_request', 'Access Request'),
-        ('comment', 'Comment'),
-        ('organization', 'Organisation'),
-        ('user', 'User'),
-        ('dataspace', 'Dataspace'),
-        ('team', 'Team'),
+        ("pipeline", "Pipeline"),
+        ("data_contract", "Data Contract"),
+        ("data_product", "Data Product"),
+        ("access_request", "Access Request"),
+        ("comment", "Comment"),
+        ("organization", "Organisation"),
+        ("user", "User"),
+        ("dataspace", "Dataspace"),
+        ("team", "Team"),
     ]
-    
+
     # Primary fields
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     event_type = models.CharField(max_length=50, choices=EVENT_TYPES, db_index=True)
     user_id = models.UUIDField(db_index=True, help_text="ID of the user who performed the action")
     timestamp = models.DateTimeField(default=timezone.now, db_index=True)
-    
+
     # Resource information
     resource_type = models.CharField(max_length=50, choices=RESOURCE_TYPES, db_index=True)
     resource_id = models.UUIDField(db_index=True, help_text="ID of the resource being acted upon")
-    
+
     # Optional metadata for additional context
     metadata = models.JSONField(
-        default=dict, 
-        blank=True,
-        help_text="Additional context like file format, row count, etc."
+        default=dict, blank=True, help_text="Additional context like file format, row count, etc."
     )
     source_event_id = models.CharField(
         max_length=128,
@@ -80,31 +79,31 @@ class AuditLog(models.Model):
         blank=True,
         help_text="External event identifier used to deduplicate imported audit events.",
     )
-    
+
     # Audit trail fields
     created_at = models.DateTimeField(auto_now_add=True)
-    
+
     class Meta:
-        db_table = 'audit_log'
-        ordering = ['-timestamp']
-        
+        db_table = "audit_log"
+        ordering = ["-timestamp"]
+
         # Composite indexes for common query patterns
         indexes = [
-            models.Index(fields=['user_id', '-timestamp']),  # User activity timeline
-            models.Index(fields=['resource_type', 'resource_id']),  # Resource history
-            models.Index(fields=['event_type', '-timestamp']),  # Event type filtering
-            models.Index(fields=['-timestamp', 'event_type']),  # Recent events by type
+            models.Index(fields=["user_id", "-timestamp"]),  # User activity timeline
+            models.Index(fields=["resource_type", "resource_id"]),  # Resource history
+            models.Index(fields=["event_type", "-timestamp"]),  # Event type filtering
+            models.Index(fields=["-timestamp", "event_type"]),  # Recent events by type
         ]
-        
+
         # Permissions - read-only for most users, admin-only access
         permissions = [
             ("view_audit_logs", "Can view audit logs"),
             ("export_audit_logs", "Can export audit logs"),
         ]
-    
+
     def __str__(self):
         return f"{self.event_type} by {self.user_id} at {self.timestamp}"
-    
+
     def save(self, *args, **kwargs):
         """Override save to ensure immutability after creation"""
         # Use Django's internal state to determine if this is a new object being added.
@@ -113,11 +112,11 @@ class AuditLog(models.Model):
         if not self._state.adding:
             raise ValueError("AuditLog entries are immutable and cannot be modified")
         super().save(*args, **kwargs)
-    
+
     def delete(self, *args, **kwargs):
         """Override delete to prevent deletion"""
         raise ValueError("AuditLog entries cannot be deleted")
-    
+
     @classmethod
     def create_log(cls, event_type, user_id, resource_type, resource_id, metadata=None):
         """
@@ -129,11 +128,12 @@ class AuditLog(models.Model):
                 user_id=user_id,
                 resource_type=resource_type,
                 resource_id=resource_id,
-                metadata=metadata or {}
+                metadata=metadata or {},
             )
         except Exception as e:
             # Log the error but don't raise it to avoid blocking operations
             import logging
+
             logger = logging.getLogger(__name__)
             logger.error(f"Failed to create audit log: {e}")
             return None

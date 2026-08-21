@@ -1,10 +1,10 @@
-from rest_framework import viewsets
-from rest_framework.response import Response
-from rest_framework import status
-from .models import Domain
-from .serializers import DomainSerializer
-from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
+from rest_framework import status, viewsets
+from rest_framework.response import Response
+
+from .models import Domain
+
 
 class DomainViewSet(viewsets.ViewSet):
     keycloak_scopes = {

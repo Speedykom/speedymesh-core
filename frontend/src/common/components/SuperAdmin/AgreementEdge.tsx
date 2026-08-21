@@ -50,10 +50,17 @@ export default function AgreementEdge({
         d={edgePath}
         className="react-flow__edge-path z-50"
         strokeWidth={isSample ? 1.5 : 2.5}
-        stroke={isSample ? '#a8c8c5' : '#56A09A'}
         strokeDasharray={isSample ? '6 4' : undefined}
         markerEnd={markerEnd}
-        style={{ ...style, cursor: 'pointer' }}
+        // stroke goes through `style`, not the SVG attribute: CSS variables
+        // are not resolved inside presentation attributes.
+        style={{
+          ...style,
+          cursor: 'pointer',
+          stroke: isSample
+            ? 'rgb(var(--color-primary-300))'
+            : 'rgb(var(--color-primary))',
+        }}
         onClick={handleEdgeClick}
       />
       {!isSample && (

@@ -1,4 +1,19 @@
 #!/usr/bin/env sh
+
+# Backend: lint/format-check staged Python files with Ruff (skipped if none are staged)
+staged_backend_files=$(git diff --cached --name-only --diff-filter=ACMR -- 'backend/*.py')
+if [ -n "$staged_backend_files" ]; then
+    if ! command -v ruff >/dev/null 2>&1; then
+        echo 'Ruff is not installed. Install it with: pip install ruff==0.16.0'
+        exit 1
+    fi
+    (echo "$staged_backend_files" | xargs ruff format --check && echo "$staged_backend_files" | xargs ruff check) ||
+    (
+        echo 'Ruff Check Failed. Run "ruff format backend" to auto-fix, then add changes and try to commit again';
+        exit 1;
+    ) || exit 1
+fi
+
 cd frontend/ . && npm run pre-commit ||
 (
     echo 'ESLint Check Failed. Make the required changes listed above, add changes and try to commit again';

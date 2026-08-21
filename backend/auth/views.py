@@ -1,35 +1,32 @@
-from datetime import datetime, timedelta
-import os
-import jwt
+import json
 import logging
+import os
 import secrets
 import string
-from rest_framework.authtoken.views import ObtainAuthToken
-from rest_framework.authtoken.models import Token
-from rest_framework.response import Response
-from rest_framework.views import APIView
-from rest_framework import status
+from datetime import datetime, timedelta
+
+import jwt
+from django.conf import settings
+from django.core.mail import send_mail
+from django.http import JsonResponse
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
+from keycloak.exceptions import KeycloakAuthenticationError
+from rest_framework import status
 from rest_framework.permissions import AllowAny, BasePermission
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from core.settings import EMAIL_HOST_USER
+from hop import manager
+from hop.views import provision_hop_instance, redis_client_for_hop
 from mailer.sender import SendMail
 from mailer.templates.verify_email import verifyEmailTemplateView
-from django.core.mail import send_mail
-from core.settings import EMAIL_HOST_USER
-from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid, get_current_user_id, get_number_of_logged_in_users
-from keycloak.exceptions import KeycloakAuthenticationError
-from hop.views import provision_hop_instance
-from hop import manager
-from rest_framework.views import APIView
-from rest_framework import status
-from django.http import JsonResponse
-from django.conf import settings
-from utils.env_configs import (
-    REST_REDIRECT_URI, PASSWORD_RESET_SIGNING_KEY)
-
-from utils.keycloak_auth import get_keycloak_admin, get_keycloak_admin
-from hop.views import redis_client_for_hop
-import json
+from utils.env_configs import PASSWORD_RESET_SIGNING_KEY, REST_REDIRECT_URI
+from utils.keycloak_auth import (
+    get_keycloak_admin,
+    get_keycloak_openid,
+)
 
 minio_access_key = os.getenv("MINIO_ACCESS_KEY")
 minio_secret_key = os.getenv("MINIO_SECRET_KEY")
@@ -40,13 +37,14 @@ PASSWORD_RESET_TOKEN_TTL = timedelta(minutes=30)
 
 logger = logging.getLogger(__name__)
 
+
 class KeycloakTokenAPI(APIView):
     permission_classes = [AllowAny]
-    throttle_scope = 'auth'
+    throttle_scope = "auth"
     """
     endpoint for generating bearer token based on username and password
     """
-    
+
     @swagger_auto_schema(
         operation_summary="Login — get Keycloak Bearer token",
         operation_description=(
@@ -57,60 +55,51 @@ class KeycloakTokenAPI(APIView):
         tags=["Auth"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=['username', 'password'],
+            required=["username", "password"],
             properties={
-                'username': openapi.Schema(type=openapi.TYPE_STRING),
-                'password': openapi.Schema(type=openapi.TYPE_STRING),
-            }
+                "username": openapi.Schema(type=openapi.TYPE_STRING),
+                "password": openapi.Schema(type=openapi.TYPE_STRING),
+            },
         ),
         responses={
             200: openapi.Schema(
                 type=openapi.TYPE_OBJECT,
                 properties={
-                    'bearer_token': openapi.Schema(type=openapi.TYPE_STRING),
-                    'refresh_token': openapi.Schema(type=openapi.TYPE_STRING),
-                }
+                    "bearer_token": openapi.Schema(type=openapi.TYPE_STRING),
+                    "refresh_token": openapi.Schema(type=openapi.TYPE_STRING),
+                },
             ),
             400: "Missing username or password",
             401: "Authentication failed",
-        }
+        },
     )
     def post(self, request, *args, **kwargs):
         """
-            method used to get token based on valid username and password
+        method used to get token based on valid username and password
         """
         try:
             username = request.data.get("username")
             password = request.data.get("password")
 
             if not username or not password:
-                return Response(
-                    {"error": "username/ password validation"}, 
-                    status=status.HTTP_400_BAD_REQUEST
-                )
+                return Response({"error": "username/ password validation"}, status=status.HTTP_400_BAD_REQUEST)
 
             keycloak_openid = get_keycloak_openid(request)
 
-            token = keycloak_openid.token(
-                username=username,
-                password=password,
-                grant_type=["password"]
-            )
+            token = keycloak_openid.token(username=username, password=password, grant_type=["password"])
 
-            return Response({
-                "bearer_token": token["access_token"],
-                "refresh_token": token["refresh_token"]
-            }, status=status.HTTP_200_OK)
-
-        except Exception as e:
             return Response(
-                {"error": "authentication failed"},
-                status=status.HTTP_401_UNAUTHORIZED
+                {"bearer_token": token["access_token"], "refresh_token": token["refresh_token"]},
+                status=status.HTTP_200_OK,
             )
+
+        except Exception:
+            return Response({"error": "authentication failed"}, status=status.HTTP_401_UNAUTHORIZED)
+
 
 class LoginAPI(APIView):
     permission_classes = [AllowAny]
-    throttle_scope = 'auth'
+    throttle_scope = "auth"
 
     @swagger_auto_schema(
         operation_summary="Login — get Keycloak Bearer token",
@@ -118,23 +107,23 @@ class LoginAPI(APIView):
         tags=["Auth"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=['username', 'password'],
+            required=["username", "password"],
             properties={
-                'username': openapi.Schema(type=openapi.TYPE_STRING),
-                'password': openapi.Schema(type=openapi.TYPE_STRING),
-            }
+                "username": openapi.Schema(type=openapi.TYPE_STRING),
+                "password": openapi.Schema(type=openapi.TYPE_STRING),
+            },
         ),
         responses={
             200: openapi.Schema(
                 type=openapi.TYPE_OBJECT,
                 properties={
-                    'bearer_token': openapi.Schema(type=openapi.TYPE_STRING),
-                    'refresh_token': openapi.Schema(type=openapi.TYPE_STRING),
-                }
+                    "bearer_token": openapi.Schema(type=openapi.TYPE_STRING),
+                    "refresh_token": openapi.Schema(type=openapi.TYPE_STRING),
+                },
             ),
             400: "Missing username or password",
             401: "Authentication failed",
-        }
+        },
     )
     def post(self, request, *args, **kwargs):
         try:
@@ -142,31 +131,24 @@ class LoginAPI(APIView):
             password = request.data.get("password")
 
             if not username or not password:
-                return Response(
-                    {"error": "username/password required"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
+                return Response({"error": "username/password required"}, status=status.HTTP_400_BAD_REQUEST)
 
             keycloak_openid = get_keycloak_openid(request)
-            token = keycloak_openid.token(
-                username=username,
-                password=password,
-                grant_type=["password"]
-            )
+            token = keycloak_openid.token(username=username, password=password, grant_type=["password"])
 
             decoded = jwt.decode(token["access_token"], options={"verify_signature": False})
-            return Response({
-                "bearer_token": token["access_token"],
-                "refresh_token": token["refresh_token"],
-                "user_id": decoded.get("sub"),
-                "email": decoded.get("email"),
-            }, status=status.HTTP_200_OK)
+            return Response(
+                {
+                    "bearer_token": token["access_token"],
+                    "refresh_token": token["refresh_token"],
+                    "user_id": decoded.get("sub"),
+                    "email": decoded.get("email"),
+                },
+                status=status.HTTP_200_OK,
+            )
 
         except Exception:
-            return Response(
-                {"error": "authentication failed"},
-                status=status.HTTP_401_UNAUTHORIZED
-            )
+            return Response({"error": "authentication failed"}, status=status.HTTP_401_UNAUTHORIZED)
 
 
 class Roles(APIView):
@@ -182,11 +164,11 @@ class Roles(APIView):
             200: openapi.Schema(
                 type=openapi.TYPE_OBJECT,
                 properties={
-                    'roles': openapi.Schema(type=openapi.TYPE_ARRAY, items=openapi.Schema(type=openapi.TYPE_STRING)),
-                }
+                    "roles": openapi.Schema(type=openapi.TYPE_ARRAY, items=openapi.Schema(type=openapi.TYPE_STRING)),
+                },
             ),
             401: "Not authenticated",
-        }
+        },
     )
     def get(self, request):
         current_user = request.current_user
@@ -194,16 +176,18 @@ class Roles(APIView):
         # failure (missing/invalid token, Keycloak unreachable, JWKS failure).
         # Fail closed with 401 instead of a 500 on None.get() (SPEED-672).
         if current_user is None:
-            return Response({'error': 'Not authenticated'}, status=status.HTTP_401_UNAUTHORIZED)
-        roles = current_user.get('roles', [])
-        return Response({'roles': roles}, status=status.HTTP_200_OK)
+            return Response({"error": "Not authenticated"}, status=status.HTTP_401_UNAUTHORIZED)
+        roles = current_user.get("roles", [])
+        return Response({"roles": roles}, status=status.HTTP_200_OK)
 
-class Authorization (APIView):
+
+class Authorization(APIView):
     permission_classes = [AllowAny]
-     
+
     """
     API to get details of current logged in user
     """
+
     @swagger_auto_schema(
         tags=["Auth"],
         operation_summary="Get current user info",
@@ -212,40 +196,44 @@ class Authorization (APIView):
             200: openapi.Schema(
                 type=openapi.TYPE_OBJECT,
                 properties={
-                    'success': openapi.Schema(type=openapi.TYPE_BOOLEAN),
-                    'team_org_membership': openapi.Schema(type=openapi.TYPE_BOOLEAN),
-                }
+                    "success": openapi.Schema(type=openapi.TYPE_BOOLEAN),
+                    "team_org_membership": openapi.Schema(type=openapi.TYPE_BOOLEAN),
+                },
             ),
             401: "Invalid or expired token",
-        }
+        },
     )
     def get(self, request, *args, **kwargs):
         """
-        Endpoint for getting details of the current logged in user 
+        Endpoint for getting details of the current logged in user
         """
-        reqToken: str = request.META.get('HTTP_AUTHORIZATION')
+        reqToken: str = request.META.get("HTTP_AUTHORIZATION")
         if reqToken is None:
-            return Response({'error': 'Authorization header was not provider or invalid'})
-        
+            return Response({"error": "Authorization header was not provider or invalid"})
+
         access_token = reqToken.replace("Bearer ", "")
         keycloak_openid = get_keycloak_openid(request)
         token_info = keycloak_openid.introspect(access_token)
-        if (not token_info['active']):
-            return Response({'error': 'Authorization token is invalid or expired'}, status=status.HTTP_401_UNAUTHORIZED)
-        
+        if not token_info["active"]:
+            return Response({"error": "Authorization token is invalid or expired"}, status=status.HTTP_401_UNAUTHORIZED)
+
         current_user = request.current_user
         # Guard against an unresolved user (None) so we fail closed with 401
         # instead of a 500 on None['team_org_membership'] (SPEED-672).
         if current_user is None:
-            return Response({'error': 'Invalid or expired token'}, status=status.HTTP_401_UNAUTHORIZED)
-        return Response({'success': True, 'team_org_membership': current_user.get('team_org_membership')}, status=status.HTTP_200_OK)
-    
-class Logout (APIView):
+            return Response({"error": "Invalid or expired token"}, status=status.HTTP_401_UNAUTHORIZED)
+        return Response(
+            {"success": True, "team_org_membership": current_user.get("team_org_membership")}, status=status.HTTP_200_OK
+        )
+
+
+class Logout(APIView):
     permission_classes = [AllowAny]
-     
+
     """
     API to logout user
     """
+
     @swagger_auto_schema(
         tags=["Auth"],
         operation_summary="Logout",
@@ -258,7 +246,7 @@ class Logout (APIView):
         ),
         responses={
             200: "Logout successful",
-        }
+        },
     )
     def post(self, request, *args, **kwargs):
         """Log the caller out.
@@ -289,9 +277,9 @@ class Logout (APIView):
     def _verified_subject(request):
         """Return the token subject only if introspection confirms the token is
         active; otherwise None. Never trusts an unverified JWT."""
-        header = request.headers.get('Authorization') or ''
+        header = request.headers.get("Authorization") or ""
         parts = header.split()
-        if len(parts) != 2 or parts[0].lower() != 'bearer':
+        if len(parts) != 2 or parts[0].lower() != "bearer":
             return None
         token = parts[1]
         try:
@@ -299,9 +287,9 @@ class Logout (APIView):
         except Exception as e:
             logger.warning("logout: token introspection failed: %s", e)
             return None
-        if not token_info.get('active'):
+        if not token_info.get("active"):
             return None
-        return token_info.get('sub')
+        return token_info.get("sub")
 
     @staticmethod
     def _revoke_user(user_id):
@@ -325,8 +313,7 @@ class Logout (APIView):
                 label = manager.hop_instance_label(username)
                 for container in manager.list_hop_containers(client):
                     if container.labels.get(manager.HOP_INSTANCE_LABEL) == label:
-                        manager.stop_container(
-                            container, remove=True, force=True, timeout=0)
+                        manager.stop_container(container, remove=True, force=True, timeout=0)
             except Exception as e:
                 logger.warning("logout: hop container cleanup failed for %s: %s", username, e)
 
@@ -338,27 +325,30 @@ class Logout (APIView):
 
 class KeyCloakLoginAPI(APIView):
     permission_classes = [AllowAny]
-    throttle_scope = 'auth'
-    
+    throttle_scope = "auth"
+
     """
     API for authenticating with Keycloak (exchange code for token)
     """
+
     @swagger_auto_schema(
         tags=["Auth"],
         operation_summary="Exchange authorization code for token",
         operation_description="Exchanges a Keycloak OAuth authorization code for an access token. Also provisions a Hop container for the user if one does not already exist.",
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=['code'],
+            required=["code"],
             properties={
-                'code': openapi.Schema(type=openapi.TYPE_STRING, description="OAuth authorization code from Keycloak redirect"),
-            }
+                "code": openapi.Schema(
+                    type=openapi.TYPE_STRING, description="OAuth authorization code from Keycloak redirect"
+                ),
+            },
         ),
         responses={
             200: "Keycloak credentials including access_token, refresh_token, and permissions",
             400: "Missing authorization code",
             401: "Authentication failed",
-        }
+        },
     )
     def post(self, request, *args, **kwargs):
         """
@@ -372,44 +362,44 @@ class KeyCloakLoginAPI(APIView):
             if not code:
                 logger.error("Login failed: Authorization code missing")
                 return Response(
-                    {"result": "Login failed - missing authorization code"}, 
-                    status=status.HTTP_400_BAD_REQUEST
+                    {"result": "Login failed - missing authorization code"}, status=status.HTTP_400_BAD_REQUEST
                 )
 
             credentials = keycloak.token(
-                grant_type='authorization_code',
+                grant_type="authorization_code",
                 code=code,
                 redirect_uri=config["KEYCLOAK_REDIRECT_URI"] + "/",
                 scope="openid email profile offline_access roles",
             )
 
             if not credentials:
-                print("invalid credentials received")
+                logger.warning("Invalid credentials received")
                 return Response(
-                    {"result": "authentication failed, invalid credentials"},
-                    status=status.HTTP_401_UNAUTHORIZED
+                    {"result": "authentication failed, invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED
                 )
 
             keycloak_admin = get_keycloak_admin()
-            client_id = config['KEYCLOAK_CLIENT_ID']
+            client_id = config["KEYCLOAK_CLIENT_ID"]
             client_id = keycloak_admin.get_client_id(client_id)
             client_authz_settings = keycloak_admin.get_client_authz_settings(client_id=client_id)
             keycloak.authorization.load_config(client_authz_settings)
 
-            user_permissions = keycloak.get_permissions(credentials['access_token'])
+            user_permissions = keycloak.get_permissions(credentials["access_token"])
             if user_permissions is None:
                 logger.error("No permissions returned for user")
                 return Response(
                     {"result": "Authentication failed - no user permissions available"},
-                    status=status.HTTP_401_UNAUTHORIZED
+                    status=status.HTTP_401_UNAUTHORIZED,
                 )
 
-            credentials["permissions"] = list(map(lambda p: {'name': p.name, 'scopes': p.scopes}, user_permissions))
+            credentials["permissions"] = list(map(lambda p: {"name": p.name, "scopes": p.scopes}, user_permissions))
 
-            username_suffix = jwt.decode(credentials['id_token'], options={"verify_signature": False}).get("preferred_username")
-            user_id = jwt.decode(credentials['id_token'], options={"verify_signature": False}).get("sub")
+            username_suffix = jwt.decode(credentials["id_token"], options={"verify_signature": False}).get(
+                "preferred_username"
+            )
+            user_id = jwt.decode(credentials["id_token"], options={"verify_signature": False}).get("sub")
 
-            decoded_access = jwt.decode(credentials['access_token'], options={"verify_signature": False})
+            decoded_access = jwt.decode(credentials["access_token"], options={"verify_signature": False})
             user_realm_roles = set(decoded_access.get("realm_access", {}).get("roles", []))
             NON_DATA_ROLES = {"super_admin", "organization_admin"}
             needs_hop_instance = not user_realm_roles.intersection(NON_DATA_ROLES)
@@ -440,25 +430,24 @@ class KeyCloakLoginAPI(APIView):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
-
-
     """API to refresh and update keycloak access token
     """
+
     @swagger_auto_schema(
         tags=["Auth"],
         operation_summary="Refresh access token",
         operation_description="Exchange a Keycloak refresh token for a new access token.",
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=['refresh_token'],
+            required=["refresh_token"],
             properties={
-                'refresh_token': openapi.Schema(type=openapi.TYPE_STRING, description="Keycloak refresh token"),
-            }
+                "refresh_token": openapi.Schema(type=openapi.TYPE_STRING, description="Keycloak refresh token"),
+            },
         ),
         responses={
             200: "New Keycloak token response",
             400: "Failed to get access token",
-        }
+        },
     )
     def put(self, request, *args, **kwargs):
         """
@@ -475,10 +464,8 @@ class KeyCloakLoginAPI(APIView):
         except Exception:
             return Response({"result": "Failed to refresh access token."}, status=status.HTTP_400_BAD_REQUEST)
 
-        
+
 class IsKeycloakAuthenticated(BasePermission):
-
-
     def has_permission(self, request, view):
         auth_header = request.META.get("HTTP_AUTHORIZATION", "").split()
         if len(auth_header) != 2 or auth_header[0].lower() != "bearer":
@@ -497,34 +484,34 @@ class IsKeycloakAuthenticated(BasePermission):
 
 
 class PasswordAPI(APIView):
-
     def get_permissions(self):
-        if self.request.method == 'POST':
+        if self.request.method == "POST":
             return [AllowAny()]
         return [IsKeycloakAuthenticated()]
 
     """
     API view to create, update Keycloak user password after reset request
     """
+
     @swagger_auto_schema(
         tags=["Auth"],
         operation_summary="Set password after reset",
         operation_description="Set a new Keycloak password using a reset token received by email.",
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=['newPassword', 'confirmPassword', 'token'],
+            required=["newPassword", "confirmPassword", "token"],
             properties={
-                'newPassword': openapi.Schema(type=openapi.TYPE_STRING, description="New password"),
-                'confirmPassword': openapi.Schema(type=openapi.TYPE_STRING, description="Must match newPassword"),
-                'token': openapi.Schema(type=openapi.TYPE_STRING, description="JWT reset token from the email link"),
-            }
+                "newPassword": openapi.Schema(type=openapi.TYPE_STRING, description="New password"),
+                "confirmPassword": openapi.Schema(type=openapi.TYPE_STRING, description="Must match newPassword"),
+                "token": openapi.Schema(type=openapi.TYPE_STRING, description="JWT reset token from the email link"),
+            },
         ),
         responses={
             200: "Password created successfully",
             400: "Invalid password or reset token",
             401: "Token expired or invalid",
             500: "Unable to create user password",
-        }
+        },
     )
     def post(self, request, *args, **kwargs):
         """
@@ -535,51 +522,53 @@ class PasswordAPI(APIView):
         token = request.data.get("token", None)
 
         if not newPassword or newPassword != confirmPassword:
-            return Response({'errorMessage': 'Invalid password'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"errorMessage": "Invalid password"}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
             if not token or not isinstance(token, str):
                 raise jwt.InvalidTokenError
-            decode = jwt.decode(token, PASSWORD_RESET_SIGNING_KEY, algorithms=['HS256'])
-            if decode.get('purpose') != PASSWORD_RESET_PURPOSE:
+            decode = jwt.decode(token, PASSWORD_RESET_SIGNING_KEY, algorithms=["HS256"])
+            if decode.get("purpose") != PASSWORD_RESET_PURPOSE:
                 raise jwt.InvalidTokenError
-            user_id = decode.get('id')
+            user_id = decode.get("id")
             if not user_id:
                 raise jwt.InvalidTokenError
         except jwt.ExpiredSignatureError:
-            return Response({'errorMessage': 'Reset password token expired'}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response({"errorMessage": "Reset password token expired"}, status=status.HTTP_401_UNAUTHORIZED)
         except jwt.InvalidTokenError:
-            return Response({'errorMessage': 'Invalid reset password token'}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response({"errorMessage": "Invalid reset password token"}, status=status.HTTP_401_UNAUTHORIZED)
 
         try:
             keycloak_admin = get_keycloak_admin()
             keycloak_admin.set_user_password(user_id=user_id, password=newPassword, temporary=False)
-            return Response({'message': 'Password created successfully'}, status=status.HTTP_200_OK)
-        except Exception as err:
-            return Response({'errorMessage': 'Unable to create user password'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response({"message": "Password created successfully"}, status=status.HTTP_200_OK)
+        except Exception:
+            return Response(
+                {"errorMessage": "Unable to create user password"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
-        
     """
     API view to change Keycloak user password
     """
+
     @swagger_auto_schema(
         tags=["Auth"],
         operation_summary="Change user password",
         operation_description="Update the authenticated user's Keycloak password. Passwords must be sent over HTTPS.",
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=['currentPassword', 'newPassword', 'confirmPassword'],
+            required=["currentPassword", "newPassword", "confirmPassword"],
             properties={
-                'currentPassword': openapi.Schema(type=openapi.TYPE_STRING, description="Current password"),
-                'newPassword': openapi.Schema(type=openapi.TYPE_STRING, description="New password"),
-                'confirmPassword': openapi.Schema(type=openapi.TYPE_STRING, description="Must match newPassword"),
-            }
+                "currentPassword": openapi.Schema(type=openapi.TYPE_STRING, description="Current password"),
+                "newPassword": openapi.Schema(type=openapi.TYPE_STRING, description="New password"),
+                "confirmPassword": openapi.Schema(type=openapi.TYPE_STRING, description="Must match newPassword"),
+            },
         ),
         responses={
             200: "Password updated successfully",
             400: "Invalid password",
             500: "Unable to update user password",
-        }
+        },
     )
     def put(self, request, *args, **kwargs):
         """
@@ -597,18 +586,18 @@ class PasswordAPI(APIView):
         user_id = userinfo.get("sub") if userinfo else None
         if not user_id:
             return JsonResponse(
-                {'errorMessage': 'Unable to identify authenticated user'},
+                {"errorMessage": "Unable to identify authenticated user"},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
         if not current_password:
             return JsonResponse(
-                {'errorMessage': 'Current password is required'},
+                {"errorMessage": "Current password is required"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         if not new_password or new_password != confirm_password:
             return JsonResponse(
-                {'errorMessage': 'Passwords do not match'},
+                {"errorMessage": "Passwords do not match"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -618,7 +607,9 @@ class PasswordAPI(APIView):
                 username = keycloak_admin.get_user(user_id).get("username")
                 get_keycloak_openid(request).token(username, current_password)
             except KeycloakAuthenticationError:
-                return JsonResponse({'errorMessage': 'Current password is incorrect'}, status=status.HTTP_400_BAD_REQUEST)
+                return JsonResponse(
+                    {"errorMessage": "Current password is incorrect"}, status=status.HTTP_400_BAD_REQUEST
+                )
 
             keycloak_admin.set_user_password(
                 user_id=user_id,
@@ -626,11 +617,11 @@ class PasswordAPI(APIView):
                 temporary=False,
             )
 
-            return JsonResponse({'message': 'Password updated successfully'}, status=status.HTTP_200_OK)
+            return JsonResponse({"message": "Password updated successfully"}, status=status.HTTP_200_OK)
         except Exception:
             logger.exception("Unable to update Keycloak user password")
             return JsonResponse(
-                {'errorMessage': 'Unable to update user password'},
+                {"errorMessage": "Unable to update user password"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
@@ -639,7 +630,10 @@ class ResetPasswordAPI(APIView):
     """
     API view to reset users password
     """
-    permission_classes = [AllowAny, ]
+
+    permission_classes = [
+        AllowAny,
+    ]
 
     @swagger_auto_schema(
         tags=["Auth"],
@@ -647,30 +641,28 @@ class ResetPasswordAPI(APIView):
         operation_description="Send a password reset email to the user with the given email address.",
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=['email'],
+            required=["email"],
             properties={
-                'email': openapi.Schema(type=openapi.TYPE_STRING, description="Email address of the account to reset"),
-            }
+                "email": openapi.Schema(type=openapi.TYPE_STRING, description="Email address of the account to reset"),
+            },
         ),
         responses={
             200: "Reset password link sent",
             404: "Account not found",
             500: "Unable to reset the user password",
-        }
+        },
     )
     def post(self, request, **kwargs):
         """
-        Endpoint for sending email reset password 
+        Endpoint for sending email reset password
         """
         try:
             keycloak_admin = get_keycloak_admin()
-            users = keycloak_admin.get_users({
-                "email": request.data.get("email", None)
-            })
+            users = keycloak_admin.get_users({"email": request.data.get("email", None)})
 
             if len(users) == 0:
-                return Response({'errorMessage': 'Account not found'}, status=status.HTTP_404_NOT_FOUND)
-            
+                return Response({"errorMessage": "Account not found"}, status=status.HTTP_404_NOT_FOUND)
+
             user = users[0]
 
             now = datetime.utcnow()
@@ -682,33 +674,36 @@ class ResetPasswordAPI(APIView):
                 "exp": now + PASSWORD_RESET_TOKEN_TTL,
             }
 
-            token = jwt.encode(payload, PASSWORD_RESET_SIGNING_KEY, algorithm='HS256')
+            token = jwt.encode(payload, PASSWORD_RESET_SIGNING_KEY, algorithm="HS256")
             redirectUri = f"{REST_REDIRECT_URI}?tok={token}"
 
             SendMail("Speedymesh Reset Password", user, redirectUri)
 
-            return Response({'message': 'Reset password link has been sent to your email'}, status=status.HTTP_200_OK)
-        except Exception as err:
-            return Response({'errorMessage': 'Unable to reset the user password'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response({"message": "Reset password link has been sent to your email"}, status=status.HTTP_200_OK)
+        except Exception:
+            return Response(
+                {"errorMessage": "Unable to reset the user password"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
     """
     API endpoint to verify reset password token
     """
+
     @swagger_auto_schema(
         tags=["Auth"],
         operation_summary="Verify reset password token",
         operation_description="Validate a JWT reset password token received from the reset email link.",
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=['token'],
+            required=["token"],
             properties={
-                'token': openapi.Schema(type=openapi.TYPE_STRING, description="JWT reset token from the email link"),
-            }
+                "token": openapi.Schema(type=openapi.TYPE_STRING, description="JWT reset token from the email link"),
+            },
         ),
         responses={
-            200: "Token is valid ({\"valid\": true})",
+            200: 'Token is valid ({"valid": true})',
             401: "Token expired or invalid",
-        }
+        },
     )
     def patch(self, request, *args, **kwargs):
         """
@@ -718,14 +713,14 @@ class ResetPasswordAPI(APIView):
             token = request.data.get("token")
             if not token or not isinstance(token, str):
                 raise jwt.InvalidTokenError
-            decode = jwt.decode(token, PASSWORD_RESET_SIGNING_KEY, algorithms=['HS256'])
-            if decode.get('purpose') != PASSWORD_RESET_PURPOSE:
+            decode = jwt.decode(token, PASSWORD_RESET_SIGNING_KEY, algorithms=["HS256"])
+            if decode.get("purpose") != PASSWORD_RESET_PURPOSE:
                 raise jwt.InvalidTokenError
             return Response({"valid": True}, status=status.HTTP_200_OK)
         except jwt.ExpiredSignatureError:
-            return Response({'errorMessage': 'Reset password token expired'}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response({"errorMessage": "Reset password token expired"}, status=status.HTTP_401_UNAUTHORIZED)
         except jwt.InvalidTokenError:
-            return Response({'errorMessage': 'Token provided is invalid'}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response({"errorMessage": "Token provided is invalid"}, status=status.HTTP_401_UNAUTHORIZED)
 
 
 OTP_EXPIRY_SECONDS = 600  # 10 minutes
@@ -735,7 +730,7 @@ def _otp_redis_key(user_id: str) -> str:
     return f"email_otp:{user_id}"
 
 
-def _send_otp_email(new_email: str, otp: str, name: str = '') -> None:
+def _send_otp_email(new_email: str, otp: str, name: str = "") -> None:
     subject = "Verify Your Email Address – SpeedyMesh"
     html_message = verifyEmailTemplateView(name=name or new_email, new_email=new_email, otp=otp)
     try:

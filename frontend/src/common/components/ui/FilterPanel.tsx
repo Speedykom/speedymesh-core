@@ -1,4 +1,4 @@
-import { Fragment, useRef, useEffect, useState } from 'react';
+import { Fragment, useRef, useEffect, useLayoutEffect, useState } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
 
 type RadioListItem = {
@@ -63,8 +63,8 @@ function ChipButtonGroup({
             onClick={() => onSelect(opt.value)}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[13px] border transition-colors ${
               active
-                ? 'bg-[#56a09a] text-white border-[#56a09a]'
-                : 'bg-white text-[#374151] border-[#e5e7eb] hover:border-[#56a09a] hover:text-[#56a09a]'
+                ? 'bg-primary text-white border-primary'
+                : 'bg-white text-[#374151] border-[#e5e7eb] hover:border-primary hover:text-primary'
             }`}
           >
             {opt.label}
@@ -74,7 +74,7 @@ function ChipButtonGroup({
                   active
                     ? activeBadgeStyle === 'translucent'
                       ? 'bg-white/30 text-white'
-                      : 'bg-[#56a09a] text-white'
+                      : 'bg-primary text-white'
                     : 'bg-[#f3f4f6] text-[#6b7280]'
                 }`}
               >
@@ -96,6 +96,8 @@ interface FilterPanelProps {
   clearLabel: string;
   align?: 'left' | 'right';
   width?: string;
+  /** Applied to the outer wrapper, e.g. `flex-1` to let the toggle grow to fill a toolbar row. */
+  className?: string;
 }
 
 export function FilterPanel({
@@ -106,9 +108,12 @@ export function FilterPanel({
   clearLabel,
   align = 'right',
   width = 'w-72',
+  className = '',
 }: FilterPanelProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [panelStyle, setPanelStyle] = useState<React.CSSProperties>({});
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -120,20 +125,52 @@ export function FilterPanel({
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  // The dropdown is anchored to the toggle button via absolute positioning,
+  // which overflows off-screen once the button sits close to a screen edge
+  // (common in the stacked mobile toolbar). Clamp it back into the viewport.
+  useLayoutEffect(() => {
+    if (!open || !ref.current || !panelRef.current) {
+      setPanelStyle({});
+      return;
+    }
+
+    const reposition = () => {
+      if (!ref.current || !panelRef.current) return;
+      const buttonRect = ref.current.getBoundingClientRect();
+      const panelWidth = panelRef.current.offsetWidth;
+      const margin = 16;
+      const idealLeft =
+        align === 'right' ? buttonRect.right - panelWidth : buttonRect.left;
+      const clampedLeft = Math.min(
+        Math.max(idealLeft, margin),
+        window.innerWidth - panelWidth - margin
+      );
+      setPanelStyle({
+        left: clampedLeft - buttonRect.left,
+        right: 'auto',
+        maxWidth: `calc(100vw - ${margin * 2}px)`,
+      });
+    };
+
+    reposition();
+    window.addEventListener('resize', reposition);
+    return () => window.removeEventListener('resize', reposition);
+  }, [open, align]);
+
   return (
-    <div className="relative" ref={ref}>
+    <div className={`relative ${className}`} ref={ref}>
       <button
         onClick={() => setOpen((v) => !v)}
-        className={`flex items-center gap-2 h-[40px] px-4 border rounded-[10px] text-[14px] transition-colors whitespace-nowrap ${
+        className={`flex items-center justify-center gap-2 h-[40px] px-4 w-full border rounded-[10px] text-[14px] transition-colors whitespace-nowrap ${
           activeCount > 0
-            ? 'bg-[#eff6f5] border-[#56a09a] text-[#56a09a]'
+            ? 'bg-primary-50 border-primary text-primary'
             : 'bg-white border-[#e5e7eb] text-[#374151] hover:bg-[#f9fafb]'
         }`}
       >
         <SlidersHorizontal className="w-[16px] h-[16px]" />
         {label}
         {activeCount > 0 && (
-          <span className="ml-1 w-5 h-5 rounded-full bg-[#56a09a] text-white text-[11px] flex items-center justify-center">
+          <span className="ml-1 w-5 h-5 rounded-full bg-primary text-white text-[11px] flex items-center justify-center">
             {activeCount}
           </span>
         )}
@@ -141,6 +178,8 @@ export function FilterPanel({
 
       {open && (
         <div
+          ref={panelRef}
+          style={panelStyle}
           className={`absolute ${align === 'right' ? 'right-0' : 'left-0'} top-full mt-2 ${width} bg-white border border-[#e5e7eb] rounded-[14px] shadow-xl z-[30] overflow-hidden`}
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-[#f3f4f6]">
@@ -150,7 +189,7 @@ export function FilterPanel({
             {activeCount > 0 && (
               <button
                 onClick={onClear}
-                className="flex items-center gap-1 text-[12px] text-[#56a09a] hover:text-[#4a908a]"
+                className="flex items-center gap-1 text-[12px] text-primary hover:text-primary-hover"
               >
                 <X className="w-3 h-3" />
                 {clearLabel}
@@ -174,7 +213,7 @@ export function FilterPanel({
                           onClick={() => section.onChange(opt.value)}
                           className={`flex items-center justify-between w-full px-3 py-2 rounded-[8px] text-[13px] transition-colors ${
                             section.value === opt.value
-                              ? 'bg-[#eff6f5] text-[#56a09a]'
+                              ? 'bg-primary-50 text-primary'
                               : 'text-[#374151] hover:bg-[#f9fafb]'
                           }`}
                         >
@@ -191,7 +230,7 @@ export function FilterPanel({
                             <span
                               className={`text-[12px] px-2 py-0.5 rounded-full ${
                                 section.value === opt.value
-                                  ? 'bg-[#56a09a] text-white'
+                                  ? 'bg-primary text-white'
                                   : 'bg-[#f3f4f6] text-[#6b7280]'
                               }`}
                             >

@@ -6,7 +6,6 @@ from auth import views as auth_view
 from core import settings
 from data_product.api_views import download_exposed_data_product, exposed_data_product_metadata
 from data_product.views import DataProductExposureViewSet, DataProductTokenViewSet
-from datahub import views as datahub_view
 from hop.views import GetSingleHopAPIView, HopInstancesCheckout, HopProxyAPIView, NewHopAPIView
 from organization import views as organizations_view
 from roles import views as role_view
@@ -15,7 +14,7 @@ from team import views as team_view
 from users import views as users_view
 
 urlpatterns = [
-    path("datahub/", datahub_view.DatahubView.as_view()),
+    path("lineage/", include("data_lineage.urls")),
     path("map/", organizations_view.OrganizationMap.as_view()),
     ## ---------------------- Auth Endpoints -----------------------------------
     path("auth/token", auth_view.KeycloakTokenAPI.as_view()),
@@ -151,8 +150,6 @@ urlpatterns = [
     path("myrealmrole/", organizations_view.UserRealmRole.as_view()),
     # ---------------------- Policy Team Management Endpoints ------------------
     path("policy-team/", include("policy_team.urls")),
-    # ---------------------- Backup Management Endpoints -----------------
-    path("backup/", include("backup.urls")),
     path("shared-datasets/", include("shared_datasets.urls")),
     # ---------------------- Audit Log Endpoints --------------------------------
     path("audit-logs/", include("audit_log.urls")),
@@ -161,6 +158,6 @@ urlpatterns = [
     # ---------------------- Dashboard Endpoints --------------------------------
     path("dashboard/", include("dashboard.urls")),
 ]
-# ---------------------- Controlled Apps Endpoints (AI MODEL) -----------------
-for app_name in settings.ENABLED_APPS:
-    urlpatterns.append(path(f"{app_name}/", include(f"{app_name}.urls")))
+# ---------------------- Controlled App Endpoints -----------------
+for enabled_app in settings.ENABLED_APPS:
+    urlpatterns.append(path(f"{enabled_app}/", include(f"{enabled_app}.urls")))

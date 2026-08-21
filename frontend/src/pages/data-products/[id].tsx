@@ -10,12 +10,12 @@ import {
   CalendarDays,
   Clock,
   Database,
+  Edit3,
   Eye,
   HardDrive,
   KeyRound,
   Layers,
   Lock,
-  Pencil,
   Share2,
   Tag,
   Trash2,
@@ -37,6 +37,7 @@ import AuditTrail from '@/modules/data-product/components/DataProductsView/Audit
 import ExecutionHistory from '@/modules/data-product/components/DataProductsView/ExecutionHistory';
 import ValidationTab from '@/modules/data-product/components/DataProductsView/ValidationTab';
 import Charts from '@/modules/process/components/StepperElements/Charts';
+import DataProductLineage from '@/modules/data-product/components/DataProductsView/DataProductLineage';
 import {
   useGetDataProductPermissionsByIdQuery,
   useGetDataProductQuery,
@@ -53,12 +54,18 @@ import type { DagDetails } from '@/modules/process/interface';
 import { Delete } from '@/modules/data-product/views/delete';
 import { motion, AnimatePresence } from 'framer-motion';
 import TopBar from '@/common/components/layout/TopBar';
+import PageHeading from '@/common/components/ui/PageHeading';
+import { Loading } from '@/common/components/ui/Loading';
+import { PageLoader } from '@/common/components/ui/PageLoader';
+import { StatCard } from '@/common/components/ui/StatCard';
 import ShareDataProductModal from '@/modules/data-product/components/ShareDataProduct';
 import EditDataProduct from '@/modules/data-product/views/edit';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
+import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
+import { Unauthorized } from '@/common/components/ui/Unauth';
 import getConfig from 'next/config';
 import { DATA_PRODUCT_TAB_QUERY_VALUES } from '@/common/constants/notificationTargets';
 import { EmptyState } from '@/common/components/ui/EmptyState';
@@ -85,8 +92,8 @@ function DataProductPreviewTab({
 
   if (isLoading)
     return (
-      <div className="p-4 text-gray-600">
-        {t('common.loading') || 'Loading...'}
+      <div className="flex items-center justify-center py-24">
+        <PageLoader />
       </div>
     );
   if (error) {
@@ -158,6 +165,7 @@ export type TabId =
   | 'execution'
   | 'charts'
   | 'validation'
+  | 'lineage'
   | 'auditTrail'
   | 'governance';
 
@@ -246,6 +254,9 @@ export default function DataProductDetailsPage() {
 
   const { data: myRequestsData, refetch: refetchMyAccessRequests } =
     useGetMyAccessRequestsQuery();
+  const { data: roleData, isLoading: roleLoading } =
+    useGetRealmRoleOfUserQuery();
+  const isSuperAdmin = roleData?.user_data.role === 'super_admin';
   const existingRequest = myRequestsData?.requests?.find(
     (r) =>
       r.resource.id === productId &&
@@ -307,14 +318,18 @@ export default function DataProductDetailsPage() {
     }
   }, [router.query.tab, permissionData]);
 
-  if (productLoading) {
+  if (roleLoading) return null;
+
+  if (isSuperAdmin) {
     return (
       <Layout>
-        <div className="flex justify-center items-center h-full">
-          <div className="text-xl text-gray-600">Loading...</div>
-        </div>
+        <Unauthorized />
       </Layout>
     );
+  }
+
+  if (productLoading) {
+    return <Loading />;
   }
 
   if (productError) {
@@ -337,15 +352,7 @@ export default function DataProductDetailsPage() {
     );
   }
 
-  if (rolesLoading || permissionLoading) {
-    return (
-      <Layout>
-        <div className="flex justify-center items-center h-full">
-          <div className="text-xl text-gray-600">Loading...</div>
-        </div>
-      </Layout>
-    );
-  }
+  if (rolesLoading || permissionLoading) return <Loading />;
   if (rolesError || permissionError) {
     return (
       <Layout>
@@ -382,6 +389,8 @@ export default function DataProductDetailsPage() {
           ),
         ]
       : []),
+    // Visible to all roles
+    tab('lineage', t('dataProductDetails.secondTabLineage')),
     // Editor and above
     ...(isOwner() || isEditor()
       ? [
@@ -400,12 +409,12 @@ export default function DataProductDetailsPage() {
         onSuccess={refetchMyAccessRequests}
       />
 
-      <div className="px-8 py-6 flex flex-col gap-6 min-w-0 w-full">
+      <div className="flex flex-col gap-6 min-w-0 w-full">
         {/* Header */}
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-4">
           {/* Breadcrumb */}
           <BackButton
-            label={t('dataProduct.back')}
+            label={t('dataProduct.backTitle')}
             onClick={() =>
               router.push(
                 router.query.from === 'catalog'
@@ -415,45 +424,31 @@ export default function DataProductDetailsPage() {
             }
           />
 
-          {/* Name + badges (left) · Action buttons (right) */}
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 flex-wrap min-w-0">
-              <h1 className="text-2xl font-bold text-[#0b0b0b] tracking-tight truncate">
-                {dataProduct.name}
-              </h1>
-
-              {isPublic && (
-                <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-green-50 text-green-700 border border-green-200 shrink-0">
-                  {t('accessType.public')}
-                </span>
-              )}
-              {isPrivate && (
-                <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-red-50 text-red-700 border border-red-200 shrink-0">
-                  {t('accessType.private')}
-                </span>
-              )}
-              {isTeamOnly && (
-                <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
-                  {t('accessType.teamOnly')}
-                </span>
-              )}
+          {/* Title + meta (left) · Action buttons (right) */}
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-col gap-3 min-w-0">
+              <PageHeading title={dataProduct.name} className="mb-0" />
+              <div className="flex items-center gap-2 flex-wrap">
+                {isPublic && (
+                  <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-green-50 text-green-700 border border-green-200">
+                    {t('accessType.public')}
+                  </span>
+                )}
+                {isPrivate && (
+                  <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-red-50 text-red-700 border border-red-200">
+                    {t('accessType.private')}
+                  </span>
+                )}
+                {isTeamOnly && (
+                  <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                    {t('accessType.teamOnly')}
+                  </span>
+                )}
+              </div>
             </div>
 
             {/* Action buttons */}
             <div className="flex items-center gap-2 shrink-0">
-              {(isOwner() || isEditor()) && (
-                <button
-                  onClick={() => setIsEditOpen(true)}
-                  className="flex items-center gap-2 h-9 px-3 border border-[#ebe6e8] rounded-md bg-white text-sm font-medium text-[#0b0b0b] shadow-sm hover:bg-gray-50 transition-colors duration-200"
-                  title={t('dataProductDetails.editButton')}
-                >
-                  <Pencil className="h-4 w-4" />
-                  <span className="hidden sm:inline">
-                    {t('dataProductDetails.editButton')}
-                  </span>
-                </button>
-              )}
-
               {(isOwner() || isEditor()) && (
                 <div className="relative">
                   <button
@@ -478,6 +473,19 @@ export default function DataProductDetailsPage() {
                     }
                   />
                 </div>
+              )}
+
+              {(isOwner() || isEditor()) && (
+                <button
+                  onClick={() => setIsEditOpen(true)}
+                  className="flex items-center gap-2 h-9 px-3 border border-[#ebe6e8] rounded-md bg-white text-sm font-medium text-[#0b0b0b] shadow-sm hover:bg-gray-50 transition-colors duration-200"
+                  title={t('dataProductDetails.editButton')}
+                >
+                  <Edit3 className="h-4 w-4" />
+                  <span className="hidden sm:inline">
+                    {t('dataProductDetails.editButton')}
+                  </span>
+                </button>
               )}
 
               {isOwner() && (
@@ -518,13 +526,6 @@ export default function DataProductDetailsPage() {
               )}
             </div>
           </div>
-
-          {/* Description */}
-          {dataProduct.description?.purpose && (
-            <p className="text-[14px] text-[#717171] leading-relaxed max-w-3xl">
-              {dataProduct.description.purpose}
-            </p>
-          )}
         </div>
 
         {/* Access status banner — color tracks the current request state */}
@@ -614,62 +615,35 @@ export default function DataProductDetailsPage() {
         )}
 
         {/* Summary stat bar */}
-        <div className="grid grid-cols-4 gap-3">
-          <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
-            <div className="w-8 h-8 bg-purple-50 rounded-lg flex items-center justify-center">
-              <User className="w-4 h-4 text-purple-500" />
-            </div>
-            <div>
-              <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
-                {t('dataProductDetails.firstCardOwnerLabel')}
-              </p>
-              <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">
-                {ownerName}
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
-            <div className="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center">
-              <Users className="w-4 h-4 text-blue-500" />
-            </div>
-            <div>
-              <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
-                {t('dataProductDetails.thirdCardTotalConsumersLabel')}
-              </p>
-              <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">
-                {dataProduct.consumers}
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
-            <div className="w-8 h-8 bg-amber-50 rounded-lg flex items-center justify-center">
-              <Clock className="w-4 h-4 text-amber-500" />
-            </div>
-            <div>
-              <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
-                {t('dataProductDetails.secondCardScheduleIntervalLabel')}
-              </p>
-              <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug font-mono">
-                {scheduleInterval ?? '—'}
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
-            <div className="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center">
-              <CalendarDays className="w-4 h-4 text-primary" />
-            </div>
-            <div>
-              <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
-                {t('dataProductDetails.secondCardNextExecutionLabel')}
-              </p>
-              <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">
-                {formattedNextExecution}
-              </p>
-            </div>
-          </div>
+        <div className="grid grid-cols-4 gap-4">
+          <StatCard
+            variant="hero"
+            label={t('dataProductDetails.firstCardOwnerLabel')}
+            value={ownerName}
+            icon={User}
+            accent="bg-purple-50 text-purple-500"
+          />
+          <StatCard
+            variant="hero"
+            label={t('dataProductDetails.thirdCardTotalConsumersLabel')}
+            value={dataProduct.consumers}
+            icon={Users}
+            accent="bg-blue-50 text-blue-500"
+          />
+          <StatCard
+            variant="hero"
+            label={t('dataProductDetails.secondCardScheduleIntervalLabel')}
+            value={<span className="font-mono">{scheduleInterval ?? '—'}</span>}
+            icon={Clock}
+            accent="bg-amber-50 text-amber-500"
+          />
+          <StatCard
+            variant="hero"
+            label={t('dataProductDetails.secondCardNextExecutionLabel')}
+            value={formattedNextExecution}
+            icon={CalendarDays}
+            accent="bg-primary/10 text-primary"
+          />
         </div>
 
         {/* Data model cards */}
@@ -692,53 +666,35 @@ export default function DataProductDetailsPage() {
           <>
             {/* Segments · Total Size · Created At */}
             <div className="grid grid-cols-3 gap-3">
-              <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
-                <div className="w-8 h-8 bg-indigo-50 rounded-lg flex items-center justify-center">
-                  <Layers className="w-4 h-4 text-indigo-500" />
-                </div>
-                <div>
-                  <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
-                    {t('analyticsDataModel.segmentCount') || 'Segments'}
-                  </p>
-                  <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">
-                    {dsInfo.segments_count ?? '—'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
-                <div className="w-8 h-8 bg-orange-50 rounded-lg flex items-center justify-center">
-                  <HardDrive className="w-4 h-4 text-orange-500" />
-                </div>
-                <div>
-                  <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
-                    {t('analyticsDataModel.totalSize') || 'Total Size'}
-                  </p>
-                  <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">
-                    {dsInfo.total_size != null
-                      ? formatBytes(dsInfo.total_size)
-                      : '—'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
-                <div className="w-8 h-8 bg-green-50 rounded-lg flex items-center justify-center">
-                  <Database className="w-4 h-4 text-green-600" />
-                </div>
-                <div>
-                  <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
-                    {t('analyticsDataModel.createdAt') || 'Created At'}
-                  </p>
-                  <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">
-                    {dsInfo.properties?.created ?? '—'}
-                  </p>
-                </div>
-              </div>
+              <StatCard
+                variant="hero"
+                label={t('analyticsDataModel.segmentCount') || 'Segments'}
+                value={dsInfo.segments_count ?? '—'}
+                icon={Layers}
+                accent="bg-indigo-50 text-indigo-500"
+              />
+              <StatCard
+                variant="hero"
+                label={t('analyticsDataModel.totalSize') || 'Total Size'}
+                value={
+                  dsInfo.total_size != null
+                    ? formatBytes(dsInfo.total_size)
+                    : '—'
+                }
+                icon={HardDrive}
+                accent="bg-orange-50 text-orange-500"
+              />
+              <StatCard
+                variant="hero"
+                label={t('analyticsDataModel.createdAt') || 'Created At'}
+                value={dsInfo.properties?.created ?? '—'}
+                icon={Database}
+                accent="bg-green-50 text-green-600"
+              />
             </div>
 
             {/* Dimensions — full-width card */}
-            <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
+            <div className="bg-white border border-[#EBE6E8] rounded-xl px-5 py-4 flex flex-col gap-3 shadow-sm">
               <div className="w-8 h-8 bg-rose-50 rounded-lg flex items-center justify-center">
                 <Tag className="w-4 h-4 text-rose-500" />
               </div>
@@ -849,6 +805,12 @@ export default function DataProductDetailsPage() {
               (isOwner() || isEditor() || isConsumer()) && (
                 <ValidationTab dataProductId={productId as string} />
               )}
+            {activeTab === 'lineage' && (
+              <DataProductLineage
+                dataProductId={productId}
+                dataProductName={dataProduct.name}
+              />
+            )}
             {activeTab === 'auditTrail' && (isOwner() || isEditor()) && (
               <AuditTrail dataProduct={dataProduct} />
             )}

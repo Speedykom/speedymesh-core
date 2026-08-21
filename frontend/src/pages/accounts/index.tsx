@@ -1,8 +1,16 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Building2, Users, ChevronDown, Plus, Search } from 'lucide-react';
+import {
+  Building2,
+  Users,
+  ChevronDown,
+  Plus,
+  Search,
+  Mail,
+} from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
+import PageHeading from '@/common/components/ui/PageHeading';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Tabs from '@/common/components/ui/Tabs';
@@ -25,6 +33,7 @@ import {
   useGetCurrentUserTeamsQuery,
 } from '@/modules/user/user';
 import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 import { InlineCreator } from '@/common/components/SuperAdmin/shared/InlineCreator';
 import { ActionCard } from '@/common/components/SuperAdmin/shared/ActionCard';
 import { InviteAdminFields } from '@/common/components/SuperAdmin/shared/InviteAdminFields';
@@ -113,12 +122,17 @@ function CustomSelect({
         }`}
       >
         <span
-          className={`flex items-center gap-2 ${selected ? 'text-gray-900' : 'text-gray-400'}`}
+          className={`flex items-center gap-2 min-w-0 ${selected ? 'text-gray-900' : 'text-gray-400'}`}
         >
           {selected?.icon && (
             <span className="text-gray-500 flex-shrink-0">{selected.icon}</span>
           )}
-          {selected ? selected.label : placeholder}
+          <span
+            className="truncate"
+            title={selected ? selected.label : undefined}
+          >
+            {selected ? selected.label : placeholder}
+          </span>
         </span>
         <ChevronDown
           size={16}
@@ -381,6 +395,7 @@ const RowActions = ({
   disableLabel,
   deleteLabel,
   isSuperAdmin,
+  username,
   onEnable,
   onDisable,
   onDelete,
@@ -390,6 +405,7 @@ const RowActions = ({
   disableLabel: string;
   deleteLabel: string;
   isSuperAdmin: boolean;
+  username?: string;
   onEnable: () => void;
   onDisable: () => void;
   onDelete: () => void;
@@ -398,6 +414,7 @@ const RowActions = ({
     <button
       onClick={isEnabled ? onDisable : onEnable}
       disabled={isSuperAdmin}
+      data-testid={`um-toggle-${username ?? ''}`}
       title={isEnabled ? disableLabel : enableLabel}
       aria-label={isEnabled ? disableLabel : enableLabel}
       className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
@@ -413,6 +430,7 @@ const RowActions = ({
     <button
       onClick={onDelete}
       disabled={isSuperAdmin}
+      data-testid={`um-delete-${username ?? ''}`}
       title={deleteLabel}
       aria-label={deleteLabel}
       className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${isSuperAdmin ? 'text-gray-300 cursor-not-allowed' : 'text-[#ef4444] hover:bg-red-50 hover:text-[#dc2626]'}`}
@@ -1095,9 +1113,11 @@ function FiltersModal({
 function InviteSuccessModal({
   email,
   onClose,
+  onViewInvitation,
 }: {
   email: string;
   onClose: () => void;
+  onViewInvitation: () => void;
 }) {
   const { t } = useTranslation();
 
@@ -1115,6 +1135,7 @@ function InviteSuccessModal({
         </>
       }
       confirmLabel={t('usersView.successModal.viewUser')}
+      onConfirm={onViewInvitation}
       onClose={onClose}
     />
   );
@@ -1572,6 +1593,7 @@ function buildUserColumns(
         disableLabel={t('usersView.actions.disable')}
         deleteLabel={t('usersView.actions.delete')}
         isSuperAdmin={user.realm_role?.includes('super_admin') ?? false}
+        username={user.username}
         onEnable={() => onTarget.enable(user)}
         onDisable={() => onTarget.disable(user)}
         onDelete={() => onTarget.del(user)}
@@ -1933,6 +1955,7 @@ export default function AccountsPage() {
         <InviteSuccessModal
           email={invitedEmail}
           onClose={() => setInvitedEmail('')}
+          onViewInvitation={() => setActiveTab('pendingInvitations')}
         />
       )}
       {disableTarget && (
@@ -1983,6 +2006,10 @@ export default function AccountsPage() {
       )}
 
       <div className="max-w-[1200px] mx-auto">
+        <PageHeading
+          title={t('usersView.title')}
+          subtitle={t('usersView.description')}
+        />
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
           <div className="relative w-full sm:flex-1 sm:max-w-[700px]">
             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
@@ -2020,6 +2047,7 @@ export default function AccountsPage() {
             </div>
             <input
               type="text"
+              data-testid="um-user-search"
               placeholder={t('usersView.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => {
@@ -2097,26 +2125,14 @@ export default function AccountsPage() {
                 loadingState={<PendingInvitationsSkeleton />}
                 minWidthClass="min-w-[900px]"
                 emptyState={
-                  <div className="flex flex-col items-center justify-center py-16 text-gray-400">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="40"
-                      height="40"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="mb-3"
-                    >
-                      <rect width="20" height="16" x="2" y="4" rx="2" />
-                      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                    </svg>
-                    <p className="text-[14px]">
-                      {t('usersView.invitations.noInvitations')}
-                    </p>
-                  </div>
+                  <EmptyState
+                    variant="flat"
+                    icon={Mail}
+                    title={t('usersView.invitations.noInvitations')}
+                    description={t(
+                      'usersView.invitations.noInvitationsDescription'
+                    )}
+                  />
                 }
               />
 
@@ -2210,28 +2226,20 @@ export default function AccountsPage() {
                   hasContextColumn ? 'min-w-[980px]' : 'min-w-[820px]'
                 }
                 emptyState={
-                  <div className="flex flex-col items-center justify-center py-16 text-gray-400">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="40"
-                      height="40"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="mb-3"
-                    >
-                      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-                      <circle cx="12" cy="7" r="4" />
-                    </svg>
-                    <p className="text-[14px]">
-                      {searchQuery
+                  <EmptyState
+                    variant="flat"
+                    icon={searchQuery ? Search : Users}
+                    title={
+                      searchQuery
                         ? t('usersView.noResults', { query: searchQuery })
-                        : t('usersView.noUsers')}
-                    </p>
-                  </div>
+                        : t('usersView.noUsers')
+                    }
+                    description={
+                      searchQuery
+                        ? t('usersView.tryDifferentSearch')
+                        : t('usersView.noUsersDescription')
+                    }
+                  />
                 }
               />
 

@@ -116,10 +116,11 @@ function PaginatedActivityFeed({
                   <button
                     key={p}
                     onClick={() => onPageChange(p)}
-                    className={`w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors ${p === page
+                    className={`w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors ${
+                      p === page
                         ? 'bg-primary text-white border border-primary'
                         : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-primary hover:text-primary'
-                      }`}
+                    }`}
                   >
                     {p}
                   </button>

@@ -184,8 +184,18 @@
                                     <#assign resetLangParam = "?lang=" + locale.current?lower_case?substring(0,2)>
                                 </#if>
                             </#if>
+                            <#-- This theme serves every client in the realm, so the link cannot be
+                                 built from client.baseUrl: signing in through Superset or ClickHouse
+                                 would point it at their host, where /forgot-password does not exist.
+                                 frontendUrl comes from theme.properties (FRONTEND_URL); an unset or
+                                 unsubstituted value leaves Keycloak's own reset flow in place. -->
+                            <#assign resetHref = url.loginResetCredentialsUrl>
+                            <#assign frontendUrl = (properties.frontendUrl!"")?trim>
+                            <#if frontendUrl?starts_with("http")>
+                                <#assign resetHref = frontendUrl?remove_ending("/") + "/forgot-password" + resetLangParam>
+                            </#if>
                             <div class="text-right" style="margin-top:-4px;">
-                                <a tabindex="5" href="<#if client?? && client.baseUrl?has_content>${client.baseUrl}/forgot-password${resetLangParam}<#else>${url.loginResetCredentialsUrl}</#if>"
+                                <a tabindex="5" href="${resetHref}"
                                     class="sm-text-link text-sm text-primary font-medium hover:underline">
                                     ${msg("doForgotPassword")}
                                 </a>

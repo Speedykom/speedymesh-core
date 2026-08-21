@@ -1,6 +1,6 @@
 import React from 'react';
 import i18n from '../../i18n';
-import { ErrorState } from './ErrorState';
+import { ErrorState } from './ui/ErrorState';
 import { logger } from '../utils/logger';
 
 interface ErrorBoundaryProps {

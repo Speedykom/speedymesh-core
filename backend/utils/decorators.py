@@ -5,7 +5,12 @@ from rest_framework import status
 from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 
-from utils.keycloak_auth import get_current_user_id, get_current_user_organizations, get_current_user_teams
+from utils.keycloak_auth import (
+    get_current_user_id,
+    get_current_user_organizations,
+    get_current_user_teams,
+    retrieve_verified_token_claims,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -14,12 +19,35 @@ SUPER_ADMIN_ROLE = "super_admin"
 
 def _is_super_admin(request) -> bool:
     """
-    return True if the authenticated user has the super_admin realm role.
+    Return True if this request must be excluded from a super-admin-denying
+    endpoint: either the authenticated user carries the super_admin realm
+    role, or the role could not be established at all.
+
+    CurrentUserMiddleware sets request.current_user to None whenever it cannot
+    build the user context (an unreachable Keycloak, for example). In that
+    case, fall back to retrieve_verified_token_claims, which re-verifies the
+    same bearer token's signature via JWKS rather than decoding it unverified.
+
+    An error or
+    indeterminate result on an auth/permission path must deny, never
+    assume-allow. For this exclusion gate, "could not establish the role"
+    means the request must be treated as super_admin (denied), so a missing
+    or malformed header, a decode/signature failure, or a token without
+    realm_access all return True here rather than False.
     """
     current_user = getattr(request, "current_user", None)
-    if current_user is None:
-        return False
-    return SUPER_ADMIN_ROLE in current_user.get("roles", [])
+    if current_user is not None:
+        return SUPER_ADMIN_ROLE in current_user.get("roles", [])
+
+    claims = retrieve_verified_token_claims(request)
+    if claims is None:
+        return True
+
+    realm_access = claims.get("realm_access")
+    if not isinstance(realm_access, dict):
+        return True
+
+    return SUPER_ADMIN_ROLE in realm_access.get("roles", [])
 
 
 class DenySuperAdmin(BasePermission):

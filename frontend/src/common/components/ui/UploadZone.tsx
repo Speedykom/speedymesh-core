@@ -185,7 +185,7 @@ export const UploadZone = forwardRef<UploadZoneHandle, UploadZoneProps>(
             <ul className="space-y-1.5 max-h-48 overflow-y-auto">
               {files.map(({ file, status = 'pending', progress }) => (
                 <li
-                  key={file.name}
+                  key={`${file.name}-${file.size}-${file.lastModified}`}
                   className="bg-gray-50 rounded-[8px] p-3 border border-gray-200"
                 >
                   <div className="flex items-center justify-between gap-3">

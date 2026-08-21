@@ -151,7 +151,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
     // first server-supplied reason, so a rejected scan is not hidden behind the
     // generic "Upload Error" summary
     let serverError: string | null = null;
-    files.forEach((f) =>
+    files.forEach((f) => {
       newProgress[f.name] = 0;
     });
     setUploadProgress(newProgress);
@@ -544,7 +544,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                       <button
                         type="submit"
                         disabled={isUploading || files.length === 0}
-                        className={`px-5 py-2 text-[13px] font-medium rounded-[8px] transitions-colors ${isUploading || files.length === 0 ? 'bg-[#EBE6E8] text-[#717171] cursor-not-allowed' : 'bg-primary text-white hover:bg-primary-hover'}`}
+                        className={`px-5 py-2 text-[13px] font-medium rounded-[8px] transition-colors ${isUploading || files.length === 0 ? 'bg-[#EBE6E8] text-[#717171] cursor-not-allowed' : 'bg-primary text-white hover:bg-primary-hover'}`}
                       >
                         {isUploading
                           ? t('hopUploadModal.uploading')

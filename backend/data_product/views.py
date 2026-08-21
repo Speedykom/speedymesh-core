@@ -35,6 +35,7 @@ from utils.decorators import team_org_membership_required
 from utils.keycloak_auth import (
     DataProductScope,
     get_current_user,
+    get_current_user_teams,
     get_keycloak_admin,
     get_team_admins,
     get_user_dp_permissions,
@@ -211,6 +212,24 @@ class DataProductCatalogView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+def resolve_owned_team(user_id, submitted_team_id):
+    """
+    Look up the caller's own team memberships straight from Keycloak and
+    return the matching team, ignoring any name/organization the client
+    submitted (SPEED-821: a browser-supplied team must never be trusted,
+    only the id is used to find the caller's real membership).
+
+    Returns None if the id is blank or the caller is not a member of it.
+    """
+    team_id = str(submitted_team_id).strip() if submitted_team_id is not None else ""
+    if not team_id:
+        return None
+    for team in get_current_user_teams(user_id):
+        if str(team.get("id")) == team_id:
+            return team
+    return None
 
 
 class DataProductViewSet(ViewSet):
@@ -612,22 +631,44 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_404_NOT_FOUND,
                 )
 
-            # Validate and create the data product
-            team = payload.get("team") or {}
-            members = list(team.get("members") or [])
-            # ensure only one owner is saved
-            members = [m for m in members if (m or {}).get("role") != "owner"]
-            # append current user as owner
-            members.append(
-                {
-                    "id": str(current_user["id"]),
-                    "name": current_user.get("name") or current_user.get("username", "Unknown"),
-                    "role": "owner",
-                }
-            )
+            # Validate and create the data product. The team's id must resolve
+            # to one of the caller's own memberships (SPEED-821) — the name,
+            # organization and any members the client sent are discarded and
+            # replaced with server-verified values.
+            submitted_team = payload.get("team") or {}
+            if not isinstance(submitted_team, dict):
+                return Response(
+                    {"status": "error", "message": "Invalid team payload."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            raw_team_id = submitted_team.get("id")
+            submitted_team_id = str(raw_team_id).strip() if raw_team_id is not None else ""
+            if not submitted_team_id:
+                return Response(
+                    {"status": "error", "message": "Team is required."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            owned_team = resolve_owned_team(current_user["id"], submitted_team_id)
+            if owned_team is None:
+                return Response(
+                    {"status": "error", "message": "User not member of the specified team."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
-            team["members"] = members
-            payload["team"] = team
+            payload["team"] = {
+                "id": owned_team["id"],
+                "name": owned_team.get("name") or "",
+                "members": [
+                    {
+                        "id": str(current_user["id"]),
+                        "name": current_user.get("name") or current_user.get("username", "Unknown"),
+                        "role": "owner",
+                    }
+                ],
+            }
+            # Unconditional, matching the full create path: the caller's
+            # organization is always server-verified, never client-sent.
+            payload["organization"] = str(owned_team.get("organization") or "")
 
             serializer = LightweightDataProductSerializer(data=payload)
             if not serializer.is_valid():
@@ -1156,17 +1197,26 @@ class DataProductViewSet(ViewSet):
         team = request.data.get("team") or {}
         if not isinstance(team, dict):
             return Response({"message": "Invalid team payload."}, status=400)
-        team_id = (team.get("id") or "").strip()
+        raw_team_id = team.get("id")
+        team_id = str(raw_team_id).strip() if raw_team_id is not None else ""
 
         if not team_id:
             return Response({"message": "Team is required."}, status=status.HTTP_400_BAD_REQUEST)
 
-        if team_id not in current_user["teams"]:
+        # Resolve against the caller's real Keycloak memberships (SPEED-821) —
+        # the submitted name/organization are never trusted, only the id is
+        # used to find the caller's own team.
+        owned_team = resolve_owned_team(owner_id, team_id)
+        if owned_team is None:
             return Response({"message": "User not member of the specified team."}, status=status.HTTP_403_FORBIDDEN)
 
         members = [{"id": owner_id, "name": owner_name, "role": "owner"}]
-        updated_team = {**team, "members": members}
-        organization = str(request.data.get("organization") or "")
+        updated_team = {
+            "id": owned_team["id"],
+            "name": owned_team.get("name") or "",
+            "members": members,
+        }
+        organization = str(owned_team.get("organization") or "")
         payload = request.data.copy() if hasattr(request.data, "copy") else dict(request.data)
 
         # Validate payload & Save DataProduct

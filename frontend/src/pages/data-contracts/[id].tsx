@@ -46,6 +46,8 @@ import TopBar from '@/common/components/layout/TopBar';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { InlineLoader } from '@/common/components/ui/PageLoader';
 import { Loading } from '@/common/components/ui/Loading';
+import { ErrorState } from '@/common/components/ui/ErrorState';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 import { StatCard } from '@/common/components/ui/StatCard';
 import Tabs from '@/common/components/ui/Tabs';
 import { YamlPreview } from '@/modules/data-contract/components/yamlPreview';
@@ -196,6 +198,7 @@ export default function ContractDetailsPage() {
   if (isSuperAdmin) {
     return (
       <Layout>
+        <TopBar />
         <Unauthorized />
       </Layout>
     );
@@ -205,34 +208,50 @@ export default function ContractDetailsPage() {
     return <Loading />;
   }
 
+  const notFoundState = (
+    <Layout>
+      <TopBar />
+      <div className="flex justify-center items-center min-h-[calc(100vh_-_6rem)] sm:min-h-[calc(100vh_-_7rem)] lg:min-h-[calc(100vh_-_10rem)]">
+        <EmptyState
+          variant="flat"
+          icon={FileText}
+          title={t('dataContractDetails.contractNotFound')}
+          description={t('dataContractDetails.contractNotFoundDescription')}
+        >
+          <BackButton
+            label={t('dataContractDetails.backTitle')}
+            onClick={() => router.push('/data-contracts')}
+          />
+        </EmptyState>
+      </div>
+    </Layout>
+  );
+  if ((error as any)?.status === 404) {
+    return notFoundState;
+  }
+
   if (error || yamlVersionError) {
     return (
       <Layout>
-        <div className="flex justify-center items-center h-full">
-          <div className="flex items-center gap-3 text-red-600">
-            <AlertTriangle className="w-8 h-8" />
-            <div className="text-xl font-medium">
-              {t('dataContractDetails.errorLoadingContractDetails')}
-            </div>
-          </div>
+        <TopBar />
+        <div className="flex justify-center items-center min-h-[calc(100vh_-_6rem)] sm:min-h-[calc(100vh_-_7rem)] lg:min-h-[calc(100vh_-_10rem)]">
+          <ErrorState
+            title={t('dataContractDetails.errorLoadingContractDetails')}
+            description={t(
+              'dataContractDetails.errorLoadingContractDescription'
+            )}
+            onRetry={refetch}
+            retryLabel={t('common.retry')}
+            onHome={() => router.push('/data-contracts')}
+            homeLabel={t('dataContractDetails.backTitle')}
+          />
         </div>
       </Layout>
     );
   }
 
   if (!contract) {
-    return (
-      <Layout>
-        <div className="flex justify-center items-center h-full">
-          <div className="flex items-center gap-3 text-gray-600">
-            <FileText className="w-8 h-8" />
-            <div className="text-xl font-medium">
-              {t('dataContractDetails.contractNotFound')}
-            </div>
-          </div>
-        </div>
-      </Layout>
-    );
+    return notFoundState;
   }
 
   return (
@@ -570,11 +589,12 @@ export default function ContractDetailsPage() {
                       </table>
                     </div>
                   ) : (
-                    <div className="border border-[#EBE6E8] rounded-[8px] py-12 flex flex-col items-center justify-center gap-3">
-                      <Database className="w-10 h-10 text-gray-300" />
-                      <p className="text-[14px] text-[#717171]">
-                        {t('dataContractDetails.noSchemaFields')}
-                      </p>
+                    <div className="border border-[#EBE6E8] rounded-[8px]">
+                      <EmptyState
+                        variant="flat"
+                        icon={Database}
+                        title={t('dataContractDetails.noSchemaFields')}
+                      />
                     </div>
                   )}
                 </div>
@@ -726,12 +746,12 @@ export default function ContractDetailsPage() {
                           </table>
                         </div>
                       ) : (
-                        <div className="border border-[#EBE6E8] rounded-[8px] py-10 flex flex-col items-center justify-center gap-3">
-                          <Shield className="w-10 h-10 text-gray-300" />
-                          <p className="text-[14px] text-[#717171]">
-                            {t('dataContract.noQualityChecks') ||
-                              'No quality checks'}
-                          </p>
+                        <div className="border border-[#EBE6E8] rounded-[8px]">
+                          <EmptyState
+                            variant="flat"
+                            icon={Shield}
+                            title={t('dataContract.noQualityChecks')}
+                          />
                         </div>
                       )}
                     </div>
@@ -911,11 +931,12 @@ export default function ContractDetailsPage() {
                     </div>
                   </>
                 ) : (
-                  <div className="border border-[#EBE6E8] rounded-[8px] py-12 flex flex-col items-center justify-center gap-3">
-                    <History className="w-10 h-10 text-gray-300" />
-                    <p className="text-[14px] text-[#717171]">
-                      {t('dataContractDetails.noVersionsAvailable')}
-                    </p>
+                  <div className="border border-[#EBE6E8] rounded-[8px]">
+                    <EmptyState
+                      variant="flat"
+                      icon={History}
+                      title={t('dataContractDetails.noVersionsAvailable')}
+                    />
                   </div>
                 )}
 
@@ -1133,12 +1154,12 @@ export default function ContractDetailsPage() {
                         </table>
                       </div>
                     ) : (
-                      <div className="border border-[#EBE6E8] rounded-[8px] py-16 flex flex-col items-center justify-center gap-3">
-                        <Package className="w-10 h-10 text-gray-300" />
-                        <p className="text-[14px] text-[#717171]">
-                          {t('dataContractDetails.noLinkedDataProducts') ||
-                            'No data products are linked to this data contract.'}
-                        </p>
+                      <div className="border border-[#EBE6E8] rounded-[8px]">
+                        <EmptyState
+                          variant="flat"
+                          icon={Package}
+                          title={t('dataContractDetails.noLinkedDataProducts')}
+                        />
                       </div>
                     )}
                   </div>

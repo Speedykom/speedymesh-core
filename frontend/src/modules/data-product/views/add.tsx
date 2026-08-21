@@ -115,7 +115,17 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     isLoading: isDomainsLoading,
     error: domainsError,
   } = useListDomainsQuery();
-  const { data: teamsList } = useGetCurrentUserTeamsQuery();
+  const {
+    data: teamsList,
+    isLoading: isTeamsLoading,
+    isFetching: isTeamsFetching,
+    error: teamsError,
+    refetch: refetchTeams,
+  } = useGetCurrentUserTeamsQuery(undefined, {
+    skip: !isOpen,
+    refetchOnMountOrArgChange: true,
+  });
+  const isTeamsBusy = isTeamsLoading || isTeamsFetching;
 
   // Mutations
   const [createTag] = useCreateTagMutation();
@@ -212,18 +222,37 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  // Auto-select the first available team silently — no team UI shown
+  // Auto-select the caller's own team — a standard_user/team_admin only ever
+  // has one, so there's no team picker UI, just this silent resolution.
+  // SPEED-821: never leave a stale team selected across opens, and never let
+  // a failed/empty lookup fall through to submitting an empty team — clear
+  // it instead so isStepValid()/handleSubmit block until it resolves.
   useEffect(() => {
-    if (!teamsList?.teams?.length) return;
-    if (formData.teamData.id) return;
-    const team = teamsList.teams[0];
+    if (!isOpen || isTeamsBusy) return;
+    const team = teamsError ? undefined : teamsList?.teams?.[0];
+    if (!team) {
+      if (!formData.teamData.id && !formData.organization) return;
+      setFormData((prev) => ({
+        ...prev,
+        teamData: { id: '', name: '', members: [] },
+        organization: '',
+      }));
+      return;
+    }
+    if (formData.teamData.id === team.id) return;
     setFormData((prev) => ({
       ...prev,
       teamData: { id: team.id, name: team.name, members: [] },
       organization: team.organization || '',
     }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [teamsList]);
+  }, [
+    isOpen,
+    isTeamsBusy,
+    teamsError,
+    teamsList,
+    formData.teamData.id,
+    formData.organization,
+  ]);
 
   const handleReset = () => {
     setFormData(initialState);
@@ -319,7 +348,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         return (
           !!formData.access_type &&
           !!formData.domain &&
-          formData.tags.length > 0
+          formData.tags.length > 0 &&
+          !!formData.teamData.id &&
+          !isTeamsBusy &&
+          !teamsError
         );
       case 4:
         return !!selectedContractId;
@@ -344,6 +376,17 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     }
     if (nameCheck?.exists) {
       toast.error(t('errors.nameExists'));
+      return;
+    }
+    // SPEED-821: never submit while the team lookup is unresolved — the
+    // server re-verifies this anyway, but failing loudly here is what turns
+    // a mysterious "Team is required" into an actionable error.
+    if (teamsError) {
+      toast.error(t('dataProduct.add.failedToLoadTeams'));
+      return;
+    }
+    if (isTeamsBusy || !formData.teamData.id) {
+      toast.error(t('errors.teamRequired'));
       return;
     }
 
@@ -444,6 +487,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       onPrevious={prevStep}
       onNext={nextStep}
       onSubmit={handleSubmit}
+      isSubmitDisabled={isTeamsBusy || !!teamsError || !formData.teamData.id}
       previousLabel={t('createProduct.prev')}
       nextLabel={t('dataProduct.add.nextButton')}
       submitLabel={t('dataProduct.list.createDataProductButton')}
@@ -680,6 +724,58 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       {/* ── Step 3: Access & Organization ── */}
       {currentStep === 3 && (
         <div className="space-y-5" data-testid="dp-step-access">
+          {/* Owning Team — resolved automatically, never picked by
+              hand (a standard_user/team_admin only has one team). */}
+          <div className="space-y-1.5">
+            <label className="block text-[13px] font-medium text-[#0B0B0B]">
+              {t('dataProduct.add.team')}{' '}
+              <span className="text-red-500">*</span>
+            </label>
+            <div className="flex items-center gap-2">
+              <p
+                data-testid="dp-team-status"
+                data-state={
+                  isTeamsBusy
+                    ? 'loading'
+                    : teamsError
+                      ? 'error'
+                      : formData.teamData.id
+                        ? 'ready'
+                        : 'missing'
+                }
+                data-team-id={formData.teamData.id || undefined}
+                aria-live="polite"
+                className={`text-[13px] ${
+                  teamsError || (!isTeamsBusy && !formData.teamData.id)
+                    ? 'text-red-500'
+                    : 'text-[#717171]'
+                }`}
+              >
+                {isTeamsBusy
+                  ? t('common.loading')
+                  : teamsError
+                    ? t('dataProduct.add.failedToLoadTeams')
+                    : formData.teamData.name || t('errors.teamRequired')}
+              </p>
+              {/* SPEED-821 review: a failed lookup must not be
+                  terminal for the wizard session — retry re-fetches
+                  without resetting anything the user has typed. */}
+              {teamsError && !isTeamsBusy && (
+                <button
+                  type="button"
+                  onClick={() => refetchTeams()}
+                  data-testid="dp-team-retry"
+                  className="text-[13px] font-medium text-primary hover:underline"
+                >
+                  {t('common.retry')}
+                </button>
+              )}
+            </div>
+            <p className="text-[12px] text-[#717171]">
+              {t('dataProduct.add.teamInfo')}
+            </p>
+          </div>
+
           {/* Access Type */}
           <div className="space-y-1.5">
             <label className="block text-[13px] font-medium text-[#0B0B0B]">

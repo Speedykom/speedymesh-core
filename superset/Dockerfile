@@ -1,4 +1,4 @@
-FROM apache/superset:6.0.0
+FROM apache/superset:6.1.0
 
 USER root
 
@@ -17,6 +17,8 @@ RUN apt-get update \
 COPY superset_config.py /app/pythonpath/
 COPY config/ /app/pythonpath/config/
 COPY import/ /app/import/
+
+RUN chmod -R a+rX /app/pythonpath/superset_config.py /app/pythonpath/config /app/import
 
 COPY speedymesh-superset-startup.sh /usr/bin/speedymesh-superset-startup.sh
 RUN chmod +x /usr/bin/speedymesh-superset-startup.sh

@@ -1,3 +1,34 @@
+// ---------------------------------------------------------------------------
+// Brand color theming via CSS Custom Properties.
+//
+// Colors are NOT hardcoded here — each token maps to a CSS variable holding
+// RGB channels (e.g. `--color-primary-500: 86 160 154`). The actual values
+// live in per-deployment theme files (public/themes/<deployment>-theme.css),
+// loaded at runtime by _document based on the deployment type. This lets a
+// deployment be re-themed without rebuilding.
+//
+// The `<alpha-value>` placeholder keeps Tailwind opacity modifiers working
+// (e.g. `bg-primary/10`, `ring-primary/20`).
+// ---------------------------------------------------------------------------
+const c = (name) => `rgb(var(--color-${name}) / <alpha-value>)`;
+
+// Build a 50..950 ramp (+ DEFAULT/hover) of CSS-variable references.
+const scale = (name) => ({
+  50: c(`${name}-50`),
+  100: c(`${name}-100`),
+  200: c(`${name}-200`),
+  300: c(`${name}-300`),
+  400: c(`${name}-400`),
+  500: c(`${name}-500`),
+  600: c(`${name}-600`),
+  700: c(`${name}-700`),
+  800: c(`${name}-800`),
+  900: c(`${name}-900`),
+  950: c(`${name}-950`),
+  DEFAULT: c(name),
+  hover: c(`${name}-hover`),
+});
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
@@ -27,90 +58,63 @@ module.exports = {
       },
 
       colors: {
-        // light mode
+        // All values reference CSS variables defined in the active
+        // deployment theme (public/themes/<deployment>-theme.css).
         tremor: {
           brand: {
-            primary: '#56A09A',
-            faint: '#e6f2f1',
-            muted: '#a8c8c5',
-            subtle: '#7db4af',
-            DEFAULT: '#56A09A',
-            emphasis: '#3d6e69',
-            inverted: '#ffffff', // white
+            primary: c('tremor-brand-primary'),
+            faint: c('tremor-brand-faint'),
+            muted: c('tremor-brand-muted'),
+            subtle: c('tremor-brand-subtle'),
+            DEFAULT: c('tremor-brand-default'),
+            emphasis: c('tremor-brand-emphasis'),
+            inverted: c('tremor-brand-inverted'),
           },
           background: {
-            muted: '#f9fafb', // gray-50
-            subtle: '#f3f4f6', // gray-100
-            DEFAULT: '#ffffff', // white
-            emphasis: '#374151', // gray-700
+            muted: c('tremor-background-muted'),
+            subtle: c('tremor-background-subtle'),
+            DEFAULT: c('tremor-background-default'),
+            emphasis: c('tremor-background-emphasis'),
           },
           border: {
-            DEFAULT: '#e5e7eb', // gray-200
+            DEFAULT: c('tremor-border-default'),
           },
           ring: {
-            DEFAULT: '#e5e7eb', // gray-200
+            DEFAULT: c('tremor-ring-default'),
           },
           content: {
-            subtle: '#9ca3af', // gray-400
-            DEFAULT: '#6b7280', // gray-500
-            emphasis: '#374151', // gray-700
-            strong: '#111827', // gray-900
-            inverted: '#ffffff', // white
+            subtle: c('tremor-content-subtle'),
+            DEFAULT: c('tremor-content-default'),
+            emphasis: c('tremor-content-emphasis'),
+            strong: c('tremor-content-strong'),
+            inverted: c('tremor-content-inverted'),
           },
         },
-        primary: {
-          50: '#f0f9f8',
-          100: '#dbf0ee',
-          200: '#bae0dc',
-          300: '#8dc9c2',
-          400: '#5daca5',
-          500: '#56A09A',
-          600: '#3d7972',
-          700: '#35645f',
-          800: '#2e524e',
-          900: '#294542',
-          950: '#162826',
-          DEFAULT: '#56A09A',
-          hover: '#3d7972',
-        },
-        secondary: {
-          50: '#f5f5f7',
-          100: '#eaeaee',
-          200: '#d9d9e1',
-          300: '#bfbfcc',
-          400: '#9f9fb2',
-          500: '#737791',
-          600: '#676882',
-          700: '#5a5a6d',
-          800: '#4c4c5b',
-          900: '#42424d',
-          950: '#2a2a32',
-          DEFAULT: '#737791',
-          hover: '#5a5a6d',
-        },
+        primary: scale('primary'),
+        secondary: scale('secondary'),
         bright: {
-          DEFAULT: '#e6f2f1',
-          hover: '#dbf0ee',
+          DEFAULT: c('bright'),
+          hover: c('bright-hover'),
         },
         accent: {
-          DEFAULT: '#56A09A',
-          hover: '#3d7972',
+          DEFAULT: c('accent'),
+          hover: c('accent-hover'),
         },
         success: {
-          DEFAULT: '#28a745', // green
-          hover: '#218838',
+          DEFAULT: c('success'),
+          hover: c('success-hover'),
         },
         warning: {
-          DEFAULT: '#ffc107', // yellow
-          hover: '#e0a800',
+          DEFAULT: c('warning'),
+          hover: c('warning-hover'),
         },
         danger: {
-          DEFAULT: '#dc3545', // red
-          hover: '#c82333',
+          DEFAULT: c('danger'),
+          hover: c('danger-hover'),
         },
         info: {
-          DEFAULT: '#56A09A',
-          hover: '#3d7972',
+          DEFAULT: c('info'),
+          hover: c('info-hover'),
         },
       },
 

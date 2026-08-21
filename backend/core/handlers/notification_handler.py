@@ -1,7 +1,10 @@
-from .base import BaseHandler
-from notification.models import Notification
-from django.utils import timezone
 from channels.layers import get_channel_layer
+from django.utils import timezone
+
+from notification.models import Notification
+
+from .base import BaseHandler
+
 
 class NotificationHandler(BaseHandler):
     def __init__(self, consumer=None, user_id=None):
@@ -13,7 +16,7 @@ class NotificationHandler(BaseHandler):
             super().__init__(consumer)
 
     async def handle_read(self, payload):
-        notification_id = payload.get('notification_id')
+        notification_id = payload.get("notification_id")
         try:
             notification = await self.get_notification(notification_id)
             if notification and notification.user_id == self.user_id:
@@ -22,28 +25,23 @@ class NotificationHandler(BaseHandler):
         except Notification.DoesNotExist:
             pass
 
-    async def broadcast(self, message, title=None, notification_type='INFO', metadata=None):
+    async def broadcast(self, message, title=None, notification_type="INFO", metadata=None):
         """Create and broadcast a notification"""
-        notification = await self.create_notification(
-            title or 'New Notification',
-            message,
-            notification_type,
-            metadata
-        )        
+        notification = await self.create_notification(title or "New Notification", message, notification_type, metadata)
         await self.channel_layer.group_send(
-            f'user_{self.user_id}',
+            f"user_{self.user_id}",
             {
-                'type': 'broadcast_message',
-                'message': {
-                    'type': 'NOTIFICATION',
-                    'id': str(notification.id),
-                    'title': notification.title,
-                    'message': notification.message,
-                    'created_at': notification.created_at.isoformat(),
-                    'metadata': notification.metadata if hasattr(notification, 'metadata') else None
+                "type": "broadcast_message",
+                "message": {
+                    "type": "NOTIFICATION",
+                    "id": str(notification.id),
+                    "title": notification.title,
+                    "message": notification.message,
+                    "created_at": notification.created_at.isoformat(),
+                    "metadata": notification.metadata if hasattr(notification, "metadata") else None,
                 },
-                "notification_type": notification_type
-            }
+                "notification_type": notification_type,
+            },
         )
         return notification
 
@@ -54,7 +52,7 @@ class NotificationHandler(BaseHandler):
             message=message,
             type=notification_type,
             created_at=timezone.now(),
-            metadata=metadata or None
+            metadata=metadata or None,
         )
         return notification
 

@@ -203,14 +203,14 @@ export default function AccessManagementDataProductDialog({
                       onClick={() => setConsumerChoice(value)}
                       className={`flex items-start gap-3 p-4 rounded-[10px] border-2 text-left transition-all duration-150 ${
                         consumerChoice === value
-                          ? 'border-[#56A09A] bg-[#56A09A]/5'
-                          : 'border-[#EBE6E8] bg-white hover:border-[#56A09A]/40 hover:bg-[#FAFAFA]'
+                          ? 'border-primary bg-primary/5'
+                          : 'border-[#EBE6E8] bg-white hover:border-primary/40 hover:bg-[#FAFAFA]'
                       }`}
                     >
                       <div
                         className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center ${
                           consumerChoice === value
-                            ? 'bg-[#56A09A]/15 text-[#56A09A]'
+                            ? 'bg-primary/15 text-primary'
                             : 'bg-[#F3F4F6] text-[#717171]'
                         }`}
                       >
@@ -220,7 +220,7 @@ export default function AccessManagementDataProductDialog({
                         <p
                           className={`text-[13px] font-semibold leading-5 ${
                             consumerChoice === value
-                              ? 'text-[#56A09A]'
+                              ? 'text-primary'
                               : 'text-[#0B0B0B]'
                           }`}
                         >
@@ -236,9 +236,9 @@ export default function AccessManagementDataProductDialog({
 
                 {/* Auto-selected team pill — shown when team admin picks Team */}
                 {consumerChoice === 'TEAM' && teamsList?.teams?.[0] && (
-                  <div className="flex items-center gap-2 px-3.5 py-2.5 bg-[#56A09A]/5 border border-[#56A09A]/20 rounded-lg">
-                    <Users className="w-4 h-4 text-[#56A09A] flex-shrink-0" />
-                    <span className="text-[13px] font-medium text-[#56A09A]">
+                  <div className="flex items-center gap-2 px-3.5 py-2.5 bg-primary/5 border border-primary/20 rounded-lg">
+                    <Users className="w-4 h-4 text-primary flex-shrink-0" />
+                    <span className="text-[13px] font-medium text-primary">
                       {teamsList.teams[0].name}
                     </span>
                     <span className="text-[11px] text-gray-400 ml-auto">

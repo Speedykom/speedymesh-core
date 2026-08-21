@@ -1,6 +1,3 @@
-from django.urls import path
-from . import views
-
 # urlpatterns = [
 #     path('login', views.LoginAPI.as_view()),  # app login
 #     path('key-auth', views.KeyCloakLoginAPI.as_view()),  # Keycloak login and refresh token

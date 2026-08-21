@@ -88,7 +88,11 @@ class Factory(AppBuilderBaseView):
             except UnsafeDagPathError as e:
                 return Response(f"Invalid DAG id: {e}", status=400)
             except Exception:
-                return Response(status=502)
+                # A bare 502 with no body strands the caller: the backend
+                # forwards this status verbatim, so an unlogged failure here
+                # surfaces as an unattributable error with nothing to go on.
+                logger.exception("factory: generating DAG failed")
+                return Response("DAG generation failed", status=502)
 
         elif request.method == "PUT":
             try:
@@ -101,7 +105,8 @@ class Factory(AppBuilderBaseView):
             except UnsafeDagPathError as e:
                 return Response(f"Invalid request: {e}", status=400)
             except Exception:
-                return Response(status=502)
+                logger.exception("factory: updating DAG failed")
+                return Response("DAG update failed", status=502)
 
         elif request.method == "DELETE":
             dag_id = request.args.get("dag_id")
@@ -110,7 +115,8 @@ class Factory(AppBuilderBaseView):
             try:
                 return delete_dag(dag_id)
             except Exception:
-                return Response(status=502)
+                logger.exception("factory: deleting DAG %s failed", dag_id)
+                return Response("DAG deletion failed", status=502)
 
         else:
             return Response(status=405)

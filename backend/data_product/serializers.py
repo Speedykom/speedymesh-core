@@ -1,18 +1,15 @@
-from rest_framework import serializers
-from django.core.exceptions import ValidationError
-from .models import DataProduct, ValidationResult
-from .models import AccessToken
-from django.utils.timezone import now
 from datetime import timedelta
-from .models import ExposedDataProduct
-from domain.models import Domain
-from django.utils import timezone
+
+from django.utils.timezone import now
+from rest_framework import serializers
+
 from tag.models import Tag
 
+from .models import AccessToken, DataProduct, ExposedDataProduct, ValidationResult
+
+
 class DataProductSerializer(serializers.ModelSerializer):
-    tags = serializers.PrimaryKeyRelatedField(
-        queryset=Tag.objects.all(), many=True, required=False
-    )
+    tags = serializers.PrimaryKeyRelatedField(queryset=Tag.objects.all(), many=True, required=False)
 
     class Meta:
         model = DataProduct
@@ -50,8 +47,8 @@ class DataProductSerializer(serializers.ModelSerializer):
             "organization",
             "team",
         )
-        extra_kwargs = {
-        }
+        extra_kwargs = {}
+
 
 class CatalogDataProductSerializer(serializers.ModelSerializer):
     """Minimal serializer for the public catalog — omits sensitive pipeline/port/consumer fields."""
@@ -135,24 +132,33 @@ class LightweightDataProductSerializer(serializers.ModelSerializer):
         validated_data["metadata"] = metadata
         return super().create(validated_data)
 
-    
-
 
 class ValidationResultSerializer(serializers.ModelSerializer):
     class Meta:
         model = ValidationResult
-        fields = '__all__'
+        fields = "__all__"
+
 
 class AccessTokenSerializer(serializers.ModelSerializer):
     """Used only for the create() response — this is the one place token_value
     is returned, since it is not retrievable afterwards (write-once)."""
+
     class Meta:
         model = AccessToken
-        fields = ['id', 'owner_id', 'data_product_id', 'token_name', 'token_value', 'download_url', 'created_at', 'expires_at']
-        read_only_fields = ['id', 'token_value', 'download_url', 'created_at', 'expires_at']
+        fields = [
+            "id",
+            "owner_id",
+            "data_product_id",
+            "token_name",
+            "token_value",
+            "download_url",
+            "created_at",
+            "expires_at",
+        ]
+        read_only_fields = ["id", "token_value", "download_url", "created_at", "expires_at"]
 
     def validate(self, data):
-        lifespan = data.get('expires_at', now() + timedelta(hours=24)) - now()
+        lifespan = data.get("expires_at", now() + timedelta(hours=24)) - now()
         if lifespan.total_seconds() <= 0 or lifespan.total_seconds() > 86400:
             raise serializers.ValidationError("lifespan must be between 1 second and 24 hours.")
         return data
@@ -161,29 +167,47 @@ class AccessTokenSerializer(serializers.ModelSerializer):
 class AccessTokenListSerializer(serializers.ModelSerializer):
     class Meta:
         model = AccessToken
-        fields = ['id', 'owner_id', 'data_product_id', 'token_name', 'download_url', 'created_at', 'expires_at']
+        fields = ["id", "owner_id", "data_product_id", "token_name", "download_url", "created_at", "expires_at"]
         read_only_fields = fields
 
 
 class ExposedDataProductSerializer(serializers.ModelSerializer):
     """Used only for the create() response — token_value is write-once."""
+
     is_expired = serializers.ReadOnlyField()
     is_accessible = serializers.ReadOnlyField()
-    
+
     class Meta:
         model = ExposedDataProduct
         fields = [
-            'id', 'owner_id', 'data_product_id', 'data_product_name', 'token_value', 'exposure_name',
-            'duration', 'created_at', 'expires_at', 'is_active', 'file_size',
-            'file_name', 'is_expired', 'is_accessible'
+            "id",
+            "owner_id",
+            "data_product_id",
+            "data_product_name",
+            "token_value",
+            "exposure_name",
+            "duration",
+            "created_at",
+            "expires_at",
+            "is_active",
+            "file_size",
+            "file_name",
+            "is_expired",
+            "is_accessible",
         ]
         read_only_fields = [
-            'id', 'token_value', 'created_at', 'expires_at', 'file_size',
-            'file_name', 'is_expired', 'is_accessible'
+            "id",
+            "token_value",
+            "created_at",
+            "expires_at",
+            "file_size",
+            "file_name",
+            "is_expired",
+            "is_accessible",
         ]
-    
+
     def validate_duration(self, value):
-        if value not in ['30m', '24h', '1w', 'forever']:
+        if value not in ["30m", "24h", "1w", "forever"]:
             raise serializers.ValidationError("Invalid duration choice.")
         return value
 
@@ -195,9 +219,19 @@ class ExposedDataProductListSerializer(serializers.ModelSerializer):
     class Meta:
         model = ExposedDataProduct
         fields = [
-            'id', 'owner_id', 'data_product_id', 'data_product_name', 'exposure_name',
-            'duration', 'created_at', 'expires_at', 'is_active', 'file_size',
-            'file_name', 'is_expired', 'is_accessible'
+            "id",
+            "owner_id",
+            "data_product_id",
+            "data_product_name",
+            "exposure_name",
+            "duration",
+            "created_at",
+            "expires_at",
+            "is_active",
+            "file_size",
+            "file_name",
+            "is_expired",
+            "is_accessible",
         ]
         read_only_fields = fields
 

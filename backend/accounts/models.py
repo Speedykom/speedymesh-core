@@ -1,5 +1,3 @@
-from django.db import models
-
 # class AvatarUpload(models.Model):
 #     type = models.CharField(max_length=5)
 #     size = models.BigIntegerField()

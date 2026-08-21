@@ -4,6 +4,8 @@ import { AlertCircle, RefreshCw, Home } from 'lucide-react';
 interface ErrorStateProps {
   title: string;
   description?: string;
+  supportCode?: string;
+  supportCodeLabel?: string;
   /** optional technical detail — only shown when provided (e.g. dev mode) */
   detail?: string;
   onRetry?: () => void;
@@ -19,6 +21,8 @@ interface ErrorStateProps {
 export const ErrorState = ({
   title,
   description,
+  supportCode,
+  supportCodeLabel,
   detail,
   onRetry,
   retryLabel,
@@ -34,6 +38,12 @@ export const ErrorState = ({
       {description ? (
         <p className="text-[14px] text-[#6b7280]">{description}</p>
       ) : null}
+      {supportCode ? (
+        <p className="mt-2 text-[12px] text-[#6b7280]">
+          {supportCodeLabel ? `${supportCodeLabel}: ` : null}
+          <code>{supportCode}</code>
+        </p>
+      ) : null}
     </div>
     {detail ? (
       <pre className="max-w-xl overflow-auto rounded-[8px] bg-[#f9fafb] border border-[#e5e7eb] p-3 text-left text-[12px] text-[#6b7280]">
@@ -45,7 +55,7 @@ export const ErrorState = ({
         {onRetry ? (
           <button
             onClick={onRetry}
-            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-[#56a09a] hover:bg-[#4a908a] text-[14px] text-white transition-colors"
+            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-primary hover:bg-primary-hover text-[14px] text-white transition-colors"
           >
             <RefreshCw className="w-4 h-4" />
             {retryLabel}

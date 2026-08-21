@@ -49,12 +49,12 @@ interface VariantTokens {
 
 const VARIANTS: Record<ConfirmationVariant, VariantTokens> = {
   success: {
-    soft: 'bg-[#eef5f4] border border-[#5ca69e]/30 text-[#5ca69e]',
-    solid: 'bg-[#5ca69e] text-white shadow-md',
-    confirmBtn: 'bg-[#5ca69e] hover:bg-[#4f928a]',
-    accent: 'text-[#5ca69e]',
-    bar: 'bg-[#5ca69e]',
-    focus: 'focus:ring-[#5ca69e] focus:border-[#5ca69e]',
+    soft: 'bg-primary-50 border border-primary/30 text-primary',
+    solid: 'bg-primary text-white shadow-md',
+    confirmBtn: 'bg-primary hover:bg-primary-hover',
+    accent: 'text-primary',
+    bar: 'bg-primary',
+    focus: 'focus:ring-primary focus:border-primary',
     defaultIcon: Check,
   },
   danger: {

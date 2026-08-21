@@ -1,0 +1,4 @@
+# Mountpoint for the active brand assets (tokens.css + logo).
+# Theme-specific resources.
+# by the configured bind mount. Kept in git so the mount target
+# exists and Docker does not create it as an untracked directory.

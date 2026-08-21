@@ -167,7 +167,7 @@ export const QualityCheckForm = ({
         {!isAddingQualityCheck && (
           <button
             onClick={() => setIsAddingQualityCheck(true)}
-            className="flex items-center gap-1.5 h-[30px] px-3 border border-[#56A09A] text-[#56A09A] hover:bg-[#56A09A] hover:text-white rounded-[6px] text-[13px] font-medium transition-colors"
+            className="flex items-center gap-1.5 h-[30px] px-3 border border-primary text-primary hover:bg-primary hover:text-white rounded-[6px] text-[13px] font-medium transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             {t('dataContract.addDataContract.addQualityCheckButton') ||
@@ -307,7 +307,7 @@ export const QualityCheckForm = ({
                   'dataContract.addDataContract.qualityCheckDescriptionPlaceholder'
                 ) || 'Short explanation of what this SQL check enforces'
               }
-              className="w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors resize-none"
+              className="w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none"
             />
           </div>
 
@@ -331,7 +331,7 @@ export const QualityCheckForm = ({
                         : newQualityCheck.property,
                   })
                 }
-                className="w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white"
+                className="w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white"
               >
                 <option value="">
                   {t(
@@ -361,7 +361,7 @@ export const QualityCheckForm = ({
                     type: e.target.value,
                   })
                 }
-                className="w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white"
+                className="w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white"
               >
                 {QUALITY_CHECK_TYPES.map((type) => (
                   <option key={type.value} value={type.value}>
@@ -387,7 +387,7 @@ export const QualityCheckForm = ({
                     property: e.target.value,
                   })
                 }
-                className="w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white"
+                className="w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white"
               >
                 <option value="">
                   {t(
@@ -465,7 +465,7 @@ export const QualityCheckForm = ({
                     valueMax: '',
                   })
                 }
-                className="h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white"
+                className="h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white"
               >
                 <option value="">
                   {t(
@@ -495,7 +495,7 @@ export const QualityCheckForm = ({
                     placeholder={t(
                       'dataContract.addDataContract.constraintMinValueLabel'
                     )}
-                    className="h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors w-28"
+                    className="h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors w-28"
                   />
                   <input
                     type="text"
@@ -509,7 +509,7 @@ export const QualityCheckForm = ({
                     placeholder={t(
                       'dataContract.addDataContract.constraintMaxValueLabel'
                     )}
-                    className="h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors w-28"
+                    className="h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors w-28"
                   />
                 </>
               ) : (
@@ -525,14 +525,14 @@ export const QualityCheckForm = ({
                   placeholder={t(
                     'dataContract.addDataContract.constraintValueLabel'
                   )}
-                  className="h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors w-40"
+                  className="h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors w-40"
                 />
               )}
 
               <button
                 onClick={handleAddConstraint}
                 disabled={!isConstraintValid()}
-                className="h-[34px] px-4 bg-[#56A09A] hover:bg-[#4a908a] disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
+                className="h-[34px] px-4 bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
               >
                 {t('dataContract.addDataContract.addConstraintButton') || 'Add'}
               </button>
@@ -574,7 +574,7 @@ export const QualityCheckForm = ({
             <button
               onClick={onAddQualityCheck}
               disabled={!canSubmit}
-              className="h-[34px] px-4 bg-[#56A09A] hover:bg-[#4a908a] disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
+              className="h-[34px] px-4 bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
             >
               {t('dataContract.addDataContract.addQualityCheckButton')}
             </button>

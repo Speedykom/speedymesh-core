@@ -1,24 +1,27 @@
 import json
-import uuid as uuid_module
-from django.conf import settings
-from django.http import HttpResponse
-from rest_framework.permissions import AllowAny
 import uuid
+import uuid as uuid_module
+from urllib.parse import parse_qs, urlparse
+
+from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import URLValidator
 from django.db import IntegrityError, transaction
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
-from rest_framework import serializers, status
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.views import APIView
-from rest_framework.pagination import CursorPagination
-from rest_framework.response import Response
-from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
-from urllib.parse import parse_qs, urlparse
+from drf_yasg.utils import swagger_auto_schema
+from rest_framework import serializers, status
+from rest_framework.pagination import CursorPagination
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
 from audit_log.models import AuditLog
+from utils.policy_signing import build_odrl_policy, policy_etag, sign_odrl_policy
+
 from .models import DataspacePublication, DataspaceTransfer
-from utils.policy_signing import build_odrl_policy, sign_odrl_policy, policy_etag
+
 _DSPACE_CONTEXT = "https://w3id.org/dspace/2024/1/context.json"
 _validate_url = URLValidator()
 _LD_JSON = "application/ld+json"
@@ -30,16 +33,20 @@ def _request_id(request) -> str:
 
 
 def _problem_response(status: int, problem_type: str, title: str, detail: str, request_id: str) -> HttpResponse:
-    body = json.dumps({
-        "type": f"https://speedymesh.io/problems/{problem_type}",
-        "title": title,
-        "status": status,
-        "detail": detail,
-        "request_id": request_id,
-    })
+    body = json.dumps(
+        {
+            "type": f"https://speedymesh.io/problems/{problem_type}",
+            "title": title,
+            "status": status,
+            "detail": detail,
+            "request_id": request_id,
+        }
+    )
     resp = HttpResponse(body, status=status, content_type=_PROBLEM_JSON)
     resp["X-Request-Id"] = request_id
     return resp
+
+
 # Adapter API contract identifiers.
 TRANSFER_URN_PREFIX = "urn:transfer:speedymesh:"
 ASSET_URN_PREFIX = "urn:uuid:"
@@ -76,10 +83,7 @@ def _transfer_body(transfer):
     body = {
         "id": _transfer_urn(transfer.provider_pid),
         "state": transfer.state,
-        "asset_id": (
-            f"{ASSET_URN_PREFIX}{transfer.publication.asset_id}"
-            if transfer.publication_id else None
-        ),
+        "asset_id": (f"{ASSET_URN_PREFIX}{transfer.publication.asset_id}" if transfer.publication_id else None),
         "agreement_id": transfer.agreement_id,
         "consumer_did": transfer.consumer_did,
         "data_plane": transfer.data_plane,
@@ -95,10 +99,7 @@ def _transfer_body(transfer):
         body["error"] = {
             "code": transfer.error_code,
             "reason": transfer.error_reason,
-            "occurred_at": (
-                transfer.error_occurred_at.isoformat()
-                if transfer.error_occurred_at else None
-            ),
+            "occurred_at": (transfer.error_occurred_at.isoformat() if transfer.error_occurred_at else None),
         }
     return body
 
@@ -183,25 +184,17 @@ class DataspaceAuditEventSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         event_type = attrs["type"]
-        missing = [
-            field for field in self.REQUIRED_FIELDS_BY_TYPE.get(event_type, [])
-            if not attrs.get(field)
-        ]
+        missing = [field for field in self.REQUIRED_FIELDS_BY_TYPE.get(event_type, []) if not attrs.get(field)]
         if missing:
-            raise serializers.ValidationError({
-                field: "This field is required for this event type."
-                for field in missing
-            })
+            raise serializers.ValidationError(
+                {field: "This field is required for this event type." for field in missing}
+            )
 
         payload = attrs.get("payload") or {}
         if event_type == self.NEGOTIATION_DECLINED and not payload.get("reason"):
-            raise serializers.ValidationError({
-                "payload.reason": "This field is required for this event type."
-            })
+            raise serializers.ValidationError({"payload.reason": "This field is required for this event type."})
         if event_type == self.TRANSFER_FAILED and not payload.get("error_code"):
-            raise serializers.ValidationError({
-                "payload.error_code": "This field is required for this event type."
-            })
+            raise serializers.ValidationError({"payload.error_code": "This field is required for this event type."})
         return attrs
 
 
@@ -216,9 +209,7 @@ class DataspaceAuditBatchSerializer(serializers.Serializer):
         event_ids = [event["id"] for event in events]
         duplicate_ids = sorted({event_id for event_id in event_ids if event_ids.count(event_id) > 1})
         if duplicate_ids:
-            raise serializers.ValidationError(
-                f"Duplicate event IDs in batch: {', '.join(duplicate_ids)}"
-            )
+            raise serializers.ValidationError(f"Duplicate event IDs in batch: {', '.join(duplicate_ids)}")
         return events
 
 
@@ -234,12 +225,7 @@ def _dataspace_actor_uuid(event, request):
 
 
 def _dataspace_resource_uuid(event):
-    identifier = (
-        event.get("asset_id")
-        or event.get("agreement_id")
-        or event.get("transfer_id")
-        or event["id"]
-    )
+    identifier = event.get("asset_id") or event.get("agreement_id") or event.get("transfer_id") or event["id"]
     return _stable_dataspace_uuid(f"resource:{identifier}")
 
 
@@ -295,10 +281,12 @@ class DataspaceAssetCursorPagination(CursorPagination):
         next_cursor = None
         if next_link:
             next_cursor = parse_qs(urlparse(next_link).query).get(self.cursor_query_param, [None])[0]
-        return Response({
-            "items": data,
-            "next_cursor": next_cursor,
-        })
+        return Response(
+            {
+                "items": data,
+                "next_cursor": next_cursor,
+            }
+        )
 
 
 class DataspaceAssetsView(APIView):
@@ -330,14 +318,10 @@ class DataspaceAssetsView(APIView):
         responses={200: openapi.Response("Paginated list of dataspace assets")},
     )
     def get(self, request):
-        qs = (
-            DataspacePublication.objects
-            .filter(
-                status=DataspacePublication.Status.APPROVED,
-                visibility=DataspacePublication.Visibility.LISTED,
-            )
-            .select_related("data_product", "published_by")
-        )
+        qs = DataspacePublication.objects.filter(
+            status=DataspacePublication.Status.APPROVED,
+            visibility=DataspacePublication.Visibility.LISTED,
+        ).select_related("data_product", "published_by")
         dataspace = request.query_params.get("dataspace")
         if dataspace:
             qs = qs.filter(dataspace_id=dataspace)
@@ -346,7 +330,6 @@ class DataspaceAssetsView(APIView):
         page = paginator.paginate_queryset(qs, request)
         serializer = DataspaceAssetSerializer(page, many=True)
         return paginator.get_paginated_response(serializer.data)
-
 
 
 class AssetPolicyView(APIView):
@@ -375,18 +358,15 @@ class AssetPolicyView(APIView):
         req_id = _request_id(request)
 
         try:
-            pub = (
-                DataspacePublication.objects
-                .select_related("data_product")
-                .get(
-                    asset_id=asset_id,
-                    status=DataspacePublication.Status.APPROVED,
-                    visibility=DataspacePublication.Visibility.LISTED,
-                )
+            pub = DataspacePublication.objects.select_related("data_product").get(
+                asset_id=asset_id,
+                status=DataspacePublication.Status.APPROVED,
+                visibility=DataspacePublication.Visibility.LISTED,
             )
         except DataspacePublication.DoesNotExist:
             return _problem_response(
-                404, "policy-not-found",
+                404,
+                "policy-not-found",
                 "Policy not found",
                 f"No policy is bound to asset {asset_id}",
                 req_id,
@@ -417,6 +397,8 @@ class AssetPolicyView(APIView):
         resp["ETag"] = etag
         resp["X-Request-Id"] = req_id
         return resp
+
+
 class DataspaceAssetSelfDescriptionSerializer(serializers.ModelSerializer):
     def to_representation(self, pub):
         dp = pub.data_product
@@ -425,14 +407,16 @@ class DataspaceAssetSelfDescriptionSerializer(serializers.ModelSerializer):
             desc = desc.get("purpose", desc.get("text", ""))
 
         distributions = []
-        for port in (dp.output_ports or []):
+        for port in dp.output_ports or []:
             contract_id = port.get("dataContractId")
             if contract_id:
-                distributions.append({
-                    "@type": "dcat:Distribution",
-                    "dct:format": {"@id": _PARQUET_FORMAT_IRI},
-                    "dcat:accessService": {"@id": f"urn:uuid:{contract_id}"},
-                })
+                distributions.append(
+                    {
+                        "@type": "dcat:Distribution",
+                        "dct:format": {"@id": _PARQUET_FORMAT_IRI},
+                        "dcat:accessService": {"@id": f"urn:uuid:{contract_id}"},
+                    }
+                )
 
         keywords = [t.name for t in dp.tags.all()]
 
@@ -483,9 +467,9 @@ class DataspaceAssetDetailView(APIView):
     )
     def get(self, request, asset_id):
         pub = get_object_or_404(
-            DataspacePublication.objects
-                .select_related("data_product", "data_product__domain", "published_by")
-                .prefetch_related("data_product__tags"),
+            DataspacePublication.objects.select_related(
+                "data_product", "data_product__domain", "published_by"
+            ).prefetch_related("data_product__tags"),
             asset_id=asset_id,
             status=DataspacePublication.Status.APPROVED,
             visibility=DataspacePublication.Visibility.LISTED,
@@ -516,17 +500,27 @@ class DataspaceTransferRequestView(APIView):
         ),
         manual_parameters=[
             openapi.Parameter(
-                "Idempotency-Key", openapi.IN_HEADER, type=openapi.TYPE_STRING,
-                required=True, description="UUID; safe retry within 24h",
+                "Idempotency-Key",
+                openapi.IN_HEADER,
+                type=openapi.TYPE_STRING,
+                required=True,
+                description="UUID; safe retry within 24h",
             ),
         ],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
             required=["asset_id", "agreement_id", "consumer_did", "data_plane", "target"],
             properties={
-                "asset_id": openapi.Schema(type=openapi.TYPE_STRING, description="Published asset id (UUID or urn:uuid:<uuid>)"),
-                "agreement_id": openapi.Schema(type=openapi.TYPE_STRING, description="Negotiated agreement URN; logged, not validated by the adapter"),
-                "consumer_did": openapi.Schema(type=openapi.TYPE_STRING, example="did:web:smelter-malaysia.example/connector"),
+                "asset_id": openapi.Schema(
+                    type=openapi.TYPE_STRING, description="Published asset id (UUID or urn:uuid:<uuid>)"
+                ),
+                "agreement_id": openapi.Schema(
+                    type=openapi.TYPE_STRING,
+                    description="Negotiated agreement URN; logged, not validated by the adapter",
+                ),
+                "consumer_did": openapi.Schema(
+                    type=openapi.TYPE_STRING, example="did:web:smelter-malaysia.example/connector"
+                ),
                 "data_plane": openapi.Schema(type=openapi.TYPE_STRING, enum=list(DataspaceTransfer.DataPlane.values)),
                 "target": openapi.Schema(type=openapi.TYPE_OBJECT, description="Plane-specific destination descriptor"),
                 "options": openapi.Schema(type=openapi.TYPE_OBJECT, description="pseudonymize_fields / format_hint"),
@@ -547,16 +541,23 @@ class DataspaceTransferRequestView(APIView):
         idem_raw = request.headers.get("Idempotency-Key")
         if not idem_raw:
             return _problem(
-                400, "missing-idempotency-key", "Missing Idempotency-Key",
+                400,
+                "missing-idempotency-key",
+                "Missing Idempotency-Key",
                 "POST /transfers requires an Idempotency-Key header (UUID).",
-                request, instance,
+                request,
+                instance,
             )
         try:
             idem_key = uuid.UUID(str(idem_raw))
         except ValueError:
             return _problem(
-                400, "invalid-idempotency-key", "Invalid Idempotency-Key",
-                "Idempotency-Key must be a UUID.", request, instance,
+                400,
+                "invalid-idempotency-key",
+                "Invalid Idempotency-Key",
+                "Idempotency-Key must be a UUID.",
+                request,
+                instance,
             )
 
         data = request.data
@@ -568,84 +569,116 @@ class DataspaceTransferRequestView(APIView):
         options = data.get("options") or {}
         if not isinstance(options, dict):
             return _problem(
-                422, "invalid-request", "Invalid transfer request",
-                "options must be an object.", request, instance,
+                422,
+                "invalid-request",
+                "Invalid transfer request",
+                "options must be an object.",
+                request,
+                instance,
             )
 
         missing = [
-            f for f, v in [
+            f
+            for f, v in [
                 ("asset_id", asset_id_raw),
                 ("agreement_id", agreement_id),
                 ("consumer_did", consumer_did),
                 ("data_plane", data_plane),
                 ("target", target),
-            ] if not v
+            ]
+            if not v
         ]
         if missing:
             return _problem(
-                400, "invalid-request", "Invalid transfer request",
-                f"Missing required field(s): {', '.join(missing)}", request, instance,
+                400,
+                "invalid-request",
+                "Invalid transfer request",
+                f"Missing required field(s): {', '.join(missing)}",
+                request,
+                instance,
             )
 
         asset_id = _parse_asset_id(asset_id_raw)
         if asset_id is None:
             return _problem(
-                400, "invalid-request", "Invalid transfer request",
-                "asset_id is not a valid asset identifier.", request, instance,
+                400,
+                "invalid-request",
+                "Invalid transfer request",
+                "asset_id is not a valid asset identifier.",
+                request,
+                instance,
             )
 
         if data_plane not in DataspaceTransfer.DataPlane.values:
             return _problem(
-                422, "unsupported-data-plane", "Unsupported data plane",
+                422,
+                "unsupported-data-plane",
+                "Unsupported data plane",
                 f"data_plane '{data_plane}' is not supported. "
                 f"Supported: {', '.join(DataspaceTransfer.DataPlane.values)}.",
-                request, instance,
+                request,
+                instance,
             )
 
         if not isinstance(target, dict):
             return _problem(
-                422, "invalid-target", "Invalid transfer target",
-                "target must be an object.", request, instance,
+                422,
+                "invalid-target",
+                "Invalid transfer target",
+                "target must be an object.",
+                request,
+                instance,
             )
-        missing_target = [
-            f for f in self._REQUIRED_TARGET_FIELDS[data_plane] if not target.get(f)
-        ]
+        missing_target = [f for f in self._REQUIRED_TARGET_FIELDS[data_plane] if not target.get(f)]
         if missing_target:
             return _problem(
-                422, "invalid-target", "Invalid transfer target",
+                422,
+                "invalid-target",
+                "Invalid transfer target",
                 f"target missing field(s) for {data_plane}: {', '.join(missing_target)}",
-                request, instance,
+                request,
+                instance,
             )
         endpoint = target.get("endpoint")
         if endpoint:
             if not isinstance(endpoint, str):
                 return _problem(
-                    422, "invalid-target", "Invalid transfer target",
-                    "target.endpoint must be a string.", request, instance,
+                    422,
+                    "invalid-target",
+                    "Invalid transfer target",
+                    "target.endpoint must be a string.",
+                    request,
+                    instance,
                 )
             try:
                 _validate_url(endpoint)
             except DjangoValidationError:
                 return _problem(
-                    422, "invalid-target", "Invalid transfer target",
-                    "target.endpoint is not a valid URL.", request, instance,
+                    422,
+                    "invalid-target",
+                    "Invalid transfer target",
+                    "target.endpoint is not a valid URL.",
+                    request,
+                    instance,
                 )
 
         # Idempotent replay: same key returns the original descriptor (§3.4).
-        existing = (
-            DataspaceTransfer.objects.select_related("publication")
-            .filter(idempotency_key=idem_key).first()
-        )
+        existing = DataspaceTransfer.objects.select_related("publication").filter(idempotency_key=idem_key).first()
         if existing is not None:
             existing_asset_id = existing.publication.asset_id if existing.publication else None
-            if (existing.agreement_id != agreement_id
-                    or existing.consumer_did != consumer_did
-                    or existing.data_plane != data_plane
-                    or existing_asset_id != asset_id):
+            if (
+                existing.agreement_id != agreement_id
+                or existing.consumer_did != consumer_did
+                or existing.data_plane != data_plane
+                or existing_asset_id != asset_id
+            ):
                 return _problem(
-                    409, "idempotency-conflict", "Idempotency conflict",
+                    409,
+                    "idempotency-conflict",
+                    "Idempotency conflict",
                     "Idempotency-Key already used with different transfer parameters.",
-                    request, instance,
+                    request,
+                    instance,
                 )
             return self._accepted(existing)
 
@@ -656,21 +689,23 @@ class DataspaceTransferRequestView(APIView):
                 asset_id=asset_id,
                 status=DataspacePublication.Status.APPROVED,
                 visibility=DataspacePublication.Visibility.LISTED,
-            ).first()
+            )
+            .first()
         )
         if pub is None:
             return _problem(
-                404, "asset-not-found", "Asset not found",
+                404,
+                "asset-not-found",
+                "Asset not found",
                 f"No published asset found for asset_id '{asset_id_raw}'.",
-                request, instance,
+                request,
+                instance,
             )
 
         applied_rules = {
             "policy": pub.policy_template_ref,
             "data_contract_ids": [
-                port["dataContractId"]
-                for port in (pub.data_product.output_ports or [])
-                if port.get("dataContractId")
+                port["dataContractId"] for port in (pub.data_product.output_ports or []) if port.get("dataContractId")
             ],
             "pseudonymize_fields": options.get("pseudonymize_fields", []),
             "format_hint": options.get("format_hint"),
@@ -689,15 +724,15 @@ class DataspaceTransferRequestView(APIView):
             )
         except IntegrityError:
             # Concurrent request with the same key won the race; return the winner.
-            existing = (
-                DataspaceTransfer.objects.select_related("publication")
-                .filter(idempotency_key=idem_key).first()
-            )
+            existing = DataspaceTransfer.objects.select_related("publication").filter(idempotency_key=idem_key).first()
             if existing is None:
                 return _problem(
-                    409, "idempotency-conflict", "Idempotency conflict",
+                    409,
+                    "idempotency-conflict",
+                    "Idempotency conflict",
                     "Concurrent transfer request conflict; please retry.",
-                    request, instance,
+                    request,
+                    instance,
                 )
             return self._accepted(existing)
 
@@ -736,17 +771,22 @@ class DataspaceTransferDetailView(APIView):
         provider_pid = _parse_transfer_id(transfer_id)
         if provider_pid is None:
             return _problem(
-                404, "transfer-not-found", "Transfer not found",
-                f"'{transfer_id}' is not a valid transfer identifier.", request, instance,
+                404,
+                "transfer-not-found",
+                "Transfer not found",
+                f"'{transfer_id}' is not a valid transfer identifier.",
+                request,
+                instance,
             )
-        transfer = (
-            DataspaceTransfer.objects.select_related("publication")
-            .filter(provider_pid=provider_pid).first()
-        )
+        transfer = DataspaceTransfer.objects.select_related("publication").filter(provider_pid=provider_pid).first()
         if transfer is None:
             return _problem(
-                404, "transfer-not-found", "Transfer not found",
-                f"No transfer found with id '{transfer_id}'.", request, instance,
+                404,
+                "transfer-not-found",
+                "Transfer not found",
+                f"No transfer found with id '{transfer_id}'.",
+                request,
+                instance,
             )
         return Response(_transfer_body(transfer), content_type="application/json")
 
@@ -776,9 +816,7 @@ class DataspaceAuditView(APIView):
 
         source_event_ids = [event["id"] for event in events]
         existing_event_ids = set(
-            AuditLog.objects
-            .filter(source_event_id__in=source_event_ids)
-            .values_list("source_event_id", flat=True)
+            AuditLog.objects.filter(source_event_id__in=source_event_ids).values_list("source_event_id", flat=True)
         )
 
         with transaction.atomic():

@@ -46,7 +46,6 @@ export function InlineCreator({
 
   const config = isOrg
     ? {
-        color: '#56a09a',
         Icon: Building2,
         header: t('usersView.inviteModal.createNewOrg'),
         label: t('createOrgModal.orgNameLabel'),
@@ -56,7 +55,6 @@ export function InlineCreator({
         creatingBtn: t('createOrgModal.creatingBtn'),
       }
     : {
-        color: '#5ca69e',
         Icon: Users,
         header: t('usersView.inviteModal.createNewTeam'),
         label: t('createTeamModal.teamNameLabel'),
@@ -127,8 +125,8 @@ export function InlineCreator({
     }
   };
 
-  const borderColor = `${config.color}4d`;
-  const bgColor = `${config.color}14`;
+  const borderColor = 'rgb(var(--color-primary) / 0.3)';
+  const bgColor = 'rgb(var(--color-primary) / 0.08)';
 
   return (
     <div
@@ -139,10 +137,10 @@ export function InlineCreator({
         className="flex items-center gap-2 px-4 py-2.5 border-b"
         style={{ background: bgColor, borderColor: borderColor }}
       >
-        <config.Icon size={13} style={{ color: config.color }} />
+        <config.Icon size={13} style={{ color: 'rgb(var(--color-primary))' }} />
         <span
           className="text-[12px] font-semibold uppercase tracking-wide"
-          style={{ color: config.color }}
+          style={{ color: 'rgb(var(--color-primary))' }}
         >
           {config.header}
         </span>
@@ -184,8 +182,9 @@ export function InlineCreator({
             }`}
             onFocus={(e) => {
               if (!error && !nameTaken && trimmed.length < 3) {
-                e.currentTarget.style.borderColor = config.color;
-                e.currentTarget.style.boxShadow = `0 0 0 1px ${config.color}`;
+                e.currentTarget.style.borderColor = 'rgb(var(--color-primary))';
+                e.currentTarget.style.boxShadow =
+                  '0 0 0 1px rgb(var(--color-primary))';
               }
             }}
             onBlur={(e) => {
@@ -241,7 +240,7 @@ export function InlineCreator({
             onClick={handleCreate}
             disabled={isLoading || !trimmed || nameTaken || trimmed.length < 3}
             className="flex-[2] py-2 rounded-lg text-white text-[13.5px] font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            style={{ background: config.color }}
+            style={{ background: 'rgb(var(--color-primary))' }}
           >
             {isLoading ? config.creatingBtn : config.createBtn}
           </button>

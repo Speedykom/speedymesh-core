@@ -4,6 +4,7 @@ import { Unauthorized } from '@/common/components/ui/Unauth';
 import { usePermission } from '@/common/hooks/use-permission';
 import { DashboardList } from '@/modules/superset/views/List';
 import { useMeQuery } from '@modules/auth/auth';
+import { Loading } from '@/common/components/ui/Loading';
 import { useTranslation } from 'react-i18next';
 
 export default function Dashboard() {
@@ -13,7 +14,7 @@ export default function Dashboard() {
 
   // Check team or organization membership
   const isMemberOfTeamOrOrg = userData?.team_org_membership;
-  if (isLoading) return <p>{t('common.loading')}</p>;
+  if (isLoading) return <Loading />;
 
   return (
     <Layout>
@@ -26,8 +27,7 @@ export default function Dashboard() {
         <div>
           {!isMemberOfTeamOrOrg && (
             <p className="text-center text-red-500 mt-4 max-w-md mx-auto">
-              Some elements may not be visible due to limited access. You are
-              not assigned to any organization or team!
+              {t('common.limitedAccessWarning')}
             </p>
           )}
           <Unauthorized />

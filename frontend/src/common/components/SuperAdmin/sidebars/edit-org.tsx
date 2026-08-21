@@ -70,6 +70,14 @@ export default function EditOrgModal({
     onClose();
   };
 
+  const changeMessage = (nameChanged: boolean, adminChanged: boolean) => {
+    if (nameChanged && adminChanged)
+      return t('editOrgSidebar.successNameAndAdminUpdated');
+    if (adminChanged) return t('editOrgSidebar.successAdminUpdated');
+    if (nameChanged) return t('editOrgSidebar.successNameUpdated');
+    return t('editOrgSidebar.successNoChanges');
+  };
+
   const handleSubmit = async () => {
     const trimmed = orgName.trim();
     if (!trimmed) {
@@ -81,6 +89,8 @@ export default function EditOrgModal({
       return;
     }
     setOrgNameError('');
+
+    const nameChanged = trimmed !== (data?.organization_name ?? '').trim();
 
     if (adminResult.mode === 'invite') {
       if (!adminResult.email.trim()) {
@@ -116,15 +126,22 @@ export default function EditOrgModal({
             ? { message: adminResult.message.trim() }
             : {}),
         }).unwrap();
-        toast.success(t('editOrgSidebar.successMessageWithInvite'));
+        toast.success(
+          nameChanged
+            ? t('editOrgSidebar.successNameUpdatedWithInvite')
+            : t('editOrgSidebar.successInviteSent')
+        );
       } catch (err: any) {
         const errorMsg: string = err?.data?.error?.toLowerCase() ?? '';
+        const reason = errorMsg.includes('pending')
+          ? t('editOrgSidebar.invitePending')
+          : err?.status === 409
+            ? t('editOrgSidebar.inviteEmailExists')
+            : t('editOrgSidebar.inviteFailed');
         toast.warning(
-          errorMsg.includes('pending')
-            ? t('editOrgSidebar.invitePending')
-            : err?.status === 409
-              ? t('editOrgSidebar.inviteEmailExists')
-              : t('editOrgSidebar.inviteFailed')
+          nameChanged
+            ? `${t('editOrgSidebar.successNameUpdated')} ${reason}`
+            : reason
         );
       }
       handleClose();
@@ -141,7 +158,9 @@ export default function EditOrgModal({
             organization_admin: adminResult.userId,
           } as any,
         }).unwrap();
-        toast.success(t('editOrgSidebar.successMessage'));
+        toast.success(
+          changeMessage(nameChanged, adminResult.userId !== currentAdmin?.id)
+        );
         handleClose();
       } catch (err: any) {
         const msg: string = err?.data?.error ?? '';
@@ -162,7 +181,7 @@ export default function EditOrgModal({
           ...(currentAdmin ? { organization_admin: currentAdmin.id } : {}),
         } as any,
       }).unwrap();
-      toast.success(t('editOrgSidebar.successMessage'));
+      toast.success(changeMessage(nameChanged, false));
       handleClose();
     } catch {
       toast.error(t('editOrgSidebar.errorMessage'));
@@ -197,7 +216,7 @@ export default function EditOrgModal({
             type="button"
             onClick={handleSubmit}
             disabled={submitDisabled}
-            className="px-5 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading
               ? t('editOrgSidebar.updatingBtn')

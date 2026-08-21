@@ -1,9 +1,11 @@
+@import './tokens/default.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 body {
-  background-color: #f3f4f6;
+  background-color: rgb(var(--color-app-bg));
   font-size: 15px;
 }
 
@@ -58,8 +60,8 @@ body {
   background: conic-gradient(
     from var(--pipeline-angle),
     transparent 0%,
-    #56a09a 20%,
-    #a8d5d1 35%,
+    rgb(var(--color-primary-500)) 20%,
+    rgb(var(--color-primary-300)) 35%,
     transparent 50%
   );
   -webkit-mask:
@@ -74,7 +76,7 @@ body {
 
 .pipeline-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 8px 28px rgba(86, 160, 154, 0.12);
+  box-shadow: 0 8px 28px rgb(var(--color-primary-500) / 0.12);
 }
 
 .pipeline-card:hover::before {
@@ -98,14 +100,14 @@ body {
 
 .react-datepicker {
   font-family: inherit;
-  border: 1px solid #e5e7eb;
+  border: 1px solid rgb(var(--color-tremor-border-default));
   border-radius: 0.5rem;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
 }
 
 .react-datepicker__header {
-  background-color: #0d9488;
-  border-bottom: 1px solid #0d9488;
+  background-color: rgb(var(--color-datepicker-accent));
+  border-bottom: 1px solid rgb(var(--color-datepicker-accent));
   border-radius: 0.5rem 0.5rem 0 0;
 }
 
@@ -117,18 +119,18 @@ body {
 .react-datepicker__day--selected,
 .react-datepicker__day--in-selecting-range,
 .react-datepicker__day--in-range {
-  background-color: #0d9488;
+  background-color: rgb(var(--color-datepicker-accent));
   color: white;
 }
 
 .react-datepicker__day--keyboard-selected {
-  background-color: #14b8a6;
+  background-color: rgb(var(--color-datepicker-accent-strong));
   color: white;
 }
 
 .react-datepicker__day:hover {
-  background-color: #5eead4;
-  color: #0f172a;
+  background-color: rgb(var(--color-datepicker-hover-bg));
+  color: rgb(var(--color-datepicker-hover-text));
 }
 
 .react-datepicker__navigation--previous,
@@ -138,5 +140,5 @@ body {
 
 .react-datepicker__navigation--previous:hover,
 .react-datepicker__navigation--next:hover {
-  border-color: #f0fdfa;
+  border-color: rgb(var(--color-datepicker-hover-border));
 }

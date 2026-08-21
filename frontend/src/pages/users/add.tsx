@@ -8,6 +8,7 @@ import {
 } from '@tremor/react';
 import { useState } from 'react';
 import Layout from '@/common/components/layout/Layout';
+import TopBar from '@/common/components/layout/TopBar';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import {
   EnvelopeIcon,
@@ -398,6 +399,7 @@ export default function UserAdd() {
   const { hasPermission } = usePermission();
   return (
     <Layout>
+      <TopBar />
       {hasPermission('user:add') ? <AddUser /> : <Unauthorized />}
     </Layout>
   );

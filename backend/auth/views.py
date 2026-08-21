@@ -36,9 +36,45 @@ PASSWORD_RESET_TOKEN_TTL = timedelta(minutes=30)
 # One message for every outcome a caller is allowed to tell apart: an address
 # with an account, one without, and one we declined to look up.
 PASSWORD_RESET_ACCEPTED_MESSAGE = "Reset password link has been sent to your email"
+# A used token stays on record slightly longer than it is accepted for, so it can
+# never come back as unused while the signature is still valid.
+PASSWORD_RESET_USED_GRACE = timedelta(minutes=1)
 
 
 logger = logging.getLogger(__name__)
+
+
+def _password_reset_used_key(jti: str) -> str:
+    return f"password_reset_used:{jti}"
+
+
+def _claim_reset_token(jti: str, expires_at: int) -> bool:
+    """Record a reset token as used, returning False if it already was.
+
+    The link is a single-use credential: it sits in a mailbox for 30 minutes,
+    and both the email and the expired screen promise it only works once.
+    SET NX is what makes that true under a double submit — of two concurrent
+    requests only the one that creates the key may go on to set a password.
+    """
+    ttl = int(expires_at - datetime.utcnow().timestamp() + PASSWORD_RESET_USED_GRACE.total_seconds())
+    return bool(redis_client_for_hop.set(_password_reset_used_key(jti), "1", nx=True, ex=max(ttl, 1)))
+
+
+def _release_reset_token(jti: str) -> None:
+    """Give a claimed token back after a failure the user can correct.
+
+    A password Keycloak turns down on policy must not burn the link, or the
+    user has to request a new email just to type a longer password.
+    """
+    try:
+        redis_client_for_hop.delete(_password_reset_used_key(jti))
+    except Exception:
+        # Nothing to do but leave it claimed; the user can request a new link.
+        logger.exception("Failed to release a password reset token after a rejected password")
+
+
+def _reset_token_is_used(jti: str) -> bool:
+    return bool(redis_client_for_hop.exists(_password_reset_used_key(jti)))
 
 
 class KeycloakTokenAPI(APIView):
@@ -541,12 +577,24 @@ class PasswordAPI(APIView):
             if decode.get("purpose") != PASSWORD_RESET_PURPOSE:
                 raise jwt.InvalidTokenError
             user_id = decode.get("id")
-            if not user_id:
+            jti = decode.get("jti")
+            expires_at = decode.get("exp")
+            if not user_id or not jti or not expires_at:
                 raise jwt.InvalidTokenError
         except jwt.ExpiredSignatureError:
             return Response({"errorMessage": "Reset password token expired"}, status=status.HTTP_401_UNAUTHORIZED)
         except jwt.InvalidTokenError:
             return Response({"errorMessage": "Invalid reset password token"}, status=status.HTTP_401_UNAUTHORIZED)
+
+        try:
+            if not _claim_reset_token(jti, expires_at):
+                logger.info("Rejected a password reset token that had already been used")
+                return Response({"errorMessage": "Invalid reset password token"}, status=status.HTTP_401_UNAUTHORIZED)
+        except Exception:
+            logger.exception("Redis unavailable; cannot enforce single use of the password reset token")
+            return Response(
+                {"errorMessage": "Unable to create user password"}, status=status.HTTP_503_SERVICE_UNAVAILABLE
+            )
 
         try:
             keycloak_admin = get_keycloak_admin()
@@ -558,6 +606,7 @@ class PasswordAPI(APIView):
             # generic server error they cannot act on.
             if 400 <= (error.response_code or 500) < 500:
                 logger.info("Keycloak rejected the new password: %s", error)
+                _release_reset_token(jti)
                 return Response(
                     {"errorMessage": "Password does not meet the password policy"},
                     status=status.HTTP_400_BAD_REQUEST,
@@ -784,6 +833,19 @@ class ResetPasswordAPI(APIView):
             decode = jwt.decode(token, PASSWORD_RESET_SIGNING_KEY, algorithms=["HS256"])
             if decode.get("purpose") != PASSWORD_RESET_PURPOSE:
                 raise jwt.InvalidTokenError
+            jti = decode.get("jti")
+            if not jti:
+                raise jwt.InvalidTokenError
+
+            try:
+                already_used = _reset_token_is_used(jti)
+            except Exception:
+                logger.exception("Redis unavailable; could not check whether the reset token was used")
+                already_used = False
+
+            if already_used:
+                return Response({"errorMessage": "Reset password token expired"}, status=status.HTTP_401_UNAUTHORIZED)
+
             return Response({"valid": True}, status=status.HTTP_200_OK)
         except jwt.ExpiredSignatureError:
             return Response({"errorMessage": "Reset password token expired"}, status=status.HTTP_401_UNAUTHORIZED)

@@ -24,6 +24,7 @@ import {
 } from '@/modules/data-product/data-product';
 import { Loading } from '@/common/components/ui/Loading';
 import { branding } from '@/common/config/branding';
+import { logger } from '@/common/utils/logger';
 
 const formatDate = (dateString: string) => {
   const date = new Date(dateString);
@@ -231,7 +232,9 @@ export default function SharedDataProductPage() {
   });
 
   // eslint-disable-next-line no-console
-  console.log('Exposure Details:', exposureDetails);
+  logger.debug('Exposure details loaded', {
+    hasExposureDetails: Boolean(exposureDetails),
+  });
 
   // const { data: dataProductExposures } = useGetDataProductExposuresQuery(
   //   '9f99c003-51c0-499d-ab42-ce2d6f95e9b9'
@@ -243,7 +246,7 @@ export default function SharedDataProductPage() {
       window.open(url, '_blank');
     } catch (error) {
       // eslint-disable-next-line no-console
-      console.error(error);
+      logger.error(error);
     } finally {
       setTimeout(() => setDownloadingFormat(''), 1000);
     }

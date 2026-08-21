@@ -2,9 +2,10 @@ import logging
 import os
 import smtplib
 from datetime import datetime, timezone
+from email.mime.image import MIMEImage
+from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
-import pyclamd
 from django.conf import settings
 from django.core.cache import cache
 from django.http import (
@@ -23,6 +24,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from utils.audit_logger import audit_logger
+from utils.clamav import ClamAVScanError, scan_file_for_viruses, virus_scan_unavailable_response
 from utils.generators import get_random_secret
 from utils.keycloak_auth import get_current_user_id, get_keycloak_admin, is_user_active_admin
 from utils.minio import client
@@ -95,19 +97,42 @@ class UserListView(APIView):
             template_file_name = f"new_account_{current_language.upper()}.jinja.html"
             frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI")
 
+            # The logo is sent as an inline CID attachment (see below) rather than a
+            # base64 data URI, because Gmail and most webmail clients refuse to render
+            # data: image URIs in email.
+            logo_bytes = b""
+            logo_cid = "speedymesh_logo"
+            logo_path = "email_templates/logo.png"
+            if os.path.exists(logo_path):
+                with open(logo_path, "rb") as lf:
+                    logo_bytes = lf.read()
+
             with open("email_templates/" + template_file_name) as f:
                 body = Template(f.read()).render(
                     name=user["firstName"],
                     username=user["username"],
                     password=user["password"],
+                    email=user["email"],
                     frontend_url=frontend_url,
+                    logo_src=f"cid:{logo_cid}" if logo_bytes else "",
+                    accent_color="#3a7a72",
                 )
 
             sender = os.getenv("MAIL_USER")
             recipients = [user["email"]]
             password = os.getenv("MAIL_PASSWORD")
 
-            msg = MIMEText(body, "html")
+            if logo_bytes:
+                # Embed the logo as a related inline part so `cid:` resolves in the client.
+                msg = MIMEMultipart("related")
+                msg.attach(MIMEText(body, "html"))
+                img = MIMEImage(logo_bytes, "png")
+                img.add_header("Content-ID", f"<{logo_cid}>")
+                img.add_header("Content-Disposition", "inline", filename="logo.png")
+                msg.attach(img)
+            else:
+                msg = MIMEText(body, "html")
+
             msg["Subject"] = subject
             msg["From"] = sender
             msg["To"] = ", ".join(recipients)
@@ -116,8 +141,8 @@ class UserListView(APIView):
                 smtp_server.login(sender, password)
                 smtp_server.sendmail(sender, recipients, msg.as_string())
             return True
-        except Exception as e:
-            logging.error(f"failed to send welcome email: {str(e)}")
+        except Exception:
+            logger.exception("Failed to send welcome email")
             return False
 
     @swagger_auto_schema(
@@ -195,8 +220,8 @@ class UserListView(APIView):
             if role:
                 try:
                     keycloak_admin.assign_realm_roles(user_id=user_id, roles=[role])
-                except Exception as e:
-                    logging.error(f"role assign failure ... {str(e)}")
+                except Exception:
+                    logger.exception("Failed to assign role")
 
             user = {
                 "id": user_id,
@@ -227,7 +252,7 @@ class UserListView(APIView):
             return Response({"message": response_message, "user": user}, status=status.HTTP_201_CREATED)
 
         except Exception as e:
-            logging.error(f"error user creation.. {str(e)}")
+            logger.exception("Failed to create user")
             return Response(
                 {"error": "user creation failure", "details": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
@@ -620,16 +645,17 @@ class UserAvatarView(APIView):
             response["Content-Disposition"] = f'inline; filename="{object_name}"'
             return response
         except Exception as err:
-            logging.error(f"Error retrieving avatar: {err}")
+            logger.exception("Failed to retrieve avatar")
             return HttpResponseServerError(f"Error: {err}")
 
     @swagger_auto_schema(
         operation_summary="Upload user avatar",
-        operation_description="Uploads a new avatar image for a specific user to MinIO. Runs a virus scan before storing.",
+        operation_description="Uploads a new avatar image for a specific user to MinIO. Always runs a virus scan before storing.",
         tags=["Users"],
         responses={
             200: "Avatar uploaded successfully",
             400: "Bad request or malicious file detected",
+            503: "Virus scanner unavailable",
             500: "Upload failed",
         },
     )
@@ -642,19 +668,21 @@ class UserAvatarView(APIView):
             return HttpResponseBadRequest("Bad request: User ID parameter is missing.")
 
         uploaded_file = request.FILES.get("uploadedFile")
+        if not uploaded_file:
+            return HttpResponseBadRequest("No file uploaded.")
 
-        cd = pyclamd.ClamdNetworkSocket(host="clamav", port=3310)
-        scan_result = cd.scan_stream(uploaded_file.read())
+        try:
+            scan_result = scan_file_for_viruses(uploaded_file)
+        except ClamAVScanError:
+            return virus_scan_unavailable_response()
         if scan_result is not None:
-            logging.error(f"Malicious File Upload in Avatar : {scan_result}")
+            logger.error(f"Malicious File Upload in Avatar : {scan_result}")
             return Response(
                 {"errorMessage": f"Malicious File Upload: {scan_result}"}, status=status.HTTP_400_BAD_REQUEST
             )
         # seeking to 0 in the uploaded_file because scan_stream does not release the pointer
         uploaded_file.seek(0)
 
-        if not uploaded_file:
-            return HttpResponseBadRequest("No file uploaded.")
         try:
             bucket_name = "avatars"
             prefix = f"{user_id}/"
@@ -680,7 +708,7 @@ class UserAvatarView(APIView):
 
             return Response({"message": "Avatar uploaded successfully"}, status=status.HTTP_200_OK)
         except Exception as err:
-            logging.error(f"Unable to update the user avatar: {str(err)}")
+            logger.exception("Failed to update user avatar")
             return Response(
                 {"errorMessage": f"Unable to update the user avatar: {str(err)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,

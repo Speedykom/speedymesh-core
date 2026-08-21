@@ -373,7 +373,7 @@ class KeyCloakLoginAPI(APIView):
             )
 
             if not credentials:
-                print("invalid credentials received")
+                logger.warning("Invalid credentials received")
                 return Response(
                     {"result": "authentication failed, invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED
                 )

@@ -515,6 +515,7 @@ function SetupStep({
         firstName,
         lastName,
         password,
+        language: (i18n.language ?? 'en').toUpperCase().slice(0, 2),
       }).unwrap();
       onSuccess();
     } catch (err: any) {

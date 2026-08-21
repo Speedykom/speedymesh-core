@@ -362,6 +362,7 @@ class OrgDashboardMonthlyStatsView(APIView):
                     'team_count': live_team_count,
                     'member_count': live_member_count,
                     'invitation_count': live_invitation_count,
+                    'counts_disabled_users': False,
                 },
             )
         except Exception as e:
@@ -380,6 +381,7 @@ class OrgDashboardMonthlyStatsView(APIView):
         team_values = []
         member_values = []
         invitation_values = []
+        member_counts_disabled_users = []
         month_labels = []
 
         for (yr, mo) in month_keys:
@@ -401,6 +403,12 @@ class OrgDashboardMonthlyStatsView(APIView):
             # No audit trail exists for org/team membership changes, so this can only
             # reflect the current live count — earlier months fall back to 0.
             member_values.append(snap.member_count if snap else 0)
+            # True = this month's count still includes disabled users (old
+            # semantics, pre-SPEED-570 or not yet backfilled). Lets the
+            # frontend mark exactly where the counting definition changed,
+            # instead of presenting the whole series as if it were measured
+            # consistently.
+            member_counts_disabled_users.append(snap.counts_disabled_users if snap else True)
 
             if snap:
                 invitation_values.append(snap.invitation_count)
@@ -421,6 +429,13 @@ class OrgDashboardMonthlyStatsView(APIView):
                 'teams': team_values,
                 'members': member_values,
                 'invitations': invitation_values,
+            },
+            'meta': {
+                # Per-month flag: true while member_count still includes
+                # disabled users, false once it doesn't. The frontend can
+                # annotate the month it flips from true to false, instead of
+                # rendering the trend as if it were measured consistently.
+                'member_counts_disabled_users': member_counts_disabled_users,
             },
         })
 

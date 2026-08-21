@@ -28,6 +28,12 @@ class MonthlyOrgSnapshot(models.Model):
     team_count = models.PositiveIntegerField(default=0)
     member_count = models.PositiveIntegerField(default=0)
     invitation_count = models.PositiveIntegerField(default=0)
+    # False once member_count is computed/backfilled to exclude disabled users
+    # (SPEED-570). Defaults True so every pre-existing row is honestly marked
+    # as "counted everyone" — lets the API flag the exact month the member
+    # trend's definition changed, instead of presenting old and new counts as
+    # if they were always measured the same way.
+    counts_disabled_users = models.BooleanField(default=True)
 
     class Meta:
         db_table = 'monthly_org_snapshot'

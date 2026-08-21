@@ -2631,7 +2631,8 @@
     "legendInvitations": "invitations",
     "recentActivity": "Recent Activity",
     "viewAllActivity": "View All Activity",
-    "noRecentActivity": "No recent activity to display."
+    "noRecentActivity": "No recent activity to display.",
+    "memberCountDefinitionChanged": "From this month on, the member count no longer includes disabled users."
   },
   "teamDashboard": {
     "title": "Dashboard",

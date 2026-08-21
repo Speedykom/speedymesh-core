@@ -867,6 +867,22 @@ function OrgAdminDashboard() {
     }));
   }, [monthly?.series]);
 
+  // Marks the month member_count stopped including disabled users
+  // (SPEED-570), so the trend doesn't look like a real membership drop.
+  const chartAnnotation = useMemo(() => {
+    const flags = monthly?.meta?.member_counts_disabled_users;
+    if (!flags) return undefined;
+    for (let i = 1; i < flags.length; i++) {
+      if (flags[i - 1] && !flags[i]) {
+        return {
+          index: i,
+          label: t('orgDashboard.memberCountDefinitionChanged'),
+        };
+      }
+    }
+    return undefined;
+  }, [monthly?.meta, t]);
+
   const activities: ActivityItem[] = (activityData?.activities ?? []).filter(
     (a) => !DATA_SCOPE_EVENT_TYPES.has(a.event_type)
   );
@@ -936,6 +952,7 @@ function OrgAdminDashboard() {
                 months={chartMonths}
                 series={chartSeries}
                 isLoading={monthlyLoading}
+                annotation={chartAnnotation}
               />
             </div>
           </div>

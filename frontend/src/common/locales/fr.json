@@ -2556,7 +2556,8 @@
     "legendInvitations": "invitations",
     "recentActivity": "Activité récente",
     "viewAllActivity": "Voir toute l'activité",
-    "noRecentActivity": "Aucune activité récente à afficher."
+    "noRecentActivity": "Aucune activité récente à afficher.",
+    "memberCountDefinitionChanged": "À partir de ce mois-ci, le nombre de membres n'inclut plus les utilisateurs désactivés."
   },
   "teamDashboard": {
     "title": "Tableau de bord",

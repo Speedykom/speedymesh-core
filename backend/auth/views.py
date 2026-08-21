@@ -686,6 +686,12 @@ class ResetPasswordAPI(APIView):
         The response is identical whether or not the address has an account: a
         distinct status or message would let anyone enumerate registered emails.
         """
+        if not PASSWORD_RESET_SIGNING_KEY:
+            logger.error("PASSWORD_RESET_SIGNING_KEY is not configured; cannot mint a password reset token")
+            return Response(
+                {"errorMessage": "Unable to reset the user password"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
         try:
             keycloak_admin = get_keycloak_admin()
             users = keycloak_admin.get_users({"email": request.data.get("email", None)})
@@ -700,26 +706,24 @@ class ResetPasswordAPI(APIView):
         user_language = request.data.get("user_language") or None
 
         if users:
-            # Mail failures are logged, never surfaced: a 500 here would only ever
-            # happen for an address that does have an account.
+            user = users[0]
+
+            now = datetime.utcnow()
+            payload = {
+                "id": user["id"],
+                "purpose": PASSWORD_RESET_PURPOSE,
+                "jti": secrets.token_urlsafe(16),
+                "iat": now,
+                "exp": now + PASSWORD_RESET_TOKEN_TTL,
+            }
+
+            token = jwt.encode(payload, PASSWORD_RESET_SIGNING_KEY, algorithm="HS256")
+            redirectUri = f"{REST_REDIRECT_URI}?tok={token}"
+            if user_language:
+                # So the page the link opens is in the same language as the email.
+                redirectUri += f"&lang={user_language.lower()[:2]}"
+
             try:
-                user = users[0]
-
-                now = datetime.utcnow()
-                payload = {
-                    "id": user["id"],
-                    "purpose": PASSWORD_RESET_PURPOSE,
-                    "jti": secrets.token_urlsafe(16),
-                    "iat": now,
-                    "exp": now + PASSWORD_RESET_TOKEN_TTL,
-                }
-
-                token = jwt.encode(payload, PASSWORD_RESET_SIGNING_KEY, algorithm="HS256")
-                redirectUri = f"{REST_REDIRECT_URI}?tok={token}"
-                if user_language:
-                    # So the page the link opens is in the same language as the email.
-                    redirectUri += f"&lang={user_language.lower()[:2]}"
-
                 SendMail(
                     # None: subject follows the language resolved by the mailer.
                     None,

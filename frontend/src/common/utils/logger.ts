@@ -127,21 +127,32 @@ function sanitizeMetadata(
   }
 }
 
+// Static sink map: the logging guard sanctions only the direct
+// console.<method> form, even in this file, so the level never selects a
+// console member dynamically.
+const consoleSinks: Record<LogLevel, (...args: unknown[]) => void> = {
+  debug: console.debug,
+  info: console.info,
+  warn: console.warn,
+  error: console.error,
+};
+
 function write(
   level: LogLevel,
   event: LogEvent,
   metadata?: SafeLogMetadata
 ): void {
+  const sink = consoleSinks[level];
   if (!logEventSet.has(event)) {
-    console[level]('Frontend log event rejected');
+    sink('Frontend log event rejected');
     return;
   }
 
   const safeMetadata = sanitizeMetadata(metadata);
   if (safeMetadata) {
-    console[level](event, safeMetadata);
+    sink(event, safeMetadata);
   } else {
-    console[level](event);
+    sink(event);
   }
 }
 

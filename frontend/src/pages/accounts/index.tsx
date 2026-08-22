@@ -34,7 +34,6 @@ import {
 } from '@/modules/user/user';
 import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
 import { SearchInput } from '@/common/components/ui/SearchInput';
-import { useDebounce } from '@/common/hooks/use-debounce';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { InlineCreator } from '@/common/components/SuperAdmin/shared/InlineCreator';
 import { ActionCard } from '@/common/components/SuperAdmin/shared/ActionCard';
@@ -1779,10 +1778,8 @@ export default function AccountsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [invCurrentPage, setInvCurrentPage] = useState(1);
 
-  const debouncedSearch = useDebounce(searchQuery, 300);
-
   const { data, isLoading, isFetching, refetch } = useListAccountsQuery({
-    ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
+    ...(searchQuery.trim() ? { search: searchQuery.trim() } : {}),
     ...(filterOrg ? { org: filterOrg } : {}),
     ...(filterTeam ? { team: filterTeam } : {}),
   });
@@ -1827,7 +1824,7 @@ export default function AccountsPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearch, filterActive, filterInactive, filterOrg, filterTeam]);
+  }, [searchQuery, filterActive, filterInactive, filterOrg, filterTeam]);
 
   useEffect(() => {
     setInvCurrentPage(1);

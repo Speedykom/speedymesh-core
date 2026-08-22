@@ -1,3 +1,4 @@
+import logging
 import os
 import threading
 import time
@@ -6,6 +7,8 @@ import docker
 
 from hop import manager
 from utils.keycloak_auth import get_active_session_user_ids, get_user_id_by_username
+
+logger = logging.getLogger(__name__)
 
 SESSION_LOST_PREFIX = "hop_session_lost:"
 
@@ -64,7 +67,7 @@ def _run_cleanup(redis_client) -> None:
         try:
             active_user_ids = get_active_session_user_ids()
             if active_user_ids is None:
-                print("[hop cleanup] session query failed; skipping cycle (fail-safe)")
+                logger.warning("Hop cleanup session query failed; skipping cycle")
                 continue
 
             grace = get_inactivity_timeout()
@@ -80,7 +83,7 @@ def _run_cleanup(redis_client) -> None:
 
                 owner_id = _resolve_owner_user_id(container)
                 if owner_id is None:
-                    print(f"[hop cleanup] cannot resolve owner for {container.name} (label={hop_label}); skipping")
+                    logger.warning("Hop cleanup could not resolve container owner; skipping")
                     continue
 
                 key = SESSION_LOST_PREFIX + hop_label
@@ -93,22 +96,24 @@ def _run_cleanup(redis_client) -> None:
                 raw = redis_client.get(key)
                 if raw is None:
                     redis_client.set(key, str(now), ex=grace * 2 + 120)
-                    print(f"[hop cleanup] {container.name} owner has no session; grace started ({grace}s)")
+                    logger.info(f"[hop cleanup] {container.name} owner has no session; grace started ({grace}s)")
                     continue
 
                 sessionless_for = now - float(raw)
                 if sessionless_for >= grace:
-                    print(f"[hop cleanup] removing {container.name} (sessionless {sessionless_for:.0f}s >= {grace}s)")
+                    logger.info(
+                        f"[hop cleanup] removing {container.name} (sessionless {sessionless_for:.0f}s >= {grace}s)"
+                    )
                     try:
                         manager.stop_container(container, remove=True)
                         redis_client.delete(key)
-                        print(f"[hop cleanup] removed container {container.name}")
+                        logger.info(f"[hop cleanup] removed container {container.name}")
                     except docker.errors.NotFound:
                         redis_client.delete(key)
-                    except Exception as exc:
-                        print(f"[hop cleanup] failed to remove container {container.name}: {exc}")
-        except Exception as exc:
-            print(f"[hop cleanup] cleanup loop error: {exc}")
+                    except Exception:
+                        logger.exception("Hop cleanup failed to remove container")
+        except Exception:
+            logger.exception("Hop cleanup cycle failed")
 
 
 def start_inactivity_cleanup(redis_client) -> None:
@@ -120,6 +125,6 @@ def start_inactivity_cleanup(redis_client) -> None:
 
     t = threading.Thread(target=_run_cleanup, args=(redis_client,), daemon=True, name="hop-inactivity-cleanup")
     t.start()
-    print(
+    logger.info(
         f"[hop cleanup] session-based cleanup thread started (poll={get_poll_interval()}s, grace={get_inactivity_timeout()}s)"
     )

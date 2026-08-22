@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.http import HttpResponse
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -6,11 +7,6 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import cohis_api
-from drf_yasg.utils import swagger_auto_schema
-from drf_yasg import openapi
-from django.conf import settings
-from django.http import HttpResponse
-
 
 
 def _cohis_disabled_response():
@@ -23,6 +19,7 @@ def _cohis_disabled_response():
         },
         status=status.HTTP_404_NOT_FOUND,
     )
+
 
 class ListParquetFilesView(APIView):
     keycloak_scopes = {
@@ -50,10 +47,10 @@ class ListParquetFilesView(APIView):
         if not settings.COHIS_ENABLED:
             return _cohis_disabled_response()
 
-        token = request.query_params.get('token')
+        token = request.query_params.get("token")
 
         if not token:
-            return Response({'error': 'Token is required as a query parameter.'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Token is required as a query parameter."}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
             result = cohis_api.list_user_parquet_files(token)
@@ -88,10 +85,10 @@ class DownloadParquetFileView(APIView):
         if not settings.COHIS_ENABLED:
             return _cohis_disabled_response()
 
-        token = request.query_params.get('token')
+        token = request.query_params.get("token")
 
         if not token:
-            return Response({'error': 'Token is required as a query parameter.'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Token is required as a query parameter."}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
             file_content = cohis_api.download_parquet_file_content(token, file_name)

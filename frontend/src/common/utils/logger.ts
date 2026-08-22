@@ -129,12 +129,14 @@ function sanitizeMetadata(
 
 // Static sink map: the logging guard sanctions only the direct
 // console.<method> form, even in this file, so the level never selects a
-// console member dynamically.
+// console member dynamically. Arrow wrappers (not detached references):
+// console methods throw Illegal invocation in receiver-sensitive engines
+// when called without console as their receiver.
 const consoleSinks: Record<LogLevel, (...args: unknown[]) => void> = {
-  debug: console.debug.bind(console),
-  info: console.info.bind(console),
-  warn: console.warn.bind(console),
-  error: console.error.bind(console),
+  debug: (...args) => console.debug(...args),
+  info: (...args) => console.info(...args),
+  warn: (...args) => console.warn(...args),
+  error: (...args) => console.error(...args),
 };
 
 function write(

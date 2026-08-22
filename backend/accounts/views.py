@@ -36,6 +36,11 @@ from .serializers import *
 logger = logging.getLogger(__name__)
 
 
+def _log_safe(value):
+    """Caller-influenced values are logged only in the log-safe alphabet, capped."""
+    return re.sub(r"[^A-Za-z0-9._-]", "_", str(value))[:64]
+
+
 def homepage():
     return HttpResponse('<h2 style="text-align:center">Welcome to SpeedyMesh API Page</h2>')
 
@@ -555,7 +560,7 @@ class UserRolesView(APIView):
                 try:
                     canonical.append(keycloak_admin.get_client_role(client_id=client_id, role_name=name))
                 except Exception:
-                    safe_role = re.sub(r"[^A-Za-z0-9._-]", "_", str(name))[:64]
+                    safe_role = _log_safe(name)
                     logger.warning(
                         "role-assign DENIED: actor=%s target=%s reason=unknown_role role=%s",
                         actor_id,
@@ -656,7 +661,7 @@ class UserAvatarView(APIView):
             response["Content-Disposition"] = f'inline; filename="{object_name}"'
             return response
         except Exception as err:
-            logger.error("Failed to retrieve avatar user_id=%s error_type=%s", user_id, type(err).__name__)
+            logger.error("Failed to retrieve avatar user_id=%s error_type=%s", _log_safe(user_id), type(err).__name__)
             return HttpResponseServerError(f"Error: {err}")
 
     @swagger_auto_schema(
@@ -687,7 +692,7 @@ class UserAvatarView(APIView):
         except ClamAVScanError:
             return virus_scan_unavailable_response()
         if scan_result is not None:
-            logger.error("Malicious file upload rejected in avatar user_id=%s", user_id)
+            logger.error("Malicious file upload rejected in avatar user_id=%s", _log_safe(user_id))
             return Response(
                 {"errorMessage": f"Malicious File Upload: {scan_result}"}, status=status.HTTP_400_BAD_REQUEST
             )
@@ -719,7 +724,9 @@ class UserAvatarView(APIView):
 
             return Response({"message": "Avatar uploaded successfully"}, status=status.HTTP_200_OK)
         except Exception as err:
-            logger.error("Failed to update user avatar user_id=%s error_type=%s", user_id, type(err).__name__)
+            logger.error(
+                "Failed to update user avatar user_id=%s error_type=%s", _log_safe(user_id), type(err).__name__
+            )
             return Response(
                 {"errorMessage": f"Unable to update the user avatar: {str(err)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,

@@ -131,10 +131,10 @@ function sanitizeMetadata(
 // console.<method> form, even in this file, so the level never selects a
 // console member dynamically.
 const consoleSinks: Record<LogLevel, (...args: unknown[]) => void> = {
-  debug: console.debug,
-  info: console.info,
-  warn: console.warn,
-  error: console.error,
+  debug: console.debug.bind(console),
+  info: console.info.bind(console),
+  warn: console.warn.bind(console),
+  error: console.error.bind(console),
 };
 
 function write(

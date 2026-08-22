@@ -4,6 +4,7 @@ aiosignal==1.4.0
 annotated-types==0.7.0
 antlr4-python3-runtime==4.11.1
 anyio==3.6.2
+apispec==6.8.1
 argcomplete==3.0.8
 asgiref==3.6.0
 async-property==0.2.2

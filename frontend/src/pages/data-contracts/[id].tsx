@@ -437,10 +437,11 @@ export default function ContractDetailsPage() {
                             {t('dataContractDetails.status')}
                           </span>
                           <span
-                            className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 capitalize w-fit"
+                            className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 border capitalize w-fit"
                             style={{
                               backgroundColor: badge.bg,
                               color: badge.text,
+                              borderColor: badge.border,
                             }}
                           >
                             {contract.status}
@@ -501,13 +502,14 @@ export default function ContractDetailsPage() {
 
                 {/* ── Schema Tab ── */}
                 {selectedTab === '1' && (
-                  <div className="bg-white border border-[#EBE6E8] rounded-lg p-6 flex flex-col gap-6">
+                  <div className="flex flex-col gap-6">
                     {/* Schema Fields table */}
-                    <div className="flex flex-col gap-4">
-                      <h3 className="text-[16px] font-semibold leading-6 text-[#0B0B0B]">
-                        {t('dataContractDetails.schemaFields') ||
-                          'Schema Fields'}
-                      </h3>
+                    <Section
+                      title={
+                        t('dataContractDetails.schemaFields') ||
+                        'Schema Fields'
+                      }
+                    >
                       {schemaProperties.length > 0 ? (
                         <div className="border border-[#EBE6E8] rounded-[8px] overflow-hidden">
                           <table className="min-w-full divide-y divide-[#EBE6E8]">
@@ -603,22 +605,24 @@ export default function ContractDetailsPage() {
                           </table>
                         </div>
                       ) : (
-                        <div className="border border-[#EBE6E8] rounded-[8px] py-12 flex flex-col items-center justify-center gap-3">
-                          <Database className="w-10 h-10 text-gray-300" />
-                          <p className="text-[14px] text-[#717171]">
-                            {t('dataContractDetails.noSchemaFields')}
-                          </p>
+                        <div className="border border-[#EBE6E8] rounded-[8px]">
+                          <EmptyState
+                            variant="flat"
+                            icon={Database}
+                            title={t('dataContractDetails.noSchemaFields')}
+                          />
                         </div>
                       )}
-                    </div>
+                    </Section>
 
                     {/* Example Data */}
                     {(contract.schema?.example?.length ?? 0) > 0 && (
-                      <div className="flex flex-col gap-4">
-                        <h3 className="text-[16px] font-semibold leading-6 text-[#0B0B0B]">
-                          {t('dataContractDetails.exampleData') ||
-                            'Example Data'}
-                        </h3>
+                      <Section
+                        title={
+                          t('dataContractDetails.exampleData') ||
+                          'Example Data'
+                        }
+                      >
                         <div className="border border-[#EBE6E8] rounded-[8px] overflow-hidden">
                           <table className="min-w-full divide-y divide-[#EBE6E8]">
                             <thead className="bg-[#f9fafb]">
@@ -654,7 +658,7 @@ export default function ContractDetailsPage() {
                             </tbody>
                           </table>
                         </div>
-                      </div>
+                      </Section>
                     )}
 
                     {/* Quality Checks */}
@@ -665,15 +669,16 @@ export default function ContractDetailsPage() {
                           (prop: any) => (prop.quality?.length ?? 0) > 0
                         );
                       return (
-                        <div className="flex flex-col gap-4">
-                          <div className="flex items-center gap-2">
-                            <Shield className="w-5 h-5 text-primary" />
-                            <h3 className="text-[16px] font-semibold leading-6 text-[#0B0B0B]">
+                        <Section
+                          title={
+                            <span className="flex items-center gap-2">
+                              <Shield className="w-5 h-5 text-primary" />
                               {t(
                                 'dataContract.addDataContract.qualityChecksLabel'
                               )}
-                            </h3>
-                          </div>
+                            </span>
+                          }
+                        >
                           {hasQualityChecks ? (
                             <div className="border border-[#EBE6E8] rounded-[8px] overflow-hidden">
                               <table className="min-w-full divide-y divide-[#EBE6E8]">
@@ -770,15 +775,15 @@ export default function ContractDetailsPage() {
                               </table>
                             </div>
                           ) : (
-                            <div className="border border-[#EBE6E8] rounded-[8px] py-10 flex flex-col items-center justify-center gap-3">
-                              <Shield className="w-10 h-10 text-gray-300" />
-                              <p className="text-[14px] text-[#717171]">
-                                {t('dataContract.noQualityChecks') ||
-                                  'No quality checks'}
-                              </p>
+                            <div className="border border-[#EBE6E8] rounded-[8px]">
+                              <EmptyState
+                                variant="flat"
+                                icon={Shield}
+                                title={t('dataContract.noQualityChecks')}
+                              />
                             </div>
                           )}
-                        </div>
+                        </Section>
                       );
                     })()}
                   </div>
@@ -786,32 +791,26 @@ export default function ContractDetailsPage() {
 
                 {/* ── YAML Tab ── */}
                 {selectedTab === '2' && (
-                  <div className="bg-white border border-[#EBE6E8] rounded-lg p-6 flex flex-col gap-4">
-                    <h3 className="text-[16px] font-semibold leading-6 text-[#0B0B0B]">
-                      {t('dataContractDetails.yamlRepresentation')}
-                    </h3>
+                  <Section title={t('dataContractDetails.yamlRepresentation')}>
                     <YamlPreview
                       content={yamlRepresentation}
                       title="Data Contract YAML"
                     />
-                  </div>
+                  </Section>
                 )}
 
                 {/* ── Versions Tab ── */}
                 {selectedTab === '3' && (
-                  <div className="bg-white border border-[#EBE6E8] rounded-lg p-6 flex flex-col gap-6">
-                    {/* Header */}
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-[16px] font-semibold leading-6 text-[#0B0B0B]">
-                        {t('dataContractDetails.versionHistory')}
-                      </h3>
+                  <Section
+                    title={t('dataContractDetails.versionHistory')}
+                    action={
                       <span className="text-[14px] font-semibold text-primary">
                         {versions.length}{' '}
                         {t('dataContractDetails.totalVersions') ||
                           'Total Versions'}
                       </span>
-                    </div>
-
+                    }
+                  >
                     {versions.length > 0 ? (
                       <>
                         {/* Version cards — newest first (index 0 = current) */}
@@ -830,7 +829,7 @@ export default function ContractDetailsPage() {
                                   background: isCurrent
                                     ? 'rgba(0,141,93,0.05)'
                                     : '#ffffff',
-                                  border: `1px solid ${isCurrent ? 'rgb(var(--color-primary))' : '#ebe6e8'}`,
+                                  border: `1px solid ${isCurrent ? 'rgb(var(--color-primary))' : '#EBE6E8'}`,
                                   boxShadow: isCurrent
                                     ? '0px 4px 6px -1px rgba(0,0,0,0.1), 0px 2px 4px -2px rgba(0,0,0,0.1)'
                                     : 'none',
@@ -958,11 +957,12 @@ export default function ContractDetailsPage() {
                         </div>
                       </>
                     ) : (
-                      <div className="border border-[#EBE6E8] rounded-[8px] py-12 flex flex-col items-center justify-center gap-3">
-                        <History className="w-10 h-10 text-gray-300" />
-                        <p className="text-[14px] text-[#717171]">
-                          {t('dataContractDetails.noVersionsAvailable')}
-                        </p>
+                      <div className="border border-[#EBE6E8] rounded-[8px]">
+                        <EmptyState
+                          variant="flat"
+                          icon={History}
+                          title={t('dataContractDetails.noVersionsAvailable')}
+                        />
                       </div>
                     )}
 
@@ -981,7 +981,7 @@ export default function ContractDetailsPage() {
                         </span>
                       </div>
                     )}
-                  </div>
+                  </Section>
                 )}
 
                 {/* ── Linked Data Products Tab ── */}
@@ -997,19 +997,18 @@ export default function ContractDetailsPage() {
                     ).length;
 
                     return (
-                      <div className="bg-white border border-[#EBE6E8] rounded-lg p-6 flex flex-col gap-6">
-                        {/* Title + subtitle */}
-                        <div>
-                          <h3 className="text-[16px] font-semibold leading-6 text-[#0B0B0B]">
-                            {t('dataContractDetails.linkedDataProducts') ||
-                              'Linked Data Products'}
-                          </h3>
-                          <p className="text-[14px] leading-5 text-[#717171] mt-1">
-                            {t(
-                              'dataContractDetails.linkedDataProductsSubtitle'
-                            ) || 'Data products linked to this data contract.'}
-                          </p>
-                        </div>
+                      <Section
+                        title={
+                          t('dataContractDetails.linkedDataProducts') ||
+                          'Linked Data Products'
+                        }
+                      >
+                        {/* Subtitle */}
+                        <p className="text-[14px] leading-5 text-[#717171] -mt-2">
+                          {t(
+                            'dataContractDetails.linkedDataProductsSubtitle'
+                          ) || 'Data products linked to this data contract.'}
+                        </p>
 
                         {/* Mini-stats row */}
                         <div className="grid grid-cols-3 gap-4">
@@ -1189,15 +1188,17 @@ export default function ContractDetailsPage() {
                             </table>
                           </div>
                         ) : (
-                          <div className="border border-[#EBE6E8] rounded-[8px] py-16 flex flex-col items-center justify-center gap-3">
-                            <Package className="w-10 h-10 text-gray-300" />
-                            <p className="text-[14px] text-[#717171]">
-                              {t('dataContractDetails.noLinkedDataProducts') ||
-                                'No data products are linked to this data contract.'}
-                            </p>
+                          <div className="border border-[#EBE6E8] rounded-[8px]">
+                            <EmptyState
+                              variant="flat"
+                              icon={Package}
+                              title={t(
+                                'dataContractDetails.noLinkedDataProducts'
+                              )}
+                            />
                           </div>
                         )}
-                      </div>
+                      </Section>
                     );
                   })()}
               </motion.div>

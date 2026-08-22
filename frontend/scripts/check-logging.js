@@ -146,13 +146,25 @@ function isReflectConsoleAccess(node) {
 function checkConsoleReferences(filePath, sourceFile) {
   const violations = [];
   // The shared logger is the one sanctioned console user, but only in the
-  // direct `console.<method>` form; the smuggling forms below stay banned
-  // even inside the logger file.
+  // direct `console.<method>(...)` form; every smuggling form (shorthand,
+  // destructuring, aliasing, computed keys, Reflect) stays banned even
+  // inside the logger file.
   const isLoggerFile = filePath === loggerPath;
 
+  function isDirectConsoleMethodAccess(node) {
+    return (
+      ts.isIdentifier(node) &&
+      node.text === 'console' &&
+      ts.isPropertyAccessExpression(node.parent) &&
+      node.parent.expression === node
+    );
+  }
+
   function visit(node) {
+    const sanctionedInLogger =
+      isLoggerFile && isDirectConsoleMethodAccess(node);
     if (
-      (!isLoggerFile &&
+      (!sanctionedInLogger &&
         (isConsoleIdentifierReference(node) ||
           isComputedConsoleReference(node))) ||
       isDynamicGlobalAccess(node) ||

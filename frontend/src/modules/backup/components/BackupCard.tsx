@@ -209,12 +209,14 @@ function BackupDateSelector({
     restore_backend_db: 'backend_db',
     restore_minio_db: 'minio_db',
     restore_superset_db: 'superset_db',
+    restore_clickhouse_db: 'clickhouse_db',
     // In case DAG IDs use backup_* naming in UI, also support those mapping back
     backup_airflow_db: 'airflow_db',
     backup_keycloak_db: 'keycloak_db',
     backup_backend_db: 'backend_db',
     backup_minio_db: 'minio_db',
     backup_superset_db: 'superset_db',
+    backup_clickhouse_db: 'clickhouse_db',
   };
 
   const serviceKey = SERVICE_MAP[dagId] || '';

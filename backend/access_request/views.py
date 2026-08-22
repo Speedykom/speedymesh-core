@@ -1,6 +1,8 @@
 import logging
 import os
 import smtplib
+from email.mime.image import MIMEImage
+from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from socket import error as socket_error
 from uuid import UUID
@@ -41,6 +43,33 @@ from utils.notification_service import NotificationService
 from .constants import *
 
 logger = logging.getLogger(__name__)
+
+ACCESS_SCOPE_LABELS = {
+    ENGLISH: {SINGLE_USER_SCOPE: "Individual access", TEAM_SCOPE: "Team access"},
+    FRENCH: {SINGLE_USER_SCOPE: "Accès individuel", TEAM_SCOPE: "Accès d'équipe"},
+}
+
+
+def _access_scope_label(access_request, language):
+    """Human-readable access scope for emails, naming the team on team-scoped requests."""
+    labels = ACCESS_SCOPE_LABELS.get(language.upper(), ACCESS_SCOPE_LABELS[ENGLISH])
+    label = labels.get(access_request.access_scope, access_request.access_scope)
+    if access_request.access_scope == TEAM_SCOPE and access_request.requester_team_name:
+        return f"{label} ({access_request.requester_team_name})"
+    return label
+
+
+def _resolve_resource_org_name(keycloak_admin, group_id):
+    """First segment of the owning team's Keycloak group path, i.e. its organisation."""
+    if not group_id:
+        return ""
+    try:
+        group = keycloak_admin.get_group(str(group_id))
+        parts = [part for part in group.get("path", "").split("/") if part]
+        return parts[0] if parts else ""
+    except Exception:
+        logger.warning("Could not resolve organisation for group %s", group_id)
+        return ""
 
 
 def _get_cached_keycloak_value(cache, key, loader):
@@ -955,17 +984,46 @@ class RevokeAccess(APIView):
                 if not requester_email:
                     raise ValueError("Requester has no email address")
 
+                # The logo is sent as an inline CID attachment (see below) rather than a
+                # base64 data URI, because Gmail and most webmail clients refuse to render
+                # data: image URIs in email.
+                logo_bytes = b""
+                logo_cid = "speedymesh_logo"
+                logo_path = "email_templates/logo.png"
+                if os.path.exists(logo_path):
+                    with open(logo_path, "rb") as lf:
+                        logo_bytes = lf.read()
+
                 template_file_name = f"access_revoked_{language.upper()}.jinja.html"
                 with open("email_templates/" + template_file_name) as f:
                     body = Template(f.read()).render(
-                        resource_name=resource_name, resource_status=resource_status, requester_name=requester_name
+                        requester_name=requester_name,
+                        resource_name=resource_name,
+                        resource_status=resource_status,
+                        access_scope=_access_scope_label(access_request, language),
+                        revoked_date=access_request.updated_at.strftime("%Y-%m-%d"),
+                        org_name=_resolve_resource_org_name(keycloak_admin, access_request.resource_team),
+                        frontend_url=os.getenv("KEYCLOAK_REDIRECT_URI", ""),
+                        logo_src=f"cid:{logo_cid}" if logo_bytes else "",
+                        # Revocation swaps the invitation email's teal accent for a red one.
+                        accent_color="#dc2626",
                     )
 
                 sender = os.getenv("MAIL_USER")
                 recipients = [requester_email]
                 password = os.getenv("MAIL_PASSWORD")
 
-                msg = MIMEText(body, "html")
+                if logo_bytes:
+                    # Embed the logo as a related inline part so `cid:` resolves in the client.
+                    msg = MIMEMultipart("related")
+                    msg.attach(MIMEText(body, "html"))
+                    img = MIMEImage(logo_bytes, "png")
+                    img.add_header("Content-ID", f"<{logo_cid}>")
+                    img.add_header("Content-Disposition", "inline", filename="logo.png")
+                    msg.attach(img)
+                else:
+                    msg = MIMEText(body, "html")
+
                 msg["Subject"] = email_subject
                 msg["From"] = sender
                 msg["To"] = ", ".join(recipients)

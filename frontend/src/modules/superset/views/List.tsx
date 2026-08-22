@@ -11,6 +11,7 @@ import { StarIcon as StarOutline } from '@heroicons/react/24/outline';
 import { LayoutDashboard, Search, X } from 'lucide-react';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 
 type StatusFilter = 'all' | 'published' | 'draft';
 type SortOption = 'default' | 'title_asc' | 'title_desc';
@@ -110,8 +111,6 @@ export const DashboardList = () => {
     { value: 'title_asc', label: t('dashboardFeature.sortTitleAsc') },
     { value: 'title_desc', label: t('dashboardFeature.sortTitleDesc') },
   ];
-
-  const isEmpty = filteredDashboards.length === 0 && !isFetching;
 
   return (
     <div className="h-full flex flex-col overflow-visible gap-6">
@@ -242,7 +241,11 @@ export const DashboardList = () => {
       </div>
 
       {/* ── Content ── */}
-      {isEmpty ? (
+      {isFetching ? (
+        <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+          <PageLoader />
+        </div>
+      ) : filteredDashboards.length === 0 ? (
         <EmptyState
           icon={LayoutDashboard}
           title={

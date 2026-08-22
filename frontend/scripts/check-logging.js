@@ -107,17 +107,56 @@ function isComputedConsoleReference(node) {
   );
 }
 
+function isDynamicGlobalAccess(node) {
+  // Fail closed: application code never needs a computed, non-literal key on
+  // a global object. `globalThis['con' + 'sole']`, `globalThis[key]` and
+  // every other dynamic form is rejected outright instead of trying to
+  // evaluate what the key computes to.
+  return (
+    ts.isElementAccessExpression(node) &&
+    isGlobalConsoleOwner(node.expression) &&
+    !ts.isStringLiteralLike(node.argumentExpression)
+  );
+}
+
+function isReflectConsoleAccess(node) {
+  // `Reflect.get(anything, 'console')` reaches the console under any owner,
+  // and `Reflect.get(globalThis, key)` is the dynamic form of the same
+  // bypass; both are rejected, again without evaluating the key.
+  if (!ts.isCallExpression(node)) {
+    return false;
+  }
+  const callee = node.expression;
+  if (
+    !ts.isPropertyAccessExpression(callee) ||
+    !ts.isIdentifier(callee.expression) ||
+    callee.expression.text !== 'Reflect' ||
+    callee.name.text !== 'get' ||
+    node.arguments.length < 2
+  ) {
+    return false;
+  }
+  const [target, key] = node.arguments;
+  if (ts.isStringLiteralLike(key) && key.text === 'console') {
+    return true;
+  }
+  return isGlobalConsoleOwner(target) && !ts.isStringLiteralLike(key);
+}
+
 function checkConsoleReferences(filePath, sourceFile) {
   const violations = [];
-
-  if (filePath === loggerPath) {
-    return violations;
-  }
+  // The shared logger is the one sanctioned console user, but only in the
+  // direct `console.<method>` form; the smuggling forms below stay banned
+  // even inside the logger file.
+  const isLoggerFile = filePath === loggerPath;
 
   function visit(node) {
     if (
-      isConsoleIdentifierReference(node) ||
-      isComputedConsoleReference(node)
+      (!isLoggerFile &&
+        (isConsoleIdentifierReference(node) ||
+          isComputedConsoleReference(node))) ||
+      isDynamicGlobalAccess(node) ||
+      isReflectConsoleAccess(node)
     ) {
       violations.push(
         `${path.relative(frontendRoot, filePath)}:${lineAndColumn(

@@ -10,6 +10,7 @@ import { StarIcon as StarOutline } from '@heroicons/react/24/outline';
 import { LayoutDashboard } from 'lucide-react';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 
 type StatusFilter = 'all' | 'published' | 'draft';
 type SortOption = 'default' | 'title_asc' | 'title_desc';
@@ -94,10 +95,8 @@ export const DashboardList = () => {
     { value: 'title_desc', label: t('dashboardFeature.sortTitleDesc') },
   ];
 
-  const isEmpty = filteredDashboards.length === 0 && !isFetching;
-
   return (
-    <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
+    <div className="h-full flex flex-col overflow-visible gap-6">
       {/* ── Header ── */}
       <PageHeading
         title={t('topbar.supersetDashboards')}
@@ -106,101 +105,105 @@ export const DashboardList = () => {
       />
 
       {/* ── Toolbar ── */}
-      <div className="flex flex-wrap items-center gap-3">
-        <SearchInput
-          value={searchQuery}
-          onChange={setSearchQuery}
-          placeholder={t('dashboardFeature.searchPlaceholder')}
-          debounceMs={0}
-          isLoading={isFetching}
-          className="flex-1"
-        />
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
+        <div className="w-full sm:flex-1 sm:min-w-[200px]">
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder={t('dashboardFeature.searchPlaceholder')}
+            debounceMs={0}
+            isLoading={isFetching}
+          />
+        </div>
 
-        <button
-          onClick={() =>
-            window.open(
-              `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/dashboard/new`,
-              '_blank'
-            )
-          }
-          className="flex items-center gap-2 h-[40px] px-5 bg-primary hover:bg-primary-hover text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
-        >
-          <LayoutDashboard className="w-[18px] h-[18px]" />
-          {t('dashboardFeature.createDashboardBtn')}
-        </button>
+        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+          <button
+            onClick={() =>
+              window.open(
+                `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/dashboard/new`,
+                '_blank'
+              )
+            }
+            className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-[40px] px-5 bg-primary hover:bg-primary-hover text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
+          >
+            <LayoutDashboard className="w-[18px] h-[18px]" />
+            {t('dashboardFeature.createDashboardBtn')}
+          </button>
 
-        {/* Favorites toggle */}
-        <button
-          onClick={() => setShowOnlyFavorites(!showOnlyFavorites)}
-          className={`inline-flex items-center gap-2 h-[40px] px-4 rounded-[10px] text-[14px] font-medium border transition-colors ${
-            showOnlyFavorites
-              ? 'bg-yellow-50 text-yellow-700 border-yellow-200'
-              : 'bg-white text-[#374151] border-[#e5e7eb] hover:bg-[#f9fafb]'
-          }`}
-        >
-          {showOnlyFavorites ? (
-            <StarSolid className="h-4 w-4 text-yellow-500" />
-          ) : (
-            <StarOutline className="h-4 w-4" />
-          )}
-          {showOnlyFavorites
-            ? t('dashboardFeature.showAll')
-            : t('dashboardFeature.favoritesOnly')}
-        </button>
+          {/* Favorites toggle */}
+          <button
+            onClick={() => setShowOnlyFavorites(!showOnlyFavorites)}
+            className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-[40px] px-4 rounded-[10px] text-[14px] font-medium border transition-colors ${
+              showOnlyFavorites
+                ? 'bg-yellow-50 text-yellow-700 border-yellow-200'
+                : 'bg-white text-[#374151] border-[#e5e7eb] hover:bg-[#f9fafb]'
+            }`}
+          >
+            {showOnlyFavorites ? (
+              <StarSolid className="h-4 w-4 text-yellow-500" />
+            ) : (
+              <StarOutline className="h-4 w-4" />
+            )}
+            {showOnlyFavorites
+              ? t('dashboardFeature.showAll')
+              : t('dashboardFeature.favoritesOnly')}
+          </button>
 
-        <FilterPanel
-          activeCount={
-            (statusFilter !== 'all' ? 1 : 0) + (sortBy !== 'default' ? 1 : 0)
-          }
-          onClear={() => {
-            setStatusFilter('all');
-            setSortBy('default');
-          }}
-          label={t('adminsManagement.filtersBtn')}
-          clearLabel={t('adminsManagement.filterClear')}
-          sections={[
-            {
-              type: 'radio-list',
-              label: t('adminsManagement.filterStatus'),
-              value: statusFilter,
-              onChange: (v) => setStatusFilter(v as StatusFilter),
-              options: [
-                {
-                  value: 'all',
-                  label: t('dashboardFeature.filterAll'),
-                  count: dashboardCounts.all,
+          <FilterPanel
+            className="flex-1 sm:flex-none"
+            activeCount={
+              (statusFilter !== 'all' ? 1 : 0) + (sortBy !== 'default' ? 1 : 0)
+            }
+            onClear={() => {
+              setStatusFilter('all');
+              setSortBy('default');
+            }}
+            label={t('adminsManagement.filtersBtn')}
+            clearLabel={t('adminsManagement.filterClear')}
+            sections={[
+              {
+                type: 'radio-list',
+                label: t('adminsManagement.filterStatus'),
+                value: statusFilter,
+                onChange: (v) => setStatusFilter(v as StatusFilter),
+                options: [
+                  {
+                    value: 'all',
+                    label: t('dashboardFeature.filterAll'),
+                    count: dashboardCounts.all,
+                    dot: null,
+                  },
+                  {
+                    value: 'published',
+                    label: t('dashboardFeature.filterPublished'),
+                    count: dashboardCounts.published,
+                    dot: '#059669',
+                  },
+                  {
+                    value: 'draft',
+                    label: t('dashboardFeature.filterDraft'),
+                    count: dashboardCounts.draft,
+                    dot: '#9ca3af',
+                  },
+                ],
+              },
+              {
+                type: 'radio-list',
+                label: t('charts.sortLabel') || 'Sort by',
+                value: sortBy,
+                onChange: (v) => setSortBy(v as SortOption),
+                options: SORT_OPTIONS.map(({ value, label }) => ({
+                  value,
+                  label,
                   dot: null,
-                },
-                {
-                  value: 'published',
-                  label: t('dashboardFeature.filterPublished'),
-                  count: dashboardCounts.published,
-                  dot: '#059669',
-                },
-                {
-                  value: 'draft',
-                  label: t('dashboardFeature.filterDraft'),
-                  count: dashboardCounts.draft,
-                  dot: '#9ca3af',
-                },
-              ],
-            },
-            {
-              type: 'radio-list',
-              label: t('charts.sortLabel') || 'Sort by',
-              value: sortBy,
-              onChange: (v) => setSortBy(v as SortOption),
-              options: SORT_OPTIONS.map(({ value, label }) => ({
-                value,
-                label,
-                dot: null,
-              })),
-            },
-          ]}
-        />
+                })),
+              },
+            ]}
+          />
+        </div>
 
         {hasActiveFilters && (
-          <div className="ml-auto flex items-center gap-3">
+          <div className="sm:ml-auto flex items-center gap-3">
             <button
               onClick={clearAll}
               className="text-[14px] text-primary hover:underline"
@@ -212,7 +215,11 @@ export const DashboardList = () => {
       </div>
 
       {/* ── Content ── */}
-      {isEmpty ? (
+      {isFetching ? (
+        <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+          <PageLoader />
+        </div>
+      ) : filteredDashboards.length === 0 ? (
         <EmptyState
           icon={LayoutDashboard}
           title={

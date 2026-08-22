@@ -239,3 +239,122 @@ export interface DataProductExposureEnhanced {
   is_expired: boolean;
   is_accessible: boolean;
 }
+
+export type LineageStage =
+  | 'airflow'
+  | 'minio'
+  | 'clickhouse'
+  | 'backend_db'
+  | 'superset';
+
+export type LineageNodeError =
+  | 'datahub_unavailable'
+  | 'datahub_auth_error'
+  | 'fetch_failed'
+  | null;
+
+export interface LineageSchemaField {
+  name: string | null;
+  type: string | null;
+  native_type: string | null;
+  nullable?: boolean;
+  description?: string | null;
+}
+
+export interface LineageJob {
+  urn: string;
+  job_id: string | null;
+  name: string | null;
+  type?: unknown;
+  external_url?: string | null;
+  input_datasets: string[];
+  output_datasets: string[];
+}
+
+export interface LineageNodeTechnical {
+  entity_type: string;
+  // dataset
+  platform?: string;
+  name?: string | null;
+  description?: string | null;
+  custom_properties?: Record<string, string>;
+  sub_types?: string[];
+  removed?: boolean;
+  schema?: LineageSchemaField[];
+  // dataFlow
+  external_url?: string | null;
+  jobs?: LineageJob[];
+  // dataJob (superset anchor)
+  anchor_urn?: string;
+}
+
+export interface LineageRelationshipRef {
+  type: string;
+  urn: string | null;
+  entity_type: string | null;
+}
+
+export interface LineageNode {
+  stage: LineageStage;
+  layer: string;
+  platform: string;
+  entity_type: string;
+  title: string;
+  urn: string | null;
+  exists_in_datahub: boolean;
+  technical: LineageNodeTechnical | null;
+  context: Record<string, unknown>;
+  datahub_relationships: {
+    upstream: LineageRelationshipRef[];
+    downstream: LineageRelationshipRef[];
+  };
+  error: LineageNodeError;
+}
+
+export interface LineageEdge {
+  upstream: LineageStage;
+  downstream: LineageStage;
+  upstream_urn: string | null;
+  downstream_urn: string | null;
+  relationship: string;
+  description: string;
+  origin: string;
+  datahub_confirmed: boolean;
+}
+
+export interface LineageSummary {
+  total_stages: number;
+  stages_resolved_in_datahub: number;
+  complete: boolean;
+  datahub_available: boolean;
+  datahub_auth_ok: boolean;
+}
+
+export interface LineageDataProductContext {
+  id: string;
+  name: string;
+  version: string;
+  kind?: string;
+  domain?: string | null;
+  organization?: string;
+  owner?: { id: string; name: string } | null;
+  team?: Team | Record<string, unknown>;
+  description?: Record<string, unknown>;
+  access_type?: string;
+  data_pipeline?: string;
+  schedule_interval?: string | null;
+  tags?: string[];
+  is_published_to_dataspace?: boolean;
+  creation_date?: string | null;
+  last_update?: string | null;
+}
+
+export interface DataProductLineageResponse {
+  data_product: LineageDataProductContext;
+  lineage: {
+    flow: LineageStage[];
+    nodes: LineageNode[];
+    edges: LineageEdge[];
+    summary: LineageSummary;
+  };
+}

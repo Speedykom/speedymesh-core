@@ -4,6 +4,8 @@ import { AlertCircle, RefreshCw, Home } from 'lucide-react';
 interface ErrorStateProps {
   title: string;
   description?: string;
+  supportCode?: string;
+  supportCodeLabel?: string;
   /** optional technical detail — only shown when provided (e.g. dev mode) */
   detail?: string;
   onRetry?: () => void;
@@ -19,6 +21,8 @@ interface ErrorStateProps {
 export const ErrorState = ({
   title,
   description,
+  supportCode,
+  supportCodeLabel,
   detail,
   onRetry,
   retryLabel,
@@ -33,6 +37,12 @@ export const ErrorState = ({
       <h2 className="text-[18px] font-medium text-[#111827] mb-1">{title}</h2>
       {description ? (
         <p className="text-[14px] text-[#6b7280]">{description}</p>
+      ) : null}
+      {supportCode ? (
+        <p className="mt-2 text-[12px] text-[#6b7280]">
+          {supportCodeLabel ? `${supportCodeLabel}: ` : null}
+          <code>{supportCode}</code>
+        </p>
       ) : null}
     </div>
     {detail ? (

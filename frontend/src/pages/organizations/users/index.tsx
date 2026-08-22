@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Users, Building, Activity, UserPlus } from 'lucide-react';
 import TopBar from '@/common/components/layout/TopBar';
 import PageHeading from '@/common/components/ui/PageHeading';
+import { Loading } from '@/common/components/ui/Loading';
 
 function TeamViewOfTeamAdmin() {
   const { t } = useTranslation();
@@ -41,7 +42,9 @@ function TeamViewOfTeamAdmin() {
     }));
   };
 
-  const { data } = useGetTeamMemberOfTeamAdminQuery({});
+  const { data, isLoading } = useGetTeamMemberOfTeamAdminQuery({});
+
+  if (isLoading) return <Loading />;
 
   return (
     <Layout>
@@ -106,7 +109,7 @@ function TeamViewOfTeamAdmin() {
                   {t('teamDetails.teamAdminLabel')}
                 </div>
                 <div className="font-bold text-primary text-xl break-words">
-                  {data?.team?.attributes.team_admin[0] || 'Loading...'}
+                  {data?.team?.attributes.team_admin[0] || '—'}
                 </div>
               </div>
               <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center flex-shrink-0">
@@ -122,7 +125,7 @@ function TeamViewOfTeamAdmin() {
                   {t('teamDetails.teamNameLabel')}
                 </div>
                 <div className="font-bold text-primary text-xl break-words">
-                  {data?.team.name || 'Loading...'}
+                  {data?.team.name || '—'}
                 </div>
               </div>
               <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center flex-shrink-0">

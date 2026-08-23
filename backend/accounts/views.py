@@ -27,7 +27,12 @@ from utils.audit_logger import audit_logger
 from utils.clamav import ClamAVScanError, scan_file_for_viruses, virus_scan_unavailable_response
 from utils.generators import get_random_secret
 from utils.decorators import object_access_required
-from utils.keycloak_auth import get_current_user_id, get_keycloak_admin, is_user_active_admin
+from utils.keycloak_auth import (
+    get_current_user,
+    get_current_user_id,
+    get_keycloak_admin,
+    is_user_active_admin,
+)
 from utils.minio import client
 
 from .models import *
@@ -58,6 +63,13 @@ def has_admin_role(request):
         return False
 
 
+# The administrative roles this realm actually defines. Deliberately not
+# has_admin_role(): that helper looks for a client role named "Administrator",
+# which does not exist in the realm at all, so it can only ever return False.
+# Using it here would have denied every administrator.
+ACCOUNT_ADMIN_ROLES = frozenset({"super_admin", "organization_admin", "team_admin"})
+
+
 def may_read_account(request, **kwargs):
     """Reading an account is self service, unless the caller administers.
 
@@ -76,7 +88,9 @@ def may_read_account(request, **kwargs):
         return False
     if get_current_user_id(request) == target_id:
         return True
-    return has_admin_role(request) is True
+
+    current_user = get_current_user(request) or {}
+    return bool(ACCOUNT_ADMIN_ROLES.intersection(current_user.get("roles") or []))
 
 
 def may_write_own_avatar(request, **kwargs):

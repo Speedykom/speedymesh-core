@@ -25,8 +25,8 @@ from rest_framework.views import APIView
 
 from utils.audit_logger import audit_logger
 from utils.clamav import ClamAVScanError, scan_file_for_viruses, virus_scan_unavailable_response
-from utils.generators import get_random_secret
 from utils.decorators import object_access_required
+from utils.generators import get_random_secret
 from utils.keycloak_auth import (
     get_current_user,
     get_current_user_id,

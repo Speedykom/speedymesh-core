@@ -110,7 +110,7 @@ export default function BackupList() {
     await toggleBackupStatus(dagId);
   };
 
-  const handleViewReport = (_dagId: string) => {
+  const handleViewReport = () => {
     // Report viewing is handled internally by BackupCard via its own dialog
   };
 

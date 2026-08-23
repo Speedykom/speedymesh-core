@@ -19,15 +19,24 @@ const meta = {
     },
     isLoading: {
       control: 'boolean',
-      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
+      table: {
+        type: { summary: 'boolean' },
+        defaultValue: { summary: 'false' },
+      },
     },
     showClearButton: {
       control: 'boolean',
-      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'true' } },
+      table: {
+        type: { summary: 'boolean' },
+        defaultValue: { summary: 'true' },
+      },
     },
     placeholder: { table: { type: { summary: 'string' } } },
     value: { table: { type: { summary: 'string' } } },
-    onChange: { control: false, table: { type: { summary: '(value: string) => void' } } },
+    onChange: {
+      control: false,
+      table: { type: { summary: '(value: string) => void' } },
+    },
     className: { table: { type: { summary: 'string' } } },
   },
   args: {
@@ -70,9 +79,23 @@ export const States: Story = {
   render: () => (
     <Section title="States">
       <SearchInput value="" onChange={() => {}} placeholder="Empty" />
-      <SearchInput value="pipeline" onChange={() => {}} placeholder="With value + clear button" />
-      <SearchInput value="loading…" onChange={() => {}} placeholder="Loading" isLoading />
-      <SearchInput value="no clear" onChange={() => {}} placeholder="No clear button" showClearButton={false} />
+      <SearchInput
+        value="pipeline"
+        onChange={() => {}}
+        placeholder="With value + clear button"
+      />
+      <SearchInput
+        value="loading…"
+        onChange={() => {}}
+        placeholder="Loading"
+        isLoading
+      />
+      <SearchInput
+        value="no clear"
+        onChange={() => {}}
+        placeholder="No clear button"
+        showClearButton={false}
+      />
     </Section>
   ),
 };

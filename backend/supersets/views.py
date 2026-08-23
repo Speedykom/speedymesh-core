@@ -415,12 +415,38 @@ class GuestTokenApi(SupersetAPI):
         """
         Endpoint for getting superset guest token
         """
-        url = f"{os.getenv('SUPERSET_BASE_URL')}/security/guest_token/"
+        dashboard_id = request.data.get("id")
+        if not dashboard_id or not isinstance(dashboard_id, str):
+            return Response(
+                {"errorMessage": "A dashboard id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         headers = self.authorize(
             {
                 "Content-Type": "application/json",
             }
         )
+
+        # The minted token names a shared guest account, so nothing inside it
+        # identifies the caller. Resolve the dashboard first with the caller's
+        # own exchanged token: if Superset will not show it to this user, they
+        # do not get a guest token for it either. Without this the request
+        # body chose the dashboard.
+        visibility = requests.get(
+            f"{os.getenv('SUPERSET_BASE_URL')}/dashboard/{dashboard_id}",
+            headers=headers,
+        )
+        if not visibility.ok:
+            log.warning(
+                "Refusing a guest token for dashboard %s: Superset answered %s for this caller",
+                dashboard_id,
+                visibility.status_code,
+            )
+            return Response(
+                {"errorMessage": "Dashboard not available"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         payload = {
             "user": {
@@ -428,10 +454,14 @@ class GuestTokenApi(SupersetAPI):
                 "first_name": os.getenv("SUPERSET_GUEST_FIRSTNAME"),
                 "last_name": os.getenv("SUPERSET_GUEST_LASTNAME"),
             },
-            "resources": [{"type": "dashboard", "id": request.data.get("id", str)}],
+            "resources": [{"type": "dashboard", "id": dashboard_id}],
+            # Still empty: filling this needs a mapping from a dashboard to
+            # the product or tenant it belongs to, which the backend does not
+            # have today. Tracked on SPEED-886.
             "rls": [],
         }
 
+        url = f"{os.getenv('SUPERSET_BASE_URL')}/security/guest_token/"
         response = requests.post(url, json=payload, headers=headers)
 
         if response.status_code != 200:

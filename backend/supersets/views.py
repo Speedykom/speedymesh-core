@@ -415,8 +415,19 @@ class GuestTokenApi(SupersetAPI):
         """
         Endpoint for getting superset guest token
         """
+        # Superset accepts both the numeric id and the embedded uuid, and the
+        # portal sends the uuid. Accept an integer too rather than rejecting a
+        # caller who sends the numeric form, but nothing else: the previous
+        # default was the ``str`` type itself, which would have been sent on
+        # to Superset as if it were an id.
         dashboard_id = request.data.get("id")
-        if not dashboard_id or not isinstance(dashboard_id, str):
+        if isinstance(dashboard_id, bool) or not isinstance(dashboard_id, (str, int)):
+            return Response(
+                {"errorMessage": "A dashboard id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        dashboard_id = str(dashboard_id).strip()
+        if not dashboard_id:
             return Response(
                 {"errorMessage": "A dashboard id is required"},
                 status=status.HTTP_400_BAD_REQUEST,

@@ -444,10 +444,22 @@ class GuestTokenApi(SupersetAPI):
         # own exchanged token: if Superset will not show it to this user, they
         # do not get a guest token for it either. Without this the request
         # body chose the dashboard.
-        visibility = requests.get(
-            f"{os.getenv('SUPERSET_BASE_URL')}/dashboard/{dashboard_id}",
-            headers=headers,
-        )
+        try:
+            visibility = requests.get(
+                f"{os.getenv('SUPERSET_BASE_URL')}/dashboard/{dashboard_id}",
+                headers=headers,
+                timeout=30,
+            )
+        except requests.RequestException:
+            # An unreachable Superset means the decision cannot be made, and
+            # an undecidable authorisation is a denial, not a 500 that leaves
+            # the caller guessing whether the token was issued.
+            log.exception("Cannot verify dashboard %s for this caller; denying", dashboard_id)
+            return Response(
+                {"errorMessage": "Dashboard not available"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         if not visibility.ok:
             log.warning(
                 "Refusing a guest token for dashboard %s: Superset answered %s for this caller",

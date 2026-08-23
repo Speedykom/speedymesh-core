@@ -277,6 +277,7 @@ class TeamsView(APIView):
             500: "Internal server error",
         },
     )
+    @object_access_required(may_administer_team)
     def delete(self, request, id):
         """
         endpoint for deleting a team by its ID
@@ -543,6 +544,7 @@ class TeamMemberManagement(APIView):
             500: "Internal server error",
         },
     )
+    @object_access_required(may_administer_team)
     def post(self, request, id):
         """completely create user with roles and realm roles and assign it to the current team (as a member)"""
         try:
@@ -608,6 +610,7 @@ class TeamMemberManagement(APIView):
             500: "Internal server error",
         },
     )
+    @object_access_required(may_administer_team)
     def delete(self, request, team_id=None):
         try:
             keycloak_admin = get_keycloak_admin()

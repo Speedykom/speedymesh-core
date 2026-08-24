@@ -1,24 +1,159 @@
-<p>Cher {{ name.title() }},</p>
+<!DOCTYPE html>
+<html lang="fr">
 
-<p>Votre compte a été créé avec succès. Voici vos détails de connexion :</p>
-<p>
-  Nom d'utilisateur : {{ username }}<br />
-  Mot de passe : {{ password }}
-</p>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Votre compte SpeedyMesh a été créé</title>
+</head>
 
-<p>
-  Pour des raisons de sécurité, nous vous demandons de changer votre mot de
-  passe lors de votre première connexion. Veuillez suivre le lien ci-dessous
-  pour vous connecter et mettre à jour votre mot de passe.
-</p>
-<p>
-  <a href="{{ frontend_url }}">Cliquez ici</a> pour vous connecter et mettre à
-  jour votre mot de passe.
-</p>
+<body style="margin:0;padding:0;background-color:#f0f4f3;font-family:'Segoe UI',Arial,sans-serif;">
 
-<p>
-  Si vous avez des questions ou avez besoin d'aide, n'hésitez pas à contacter
-  notre équipe de support.
-</p>
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f0f4f3;padding:40px 16px;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
 
-<p>Merci d'avoir choisi Speedymesh !</p>
+          <tr>
+            <td style="padding:32px 40px 0;">
+              {% if logo_src %}
+              <img src="{{ logo_src }}" alt="SpeedyMesh" width="197" height="35"
+                style="display:block;width:197px;height:auto;max-width:60%;border:0;outline:none;text-decoration:none;" />
+              {% else %}
+              <p style="margin:0;font-size:20px;font-weight:700;color:#1a2b2a;">SpeedyMesh</p>
+              {% endif %}
+              <p style="margin:16px 0 0;font-size:13px;color:#94a3b8;">
+                Confirmation de compte{% if org_name %} &middot; {{ org_name }}{% endif %}
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:20px 40px 0;">
+              <div style="height:4px;width:100%;background:{{ accent_color or '#3a7a72' }};border-radius:2px;"></div>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:28px 40px 32px;">
+
+              <h2 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#1a2b2a;line-height:1.3;">
+                Votre compte a été créé
+              </h2>
+              <p style="margin:0 0 28px;font-size:15px;color:#64748b;line-height:1.6;">
+                Bienvenue {{ name.title() }}, votre <strong style="color:#1a2b2a;">compte SpeedyMesh</strong> est
+                {% if password %}prêt. Utilisez les identifiants ci-dessous pour votre première connexion.
+                {% else %}actif et prêt à l'emploi. Voici les détails de votre compte.{% endif %}
+              </p>
+
+              <table width="100%" cellpadding="0" cellspacing="0" border="0"
+                style="background:#f8fffe;border:1px solid #d1ede9;border-radius:12px;margin-bottom:32px;">
+                <tr>
+                  <td style="padding:20px 24px;">
+                    <p
+                      style="margin:0 0 6px;font-size:11px;font-weight:600;color:#5ca69e;letter-spacing:1px;text-transform:uppercase;">
+                      Nom d'utilisateur</p>
+                    <p style="margin:0 0 16px;font-size:16px;font-weight:700;color:#1a2b2a;font-family:'Courier New',monospace;">
+                      {{ username }}
+                    </p>
+                    <p
+                      style="margin:0 0 6px;font-size:11px;font-weight:600;color:#5ca69e;letter-spacing:1px;text-transform:uppercase;">
+                      E-mail</p>
+                    <p style="margin:0{% if password %} 0 16px{% endif %};font-size:16px;font-weight:700;color:#1a2b2a;font-family:'Courier New',monospace;">
+                      {{ email }}
+                    </p>
+                    {% if password %}
+                    <p
+                      style="margin:0 0 6px;font-size:11px;font-weight:600;color:#5ca69e;letter-spacing:1px;text-transform:uppercase;">
+                      Mot de passe temporaire</p>
+                    <p style="margin:0;font-size:16px;font-weight:700;color:#1a2b2a;font-family:'Courier New',monospace;">
+                      {{ password }}
+                    </p>
+                    {% endif %}
+                  </td>
+                </tr>
+              </table>
+
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:28px;">
+                <tr>
+                  <td align="center">
+                    <a href="{{ frontend_url }}"
+                      style="display:inline-block;background:linear-gradient(135deg,#5ca69e,#3a7a72);color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:14px 40px;border-radius:10px;letter-spacing:0.2px;">
+                      Se connecter
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <table width="100%" cellpadding="0" cellspacing="0" border="0"
+                style="background:#fffbeb;border-left:3px solid #fbbf24;border-radius:6px;margin-bottom:28px;">
+                <tr>
+                  <td style="padding:12px 16px;">
+                    <p style="margin:0;font-size:13px;color:#92400e;line-height:1.5;">
+                      {% if password %}
+                      <strong>Remarque :</strong> Pour des raisons de sécurité, vous devez modifier ce mot de passe
+                      temporaire lors de votre première connexion. Ne partagez jamais ces identifiants.
+                      {% else %}
+                      <strong>Remarque :</strong> Connectez-vous avec le mot de passe que vous avez choisi lors de
+                      votre inscription. Si vous n'êtes pas à l'origine de ce compte, contactez immédiatement votre
+                      administrateur.
+                      {% endif %}
+                    </p>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0 0 20px;font-size:12px;color:#94a3b8;text-align:center;line-height:1.5;">
+                Si le bouton ne fonctionne pas, copiez et collez ce lien dans votre navigateur :<br />
+                <a href="{{ frontend_url }}" style="color:#5ca69e;word-break:break-all;">{{ frontend_url }}</a>
+              </p>
+
+              <table width="100%" cellpadding="0" cellspacing="0" border="0"
+                style="border-top:1px solid #eef2f1;padding-top:8px;">
+                <tr>
+                  <td style="padding:16px 0 0;">
+                    {% if org_name %}
+                    <p style="margin:0 0 8px;font-size:13px;color:#64748b;">
+                      <span style="color:#94a3b8;">Organisation :</span> {{ org_name }}
+                    </p>
+                    {% endif %}
+                    {% if team_name %}
+                    <p style="margin:0 0 8px;font-size:13px;color:#64748b;">
+                      <span style="color:#94a3b8;">Équipe :</span> {{ team_name }}
+                    </p>
+                    {% endif %}
+                    {% if role_label %}
+                    <p style="margin:0 0 8px;font-size:13px;color:#64748b;">
+                      <span style="color:#94a3b8;">Rôle :</span> {{ role_label }}
+                    </p>
+                    {% endif %}
+                    <p style="margin:0;font-size:13px;color:#64748b;">
+                      <span style="color:#94a3b8;">Besoin d'aide ?</span> Contactez notre équipe de support.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+
+            </td>
+          </tr>
+
+          <tr>
+            <td
+              style="background:#f8fffe;border-top:1px solid #e2f0ee;padding:20px 40px;text-align:center;">
+              <p style="margin:0 0 4px;font-size:12px;color:#94a3b8;">
+                &copy; 2026 SpeedyMesh. Tous droits réservés.
+              </p>
+              <p style="margin:0;font-size:11px;color:#cbd5e1;">
+                Ceci est une notification sécurisée.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+
+</body>
+
+</html>

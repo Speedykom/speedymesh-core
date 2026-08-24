@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 from io import BytesIO
 
@@ -16,6 +17,8 @@ from rest_framework.viewsets import ViewSet
 
 from data_product.models import DataProduct
 from utils.minio import client
+
+logger = logging.getLogger(__name__)
 
 
 class DataProductAssistantView(ViewSet):
@@ -128,8 +131,8 @@ class DataProductAssistantView(ViewSet):
                 if not obj.object_name.endswith("/") and obj.object_name.lower().endswith(extensions):
                     files.append(obj.object_name)
             return files
-        except S3Error as e:
-            print(f"Error reading from MinIO: {e}")
+        except S3Error:
+            logger.exception("Failed to read AI model input from MinIO")
             return None
 
     def read_parquet(self, file_obj):

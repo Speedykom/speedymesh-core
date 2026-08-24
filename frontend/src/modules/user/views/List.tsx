@@ -7,8 +7,6 @@ import {
   TableHeaderCell,
   TableRow,
   TableCell,
-  Flex,
-  Text,
 } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import { useListAccountsQuery } from '@/modules/admin/admin';
@@ -20,6 +18,7 @@ import { DisableUserModal } from './DisableUserModal';
 import { EnableUserModal } from './EnableUserModal';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { motion, AnimatePresence } from 'framer-motion';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import { Avatar } from '@/common/components/ui/Avatar';
 import {
   Search,
@@ -38,6 +37,7 @@ import {
   Trash2,
   UserX,
 } from 'lucide-react';
+import Pagination from '@/common/components/ui/Pagination';
 
 const mightBeActiveAdmin = (user: { realm_role?: string[] }): boolean => {
   if (!user.realm_role || !Array.isArray(user.realm_role)) return false;
@@ -170,7 +170,6 @@ export const UserList = () => {
   }, [data?.users, selectedStatus]);
 
   const totalUsers = filteredUsers.length;
-  const totalPages = Math.ceil(totalUsers / usersPerPage);
   const currentUsers = filteredUsers.slice(
     (currentPage - 1) * usersPerPage,
     currentPage * usersPerPage
@@ -271,7 +270,7 @@ export const UserList = () => {
                         exit={{ opacity: 0, scale: 0.8 }}
                         transition={{ duration: 0.2 }}
                       >
-                        <Loader2 className="h-4 w-4 text-blue-500 animate-spin" />
+                        <Loader2 className="h-4 w-4 text-[#56a09a] animate-spin" />
                       </motion.div>
                     ) : (
                       <motion.div
@@ -403,12 +402,7 @@ export const UserList = () => {
         <Card className="bg-white">
           {isLoading ? (
             <div className="flex justify-center items-center py-12">
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-              >
-                <Loader2 className="h-8 w-8 text-blue-500" />
-              </motion.div>
+              <PageLoader />
             </div>
           ) : (
             <>
@@ -636,33 +630,14 @@ export const UserList = () => {
                   </TableBody>
                 </Table>
               </div>
-
-              {totalPages > 1 && (
-                <Flex justifyContent="between" className="mt-4">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={currentPage === 1}
-                    onClick={() => setCurrentPage(currentPage - 1)}
-                    className="hover:bg-gray-100 hover:text-gray-900"
-                  >
-                    {t('pagination.prev')}
-                  </Button>
-                  <Text className="flex items-center">
-                    {t('pagination.page')} {currentPage} {t('pagination.of')}{' '}
-                    {totalPages}
-                  </Text>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={currentPage === totalPages}
-                    onClick={() => setCurrentPage(currentPage + 1)}
-                    className="hover:bg-gray-100 hover:text-gray-900"
-                  >
-                    {t('pagination.next')}
-                  </Button>
-                </Flex>
-              )}
+              <Pagination
+                currentPage={currentPage}
+                totalItems={totalUsers}
+                pageSize={usersPerPage}
+                onPageChange={setCurrentPage}
+                variant="simple"
+                className="mt-4"
+              />
             </>
           )}
         </Card>

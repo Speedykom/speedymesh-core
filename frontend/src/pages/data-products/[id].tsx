@@ -26,6 +26,7 @@ import {
 import Layout from '@/common/components/layout/Layout';
 import { BackButton } from '@/common/components/ui/BackButton';
 import Tabs, { type TabItem } from '@/common/components/ui/Tabs';
+import { isModuleEnabled } from '@/common/utils/modules';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/modules/data-product/components/DataProductsView/GeneralDataProductsTab';
@@ -435,7 +436,9 @@ export default function DataProductDetailsPage() {
     ...(isOwner() || isEditor() || isConsumer()
       ? [
           tab('execution', t('dataProductDetails.secondTabExecution')),
-          tab('charts', t('dataProductDetails.secondTabChart')),
+          ...(isModuleEnabled('charts')
+            ? [tab('charts', t('dataProductDetails.secondTabChart'))]
+            : []),
           tab(
             'validation',
             t('dataProductDetails.fourthCardDataContractLabel')
@@ -839,6 +842,7 @@ export default function DataProductDetailsPage() {
                 <ExecutionHistory dagId={dataProduct.name} />
               )}
             {activeTab === 'charts' &&
+              isModuleEnabled('charts') &&
               (isOwner() || isEditor() || isConsumer()) && (
                 <Charts
                   createChartUrl={process?.dataset_url ?? null}

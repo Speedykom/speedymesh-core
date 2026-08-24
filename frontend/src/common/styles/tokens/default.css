@@ -58,5 +58,5 @@
      buttons/toasts/alerts, which stay on --color-success. Kept in true
      green hue territory (not teal) so it doesn't get lost next to the
      primary brand teal (--color-primary, #56a09a). */
-  --color-success-muted: 71 133 87; /* #478557 */
+  --color-success-muted: 76 175 80; /* #4caf50 */
 }

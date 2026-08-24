@@ -9,6 +9,8 @@ import {
   LuAlertCircle,
   LuArrowRight,
   LuLoader,
+  LuLock,
+  LuEye,
 } from 'react-icons/lu';
 
 // Vocabulary from every module currently rendering a status:
@@ -16,6 +18,7 @@ import {
 // - pending/accepted/cancelled: Invitations
 // - approved/denied/revoked: Access Requests, Team Dashboard
 // - success/running/queued/failed/error/unknown: Data Product / DAG pipeline status
+// - locked/preview: Data Catalog access-state badges
 
 type StatusVariant =
   | 'success'
@@ -75,6 +78,8 @@ const STATUS_MAP: Record<string, StatusMeta> = {
   },
   error: { variant: 'danger', icon: <LuAlertCircle className={ICON_SIZE} /> },
   suspended: { variant: 'purple', icon: <LuPause className={ICON_SIZE} /> },
+  locked: { variant: 'warning', icon: <LuLock className={ICON_SIZE} /> },
+  preview: { variant: 'blue', icon: <LuEye className={ICON_SIZE} /> },
 };
 
 interface VariantStyle {
@@ -85,10 +90,13 @@ interface VariantStyle {
 }
 const VARIANT_STYLES: Record<StatusVariant, VariantStyle> = {
   success: {
-    pill: 'bg-success/10 text-success border-success/30',
-    iconBg: 'bg-success/20',
-    dot: 'bg-success',
-    dotText: 'text-success',
+    // Deliberately not the shared --color-success token (a saturated
+    // #28a745) — success-muted is a softer green scoped to the status
+    // pill only; buttons/toasts/alerts keep the original success color.
+    pill: 'bg-success-muted/10 text-success-muted border-success-muted/30',
+    iconBg: 'bg-success-muted/20',
+    dot: 'bg-success-muted',
+    dotText: 'text-success-muted',
   },
   warning: {
     pill: 'bg-warning/10 text-warning border-warning/30',

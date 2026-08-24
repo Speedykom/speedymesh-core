@@ -119,6 +119,9 @@ module.exports = {
         purple: {
           DEFAULT: 'rgb(var(--color-purple) / <alpha-value>)',
         },
+        'success-muted': {
+          DEFAULT: c('success-muted'),
+        },
       },
 
       boxShadow: {

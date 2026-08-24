@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import EntityCard from '@/common/components/ui/EntityCard';
+import { Status } from '@/common/components/ui/Status';
 
 interface DashboardCardData {
   id: string;
@@ -154,16 +155,14 @@ const ListDashboardCard = ({
       hero={hero}
       title={data?.dashboard_title || ''}
       status={
-        data?.published
-          ? {
-              label: t('dashboardFeature.published'),
-              className:
-                'bg-emerald-50 text-emerald-700 border border-emerald-200',
-            }
-          : {
-              label: t('dashboardFeature.draft'),
-              className: 'bg-gray-50 text-gray-600 border border-gray-200',
-            }
+        <Status
+          status={data?.published ? 'success' : 'draft'}
+          label={
+            data?.published
+              ? t('dashboardFeature.published')
+              : t('dashboardFeature.draft')
+          }
+        />
       }
       metadata={metadata}
       onClick={openDashboard}

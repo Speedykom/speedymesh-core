@@ -3,7 +3,7 @@ import { Eye, Trash2, Check, MousePointerClick } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
 import EntityCard from '@/common/components/ui/EntityCard';
-import { getStatusClassName } from '@/common/components/ui/Status';
+import { Status } from '@/common/components/ui/Status';
 
 interface ProductCardProps {
   title: string;
@@ -167,12 +167,9 @@ export default function ProductCard({
         variant={variant}
         title={disabled ? '···' : title}
         status={
-          statusLabel && dagStatus
-            ? {
-                label: statusLabel,
-                className: `${getStatusClassName(dagStatus)}`,
-              }
-            : undefined
+          statusLabel && dagStatus ? (
+            <Status status={dagStatus} label={statusLabel} />
+          ) : undefined
         }
         metadata={metadata}
         primaryAction={primaryAction}

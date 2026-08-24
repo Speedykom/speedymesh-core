@@ -34,6 +34,7 @@ const ICON_SIZE = 'h-3 w-3 flex-shrink-0';
 
 const STATUS_MAP: Record<string, StatusMeta> = {
   active: { variant: 'success', icon: <LuCheck className={ICON_SIZE} /> },
+  draft: { variant: 'neutral', icon: <LuClock className={ICON_SIZE} /> },
   enabled: { variant: 'success', icon: <LuCheck className={ICON_SIZE} /> },
   accepted: { variant: 'success', icon: <LuCheck className={ICON_SIZE} /> },
   approved: { variant: 'success', icon: <LuCheck className={ICON_SIZE} /> },

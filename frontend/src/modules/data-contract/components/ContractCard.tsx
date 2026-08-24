@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import EntityCard from '@/common/components/ui/EntityCard';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
-import { getStatusClassName } from '@/common/components/ui/Status';
+import { Status } from '@/common/components/ui/Status';
 import { logger } from '@/common/utils/logger';
 
 interface ContractCardProps {
@@ -79,10 +79,12 @@ export default function ContractCard({
         data-testid="dc-card"
         variant={variant}
         title={title}
-        status={{
-          label: status,
-          className: `${getStatusClassName(status)}`,
-        }}
+        status={
+          <Status
+            status={status}
+            label={status.charAt(0).toUpperCase() + status.slice(1)}
+          />
+        }
         metadata={[
           { label: t('contractCard.owner'), value: owner?.username ?? '—' },
           { label: t('contractCard.consumers'), value: consumerCount },

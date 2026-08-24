@@ -8,6 +8,7 @@ import hmac
 import logging
 import os
 
+from airflow.api.auth.backend.basic_auth import auth_current_user
 from airflow.plugins_manager import AirflowPlugin
 from airflow.www.app import csrf
 from flask import Blueprint, Response, jsonify, request
@@ -30,6 +31,7 @@ SHADOWED_BY_DAG_FILE = (
 
 _FACTORY_TOKEN = os.getenv("AIRFLOW_FACTORY_TOKEN", "").strip()
 _TOKEN_HEADER = "X-Factory-Token"
+_FACTORY_ROLES = frozenset({"Admin", "Op"})
 
 
 def token_is_usable() -> bool:
@@ -38,9 +40,16 @@ def token_is_usable() -> bool:
 
 
 def _authorized() -> bool:
+    """True when the request carries the factory token and a Flask-AppBuilder
+    user whose role may call the factory."""
     presented = request.headers.get(_TOKEN_HEADER, "")
-    return hmac.compare_digest(
+    if not hmac.compare_digest(
         presented.encode("utf-8"), _FACTORY_TOKEN.encode("utf-8")
+    ):
+        return False
+    user = auth_current_user()
+    return user is not None and any(
+        role.name in _FACTORY_ROLES for role in user.roles
     )
 
 
@@ -57,7 +66,7 @@ class Factory(AppBuilderBaseView):
     @csrf.exempt
     def factory(self):
         if not _authorized():
-            return _error("auth", "invalid factory token", 401)
+            return _error("auth", "invalid factory credentials", 401)
 
         payload = request.get_json(silent=True) or {}
         try:
@@ -83,7 +92,7 @@ class Factory(AppBuilderBaseView):
     @csrf.exempt
     def patch_pipeline(self, dag_id):
         if not _authorized():
-            return _error("auth", "invalid factory token", 401)
+            return _error("auth", "invalid factory credentials", 401)
 
         payload = request.get_json(silent=True) or {}
         if set(payload) - {"pipeline_file"}:
@@ -112,7 +121,7 @@ class Factory(AppBuilderBaseView):
     @csrf.exempt
     def delete_config(self, dag_id):
         if not _authorized():
-            return _error("auth", "invalid factory token", 401)
+            return _error("auth", "invalid factory credentials", 401)
 
         try:
             store.delete(dag_id)

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Convert factory-generated DAG files into pipeline config JSON.
 
-Reads each DAG file with ``ast.parse`` and never imports it. The files still
-have to be deleted afterwards.
+Reads each DAG file with ``ast.parse`` and never imports it. Runs on the host:
+the DAG folder is mounted read-only into the Airflow containers, so ``--delete``
+only works outside them.
 
     python3 migrate_dags_to_configs.py --dry-run
-    python3 migrate_dags_to_configs.py
+    python3 migrate_dags_to_configs.py --delete
 """
 
 import argparse
@@ -17,7 +18,12 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "plugins"))
 
 from dag_factory import schema  # noqa: E402
-from dag_paths import BUILDER_FILENAME, DEFAULT_CONFIG_ROOT, DEFAULT_DAG_ROOT  # noqa: E402
+from dag_paths import (  # noqa: E402
+    BUILDER_FILENAME,
+    DEFAULT_CONFIG_ROOT,
+    DEFAULT_DAG_ROOT,
+    generated_dag_files,
+)
 
 
 class ExtractionError(Exception):
@@ -95,7 +101,7 @@ def extract(source: str) -> dict:
         else _literal(dag_call.args[0])
     )
 
-    return {
+    config = {
         "version": schema.CONFIG_VERSION,
         "dag_id": _literal(dag_call.args[0]),
         "display_name": display_name,
@@ -109,14 +115,18 @@ def extract(source: str) -> dict:
         "schedule": schedule,
     }
 
+    # The retired template used the display name as the ClickHouse table.
+    if isinstance(display_name, str) and schema._TABLE_NAME.match(display_name):
+        config["table_name"] = display_name
 
-def convert(dags_dir: str, config_dir: str, dry_run: bool) -> int:
-    converted, failed = [], []
+    return config
 
-    for name in sorted(os.listdir(dags_dir)):
-        if not name.endswith(".py") or name == BUILDER_FILENAME:
-            continue
-        path = os.path.join(dags_dir, name)
+
+def convert(dags_dir: str, config_dir: str, dry_run: bool, delete: bool = False) -> int:
+    converted, failed, removed = [], [], []
+
+    for path in generated_dag_files(dags_dir):
+        name = os.path.basename(path)
         try:
             with open(path, "r") as handle:
                 config = schema.validate(extract(handle.read()))
@@ -124,22 +134,33 @@ def convert(dags_dir: str, config_dir: str, dry_run: bool) -> int:
             failed.append((name, str(exc)))
             continue
 
-        converted.append(config)
         if not dry_run:
-            os.makedirs(config_dir, exist_ok=True)
-            target = os.path.join(config_dir, f"{config['dag_id']}.json")
-            with open(target, "w") as handle:
-                json.dump(config, handle, indent=2, sort_keys=True)
+            try:
+                os.makedirs(config_dir, exist_ok=True)
+                target = os.path.join(config_dir, f"{config['dag_id']}.json")
+                with open(target, "w") as handle:
+                    json.dump(config, handle, indent=2, sort_keys=True)
+                if delete:
+                    os.remove(path)
+                    removed.append(name)
+            except OSError as exc:
+                failed.append((name, str(exc)))
+                continue
+
+        converted.append(config)
 
     for config in converted:
         print(
             f"  OK   {config['dag_id']:<40} "
-            f"pipeline={config['pipeline_file']} schedule={config['schedule']}"
+            f"pipeline={config['pipeline_file']} schedule={config['schedule']} "
+            f"table={config['table_name']}"
         )
     for name, reason in failed:
         print(f"  FAIL {name:<40} {reason}")
 
     print(f"\n{len(converted)} converted, {len(failed)} need manual handling")
+    if removed:
+        print(f"{len(removed)} generated DAG file(s) deleted")
     if dry_run:
         print("(dry run: nothing was written)")
     return 1 if failed else 0
@@ -150,8 +171,13 @@ def main() -> int:
     parser.add_argument("--dags-dir", default=DEFAULT_DAG_ROOT)
     parser.add_argument("--config-dir", default=DEFAULT_CONFIG_ROOT)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--delete",
+        action="store_true",
+        help="remove each generated DAG file once its config is written",
+    )
     args = parser.parse_args()
-    return convert(args.dags_dir, args.config_dir, args.dry_run)
+    return convert(args.dags_dir, args.config_dir, args.dry_run, args.delete)
 
 
 if __name__ == "__main__":

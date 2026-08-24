@@ -24,6 +24,13 @@ _SCHEDULE_PRESETS = frozenset(
     ["@once", "@hourly", "@daily", "@weekly", "@monthly", "@yearly", "@annually"]
 )
 _CRON_FIELD = re.compile(r"^[0-9*,/-]+$")
+_CRON_FIELDS = (
+    ("minute", 0, 59),
+    ("hour", 0, 23),
+    ("day of month", 1, 31),
+    ("month", 1, 12),
+    ("day of week", 0, 7),
+)
 
 _MAX_DISPLAY_NAME = 128
 _MAX_DESCRIPTION = 1024
@@ -90,6 +97,25 @@ def _start_date(payload: dict) -> str:
     return parsed.isoformat()
 
 
+def _cron_field(field: str, low: int, high: int) -> bool:
+    """True when one cron field is well formed and inside its range."""
+    if not _CRON_FIELD.match(field):
+        return False
+    for part in field.split(","):
+        value, stepped, step = part.partition("/")
+        if stepped and not (step.isdigit() and 1 <= int(step) <= high):
+            return False
+        if value == "*":
+            continue
+        start, ranged, end = value.partition("-")
+        first, last = (start, end) if ranged else (start, start)
+        if not (first.isdigit() and last.isdigit()):
+            return False
+        if not low <= int(first) <= int(last) <= high:
+            return False
+    return True
+
+
 def _schedule(payload: dict):
     value = payload.get("schedule")
     if value is None:
@@ -99,8 +125,11 @@ def _schedule(payload: dict):
     if value in _SCHEDULE_PRESETS:
         return value
     fields = value.split()
-    if len(fields) != 5 or not all(_CRON_FIELD.match(f) for f in fields):
+    if len(fields) != 5:
         raise ConfigError("schedule", "must be a preset or a 5-field cron expression")
+    for field, (name, low, high) in zip(fields, _CRON_FIELDS):
+        if not _cron_field(field, low, high):
+            raise ConfigError("schedule", f"{name} must be within {low}-{high}")
     return value
 
 

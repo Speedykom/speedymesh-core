@@ -183,14 +183,15 @@ export default function Pagination({
       {summary}
       <div className="flex items-center gap-3">
         {pageSizeSelector}
-        {variant === 'numbered' ? (
-          <>
-            {numberedControls}
-            {mobileControls}
-          </>
-        ) : (
-          simpleControls
-        )}
+        {totalPages > 1 &&
+          (variant === 'numbered' ? (
+            <>
+              {numberedControls}
+              {mobileControls}
+            </>
+          ) : (
+            simpleControls
+          ))}
       </div>
     </div>
   );

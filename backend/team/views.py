@@ -28,7 +28,6 @@ class TeamsView(APIView):
     permission_classes = [DenySuperAdmin]
     keycloak_scopes = {"GET": "team:read", "POST": "team:add", "PUT": "team:add", "DELETE": "team:remove"}
 
-
     @swagger_auto_schema(
         operation_summary="List teams or get a specific team",
         operation_description="Returns all teams the current user belongs to, or the subgroups of a specific team by ID.",
@@ -605,8 +604,12 @@ class TeamUsers(APIView):
 class CurrentUserTeamsView(APIView):
     # super_admin_policy only => so DenySuperAdmin is still required here.
     permission_classes = [DenySuperAdmin]
+    # Subject-bound: this only ever returns the caller's own memberships, so
+    # it only needs the self-service scope every authenticated role holds —
+    # not the administrative "team:read" scope, which standard_user and
+    # team_admin are never granted (SPEED-821).
     keycloak_scopes = {
-        "GET": "team:read",
+        "GET": "user:read",
     }
 
     @swagger_auto_schema(
@@ -619,10 +622,12 @@ class CurrentUserTeamsView(APIView):
         """
         Retrieve the list of teams that the current user is a part of
         """
-        try:
-            current_user_id = retrieve_current_user_id(request)
-            user_teams = get_current_user_teams(current_user_id)
+        current_user_id = retrieve_current_user_id(request)
+        if not current_user_id:
+            return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
 
+        try:
+            user_teams = get_current_user_teams(current_user_id)
             return Response({"teams": user_teams}, status=status.HTTP_200_OK)
 
         except Exception as e:

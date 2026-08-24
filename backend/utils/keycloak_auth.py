@@ -3,8 +3,10 @@ import re
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Dict, Union
+from urllib.parse import urlsplit
 
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from keycloak import KeycloakAdmin, KeycloakOpenID, KeycloakOpenIDConnection, KeycloakUMA
 from keycloak.exceptions import KeycloakGetError, KeycloakPostError, raise_error_from_response
 from keycloak.uma_permissions import Resource, Scope
@@ -14,6 +16,36 @@ from core.user_id import get_current_user_name
 from data_product.models import DataProduct
 
 logger = logging.getLogger(__name__)
+
+
+def _keycloak_url(config: Dict[str, Any], setting_name: str) -> str:
+    """Validate a Keycloak base URL while preserving its optional context path."""
+    raw_url = config.get(setting_name)
+    if not isinstance(raw_url, str) or not raw_url:
+        raise ImproperlyConfigured(f"{setting_name} must be a complete http or https URL.")
+
+    url = raw_url
+    try:
+        parsed = urlsplit(url)
+        _ = parsed.port  # Validate the port, if present.
+    except ValueError as exc:
+        raise ImproperlyConfigured(f"{setting_name} is not a valid URL.") from exc
+
+    if (
+        parsed.scheme not in {"http", "https"}
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or "?" in url
+        or "#" in url
+        or "\\" in url
+        or any(character.isspace() for character in url)
+    ):
+        raise ImproperlyConfigured(
+            f"{setting_name} must be a complete http or https URL without userinfo, query, or fragment."
+        )
+
+    return url.rstrip("/") + "/"
 
 
 class DataProductScope(Enum):
@@ -96,8 +128,9 @@ def get_current_user_profile(user_id):
 
 def get_keycloak_admin():
     config = settings.KEYCLOAK_CONFIG
+    server_url = _keycloak_url(config, "KEYCLOAK_INTERNAL_URL")
     return KeycloakAdmin(
-        server_url=config["KEYCLOAK_INTERNAL_SERVER_URL"] + "/auth",
+        server_url=server_url,
         username=config["KEYCLOAK_ADMIN_USERNAME"],
         password=config["KEYCLOAK_ADMIN_PASSWORD"],
         realm_name=config["KEYCLOAK_REALM"],
@@ -108,8 +141,9 @@ def get_keycloak_admin():
 
 def get_keycloak_uma():
     config = settings.KEYCLOAK_CONFIG
+    server_url = _keycloak_url(config, "KEYCLOAK_INTERNAL_URL")
     keycloak_connection = KeycloakOpenIDConnection(
-        server_url=config["KEYCLOAK_INTERNAL_SERVER_URL"] + "/auth",
+        server_url=server_url,
         realm_name=config["KEYCLOAK_REALM"],
         client_id=config["KEYCLOAK_CLIENT_ID"],
         client_secret_key=config["KEYCLOAK_CLIENT_SECRET_KEY"],
@@ -177,11 +211,13 @@ def get_keycloak_openid(request=None) -> KeycloakOpenID:
 
     # Read configurations
     try:
-        server_url = config["KEYCLOAK_SERVER_URL"]
+        # Browser-facing issuer URL: tokens are validated against this, so it must
+        # match what the portal used to obtain them (SPEED-811).
+        server_url = _keycloak_url(config, "KEYCLOAK_PUBLIC_URL")
         client_id = config["KEYCLOAK_CLIENT_ID"]
         realm = config["KEYCLOAK_REALM"]
     except KeyError:
-        raise Exception("KEYCLOAK_SERVER_URL, KEYCLOAK_CLIENT_ID or KEYCLOAK_REALM not found.") from None
+        raise ImproperlyConfigured("KEYCLOAK_PUBLIC_URL, KEYCLOAK_CLIENT_ID or KEYCLOAK_REALM not found.") from None
 
     client_secret_key = config.get("KEYCLOAK_CLIENT_SECRET_KEY", None)
 
@@ -202,8 +238,14 @@ def get_keycloak_openid(request=None) -> KeycloakOpenID:
     return keycloak
 
 
-def retrieve_current_user_id(request):
-    """Extract user ID from the bearer token, with signature validation."""
+def retrieve_verified_token_claims(request):
+    """Decode the bearer token with signature validation and return its claims.
+
+    Returns None if there is no bearer token, or if decoding, signature
+    verification, or audience validation fails for any reason. Callers on an
+    auth/permission path must treat None as indeterminate and deny, never as
+    an implicit allow.
+    """
     try:
         auth_header = request.META.get("HTTP_AUTHORIZATION", "")
         parts = auth_header.split()
@@ -239,12 +281,20 @@ def retrieve_current_user_id(request):
             if not valid_audience:
                 logger.warning("Token validation failed; audience is missing or malformed")
                 return None
-            return decoded.get("sub")
+            return decoded
         except Exception:
             logger.warning("Token validation failed; rejecting request")
             return None
     except Exception:
         return None
+
+
+def retrieve_current_user_id(request):
+    """Extract user ID from the bearer token, with signature validation."""
+    claims = retrieve_verified_token_claims(request)
+    if claims is None:
+        return None
+    return claims.get("sub")
 
 
 def get_team_admins(team_id):

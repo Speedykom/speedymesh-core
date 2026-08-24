@@ -260,6 +260,7 @@ def provision_hop_instance(username, user_id):
     hop_instance_string = manager.hop_instance_label(username)
     container = None
     is_new_container = False
+    claimed_from_queue = False
     try:
         # ---- allocation critical section --------------------------------
         # serialize scan -> capacity check -> port choice -> create/start
@@ -304,21 +305,17 @@ def provision_hop_instance(username, user_id):
             current_queue = redis_client_for_hop.lrange(redis_queue_name, 0, -1)
 
             # capacity rule: only an ALREADY RUNNING container of this user is
-            # exempt. a stopped container still needs a free running slot, and
-            # a user who is already queued waits for the queue consumer —
-            # starting them here would jump the line and exceed capacity.
+            # exempt. a stopped container still needs a free running slot. a
+            # queued user waits for the queue consumer unless they are already
+            # next in line and a slot is free (see below), which is the one case
+            # where serving them here jumps nobody.
             already_running = existing_container is not None and existing_container.status == "running"
             if not already_running:
-                if hop_instance_string in current_queue:
-                    return JsonResponse(
-                        {
-                            "status": "error",
-                            "message": "No Hop instance slot is currently available. You are in the waiting queue.",
-                        },
-                        status=503,
-                    )
                 if number_of_running_hop_instances >= MAX_RUNNING_INSTANCES:
-                    redis_client_for_hop.lpush(redis_queue_name, hop_instance_string)
+                    # full house: wait. only enqueue once, a user who is already
+                    # waiting must not get a second entry.
+                    if hop_instance_string not in current_queue:
+                        redis_client_for_hop.lpush(redis_queue_name, hop_instance_string)
                     return JsonResponse(
                         {
                             "status": "error",
@@ -326,6 +323,28 @@ def provision_hop_instance(username, user_id):
                         },
                         status=503,
                     )
+                if hop_instance_string in current_queue:
+                    # A slot IS free and this user is already queued. Serving
+                    # them here is only correct if the queue would serve them
+                    # next anyway: entries go in with lpush (head) and come out
+                    # with rpop (tail), so the tail is next in line. Claiming
+                    # that position is exactly what the drain would do, so it
+                    # jumps nobody. Anyone further back keeps waiting.
+                    #
+                    # Refusing the user who IS next would lock them out for good
+                    # (SPEED-854): the only drain is the authenticated checkout
+                    # poll, and they cannot reach it while login is what fails.
+                    if current_queue[-1] != hop_instance_string:
+                        return JsonResponse(
+                            {
+                                "status": "error",
+                                "message": "No Hop instance slot is currently available. You are in the waiting queue.",
+                            },
+                            status=503,
+                        )
+                    # Drop the entry only once the workspace really exists (see
+                    # below), so any failure before that leaves the position intact.
+                    claimed_from_queue = True
 
             for i in range(MAX_RUNNING_INSTANCES + 1):
                 potential_port = str(manager.PORT_BASE + i)
@@ -383,6 +402,25 @@ def provision_hop_instance(username, user_id):
                     network=manager.get_login_network(),
                     publish_port=False,
                 )
+
+            # The workspace now exists (started or created), so the user no
+            # longer belongs in the waiting queue. Removing the entry here
+            # rather than before provisioning means every failure path above
+            # leaves their position intact instead of silently dropping them.
+            if claimed_from_queue:
+                try:
+                    redis_client_for_hop.lrem(redis_queue_name, 0, hop_instance_string)
+                except Exception:
+                    # The workspace is already up. Failing to tidy the queue must
+                    # not abort the login, which would leave a running container
+                    # holding a slot while the user gets no credentials. A left
+                    # over entry is harmless now: the guard above serves this
+                    # same user again while they are next in line.
+                    logger.warning(
+                        "could not clear the waiting-queue entry for %s; the workspace is running",
+                        username,
+                        exc_info=True,
+                    )
         finally:
             redis_client_for_hop.delete(manager.ALLOC_LOCK)
 

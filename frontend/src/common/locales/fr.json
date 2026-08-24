@@ -630,7 +630,8 @@
     "notSet": "Non défini",
     "lastUpdate": "Dernière mise à jour",
     "refresh": "Actualiser",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "limitedAccessWarning": "Certains éléments peuvent ne pas être visibles en raison d'un accès limité. Vous n'êtes pas assigné à une organisation ou une équipe !"
   },
   "contractCard": {
     "typeBadge": "Contrat de données",
@@ -1069,7 +1070,9 @@
     "nullable": "Nullable",
     "totalVersions": "Versions totales",
     "previous": "Précédent",
-    "released": "Publié"
+    "released": "Publié",
+    "errorLoadingContractDescription": "Nous n'avons pas pu charger ce contrat de données. Veuillez réessayer.",
+    "contractNotFoundDescription": "Ce contrat de données n'existe pas ou vous n'y avez plus accès."
   },
   "dataContractHistory": {
     "loading": "Chargement des versions...",
@@ -1148,6 +1151,7 @@
       "domain": "Domaine",
       "team": "Équipe",
       "teamInfo": "L'equipe proprietaire de ce produit de données.",
+      "failedToLoadTeams": "Impossible de charger votre équipe. Veuillez réessayer.",
       "organization": "Organisation",
       "selectDomain": "Sélectionnez un domaine",
       "failedToLoadDomains": "Impossible de charger les domaines"
@@ -1395,7 +1399,14 @@
         "backend_db": "Base backend",
         "superset": "Superset"
       }
-    }
+    },
+    "errorLoadingProductDetails": "Erreur lors du chargement des détails du produit de données",
+    "errorLoadingProductDescription": "Nous n'avons pas pu charger ce produit de données. Veuillez réessayer.",
+    "productNotFound": "Produit de données non trouvé",
+    "productNotFoundDescription": "Ce produit de données n'existe pas ou vous n'y avez plus accès.",
+    "errorLoadingPermissions": "Erreur lors du chargement des autorisations",
+    "errorLoadingPermissionsDescription": "Nous n'avons pas pu déterminer votre accès à ce produit de données. Veuillez réessayer.",
+    "errorLoadingPreview": "Impossible de charger l'aperçu"
   },
   "dataProductExecution": {
     "controlProcess": "Contrôlez le processus d'exécution:",
@@ -1530,13 +1541,17 @@
     "inviteNote": "L'admin actuel restera jusqu'à ce que le nouvel admin accepte l'invitation.",
     "loading": "Chargement...",
     "selectExistingUser": "Sélectionner un utilisateur existant",
-    "successMessage": "Organisation mise à jour avec succès.",
-    "successMessageWithInvite": "Organisation mise à jour et invitation envoyée.",
+    "successNameUpdated": "Nom de l'organisation mis à jour.",
+    "successAdminUpdated": "Admin de l'organisation mis à jour.",
+    "successNameAndAdminUpdated": "Nom et admin de l'organisation mis à jour.",
+    "successNoChanges": "Aucune modification n'a été effectuée.",
+    "successInviteSent": "Invitation envoyée au nouvel admin.",
+    "successNameUpdatedWithInvite": "Nom de l'organisation mis à jour et invitation envoyée au nouvel admin.",
     "updatingBtn": "Mise à jour...",
     "adminOf": "Admin · {{org}}",
-    "invitePending": "Organisation mise à jour. Cet e-mail a déjà une invitation en attente.",
-    "inviteEmailExists": "Organisation mise à jour. L'adresse e-mail est déjà utilisée.",
-    "inviteFailed": "Organisation mise à jour, mais l'invitation n'a pas pu être envoyée.",
+    "invitePending": "Cet e-mail a déjà une invitation en attente.",
+    "inviteEmailExists": "L'adresse e-mail est déjà utilisée.",
+    "inviteFailed": "L'invitation n'a pas pu être envoyée.",
     "cancelBtn": "Annuler"
   },
   "EditTeamSidebar": {
@@ -1724,6 +1739,7 @@
   },
   "login": {
     "LoginBtn": "Connexion",
+    "signInFailed": "La connexion a échoué. Veuillez réessayer.",
     "WelcomeMessage": "Bienvenue sur {{appName}}",
     "WelcomeText": "Une plateforme sécurisée et évolutive pour le partage décentralisé de données.",
     "WelcomeText2": "Conçue pour la confiance, l’interopérabilité et la collaboration intersectorielle."
@@ -2511,7 +2527,7 @@
     "searching": "Recherche en cours...",
     "noUsers": "Aucun utilisateur trouvé.",
     "noResults": "Aucun utilisateur ne correspond à \"{{query}}\".",
-    "title": "Comptes d'application",
+    "title": "Comptes",
     "userTypeLabel": "Type d'utilisateur",
     "userTypes": {
       "all": "Tous les types d'utilisateurs",
@@ -2534,6 +2550,9 @@
     "chartSubtitle": "Organisations, utilisateurs et produits de données au fil du temps",
     "recentActivity": "Activité récente",
     "viewAllActivity": "Voir toute l'activité",
+    "allActivityTitle": "Journal d'activité",
+    "allActivitySubtitle": "Un historique complet des événements récents.",
+    "backToDashboard": "Retour au tableau de bord",
     "userInvited": "Utilisateur invité",
     "userActivated": "Utilisateur activé",
     "organisationCreated": "Organisation créée",
@@ -2575,8 +2594,6 @@
       "USER_DEACTIVATED": "Utilisateur désactivé",
       "USER_REACTIVATED": "Utilisateur réactivé",
       "INVITATION_ACCEPTED": "Invitation acceptée",
-      "USER_DISABLED": "Utilisateur désactivé",
-      "USER_ENABLED": "Utilisateur réactivé",
       "USER_DELETED": "Utilisateur supprimé"
     }
   },
@@ -2621,7 +2638,7 @@
     "viewAllRequests": "Voir toutes les demandes →",
     "recentActivity": "Activité récente",
     "recentActivitySubtitle": "Les dernières actions de votre équipe",
-    "viewAllActivity": "Voir toute l'activité →",
+    "viewAllActivity": "Voir toute l'activité",
     "noRecentActivity": "Aucune activité récente à afficher.",
     "pending": "En attente",
     "approved": "Approuvé",
@@ -2649,6 +2666,7 @@
     "viewAllRequests": "Voir toutes mes demandes →",
     "viewProduct": "Voir le produit",
     "noSentRequests": "Aucune demande d'accès envoyée pour l'instant.",
+    "noRecentActivity": "Aucune activité récente à afficher.",
     "statusPending": "En attente",
     "statusApproved": "Approuvé",
     "statusDenied": "Refusé",
@@ -2787,11 +2805,15 @@
     "searchUsers": "Rechercher des utilisateurs...",
     "selectExistingUser": "Sélectionner un utilisateur existant",
     "selectUser": "Sélectionner un utilisateur",
-    "successMessage": "Équipe mise à jour avec succès.",
-    "successMessageWithInvite": "Équipe mise à jour et invitation envoyée.",
-    "invitePending": "Équipe mise à jour. Une invitation est déjà en attente pour cet e-mail.",
-    "inviteEmailExists": "Équipe mise à jour. Cette adresse e-mail est déjà utilisée.",
-    "inviteFailed": "Équipe mise à jour, mais l'invitation n'a pas pu être envoyée.",
+    "successNameUpdated": "Nom de l'équipe mis à jour.",
+    "successAdminUpdated": "Admin de l'équipe mis à jour.",
+    "successNameAndAdminUpdated": "Nom et admin de l'équipe mis à jour.",
+    "successNoChanges": "Aucune modification n'a été effectuée.",
+    "successInviteSent": "Invitation envoyée au nouvel admin.",
+    "successNameUpdatedWithInvite": "Nom de l'équipe mis à jour et invitation envoyée au nouvel admin.",
+    "invitePending": "Une invitation est déjà en attente pour cet e-mail.",
+    "inviteEmailExists": "Cette adresse e-mail est déjà utilisée.",
+    "inviteFailed": "L'invitation n'a pas pu être envoyée.",
     "teamName": "Nom de l'équipe",
     "teamNameExists": "Une équipe avec ce nom existe déjà.",
     "teamNameMinLength": "Le nom de l'équipe doit comporter au moins 3 caractères.",

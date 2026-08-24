@@ -13,6 +13,7 @@ import {
   LuAlertCircle,
 } from 'react-icons/lu';
 import { getUploadErrorMessage } from '@/common/utils/uploadError';
+import { Status } from '@/common/components/ui/Status';
 
 export default function UploadFilesModal({
   isOpen,
@@ -152,21 +153,22 @@ export default function UploadFilesModal({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <span
-            className={`text-xs px-2 py-1 rounded-full font-medium ${
+          <Status
+            status={
               fileStatuses[file.name] === 'success'
-                ? 'bg-green-100 text-green-700'
+                ? 'success'
                 : fileStatuses[file.name] === 'error'
-                  ? 'bg-red-100 text-red-700'
-                  : 'bg-gray-100 text-gray-600'
-            }`}
-          >
-            {fileStatuses[file.name] === 'success'
-              ? t('hopUploadModal.uploaded')
-              : fileStatuses[file.name] === 'error'
-                ? t('hopUploadModal.failed')
-                : t('hopUploadModal.pending')}
-          </span>
+                  ? 'error'
+                  : 'pending'
+            }
+            label={
+              fileStatuses[file.name] === 'success'
+                ? t('hopUploadModal.uploaded')
+                : fileStatuses[file.name] === 'error'
+                  ? t('hopUploadModal.failed')
+                  : t('hopUploadModal.pending')
+            }
+          />
         </div>
       </div>
       {uploadProgress[file.name] !== undefined && (

@@ -40,11 +40,24 @@ function unwrapExpression(node) {
   return expression;
 }
 
+// Every identifier that resolves to the global object in a browser. `top`,
+// `parent` and `frames` are self-references on the same window whenever the
+// document is not framed, so `top['con' + 'sole']` reaches the console exactly
+// like `globalThis['con' + 'sole']` does.
+const GLOBAL_CONSOLE_OWNERS = [
+  'globalThis',
+  'self',
+  'window',
+  'top',
+  'parent',
+  'frames',
+];
+
 function isGlobalConsoleOwner(node) {
   const expression = unwrapExpression(node);
   return (
     ts.isIdentifier(expression) &&
-    ['globalThis', 'self', 'window'].includes(expression.text)
+    GLOBAL_CONSOLE_OWNERS.includes(expression.text)
   );
 }
 
@@ -185,12 +198,29 @@ function checkConsoleReferences(filePath, sourceFile) {
   return violations;
 }
 
+// ESLint only honours a directive when it is the FIRST thing in the comment,
+// so both patterns are anchored to the start of the comment body. Without the
+// anchor, prose that merely names the policy ("we forbid eslint no-console:
+// off") is reported as a bypass, which trains people to ignore this check.
+// Anchoring keeps the checker exactly as strict as ESLint really is.
+const bypassPattern =
+  /^eslint-(?:disable|disable-line|disable-next-line)\b[\s\S]*?\bno-console\b/i;
+const inlineConfigPattern =
+  /^eslint\b[\s\S]*?\bno-console\s*:\s*(?:\[\s*)?(?:["']?(?:off|warn)["']?|[01])(?=\s|,|\]|\*\/|$)/i;
+
+// The comment text without its delimiters, and without the leading `*` of a
+// decorated block comment, so `/*\n * eslint-disable no-console\n */` is still
+// caught rather than hidden behind the anchor.
+function commentBody(comment) {
+  const inner = comment.startsWith('//')
+    ? comment.slice(2)
+    : comment.replace(/^\/\*+/, '').replace(/\*+\/$/, '');
+
+  return inner.replace(/^[\s*]+/, '');
+}
+
 function checkNoConsoleBypasses(filePath, source, sourceFile) {
   const violations = [];
-  const bypassPattern =
-    /\beslint-(?:disable|disable-line|disable-next-line)[\s\S]*?\bno-console\b/i;
-  const inlineConfigPattern =
-    /\beslint\b[\s\S]*?\bno-console\s*:\s*(?:\[\s*)?(?:["']?(?:off|warn)["']?|[01])(?=\s|,|\]|\*\/|$)/i;
   const languageVariant = /\.[jt]sx$/.test(filePath)
     ? ts.LanguageVariant.JSX
     : ts.LanguageVariant.Standard;
@@ -213,7 +243,7 @@ function checkNoConsoleBypasses(filePath, source, sourceFile) {
       continue;
     }
 
-    const comment = scanner.getTokenText();
+    const comment = commentBody(scanner.getTokenText());
     if (bypassPattern.test(comment) || inlineConfigPattern.test(comment)) {
       violations.push(
         `${path.relative(frontendRoot, filePath)}:${lineAndColumn(

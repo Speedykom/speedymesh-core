@@ -22,6 +22,7 @@ import type {
 } from '@/modules/pipeline/interface';
 import { useDropzone, type FileWithPath } from 'react-dropzone';
 import { getUploadErrorMessage } from '@/common/utils/uploadError';
+import { Status } from '@/common/components/ui/Status';
 
 const INPUT_CLS =
   'w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white';
@@ -538,17 +539,6 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                             >
                               <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-3 flex-1 min-w-0">
-                                  <div
-                                    className="w-2 h-2 rounded-full flex-shrink-0"
-                                    style={{
-                                      backgroundColor:
-                                        fileStatuses[file.name] === 'success'
-                                          ? 'rgb(var(--color-primary))'
-                                          : fileStatuses[file.name] === 'error'
-                                            ? '#dc2626'
-                                            : '#9ca3af',
-                                    }}
-                                  />
                                   <div className="flex-1 min-w-0">
                                     <p className="text-[13px] font-medium text-[#0B0B0B] truncate">
                                       {file.name}
@@ -558,15 +548,22 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                                     </p>
                                   </div>
                                 </div>
-                                <span
-                                  className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${fileStatuses[file.name] === 'success' ? 'bg-primary/10 text-primary' : fileStatuses[file.name] === 'error' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-[#717171]'}`}
-                                >
-                                  {fileStatuses[file.name] === 'success'
-                                    ? t('hopUploadModal.uploaded')
-                                    : fileStatuses[file.name] === 'error'
-                                      ? t('hopUploadModal.failed')
-                                      : t('hopUploadModal.pending')}
-                                </span>
+                                <Status
+                                  status={
+                                    fileStatuses[file.name] === 'success'
+                                      ? 'success'
+                                      : fileStatuses[file.name] === 'error'
+                                        ? 'error'
+                                        : 'pending'
+                                  }
+                                  label={
+                                    fileStatuses[file.name] === 'success'
+                                      ? t('hopUploadModal.uploaded')
+                                      : fileStatuses[file.name] === 'error'
+                                        ? t('hopUploadModal.failed')
+                                        : t('hopUploadModal.pending')
+                                  }
+                                />
                               </div>
                               {uploadProgress[file.name] !== undefined && (
                                 <div className="mt-2">

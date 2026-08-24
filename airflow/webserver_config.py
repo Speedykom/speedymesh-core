@@ -34,11 +34,19 @@ AIRFLOW_KEYCLOAK_ADMIN_PASSWORD = os.getenv("AIRFLOW_KEYCLOAK_ADMIN_PASSWORD")
 def _resolve_keycloak_ssl_verify():
     """What to pass as ``verify=`` on every Keycloak call (SPEED-888).
 
-    Deliberately the same contract as the backend's
-    ``settings.KEYCLOAK_SSL_VERIFY``, down to the variable names, so the
-    platform has one mechanism instead of two: an explicit CA bundle wins,
-    otherwise verification is on unless it is switched off on purpose.
-    ``requests`` accepts either a bool or a path here.
+    Same variable names and same shape as the backend's
+    ``settings.KEYCLOAK_SSL_VERIFY``, so the platform has one mechanism
+    instead of two: an explicit CA bundle wins, otherwise verification is on
+    unless it is switched off on purpose. ``requests`` accepts either a bool
+    or a path here.
+
+    Not *identical* to the backend, and deliberately so. The backend uses
+    django-environ's ``env.bool``; this file has no such dependency and parses
+    the string itself. The accepted words are django-environ's, but without
+    trimming whitespace, so any value this file cannot read as an explicit
+    "yes" leaves verification switched on. The set of inputs that disable
+    verification here is therefore a subset of the backend's, never a
+    superset: a mismatch can only ever fail towards verifying.
 
     Only local development needs the bundle, because it terminates TLS with a
     self-signed CA. Dev and production use real certificates, where the system
@@ -56,8 +64,9 @@ def _resolve_keycloak_ssl_verify():
             )
         return bundle
 
+    # django-environ's BOOLEAN_TRUE_STRINGS, matched without trimming.
     disabled = os.getenv("KEYCLOAK_DISABLE_SSL_VERIFICATION", "false")
-    return disabled.strip().lower() not in ("1", "true", "yes", "on")
+    return disabled.lower() not in ("true", "on", "ok", "y", "yes", "1")
 
 
 KEYCLOAK_SSL_VERIFY = _resolve_keycloak_ssl_verify()

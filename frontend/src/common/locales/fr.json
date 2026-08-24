@@ -2096,6 +2096,14 @@
       "urlRequired": "Le nom de domaine DHIS2 est requis",
       "usernameRequired": "Le nom d'utilisateur est requis",
       "pipelineAlreadyExists": "Un pipeline avec ce nom existe déjà"
+    },
+    "notFound": {
+      "title": "Pipeline de données introuvable",
+      "description": "Ce pipeline de données n'existe pas ou vous n'y avez plus accès."
+    },
+    "loadError": {
+      "title": "Impossible de charger ce pipeline de données",
+      "description": "Une erreur est survenue lors du chargement de ce pipeline de données. Veuillez réessayer."
     }
   },
   "processChain": {

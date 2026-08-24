@@ -2171,6 +2171,14 @@
       "urlRequired": "DHIS2 Domain Name is required",
       "usernameRequired": "Username is required",
       "pipelineAlreadyExists": "A pipeline with this name already exists"
+    },
+    "notFound": {
+      "title": "Data pipeline not found",
+      "description": "This data pipeline does not exist or you no longer have access to it."
+    },
+    "loadError": {
+      "title": "Unable to load this data pipeline",
+      "description": "Something went wrong while loading this data pipeline. Please try again."
     }
   },
   "processChain": {

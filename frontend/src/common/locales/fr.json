@@ -1950,6 +1950,7 @@
   },
   "pagination": {
     "back": "Page Précédente",
+    "itemsPerPage": "Éléments par page",
     "next": "Suivant",
     "of": "sur",
     "page": "page",

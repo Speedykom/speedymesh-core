@@ -2025,6 +2025,7 @@
   },
   "pagination": {
     "back": "Previous Page",
+    "itemsPerPage": "Items per page",
     "next": "Next",
     "of": "of",
     "page": "page",

@@ -1,4 +1,10 @@
-import React, { ReactNode, useRef, useEffect, useState } from 'react';
+import React, {
+  ReactNode,
+  useRef,
+  useEffect,
+  useState,
+  useCallback,
+} from 'react';
 import ReactDom from 'react-dom';
 import { X } from 'lucide-react';
 
@@ -33,6 +39,11 @@ const Modal: React.FC<ModalProps> = ({
   const [visible, setVisible] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
 
+  const handleClose = useCallback(() => {
+    setVisible(false);
+    setTimeout(onClose, 200);
+  }, [onClose]);
+
   useEffect(() => {
     if (isOpen) {
       setMounted(true);
@@ -53,12 +64,7 @@ const Modal: React.FC<ModalProps> = ({
     };
     if (isOpen) document.addEventListener('keydown', handleEsc);
     return () => document.removeEventListener('keydown', handleEsc);
-  }, [isOpen]);
-
-  const handleClose = () => {
-    setVisible(false);
-    setTimeout(onClose, 200);
-  };
+  }, [handleClose, isOpen]);
 
   if (!mounted) return null;
 

@@ -132,7 +132,7 @@ function SuperAdminDashboard() {
       ...meta,
       values: monthly.series[meta.key as keyof typeof monthly.series] ?? [],
     }));
-  }, [monthly?.series]);
+  }, [monthly]);
 
   // Event-type scoping is applied server-side; render the page as received.
   const activities: ActivityItem[] = activityData?.activities ?? [];
@@ -276,7 +276,7 @@ function OrgAdminDashboard() {
       ...meta,
       values: monthly.series[meta.key as keyof typeof monthly.series] ?? [],
     }));
-  }, [monthly?.series]);
+  }, [monthly]);
 
   // Data-scope events are excluded server-side; render the page as received.
   const activities: ActivityItem[] = activityData?.activities ?? [];
@@ -449,7 +449,7 @@ function TeamAdminDashboard() {
       ...meta,
       values: monthly.series[meta.key as keyof typeof monthly.series] ?? [],
     }));
-  }, [monthly?.series]);
+  }, [monthly]);
 
   const activities: ActivityItem[] = activityData?.activities ?? [];
   const inboundRequests = inboundData?.requests ?? [];
@@ -793,7 +793,7 @@ function StandardUserDashboard() {
       ...meta,
       values: monthly.series[meta.key as keyof typeof monthly.series] ?? [],
     }));
-  }, [monthly?.series]);
+  }, [monthly]);
 
   const sentRequests = (myRequestsData?.requests ?? []).slice(0, 3);
 

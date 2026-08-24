@@ -137,12 +137,20 @@ export default function TopBar() {
     isFetching: isUnreadCountFetching,
   } = useGetUnreadCountQuery(undefined, { pollingInterval });
 
+  const isNotificationsFetchingRef = useRef(isNotificationsFetching);
+  const isUnreadCountFetchingRef = useRef(isUnreadCountFetching);
+
+  useEffect(() => {
+    isNotificationsFetchingRef.current = isNotificationsFetching;
+    isUnreadCountFetchingRef.current = isUnreadCountFetching;
+  }, [isNotificationsFetching, isUnreadCountFetching]);
+
   useEffect(() => {
     if (isConnected) {
-      if (!isNotificationsFetching) {
+      if (!isNotificationsFetchingRef.current) {
         refetchNotifications();
       }
-      if (!isUnreadCountFetching) {
+      if (!isUnreadCountFetchingRef.current) {
         refetchUnreadCount();
       }
     }

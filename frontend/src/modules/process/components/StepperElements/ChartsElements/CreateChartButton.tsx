@@ -15,10 +15,7 @@ export default function CreateChartButton({
 }: createChartButtonProps) {
   return (
     <ModuleGate module="charts">
-      <EnabledCreateChartButton
-        createChartUrl={createChartUrl}
-        dagId={dagId}
-      />
+      <EnabledCreateChartButton createChartUrl={createChartUrl} dagId={dagId} />
     </ModuleGate>
   );
 }

@@ -82,7 +82,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
     if (isAuthenticated) {
       refetch();
     }
-  }, [router.asPath, isAuthenticated]);
+  }, [router.asPath, isAuthenticated, refetch]);
 
   useEffect(() => {
     const hash = window.location.hash.substring(1);

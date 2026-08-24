@@ -136,6 +136,9 @@ const ChartPreview = ({
 
   if (item.thumbnail_url) {
     return (
+      // Superset supplies this remote URL at runtime, so Next image optimization
+      // cannot be safely configured at build time.
+      // eslint-disable-next-line @next/next/no-img-element
       <img
         src={`${supersetUrl}${item.thumbnail_url}`}
         alt={item.slice_name}

@@ -1,9 +1,13 @@
 import { useRouter } from 'next/router';
 
 import React, { useEffect, useRef } from 'react';
+import i18n from '@/i18n';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import { loginWithKeycloak } from '@/common/config/keycloak';
+import {
+  loginWithKeycloak,
+  promptLoginWithKeycloak,
+} from '@/common/config/keycloak';
 import {
   selectIsAuthenticated,
   setCredentials,
@@ -17,6 +21,7 @@ import { parseQuery } from '../utils/misc';
 
 export interface AuthContextValue {
   signInWithKeyCloak: () => void;
+  goToLogin: () => void;
 }
 
 const AuthContext = React.createContext<AuthContextValue | null>(null);
@@ -31,6 +36,8 @@ const UNPROTECTED_ROUTES = [
   '/shared-data-products/[id]',
   '/shared/[id]',
   '/register',
+  '/forgot-password',
+  '/users/reset-password',
 ];
 
 const isUnprotectedRoute = (pathname: string): boolean => {
@@ -77,6 +84,19 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
     });
   };
 
+  const goToLogin = () => {
+    // prompt=login so a user who just reset their password lands on the form
+    // rather than being waved through by the SSO session they arrived with.
+    promptLoginWithKeycloak(
+      `${window.location.origin}/`,
+      (i18n.language || 'en').slice(0, 2)
+    ).catch((error) => {
+      // eslint-disable-next-line no-console
+      console.error('Keycloak sign-in failed', error);
+      toast.error(t('login.signInFailed'), { position: 'top-right' });
+    });
+  };
+
   useEffect(() => {
     // Check if token is not expired
     if (isAuthenticated) {
@@ -114,6 +134,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
     <AuthContext.Provider
       value={{
         signInWithKeyCloak,
+        goToLogin,
       }}
     >
       {children}

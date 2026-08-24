@@ -34,6 +34,14 @@ export const baseQueryWithAuthHeader = fetchBaseQuery({
   },
 });
 
+// Endpoints where a 401 describes the reset token carried in the request, not
+// the session. Ending the session and redirecting on those would replace the
+// "link expired" screen with the login page.
+const RESET_TOKEN_ENDPOINTS = new Set([
+  'verifyResetToken',
+  'confirmResetPassword',
+]);
+
 // One refresh attempt shared across concurrent 401s so we don't spam the token endpoint
 let refreshPromise: Promise<boolean> | null = null;
 
@@ -112,7 +120,10 @@ export const baseQuery: BaseQueryFn<
     }
   }
 
-  if (result.error?.status === 401) {
+  if (
+    result.error?.status === 401 &&
+    !RESET_TOKEN_ENDPOINTS.has(api.endpoint)
+  ) {
     const sentAuthHeader =
       !!result.meta?.request?.headers?.get('authorization');
 

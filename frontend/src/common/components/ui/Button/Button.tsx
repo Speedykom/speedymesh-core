@@ -71,9 +71,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
     useEffect(() => {
       if (process.env.NODE_ENV !== 'production' && iconOnly && !ariaLabel) {
-        logger.error(
-          'Button: an icon-only button (no `children`) requires an `aria-label` for screen readers.'
-        );
+        logger.error('Accessible name validation failed');
       }
     }, [iconOnly, ariaLabel]);
 

@@ -9,7 +9,7 @@ import {
   useClearMutation,
 } from '../../redux/notificationsApi';
 import { getNotificationTargetHref } from '../../constants/notificationTargets';
-import { logger } from '@/common/utils/logger';
+import { errorMetadata, logger } from '@/common/utils/logger';
 
 interface Notification {
   id: string;
@@ -41,7 +41,7 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
     try {
       await markAllRead({}).unwrap();
     } catch (error) {
-      logger.error(error);
+      logger.error('Notification mark-all-read failed', errorMetadata(error));
     }
   };
 
@@ -49,7 +49,7 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
     try {
       await markRead(id).unwrap();
     } catch (error) {
-      logger.error(error);
+      logger.error('Notification mark-read failed', errorMetadata(error));
     }
   };
 
@@ -57,7 +57,7 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
     try {
       await clear(id).unwrap();
     } catch (error) {
-      logger.error(error);
+      logger.error('Notification clear failed', errorMetadata(error));
     }
   };
 
@@ -71,7 +71,7 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
       try {
         await markRead(notification.id).unwrap();
       } catch (error) {
-        logger.error(error);
+        logger.error('Notification mark-read failed', errorMetadata(error));
       }
     }
 

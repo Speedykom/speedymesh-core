@@ -28,6 +28,7 @@ from utils.clamav import ClamAVScanError, scan_file_for_viruses, virus_scan_unav
 from utils.generators import get_random_secret
 from utils.keycloak_auth import get_current_user_id, get_keycloak_admin, is_user_active_admin
 from utils.minio import client
+from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
 
 from .models import *
 from .serializers import *
@@ -656,6 +657,7 @@ class UserAvatarView(APIView):
         responses={
             200: "Avatar uploaded successfully",
             400: "Bad request or malicious file detected",
+            413: "Uploaded file exceeds the configured size limit",
             503: "Virus scanner unavailable",
             500: "Upload failed",
         },
@@ -671,6 +673,8 @@ class UserAvatarView(APIView):
         uploaded_file = request.FILES.get("uploadedFile")
         if not uploaded_file:
             return HttpResponseBadRequest("No file uploaded.")
+        if uploaded_file_is_too_large(uploaded_file):
+            return file_too_large_response()
 
         try:
             scan_result = scan_file_for_viruses(uploaded_file)

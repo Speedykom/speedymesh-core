@@ -40,10 +40,11 @@ function unwrapExpression(node) {
   return expression;
 }
 
-// Every identifier that resolves to the global object in a browser. `top`,
+// Every identifier that resolves to a window object in a browser. `top`,
 // `parent` and `frames` are self-references on the same window whenever the
 // document is not framed, so `top['con' + 'sole']` reaches the console exactly
-// like `globalThis['con' + 'sole']` does.
+// like `globalThis['con' + 'sole']` does. `opener` is a different window, but
+// writing to its console is still console output and stays banned.
 const GLOBAL_CONSOLE_OWNERS = [
   'globalThis',
   'self',
@@ -51,6 +52,7 @@ const GLOBAL_CONSOLE_OWNERS = [
   'top',
   'parent',
   'frames',
+  'opener',
 ];
 
 function isGlobalConsoleOwner(node) {
@@ -199,24 +201,38 @@ function checkConsoleReferences(filePath, sourceFile) {
 }
 
 // ESLint only honours a directive when it is the FIRST thing in the comment,
-// so both patterns are anchored to the start of the comment body. Without the
+// so the patterns are anchored to the start of the comment body. Without the
 // anchor, prose that merely names the policy ("we forbid eslint no-console:
 // off") is reported as a bypass, which trains people to ignore this check.
 // Anchoring keeps the checker exactly as strict as ESLint really is.
-const bypassPattern =
-  /^eslint-(?:disable|disable-line|disable-next-line)\b[\s\S]*?\bno-console\b/i;
-const inlineConfigPattern =
-  /^eslint\b[\s\S]*?\bno-console\s*:\s*(?:\[\s*)?(?:["']?(?:off|warn)["']?|[01])(?=\s|,|\]|\*\/|$)/i;
+const disableDirective = /^eslint-disable(?:-next-line|-line)?\b([\s\S]*)$/i;
+const inlineConfigDirective = /^eslint\b([\s\S]*)$/i;
+const noConsoleOffValue =
+  /\bno-console\s*:\s*(?:\[\s*)?(?:["']?(?:off|warn)["']?|[01])(?=\s|,|\]|$)/i;
 
-// The comment text without its delimiters, and without the leading `*` of a
+// The comment text without its delimiters and without the leading `*` of a
 // decorated block comment, so `/*\n * eslint-disable no-console\n */` is still
 // caught rather than hidden behind the anchor.
 function commentBody(comment) {
   const inner = comment.startsWith('//')
     ? comment.slice(2)
-    : comment.replace(/^\/\*+/, '').replace(/\*+\/$/, '');
+    : comment.slice(2).replace(/\*+\/$/, '');
 
   return inner.replace(/^[\s*]+/, '');
+}
+
+function weakensNoConsole(body) {
+  const disable = disableDirective.exec(body);
+  if (disable) {
+    // Only a directive that names no-console is reported here. A directive
+    // that names no rules at all disables every rule and therefore hides
+    // no-console too, but the tree still contains one of those, so tightening
+    // this is its own change rather than a drive-by in this PR. See SPEED-906.
+    return /\bno-console\b/.test(disable[1]);
+  }
+
+  const config = inlineConfigDirective.exec(body);
+  return config !== null && noConsoleOffValue.test(config[1]);
 }
 
 function checkNoConsoleBypasses(filePath, source, sourceFile) {
@@ -243,8 +259,7 @@ function checkNoConsoleBypasses(filePath, source, sourceFile) {
       continue;
     }
 
-    const comment = commentBody(scanner.getTokenText());
-    if (bypassPattern.test(comment) || inlineConfigPattern.test(comment)) {
+    if (weakensNoConsole(commentBody(scanner.getTokenText()))) {
       violations.push(
         `${path.relative(frontendRoot, filePath)}:${lineAndColumn(
           sourceFile,

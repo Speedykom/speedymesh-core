@@ -2,6 +2,8 @@ import logging
 import os
 import smtplib
 from datetime import datetime, timezone
+from email.mime.image import MIMEImage
+from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
 from django.conf import settings
@@ -29,6 +31,8 @@ from utils.minio import client
 
 from .models import *
 from .serializers import *
+
+logger = logging.getLogger(__name__)
 
 
 def homepage():
@@ -95,19 +99,42 @@ class UserListView(APIView):
             template_file_name = f"new_account_{current_language.upper()}.jinja.html"
             frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI")
 
+            # The logo is sent as an inline CID attachment (see below) rather than a
+            # base64 data URI, because Gmail and most webmail clients refuse to render
+            # data: image URIs in email.
+            logo_bytes = b""
+            logo_cid = "speedymesh_logo"
+            logo_path = "email_templates/logo.png"
+            if os.path.exists(logo_path):
+                with open(logo_path, "rb") as lf:
+                    logo_bytes = lf.read()
+
             with open("email_templates/" + template_file_name) as f:
                 body = Template(f.read()).render(
                     name=user["firstName"],
                     username=user["username"],
                     password=user["password"],
+                    email=user["email"],
                     frontend_url=frontend_url,
+                    logo_src=f"cid:{logo_cid}" if logo_bytes else "",
+                    accent_color="#3a7a72",
                 )
 
             sender = os.getenv("MAIL_USER")
             recipients = [user["email"]]
             password = os.getenv("MAIL_PASSWORD")
 
-            msg = MIMEText(body, "html")
+            if logo_bytes:
+                # Embed the logo as a related inline part so `cid:` resolves in the client.
+                msg = MIMEMultipart("related")
+                msg.attach(MIMEText(body, "html"))
+                img = MIMEImage(logo_bytes, "png")
+                img.add_header("Content-ID", f"<{logo_cid}>")
+                img.add_header("Content-Disposition", "inline", filename="logo.png")
+                msg.attach(img)
+            else:
+                msg = MIMEText(body, "html")
+
             msg["Subject"] = subject
             msg["From"] = sender
             msg["To"] = ", ".join(recipients)
@@ -496,7 +523,6 @@ class UserRolesView(APIView):
             (caller-supplied ids/representations are never trusted),
           - audit-logs actor, target, roles and the decision outcome.
         """
-        logger = logging.getLogger(__name__)
         target_id = kwargs["id"]
         actor_id = get_current_user_id(request)
 

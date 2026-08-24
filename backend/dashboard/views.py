@@ -20,6 +20,48 @@ from .models import MonthlyOrgSnapshot
 
 logger = logging.getLogger(__name__)
 
+# Event types surfaced in the super-admin activity feed (governance/account events).
+SUPER_ADMIN_EVENT_TYPES = [
+    "ORGANIZATION_CREATED",
+    "USER_INVITED",
+    "INVITATION_ACCEPTED",
+    "USER_DEACTIVATED",
+    "USER_REACTIVATED",
+    "USER_DELETED",
+]
+
+# Data-scope event types excluded from the org-admin activity feed.
+DATA_SCOPE_EVENT_TYPES = [
+    "DATA_PRODUCT_CREATED",
+    "DATA_PRODUCT_DELETED",
+    "DATA_PRODUCT_DOWNLOADED",
+    "PIPELINE_CREATED",
+    "PIPELINE_DELETED",
+    "DATA_CONTRACT_CREATED",
+    "DATA_CONTRACT_DELETED",
+]
+
+# Default page size when a client omits ?limit=, and the hard server-side cap.
+DEFAULT_ACTIVITY_LIMIT = 8
+MAX_ACTIVITY_LIMIT = 50
+
+
+def _parse_pagination(request):
+    """Parse ?limit= and ?offset= for the activity feeds.
+
+    limit is capped at MAX_ACTIVITY_LIMIT; offset is floored at 0. Both fall
+    back to safe defaults on malformed input.
+    """
+    try:
+        limit = min(int(request.query_params.get("limit", DEFAULT_ACTIVITY_LIMIT)), MAX_ACTIVITY_LIMIT)
+    except (ValueError, TypeError):
+        limit = DEFAULT_ACTIVITY_LIMIT
+    try:
+        offset = max(int(request.query_params.get("offset", 0)), 0)
+    except (ValueError, TypeError):
+        offset = 0
+    return limit, offset
+
 
 class IsSuperAdmin(permissions.BasePermission):
     def has_permission(self, request, view):
@@ -151,12 +193,11 @@ class DashboardRecentActivityView(APIView):
     permission_classes = [IsSuperAdmin]
 
     def get(self, request):
-        try:
-            limit = min(int(request.query_params.get("limit", 8)), 50)
-        except (ValueError, TypeError):
-            limit = 8
+        limit, offset = _parse_pagination(request)
 
-        logs = list(AuditLog.objects.order_by("-timestamp")[:limit])
+        base_qs = AuditLog.objects.filter(event_type__in=SUPER_ADMIN_EVENT_TYPES).order_by("-timestamp")
+        total_count = base_qs.count()
+        logs = list(base_qs[offset : offset + limit])
 
         user_profiles = {}
         unique_ids = {str(log.user_id) for log in logs}
@@ -205,7 +246,7 @@ class DashboardRecentActivityView(APIView):
                 }
             )
 
-        return Response({"activities": activities})
+        return Response({"activities": activities, "total_count": total_count})
 
 
 class IsOrgAdmin(permissions.BasePermission):
@@ -424,10 +465,7 @@ class OrgDashboardRecentActivityView(APIView):
     permission_classes = [IsOrgAdmin]
 
     def get(self, request):
-        try:
-            limit = min(int(request.query_params.get("limit", 8)), 50)
-        except (ValueError, TypeError):
-            limit = 8
+        limit, offset = _parse_pagination(request)
 
         try:
             user_id = retrieve_current_user_id(request)
@@ -438,14 +476,14 @@ class OrgDashboardRecentActivityView(APIView):
             org_id, teams, member_ids = _resolve_org_context(keycloak_admin, user_id)
 
             if not org_id:
-                return Response({"activities": []})
+                return Response({"activities": [], "total_count": 0})
         except Exception as e:
             logger.error(f"OrgDashboardRecentActivityView setup error: {e}")
             return Response({"error": "Failed to fetch recent activity"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
         team_ids_list = [t["id"] for t in teams]
 
-        logs = list(
+        base_qs = (
             AuditLog.objects.filter(
                 Q(user_id__in=member_ids)
                 | Q(
@@ -457,9 +495,12 @@ class OrgDashboardRecentActivityView(APIView):
                     metadata__target_id__in=team_ids_list,
                 )
             )
+            .exclude(event_type__in=DATA_SCOPE_EVENT_TYPES)
             .distinct()
-            .order_by("-timestamp")[:limit]
+            .order_by("-timestamp")
         )
+        total_count = base_qs.count()
+        logs = list(base_qs[offset : offset + limit])
 
         user_profiles = {}
         unique_ids = {str(log.user_id) for log in logs}
@@ -506,7 +547,7 @@ class OrgDashboardRecentActivityView(APIView):
                 }
             )
 
-        return Response({"activities": activities})
+        return Response({"activities": activities, "total_count": total_count})
 
 
 class IsTeamAdmin(permissions.BasePermission):
@@ -729,10 +770,7 @@ class TeamDashboardRecentActivityView(APIView):
     permission_classes = [IsTeamAdmin]
 
     def get(self, request):
-        try:
-            limit = min(int(request.query_params.get("limit", 8)), 50)
-        except (ValueError, TypeError):
-            limit = 8
+        limit, offset = _parse_pagination(request)
 
         try:
             user_id = retrieve_current_user_id(request)
@@ -743,12 +781,14 @@ class TeamDashboardRecentActivityView(APIView):
             team_id, member_ids = _resolve_team_context(keycloak_admin, user_id)
 
             if not team_id:
-                return Response({"activities": []})
+                return Response({"activities": [], "total_count": 0})
         except Exception as e:
             logger.error(f"TeamDashboardRecentActivityView setup error: {e}")
             return Response({"error": "Failed to fetch recent activity"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-        logs = list(AuditLog.objects.filter(user_id__in=member_ids).order_by("-timestamp")[:limit])
+        base_qs = AuditLog.objects.filter(user_id__in=member_ids).order_by("-timestamp")
+        total_count = base_qs.count()
+        logs = list(base_qs[offset : offset + limit])
 
         team_user_profiles = {}
         team_unique_ids = {str(log.user_id) for log in logs}
@@ -794,7 +834,7 @@ class TeamDashboardRecentActivityView(APIView):
                 }
             )
 
-        return Response({"activities": team_activities})
+        return Response({"activities": team_activities, "total_count": total_count})
 
 
 class TeamInboundAccessRequestsView(APIView):
@@ -988,10 +1028,7 @@ class UserDashboardRecentActivityView(APIView):
     permission_classes = [IsAuthenticatedUser]
 
     def get(self, request):
-        try:
-            limit = min(int(request.query_params.get("limit", 8)), 50)
-        except (ValueError, TypeError):
-            limit = 8
+        limit, offset = _parse_pagination(request)
 
         user_id = retrieve_current_user_id(request)
         if not user_id:
@@ -1003,7 +1040,9 @@ class UserDashboardRecentActivityView(APIView):
             logger.error(f"UserDashboardRecentActivityView UUID error: {e}")
             return Response({"error": "Invalid user ID"}, status=status.HTTP_400_BAD_REQUEST)
 
-        logs = list(AuditLog.objects.filter(user_id=user_uuid).order_by("-timestamp")[:limit])
+        base_qs = AuditLog.objects.filter(user_id=user_uuid).order_by("-timestamp")
+        total_count = base_qs.count()
+        logs = list(base_qs[offset : offset + limit])
 
         user_profile = {"name": str(user_id), "email": ""}
         if logs:
@@ -1043,4 +1082,4 @@ class UserDashboardRecentActivityView(APIView):
                 }
             )
 
-        return Response({"activities": activities})
+        return Response({"activities": activities, "total_count": total_count})

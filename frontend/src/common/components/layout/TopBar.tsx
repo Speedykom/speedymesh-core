@@ -406,6 +406,7 @@ export default function TopBar() {
                       <Menu.Item>
                         {({ active }) => (
                           <button
+                            data-testid="user-logout"
                             onClick={handleLogout}
                             className={`flex items-center gap-3 w-full px-3 py-2 text-sm transition-colors duration-100 ${
                               active

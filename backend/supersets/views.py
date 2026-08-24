@@ -1,6 +1,7 @@
 import logging
 import os
 import re
+from http.cookies import SimpleCookie
 
 import requests
 from django.http import StreamingHttpResponse
@@ -26,6 +27,47 @@ class SupersetAPI(APIView):
         headers["Authorization"] = f"Bearer {token['access_token']}"
         log.debug("Added authorization header to Superset request")
         return headers
+
+    def csrf_session(self):
+        """Return (token, cookies) to satisfy Superset's CSRF on write calls.
+
+        Superset runs with WTF_CSRF_ENABLED=True, so its write endpoints
+        (e.g. POST /dashboard/{id}/embedded) need both the CSRF token (sent as
+        X-CSRFToken) and the CSRF *session* cookie Superset set when it issued
+        that token — otherwise it answers "The CSRF (session) token is missing".
+
+        Superset marks that cookie Secure and Domain=<external host>, so over the
+        internal http://superset:8088 connection `requests` silently drops it.
+        We therefore read the session value straight off the Set-Cookie header
+        and hand it back so the caller can forward it explicitly on the write.
+
+        Returns (token, cookies); token is None / cookies empty on any failure,
+        and the caller still attempts the write so Superset's error surfaces.
+        """
+        token, cookies = None, {}
+        try:
+            response = requests.get(
+                f"{os.getenv('SUPERSET_BASE_URL')}/security/csrf_token/",
+                headers=self.authorize({}),
+                timeout=30,
+            )
+            if response.status_code >= 400:
+                log.warning("Superset CSRF token request failed with code %d", response.status_code)
+                return token, cookies
+            token = response.json().get("result")
+            session_cookie = response.cookies.get("session")
+            if not session_cookie:
+                # The cookie is Domain-scoped to the external host, so it may not
+                # land in response.cookies; parse it off the raw header instead.
+                jar = SimpleCookie()
+                jar.load(response.headers.get("Set-Cookie", ""))
+                if "session" in jar:
+                    session_cookie = jar["session"].value
+            if session_cookie:
+                cookies = {"session": session_cookie}
+        except (requests.RequestException, ValueError):
+            log.warning("Could not fetch a Superset CSRF token")
+        return token, cookies
 
 
 class ListDashboardsAPI(SupersetAPI):
@@ -155,13 +197,26 @@ class EnableEmbed(SupersetAPI):
             }
         )
 
+        allowed_domains = [d.strip() for d in (os.getenv("SUPERSET_ALLOWED_DOMAINS") or "").split(",") if d.strip()]
+        csrf_token, csrf_cookies = self.csrf_session()
+        if csrf_token:
+            headers["X-CSRFToken"] = csrf_token
+            headers["X-CSRF-TOKEN"] = csrf_token
+
         response = requests.post(
             url,
-            json={"allowed_domains": [os.getenv("SUPERSET_ALLOWED_DOMAINS")]},
+            json={"allowed_domains": allowed_domains},
             headers=headers,
+            cookies=csrf_cookies,
         )
 
         if response.status_code != 200:
+            log.error(
+                "Enabling embed for dashboard %s failed with code %d: %s",
+                uid,
+                response.status_code,
+                response.text,
+            )
             return Response({"errorMessage": response.json()}, status=response.status_code)
 
         return Response(response.json(), status=status.HTTP_200_OK)  # result.uuid
@@ -432,9 +487,19 @@ class GuestTokenApi(SupersetAPI):
             "rls": [],
         }
 
-        response = requests.post(url, json=payload, headers=headers)
+        csrf_token, csrf_cookies = self.csrf_session()
+        if csrf_token:
+            headers["X-CSRFToken"] = csrf_token
+            headers["X-CSRF-TOKEN"] = csrf_token
+
+        response = requests.post(url, json=payload, headers=headers, cookies=csrf_cookies)
 
         if response.status_code != 200:
+            log.error(
+                "Guest token request failed with code %d: %s",
+                response.status_code,
+                response.text,
+            )
             return Response({"errorMessage": response.json()}, status=response.status_code)
 
         return Response(response.json(), status=status.HTTP_200_OK)

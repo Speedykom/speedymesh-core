@@ -715,7 +715,14 @@
     "updatedAgo": "Mis à jour il y a",
     "viewBtn": "Voir",
     "noFavoriteDashboardsDescription": "Ajoutez des tableaux de bord à vos favoris pour les voir ici.",
-    "tryDifferentSearch": "Essayez d'ajuster vos critères de recherche ou de filtre."
+    "tryDifferentSearch": "Essayez d'ajuster vos critères de recherche ou de filtre.",
+    "openInSuperset": "Ouvrir dans Superset",
+    "backToDashboards": "Retour aux tableaux de bord",
+    "loadingDashboard": "Chargement du tableau de bord…",
+    "embeddedDashboardTitle": "Tableau de bord intégré",
+    "embedFailedTitle": "Ce tableau de bord n'a pas pu être chargé",
+    "embedFailedDescription": "SpeedyMesh n'a pas pu préparer ce tableau de bord pour l'intégration. Réessayez ou ouvrez-le directement dans Superset.",
+    "retry": "Réessayer"
   },
   "dashboards": {
     "createDashboardBtn": "Créer un nouveau tableau de bord",

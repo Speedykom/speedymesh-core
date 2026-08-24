@@ -719,7 +719,14 @@
     "updatedAgo": "Updated ago",
     "viewBtn": "View",
     "noFavoriteDashboardsDescription": "Add dashboards to your favorites to see them here.",
-    "tryDifferentSearch": "Try adjusting your search or filter criteria."
+    "tryDifferentSearch": "Try adjusting your search or filter criteria.",
+    "openInSuperset": "Open in Superset",
+    "backToDashboards": "Back to dashboards",
+    "loadingDashboard": "Loading dashboard…",
+    "embeddedDashboardTitle": "Embedded dashboard",
+    "embedFailedTitle": "This dashboard could not be loaded",
+    "embedFailedDescription": "SpeedyMesh could not prepare this dashboard for embedding. Try again, or open it directly in Superset.",
+    "retry": "Try again"
   },
   "dashboards": {
     "createDashboardBtn": "Create New Dashboard",

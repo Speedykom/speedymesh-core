@@ -10,9 +10,10 @@ import { StarIcon as StarOutline } from '@heroicons/react/24/outline';
 import { skipToken } from '@reduxjs/toolkit/dist/query';
 import getConfig from 'next/config';
 import { useEffect, useState } from 'react';
-import { ExternalLink } from 'lucide-react';
+import { Eye, ExternalLink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import EntityCard from '@/common/components/ui/EntityCard';
+import { useRouter } from 'next/router';
 
 interface DashboardCardData {
   id: string;
@@ -36,6 +37,7 @@ const ListDashboardCard = ({
   onFavoriteStatusChange?: (dashboardId: string, isFavorite: boolean) => void;
 }) => {
   const { t } = useTranslation();
+  const router = useRouter();
   const { publicRuntimeConfig } = getConfig();
   const [addFavorite] = useAddDashboardToFavoritesMutation();
   const [removeFavorite] = useRemoveDashboardFromFavoritesMutation();
@@ -83,13 +85,15 @@ const ListDashboardCard = ({
     data?.owners?.map((o) => `${o.first_name} ${o.last_name}`).join(', ') ||
     t('dashboardFeature.notAvailable');
 
-  const dashboardUrl = `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/superset/dashboard/${data?.id}/`;
-  const openDashboard = () => window.open(dashboardUrl, '_blank');
+  const viewDashboard = () => router.push(`/dashboards/${data?.id}`);
+  const supersetUrl = `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/superset/dashboard/${data?.id}/`;
+  const openInSuperset = () =>
+    window.open(supersetUrl, '_blank', 'noopener,noreferrer');
 
   const hero = (
     <div
       className="relative h-44 overflow-hidden bg-gradient-to-br from-primary-50 to-gray-100 cursor-pointer group/hero"
-      onClick={openDashboard}
+      onClick={viewDashboard}
     >
       <img
         className="w-full h-full object-cover transition-transform duration-500 group-hover/hero:scale-[1.04]"
@@ -105,11 +109,10 @@ const ListDashboardCard = ({
       {/* Favorite star top-right */}
       <button
         onClick={(e) => toggleFavorite(e, Number(data?.id))}
-        className={`absolute top-3 right-3 z-10 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm shadow-sm transition-colors ${
-          isFavorite
+        className={`absolute top-3 right-3 z-10 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm shadow-sm transition-colors ${isFavorite
             ? 'bg-yellow-400/90 hover:bg-yellow-400'
             : 'bg-white/90 hover:bg-white text-gray-400 hover:text-yellow-400'
-        }`}
+          }`}
         aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
       >
         {isFavorite ? (
@@ -122,7 +125,7 @@ const ListDashboardCard = ({
       {/* Hover: view hint */}
       <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/hero:opacity-100 transition-opacity duration-300 pointer-events-none">
         <div className="bg-white/90 backdrop-blur-sm rounded-[8px] px-4 py-2 flex items-center gap-2 shadow-lg text-primary-hover text-[13px] font-semibold">
-          <ExternalLink className="w-4 h-4" />
+          <Eye className="w-4 h-4" />
           {t('dashboardFeature.viewBtn')}
         </div>
       </div>
@@ -156,22 +159,36 @@ const ListDashboardCard = ({
       status={
         data?.published
           ? {
-              label: t('dashboardFeature.published'),
-              className:
-                'bg-emerald-50 text-emerald-700 border border-emerald-200',
-            }
+            label: t('dashboardFeature.published'),
+            className:
+              'bg-emerald-50 text-emerald-700 border border-emerald-200',
+          }
           : {
-              label: t('dashboardFeature.draft'),
-              className: 'bg-gray-50 text-gray-600 border border-gray-200',
-            }
+            label: t('dashboardFeature.draft'),
+            className: 'bg-gray-50 text-gray-600 border border-gray-200',
+          }
       }
       metadata={metadata}
-      onClick={openDashboard}
+      onClick={viewDashboard}
       primaryAction={{
         label: t('dashboardFeature.viewBtn'),
-        icon: <ExternalLink className="w-4 h-4" />,
-        onClick: openDashboard,
+        icon: <Eye className="w-4 h-4" />,
+        onClick: viewDashboard,
       }}
+      secondaryAction={
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            openInSuperset();
+          }}
+          title={t('dashboardFeature.openInSuperset')}
+          aria-label={t('dashboardFeature.openInSuperset')}
+          className="flex items-center justify-center gap-2 h-9 px-4 border border-[#e5e7eb] text-[#374151] hover:bg-[#f9fafb] hover:border-primary/40 text-[14px] font-medium rounded-[6px] transition-colors whitespace-nowrap"
+        >
+          <ExternalLink className="w-4 h-4" />
+          {t('dashboardFeature.openInSuperset')}
+        </button>
+      }
     />
   );
 };

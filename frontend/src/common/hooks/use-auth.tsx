@@ -17,7 +17,7 @@ import {
 import { OAuthParams } from '@/modules/auth/interface';
 import { useDispatch, useSelector } from 'react-redux';
 import { Loading } from '../components/ui/Loading';
-import { logger } from '../utils/logger';
+import { errorMetadata, logger } from '../utils/logger';
 import { parseQuery } from '../utils/misc';
 
 export interface AuthContextValue {
@@ -91,8 +91,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
       `${window.location.origin}/`,
       (i18n.language || 'en').slice(0, 2)
     ).catch((error) => {
-      // eslint-disable-next-line no-console
-      console.error('Keycloak sign-in failed', error);
+      logger.error('Keycloak sign-in failed', errorMetadata(error));
       toast.error(t('login.signInFailed'), { position: 'top-right' });
     });
   };

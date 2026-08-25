@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from 'react';
 import i18n from '@/i18n';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
+import { errorMetadata, logger } from '@/common/utils/logger';
 import {
   loginWithKeycloak,
   promptLoginWithKeycloak,
@@ -91,8 +92,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
       `${window.location.origin}/`,
       (i18n.language || 'en').slice(0, 2)
     ).catch((error) => {
-      // eslint-disable-next-line no-console
-      console.error('Keycloak sign-in failed', error);
+      logger.error('Keycloak sign-in failed', errorMetadata(error));
       toast.error(t('login.signInFailed'), { position: 'top-right' });
     });
   };

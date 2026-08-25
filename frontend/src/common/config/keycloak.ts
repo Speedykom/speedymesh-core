@@ -1,4 +1,4 @@
-import Keycloak from 'keycloak-js';
+import Keycloak, { KeycloakInitOptions } from 'keycloak-js';
 import getConfig from 'next/config';
 
 const { publicRuntimeConfig } = getConfig();
@@ -34,24 +34,41 @@ const getKeycloak = (): Keycloak => {
   return instance;
 };
 
-export const loginWithKeycloak = async (redirectUri: string): Promise<void> => {
+const initialize = async (options: KeycloakInitOptions): Promise<Keycloak> => {
   const keycloak = getKeycloak();
   if (initialized) {
-    return keycloak.login({ redirectUri });
+    return keycloak;
   }
 
   try {
     initialized = true;
     await keycloak.init({
-      onLoad: 'login-required',
-      redirectUri,
       checkLoginIframe: false,
       // The backend does the code exchange (auth/views.py) and sends no code_verifier, so PKCE must stay off
       pkceMethod: false,
+      ...options,
     });
   } catch (error) {
     instance = null;
     initialized = false;
     throw error;
   }
+
+  return keycloak;
+};
+
+export const loginWithKeycloak = async (redirectUri: string): Promise<void> => {
+  if (initialized) {
+    return getKeycloak().login({ redirectUri });
+  }
+
+  await initialize({ onLoad: 'login-required', redirectUri });
+};
+
+export const promptLoginWithKeycloak = async (
+  redirectUri: string,
+  locale?: string
+): Promise<void> => {
+  const keycloak = await initialize({});
+  return keycloak.login({ redirectUri, prompt: 'login', locale });
 };

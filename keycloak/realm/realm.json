@@ -36,6 +36,7 @@
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": true,
+  "passwordPolicy": "length(8)",
   "editUsernameAllowed": false,
   "bruteForceProtected": true,
   "permanentLockout": false,
@@ -87,11 +88,10 @@
         "composite": true,
         "composites": {
           "client": {
-            "realm-management": ["realm-admin"],
             "superset": ["superset_gamma"],
             "${KEYCLOAK_CLIENT_ID}": ["organization_admin"],
-            "airflow": ["airflow_admin"],
-            "minio": ["consoleAdmin"]
+            "airflow": ["airflow_user"],
+            "minio": ["readonly"]
           }
         },
         "clientRole": false,
@@ -140,11 +140,10 @@
         "composite": true,
         "composites": {
           "client": {
-            "realm-management": ["realm-admin"],
             "superset": ["superset_gamma"],
             "${KEYCLOAK_CLIENT_ID}": ["team_admin"],
-            "airflow": ["airflow_admin"],
-            "minio": ["consoleAdmin"]
+            "airflow": ["airflow_user"],
+            "minio": ["readonly"]
           }
         },
         "clientRole": false,
@@ -3163,9 +3162,9 @@
     "port": "587",
     "replyTo": "",
     "host": "smtp.gmail.com",
-    "from": "hello@speedykom.de",
+    "from": "${BACKEND_MAIL_USER}",
     "fromDisplayName": "Speedykom",
-    "user": "hello@speedykom.de"
+    "user": "${BACKEND_MAIL_USER}"
   },
   "loginTheme": "speedymesh",
   "emailTheme": "speedymesh",

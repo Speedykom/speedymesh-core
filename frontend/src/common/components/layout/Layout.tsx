@@ -32,11 +32,11 @@ export default function Layout({ children }: LayoutProps) {
       <main className="flex min-h-screen">
         <SideBar />
         <div
-          className={`w-full pt-16 ml-0 transition-[margin-left] duration-300 ease-in-out ${
+          className={`w-full pt-16 ml-0 flex flex-col transition-[margin-left] duration-300 ease-in-out ${
             isSidebarExpanded ? 'md:ml-[260px]' : 'md:ml-[70px]'
           }`}
         >
-          <div className="bg-[#f9fafb]">
+          <div className="bg-[#f9fafb] flex-1">
             <div className="p-4 sm:p-6 lg:p-12">{children}</div>
           </div>
         </div>

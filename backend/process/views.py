@@ -11,9 +11,46 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 
+from utils.decorators import object_access_required
 from utils.keycloak_auth import get_current_user, get_current_user_profile, get_keycloak_admin
 
 logger = logging.getLogger(__name__)
+
+
+def may_access_dag(request, dag_id=None, *args, **kwargs):
+    """Authorise the caller against the addressed DAG.
+
+    The process list already filters by owner, which made these endpoints look
+    isolated. They are not: every sibling endpoint takes the DAG id straight
+    from the route and hands it to a privileged Airflow client, so any caller
+    holding the scope could drive another user's pipeline, read its logs or
+    cancel its runs.
+
+    Ownership is Airflow's own ``owners`` field compared against the caller's
+    canonical username, the same rule the list applies, so the two cannot
+    disagree about who owns a pipeline.
+    """
+    if not dag_id:
+        return False
+
+    current_user = get_current_user(request)
+    if not current_user:
+        return False
+    profile = get_current_user_profile(current_user["id"])
+    user_name = profile.get("username") if profile else None
+    if not user_name:
+        return False
+
+    airflow_response = requests.get(
+        f"{AirflowInstance.url}/dags/{dag_id}",
+        auth=(AirflowInstance.username, AirflowInstance.password),
+    )
+    if not airflow_response.ok:
+        # Unknown DAG, or Airflow cannot answer. Either way the decision
+        # cannot be established, so it is a denial and not a pass through.
+        return False
+
+    return user_name in (airflow_response.json().get("owners") or [])
 
 
 class AirflowInstance:
@@ -104,6 +141,7 @@ class ProcessTaskView(ViewSet):
             500: "Failed",
         },
     )
+    @object_access_required(may_access_dag)
     def retrieve_tasks(self, request, dag_id=None):
         """Get process pipeline"""
         route = f"{AirflowInstance.url}/dags/{dag_id}/tasks"
@@ -360,6 +398,7 @@ class ProcessView(ViewSet):
             500: "Failed",
         },
     )
+    @object_access_required(may_access_dag)
     def retrieve(self, request, dag_id=None):
         """Get a dag"""
         route = f"{AirflowInstance.url}/dags/{dag_id}"
@@ -394,6 +433,7 @@ class ProcessView(ViewSet):
             500: "Failed",
         },
     )
+    @object_access_required(may_access_dag)
     def update(self, request, dag_id=None):
         """update process chain pipeline"""
         old_pipeline = request.data["old_pipeline"]
@@ -424,6 +464,7 @@ class ProcessView(ViewSet):
             500: "Failed",
         },
     )
+    @object_access_required(may_access_dag)
     def partial_update(self, request, dag_id=None):
         """
         Endpoint to enable, disable process chain
@@ -530,6 +571,7 @@ class ProcessView(ViewSet):
             500: "Failed",
         },
     )
+    @object_access_required(may_access_dag)
     def get_dataset_info(self, request, dag_id) -> Response:
         success, dataset = self._get_dataset_info_internal(dag_id)
         if not success:
@@ -584,6 +626,7 @@ class ProcessRunView(ViewSet):
             500: "Failed",
         },
     )
+    @object_access_required(may_access_dag)
     def list(self, request, dag_id=None):
         """Listing the dag-runs of a specific dag"""
         dag_runs = []
@@ -634,6 +677,7 @@ class ProcessRunView(ViewSet):
             500: "Failed",
         },
     )
+    @object_access_required(may_access_dag)
     def create(self, request, dag_id=None):
         """Endpoint to create a dag-run: run the dag"""
         route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns"
@@ -658,6 +702,7 @@ class ProcessRunView(ViewSet):
             500: "Failed",
         },
     )
+    @object_access_required(may_access_dag)
     def cancel(self, request, dag_id=None, dag_run_id=None):
         """Cancel a queued dag run by marking it as failed in Airflow"""
         route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns/{dag_run_id}"
@@ -680,6 +725,7 @@ class ProcessRunView(ViewSet):
             500: "Failed",
         },
     )
+    @object_access_required(may_access_dag)
     def retrieve(self, request, dag_id=None, dag_run_id=None):
         route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances"
         airflow_response = requests.get(
@@ -712,6 +758,7 @@ class ProcessRunView(ViewSet):
             500: "Failed",
         },
     )
+    @object_access_required(may_access_dag)
     def get_task_log(self, request, dag_id=None, task_id=None, dag_run_id=None):
         """Fetch the log of a specific task in a process chain"""
         try:

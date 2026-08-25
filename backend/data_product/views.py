@@ -1970,9 +1970,17 @@ class DataProductTokenViewSet(ViewSet):
 
     @swagger_auto_schema(
         operation_summary="List access tokens for a data product",
-        operation_description="Returns all access tokens created for a specific data product. token_value is never returned here — it is only available in the create() response.",
+        operation_description=(
+            "Returns all access tokens created for a specific data product. Restricted to the owner: "
+            "download_url embeds the token value, so this listing is enough to download the data."
+        ),
         tags=["Data Products"],
-        responses={200: AccessTokenListSerializer(many=True)},
+        responses={
+            200: AccessTokenListSerializer(many=True),
+            401: "Not authenticated",
+            403: "Caller does not own the data product",
+            404: "Data product not found",
+        },
     )
     def list(self, request, *args, **kwargs):
         "list access tokens for shared products by product ID"
@@ -1980,6 +1988,15 @@ class DataProductTokenViewSet(ViewSet):
 
         if not data_product_id:
             return Response({"error": "data_product_id is required"}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            data_product = DataProduct.objects.get(id=data_product_id)
+        except DataProduct.DoesNotExist:
+            return Response({"error": "data product not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        denied = _deny_if_not_owner(request, data_product)
+        if denied:
+            return denied
 
         access_tokens = AccessToken.objects.filter(data_product_id=data_product_id)
         serializer = AccessTokenListSerializer(access_tokens, many=True)
@@ -2061,17 +2078,32 @@ class DataProductTokenViewSet(ViewSet):
                 },
             ),
             401: "Token expired",
-            404: "Token not found",
+            403: "Caller does not own the data product",
+            404: "Token or data product not found",
         },
     )
     @action(detail=False, methods=["get"], url_path="generate-link/(?P<token_id>[^/.]+)")
     def generate_download_link(self, request, token_id=None):
         """
-        generate a download link for a given access token ID
+        generate a download link for a given access token ID; restricted to the owner
         """
         try:
             access_token = AccessToken.objects.get(id=token_id)
+        except AccessToken.DoesNotExist:
+            return Response({"error": "token not found"}, status=status.HTTP_404_NOT_FOUND)
 
+        try:
+            data_product = DataProduct.objects.get(id=access_token.data_product_id)
+        except DataProduct.DoesNotExist:
+            return Response({"error": "data product not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        # This response contains the raw token, so ownership is checked before
+        # anything about the token is disclosed, including whether it expired.
+        denied = _deny_if_not_owner(request, data_product)
+        if denied:
+            return denied
+
+        try:
             if access_token.is_expired():
                 return Response({"error": "token expired"}, status=status.HTTP_401_UNAUTHORIZED)
 
@@ -2085,9 +2117,6 @@ class DataProductTokenViewSet(ViewSet):
                     "token_name": access_token.token_name,
                 }
             )
-
-        except AccessToken.DoesNotExist:
-            return Response({"error": "token not found"}, status=status.HTTP_404_NOT_FOUND)
         except Exception:
             logger.exception("Unexpected data product token error")
             return Response({"error": "internal server error"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

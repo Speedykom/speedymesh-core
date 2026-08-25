@@ -12,6 +12,7 @@ from urllib.parse import unquote
 
 import pandas as pd
 import requests
+from django.core.exceptions import ValidationError
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.http import HttpResponse
 from django.utils import timezone
@@ -1865,8 +1866,23 @@ def _deny_if_not_owner(request, data_product):
     if current_user is None:
         return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
 
-    if str(data_product.owner_id) != str(current_user.get("id")):
-        return Response({"detail": "You do not own this data product."}, status=status.HTTP_403_FORBIDDEN)
+    denied = Response({"detail": "You do not own this data product."}, status=status.HTTP_403_FORBIDDEN)
+
+    # owner_id is a property, not a column: it scans team.members for the entry
+    # carrying the owner role and raises when there is none. A product in that
+    # state has no owner to compare against, so the caller cannot be one, and
+    # the answer is a denial. Letting the exception travel would instead give a
+    # 500, because it is a django.core ValidationError and DRF's default
+    # handler only converts its own exception types, with no custom
+    # EXCEPTION_HANDLER configured here.
+    try:
+        owner_id = str(data_product.owner_id)
+    except ValidationError:
+        logger.warning("Data product %s carries no owner in its team; denying access.", data_product.pk)
+        return denied
+
+    if owner_id != str(current_user.get("id")):
+        return denied
 
     return None
 

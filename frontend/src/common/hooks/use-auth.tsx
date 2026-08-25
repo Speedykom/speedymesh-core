@@ -4,7 +4,6 @@ import React, { useEffect, useRef } from 'react';
 import i18n from '@/i18n';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import { errorMetadata, logger } from '@/common/utils/logger';
 import {
   loginWithKeycloak,
   promptLoginWithKeycloak,
@@ -18,7 +17,7 @@ import {
 import { OAuthParams } from '@/modules/auth/interface';
 import { useDispatch, useSelector } from 'react-redux';
 import { Loading } from '../components/ui/Loading';
-import { logger } from '../utils/logger';
+import { errorMetadata, logger } from '../utils/logger';
 import { parseQuery } from '../utils/misc';
 
 export interface AuthContextValue {

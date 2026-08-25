@@ -111,6 +111,11 @@ class AccessRequests(APIView):
     keycloak_scopes = {
         "GET": "data-product:read",
         "POST": "data-product:read",
+        # patch() is the approve/deny decision. Without this entry the
+        # fail-closed scope middleware denied every PATCH before the view ran,
+        # so no owner could ever approve an access request (SPEED-913). The
+        # object-level authority stays the UMA own check inside patch().
+        "PATCH": "data-product:read",
     }
 
     def __init__(self, **kwargs):

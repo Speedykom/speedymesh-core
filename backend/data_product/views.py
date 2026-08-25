@@ -2206,13 +2206,30 @@ class DataProductExposureViewSet(ViewSet):
 
     @swagger_auto_schema(
         operation_summary="List exposures for a data product",
-        operation_description="Returns all public exposures (active and inactive) for a specific data product. token_value is never returned here — it is only available in the create() response.",
+        operation_description=(
+            "Returns all public exposures (active and inactive) for a specific data product. Restricted to the "
+            "owner. token_value is never returned here — it is only available in the create() response."
+        ),
         tags=["Data Products"],
-        responses={200: ExposedDataProductListSerializer(many=True)},
+        responses={
+            200: ExposedDataProductListSerializer(many=True),
+            401: "Not authenticated",
+            403: "Caller does not own the data product",
+            404: "Data product not found",
+        },
     )
     def list(self, request, data_product_id=None):
         if not data_product_id:
             return Response({"error": "data_product_id is required"}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            data_product = DataProduct.objects.get(id=data_product_id)
+        except DataProduct.DoesNotExist:
+            return Response({"error": "data product not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        denied = _deny_if_not_owner(request, data_product)
+        if denied:
+            return denied
 
         exposures = ExposedDataProduct.objects.filter(data_product_id=data_product_id).order_by("-created_at")
         serializer = ExposedDataProductListSerializer(exposures, many=True)

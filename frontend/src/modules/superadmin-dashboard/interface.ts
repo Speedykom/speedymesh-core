@@ -27,4 +27,11 @@ export interface ActivityItem {
 
 export interface RecentActivityResponse {
   activities: ActivityItem[];
+  total_count: number;
+}
+
+// Pagination args for the recent-activity endpoints (server-side limit/offset).
+export interface ActivityQueryArgs {
+  limit?: number;
+  offset?: number;
 }

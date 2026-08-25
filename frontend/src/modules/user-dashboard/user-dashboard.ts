@@ -1,6 +1,7 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
 import type {
+  ActivityQueryArgs,
   UserDashboardStats,
   UserMonthlyStats,
   RecentActivityResponse,
@@ -19,8 +20,14 @@ export const userDashboardApi = createApi({
       query: (months = 12) => `dashboard/user-monthly/?months=${months}`,
       providesTags: ['UserDashboard'],
     }),
-    getUserRecentActivity: builder.query<RecentActivityResponse, number>({
-      query: (limit = 8) => `dashboard/user-recent-activity/?limit=${limit}`,
+    getUserRecentActivity: builder.query<
+      RecentActivityResponse,
+      ActivityQueryArgs | void
+    >({
+      query: (args) => {
+        const { limit = 8, offset = 0 } = args ?? {};
+        return `dashboard/user-recent-activity/?limit=${limit}&offset=${offset}`;
+      },
       providesTags: ['UserDashboard'],
     }),
   }),

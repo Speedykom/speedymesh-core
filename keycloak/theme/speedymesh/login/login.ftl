@@ -1,5 +1,5 @@
 <#import "template.ftl" as layout>
-<@layout.registrationLayout displayInfo=social.displayInfo displayRequiredFields=(realm.password && social.providers??); section>
+<@layout.registrationLayout displayInfo=social.displayInfo displayRequiredFields=(realm.password && social.providers??) displayMessage=false; section>
     <#if section = "header">
         ${msg("doLogIn")}
     <#elseif section = "form">
@@ -39,14 +39,6 @@
             background: rgb(var(--color-primary-50, 240 249 248));
             box-shadow: 0 4px 14px rgb(var(--color-primary, 86 160 154) / .15);
             transform: translateY(-1px);
-        }
-
-        /* Logo: the file and its box are declared by the brand token file, so
-           this template stays brand-agnostic. */
-        .brand-logo {
-            width: var(--brand-logo-width, 148px);
-            height: var(--brand-logo-height, 27px);
-            background: var(--brand-logo, none) no-repeat left center / contain;
         }
 
         /* Responsive split — show visualization panel at 700 px+ */
@@ -102,7 +94,7 @@
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M19 12H5M12 5l-7 7 7 7"/>
                         </svg>
-                        Back to home
+                        ${msg("backToHome")}
                     </a>
                 </div>
                 <script>
@@ -184,9 +176,27 @@
                         </div>
 
                         <#if realm.resetPasswordAllowed>
+                            <#assign resetLangParam = "">
+                            <#if realm.internationalizationEnabled && locale??>
+                                <#if locale.currentLanguageTag?? && locale.currentLanguageTag?has_content>
+                                    <#assign resetLangParam = "?lang=" + locale.currentLanguageTag?lower_case?substring(0,2)>
+                                <#elseif locale.current?has_content>
+                                    <#assign resetLangParam = "?lang=" + locale.current?lower_case?substring(0,2)>
+                                </#if>
+                            </#if>
+                            <#-- This theme serves every client in the realm, so the link cannot be
+                                 built from client.baseUrl: signing in through Superset or ClickHouse
+                                 would point it at their host, where /forgot-password does not exist.
+                                 frontendUrl comes from theme.properties (FRONTEND_URL); an unset or
+                                 unsubstituted value leaves Keycloak's own reset flow in place. -->
+                            <#assign resetHref = url.loginResetCredentialsUrl>
+                            <#assign frontendUrl = (properties.frontendUrl!"")?trim>
+                            <#if frontendUrl?starts_with("http")>
+                                <#assign resetHref = frontendUrl?remove_ending("/") + "/forgot-password" + resetLangParam>
+                            </#if>
                             <div class="text-right" style="margin-top:-4px;">
-                                <a tabindex="5" href="${url.loginResetCredentialsUrl}"
-                                    class="text-sm text-primary hover:text-primary-hover font-medium">
+                                <a tabindex="5" href="${resetHref}"
+                                    class="sm-text-link text-sm text-primary font-medium hover:underline">
                                     ${msg("doForgotPassword")}
                                 </a>
                             </div>

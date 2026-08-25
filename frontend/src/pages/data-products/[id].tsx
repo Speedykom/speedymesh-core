@@ -16,6 +16,7 @@ import {
   KeyRound,
   Layers,
   Lock,
+  Package,
   Share2,
   Tag,
   Trash2,
@@ -25,7 +26,7 @@ import {
 import Layout from '@/common/components/layout/Layout';
 import { BackButton } from '@/common/components/ui/BackButton';
 import Tabs, { type TabItem } from '@/common/components/ui/Tabs';
-import { useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/modules/data-product/components/DataProductsView/GeneralDataProductsTab';
 import { useTranslation } from 'react-i18next';
@@ -69,6 +70,7 @@ import { Unauthorized } from '@/common/components/ui/Unauth';
 import getConfig from 'next/config';
 import { DATA_PRODUCT_TAB_QUERY_VALUES } from '@/common/constants/notificationTargets';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { ErrorState } from '@/common/components/ui/ErrorState';
 
 const { publicRuntimeConfig } = getConfig();
 
@@ -97,17 +99,21 @@ function DataProductPreviewTab({
       </div>
     );
   if (error) {
-    const message =
-      (error as any)?.data?.error ||
-      (error as any)?.error ||
-      'Unable to load preview';
-    return <div className="p-4 text-red-600 text-sm">{message}</div>;
+    const detail = (error as any)?.data?.error ?? (error as any)?.error;
+    return (
+      <ErrorState
+        title={t('dataProductDetails.errorLoadingPreview')}
+        description={typeof detail === 'string' ? detail : undefined}
+      />
+    );
   }
   if (!data || !data.rows || data.rows.length === 0)
     return (
-      <div className="p-4 text-gray-600">
-        {t('dataProductDetails.noDataToPreview') || 'No data to preview.'}
-      </div>
+      <EmptyState
+        variant="flat"
+        icon={Database}
+        title={t('dataProductDetails.noDataToPreview')}
+      />
     );
 
   return (
@@ -203,6 +209,7 @@ export default function DataProductDetailsPage() {
     data: dataProduct,
     error: productError,
     isLoading: productLoading,
+    refetch: refetchProduct,
   } = useGetDataProductQuery(productId || '', {
     skip: !productId,
   });
@@ -229,13 +236,17 @@ export default function DataProductDetailsPage() {
     });
   const dsInfo = datasourceInfo as any;
 
-  const { isLoading: rolesLoading, isError: rolesError } =
-    useGetUserRolesQuery();
+  const {
+    isLoading: rolesLoading,
+    isError: rolesError,
+    refetch: refetchRoles,
+  } = useGetUserRolesQuery();
 
   const {
     data: permissionData,
     error: permissionError,
     isLoading: permissionLoading,
+    refetch: refetchPermissions,
   } = useGetDataProductPermissionsByIdQuery(productId || '', {
     skip: !productId,
   });
@@ -298,13 +309,19 @@ export default function DataProductDetailsPage() {
     });
   };
 
-  useEffect(() => {
-    if (productError?.status === 404 || productError?.status === 401) {
+  const backToList = useCallback(
+    () =>
       router.push(
         router.query.from === 'catalog' ? '/data-catalog' : '/data-products'
-      );
+      ),
+    [router]
+  );
+
+  useEffect(() => {
+    if (productError?.status === 401) {
+      backToList();
     }
-  }, [productError, router]);
+  }, [productError, backToList]);
 
   useEffect(() => {
     const canViewGovernance =
@@ -323,6 +340,7 @@ export default function DataProductDetailsPage() {
   if (isSuperAdmin) {
     return (
       <Layout>
+        <TopBar />
         <Unauthorized />
       </Layout>
     );
@@ -332,32 +350,67 @@ export default function DataProductDetailsPage() {
     return <Loading />;
   }
 
+  const notFoundState = (
+    <Layout>
+      <TopBar />
+      <div className="flex justify-center items-center min-h-[calc(100vh_-_6rem)] sm:min-h-[calc(100vh_-_7rem)] lg:min-h-[calc(100vh_-_10rem)]">
+        <EmptyState
+          variant="flat"
+          icon={Package}
+          title={t('dataProductDetails.productNotFound')}
+          description={t('dataProductDetails.productNotFoundDescription')}
+        >
+          <BackButton label={t('dataProduct.backTitle')} onClick={backToList} />
+        </EmptyState>
+      </div>
+    </Layout>
+  );
+
+  if ((productError as any)?.status === 404) {
+    return notFoundState;
+  }
+
   if (productError) {
     return (
       <Layout>
-        <div className="flex justify-center items-center h-full">
-          <div className="text-xl text-red-600">Error</div>
+        <TopBar />
+        <div className="flex justify-center items-center min-h-[calc(100vh_-_6rem)] sm:min-h-[calc(100vh_-_7rem)] lg:min-h-[calc(100vh_-_10rem)]">
+          <ErrorState
+            title={t('dataProductDetails.errorLoadingProductDetails')}
+            description={t('dataProductDetails.errorLoadingProductDescription')}
+            onRetry={refetchProduct}
+            retryLabel={t('common.retry')}
+            onHome={backToList}
+            homeLabel={t('dataProduct.backTitle')}
+          />
         </div>
       </Layout>
     );
   }
 
   if (!dataProduct) {
-    return (
-      <Layout>
-        <div className="flex justify-center items-center h-full">
-          <div className="text-xl text-gray-600">Not Found</div>
-        </div>
-      </Layout>
-    );
+    return notFoundState;
   }
 
   if (rolesLoading || permissionLoading) return <Loading />;
   if (rolesError || permissionError) {
     return (
       <Layout>
-        <div className="flex justify-center items-center h-full">
-          <div className="text-xl text-red-600">Error</div>
+        <TopBar />
+        <div className="flex justify-center items-center min-h-[calc(100vh_-_6rem)] sm:min-h-[calc(100vh_-_7rem)] lg:min-h-[calc(100vh_-_10rem)]">
+          <ErrorState
+            title={t('dataProductDetails.errorLoadingPermissions')}
+            description={t(
+              'dataProductDetails.errorLoadingPermissionsDescription'
+            )}
+            onRetry={() => {
+              refetchRoles();
+              refetchPermissions();
+            }}
+            retryLabel={t('common.retry')}
+            onHome={backToList}
+            homeLabel={t('dataProduct.backTitle')}
+          />
         </div>
       </Layout>
     );
@@ -413,19 +466,10 @@ export default function DataProductDetailsPage() {
         {/* Header */}
         <div className="flex flex-col gap-4">
           {/* Breadcrumb */}
-          <BackButton
-            label={t('dataProduct.backTitle')}
-            onClick={() =>
-              router.push(
-                router.query.from === 'catalog'
-                  ? '/data-catalog'
-                  : '/data-products'
-              )
-            }
-          />
+          <BackButton label={t('dataProduct.backTitle')} onClick={backToList} />
 
           {/* Title + meta (left) · Action buttons (right) */}
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div className="flex flex-col gap-3 min-w-0">
               <PageHeading title={dataProduct.name} className="mb-0" />
               <div className="flex items-center gap-2 flex-wrap">
@@ -531,7 +575,7 @@ export default function DataProductDetailsPage() {
         {/* Access status banner — color tracks the current request state */}
         {isPublic && !isOwner() && !isEditor() && !isConsumer() && (
           <div
-            className={`flex items-center justify-between gap-4 px-5 py-3.5 rounded-xl border transition-colors duration-300 ${
+            className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-5 py-3.5 rounded-xl border transition-colors duration-300 ${
               existingRequest?.status === 'PENDING'
                 ? 'bg-orange-50 border-orange-200'
                 : existingRequest?.status === 'APPROVED'
@@ -615,7 +659,7 @@ export default function DataProductDetailsPage() {
         )}
 
         {/* Summary stat bar */}
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <StatCard
             variant="hero"
             label={t('dataProductDetails.firstCardOwnerLabel')}
@@ -648,7 +692,7 @@ export default function DataProductDetailsPage() {
 
         {/* Data model cards */}
         {dsInfoLoading ? (
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {[...Array(3)].map((_, i) => (
               <div
                 key={i}
@@ -665,7 +709,7 @@ export default function DataProductDetailsPage() {
         ) : dsInfo ? (
           <>
             {/* Segments · Total Size · Created At */}
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <StatCard
                 variant="hero"
                 label={t('analyticsDataModel.segmentCount') || 'Segments'}

@@ -1074,7 +1074,9 @@
     "nullable": "Nullable",
     "totalVersions": "Total Versions",
     "previous": "Previous",
-    "released": "Released"
+    "released": "Released",
+    "errorLoadingContractDescription": "We could not load this data contract. Please try again.",
+    "contractNotFoundDescription": "This data contract does not exist or you no longer have access to it."
   },
   "dataContractHistory": {
     "loading": "Loading versions...",
@@ -1153,6 +1155,7 @@
       "domain": "Domain",
       "team": "Team",
       "teamInfo": "The owning team of this Data Product",
+      "failedToLoadTeams": "Failed to load your team. Please try again.",
       "organization": "Organization",
       "selectDomain": "Select Domain",
       "failedToLoadDomains": "Failed to load domains"
@@ -1396,7 +1399,14 @@
         "backend_db": "Backend DB",
         "superset": "Superset"
       }
-    }
+    },
+    "errorLoadingProductDetails": "Error loading data product details",
+    "errorLoadingProductDescription": "We could not load this data product. Please try again.",
+    "productNotFound": "Data product not found",
+    "productNotFoundDescription": "This data product does not exist or you no longer have access to it.",
+    "errorLoadingPermissions": "Error loading permissions",
+    "errorLoadingPermissionsDescription": "We could not determine your access to this data product. Please try again.",
+    "errorLoadingPreview": "Unable to load preview"
   },
   "dataProductExecution": {
     "controlProcess": "Control the execution process:",
@@ -1734,6 +1744,40 @@
     "WelcomeText": "A secure and scalable platform for decentralized data sharing.",
     "WelcomeText2": "Built for trust, interoperability, and cross-sector collaboration."
   },
+  "forgotPassword": {
+    "request": {
+      "title": "Reset your password",
+      "subtitle": "Enter the email address linked to your account and we'll send you a link to reset your password.",
+      "emailLabel": "Email address",
+      "emailPlaceholder": "hello@speedykom.de",
+      "submitBtn": "Send reset link",
+      "successTitle": "Check your email",
+      "successText": "If an account exists for that email address, we've sent a link to reset your password.",
+      "backToLogin": "Back to login",
+      "emailRequired": "Enter your email address",
+      "emailInvalid": "Enter a valid email address",
+      "genericError": "Unable to send the reset link. Please try again."
+    },
+    "reset": {
+      "title": "Set a new password",
+      "newPasswordLabel": "New password",
+      "newPasswordPlaceholder": "Enter new password",
+      "confirmPasswordLabel": "Confirm new password",
+      "confirmPasswordPlaceholder": "Re-enter new password",
+      "submitBtn": "Reset password",
+      "newPasswordRequired": "Enter a new password",
+      "confirmPasswordRequired": "Re-enter your new password",
+      "tooShort": "Password must be at least 8 characters",
+      "mismatch": "Passwords do not match",
+      "genericError": "Unable to reset the password. Please try again.",
+      "expiredTitle": "This link has expired",
+      "expiredText": "Your password reset link has expired or has already been used. Request a new one below.",
+      "requestNewLink": "Request new link",
+      "successTitle": "Password updated",
+      "successText": "Your password has been reset successfully. You can now log in.",
+      "goToLogin": "Go to login"
+    }
+  },
   "managementSidebarMenu": {
     "managementBtn": "Management",
     "orgBtn": "Organizations",
@@ -2015,6 +2059,7 @@
   },
   "pagination": {
     "back": "Previous Page",
+    "itemsPerPage": "Items per page",
     "next": "Next",
     "of": "of",
     "page": "page",
@@ -2161,6 +2206,14 @@
       "urlRequired": "DHIS2 Domain Name is required",
       "usernameRequired": "Username is required",
       "pipelineAlreadyExists": "A pipeline with this name already exists"
+    },
+    "notFound": {
+      "title": "Data pipeline not found",
+      "description": "This data pipeline does not exist or you no longer have access to it."
+    },
+    "loadError": {
+      "title": "Unable to load this data pipeline",
+      "description": "Something went wrong while loading this data pipeline. Please try again."
     }
   },
   "processChain": {
@@ -2472,7 +2525,8 @@
       "team": "Team",
       "allTeams": "All teams",
       "reset": "Reset",
-      "apply": "Apply Filters"
+      "apply": "Apply Filters",
+      "all": "All"
     },
     "inviteModal": {
       "title": "Invite User",
@@ -2519,9 +2573,7 @@
       "orgRequired": "Please select or create an organisation for this Organisation Admin.",
       "teamRequired": "Please select or create a team for this Team Admin.",
       "newTeam": "New",
-      "newOrg": "New",
       "teamNameAvailable": "Name available",
-      "orgNameAvailable": "Name available",
       "teamNamePlaceholder": "Enter team name",
       "createTeamBtn": "Create Team",
       "errorTeamExists": "A team with this name already exists in this organisation.",
@@ -2592,7 +2644,7 @@
     "searching": "Searching...",
     "noUsers": "No users found.",
     "noResults": "No users match \"{{query}}\".",
-    "title": "Application Accounts",
+    "title": "Accounts",
     "userTypeLabel": "User Type",
     "userTypes": {
       "all": "All User Types",
@@ -2615,6 +2667,9 @@
     "chartSubtitle": "Organisations, Users, and Data Products over time",
     "recentActivity": "Recent Activity",
     "viewAllActivity": "View All Activity",
+    "allActivityTitle": "Activity Log",
+    "allActivitySubtitle": "A complete history of recent events.",
+    "backToDashboard": "Back to Dashboard",
     "userInvited": "User Invited",
     "userActivated": "User Activated",
     "organisationCreated": "Organisation Created",
@@ -2654,10 +2709,8 @@
       "TEAM_ADMIN_INVITED": "Team Admin Invited",
       "TEAM_ADMIN_ACCOUNT_ACTIVATED": "Team Admin Account Activated",
       "USER_DEACTIVATED": "User Deactivated",
-      "USER_REACTIVATED": "User Re-enabled",
+      "USER_REACTIVATED": "User Reactivated",
       "INVITATION_ACCEPTED": "Invitation Accepted",
-      "USER_DISABLED": "User Disabled",
-      "USER_ENABLED": "User Re-enabled",
       "USER_DELETED": "User Deleted"
     }
   },
@@ -2702,7 +2755,7 @@
     "viewAllRequests": "View All Requests →",
     "recentActivity": "Recent Activity",
     "recentActivitySubtitle": "Your team's latest actions",
-    "viewAllActivity": "View All Activity →",
+    "viewAllActivity": "View All Activity",
     "noRecentActivity": "No recent activity to display.",
     "pending": "Pending",
     "approved": "Approved",
@@ -2730,6 +2783,7 @@
     "viewAllRequests": "View All My Requests →",
     "viewProduct": "View Data Product",
     "noSentRequests": "No access requests sent yet.",
+    "noRecentActivity": "No recent activity to display.",
     "statusPending": "Pending",
     "statusApproved": "Approved",
     "statusDenied": "Denied",

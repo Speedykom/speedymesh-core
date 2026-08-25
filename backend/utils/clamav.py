@@ -5,6 +5,8 @@ from django.conf import settings
 from rest_framework import status
 from rest_framework.response import Response
 
+logger = logging.getLogger(__name__)
+
 VIRUS_SCAN_UNAVAILABLE_CODE = "virus_scan_unavailable"
 VIRUS_SCAN_UNAVAILABLE_MESSAGE = "Virus scanning service is unavailable. Please try again later."
 
@@ -25,7 +27,7 @@ def scan_file_for_viruses(uploaded_file):
     except ClamAVScanError:
         raise
     except Exception as exc:
-        logging.error(f"ClamAV scan failed: {exc}")
+        logger.exception("ClamAV scan failed")
         raise ClamAVScanError(str(exc)) from exc
 
 

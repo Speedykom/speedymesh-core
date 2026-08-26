@@ -155,7 +155,15 @@ class AccessTokenSerializer(serializers.ModelSerializer):
             "created_at",
             "expires_at",
         ]
-        read_only_fields = ["id", "token_value", "download_url", "created_at", "expires_at"]
+        read_only_fields = [
+            "id",
+            "owner_id",
+            "data_product_id",
+            "token_value",
+            "download_url",
+            "created_at",
+            "expires_at",
+        ]
 
     def validate(self, data):
         lifespan = data.get("expires_at", now() + timedelta(hours=24)) - now()
@@ -197,6 +205,8 @@ class ExposedDataProductSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             "id",
+            "owner_id",
+            "data_product_id",
             "token_value",
             "created_at",
             "expires_at",

@@ -1,21 +1,21 @@
 import logging
-from calendar import monthrange
 from datetime import date, timedelta
+from calendar import monthrange
 from uuid import UUID
 
 from django.db.models import Q
 from django.utils import timezone
-from rest_framework import permissions, status
-from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import permissions, status
 
 from access_request.models import AccessRequest
 from audit_log.models import AuditLog
-from data_product.models import DataProduct, ValidationResult
 from invitations.models import UserInvitation
 from pipeline.models import Pipeline
-from utils.keycloak_auth import get_current_user, get_keycloak_admin, retrieve_current_user_id
-
+from data_product.models import DataProduct, ValidationResult
+from data_contract.models import DataContract
+from utils.keycloak_auth import get_keycloak_admin, get_current_user, retrieve_current_user_id
 from .models import MonthlyOrgSnapshot
 
 logger = logging.getLogger(__name__)
@@ -47,7 +47,7 @@ class DashboardStatsView(APIView):
             user_count = sum(1 for u in all_users if u.get("enabled", False))
 
             try:
-                keycloak_admin.get_realm_role("organization_admin")
+                org_admin_role = keycloak_admin.get_realm_role("organization_admin")
                 org_admins = keycloak_admin.get_realm_role_members("organization_admin")
                 admin_count = len(org_admins)
             except Exception:
@@ -370,6 +370,7 @@ class OrgDashboardMonthlyStatsView(APIView):
                     "team_count": live_team_count,
                     "member_count": live_member_count,
                     "invitation_count": live_invitation_count,
+                    "counts_disabled_users": False,
                 },
             )
         except Exception as e:
@@ -388,6 +389,7 @@ class OrgDashboardMonthlyStatsView(APIView):
         team_values = []
         member_values = []
         invitation_values = []
+        member_counts_disabled_users = []
         month_labels = []
 
         for yr, mo in month_keys:
@@ -411,6 +413,12 @@ class OrgDashboardMonthlyStatsView(APIView):
             # No audit trail exists for org/team membership changes, so this can only
             # reflect the current live count — earlier months fall back to 0.
             member_values.append(snap.member_count if snap else 0)
+            # True = this month's count still includes disabled users (old
+            # semantics, pre-SPEED-570 or not yet backfilled). Lets the
+            # frontend mark exactly where the counting definition changed,
+            # instead of presenting the whole series as if it were measured
+            # consistently.
+            member_counts_disabled_users.append(snap.counts_disabled_users if snap else True)
 
             if snap:
                 invitation_values.append(snap.invitation_count)
@@ -436,6 +444,13 @@ class OrgDashboardMonthlyStatsView(APIView):
                     "teams": team_values,
                     "members": member_values,
                     "invitations": invitation_values,
+                },
+                "meta": {
+                    # Per-month flag: true while member_count still includes
+                    # disabled users, false once it doesn't. The frontend can
+                    # annotate the month it flips from true to false, instead of
+                    # rendering the trend as if it were measured consistently.
+                    "member_counts_disabled_users": member_counts_disabled_users,
                 },
             }
         )

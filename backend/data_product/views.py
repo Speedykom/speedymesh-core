@@ -29,6 +29,7 @@ from ruamel.yaml import YAML
 
 from data_contract.models import DataContract
 from tag.models import Tag
+from utils import airflow_factory
 from utils.audit_logger import log_data_product_created, log_data_product_deleted, log_data_product_downloaded
 from utils.dag_cleanup import delete_superset_dataset
 from utils.decorators import team_org_membership_required
@@ -1114,6 +1115,11 @@ class DataProductViewSet(ViewSet):
         """
         Fast check (no download) to see if the expected Parquet object exists in MinIO and is non-empty.
         """
+        # VIEW, matching get() and preview() on this ViewSet. The answer and the
+        # object key it returns describe someone's data product, and that key
+        # embeds the owner id and the product name (SPEED-883).
+        if not user_has_dp_permission(request, pk, DataProductScope.VIEW):
+            return Response({"message": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
         try:
             dp = DataProduct.objects.get(id=pk)
         except DataProduct.DoesNotExist:
@@ -1437,13 +1443,8 @@ class DataProductViewSet(ViewSet):
                     {"error": "Airflow DAG metadata cleanup failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
                 )
 
-            # 3. Delete Airflow DAG file
-            airflow_factory_url = AirflowInstance.url.removesuffix("/api/v1") + "/factory"
-            file_response = requests.delete(
-                airflow_factory_url,
-                params={"dag_id": dag_id},
-                auth=(AirflowInstance.username, AirflowInstance.password),
-            )
+            # 3. Delete the Airflow pipeline config
+            file_response = airflow_factory.delete_config(dag_id)
             if file_response.status_code not in [200, 404]:
                 logger.error(f"Airflow file deletion failed: {file_response.text}")
                 return Response(
@@ -1748,9 +1749,17 @@ class DataProductAccessViewSet(ViewSet):
             return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
         keycloak_admin = get_keycloak_admin()
 
-        data_product = DataProduct.objects.get(id=pk)
-        if data_product is None:
+        try:
+            data_product = DataProduct.objects.get(id=pk)
+        except DataProduct.DoesNotExist:
             return Response({"status": "bad request"}, status=status.HTTP_400_BAD_REQUEST)
+        # OWN, not VIEW. This endpoint answers "who else can reach this product"
+        # and returns their names and group memberships. That is the owner's
+        # information about other people, so being allowed to view the product
+        # is not enough to be told who else can (SPEED-883).
+        denied = _deny_if_not_owner(request, data_product)
+        if denied:
+            return denied
 
         view_groups = keycloak_admin.get_realm_role_groups(f"{pk}_viewer", query=None, brief_representation=True)
         edit_groups = keycloak_admin.get_realm_role_groups(f"{pk}_editor", query=None, brief_representation=True)
@@ -1844,6 +1853,11 @@ class ValidationResultsView(APIView):
                 return Response({"error": "Limit must be between 1 and 50"}, status=400)
 
             # Fetch validation results for the data-product ordered by timestamp_end
+            # VIEW on the product these results belong to. They describe
+            # someone's data: its schema, its counts and where it failed.
+            # Without this the endpoint answered for any product id (SPEED-883).
+            if not user_has_dp_permission(request, pk, DataProductScope.VIEW):
+                return Response({"message": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
             validation_results = ValidationResult.objects.filter(data_product_id=pk).order_by("-timestamp_end")[:limit]
             if not validation_results.exists():
                 return Response([], status=status.HTTP_200_OK)

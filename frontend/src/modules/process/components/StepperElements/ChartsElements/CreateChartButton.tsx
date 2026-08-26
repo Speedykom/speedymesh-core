@@ -2,6 +2,7 @@ import { BarChart2 } from 'lucide-react';
 import { useGetDatasetInfoQuery } from '@/modules/process/process';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ModuleGate } from '@/common/components/ui/ModuleGate';
 
 interface createChartButtonProps {
   createChartUrl: string | null;
@@ -9,6 +10,17 @@ interface createChartButtonProps {
 }
 
 export default function CreateChartButton({
+  createChartUrl,
+  dagId,
+}: createChartButtonProps) {
+  return (
+    <ModuleGate module="charts">
+      <EnabledCreateChartButton createChartUrl={createChartUrl} dagId={dagId} />
+    </ModuleGate>
+  );
+}
+
+function EnabledCreateChartButton({
   createChartUrl,
   dagId,
 }: createChartButtonProps) {

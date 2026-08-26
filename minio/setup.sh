@@ -40,6 +40,8 @@ wait_for_minio_ready() {
 DATA_PRODUCT_WEBHOOK_IDENTIFIER="minio-parquet-upload-event"
 DATA_CONTRACT_WEBHOOK_IDENTIFIER="minio-yaml-upload-event"
 WEBHOOK_ENDPOINT="http://backend:8000/api/datacontract/webhooks/minio/"
+DATA_PRODUCT_WEBHOOK_ARN="arn:minio:sqs::$DATA_PRODUCT_WEBHOOK_IDENTIFIER:webhook"
+DATA_CONTRACT_WEBHOOK_ARN="arn:minio:sqs::$DATA_CONTRACT_WEBHOOK_IDENTIFIER:webhook"
 
 # create an alias to connect to minio container
 mc alias set minio-remote $MINIO_MC_REMOTE_SERVER_URL $MINIO_ROOT_USER $MINIO_ROOT_PASSWORD
@@ -84,12 +86,18 @@ mc admin service restart "minio-remote" --json
 # script instead of silently wiring up nothing.
 wait_for_minio_ready "minio-remote" || exit 1
 
+# Reconcile notifications so rerunning this seeder preserves bucket data while
+# replacing only the rules this script owns. On a first deployment there is no
+# matching rule yet; `mc event remove` exits non-zero and is safely ignored.
+mc event remove minio-remote/data-products "$DATA_PRODUCT_WEBHOOK_ARN" --force >/dev/null 2>&1 || true
+mc event remove minio-remote/data-contracts "$DATA_CONTRACT_WEBHOOK_ARN" --force >/dev/null 2>&1 || true
+
 # Add event notification for .parquet uploads to data-products bucket
-mc event add minio-remote/data-products arn:minio:sqs::$DATA_PRODUCT_WEBHOOK_IDENTIFIER:webhook \
+mc event add minio-remote/data-products "$DATA_PRODUCT_WEBHOOK_ARN" \
   --event put \
   --suffix .parquet
 
 # Add event notification for .yaml uploads to data-contracts bucket
-mc event add minio-remote/data-contracts arn:minio:sqs::$DATA_CONTRACT_WEBHOOK_IDENTIFIER:webhook \
+mc event add minio-remote/data-contracts "$DATA_CONTRACT_WEBHOOK_ARN" \
   --event put \
   --suffix .yaml

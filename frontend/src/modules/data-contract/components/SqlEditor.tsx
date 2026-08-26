@@ -399,19 +399,25 @@ export const SqlEditor: React.FC<{
     return autocompletion({ override: [completeFromList(items)] });
   }, [t, schema?.tableName, schema?.columnNames]);
 
+  const serializedRules = JSON.stringify(rules ?? {});
+  const memoizedRules = useMemo(
+    () => JSON.parse(serializedRules) as SqlRules,
+    [serializedRules]
+  );
+
   const lintExt = useMemo<Extension>(() => {
     const parser = new Parser();
     const cfg: Required<typeof DEFAULT_RULES> = {
       ...DEFAULT_RULES,
-      ...(rules || {}),
-      allowedCurlyPlaceholders: (rules?.allowedCurlyPlaceholders ??
+      ...memoizedRules,
+      allowedCurlyPlaceholders: (memoizedRules.allowedCurlyPlaceholders ??
         DEFAULT_RULES.allowedCurlyPlaceholders) as string[],
       requirePlaceholders: (
-        rules?.requirePlaceholders ?? DEFAULT_RULES.requirePlaceholders
+        memoizedRules.requirePlaceholders ?? DEFAULT_RULES.requirePlaceholders
       ).filter(
         (placeholder) => placeholder === 'table' || placeholder === 'column'
       ) as ('table' | 'column')[],
-      dialect: (rules?.dialect ?? DEFAULT_RULES.dialect) as string,
+      dialect: (memoizedRules.dialect ?? DEFAULT_RULES.dialect) as string,
     };
     const dialect = parserDialect(cfg.dialect);
 
@@ -678,7 +684,7 @@ export const SqlEditor: React.FC<{
 
     // delay to avoid jitter while typing
     return linter(runLint, { delay: 600 });
-  }, [onErrorsChange, JSON.stringify(rules ?? {}), touched, blurred, t, rules]);
+  }, [onErrorsChange, memoizedRules, touched, blurred, t]);
 
   const insertExample = (sql: string) => onChange(sql);
 

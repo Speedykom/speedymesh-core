@@ -21,14 +21,17 @@ import {
   Plus,
   Upload,
   Search,
+  CheckCircle2,
+  AlertTriangle,
+  MoreHorizontal,
+  ExternalLink,
   Workflow,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
 import PipelineCard from '../components/PipelineCard';
 import GridListToggle from '@/common/components/ui/GridListToggle';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import Pagination from '@/common/components/ui/Pagination';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 
 export const MyPipelines = () => {
@@ -198,92 +201,6 @@ export const MyPipelines = () => {
     );
   };
 
-  const renderPagination = () => {
-    if (!data?.pagination?.total_items) return null;
-    const { page, page_size, total_items, total_pages } = data.pagination;
-    const start = (page - 1) * page_size + 1;
-    const end = Math.min(page * page_size, total_items);
-
-    const getPageNumbers = () => {
-      const pages: (number | '...')[] = [];
-      if (total_pages <= 7) {
-        for (let i = 1; i <= total_pages; i++) pages.push(i);
-      } else {
-        pages.push(1);
-        if (page > 3) pages.push('...');
-        for (
-          let i = Math.max(2, page - 1);
-          i <= Math.min(total_pages - 1, page + 1);
-          i++
-        ) {
-          pages.push(i);
-        }
-        if (page < total_pages - 2) pages.push('...');
-        pages.push(total_pages);
-      }
-      return pages;
-    };
-
-    const btnBase =
-      'w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
-
-    return (
-      <div className="flex items-center justify-between mt-4">
-        <p className="text-[13px] text-[#6b7280]">
-          {t('pagination.showing')}{' '}
-          <span className="font-medium text-[#1f2937]">
-            {start}–{end}
-          </span>{' '}
-          {t('pagination.of')}{' '}
-          <span className="font-medium text-[#1f2937]">{total_items}</span>{' '}
-          {t('pagination.results')}
-        </p>
-
-        <div className="flex items-center gap-1">
-          <button
-            className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
-            disabled={page === 1 || isFetching}
-            onClick={() => setCurrentPage((p) => p - 1)}
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-
-          {getPageNumbers().map((p, i) =>
-            p === '...' ? (
-              <span
-                key={`ellipsis-${i}`}
-                className="w-9 h-9 flex items-center justify-center text-[13px] text-[#6b7280]"
-              >
-                …
-              </span>
-            ) : (
-              <button
-                key={p}
-                onClick={() => setCurrentPage(p)}
-                disabled={isFetching}
-                className={`${btnBase} ${
-                  p === page
-                    ? 'bg-primary text-white border border-primary'
-                    : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-primary hover:text-primary'
-                }`}
-              >
-                {p}
-              </button>
-            )
-          )}
-
-          <button
-            className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
-            disabled={page === total_pages || isFetching}
-            onClick={() => setCurrentPage((p) => p + 1)}
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-    );
-  };
-
   return (
     <div className="h-full flex flex-col overflow-visible gap-6">
       <PageHeading
@@ -384,7 +301,14 @@ export const MyPipelines = () => {
       </div>
 
       {renderCards()}
-      {renderPagination()}
+      <Pagination
+        currentPage={currentPage}
+        totalItems={data?.pagination?.total_items ?? 0}
+        pageSize={data?.pagination?.page_size ?? defaultPageSize}
+        onPageChange={setCurrentPage}
+        isLoading={isFetching}
+        className="mt-4"
+      />
 
       <CreatePipelineModal
         isOpen={createModalOpen}

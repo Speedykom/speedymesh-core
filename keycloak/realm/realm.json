@@ -107,8 +107,7 @@
           "client": {
             "superset": ["superset_gamma"],
             "${KEYCLOAK_CLIENT_ID}": ["standard_user"],
-            "airflow": ["airflow_user"],
-            "minio": ["readonly"]
+            "airflow": ["airflow_user"]
           }
         },
         "clientRole": false,

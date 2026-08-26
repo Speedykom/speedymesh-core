@@ -7,15 +7,16 @@ class MonthlyPlatformSnapshot(models.Model):
     Updated live each time the monthly-stats endpoint is called for the current month.
     Products are derived from audit logs, so not stored here.
     """
+
     year = models.PositiveSmallIntegerField()
     month = models.PositiveSmallIntegerField()  # 1-12
     org_count = models.PositiveIntegerField(default=0)
     user_count = models.PositiveIntegerField(default=0)
 
     class Meta:
-        db_table = 'monthly_platform_snapshot'
-        unique_together = ('year', 'month')
-        ordering = ['year', 'month']
+        db_table = "monthly_platform_snapshot"
+        unique_together = ("year", "month")
+        ordering = ["year", "month"]
 
     def __str__(self):
         return f"{self.year}-{self.month:02d}: orgs={self.org_count}, users={self.user_count}"
@@ -30,9 +31,9 @@ class MonthlyOrgSnapshot(models.Model):
     invitation_count = models.PositiveIntegerField(default=0)
 
     class Meta:
-        db_table = 'monthly_org_snapshot'
-        unique_together = ('org_id', 'year', 'month')
-        ordering = ['org_id', 'year', 'month']
+        db_table = "monthly_org_snapshot"
+        unique_together = ("org_id", "year", "month")
+        ordering = ["org_id", "year", "month"]
 
     def __str__(self):
         return f"{self.org_id} {self.year}-{self.month:02d}: teams={self.team_count}, members={self.member_count}"

@@ -22,7 +22,6 @@ import re
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-
 KEY_ENVIRONMENT_VARIABLE = "AEAD_KEY"
 KEY_LENGTH = 32
 NONCE_LENGTH = 12
@@ -56,9 +55,7 @@ def encrypt_text(value: str, *, context: str) -> str:
             value.encode("utf-8"),
             associated_data,
         )
-        payload = base64.urlsafe_b64encode(
-            nonce + encrypted_value
-        ).decode("ascii")
+        payload = base64.urlsafe_b64encode(nonce + encrypted_value).decode("ascii")
         return f"{ENVELOPE_PREFIX}{payload}"
     except Exception:
         raise AeadError() from None
@@ -73,7 +70,7 @@ def decrypt_text(envelope: str, *, context: str) -> str:
         if not envelope.startswith(ENVELOPE_PREFIX):
             raise ValueError("unsupported envelope version")
 
-        encoded_payload = envelope[len(ENVELOPE_PREFIX):]
+        encoded_payload = envelope[len(ENVELOPE_PREFIX) :]
         payload = base64.b64decode(
             encoded_payload.encode("ascii"),
             altchars=b"-_",

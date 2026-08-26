@@ -66,7 +66,6 @@ export function AdminSelector({
   const [lang, setLang] = useState<'EN' | 'FR'>('EN');
 
   const isOrg = variant === 'org';
-  const color = isOrg ? '#56a09a' : '#5ca69e';
 
   const emit = (patch: Partial<AdminSelectorResult>) =>
     onChange({ mode, userId, username, email, message, lang, ...patch });
@@ -142,14 +141,12 @@ export function AdminSelector({
             icon={<UserCheck size={16} />}
             title={labels.select}
             description={labels.selectDesc}
-            color={color}
             onClick={() => handleModeChange('existing')}
           />
           <ActionCard
             icon={<Mail size={16} />}
             title={labels.invite}
             description={labels.inviteDesc}
-            color={color}
             onClick={() => handleModeChange('invite')}
           />
         </div>

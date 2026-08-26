@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Building, Mail, Shield } from 'lucide-react';
+import { Building, Mail } from 'lucide-react';
+import { Avatar } from '@/common/components/ui/Avatar';
 
 interface OrganisationCardProps {
   organisationName?: string;
@@ -40,9 +41,7 @@ const OrganisationCard = ({
             {t('user.profile.organisationAdmin')}
           </p>
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white flex-shrink-0">
-              <Shield className="w-4 h-4" />
-            </div>
+            <Avatar name={adminName} size="sm" />
             <div>
               <p className="text-sm font-medium text-gray-900">{adminName}</p>
               {adminEmail && (

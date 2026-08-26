@@ -1,4 +1,3 @@
-
 # A XML Schema validation check should be implemented in the future to ensure that the XML data is valid
 from .rule import Rule
 
@@ -10,17 +9,17 @@ class ParquetFileOutputRule:
         Rule("filename_include_date", "N", "InvalidFilenameIncludeDate"),
         Rule("filename_include_datetime", "N", "InvalidFilenameIncludeDatetime"),
         Rule("filename_include_split", "N", "InvalidFilenameIncludeSplit"),
-        Rule("filename_include_time", "N", "InvalidFilenameIncludeTime")
+        Rule("filename_include_time", "N", "InvalidFilenameIncludeTime"),
     ]
 
     def __init__(self, xml_transform_element):
         self.xml_transform_element = xml_transform_element
 
     def is_parquet_transform(self):
-        # First check if the XML transform element is a ParquetFileOutput element 
+        # First check if the XML transform element is a ParquetFileOutput element
         xml_transform_element_type = self.xml_transform_element.find("type")
         return xml_transform_element_type is not None and xml_transform_element_type.text == "ParquetFileOutput"
-    
+
     def is_valid(self):
         valid_pipeline = False
         check_text = "MissingParquetTransform"

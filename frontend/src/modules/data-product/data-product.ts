@@ -1,5 +1,8 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
-import type { DataProductPreviewResponse } from './interface';
+import type {
+  DataProductPreviewResponse,
+  DataProductLineageResponse,
+} from './interface';
 import { baseQuery } from '@/common/redux/api';
 import type {
   CreateTokenRequest,
@@ -80,6 +83,17 @@ export const dataProductApi: any = createApi({
         url: `/dataproduct/${id}/preview/`,
       }),
       providesTags: ['DataProduct'],
+    }),
+    getDataProductLineage: builder.query<DataProductLineageResponse, string>({
+      query: (id) => `/lineage/dataproduct/${id}/`,
+      providesTags: (result, error, id) => [{ type: 'DataProduct', id }],
+    }),
+    getDataProductLineageByName: builder.query<
+      DataProductLineageResponse,
+      string
+    >({
+      query: (name) =>
+        `/lineage/dataproduct/by-name/${encodeURIComponent(name)}/`,
     }),
     createDataProduct: builder.mutation<void, DataProductCreateUpdateRequest>({
       query: (dataProduct) => ({
@@ -482,6 +496,8 @@ export const {
   useListDataProductsCatalogQuery,
   useGetDataProductQuery,
   useGetDataProductPreviewQuery,
+  useGetDataProductLineageQuery,
+  useGetDataProductLineageByNameQuery,
   useCreateDataProductMutation,
   useCreateLightweightDataProductMutation,
   useUpdateDataProductMutation,

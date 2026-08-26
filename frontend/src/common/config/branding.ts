@@ -1,0 +1,107 @@
+// Central accessor for per-deployment branding / white-labelling.
+//
+// The active theme is selected at build time via the NEXT_PUBLIC_FRONTEND_THEME
+// build input (defaults to "speedymesh"). Each theme's branding lives in a
+// tracked source file under `frontend/themes/<name>/config.json` — we import
+// those directly, so nothing rewrites a tracked "active config" during a
+// deployment. Branding is baked into the image at build time (no runtime
+// flash). Theme configuration follows BrandingConfig below.
+import speedymeshTheme from '../../../themes/speedymesh/config.json';
+const dohpTheme: Record<string, any> = {};
+
+// Registry of available themes. Add an import above and an entry here to
+// introduce a new theme.
+const THEME_CONFIGS: Record<string, Partial<BrandingConfig>> = {
+  speedymesh: speedymeshTheme as Partial<BrandingConfig>,
+  dohp: dohpTheme as Partial<BrandingConfig>,
+};
+
+const DEFAULT_THEME = 'speedymesh';
+// NEXT_PUBLIC_* is inlined by Next at build time.
+const SELECTED_THEME = process.env.NEXT_PUBLIC_FRONTEND_THEME || DEFAULT_THEME;
+
+export interface PartnerLogoConfig {
+  enabled: boolean;
+  src: string;
+  alt: string;
+  href: string | null;
+}
+
+export interface BrandingConfig {
+  appName: string;
+  appDomain: string;
+  // Visual theme key — selects the active color file
+  // (public/themes/<theme>-theme.css). This is branding only and is
+  // intentionally independent of the deployment identity (Keycloak realm,
+  // domain, DEPLOYMENT_TYPE); do not use it to derive auth/identity.
+  theme: string;
+  logos: {
+    main: string;
+    favicon: string;
+    notification: string;
+    drawer: string;
+  };
+  footer: {
+    partnerLogo: PartnerLogoConfig;
+  };
+  features: {
+    cohis: boolean;
+  };
+  i18nOverrides: {
+    en: Record<string, unknown>;
+    fr: Record<string, unknown>;
+  };
+}
+
+const DEFAULTS: BrandingConfig = {
+  appName: 'SpeedyMesh',
+  appDomain: 'speedymesh.io',
+  theme: 'speedymesh',
+  logos: {
+    main: '/speedymesh/speedymesh.png',
+    favicon: '/speedymesh/favicon-speedymesh.png',
+    notification: '/speedymesh/notification.png',
+    drawer: '/speedykom/speedykom-logo.png',
+  },
+  footer: {
+    partnerLogo: {
+      enabled: false,
+      src: '',
+      alt: '',
+      href: null,
+    },
+  },
+  features: {
+    cohis: false,
+  },
+  i18nOverrides: {
+    en: {},
+    fr: {},
+  },
+};
+
+const raw = THEME_CONFIGS[SELECTED_THEME] ?? THEME_CONFIGS[DEFAULT_THEME];
+
+// Shallow-merge each section over defaults so a partial config file still works.
+export const branding: BrandingConfig = {
+  appName: raw.appName ?? DEFAULTS.appName,
+  appDomain: raw.appDomain ?? DEFAULTS.appDomain,
+  theme: raw.theme ?? DEFAULTS.theme,
+  logos: { ...DEFAULTS.logos, ...(raw.logos ?? {}) },
+  footer: {
+    partnerLogo: {
+      ...DEFAULTS.footer.partnerLogo,
+      ...(raw.footer?.partnerLogo ?? {}),
+    },
+  },
+  features: { ...DEFAULTS.features, ...(raw.features ?? {}) },
+  i18nOverrides: {
+    en: raw.i18nOverrides?.en ?? DEFAULTS.i18nOverrides.en,
+    fr: raw.i18nOverrides?.fr ?? DEFAULTS.i18nOverrides.fr,
+  },
+};
+
+/** Hook-style accessor for use inside React components. */
+export const useBranding = (): BrandingConfig => branding;
+
+export default branding;

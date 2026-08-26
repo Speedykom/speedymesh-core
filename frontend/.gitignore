@@ -5,3 +5,6 @@ yarn.lock
 next-env.d.ts
 public/charts
 public/books
+
+*storybook.log
+storybook-static

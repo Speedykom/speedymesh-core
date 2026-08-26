@@ -171,7 +171,7 @@ export default function CreateTeamModal({
                 (!adminResult.email.trim() ||
                   !EMAIL_RE.test(adminResult.email.trim())))
             }
-            className="px-5 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+            className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isLoading || isSendingInvite
               ? t('createTeamModal.creating')

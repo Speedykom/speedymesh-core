@@ -2,5 +2,5 @@ from django.apps import AppConfig
 
 
 class PolicyTeamConfig(AppConfig):
-    default_auto_field = 'django.db.models.BigAutoField'
-    name = 'policy_team'
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "policy_team"

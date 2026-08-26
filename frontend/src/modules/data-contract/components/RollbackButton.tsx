@@ -55,7 +55,7 @@ export function RollbackButton({
       {/* Trigger button — styled by parent, exposed as a plain button */}
       <button
         onClick={openDialog}
-        className="inline-flex items-center gap-1.5 h-8 px-3 border border-[#EBE6E8] rounded-[6px] text-[13px] font-medium text-[#56A09A] bg-white hover:bg-[#f0fdf4] hover:border-[#56A09A] transition-colors"
+        className="inline-flex items-center gap-1.5 h-8 px-3 border border-[#EBE6E8] rounded-[6px] text-[13px] font-medium text-primary bg-white hover:bg-[#f0fdf4] hover:border-primary transition-colors"
         data-testid="dc-rollback-open"
       >
         <RotateCcw className="w-3.5 h-3.5" />
@@ -174,7 +174,7 @@ export function RollbackButton({
                     type="button"
                     onClick={handleRollback}
                     disabled={!canRollback}
-                    className="flex-1 h-[42px] bg-[#56A09A] hover:bg-[#4a908a] disabled:bg-[#56A09A]/30 disabled:cursor-not-allowed text-white rounded-[8px] text-[14px] font-medium transition-colors flex items-center justify-center gap-2"
+                    className="flex-1 h-[42px] bg-primary hover:bg-primary-hover disabled:bg-primary/30 disabled:cursor-not-allowed text-white rounded-[8px] text-[14px] font-medium transition-colors flex items-center justify-center gap-2"
                     data-testid="dc-rollback-confirm"
                   >
                     <RotateCcw className="w-4 h-4" />

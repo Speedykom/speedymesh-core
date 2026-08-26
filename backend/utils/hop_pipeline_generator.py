@@ -1,14 +1,17 @@
+import logging
 import os
 import re
-import xml
 import tempfile
+from xml.dom import minidom
+from xml.etree.ElementTree import Element, SubElement, tostring
+
 from rest_framework import status
 from rest_framework.response import Response
+
 from utils.minio import client
-from xml.etree.ElementTree import Element, SubElement, ElementTree, tostring
-import logging
-from xml.dom import minidom
+
 logger = logging.getLogger(__name__)
+
 
 def generate_hop_pipeline(user_id, name, input_paths=None, schema_fields=None):
     """
@@ -25,29 +28,26 @@ def generate_hop_pipeline(user_id, name, input_paths=None, schema_fields=None):
     if not isinstance(input_paths, dict) or len(input_paths) < 2:
         return Response(
             {"status": "Fail", "message": "At least two data product paths are required."},
-            status=status.HTTP_400_BAD_REQUEST
+            status=status.HTTP_400_BAD_REQUEST,
         )
 
     if not re.fullmatch(r"^[a-zA-Z0-9_-]+$", name):
         return Response(
             {"status": "Fail", "message": "Pipeline name contains invalid characters."},
-            status=status.HTTP_400_BAD_REQUEST
+            status=status.HTTP_400_BAD_REQUEST,
         )
 
     try:
         pipeline_path = f"pipelines-created/{user_id}/{name}/{name}.hpl"
         create_hop_pipeline(pipeline_path, input_paths, name, schema_fields)
-        
+
         return Response(
-            {"status": "success", "message": f"Pipeline {name} created successfully."},
-            status=status.HTTP_200_OK
+            {"status": "success", "message": f"Pipeline {name} created successfully."}, status=status.HTTP_200_OK
         )
     except Exception as e:
         logger.error(f"Pipeline generation failed: {str(e)}", exc_info=True)
-        return Response(
-            {"status": "Fail", "message": str(e)},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR
-        )
+        return Response({"status": "Fail", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 
 def create_hop_pipeline(pipeline_path, minio_paths, name, schema_fields=None):
     """Create and save a Hop pipeline to merge multiple data products."""
@@ -61,28 +61,21 @@ def create_hop_pipeline(pipeline_path, minio_paths, name, schema_fields=None):
     input_transforms = []
 
     for i, (source, path) in enumerate(sorted(minio_paths.items()), 1):
-        
         prefix = f"{i} " if i > 1 else ""
         y_pos = 100 + (i - 1) * 200
 
         # Build chain: GetFileNames -> ParquetFileInput
-        get_files = _create_get_files_transform(
-            pipeline, f"{prefix}Get file names", path, 144, y_pos
-        )
-        
+        get_files = _create_get_files_transform(pipeline, f"{prefix}Get file names", path, 144, y_pos)
+
         schema = schema_fields.get(source) if schema_fields else None
-        parquet_input = _create_parquet_input(
-            pipeline, f"{prefix}Parquet File Input", 400, y_pos, schema=schema
-        )
+        parquet_input = _create_parquet_input(pipeline, f"{prefix}Parquet File Input", 400, y_pos, schema=schema)
 
         # Hop: GetFiles -> ParquetInput
         _create_hop(order, get_files, parquet_input)
         input_transforms.append(parquet_input)
 
     # Output
-    output = _create_output(
-        pipeline, "Write data to parquet file", name, 1000, 100 + (len(input_transforms) - 1) * 100
-    )
+    _create_output(pipeline, "Write data to parquet file", name, 1000, 100 + (len(input_transforms) - 1) * 100)
 
     _add_notepads(pipeline, len(input_transforms))
 
@@ -90,6 +83,7 @@ def create_hop_pipeline(pipeline_path, minio_paths, name, schema_fields=None):
 
     # Save to MinIO
     _save_pipeline_to_minio(pipeline, pipeline_path)
+
 
 def _add_pipeline_metadata(pipeline, name):
     """Add standard pipeline metadata."""
@@ -109,13 +103,14 @@ def _add_pipeline_metadata(pipeline, name):
     SubElement(info, "modified_user").text = "-"
     SubElement(info, "modified_date").text = "2025/02/26 12:00:00"
 
+
 def _add_notepads(pipeline, num_inputs):
     """Add instructional notepads to the pipeline."""
     notepads = SubElement(pipeline, "notepads")
 
     # Calculate notepad position
-    y_pos = 100 + (num_inputs * 200) + 100 
-    x_pos = 400  
+    y_pos = 100 + (num_inputs * 200) + 100
+    x_pos = 400
 
     notepad = SubElement(notepads, "notepad")
     _set_notepad_attributes(notepad, x_pos, y_pos, 500, 120)
@@ -126,8 +121,8 @@ def _add_notepads(pipeline, num_inputs):
         "- The output Parquet file transform is a mandatory step."
     )
 
-def _set_notepad_attributes(notepad, xloc, yloc, width, height, 
-                           bg_red=201, bg_green=232, bg_blue=251):
+
+def _set_notepad_attributes(notepad, xloc, yloc, width, height, bg_red=201, bg_green=232, bg_blue=251):
     """Helper to set common notepad attributes."""
     SubElement(notepad, "backgroundcolorred").text = str(bg_red)
     SubElement(notepad, "backgroundcolorgreen").text = str(bg_green)
@@ -146,6 +141,7 @@ def _set_notepad_attributes(notepad, xloc, yloc, width, height,
     SubElement(notepad, "width").text = str(width)
     SubElement(notepad, "xloc").text = str(xloc)
     SubElement(notepad, "yloc").text = str(yloc)
+
 
 def _create_get_files_transform(pipeline, name, path, xloc, yloc):
     """Create a GetFileNames transform."""
@@ -180,8 +176,9 @@ def _create_get_files_transform(pipeline, name, path, xloc, yloc):
     gui = SubElement(transform, "GUI")
     SubElement(gui, "xloc").text = str(xloc)
     SubElement(gui, "yloc").text = str(yloc)
-    
+
     return name
+
 
 def _create_parquet_input(pipeline, name, xloc, yloc, schema=None):
     """Create a ParquetFileInput transform."""
@@ -200,7 +197,7 @@ def _create_parquet_input(pipeline, name, xloc, yloc, schema=None):
 
     if schema:
         dims = [str(s).strip() for s in schema.get("dimensions", []) if s and str(s).strip()]
-        
+
         if dims:
             fields_elem = SubElement(transform, "fields")
             for fname in dims:
@@ -219,6 +216,7 @@ def _create_parquet_input(pipeline, name, xloc, yloc, schema=None):
     SubElement(gui, "xloc").text = str(xloc)
     SubElement(gui, "yloc").text = str(yloc)
     return name
+
 
 def _create_output(pipeline, name, pipeline_name, xloc, yloc):
     """Create a ParquetFileOutput transform."""
@@ -243,7 +241,6 @@ def _create_output(pipeline, name, pipeline_name, xloc, yloc):
     SubElement(transform, "filename_include_time").text = "N"
     SubElement(transform, "filename_create_parent_folders").text = "Y"
 
-
     gui = SubElement(transform, "GUI")
     SubElement(gui, "xloc").text = str(xloc)
     SubElement(gui, "yloc").text = str(yloc)
@@ -257,27 +254,22 @@ def _create_hop(order, from_name, to_name):
     SubElement(hop, "to").text = to_name
     SubElement(hop, "enabled").text = "Y"
 
+
 def _save_pipeline_to_minio(pipeline, pipeline_path):
     """Save the pipeline XML to MinIO."""
     # Format XML with proper indentation
     xml_bytes = tostring(pipeline, encoding="utf-8")
     xml_str = minidom.parseString(xml_bytes).toprettyxml(indent="  ")
-    
+
     # Use temp file for safety
     fd, temp_path = tempfile.mkstemp(suffix=".hpl")
     try:
-        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(xml_str)
-        
+
         # Upload to MinIO
         file_size = os.path.getsize(temp_path)
-        with open(temp_path, 'rb') as file_data:
-            client.put_object(
-                "pipelines",
-                pipeline_path,
-                file_data,
-                file_size,
-                content_type="application/xml"
-            )
+        with open(temp_path, "rb") as file_data:
+            client.put_object("pipelines", pipeline_path, file_data, file_size, content_type="application/xml")
     finally:
         os.remove(temp_path)

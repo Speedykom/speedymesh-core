@@ -13,6 +13,26 @@
     </#if>
     <title>${msg("loginTitle",(realm.displayName!''))}</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Map primary-* utilities onto the brand tokens from brand/tokens.css,
+        // mirroring frontend/tailwind.config.js. Lets these templates use
+        // text-primary / bg-primary / hover:bg-primary-hover with no brand
+        // colour hardcoded anywhere in the theme.
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            DEFAULT: 'rgb(var(--color-primary) / <alpha-value>)',
+                            hover: 'rgb(var(--color-primary-hover) / <alpha-value>)',
+                            50: 'rgb(var(--color-primary-50) / <alpha-value>)',
+                            100: 'rgb(var(--color-primary-100) / <alpha-value>)',
+                        },
+                    },
+                },
+            },
+        };
+    </script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="icon" href="${url.resourcesPath}/img/favicon.ico" />
     <#if properties.stylesCommon?has_content>
@@ -192,7 +212,7 @@
                 <form id="kc-select-try-another-way-form" action="${url.loginAction}" method="post">
                     <input type="hidden" name="tryAnotherWay" value="on"/>
                     <a href="#" onclick="document.forms['kc-select-try-another-way-form'].submit();return false;" 
-                       class="text-[#00764B] hover:underline">${msg("doTryAnotherWay")}</a>
+                       class="text-primary hover:underline">${msg("doTryAnotherWay")}</a>
                 </form>
             </div>
         </#if>

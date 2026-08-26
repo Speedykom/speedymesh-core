@@ -1,6 +1,6 @@
 {
   "plugins": ["@typescript-eslint"],
-  "extends": ["next", "plugin:prettier/recommended"],
+  "extends": ["next", "plugin:prettier/recommended", "plugin:storybook/recommended"],
   "rules": {
     "react/no-unescaped-entities": "off",
     "@next/next/no-page-custom-font": "off",

@@ -1,29 +1,30 @@
-import uuid
 import secrets
+import uuid
+from datetime import timedelta
+
 from django.db import models
 from django.utils.timezone import now
-from datetime import timedelta
 
 INVITATION_EXPIRY_DAYS = 30
 
 
 class UserInvitation(models.Model):
-    STATUS_PENDING = 'pending'
-    STATUS_ACCEPTED = 'accepted'
-    STATUS_EXPIRED = 'expired'
-    STATUS_CANCELLED = 'cancelled'
+    STATUS_PENDING = "pending"
+    STATUS_ACCEPTED = "accepted"
+    STATUS_EXPIRED = "expired"
+    STATUS_CANCELLED = "cancelled"
 
     STATUS_CHOICES = [
-        (STATUS_PENDING, 'Pending'),
-        (STATUS_ACCEPTED, 'Accepted'),
-        (STATUS_EXPIRED, 'Expired'),
-        (STATUS_CANCELLED, 'Cancelled'),
+        (STATUS_PENDING, "Pending"),
+        (STATUS_ACCEPTED, "Accepted"),
+        (STATUS_EXPIRED, "Expired"),
+        (STATUS_CANCELLED, "Cancelled"),
     ]
 
     ROLE_CHOICES = [
-        ('organization_admin', 'Organization Admin'),
-        ('team_admin', 'Team Admin'),
-        ('standard_user', 'Standard User'),
+        ("organization_admin", "Organization Admin"),
+        ("team_admin", "Team Admin"),
+        ("standard_user", "Standard User"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -39,7 +40,10 @@ class UserInvitation(models.Model):
     expires_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        ordering = ['-created_at']
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Invitation({self.invited_email}, {self.invited_role}, {self.status})"
 
     def save(self, *args, **kwargs):
         if not self.token:
@@ -50,6 +54,3 @@ class UserInvitation(models.Model):
 
     def is_expired(self):
         return now() > self.expires_at
-
-    def __str__(self):
-        return f"Invitation({self.invited_email}, {self.invited_role}, {self.status})"

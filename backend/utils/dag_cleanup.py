@@ -1,24 +1,26 @@
-import os
-import requests
 import json
 import logging
-from rest_framework.response import Response
-from rest_framework.views import APIView
-from rest_framework import status
-from core.keycloak_impersonation import get_auth_token
-from keycloak import KeycloakPostError
+import os
 
+import requests
+from keycloak import KeycloakPostError
+from rest_framework.views import APIView
+
+from core.keycloak_impersonation import get_auth_token
 
 log = logging.getLogger("SupersetAPI")
+
 
 class SupersetAPI(APIView):
     def authorize(self, headers):
         token = get_auth_token()
-        headers['Authorization'] = f"Bearer {token['access_token']}"
+        headers["Authorization"] = f"Bearer {token['access_token']}"
         log.debug("Added authorization header to Superset request")
         return headers
 
+
 logger = logging.getLogger(__name__)
+
 
 def delete_superset_dataset(dataset_name):
     """Delete Superset dataset and related charts/dashboard components"""
@@ -28,15 +30,7 @@ def delete_superset_dataset(dataset_name):
         superset_base = os.getenv("SUPERSET_BASE_URL")
 
         search_url = f"{superset_base}/dataset"
-        search_params = {
-            "q": json.dumps({
-                "filters": [{
-                    "col": "table_name",
-                    "opr": "eq",
-                    "value": dataset_name
-                }]
-            })
-        }
+        search_params = {"q": json.dumps({"filters": [{"col": "table_name", "opr": "eq", "value": dataset_name}]})}
 
         search_response = requests.get(search_url, headers=headers, params=search_params)
 
@@ -50,11 +44,11 @@ def delete_superset_dataset(dataset_name):
             log.error("Failed to parse search response as JSON")
             return False
 
-        if 'result' not in search_data:
+        if "result" not in search_data:
             log.error("Missing 'result' key in search response")
             return False
 
-        datasets = search_data.get('result', [])
+        datasets = search_data.get("result", [])
 
         if not datasets:
             log.info("No datasets found for '%s'", dataset_name)
@@ -62,7 +56,7 @@ def delete_superset_dataset(dataset_name):
 
         cleanup_success = True
         for dataset in datasets:
-            if 'id' not in dataset:
+            if "id" not in dataset:
                 log.error("Dataset missing ID: %s", dataset)
                 cleanup_success = False
                 continue
@@ -76,14 +70,14 @@ def delete_superset_dataset(dataset_name):
                 if relations_response.status_code == 200:
                     try:
                         relations = relations_response.json()
-                        charts = relations.get('charts', [])
+                        charts = relations.get("charts", [])
                         if isinstance(charts, dict):
-                            charts = charts.get('result', [])
+                            charts = charts.get("result", [])
 
                         for chart in charts:
                             try:
                                 if isinstance(chart, dict):
-                                    chart_id = str(chart.get('id', ''))
+                                    chart_id = str(chart.get("id", ""))
                                 elif isinstance(chart, (int, str)):
                                     chart_id = str(chart)
                                 else:
@@ -100,7 +94,7 @@ def delete_superset_dataset(dataset_name):
                                 if chart_response.status_code not in (200, 404):
                                     cleanup_success = False
 
-                            except Exception as e:
+                            except Exception:
                                 log.error("Chart deletion error", exc_info=True)
                                 cleanup_success = False
 
@@ -116,15 +110,15 @@ def delete_superset_dataset(dataset_name):
                     log.error("Dataset deletion failed")
                     cleanup_success = False
 
-            except requests.exceptions.RequestException as e:
+            except requests.exceptions.RequestException:
                 log.error("Request failed", exc_info=True)
                 cleanup_success = False
 
         return cleanup_success
 
-    except KeycloakPostError as e:
+    except KeycloakPostError:
         log.error("Authorization failed", exc_info=True)
         return False
-    except Exception as e:
+    except Exception:
         log.error("Unexpected error", exc_info=True)
         return False

@@ -1,13 +1,33 @@
+run_id: "clickhouse-ingestion-quickstart"
+
 source:
   type: clickhouse
   config:
     host_port: "${CLICKHOUSE_HOST}:${CLICKHOUSE_HTTP_PORT}"
     username: "${CLICKHOUSE_USER}"
     password: "${CLICKHOUSE_PASSWORD}"
-    database: "${CLICKHOUSE_DATABASE}"
-    include_views: true
+    scheme: "clickhouse+http"
+
     include_tables: true
-    platform_instance: dev_clickhouse
+    include_views: true
+    include_table_lineage: true
+
+    database_pattern:
+      allow:
+        - ".*"
+      deny:
+        - "^system$"
+        - "^information_schema$"
+        - "^INFORMATION_SCHEMA$"
+
+    table_pattern:
+      allow:
+        - ".*"
+
+    profiling:
+      enabled: false
+
+    env: PROD
 
 sink:
   type: datahub-rest

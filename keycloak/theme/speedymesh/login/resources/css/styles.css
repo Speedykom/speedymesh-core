@@ -7,7 +7,7 @@
   --baseColor: #f3f4f6;
   --baseDarkColor: #ffffff;
   --baseLightColor: #ffffff;
-  --secColor: #56A09A;
+  --secColor: rgb(var(--color-primary, 86 160 154));
 }
 
 body {

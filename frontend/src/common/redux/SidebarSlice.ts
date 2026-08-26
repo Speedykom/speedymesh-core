@@ -4,6 +4,7 @@ const initialState = {
   isOpen: true,
   isVisibleInFullscreen: true,
   isSidebarExpanded: true,
+  isMobileNavOpen: false,
 };
 
 const sidebarSlice = createSlice({
@@ -22,6 +23,12 @@ const sidebarSlice = createSlice({
     setSidebarExpanded: (state, action: { payload: boolean }) => {
       state.isSidebarExpanded = action.payload;
     },
+    toggleMobileNav: (state) => {
+      state.isMobileNavOpen = !state.isMobileNavOpen;
+    },
+    closeMobileNav: (state) => {
+      state.isMobileNavOpen = false;
+    },
   },
 });
 
@@ -30,6 +37,8 @@ export const {
   closeSidebar,
   setMenuVisibility,
   setSidebarExpanded,
+  toggleMobileNav,
+  closeMobileNav,
 } = sidebarSlice.actions;
 
 export default sidebarSlice.reducer;
@@ -39,3 +48,6 @@ export const selectMenuVisibility = (state: any) =>
 
 export const selectSidebarExpanded = (state: any) =>
   state.sidebar.isSidebarExpanded as boolean;
+
+export const selectMobileNavOpen = (state: any) =>
+  state.sidebar.isMobileNavOpen as boolean;

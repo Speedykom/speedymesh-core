@@ -9,11 +9,14 @@ COPY requirements.txt .
 
 RUN pip install --no-cache-dir -r requirements.txt
 
+RUN pip install --no-cache-dir 'acryl-datahub[clickhouse]==1.0.0.2'
+
 COPY datasources/ ./datasources/
 COPY ingest_all_sources.sh .
 COPY run_periodic.sh .
+COPY bootstrap_token.sh .
 
-RUN chmod +x ingest_all_sources.sh run_periodic.sh
+RUN chmod +x ingest_all_sources.sh run_periodic.sh bootstrap_token.sh
 
 # non-root user
 ARG APP_UID=1001

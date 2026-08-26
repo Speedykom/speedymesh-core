@@ -389,8 +389,8 @@ export default function ValidationTab({ dataProductId }: ValidationTabProps) {
           className="w-full flex items-center justify-between px-5 py-4 hover:bg-[#f9fafb] transition-colors duration-150"
         >
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-teal-50 rounded-lg flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-4 h-4 text-teal-600" />
+            <div className="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-4 h-4 text-primary" />
             </div>
             <span className="text-sm font-semibold text-[#0b0b0b]">
               {t('dataProductDetails.showHistory')}

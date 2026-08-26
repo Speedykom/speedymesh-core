@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { Unauthorized } from '@/common/components/ui/Unauth';
@@ -65,14 +66,13 @@ const OrgAdminProfile = () => (
 );
 
 export default function ProfileLayout() {
-  const { t } = useTranslation();
   const { data: rolesData, isLoading: rolesLoading } = useGetUserRolesQuery();
 
   const renderByRole = () => {
     if (rolesLoading) {
       return (
-        <div className="flex items-center justify-center h-full py-24">
-          <p className="text-gray-500">{t('common.loading')}</p>
+        <div className="flex items-center justify-center py-24">
+          <PageLoader />
         </div>
       );
     }

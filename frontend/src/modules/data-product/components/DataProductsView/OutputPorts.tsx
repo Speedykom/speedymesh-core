@@ -283,9 +283,9 @@ export default function OutputPorts({ dataProduct }: OutputPortsProps) {
   return (
     <section className="flex flex-col gap-6">
       {ports.length > 0 && (
-        <div className="flex items-start gap-3 px-4 py-3 bg-teal-50 border border-teal-100 rounded-lg">
-          <Info className="w-4 h-4 text-teal-600 flex-shrink-0 mt-0.5" />
-          <p className="text-sm text-teal-800 leading-relaxed">
+        <div className="flex items-start gap-3 px-4 py-3 bg-primary-50 border border-primary-100 rounded-lg">
+          <Info className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
+          <p className="text-sm text-primary-800 leading-relaxed">
             {t('outputPorts.helpText')}
           </p>
         </div>

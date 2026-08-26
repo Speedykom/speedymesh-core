@@ -61,6 +61,51 @@ class DenySuperAdmin(BasePermission):
         return not _is_super_admin(request)
 
 
+def object_access_required(checker, message="Unauthorized"):
+    """Deny unless ``checker`` explicitly authorises the addressed object.
+
+    ``KeycloakMiddleware`` proves that the caller holds the scope an endpoint
+    declares. It never sees *which* object the request addresses, so a valid
+    scope holder can pass while pointing at someone else's team, product,
+    contract or DAG. This decorator closes that gap in one place, so every
+    endpoint that adopts it gets the same behaviour instead of each view
+    inventing its own check.
+
+    ``checker`` receives the same arguments as the view (``request`` plus the
+    route kwargs) and returns whether this caller may act on this object. It
+    must return the literal ``True`` to allow: a truthy stand-in such as a
+    non-empty queryset, a string or ``None`` from a forgotten return statement
+    denies instead of quietly allowing.
+
+    An authorisation
+    decision that cannot be established is a denial. Any exception from the
+    checker, including an unreachable identity provider, therefore denies and
+    is logged rather than surfacing as a 500 that a caller could distinguish
+    from a normal refusal.
+    """
+
+    def decorator(func):
+        @wraps(func)
+        def wrapper(self, request, *args, **kwargs):
+            try:
+                allowed = checker(request, *args, **kwargs)
+            except Exception:
+                logger.exception(
+                    "Object authorization check failed for %s; denying",
+                    getattr(func, "__qualname__", func.__name__),
+                )
+                return Response({"error": message}, status=status.HTTP_403_FORBIDDEN)
+
+            if allowed is not True:
+                return Response({"error": message}, status=status.HTTP_403_FORBIDDEN)
+
+            return func(self, request, *args, **kwargs)
+
+        return wrapper
+
+    return decorator
+
+
 def team_org_membership_required(func):
     """
     Decorator to check if user is assigned to a team or an organization.

@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 from django.core.management.utils import get_random_secret_key
 
 # --- Disable Prometheus during management commands ---
@@ -32,9 +33,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 HOP_FILES_DIR = os.path.abspath(os.path.join(BASE_DIR, os.getenv("HOP_TEMPLATE_PATH", "")))
 COPY_HOP_FILES_DIR = os.path.abspath(os.path.join(BASE_DIR, os.getenv("HOP_PIPELINE_PATH", "")))
 
-COHIS_BASE_URL = os.getenv("COHIS_BASE_URL", "https://portal.example.org/api/")
+COHIS_BASE_URL = os.getenv("COHIS_BASE_URL")
 
 COHIS_ENABLED = os.getenv("COHIS_ENABLED", "false").lower() in ("1", "true", "yes")
+
+if COHIS_ENABLED and not COHIS_BASE_URL:
+    raise ImproperlyConfigured("COHIS_ENABLED is set but COHIS_BASE_URL is not configured.")
 
 # Outbound allowlist for the DHIS2 proxy. "*" allows any host resolving to a
 # public address; an empty value denies all outbound requests (fail closed).

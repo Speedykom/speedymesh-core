@@ -1744,6 +1744,40 @@
     "WelcomeText": "Une plateforme sécurisée et évolutive pour le partage décentralisé de données.",
     "WelcomeText2": "Conçue pour la confiance, l’interopérabilité et la collaboration intersectorielle."
   },
+  "forgotPassword": {
+    "request": {
+      "title": "Réinitialisez votre mot de passe",
+      "subtitle": "Saisissez l’adresse e-mail associée à votre compte et nous vous enverrons un lien pour réinitialiser votre mot de passe.",
+      "emailLabel": "Adresse e-mail",
+      "emailPlaceholder": "hello@speedykom.de",
+      "submitBtn": "Envoyer le lien",
+      "successTitle": "Vérifiez votre e-mail",
+      "successText": "Si un compte existe pour cette adresse e-mail, nous avons envoyé un lien pour réinitialiser votre mot de passe.",
+      "backToLogin": "Retour à la connexion",
+      "emailRequired": "Saisissez votre adresse e-mail",
+      "emailInvalid": "Saisissez une adresse e-mail valide",
+      "genericError": "Impossible d’envoyer le lien de réinitialisation. Veuillez réessayer."
+    },
+    "reset": {
+      "title": "Définir un nouveau mot de passe",
+      "newPasswordLabel": "Nouveau mot de passe",
+      "newPasswordPlaceholder": "Entrez le nouveau mot de passe",
+      "confirmPasswordLabel": "Confirmez le nouveau mot de passe",
+      "confirmPasswordPlaceholder": "Ressaisissez le nouveau mot de passe",
+      "submitBtn": "Réinitialiser le mot de passe",
+      "newPasswordRequired": "Saisissez un nouveau mot de passe",
+      "confirmPasswordRequired": "Ressaisissez votre nouveau mot de passe",
+      "tooShort": "Le mot de passe doit contenir au moins 8 caractères",
+      "mismatch": "Les mots de passe ne correspondent pas",
+      "genericError": "Impossible de réinitialiser le mot de passe. Veuillez réessayer.",
+      "expiredTitle": "Ce lien a expiré",
+      "expiredText": "Votre lien de réinitialisation a expiré ou a déjà été utilisé. Demandez-en un nouveau ci-dessous.",
+      "requestNewLink": "Demander un nouveau lien",
+      "successTitle": "Mot de passe mis à jour",
+      "successText": "Votre mot de passe a été réinitialisé avec succès. Vous pouvez maintenant vous connecter.",
+      "goToLogin": "Aller à la connexion"
+    }
+  },
   "managementSidebarMenu": {
     "managementBtn": "Gestion",
     "orgBtn": "Organisations",
@@ -1950,6 +1984,7 @@
   },
   "pagination": {
     "back": "Page Précédente",
+    "itemsPerPage": "Éléments par page",
     "next": "Suivant",
     "of": "sur",
     "page": "page",
@@ -2097,6 +2132,14 @@
       "urlRequired": "Le nom de domaine DHIS2 est requis",
       "usernameRequired": "Le nom d'utilisateur est requis",
       "pipelineAlreadyExists": "Un pipeline avec ce nom existe déjà"
+    },
+    "notFound": {
+      "title": "Pipeline de données introuvable",
+      "description": "Ce pipeline de données n'existe pas ou vous n'y avez plus accès."
+    },
+    "loadError": {
+      "title": "Impossible de charger ce pipeline de données",
+      "description": "Une erreur est survenue lors du chargement de ce pipeline de données. Veuillez réessayer."
     }
   },
   "processChain": {
@@ -2408,7 +2451,8 @@
       "team": "Équipe",
       "allTeams": "Toutes les équipes",
       "reset": "Réinitialiser",
-      "apply": "Appliquer les filtres"
+      "apply": "Appliquer les filtres",
+      "all": "Tous"
     },
     "inviteModal": {
       "title": "Inviter un utilisateur",
@@ -2450,14 +2494,12 @@
       "creatingOrg": "Création en cours...",
       "errorOrgExists": "Une organisation portant ce nom existe déjà.",
       "errorOrgCreate": "Échec de la création de l'organisation. Veuillez réessayer.",
-      "newOrg": "Nouvelle",
+      "newOrg": "Nouveau",
       "orgNameAvailable": "Nom disponible",
       "orgRequired": "Veuillez sélectionner ou créer une organisation pour cet Administrateur d'organisation.",
       "teamRequired": "Veuillez sélectionner ou créer une équipe pour cet Administrateur d'équipe.",
       "newTeam": "Nouveau",
-      "newOrg": "Nouveau",
       "teamNameAvailable": "Nom disponible",
-      "orgNameAvailable": "Nom disponible",
       "teamNamePlaceholder": "Saisir le nom de l'équipe",
       "createTeamBtn": "Créer l'équipe",
       "errorTeamExists": "Une équipe portant ce nom existe déjà dans cette organisation.",

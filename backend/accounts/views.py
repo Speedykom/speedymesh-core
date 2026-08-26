@@ -25,8 +25,14 @@ from rest_framework.views import APIView
 
 from utils.audit_logger import audit_logger
 from utils.clamav import ClamAVScanError, scan_file_for_viruses, virus_scan_unavailable_response
+from utils.decorators import object_access_required
 from utils.generators import get_random_secret
-from utils.keycloak_auth import get_current_user_id, get_keycloak_admin, is_user_active_admin
+from utils.keycloak_auth import (
+    get_current_user,
+    get_current_user_id,
+    get_keycloak_admin,
+    is_user_active_admin,
+)
 from utils.minio import client
 from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
 
@@ -56,6 +62,50 @@ def has_admin_role(request):
         return has_role
     except Exception:
         return False
+
+
+# The administrative roles this realm actually defines. Deliberately not
+# has_admin_role(): that helper looks for a client role named "Administrator",
+# which does not exist in the realm at all, so it can only ever return False.
+# Using it here would have denied every administrator.
+ACCOUNT_ADMIN_ROLES = frozenset({"super_admin", "organization_admin", "team_admin"})
+
+
+def may_read_account(request, **kwargs):
+    """Reading an account is self service, unless the caller administers.
+
+    The declared ``user:read`` scope is a self-service scope: it says the
+    caller may look at an account, not at *which* account. Without this check
+    the route id decides, so any authenticated user could read any other
+    user's profile and role assignments.
+
+    Administrators keep access, because member management legitimately needs
+    it. Restricting the administrative case to the actor's own tenant is the
+    subject of SPEED-814 and is not settled here, so this deliberately does
+    not narrow it further and only closes the "any user reads any user" hole.
+    """
+    target_id = kwargs.get("id")
+    if not target_id:
+        return False
+    if get_current_user_id(request) == target_id:
+        return True
+
+    current_user = get_current_user(request) or {}
+    return bool(ACCOUNT_ADMIN_ROLES.intersection(current_user.get("roles") or []))
+
+
+def may_write_own_avatar(request, **kwargs):
+    """Only the account holder may replace their own avatar.
+
+    The upload overwrites ``avatars/{id}/avatar`` with the route supplied id,
+    so without this the route decides whose picture is replaced. This mirrors
+    the self-only rule the profile update path already applies, and there is
+    no flow where somebody else uploads a picture for a user.
+    """
+    target_id = kwargs.get("id")
+    if not target_id:
+        return False
+    return get_current_user_id(request) == target_id
 
 
 class UserListView(APIView):
@@ -277,6 +327,7 @@ class UserDetailView(APIView):
             500: "Unable to retrieve user",
         },
     )
+    @object_access_required(may_read_account)
     def get(self, request, **kwargs):
         """
         Endpoint for getting information about a user
@@ -662,6 +713,7 @@ class UserAvatarView(APIView):
             500: "Upload failed",
         },
     )
+    @object_access_required(may_write_own_avatar)
     def post(self, request, **kwargs):
         """
         Endpoint for uploading a user avatar

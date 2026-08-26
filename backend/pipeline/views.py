@@ -638,7 +638,7 @@ class PipelineDetailView(APIView):
         try:
             user_id = retrieve_current_user_id(request)
             username = get_user_by_id(user_id)["username"]
-            remote_file = f"/opened-pipelines/{user_id}/data-orch.list"
+            remote_file = f"/opened-pipelines/{user_id}/explorer-perspective.list"
             hop_instance_string = f"hop_instance_of_{username}"
 
             # Get pipeline from PostgreSQL
@@ -687,7 +687,8 @@ class PipelineDetailView(APIView):
                         )
                     else:
                         hop_container_response = user_hop_container.exec_run(
-                            f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_ftp}/pipelines/opened-pipelines/{user_id}/data-orch.list"
+                            f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/explorer-perspective.list "
+                            f"ftp://{minio_ftp}/pipelines/opened-pipelines/{user_id}/explorer-perspective.list"
                         )
 
                         if hop_container_response.exit_code != 0:

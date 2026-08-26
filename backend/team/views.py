@@ -9,14 +9,78 @@ from rest_framework.views import APIView
 
 from invitations.models import UserInvitation
 from utils.audit_logger import audit_logger
-from utils.decorators import DenySuperAdmin
+from utils.decorators import DenySuperAdmin, object_access_required
 from utils.keycloak_auth import (
     get_all_teams_admins,
+    get_current_user,
+    get_current_user_organizations,
     get_current_user_teams,
     get_keycloak_admin,
     retrieve_current_user_id,
 )
 from utils.policy_team_manager import can_remove_from_group
+
+
+def _target_team_id(kwargs, request):
+    """The team this request addresses, from the route or the body.
+
+    ``data`` is only present once DRF has wrapped the request, so it is read
+    defensively: a plain request without a parsed body simply yields no team
+    id, which the caller then treats as a denial.
+    """
+    body = getattr(request, "data", None) or {}
+    return kwargs.get("id") or kwargs.get("team_id") or body.get("team_id")
+
+
+def may_administer_team(request, *args, **kwargs):
+    """Prove the caller administers the addressed team before mutating it.
+
+    The scope gate proves the caller may use a team endpoint. It never sees
+    which team, so an administrator of one tenant could rename, reassign or
+    populate a team belonging to another. Membership is not enough either:
+    being in a team does not make you its administrator, which is why
+    ``team_org_membership_required`` cannot stand in for this.
+
+    Two ways to qualify, both taken from signals this module already
+    maintains rather than a new notion of ownership:
+
+    * the team's own administrator, recorded by this module in the group
+      attribute ``team_admin``, whose fourth element is the user id
+    * an ``organization_admin`` whose organisation is the parent of the team,
+      since Keycloak group paths are ``/organization/team``
+
+    Anything else denies, including a team that cannot be resolved.
+    """
+    team_id = _target_team_id(kwargs, request)
+    if not team_id:
+        return False
+
+    actor_id = retrieve_current_user_id(request)
+    if not actor_id:
+        return False
+
+    admin = get_keycloak_admin()
+    group = admin.get_group(team_id)
+    if not group:
+        return False
+
+    recorded_admin = (group.get("attributes") or {}).get("team_admin") or []
+    if len(recorded_admin) >= 4 and recorded_admin[3] == actor_id:
+        return True
+
+    current_user = get_current_user(request) or {}
+    if UserRole.ORGANIZATION_ADMIN.value not in (current_user.get("roles") or []):
+        return False
+
+    team_path = group.get("path")
+    if not team_path:
+        return False
+
+    return any(
+        team_path.startswith(f"{organization['path']}/")
+        for organization in (get_current_user_organizations(actor_id) or [])
+        if organization.get("path")
+    )
 
 
 # Create your views here.
@@ -213,6 +277,7 @@ class TeamsView(APIView):
             500: "Internal server error",
         },
     )
+    @object_access_required(may_administer_team)
     def delete(self, request, id):
         """
         endpoint for deleting a team by its ID
@@ -252,6 +317,7 @@ class TeamsView(APIView):
             500: "Internal server error",
         },
     )
+    @object_access_required(may_administer_team)
     def put(self, request, id=None):
         """
         Update a team. `id` (team id) is the route param. Body accepts
@@ -478,6 +544,7 @@ class TeamMemberManagement(APIView):
             500: "Internal server error",
         },
     )
+    @object_access_required(may_administer_team)
     def post(self, request, id):
         """completely create user with roles and realm roles and assign it to the current team (as a member)"""
         try:
@@ -543,6 +610,7 @@ class TeamMemberManagement(APIView):
             500: "Internal server error",
         },
     )
+    @object_access_required(may_administer_team)
     def delete(self, request, team_id=None):
         try:
             keycloak_admin = get_keycloak_admin()
@@ -702,6 +770,7 @@ class AddTeamMembers(APIView):
             500: "Internal server error",
         },
     )
+    @object_access_required(may_administer_team)
     def put(self, request):
         keycloak_admin = get_keycloak_admin()
         try:

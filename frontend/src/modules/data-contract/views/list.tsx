@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
+import { Plus } from 'lucide-react';
 import { useRouter } from 'next/router';
-import { Plus, ChevronLeft, ChevronRight, FileText } from 'lucide-react';
 import GridListToggle from '@/common/components/ui/GridListToggle';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { EmptyState } from '@/common/components/ui/EmptyState';
@@ -15,6 +15,7 @@ import { SearchInput } from '@/common/components/ui/SearchInput';
 import { selectCurrentUserId } from '@/modules/auth/auth';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import PageHeading from '@/common/components/ui/PageHeading';
+import Pagination from '@/common/components/ui/Pagination';
 import Tabs from '@/common/components/ui/Tabs';
 
 const PAGE_SIZE = 6;
@@ -83,11 +84,8 @@ export default function DataContractsList() {
     deprecated: tabContracts.filter((c) => c.status === 'deprecated').length,
   };
 
-  const totalPages = Math.ceil(contracts.length / PAGE_SIZE);
   const startIdx = (currentPage - 1) * PAGE_SIZE;
   const pageContracts = contracts.slice(startIdx, startIdx + PAGE_SIZE);
-  const startItem = contracts.length > 0 ? startIdx + 1 : 0;
-  const endItem = Math.min(startIdx + PAGE_SIZE, contracts.length);
 
   const handleTabChange = (tab: Tab) => {
     setActiveTab(tab);
@@ -259,90 +257,13 @@ export default function DataContractsList() {
           </div>
 
           {/* ── Pagination ── */}
-          {contracts.length > 0 &&
-            (() => {
-              const getPageNumbers = () => {
-                const pages: (number | '...')[] = [];
-                if (totalPages <= 7) {
-                  for (let i = 1; i <= totalPages; i++) pages.push(i);
-                } else {
-                  pages.push(1);
-                  if (currentPage > 3) pages.push('...');
-                  for (
-                    let i = Math.max(2, currentPage - 1);
-                    i <= Math.min(totalPages - 1, currentPage + 1);
-                    i++
-                  ) {
-                    pages.push(i);
-                  }
-                  if (currentPage < totalPages - 2) pages.push('...');
-                  pages.push(totalPages);
-                }
-                return pages;
-              };
-
-              const btnBase =
-                'w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
-
-              return (
-                <div className="flex items-center justify-between mt-6">
-                  <p className="text-[13px] text-[#6b7280]">
-                    {t('pagination.showing')}{' '}
-                    <span className="font-medium text-[#1f2937]">
-                      {startItem}–{endItem}
-                    </span>{' '}
-                    {t('pagination.of')}{' '}
-                    <span className="font-medium text-[#1f2937]">
-                      {contracts.length}
-                    </span>{' '}
-                    {t('pagination.results')}
-                  </p>
-
-                  <div className="flex items-center gap-1">
-                    <button
-                      className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
-                      disabled={currentPage === 1}
-                      onClick={() => setCurrentPage((p) => p - 1)}
-                      data-testid="dc-prev"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-
-                    {getPageNumbers().map((p, i) =>
-                      p === '...' ? (
-                        <span
-                          key={`ellipsis-${i}`}
-                          className="w-9 h-9 flex items-center justify-center text-[13px] text-[#6b7280]"
-                        >
-                          …
-                        </span>
-                      ) : (
-                        <button
-                          key={p}
-                          onClick={() => setCurrentPage(p)}
-                          className={`${btnBase} ${
-                            p === currentPage
-                              ? 'bg-primary text-white border border-primary'
-                              : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-primary hover:text-primary'
-                          }`}
-                        >
-                          {p}
-                        </button>
-                      )
-                    )}
-
-                    <button
-                      className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
-                      disabled={currentPage === totalPages}
-                      onClick={() => setCurrentPage((p) => p + 1)}
-                      data-testid="dc-next"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })()}
+          <Pagination
+            currentPage={currentPage}
+            totalItems={contracts.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setCurrentPage}
+            className="mt-6"
+          />
         </>
       )}
 

@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft, ChevronRight, Database } from 'lucide-react';
+import { Database } from 'lucide-react';
 import GridListToggle from '@/common/components/ui/GridListToggle';
 import CatalogCard from '@/modules/data-product/components/CatalogCard';
 import { EmptyState } from '@/common/components/ui/EmptyState';
@@ -8,6 +8,7 @@ import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import { Unauthorized } from '@/common/components/ui/Unauth';
+import Pagination from '@/common/components/ui/Pagination';
 import { usePermission } from '@/common/hooks/use-permission';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
@@ -80,30 +81,7 @@ export default function DataCatalogPage() {
     () => (productsData as any)?.resources ?? [],
     [productsData]
   );
-  const totalPages: number = (productsData as any)?.total_pages ?? 1;
   const totalCount: number = (productsData as any)?.total_count ?? 0;
-
-  const getPageNumbers = () => {
-    const pages: (number | string)[] = [];
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      pages.push(1);
-      if (page > 3) pages.push('...');
-      for (
-        let i = Math.max(2, page - 1);
-        i <= Math.min(totalPages - 1, page + 1);
-        i++
-      )
-        pages.push(i);
-      if (page < totalPages - 2) pages.push('...');
-      pages.push(totalPages);
-    }
-    return pages;
-  };
-
-  const btnBase =
-    'w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
 
   const activeFiltersCount = (domainFilter ? 1 : 0) + tagsFilter.length;
 
@@ -343,57 +321,13 @@ export default function DataCatalogPage() {
         )}
 
         {/* ── Pagination ── */}
-        {totalCount > 6 && (
-          <div className="flex items-center justify-between mt-6">
-            <p className="text-[13px] text-[#6b7280]">
-              {t('pagination.showing')}{' '}
-              <span className="font-medium text-[#1f2937]">
-                {(page - 1) * 6 + 1}–{Math.min(page * 6, totalCount)}
-              </span>{' '}
-              {t('pagination.of')}{' '}
-              <span className="font-medium text-[#1f2937]">{totalCount}</span>{' '}
-              {t('pagination.results')}
-            </p>
-            <div className="flex items-center gap-1">
-              <button
-                className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
-                disabled={page === 1}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              {getPageNumbers().map((p, i) =>
-                p === '...' ? (
-                  <span
-                    key={`e-${i}`}
-                    className="w-9 h-9 flex items-center justify-center text-[13px] text-[#6b7280]"
-                  >
-                    …
-                  </span>
-                ) : (
-                  <button
-                    key={p}
-                    onClick={() => setPage(p as number)}
-                    className={`${btnBase} ${
-                      p === page
-                        ? 'bg-primary text-white border border-primary'
-                        : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-primary hover:text-primary'
-                    }`}
-                  >
-                    {p}
-                  </button>
-                )
-              )}
-              <button
-                className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
-                disabled={page === totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
+        <Pagination
+          currentPage={page}
+          totalItems={totalCount}
+          pageSize={6}
+          onPageChange={setPage}
+          className="mt-6"
+        />
       </div>
 
       <RequestAccessModal

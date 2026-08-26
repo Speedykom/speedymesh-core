@@ -1,8 +1,5 @@
-import json
 import logging
 import os
-import re
-from datetime import datetime
 from typing import Optional, Tuple, Union
 
 import requests
@@ -12,6 +9,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 
+from process import validation
 from utils import airflow_factory
 from utils.decorators import object_access_required
 from utils.keycloak_auth import get_current_user, get_current_user_profile, get_keycloak_admin
@@ -63,10 +61,6 @@ class AirflowInstance:
 
 SupersetUrl = os.getenv("SUPERSET_PUBLIC_URL")
 
-# Mirrors airflow/plugins/dag_factory/schema.py, which stays authoritative.
-DAG_ID_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
-PIPELINE_NAME_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,116}$")
-
 
 def _pipeline_file(name) -> Optional[str]:
     """Return the .hpl file name for a pipeline, or None when the name is not one.
@@ -77,16 +71,7 @@ def _pipeline_file(name) -> Optional[str]:
     if not isinstance(name, str):
         return None
     stem = name.removesuffix(".hpl")
-    return f"{stem}.hpl" if PIPELINE_NAME_PATTERN.match(stem) else None
-
-
-def _as_description(value) -> str:
-    """Render a description payload as text; the wizard sends a dict."""
-    if value is None:
-        return ""
-    if isinstance(value, str):
-        return value
-    return json.dumps(value, sort_keys=True)
+    return f"{stem}.hpl" if validation.PIPELINE_NAME_PATTERN.match(stem) else None
 
 
 class DagDTO:
@@ -314,6 +299,15 @@ class ProcessView(ViewSet):
     def create(self, request):
         """Create a process chain"""
         try:
+            # Validated once here, at the API boundary, against the same rules
+            # dag_factory/schema.py applies -- a malformed field then fails with
+            # a clean 400 instead of an opaque error forwarded from the factory
+            # call below (SPEED-638).
+            try:
+                fields = validation.validate_create_payload(request.data)
+            except validation.ProcessValidationError as e:
+                return Response({"status": "failed", "message": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
             # DagDTO holds the config the factory stores for the DAG builder
             current_user = get_current_user(request)
             owner_id = current_user["id"]
@@ -329,26 +323,17 @@ class ProcessView(ViewSet):
                     {"error": f"Failed to fetch user details from Keycloak: {str(e)}"},
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 )
-            # Ensure schedule_interval is properly formatted
-            schedule_interval = request.data.get("schedule_interval")
-            if not schedule_interval or schedule_interval.lower() == "none":
-                schedule_interval = None
 
             new_dag_config = DagDTO(
                 owner=owner_name,
-                description=request.data["description"],
+                description=fields["description"],
                 user_id=owner_id,
-                dag_display_name=request.data["name"],
-                dag_id=request.data["id"],
-                pipeline_name=request.data["pipeline"],
-                schedule_interval=schedule_interval,
-                date=datetime.fromisoformat(request.data["date"]),
+                dag_display_name=fields["name"],
+                dag_id=fields["dag_id"],
+                pipeline_name=fields["pipeline"],
+                schedule_interval=fields["schedule_interval"],
+                date=fields["date"],
             )
-            if not DAG_ID_PATTERN.match(new_dag_config.dag_id):
-                return Response(
-                    {"status": "failed", "message": "DAG ID contains unpermitted characters"},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
             pipeline_file = _pipeline_file(new_dag_config.pipeline_name)
             if pipeline_file is None:
                 return Response(
@@ -369,7 +354,7 @@ class ProcessView(ViewSet):
 
             dag_conf = {
                 "owner": new_dag_config.owner,
-                "description": _as_description(new_dag_config.description),
+                "description": new_dag_config.description,
                 "user_id": new_dag_config.user_id,
                 "dag_id": new_dag_config.dag_id,
                 "display_name": new_dag_config.dag_display_name,

@@ -10,6 +10,7 @@ import {
 } from '../utils/constants';
 import type { Property } from '../interface';
 import { PropertyForm } from './PropertyForm';
+import Input from '@/common/components/ui/Input/Input';
 
 interface SchemaFormProps {
   schema: {
@@ -45,6 +46,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
   removeProperty,
 }) => {
   const { t } = useTranslation();
+  const nameValidation = isValidObjectOrPropertyName(schema.name, t);
 
   const startEditProperty = (index: number) => {
     const p = schema.properties[index];
@@ -58,35 +60,22 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
       {/* Object Name + Physical Type row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Object Name */}
-        <div>
-          <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
-            {t('dataContract.addDataContract.labels.dataObjectName')}{' '}
-            <span className="text-red-500">*</span>
-          </label>
-          <input
-            type="text"
-            value={schema.name}
-            onChange={(e) =>
-              onSchemaChange({ ...schema, name: e.target.value })
-            }
-            placeholder={
-              t('dataContract.addDataContract.placeholders.objectName') || ''
-            }
-            className={`w-full h-[38px] px-3 border rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white ${
-              schema.name &&
-              !isValidObjectOrPropertyName(schema.name, t).isValid
-                ? 'border-red-400'
-                : 'border-[#EBE6E8]'
-            }`}
-            data-testid="dc-object-name"
-          />
-          {schema.name &&
-            !isValidObjectOrPropertyName(schema.name, t).isValid && (
-              <p className="mt-1 text-[12px] text-red-500">
-                {isValidObjectOrPropertyName(schema.name, t).errorMessage}
-              </p>
-            )}
-        </div>
+        <Input
+          type="text"
+          label={t('dataContract.addDataContract.labels.dataObjectName')}
+          required
+          value={schema.name}
+          onChange={(e) => onSchemaChange({ ...schema, name: e.target.value })}
+          placeholder={
+            t('dataContract.addDataContract.placeholders.objectName') || ''
+          }
+          error={
+            schema.name && !nameValidation.isValid
+              ? nameValidation.errorMessage
+              : undefined
+          }
+          data-testid="dc-object-name"
+        />
 
         {/* Physical Type */}
         <div>

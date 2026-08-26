@@ -19,6 +19,7 @@ import type { DataContract } from '../interface';
 import { useSearch } from '@/common/contexts/SearchContext';
 import { selectCurrentUserId } from '@/modules/auth/auth';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import Input from '@/common/components/ui/Input/Input';
 import PageHeading from '@/common/components/ui/PageHeading';
 import Tabs from '@/common/components/ui/Tabs';
 
@@ -138,19 +139,17 @@ export default function DataContractsList() {
 
       {/* ── Search bar + Filter + Create button ── */}
       <div className="flex items-center gap-3 mb-5">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9ca3af] pointer-events-none" />
-          <input
-            type="text"
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
-            placeholder={
-              t('dataContract.searchPlaceholder') ||
-              'Search for data contracts by name'
-            }
-            className="w-full h-[41px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-          />
-        </div>
+        <Input
+          type="text"
+          className="flex-1"
+          value={localSearch}
+          onChange={(e) => setLocalSearch(e.target.value)}
+          placeholder={
+            t('dataContract.searchPlaceholder') ||
+            'Search for data contracts by name'
+          }
+          leadingIcon={<Search className="w-4 h-4" />}
+        />
 
         <button
           onClick={() => setAddComponent(true)}

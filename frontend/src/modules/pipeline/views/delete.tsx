@@ -123,11 +123,11 @@ export const DeletePipeline = ({
                       </td>
                       <td className="px-4 py-2.5">
                         <Status
-                          status={process.status ? 'active' : 'inactive'}
+                          status={process.status ? 'inactive' : 'active'}
                           label={t(
                             process.status
-                              ? t('pipeline.delete.active')
-                              : t('pipeline.delete.inactive')
+                              ? 'pipeline.delete.inactive'
+                              : 'pipeline.delete.active'
                           )}
                         />
                       </td>

@@ -9,6 +9,7 @@ import {
   Switch,
 } from '@tremor/react';
 import { PageLoader } from '@/common/components/ui/PageLoader';
+import Input from '@/common/components/ui/Input/Input';
 import {
   useGetBackupsQuery,
   useCreateDagRunMutation,
@@ -123,10 +124,10 @@ export default function BackupList() {
           </p>
         </div>
       </div>
-      <input
+      <Input
         type="text"
         placeholder={t('backups.searchForBackups')}
-        className="w-full border border-gray-300 rounded-md p-2 mt-3"
+        className="mt-3"
         value={searchInput}
         onChange={(e) => setSearchInput(e.target.value)}
       />

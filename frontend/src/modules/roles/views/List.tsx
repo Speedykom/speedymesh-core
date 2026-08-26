@@ -9,9 +9,9 @@ import {
   TableHeaderCell,
   TableRow,
   Text,
-  TextInput,
 } from '@tremor/react';
 import { CheckIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import Input from '@/common/components/ui/Input/Input';
 import MediaQuery from 'react-responsive';
 import { Fragment, useState } from 'react';
 import { Dialog, Transition } from '@headlessui/react';
@@ -193,20 +193,17 @@ export const RoleList = () => {
                         >
                           Role Name
                         </label>
-                        <TextInput
+                        <Input
                           defaultValue={roleData?.name}
                           {...register('name', {
                             required: true,
                           })}
                           placeholder="John"
                           type="text"
-                          className="bg-white"
+                          error={
+                            errors.name ? 'role name is required' : undefined
+                          }
                         />
-                        {errors.name && (
-                          <span className="text-sm text-red-600">
-                            role name is required
-                          </span>
-                        )}
                       </div>
                       <div className="relative w-full mb-3">
                         <label
@@ -215,20 +212,19 @@ export const RoleList = () => {
                         >
                           Description
                         </label>
-                        <TextInput
+                        <Input
                           defaultValue={roleData?.description}
                           {...register('description', {
                             required: true,
                           })}
                           placeholder="John"
                           type="text"
-                          className="bg-white"
+                          error={
+                            errors.description
+                              ? 'provide role description'
+                              : undefined
+                          }
                         />
-                        {errors.description && (
-                          <span className="text-sm text-red-600">
-                            provide role description
-                          </span>
-                        )}
                       </div>
                       <div className="mt-16 flex justify-end space-x-2">
                         <Button

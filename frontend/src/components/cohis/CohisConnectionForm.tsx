@@ -1,11 +1,12 @@
 import React from 'react';
-import { TextInput, Button, Card, Badge } from '@tremor/react';
+import { Button, Card, Badge } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import {
   type CohisConnectionConfig,
   type CohisValidationErrors,
   type CohisDataset,
 } from '@/hooks/useCohisIntegration';
+import Input from '@/common/components/ui/Input/Input';
 
 interface CohisConnectionFormProps {
   config: CohisConnectionConfig;
@@ -64,14 +65,12 @@ export const CohisConnectionForm: React.FC<CohisConnectionFormProps> = ({
               {t('cohisIntegration.token', 'Authentication Token')}
               <span className="text-red-500 ml-1">*</span>
             </label>
-            <TextInput
+            <Input
               type="password"
               value={config.token}
               onChange={(e) => handleTokenChange(e.target.value)}
               placeholder="Enter your COHIS authentication token"
-              error={!!validationErrors.token}
-              errorMessage={validationErrors.token}
-              className="w-full"
+              error={validationErrors.token}
             />
             <p className="text-xs text-gray-500 mt-1">
               {t(

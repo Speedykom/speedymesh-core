@@ -6,8 +6,6 @@ import { useTranslation } from 'react-i18next';
 import i18n from '@/i18n';
 import {
   Mail,
-  Eye,
-  EyeOff,
   Check,
   CheckCircle2,
   Globe,
@@ -23,6 +21,7 @@ import {
 import { getRoleMeta } from '@/modules/public/onboarding-roles';
 import { Loading } from '@/common/components/ui/Loading';
 import { branding } from '@/common/config/branding';
+import Input from '@/common/components/ui/Input/Input';
 
 type Step = 'review' | 'setup' | 'complete';
 
@@ -42,18 +41,6 @@ function formatExpiry(iso: string): string {
     month: 'short',
     day: 'numeric',
   });
-}
-
-function InputBase({
-  className = '',
-  ...props
-}: React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <input
-      {...props}
-      className={`block w-full px-3.5 py-2.5 bg-white border rounded-lg text-[14px] text-gray-900 outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder-gray-400 shadow-sm transition-all disabled:bg-gray-50 disabled:text-gray-400 ${className}`}
-    />
-  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -434,8 +421,6 @@ function SetupStep({
   const [lastName, setLastName] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [fieldError, setFieldError] = useState('');
 
@@ -540,21 +525,14 @@ function SetupStep({
         </h2>
 
         <div className="mb-4">
-          <label className={labelCls}>{t('onboarding.setup.emailLabel')}</label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-              <Mail size={15} />
-            </div>
-            <InputBase
-              type="email"
-              value={invitation.invited_email}
-              disabled
-              className="pl-10"
-            />
-          </div>
-          <p className="text-[12px] text-gray-400 mt-1">
-            {t('onboarding.setup.emailNote')}
-          </p>
+          <Input
+            type="email"
+            label={t('onboarding.setup.emailLabel')}
+            value={invitation.invited_email}
+            disabled
+            leadingIcon={<Mail size={15} />}
+            hint={t('onboarding.setup.emailNote')}
+          />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
@@ -563,7 +541,7 @@ function SetupStep({
               {t('onboarding.setup.firstNameLabel')}
               {req}
             </label>
-            <InputBase
+            <Input
               type="text"
               placeholder={t('onboarding.setup.firstNamePlaceholder')}
               value={firstName}
@@ -576,7 +554,7 @@ function SetupStep({
               {t('onboarding.setup.lastNameLabel')}
               {req}
             </label>
-            <InputBase
+            <Input
               type="text"
               placeholder={t('onboarding.setup.lastNamePlaceholder')}
               value={lastName}
@@ -591,8 +569,13 @@ function SetupStep({
             {t('onboarding.setup.usernameLabel')}
             {req}
           </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+          <Input
+            type="text"
+            placeholder={t('onboarding.setup.usernamePlaceholder')}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoComplete="username"
+            leadingIcon={
               <svg
                 width="15"
                 height="15"
@@ -606,16 +589,8 @@ function SetupStep({
                 <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
                 <circle cx="12" cy="7" r="4" />
               </svg>
-            </div>
-            <InputBase
-              type="text"
-              placeholder={t('onboarding.setup.usernamePlaceholder')}
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              autoComplete="username"
-              className="pl-10"
-            />
-          </div>
+            }
+          />
         </div>
       </div>
 
@@ -630,26 +605,14 @@ function SetupStep({
             {t('onboarding.setup.passwordLabel')}
             {req}
           </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-              <Lock size={15} />
-            </div>
-            <InputBase
-              type={showPassword ? 'text' : 'password'}
-              placeholder={t('onboarding.setup.passwordPlaceholder')}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="new-password"
-              className="pl-10 pr-10"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((v) => !v)}
-              className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
-            >
-              {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-            </button>
-          </div>
+          <Input
+            type="password"
+            placeholder={t('onboarding.setup.passwordPlaceholder')}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="new-password"
+            leadingIcon={<Lock size={15} />}
+          />
         </div>
 
         <div className="mb-4">
@@ -657,31 +620,19 @@ function SetupStep({
             {t('onboarding.setup.confirmLabel')}
             {req}
           </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-              <Lock size={15} />
-            </div>
-            <InputBase
-              type={showConfirm ? 'text' : 'password'}
-              placeholder={t('onboarding.setup.confirmPlaceholder')}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              autoComplete="new-password"
-              className={`pl-10 pr-10 ${confirmPassword && confirmPassword !== password ? 'border-red-300 focus:border-red-400 focus:ring-red-300' : ''}`}
-            />
-            <button
-              type="button"
-              onClick={() => setShowConfirm((v) => !v)}
-              className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
-            >
-              {showConfirm ? <EyeOff size={15} /> : <Eye size={15} />}
-            </button>
-          </div>
-          {confirmPassword && confirmPassword !== password && (
-            <p className="text-[12px] text-red-500 mt-1">
-              {t('register.passwordMismatch')}
-            </p>
-          )}
+          <Input
+            type="password"
+            placeholder={t('onboarding.setup.confirmPlaceholder')}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            autoComplete="new-password"
+            leadingIcon={<Lock size={15} />}
+            error={
+              confirmPassword && confirmPassword !== password
+                ? t('register.passwordMismatch')
+                : undefined
+            }
+          />
         </div>
 
         {/* Strength meter */}

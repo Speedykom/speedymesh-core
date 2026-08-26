@@ -8,6 +8,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
+import Input from '@/common/components/ui/Input/Input';
 
 /**
  * A single, configurable confirmation / status popup used across the platform.
@@ -368,7 +369,7 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                   {confirmationPrompt}
                 </p>
               )}
-              <input
+              <Input
                 type="text"
                 value={typed}
                 autoFocus
@@ -378,7 +379,7 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                   if (e.key === 'Enter') handleConfirmClick();
                 }}
                 placeholder={confirmationPlaceholder ?? requireConfirmationText}
-                className={`w-full h-[42px] px-3 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-1 transition-colors ${tokens.focus}`}
+                inputClassName={`h-[42px] ${tokens.focus}`}
               />
               {typeMismatch && confirmationMismatch && (
                 <p className="mt-1.5 text-[12px] text-red-500">

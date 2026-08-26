@@ -11,7 +11,7 @@ from django.core.mail import send_mail
 from django.http import JsonResponse
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
-from keycloak.exceptions import KeycloakAuthenticationError
+from keycloak.exceptions import KeycloakAuthenticationError, KeycloakError
 from rest_framework import status
 from rest_framework.permissions import AllowAny, BasePermission
 from rest_framework.response import Response
@@ -33,9 +33,48 @@ minio_secret_key = os.getenv("MINIO_SECRET_KEY")
 minio_host = os.getenv("MINIO_HOST")
 PASSWORD_RESET_PURPOSE = "password_reset"
 PASSWORD_RESET_TOKEN_TTL = timedelta(minutes=30)
+# One message for every outcome a caller is allowed to tell apart: an address
+# with an account, one without, and one we declined to look up.
+PASSWORD_RESET_ACCEPTED_MESSAGE = "Reset password link has been sent to your email"
+# A used token stays on record slightly longer than it is accepted for, so it can
+# never come back as unused while the signature is still valid.
+PASSWORD_RESET_USED_GRACE = timedelta(minutes=1)
 
 
 logger = logging.getLogger(__name__)
+
+
+def _password_reset_used_key(jti: str) -> str:
+    return f"password_reset_used:{jti}"
+
+
+def _claim_reset_token(jti: str, expires_at: int) -> bool:
+    """Record a reset token as used, returning False if it already was.
+
+    The link is a single-use credential: it sits in a mailbox for 30 minutes,
+    and both the email and the expired screen promise it only works once.
+    SET NX is what makes that true under a double submit — of two concurrent
+    requests only the one that creates the key may go on to set a password.
+    """
+    ttl = int(expires_at - datetime.utcnow().timestamp() + PASSWORD_RESET_USED_GRACE.total_seconds())
+    return bool(redis_client_for_hop.set(_password_reset_used_key(jti), "1", nx=True, ex=max(ttl, 1)))
+
+
+def _release_reset_token(jti: str) -> None:
+    """Give a claimed token back after a failure the user can correct.
+
+    A password Keycloak turns down on policy must not burn the link, or the
+    user has to request a new email just to type a longer password.
+    """
+    try:
+        redis_client_for_hop.delete(_password_reset_used_key(jti))
+    except Exception:
+        # Nothing to do but leave it claimed; the user can request a new link.
+        logger.exception("Failed to release a password reset token after a rejected password")
+
+
+def _reset_token_is_used(jti: str) -> bool:
+    return bool(redis_client_for_hop.exists(_password_reset_used_key(jti)))
 
 
 class KeycloakTokenAPI(APIView):
@@ -484,6 +523,8 @@ class IsKeycloakAuthenticated(BasePermission):
 
 
 class PasswordAPI(APIView):
+    throttle_scope = "auth"
+
     def get_permissions(self):
         if self.request.method == "POST":
             return [AllowAny()]
@@ -524,6 +565,11 @@ class PasswordAPI(APIView):
         if not newPassword or newPassword != confirmPassword:
             return Response({"errorMessage": "Invalid password"}, status=status.HTTP_400_BAD_REQUEST)
 
+        if len(newPassword) < 8:
+            return Response(
+                {"errorMessage": "Password must be at least 8 characters"}, status=status.HTTP_400_BAD_REQUEST
+            )
+
         try:
             if not token or not isinstance(token, str):
                 raise jwt.InvalidTokenError
@@ -531,7 +577,9 @@ class PasswordAPI(APIView):
             if decode.get("purpose") != PASSWORD_RESET_PURPOSE:
                 raise jwt.InvalidTokenError
             user_id = decode.get("id")
-            if not user_id:
+            jti = decode.get("jti")
+            expires_at = decode.get("exp")
+            if not user_id or not jti or not expires_at:
                 raise jwt.InvalidTokenError
         except jwt.ExpiredSignatureError:
             return Response({"errorMessage": "Reset password token expired"}, status=status.HTTP_401_UNAUTHORIZED)
@@ -539,10 +587,36 @@ class PasswordAPI(APIView):
             return Response({"errorMessage": "Invalid reset password token"}, status=status.HTTP_401_UNAUTHORIZED)
 
         try:
+            if not _claim_reset_token(jti, expires_at):
+                logger.info("Rejected a password reset token that had already been used")
+                return Response({"errorMessage": "Invalid reset password token"}, status=status.HTTP_401_UNAUTHORIZED)
+        except Exception:
+            logger.exception("Redis unavailable; cannot enforce single use of the password reset token")
+            return Response(
+                {"errorMessage": "Unable to create user password"}, status=status.HTTP_503_SERVICE_UNAVAILABLE
+            )
+
+        try:
             keycloak_admin = get_keycloak_admin()
             keycloak_admin.set_user_password(user_id=user_id, password=newPassword, temporary=False)
             return Response({"message": "Password created successfully"}, status=status.HTTP_200_OK)
+        except KeycloakError as error:
+            # Keycloak rejects a password that fails the realm policy with a 4xx.
+            # Report it as a 400 so the user sees which rule failed instead of a
+            # generic server error they cannot act on.
+            if 400 <= (error.response_code or 500) < 500:
+                logger.info("Keycloak rejected the new password: %s", error)
+                _release_reset_token(jti)
+                return Response(
+                    {"errorMessage": "Password does not meet the password policy"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            logger.exception("Keycloak failed to set the user password")
+            return Response(
+                {"errorMessage": "Unable to create user password"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
         except Exception:
+            logger.exception("Unable to set the user password")
             return Response(
                 {"errorMessage": "Unable to create user password"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
@@ -634,6 +708,7 @@ class ResetPasswordAPI(APIView):
     permission_classes = [
         AllowAny,
     ]
+    throttle_scope = "auth"
 
     @swagger_auto_schema(
         tags=["Auth"],
@@ -644,25 +719,56 @@ class ResetPasswordAPI(APIView):
             required=["email"],
             properties={
                 "email": openapi.Schema(type=openapi.TYPE_STRING, description="Email address of the account to reset"),
+                "user_language": openapi.Schema(
+                    type=openapi.TYPE_STRING,
+                    enum=["EN", "FR"],
+                    description="Language for the reset email; defaults to the account's Keycloak locale.",
+                ),
             },
         ),
         responses={
-            200: "Reset password link sent",
-            404: "Account not found",
+            200: "Reset password link sent if the address has an account",
             500: "Unable to reset the user password",
         },
     )
     def post(self, request, **kwargs):
         """
-        Endpoint for sending email reset password
+        Endpoint for sending email reset password.
+
+        The response is identical whether or not the address has an account: a
+        distinct status or message would let anyone enumerate registered emails.
         """
+        if not PASSWORD_RESET_SIGNING_KEY:
+            logger.error("PASSWORD_RESET_SIGNING_KEY is not configured; cannot mint a password reset token")
+            return Response(
+                {"errorMessage": "Unable to reset the user password"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+        email = request.data.get("email")
+        if not isinstance(email, str) or not email.strip():
+            # Keycloak reads a blank email filter as "no filter" and returns the
+            # whole realm, so users[0] below would mail a working reset link for
+            # a stranger's account. Answer as we do for an address with no
+            # account, so refusing to look it up is not itself observable.
+            logger.info("Password reset requested without an email address")
+            return Response({"message": PASSWORD_RESET_ACCEPTED_MESSAGE}, status=status.HTTP_200_OK)
+
         try:
             keycloak_admin = get_keycloak_admin()
-            users = keycloak_admin.get_users({"email": request.data.get("email", None)})
+            # exact: the email filter is a substring match by default, so
+            # {"email": "a"} would enumerate every account containing an "a".
+            users = keycloak_admin.get_users({"email": email.strip(), "exact": True})
+        except Exception:
+            # A lookup failure is independent of whether the account exists, so
+            # reporting it reveals nothing.
+            logger.exception("Password reset request failed while looking up the account")
+            return Response(
+                {"errorMessage": "Unable to reset the user password"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
-            if len(users) == 0:
-                return Response({"errorMessage": "Account not found"}, status=status.HTTP_404_NOT_FOUND)
+        user_language = request.data.get("user_language") or None
 
+        if users:
             user = users[0]
 
             now = datetime.utcnow()
@@ -676,14 +782,25 @@ class ResetPasswordAPI(APIView):
 
             token = jwt.encode(payload, PASSWORD_RESET_SIGNING_KEY, algorithm="HS256")
             redirectUri = f"{REST_REDIRECT_URI}?tok={token}"
+            if user_language:
+                # So the page the link opens is in the same language as the email.
+                redirectUri += f"&lang={user_language.lower()[:2]}"
 
-            SendMail("Speedymesh Reset Password", user, redirectUri)
+            try:
+                SendMail(
+                    # None: subject follows the language resolved by the mailer.
+                    None,
+                    user,
+                    redirectUri,
+                    expiry_minutes=int(PASSWORD_RESET_TOKEN_TTL.total_seconds() // 60),
+                    language=user_language,
+                )
+            except Exception:
+                logger.exception("Failed to send the password reset email")
+        else:
+            logger.info("Password reset requested for an address with no account")
 
-            return Response({"message": "Reset password link has been sent to your email"}, status=status.HTTP_200_OK)
-        except Exception:
-            return Response(
-                {"errorMessage": "Unable to reset the user password"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+        return Response({"message": PASSWORD_RESET_ACCEPTED_MESSAGE}, status=status.HTTP_200_OK)
 
     """
     API endpoint to verify reset password token
@@ -716,6 +833,19 @@ class ResetPasswordAPI(APIView):
             decode = jwt.decode(token, PASSWORD_RESET_SIGNING_KEY, algorithms=["HS256"])
             if decode.get("purpose") != PASSWORD_RESET_PURPOSE:
                 raise jwt.InvalidTokenError
+            jti = decode.get("jti")
+            if not jti:
+                raise jwt.InvalidTokenError
+
+            try:
+                already_used = _reset_token_is_used(jti)
+            except Exception:
+                logger.exception("Redis unavailable; could not check whether the reset token was used")
+                already_used = False
+
+            if already_used:
+                return Response({"errorMessage": "Reset password token expired"}, status=status.HTTP_401_UNAUTHORIZED)
+
             return Response({"valid": True}, status=status.HTTP_200_OK)
         except jwt.ExpiredSignatureError:
             return Response({"errorMessage": "Reset password token expired"}, status=status.HTTP_401_UNAUTHORIZED)

@@ -18,11 +18,16 @@ import { useGetPipelineQuery, useUpdatePipelineMutation } from '../pipeline';
 import { toast } from 'react-toastify';
 import { BackButton } from '@/common/components/ui/BackButton';
 import { PageLoader } from '@/common/components/ui/PageLoader';
+import { EmptyState } from '@/common/components/ui/EmptyState';
+import { ErrorState } from '@/common/components/ui/ErrorState';
 
 interface HopUIProps {
   name: string;
   embedded?: boolean;
 }
+
+const CENTERED_STATE =
+  'flex justify-center items-center min-h-[calc(100vh_-_6rem)] sm:min-h-[calc(100vh_-_7rem)] lg:min-h-[calc(100vh_-_10rem)]';
 
 const formatElapsed = (totalSeconds: number) => {
   const m = Math.floor(totalSeconds / 60);
@@ -39,11 +44,15 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
 
   const {
     data,
+    error: pipelineError,
     isLoading: pipelineLoading,
     refetch: pipelineQueryRefetch,
   } = useGetPipelineQuery(name, {
     refetchOnMountOrArgChange: true,
   });
+
+  const pipelineNotFound =
+    (pipelineError as { status?: number } | undefined)?.status === 404;
   // poll while the workspace is coming up so the page flips to the Hop UI
   // by itself — the iframe is only mounted once the state is "running"
   const [pollingInterval, setPollingInterval] = useState(0);
@@ -242,15 +251,72 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
     return (
       <div
         className={
-          embedded
-            ? 'flex items-center justify-center h-48'
-            : 'h-full flex flex-col overflow-visible px-8 py-6 gap-6'
+          embedded ? 'flex items-center justify-center h-48' : CENTERED_STATE
         }
       >
         <div className="flex flex-col items-center gap-3">
           <PageLoader />
           <p className="text-[14px] text-[#6b7280]">{t('common.loading')}</p>
         </div>
+      </div>
+    );
+  }
+
+  if (pipelineNotFound) {
+    if (embedded) {
+      return (
+        <div className="h-48 flex flex-col items-center justify-center bg-[#f9fafb] border-2 border-dashed border-[#d1d5db] rounded-[8px] gap-3">
+          <AlertCircle className="w-8 h-8 text-[#ef4444]" />
+          <p className="text-[13px] text-[#374151]">
+            {t('pipeline.notFound.title')}
+          </p>
+        </div>
+      );
+    }
+
+    return (
+      <EmptyState
+        icon={FileCode2}
+        title={t('pipeline.notFound.title')}
+        description={t('pipeline.notFound.description')}
+      >
+        <BackButton
+          label={t('pipeline.backToPipelines')}
+          onClick={navigateToPipelines}
+        />
+      </EmptyState>
+    );
+  }
+
+  if (pipelineError) {
+    if (embedded) {
+      return (
+        <div className="h-48 flex flex-col items-center justify-center bg-[#f9fafb] border-2 border-dashed border-[#d1d5db] rounded-[8px] gap-3">
+          <AlertCircle className="w-8 h-8 text-[#ef4444]" />
+          <p className="text-[13px] text-[#374151]">
+            {t('pipeline.loadError.title')}
+          </p>
+          <button
+            onClick={() => pipelineQueryRefetch?.()}
+            className="flex items-center gap-2 h-8 px-4 rounded-[8px] bg-primary text-[13px] text-white transition-colors"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            {t('common.retry')}
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <div className={CENTERED_STATE}>
+        <ErrorState
+          title={t('pipeline.loadError.title')}
+          description={t('pipeline.loadError.description')}
+          onRetry={() => pipelineQueryRefetch?.()}
+          retryLabel={t('common.retry')}
+          onHome={navigateToPipelines}
+          homeLabel={t('pipeline.backToPipelines')}
+        />
       </div>
     );
   }

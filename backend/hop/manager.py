@@ -67,7 +67,7 @@ def strip_hop_instance_prefix(hop_label):
 
 # --- config seams (config, not code) ---------------------------------------
 def get_image():
-    return os.getenv("HOP_IMAGE", "speedykom/speedy-hop-custom:2.0")
+    return os.getenv("HOP_IMAGE", "speedykom/speedy-hop-custom:2.19.0")
 
 
 def get_mem_limit():
@@ -190,6 +190,10 @@ def create_container(
             "HOP_OPTIONS": get_jvm_opts(),
         },
         ports=ports,
+        log_config=docker.types.LogConfig(
+            type="json-file",
+            config={"max-size": "10m", "max-file": "3"},
+        ),
         labels={
             "hop_instance": hop_instance_string,
             "assigned_port": str(assigned_port),

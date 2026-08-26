@@ -1,0 +1,4 @@
+# Airflow imports every .py here as a plugin
+
+test\_\
+test_*.py

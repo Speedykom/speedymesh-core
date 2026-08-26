@@ -12,11 +12,12 @@ import { LayoutDashboard, Search, X } from 'lucide-react';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { PageLoader } from '@/common/components/ui/PageLoader';
+import { ModuleGate } from '@/common/components/ui/ModuleGate';
 
 type StatusFilter = 'all' | 'published' | 'draft';
 type SortOption = 'default' | 'title_asc' | 'title_desc';
 
-export const DashboardList = () => {
+const EnabledDashboardList = () => {
   const { t } = useTranslation();
   const { publicRuntimeConfig } = getConfig();
   const { searchQuery } = useSearch();
@@ -278,3 +279,9 @@ export const DashboardList = () => {
     </div>
   );
 };
+
+export const DashboardList = () => (
+  <ModuleGate module="dashboards">
+    <EnabledDashboardList />
+  </ModuleGate>
+);

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { AdminSelector, type AdminSelectorResult } from './AdminSelector';
 import { Avatar } from '@/common/components/ui/Avatar';
+import Input from '@/common/components/ui/Input/Input';
 
 export interface CurrentOrgAdmin {
   id: string;
@@ -43,16 +44,24 @@ export function OrgFormFields({
         {isLoadingOrg ? (
           <div className="h-[42px] rounded-lg bg-gray-100 animate-pulse" />
         ) : (
-          <input
+          <Input
             type="text"
             value={orgName}
             onChange={(e) => onOrgNameChange(e.target.value)}
             placeholder={t('createOrgModal.orgNamePlaceholder')}
-            className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder-gray-400 shadow-sm transition-shadow"
+            aria-invalid={!!orgNameError}
+            aria-describedby={orgNameError ? 'org-name-error' : undefined}
+            inputClassName={
+              orgNameError
+                ? 'border-red-400 focus:border-red-500 focus:ring-red-500'
+                : undefined
+            }
           />
         )}
         {orgNameError && (
-          <p className="text-[12.5px] text-red-500 mt-1.5">{orgNameError}</p>
+          <p id="org-name-error" className="text-[12.5px] text-red-500 mt-1.5">
+            {orgNameError}
+          </p>
         )}
       </div>
 

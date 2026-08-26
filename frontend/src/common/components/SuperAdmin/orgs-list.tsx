@@ -20,6 +20,7 @@ import DeleteTeamModal from './delete-team';
 import CreateOrgModal from './create-org-modal';
 import EditOrgSidebar from './sidebars/edit-org';
 import PageHeading from '@/common/components/ui/PageHeading';
+import Input from '@/common/components/ui/Input/Input';
 import OrganizationsMap from './organizations-map';
 
 const PAGE_SIZE = 10;
@@ -430,19 +431,14 @@ export default function OrganizationList() {
 
       {/* Toolbar */}
       <div className="flex items-center gap-3">
-        <div className="relative flex-1">
-          <Search
-            size={15}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-          />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('adminsManagement.searchPlaceholder')}
-            className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-white"
-          />
-        </div>
+        <Input
+          type="text"
+          className="flex-1"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('adminsManagement.searchPlaceholder')}
+          leadingIcon={<Search size={15} />}
+        />
         <button
           onClick={() => setCreateModalOpen(true)}
           className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap"

@@ -19,6 +19,7 @@ import {
   useGetDashboardsQuery,
 } from '@/modules/superset/superset';
 import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
+import { ModuleGate } from '@/common/components/ui/ModuleGate';
 
 const { publicRuntimeConfig } = getConfig();
 
@@ -26,28 +27,43 @@ type EmbedStatus = 'loading' | 'ready' | 'error';
 
 export default function SupersetDashboard() {
   const router = useRouter();
-  const { t } = useTranslation();
   const id = router.query.id as string;
+  const { hasPermission } = usePermission();
+
+  return (
+    <ModuleGate module="dashboards" fallback={<Unauthorized />}>
+      {hasPermission('dashboard:read') ? (
+        <SupersetDashboardContent id={id} />
+      ) : (
+        <Unauthorized />
+      )}
+    </ModuleGate>
+  );
+}
+
+function SupersetDashboardContent({ id }: { id: string }) {
+  const router = useRouter();
+  const { t } = useTranslation();
   const [enableDashboard] = useEnableDashboardMutation();
   const [generateGuestToken] = useGenerateGuestTokenMutation();
-  const { hasPermission } = usePermission();
   const mountRef = useRef<HTMLDivElement>(null);
+  // Identifies the embed attempt that currently owns `mountRef`. The SDK's
+  // unmount() empties that node, so a superseded attempt must never tear down.
   const runRef = useRef(0);
   const [status, setStatus] = useState<EmbedStatus>('loading');
   const [attempt, setAttempt] = useState(0);
-  const canRead = hasPermission('dashboard:read');
 
   // Resolve the dashboard's title so the breadcrumb shows a name instead of the
   // raw id. The list query is the portal's only source of dashboard metadata
   // and is normally already cached by the /dashboards page the user came from.
-  const { data: dashboardList } = useGetDashboardsQuery('', { skip: !canRead });
+  const { data: dashboardList } = useGetDashboardsQuery('');
   const dashboardTitle = dashboardList?.result?.find(
     (d: { id: number; dashboard_title: string }) => d.id.toString() === id
   )?.dashboard_title;
   useSetLastBreadcrumb(dashboardTitle);
 
   useEffect(() => {
-    if (!id || !canRead) return;
+    if (!id) return;
 
     const run = ++runRef.current;
     const ownsMountPoint = () => runRef.current === run;
@@ -57,6 +73,9 @@ export default function SupersetDashboard() {
     setStatus('loading');
 
     const embedDash = async () => {
+      // enable-embed is a mutation trigger, so a failed request resolves with
+      // an `error` key instead of throwing. Surfacing that is the whole point:
+      // before SPEED-903 it was ignored and the page just stayed blank.
       const response = await enableDashboard(id);
       if (cancelled) return;
 
@@ -107,11 +126,7 @@ export default function SupersetDashboard() {
       if (ownsMountPoint()) embedded?.unmount();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, attempt, canRead]);
-
-  if (!canRead) {
-    return <Unauthorized />;
-  }
+  }, [id, attempt]);
 
   const supersetUrl = `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/superset/dashboard/${id}/`;
 
@@ -136,8 +151,9 @@ export default function SupersetDashboard() {
             loader. It is only hidden until the dashboard is actually up. */}
         <div
           ref={mountRef}
-          className={`h-full embed-iframe-container ${status === 'ready' ? '' : 'invisible'
-            }`}
+          className={`h-full embed-iframe-container ${
+            status === 'ready' ? '' : 'invisible'
+          }`}
         />
 
         {status === 'loading' && (

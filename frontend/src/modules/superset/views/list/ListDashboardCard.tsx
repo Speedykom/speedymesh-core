@@ -62,10 +62,13 @@ const ListDashboardCard = ({
 
   useEffect(() => {
     if (data?.id && favoriteStatus?.result) {
-      const isFav = getIsFavorite(Number(data.id));
-      onFavoriteStatusChange?.(data.id, isFav || false);
+      const isFavorite =
+        favoriteStatus.result.find(
+          (favorite: FavoriteDashboardResult) => favorite.id === Number(data.id)
+        )?.value ?? false;
+      onFavoriteStatusChange?.(data.id, isFavorite);
     }
-  }, [data?.id, favoriteStatus?.result]);
+  }, [data?.id, favoriteStatus?.result, onFavoriteStatusChange]);
 
   const toggleFavorite = async (e: React.MouseEvent, dashboardId: number) => {
     e.stopPropagation();
@@ -95,6 +98,8 @@ const ListDashboardCard = ({
       className="relative h-44 overflow-hidden bg-gradient-to-br from-primary-50 to-gray-100 cursor-pointer group/hero"
       onClick={viewDashboard}
     >
+      {/* The thumbnail is a runtime data URL returned by the authenticated API. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         className="w-full h-full object-cover transition-transform duration-500 group-hover/hero:scale-[1.04]"
         src={thumbnailUrl ?? '/dashboard-card-fallback.svg'}

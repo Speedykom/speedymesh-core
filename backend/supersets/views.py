@@ -15,6 +15,8 @@ from rest_framework.views import APIView
 from core.keycloak_impersonation import get_auth_token
 from utils.decorators import team_org_membership_required
 
+logger = logging.getLogger(__name__)
+
 log = logging.getLogger("SupersetAPI")
 
 
@@ -223,7 +225,7 @@ class GetThumbnail(SupersetAPI):
         try:
             meta_data_response = requests.get(dashboard_meta_url, headers=headers)
             if not meta_data_response.ok:
-                logging.error("Failed to fetch dashboard metadata (status code %d)", meta_data_response.status_code)
+                logger.error("Failed to fetch dashboard metadata (status code %d)", meta_data_response.status_code)
                 return Response(
                     {"errorMessage": "Dashboard not found or inaccessible"}, status=meta_data_response.status_code
                 )
@@ -234,11 +236,11 @@ class GetThumbnail(SupersetAPI):
 
             # Handle empty dashboards by returning 204
             if chart_count == 0:
-                logging.info(f"Dashboard {dashboard_id} has no charts - returning 204")
+                logger.info(f"Dashboard {dashboard_id} has no charts - returning 204")
                 return Response(status=204)
 
             if not thumbnail_url:
-                logging.info(f"No thumbnail exists for dashboard {dashboard_id}")
+                logger.info(f"No thumbnail exists for dashboard {dashboard_id}")
                 return self._trigger_thumbnail_generation(dashboard_id, headers)
 
             superset_root_url = re.search(r"^(.*?)(?:/api/v\d+)?$", superset_base_url).group(1)
@@ -251,13 +253,13 @@ class GetThumbnail(SupersetAPI):
                     content_type=thumbnail_response.headers.get("Content-Type"),
                 )
 
-            logging.error("Failed to read thumbnail (status code %d)", thumbnail_response.status_code)
+            logger.error("Failed to read thumbnail (status code %d)", thumbnail_response.status_code)
             return Response(
                 {"errorMessage": "Failed to read thumbnail from Superset"}, status=thumbnail_response.status_code
             )
 
         except Exception:
-            logging.exception("Unexpected error in thumbnail generation")
+            logger.exception("Unexpected error in thumbnail generation")
             return Response({"errorMessage": "Internal server error during thumbnail processing"}, status=500)
 
     def _trigger_thumbnail_generation(self, dashboard_id, headers):

@@ -13,6 +13,8 @@ from rest_framework.viewsets import ViewSet
 
 from utils.keycloak_auth import get_current_user, get_current_user_profile, get_keycloak_admin
 
+logger = logging.getLogger(__name__)
+
 
 class AirflowInstance:
     url = os.getenv("AIRFLOW_API")
@@ -335,13 +337,13 @@ class ProcessView(ViewSet):
             if airflow_response.ok:
                 return Response({"status": "success"}, status=status.HTTP_201_CREATED)
             else:
-                logging.error(f"Airflow API failed: {airflow_response.status_code} {airflow_response.text}")
+                logger.error(f"Airflow API failed: {airflow_response.status_code} {airflow_response.text}")
                 return Response(
                     {"status": "failed", "message": "Internal Server Error"},
                     status=airflow_response.status_code,
                 )
-        except Exception as e:
-            logging.error(f"Error occurred: {str(e)}")
+        except Exception:
+            logger.exception("Failed to create process")
             return Response(
                 {"status": "failed", "message": "Internal Server Error"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,

@@ -316,7 +316,7 @@ class DataContractViewSet(ViewSet):
             )
 
         except S3Error as e:
-            logging.error(f"Failed to upload updated YAML to MinIO: {str(e)}")
+            logger.exception("Failed to upload updated contract YAML to MinIO")
             return Response(
                 {"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
@@ -568,7 +568,7 @@ class DataContractViewSet(ViewSet):
                 status=status.HTTP_201_CREATED,
             )
         except S3Error as e:
-            logging.error(f"Failed to upload YAML to MinIO: {str(e)}")
+            logger.exception("Failed to upload contract YAML to MinIO")
             return Response(
                 {"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )

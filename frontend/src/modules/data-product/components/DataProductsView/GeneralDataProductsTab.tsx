@@ -66,32 +66,37 @@ export default function GeneralDataProducts({
   );
 
   const formattedLastUpdate = dataProduct.last_update
-    ? new Date(dataProduct.last_update).toLocaleDateString()
+    ? new Date(dataProduct.last_update).toLocaleDateString('en-GB')
     : '—';
 
   return (
     <section className="flex flex-col gap-4">
-      {/* Row 1: ACCESS TYPE | LAST UPDATE
-          Data Pipeline intentionally removed — it has its own tab (Input
-          Ports) that surfaces the same reference plus richer context. */}
-      <div className="grid grid-cols-2 gap-4">
-        <Section title={t('dataProductDetails.firstCardAccessTypeLabel')}>
-          <p className="text-sm font-semibold text-[#0b0b0b] capitalize">
-            {dataProduct.access_type || '—'}
-          </p>
-        </Section>
-
-        <Section title={t('common.lastUpdate')}>
-          <p className="text-sm font-semibold text-[#0b0b0b]">
-            {formattedLastUpdate}
-          </p>
-        </Section>
-      </div>
+      {/* Row 1: ACCESS TYPE | LAST UPDATE — merged into one Overview section */}
+      <Section title={t('common.overview') || 'Overview'}>
+        <div className="grid grid-cols-2 gap-4">
+          <div className="border border-[#EBE6E8] rounded-[8px] p-4 flex flex-col gap-2">
+            <span className="text-[12px] font-semibold leading-4 text-[#717171]">
+              {t('dataProductDetails.firstCardAccessTypeLabel')}
+            </span>
+            <span className="text-[14px] font-medium leading-5 text-[#0B0B0B] capitalize">
+              {dataProduct.access_type || '—'}
+            </span>
+          </div>
+          <div className="border border-[#EBE6E8] rounded-[8px] p-4 flex flex-col gap-2">
+            <span className="text-[12px] font-semibold leading-4 text-[#717171]">
+              {t('common.lastUpdate')}
+            </span>
+            <span className="text-[14px] font-medium leading-5 text-[#0B0B0B]">
+              {formattedLastUpdate}
+            </span>
+          </div>
+        </div>
+      </Section>
 
       {/* Row 2: DESCRIPTION with PURPOSE / LIMITATIONS / USAGE */}
       <Section title={t('dataProductDetails.firstCardDescriptionLabel')}>
         {dataProduct.description ? (
-          <div className="border-t border-[#ebe6e8] divide-y divide-[#ebe6e8]">
+          <div className="divide-y divide-[#EBE6E8]">
             {[
               {
                 label: t('dataProductDetails.descriptionPurpose'),
@@ -110,19 +115,15 @@ export default function GeneralDataProducts({
                 key={label}
                 className="pt-4 pb-4 flex flex-col gap-1.5 last:pb-0"
               >
-                <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
-                  {label}
-                </p>
-                <p className="text-sm text-[#0b0b0b] leading-relaxed">
+                <p className="text-xs font-semibold text-[#717171]">{label}</p>
+                <p className="text-[14px] font-medium leading-5 text-[#0B0B0B]">
                   {value || '—'}
                 </p>
               </div>
             ))}
           </div>
         ) : (
-          <p className="text-sm text-[#717171] border-t border-[#ebe6e8] pt-4">
-            —
-          </p>
+          <p className="text-sm text-[#717171] pt-4">—</p>
         )}
       </Section>
 
@@ -133,7 +134,7 @@ export default function GeneralDataProducts({
             {dataProductTags.map((tag) => (
               <span
                 key={tag.id}
-                className="px-3 py-1 text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 rounded-full"
+                className="px-3 py-1 text-xs font-medium bg-primary/10 text-primary border border-primary/20 rounded-full"
               >
                 {tag.name}
               </span>

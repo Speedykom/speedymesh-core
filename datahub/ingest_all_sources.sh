@@ -5,7 +5,8 @@ FOLDER="./datasources"
 # for debugging please keep it there
 datahub version
 
-for file in "$FOLDER"/*.yaml; do
+shopt -s nullglob
+for file in "$FOLDER"/*.yaml "$FOLDER"/*.yml; do
     if [[ -f "$file" ]]; then
         echo "ingesting this $file... please wait"
         datahub ingest -c "$file"

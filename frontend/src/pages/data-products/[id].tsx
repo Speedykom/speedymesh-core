@@ -26,6 +26,7 @@ import {
 import Layout from '@/common/components/layout/Layout';
 import { BackButton } from '@/common/components/ui/BackButton';
 import Tabs, { type TabItem } from '@/common/components/ui/Tabs';
+import { isModuleEnabled } from '@/common/utils/modules';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/modules/data-product/components/DataProductsView/GeneralDataProductsTab';
@@ -435,7 +436,9 @@ export default function DataProductDetailsPage() {
     ...(isOwner() || isEditor() || isConsumer()
       ? [
           tab('execution', t('dataProductDetails.secondTabExecution')),
-          tab('charts', t('dataProductDetails.secondTabChart')),
+          ...(isModuleEnabled('charts')
+            ? [tab('charts', t('dataProductDetails.secondTabChart'))]
+            : []),
           tab(
             'validation',
             t('dataProductDetails.fourthCardDataContractLabel')
@@ -469,7 +472,7 @@ export default function DataProductDetailsPage() {
           <BackButton label={t('dataProduct.backTitle')} onClick={backToList} />
 
           {/* Title + meta (left) · Action buttons (right) */}
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div className="flex flex-col gap-3 min-w-0">
               <PageHeading title={dataProduct.name} className="mb-0" />
               <div className="flex items-center gap-2 flex-wrap">
@@ -575,7 +578,7 @@ export default function DataProductDetailsPage() {
         {/* Access status banner — color tracks the current request state */}
         {isPublic && !isOwner() && !isEditor() && !isConsumer() && (
           <div
-            className={`flex items-center justify-between gap-4 px-5 py-3.5 rounded-xl border transition-colors duration-300 ${
+            className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-5 py-3.5 rounded-xl border transition-colors duration-300 ${
               existingRequest?.status === 'PENDING'
                 ? 'bg-orange-50 border-orange-200'
                 : existingRequest?.status === 'APPROVED'
@@ -659,7 +662,7 @@ export default function DataProductDetailsPage() {
         )}
 
         {/* Summary stat bar */}
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <StatCard
             variant="hero"
             label={t('dataProductDetails.firstCardOwnerLabel')}
@@ -692,7 +695,7 @@ export default function DataProductDetailsPage() {
 
         {/* Data model cards */}
         {dsInfoLoading ? (
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {[...Array(3)].map((_, i) => (
               <div
                 key={i}
@@ -709,7 +712,7 @@ export default function DataProductDetailsPage() {
         ) : dsInfo ? (
           <>
             {/* Segments · Total Size · Created At */}
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <StatCard
                 variant="hero"
                 label={t('analyticsDataModel.segmentCount') || 'Segments'}
@@ -839,6 +842,7 @@ export default function DataProductDetailsPage() {
                 <ExecutionHistory dagId={dataProduct.name} />
               )}
             {activeTab === 'charts' &&
+              isModuleEnabled('charts') &&
               (isOwner() || isEditor() || isConsumer()) && (
                 <Charts
                   createChartUrl={process?.dataset_url ?? null}

@@ -256,7 +256,13 @@ export default function OrganizationsMap() {
     }
 
     return edgeList;
-  }, [data, filteredOrganizations, nodePositions, getOptimalHandlePositions]);
+  }, [
+    data,
+    filteredOrganizations,
+    nodePositions,
+    getOptimalHandlePositions,
+    t,
+  ]);
 
   const nodeTypes = useMemo(() => ({ organizationNode: OrganizationNode }), []);
   const edgeTypes = useMemo(() => ({ agreementEdge: AgreementEdge }), []);

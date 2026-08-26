@@ -12,7 +12,7 @@ import { toast } from 'react-toastify';
 import EntityCard from '@/common/components/ui/EntityCard';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { Status } from '@/common/components/ui/Status';
-import { logger } from '@/common/utils/logger';
+import { errorMetadata, logger } from '@/common/utils/logger';
 
 interface ContractCardProps {
   id: string;
@@ -50,8 +50,7 @@ export default function ContractCard({
       await deleteDataContract(id).unwrap();
       onDeleted?.();
     } catch (error) {
-      // eslint-disable-next-line no-console
-      logger.error(error);
+      logger.error('Data contract deletion failed', errorMetadata(error));
       toast.error(t('dataContract.deleteDataContract.deleteDataContractError'));
     }
   };

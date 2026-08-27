@@ -27,7 +27,8 @@ type ChartListItem = {
 // strips Superset's own nav/header, and auth rides the user's Superset SSO
 // session — the same session the "Open in Superset" link already relies on.
 const withStandalone = (sliceUrl: string) =>
-  `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}${sliceUrl}${sliceUrl.includes('?') ? '&' : '?'
+  `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}${sliceUrl}${
+    sliceUrl.includes('?') ? '&' : '?'
   }standalone=1`;
 
 export default function SupersetChart() {
@@ -39,13 +40,11 @@ export default function SupersetChart() {
   const [attempt, setAttempt] = useState(0);
   const canRead = hasPermission('chart:read');
 
-
   const { data: chartList } = useGetChartsQuery('', { skip: !canRead });
   const chart = chartList?.result?.find(
     (c: ChartListItem) => c.id.toString() === id
   );
   useSetLastBreadcrumb(chart?.slice_name);
-
 
   const timeoutRef = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => {
@@ -86,8 +85,9 @@ export default function SupersetChart() {
             key={attempt}
             src={withStandalone(chart.slice_url)}
             title={chart.slice_name}
-            className={`w-full h-full border-0 ${status === 'ready' ? '' : 'invisible'
-              }`}
+            className={`w-full h-full border-0 ${
+              status === 'ready' ? '' : 'invisible'
+            }`}
             onLoad={() => {
               clearTimeout(timeoutRef.current);
               setStatus('ready');

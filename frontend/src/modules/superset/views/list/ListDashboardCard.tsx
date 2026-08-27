@@ -114,10 +114,11 @@ const ListDashboardCard = ({
       {/* Favorite star top-right */}
       <button
         onClick={(e) => toggleFavorite(e, Number(data?.id))}
-        className={`absolute top-3 right-3 z-10 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm shadow-sm transition-colors ${isFavorite
+        className={`absolute top-3 right-3 z-10 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm shadow-sm transition-colors ${
+          isFavorite
             ? 'bg-yellow-400/90 hover:bg-yellow-400'
             : 'bg-white/90 hover:bg-white text-gray-400 hover:text-yellow-400'
-          }`}
+        }`}
         aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
       >
         {isFavorite ? (
@@ -164,14 +165,14 @@ const ListDashboardCard = ({
       status={
         data?.published
           ? {
-            label: t('dashboardFeature.published'),
-            className:
-              'bg-emerald-50 text-emerald-700 border border-emerald-200',
-          }
+              label: t('dashboardFeature.published'),
+              className:
+                'bg-emerald-50 text-emerald-700 border border-emerald-200',
+            }
           : {
-            label: t('dashboardFeature.draft'),
-            className: 'bg-gray-50 text-gray-600 border border-gray-200',
-          }
+              label: t('dashboardFeature.draft'),
+              className: 'bg-gray-50 text-gray-600 border border-gray-200',
+            }
       }
       metadata={metadata}
       onClick={viewDashboard}

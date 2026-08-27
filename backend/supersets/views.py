@@ -544,6 +544,7 @@ class GuestTokenApi(SupersetAPI):
             headers["X-CSRFToken"] = csrf_token
             headers["X-CSRF-TOKEN"] = csrf_token
 
+        url = f"{os.getenv('SUPERSET_BASE_URL')}/security/guest_token/"
         response = requests.post(url, json=payload, headers=headers, cookies=csrf_cookies)
 
         if response.status_code != 200:

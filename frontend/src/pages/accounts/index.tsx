@@ -33,6 +33,7 @@ import {
 } from '@/modules/user/user';
 import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
 import { Status } from '@/common/components/ui/Status';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import Pagination from '@/common/components/ui/Pagination';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { InlineCreator } from '@/common/components/SuperAdmin/shared/InlineCreator';
@@ -221,15 +222,6 @@ function CustomSelect({
 
 const PAGE_SIZE = 10;
 const INV_PAGE_SIZE = 10;
-
-function useDebounce(value: string, delay: number) {
-  const [debouncedValue, setDebouncedValue] = useState(value);
-  useEffect(() => {
-    const handler = setTimeout(() => setDebouncedValue(value), delay);
-    return () => clearTimeout(handler);
-  }, [value, delay]);
-  return debouncedValue;
-}
 
 const UserIcon = () => (
   <svg
@@ -1563,10 +1555,8 @@ export default function AccountsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [invCurrentPage, setInvCurrentPage] = useState(1);
 
-  const debouncedSearch = useDebounce(searchQuery, 300);
-
   const { data, isLoading, isFetching, refetch } = useListAccountsQuery({
-    ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
+    ...(searchQuery.trim() ? { search: searchQuery.trim() } : {}),
   });
 
   const { data: roleData } = useGetRealmRoleOfUserQuery();
@@ -1620,7 +1610,7 @@ export default function AccountsPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearch, statusFilter]);
+  }, [searchQuery, statusFilter]);
 
   useEffect(() => {
     setInvCurrentPage(1);
@@ -1789,49 +1779,13 @@ export default function AccountsPage() {
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
           <div className="relative w-full sm:flex-1 sm:max-w-[700px]">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-              {isFetching ? (
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="animate-spin text-primary"
-                >
-                  <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-                </svg>
-              ) : (
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.3-4.3" />
-                </svg>
-              )}
-            </div>
-            <input
-              type="text"
+            <SearchInput
               data-testid="um-user-search"
-              placeholder={t('usersView.searchPlaceholder')}
               value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="block w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder-gray-400 transition-shadow shadow-sm"
+              onChange={setSearchQuery}
+              placeholder={t('usersView.searchPlaceholder')}
+              debounceMs={300}
+              isLoading={isFetching}
             />
             {isFetching && (
               <p className="absolute left-0 -bottom-5 text-[12px] text-primary">

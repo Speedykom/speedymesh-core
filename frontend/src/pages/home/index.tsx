@@ -42,10 +42,9 @@ import {
   KeyRound,
   Building2,
   Users,
-  User,
-  Clock,
-  Shield,
-  MessageSquareText,
+  Network,
+  Mail,
+  UserCog,
   Package,
   Globe,
   Bell,
@@ -117,9 +116,9 @@ function SuperAdminDashboard() {
     useGetRecentActivityQuery({ limit: 8 });
 
   const orgCount = useCountUp(stats?.org_count ?? 0, 900, 220);
-  const userCount = useCountUp(stats?.user_count ?? 0, 900, 310);
+  const adminCount = useCountUp(stats?.admin_count ?? 0, 900, 310);
   const pendingCount = useCountUp(stats?.pending_count ?? 0, 900, 400);
-  const adminCount = useCountUp(stats?.admin_count ?? 0, 900, 490);
+  const userCount = useCountUp(stats?.user_count ?? 0, 900, 490);
 
   const chartMonths = useMemo(() => {
     if (!monthly?.months) return [];
@@ -164,11 +163,11 @@ function SuperAdminDashboard() {
 
             <StatCard
               variant="hero"
-              label={t('homeDashboard.activeUsers')}
-              value={userCount}
+              label={t('homeDashboard.organisationAdmins')}
+              value={adminCount}
               loading={statsLoading}
-              icon={Users}
-              accent="bg-[#00426b]/10 text-[#00426b]"
+              icon={UserCog}
+              accent="bg-[#655dfc]/10 text-[#655dfc]"
             />
 
             <StatCard
@@ -176,17 +175,17 @@ function SuperAdminDashboard() {
               label={t('homeDashboard.pendingInvitations')}
               value={pendingCount}
               loading={statsLoading}
-              icon={Clock}
+              icon={Mail}
               accent="bg-amber-50 text-amber-600"
             />
 
             <StatCard
               variant="hero"
-              label={t('homeDashboard.organisationAdmins')}
-              value={adminCount}
+              label={t('homeDashboard.activeUsers')}
+              value={userCount}
               loading={statsLoading}
-              icon={Shield}
-              accent="bg-[#655dfc]/10 text-[#655dfc]"
+              icon={Users}
+              accent="bg-[#00426b]/10 text-[#00426b]"
             />
           </div>
 
@@ -279,6 +278,22 @@ function OrgAdminDashboard() {
     }));
   }, [monthly]);
 
+  // Marks the month member_count stopped including disabled users
+  // (SPEED-570), so the trend doesn't look like a real membership drop.
+  const chartAnnotation = useMemo(() => {
+    const flags = monthly?.meta?.member_counts_disabled_users;
+    if (!flags) return undefined;
+    for (let i = 1; i < flags.length; i++) {
+      if (flags[i - 1] && !flags[i]) {
+        return {
+          index: i,
+          label: t('orgDashboard.memberCountDefinitionChanged'),
+        };
+      }
+    }
+    return undefined;
+  }, [monthly?.meta, t]);
+
   // Data-scope events are excluded server-side; render the page as received.
   const activities: ActivityItem[] = activityData?.activities ?? [];
 
@@ -301,7 +316,7 @@ function OrgAdminDashboard() {
               label={t('orgDashboard.teamsInOrganisation')}
               value={teamCount}
               loading={statsLoading}
-              icon={Users}
+              icon={Network}
               accent="bg-primary/10 text-primary"
             />
 
@@ -310,7 +325,7 @@ function OrgAdminDashboard() {
               label={t('orgDashboard.activeMembers')}
               value={memberCount}
               loading={statsLoading}
-              icon={User}
+              icon={Users}
               accent="bg-[#00426b]/10 text-[#00426b]"
             />
 
@@ -319,7 +334,7 @@ function OrgAdminDashboard() {
               label={t('orgDashboard.pendingInvitations')}
               value={pendingCount}
               loading={statsLoading}
-              icon={Clock}
+              icon={Mail}
               accent="bg-amber-50 text-amber-600"
             />
 
@@ -328,7 +343,7 @@ function OrgAdminDashboard() {
               label={t('orgDashboard.teamAdminsAppointed')}
               value={teamAdminCount}
               loading={statsLoading}
-              icon={MessageSquareText}
+              icon={UserCog}
               accent="bg-[#655dfc]/10 text-[#655dfc]"
             />
           </div>
@@ -347,6 +362,7 @@ function OrgAdminDashboard() {
                 months={chartMonths}
                 series={chartSeries}
                 isLoading={monthlyLoading}
+                annotation={chartAnnotation}
               />
             </div>
           </div>

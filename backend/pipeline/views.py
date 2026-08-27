@@ -29,6 +29,7 @@ from utils.keycloak_auth import get_current_user_id, get_user_by_id, retrieve_cu
 from utils.minio import client
 from utils.ssrf_guard import UnsafeURLError, validate_allowlisted_https_url
 from utils.update_hpl_file import update_cohis_pipeline_template, update_hpl_file_data, update_hpl_file_password
+from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
 
 from .models import Pipeline
 from .validator import check_pipeline_validity
@@ -255,6 +256,20 @@ class PipelineListView(APIView):
         if not self.permitted_characters_regex.search(name):
             return Response(
                 {"status": "Fail", "message": "Pipeline name contains unpermitted characters"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        # A template identifier addresses one object, never a path. Resolution
+        # below tries the global prefix first and only then falls back to the
+        # caller's own, so a value carrying a separator ("<other-user-id>/name")
+        # resolves into someone else's prefix on the first attempt and gets
+        # copied. The same regex that guards the pipeline name rejects "/" and
+        # "\", which leaves exactly the two shapes the template list endpoint
+        # enumerates: a flat global template, or one of the caller's own.
+        # Checked here, before the Pipeline row is created, so a rejected
+        # request does not leave an orphan record behind.
+        if template and not self.permitted_characters_regex.search(template):
+            return Response(
+                {"status": "Fail", "message": "Template contains unpermitted characters"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         pipeline_folder = f"pipelines-created/{user_id}/{name}/"
@@ -865,6 +880,7 @@ class PipelineUploadView(APIView):
         responses={
             200: "Upload successful",
             400: "Validation error or malicious file",
+            413: "Uploaded file exceeds the configured size limit",
             409: "Pipeline already exists",
             503: "Virus scanner unavailable",
             500: "Internal server error",
@@ -872,7 +888,6 @@ class PipelineUploadView(APIView):
     )
     def post(self, request, format=None):
         """Endpoint for uploading a pipeline"""
-        user_id = retrieve_current_user_id(request)
         name = request.data.get("name")
         description = request.data.get("description")
         uploaded_file = request.FILES.get("uploadedFile")
@@ -881,6 +896,10 @@ class PipelineUploadView(APIView):
                 {"status": "Fail", "message": "No file uploaded"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        if uploaded_file_is_too_large(uploaded_file):
+            return file_too_large_response()
+
+        user_id = retrieve_current_user_id(request)
 
         try:
             scan_result = scan_file_for_viruses(uploaded_file)
@@ -975,6 +994,7 @@ class PipelineUploadExternalFilesView(APIView):
         responses={
             200: "File uploaded successfully",
             400: "Validation error or malicious file",
+            413: "Uploaded file exceeds the configured size limit",
             404: "Hop instance not found",
             503: "Hop instance not running, or virus scanner unavailable (see 'code')",
             500: "Internal server error",
@@ -982,21 +1002,20 @@ class PipelineUploadExternalFilesView(APIView):
     )
     def post(self, request, format=None):
         """Endpoint for uploading an external file to an existing pipeline"""
-
-        DockerClient = docker.from_env()
-
-        user_id = get_current_user_id(request)
-        username = get_user_by_id(user_id)["username"]
-        hop_instance_string = f"hop_instance_of_{username}"
-
-        # name = request.data.get("name")
-        # todo no need to pass a description for external files as this will never be used
         uploaded_file = request.FILES.get("uploadedFile")
         if not uploaded_file:
             return Response(
                 {"status": "Fail", "message": "No file uploaded"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        if uploaded_file_is_too_large(uploaded_file):
+            return file_too_large_response()
+
+        DockerClient = docker.from_env()
+        user_id = get_current_user_id(request)
+        username = get_user_by_id(user_id)["username"]
+        hop_instance_string = f"hop_instance_of_{username}"
+
         name = uploaded_file.name
         file_extension = os.path.splitext(name)[1]
         if not file_extension:
@@ -1027,7 +1046,12 @@ class PipelineUploadExternalFilesView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        local_save_path = f"/hop/pipelines/external_files/{name}"
+        # Stage the upload under the owning user, mirroring the object name
+        # built below. Without the user component two tenants uploading the same
+        # filename share one host path: the second write replaces the first
+        # file, and the put_object that follows reads it back and stores the
+        # wrong tenant's content under the second tenant's prefix.
+        local_save_path = f"/hop/pipelines/external_files/{user_id}/{name}"
 
         # Scan the file for viruses
         try:

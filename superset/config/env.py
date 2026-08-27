@@ -14,6 +14,10 @@ KEYCLOAK_CLIENT_ID=os.getenv('KEYCLOAK_CLIENT_ID')
 BACKEND_CLIENT_SECRET=os.getenv('BACKEND_CLIENT_SECRET')
 KEYCLOAK_APP_REALM=os.getenv('KEYCLOAK_APP_REALM', 'speedymesh')
 SECRET_KEY = os.getenv('SUPERSET_SECRET_KEY')
+# Embedded-dashboard tokens need a deployment-specific signing key independent
+# from Flask sessions. Indexing os.environ deliberately refuses to start with
+# Superset's publicly known fallback secret.
+GUEST_TOKEN_JWT_SECRET = os.environ['SUPERSET_GUEST_TOKEN_JWT_SECRET']
 SUPERSET_PUBLIC_URL    = os.getenv("SUPERSET_PUBLIC_URL")
 KEYCLOAK_REST_SECRET  = os.getenv("KEYCLOAK_REST_SECRET")
 

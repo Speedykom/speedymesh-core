@@ -7,11 +7,12 @@ import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Edit3, Trash2, Building2, Search } from 'lucide-react';
+import { Plus, Edit3, Trash2, Building2 } from 'lucide-react';
 import DeleteTeamModal from './delete-team';
 import CreateOrgModal from './create-org-modal';
 import EditOrgSidebar from './sidebars/edit-org';
 import { Status } from '@/common/components/ui/Status';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import PageHeading from '@/common/components/ui/PageHeading';
 import OrganizationsMap from './organizations-map';
 import Pagination from '@/common/components/ui/Pagination';
@@ -299,19 +300,12 @@ export default function OrganizationList() {
 
       {/* Toolbar */}
       <div className="flex items-center gap-3">
-        <div className="relative flex-1">
-          <Search
-            size={15}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-          />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('adminsManagement.searchPlaceholder')}
-            className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-white"
-          />
-        </div>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder={t('adminsManagement.searchPlaceholder')}
+          className="flex-1"
+        />
         <button
           onClick={() => setCreateModalOpen(true)}
           className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap"

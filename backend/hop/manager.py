@@ -67,7 +67,15 @@ def strip_hop_instance_prefix(hop_label):
 
 # --- config seams (config, not code) ---------------------------------------
 def get_image():
-    return os.getenv("HOP_IMAGE", "speedykom/speedy-hop-custom:2.19.0")
+    # HOP_INSTANCE_IMAGE is the deployed contract: the service environment passes it
+    # from BACKEND_HOP_INSTANCE_IMAGE, which the service environment sets. The
+    # SPEED-657 refactor read HOP_IMAGE instead, a name nothing sets, so the
+    # configured image was silently ignored and provisioning fell back to the
+    # default. When that image is absent the backend tries to pull it, the
+    # socket proxy forbids pulls (IMAGES=0, correctly), and every workspace
+    # start ends in the error state (SPEED-912). HOP_IMAGE stays honoured as a
+    # fallback for anyone who exported it directly.
+    return os.getenv("HOP_INSTANCE_IMAGE") or os.getenv("HOP_IMAGE") or "speedykom/speedy-hop-custom:2.19.0"
 
 
 def get_mem_limit():

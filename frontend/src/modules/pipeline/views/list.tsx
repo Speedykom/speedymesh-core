@@ -14,19 +14,10 @@ import { CreatePipelineModal } from './CreatePipelineModal';
 import { toast } from 'react-toastify';
 import { skipToken } from '@reduxjs/toolkit/query/react';
 import UploadFilesModal from './upload-modal';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
-import { useDebounce } from 'use-debounce';
 import PageHeading from '@/common/components/ui/PageHeading';
-import {
-  Plus,
-  Upload,
-  Search,
-  CheckCircle2,
-  AlertTriangle,
-  MoreHorizontal,
-  ExternalLink,
-  Workflow,
-} from 'lucide-react';
+import { Plus, Upload, Workflow } from 'lucide-react';
 import PipelineCard from '../components/PipelineCard';
 import GridListToggle from '@/common/components/ui/GridListToggle';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
@@ -45,18 +36,17 @@ export const MyPipelines = () => {
   const [filterField, setFilterField] = useState('');
   const [filterValue, setFilterValue] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [localSearch, setLocalSearch] = useState('');
+  const [search, setSearch] = useState('');
   const [successAction, setSuccessAction] = useState<
     'create' | 'delete' | null
   >(null);
   const [deletePipelineId, setDeletePipelineId] = useState<string | null>(null);
   const defaultPageSize = 6;
-  const [debouncedSearch] = useDebounce(localSearch, 500);
 
   const { data, refetch, isFetching } = useGetAllPipelinesQuery({
     page: currentPage,
     pageSize: defaultPageSize,
-    search: debouncedSearch.length >= 2 ? debouncedSearch : undefined,
+    search: search.length >= 2 ? search : undefined,
     filter_field: filterField,
     filter_value: filterValue,
   });
@@ -82,7 +72,7 @@ export const MyPipelines = () => {
     data !== undefined &&
     pipelines.length === 0 &&
     !filterValue &&
-    !(localSearch && localSearch.length >= 2);
+    !(search && search.length >= 2);
 
   const [savePipelineAsTemplate] = useUploadTemplateMutation();
 
@@ -93,7 +83,7 @@ export const MyPipelines = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [localSearch, filterValue]);
+  }, [search, filterValue]);
 
   useEffect(() => {
     if (downloadData) {
@@ -151,13 +141,13 @@ export const MyPipelines = () => {
           </div>
         );
       }
-      if (filterValue || (localSearch && localSearch.length >= 2)) {
+      if (filterValue || (search && search.length >= 2)) {
         return (
           <EmptyState
             icon={Workflow}
             title={
-              localSearch && localSearch.length >= 2
-                ? t('dataPipelines.noSearchResults', { query: localSearch })
+              search && search.length >= 2
+                ? t('dataPipelines.noSearchResults', { query: search })
                 : t('dataPipelines.noFilterResults')
             }
             description={t('dataPipelines.tryDifferentSearch')}
@@ -211,21 +201,14 @@ export const MyPipelines = () => {
 
       {/* ── Search + Filter + Actions ── */}
       <div className="flex items-center gap-3 mb-6">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9ca3af] pointer-events-none" />
-          <input
-            type="text"
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
-            placeholder={t('topbar.searchDataPipelines')}
-            className="w-full h-[41px] pl-10 pr-10 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-          />
-          {isFetching && (
-            <div className="absolute right-3 top-1/2 -translate-y-1/2">
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary" />
-            </div>
-          )}
-        </div>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder={t('topbar.searchDataPipelines')}
+          debounceMs={500}
+          minChars={2}
+          isLoading={isFetching}
+        />
 
         {hasPermission('pipeline:add') && (
           <>

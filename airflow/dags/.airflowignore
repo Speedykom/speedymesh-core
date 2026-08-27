@@ -1,0 +1,3 @@
+# Never import .py files in this directory, except for speedymesh_pipelines.py
+*.py
+!speedymesh_pipelines.py

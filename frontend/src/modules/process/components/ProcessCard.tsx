@@ -101,19 +101,6 @@ export default function ProcessCard({
                       {t('addProcess.status')}
                     </div>
                     <Status
-                      status={process.status ? 'active' : 'inactive'}
-                      label={t(
-                        process.status
-                          ? 'addProcess.active'
-                          : 'addProcess.inactive'
-                      )}
-                    />
-                  </div>
-                  <div>
-                    <div className="mb-2 text-xs font-bold">
-                      {t('addProcess.status')}
-                    </div>
-                    <Status
                       status={process.status ? 'inactive' : 'active'}
                       label={t(
                         process.status

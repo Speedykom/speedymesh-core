@@ -33,7 +33,7 @@ import {
 import Breadcrumbs from '@/common/components/ui/Breadcrumbs';
 import { toast } from 'react-toastify';
 import NotificationPopup from './NotificationPopup';
-import { logger } from '@/common/utils/logger';
+import { errorMetadata, logger } from '@/common/utils/logger';
 import {
   useGetNotificationsQuery,
   useGetUnreadCountQuery,
@@ -98,9 +98,8 @@ export default function TopBar() {
   const handleLogout = async () => {
     logout()
       .then(() => {
-        return logoutFromHop().catch((err) => {
-          // eslint-disable-next-line no-console
-          logger.warn(err);
+        return logoutFromHop().catch((error) => {
+          logger.warn('Hop logout failed', errorMetadata(error));
         });
       })
       .then(() => {
@@ -137,12 +136,20 @@ export default function TopBar() {
     isFetching: isUnreadCountFetching,
   } = useGetUnreadCountQuery(undefined, { pollingInterval });
 
+  const isNotificationsFetchingRef = useRef(isNotificationsFetching);
+  const isUnreadCountFetchingRef = useRef(isUnreadCountFetching);
+
+  useEffect(() => {
+    isNotificationsFetchingRef.current = isNotificationsFetching;
+    isUnreadCountFetchingRef.current = isUnreadCountFetching;
+  }, [isNotificationsFetching, isUnreadCountFetching]);
+
   useEffect(() => {
     if (isConnected) {
-      if (!isNotificationsFetching) {
+      if (!isNotificationsFetchingRef.current) {
         refetchNotifications();
       }
-      if (!isUnreadCountFetching) {
+      if (!isUnreadCountFetchingRef.current) {
         refetchUnreadCount();
       }
     }

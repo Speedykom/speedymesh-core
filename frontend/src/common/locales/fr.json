@@ -2588,7 +2588,7 @@
     "title": "Tableau de bord",
     "welcomeBack": "Bienvenue, Super Admin. Voici un aperçu de votre système.",
     "totalOrganisations": "Total des organisations",
-    "activeUsers": "Utilisateurs actifs",
+    "activeUsers": "Total des utilisateurs de la plateforme",
     "pendingInvitations": "Invitations en attente",
     "organisationAdmins": "Administrateurs d'organisation",
     "chartTitle": "Tendance de croissance de la plateforme",
@@ -2646,7 +2646,7 @@
     "title": "Tableau de bord",
     "welcomeBack": "Bienvenue. Voici un aperçu de votre organisation.",
     "teamsInOrganisation": "Équipes dans l'organisation",
-    "activeMembers": "Membres actifs",
+    "activeMembers": "Total des membres de l'organisation",
     "pendingInvitations": "Invitations en attente",
     "teamAdminsAppointed": "Admins d'équipe nommés",
     "chartTitle": "Tendance de croissance de l'organisation",
@@ -2656,7 +2656,8 @@
     "legendInvitations": "invitations",
     "recentActivity": "Activité récente",
     "viewAllActivity": "Voir toute l'activité",
-    "noRecentActivity": "Aucune activité récente à afficher."
+    "noRecentActivity": "Aucune activité récente à afficher.",
+    "memberCountDefinitionChanged": "À partir de ce mois-ci, le nombre de membres n'inclut plus les utilisateurs désactivés."
   },
   "teamDashboard": {
     "title": "Tableau de bord",
@@ -2675,7 +2676,7 @@
     "productsWithErrors": "Produits avec erreurs",
     "inboundRequests": "Demandes d'accès entrantes",
     "outboundRequests": "Demandes envoyées",
-    "teamMembers": "Membres de l'équipe",
+    "teamMembers": "Total des membres de l'équipe",
     "inboundTitle": "Demandes d'accès entrantes",
     "inboundSubtitle": "Demandes pour vos produits de données",
     "approveBtn": "Approuver",

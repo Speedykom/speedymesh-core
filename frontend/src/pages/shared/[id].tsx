@@ -24,7 +24,7 @@ import {
 } from '@/modules/data-product/data-product';
 import { Loading } from '@/common/components/ui/Loading';
 import { branding } from '@/common/config/branding';
-import { logger } from '@/common/utils/logger';
+import { errorMetadata, logger } from '@/common/utils/logger';
 
 const formatDate = (dateString: string) => {
   const date = new Date(dateString);
@@ -231,9 +231,8 @@ export default function SharedDataProductPage() {
     skip: !id,
   });
 
-  // eslint-disable-next-line no-console
   logger.debug('Exposure details loaded', {
-    hasExposureDetails: Boolean(exposureDetails),
+    hasData: Boolean(exposureDetails),
   });
 
   // const { data: dataProductExposures } = useGetDataProductExposuresQuery(
@@ -245,8 +244,7 @@ export default function SharedDataProductPage() {
     try {
       window.open(url, '_blank');
     } catch (error) {
-      // eslint-disable-next-line no-console
-      logger.error(error);
+      logger.error('Shared data download failed', errorMetadata(error));
     } finally {
       setTimeout(() => setDownloadingFormat(''), 1000);
     }

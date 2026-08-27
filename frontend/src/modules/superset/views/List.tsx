@@ -3,32 +3,30 @@ import { useGetDashboardsQuery } from '../superset';
 import { useEffect, useState, useMemo } from 'react';
 import { ListDashboardCard } from './list/ListDashboardCard';
 import getConfig from 'next/config';
-import { useSearch } from '@/common/contexts/SearchContext';
-import { useDebounce } from 'use-debounce';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { StarIcon as StarSolid } from '@heroicons/react/24/solid';
 import { StarIcon as StarOutline } from '@heroicons/react/24/outline';
-import { LayoutDashboard, Search, X } from 'lucide-react';
+import { LayoutDashboard } from 'lucide-react';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { PageLoader } from '@/common/components/ui/PageLoader';
+import { ModuleGate } from '@/common/components/ui/ModuleGate';
 
 type StatusFilter = 'all' | 'published' | 'draft';
 type SortOption = 'default' | 'title_asc' | 'title_desc';
 
-export const DashboardList = () => {
+const EnabledDashboardList = () => {
   const { t } = useTranslation();
   const { publicRuntimeConfig } = getConfig();
-  const { searchQuery } = useSearch();
-  const [debouncedSearch] = useDebounce(searchQuery, 500);
-  const { data, isFetching } = useGetDashboardsQuery(debouncedSearch);
+  const [searchQuery, setSearchQuery] = useState('');
+  const { data, isFetching } = useGetDashboardsQuery(searchQuery);
 
   const [, setCurrentPage] = useState(1);
   const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);
   const [favoriteStatuses, setFavoriteStatuses] = useState<
     Record<string, boolean>
   >({});
-  const [localSearch, setLocalSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [sortBy, setSortBy] = useState<SortOption>('default');
 
@@ -42,13 +40,6 @@ export const DashboardList = () => {
   const filteredDashboards = useMemo(() => {
     if (!data?.result) return [];
     let results: any[] = [...data.result];
-
-    if (localSearch.trim()) {
-      const q = localSearch.toLowerCase();
-      results = results.filter((d) =>
-        d.dashboard_title?.toLowerCase().includes(q)
-      );
-    }
 
     if (statusFilter === 'published')
       results = results.filter((d) => d.published);
@@ -75,23 +66,16 @@ export const DashboardList = () => {
     }
 
     return results;
-  }, [
-    data?.result,
-    localSearch,
-    statusFilter,
-    showOnlyFavorites,
-    favoriteStatuses,
-    sortBy,
-  ]);
+  }, [data?.result, statusFilter, showOnlyFavorites, favoriteStatuses, sortBy]);
 
   const hasActiveFilters =
-    !!localSearch ||
+    !!searchQuery ||
     statusFilter !== 'all' ||
     showOnlyFavorites ||
     sortBy !== 'default';
 
   const clearAll = () => {
-    setLocalSearch('');
+    setSearchQuery('');
     setStatusFilter('all');
     setShowOnlyFavorites(false);
     setSortBy('default');
@@ -123,23 +107,14 @@ export const DashboardList = () => {
 
       {/* ── Toolbar ── */}
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
-        <div className="relative w-full sm:flex-1 sm:min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9ca3af] pointer-events-none" />
-          <input
-            type="text"
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
+        <div className="w-full sm:flex-1 sm:min-w-[200px]">
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
             placeholder={t('dashboardFeature.searchPlaceholder')}
-            className="w-full h-[41px] pl-10 pr-8 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+            debounceMs={0}
+            isLoading={isFetching}
           />
-          {localSearch && (
-            <button
-              onClick={() => setLocalSearch('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-gray-100"
-            >
-              <X className="h-3 w-3 text-gray-400" />
-            </button>
-          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
@@ -251,14 +226,14 @@ export const DashboardList = () => {
           title={
             showOnlyFavorites
               ? t('dashboardFeature.noFavoriteDashboardsFound')
-              : localSearch
-                ? t('dashboardFeature.noSearchResults', { query: localSearch })
+              : searchQuery
+                ? t('dashboardFeature.noSearchResults', { query: searchQuery })
                 : t('dashboardFeature.noDashboardsFound')
           }
           description={
             showOnlyFavorites
               ? t('dashboardFeature.noFavoriteDashboardsDescription')
-              : localSearch
+              : searchQuery
                 ? t('dashboardFeature.tryDifferentSearch')
                 : t('dashboardFeature.noDashboardsDescription')
           }
@@ -278,3 +253,9 @@ export const DashboardList = () => {
     </div>
   );
 };
+
+export const DashboardList = () => (
+  <ModuleGate module="dashboards">
+    <EnabledDashboardList />
+  </ModuleGate>
+);

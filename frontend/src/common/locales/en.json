@@ -663,6 +663,9 @@
     "FieldsLabel": "Fields",
     "fin": "Submit",
     "modelLabel": "Model",
+    "pipelineSearchPlaceholder": "Search pipelines...",
+    "contractSearchPlaceholder": "Search contracts...",
+    "tagSearchPlaceholder": "Search or create a tag...",
     "placeholderAddDate": "Select date",
     "placeholderAddType": "Type...",
     "placeholderDescNewData": "Write some Model description",
@@ -1744,6 +1747,40 @@
     "WelcomeText": "A secure and scalable platform for decentralized data sharing.",
     "WelcomeText2": "Built for trust, interoperability, and cross-sector collaboration."
   },
+  "forgotPassword": {
+    "request": {
+      "title": "Reset your password",
+      "subtitle": "Enter the email address linked to your account and we'll send you a link to reset your password.",
+      "emailLabel": "Email address",
+      "emailPlaceholder": "hello@speedykom.de",
+      "submitBtn": "Send reset link",
+      "successTitle": "Check your email",
+      "successText": "If an account exists for that email address, we've sent a link to reset your password.",
+      "backToLogin": "Back to login",
+      "emailRequired": "Enter your email address",
+      "emailInvalid": "Enter a valid email address",
+      "genericError": "Unable to send the reset link. Please try again."
+    },
+    "reset": {
+      "title": "Set a new password",
+      "newPasswordLabel": "New password",
+      "newPasswordPlaceholder": "Enter new password",
+      "confirmPasswordLabel": "Confirm new password",
+      "confirmPasswordPlaceholder": "Re-enter new password",
+      "submitBtn": "Reset password",
+      "newPasswordRequired": "Enter a new password",
+      "confirmPasswordRequired": "Re-enter your new password",
+      "tooShort": "Password must be at least 8 characters",
+      "mismatch": "Passwords do not match",
+      "genericError": "Unable to reset the password. Please try again.",
+      "expiredTitle": "This link has expired",
+      "expiredText": "Your password reset link has expired or has already been used. Request a new one below.",
+      "requestNewLink": "Request new link",
+      "successTitle": "Password updated",
+      "successText": "Your password has been reset successfully. You can now log in.",
+      "goToLogin": "Go to login"
+    }
+  },
   "managementSidebarMenu": {
     "managementBtn": "Management",
     "orgBtn": "Organizations",
@@ -2025,6 +2062,7 @@
   },
   "pagination": {
     "back": "Previous Page",
+    "itemsPerPage": "Items per page",
     "next": "Next",
     "of": "of",
     "page": "page",
@@ -2171,6 +2209,14 @@
       "urlRequired": "DHIS2 Domain Name is required",
       "usernameRequired": "Username is required",
       "pipelineAlreadyExists": "A pipeline with this name already exists"
+    },
+    "notFound": {
+      "title": "Data pipeline not found",
+      "description": "This data pipeline does not exist or you no longer have access to it."
+    },
+    "loadError": {
+      "title": "Unable to load this data pipeline",
+      "description": "Something went wrong while loading this data pipeline. Please try again."
     }
   },
   "processChain": {
@@ -2482,7 +2528,8 @@
       "team": "Team",
       "allTeams": "All teams",
       "reset": "Reset",
-      "apply": "Apply Filters"
+      "apply": "Apply Filters",
+      "all": "All"
     },
     "inviteModal": {
       "title": "Invite User",
@@ -2529,9 +2576,7 @@
       "orgRequired": "Please select or create an organisation for this Organisation Admin.",
       "teamRequired": "Please select or create a team for this Team Admin.",
       "newTeam": "New",
-      "newOrg": "New",
       "teamNameAvailable": "Name available",
-      "orgNameAvailable": "Name available",
       "teamNamePlaceholder": "Enter team name",
       "createTeamBtn": "Create Team",
       "errorTeamExists": "A team with this name already exists in this organisation.",
@@ -2618,7 +2663,7 @@
     "title": "Dashboard",
     "welcomeBack": "Welcome back, Super Admin. Here's an overview of your system.",
     "totalOrganisations": "Total Organisations",
-    "activeUsers": "Active Users",
+    "activeUsers": "Total Platform Users",
     "pendingInvitations": "Pending Invitations",
     "organisationAdmins": "Organisation Admins",
     "chartTitle": "Platform Growth Trend",
@@ -2676,7 +2721,7 @@
     "title": "Dashboard",
     "welcomeBack": "Welcome back. Here's an overview of your organisation.",
     "teamsInOrganisation": "Teams in Organisation",
-    "activeMembers": "Active Members",
+    "activeMembers": "Total Organisation Members",
     "pendingInvitations": "Pending Invitations",
     "teamAdminsAppointed": "Team Admins Appointed",
     "chartTitle": "Organisation Growth Trend",
@@ -2686,7 +2731,8 @@
     "legendInvitations": "invitations",
     "recentActivity": "Recent Activity",
     "viewAllActivity": "View All Activity",
-    "noRecentActivity": "No recent activity to display."
+    "noRecentActivity": "No recent activity to display.",
+    "memberCountDefinitionChanged": "From this month on, the member count no longer includes disabled users."
   },
   "teamDashboard": {
     "title": "Dashboard",
@@ -2705,7 +2751,7 @@
     "productsWithErrors": "Data Products with Errors",
     "inboundRequests": "Inbound Access Requests",
     "outboundRequests": "Outbound Requests Sent",
-    "teamMembers": "Team Members",
+    "teamMembers": "Total Team Members",
     "inboundTitle": "Inbound Access Requests",
     "inboundSubtitle": "Requests to your data products",
     "approveBtn": "Approve",

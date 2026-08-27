@@ -47,6 +47,7 @@ import type {
 import { useGetCurrentUserTeamsQuery, userApi } from '@modules/user/user';
 import { useListDataContractsQuery } from '@/modules/data-contract/data-contract';
 import type { DataContract } from '@/modules/data-contract/interface';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 
 interface AddDataProductProps {
   isOpen: boolean;
@@ -629,17 +630,22 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       {/* ── Step 2: Data Pipeline ── */}
       {currentStep === 2 && (
         <div className="space-y-5" data-testid="dp-step-pipeline">
-          <Input
-            data-testid="dp-pipeline-search"
-            type="text"
-            label={t('dataProduct.add.inputData')}
-            required
-            value={pipelineSearch}
-            onChange={(e) => setPipelineSearch(e.target.value)}
-            placeholder="Search pipelines..."
-            leadingIcon={<Search className="w-4 h-4" />}
-            hint="Choose the data source for this product"
-          />
+          <div className="space-y-1.5">
+            <label className="block text-[13px] font-medium text-[#0B0B0B]">
+              {t('dataProduct.add.inputData')}{' '}
+              <span className="text-red-500">*</span>
+            </label>
+            <SearchInput
+              data-testid="dp-pipeline-search"
+              value={pipelineSearch}
+              onChange={setPipelineSearch}
+              debounceMs={0}
+              placeholder={t('createProduct.pipelineSearchPlaceholder')}
+            />
+            <p className="text-[12px] text-[#717171]">
+              Choose the data source for this product
+            </p>
+          </div>
 
           <div className="space-y-2">
             <p className="text-[13px] font-medium text-[#0B0B0B]">
@@ -999,16 +1005,18 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       {/* ── Step 4: Data Contract ── */}
       {currentStep === 4 && (
         <div className="space-y-5" data-testid="dp-step-contract">
-          <Input
-            data-testid="dp-contract-search"
-            type="text"
-            label="Search or Select Data Contract"
-            required
-            value={contractSearch}
-            onChange={(e) => setContractSearch(e.target.value)}
-            placeholder="Search contracts..."
-            leadingIcon={<Search className="w-4 h-4" />}
-          />
+          <div className="space-y-1.5">
+            <label className="block text-[13px] font-medium text-[#0B0B0B]">
+              Search or Select Data Contract{' '}
+              <span className="text-red-500">*</span>
+            </label>
+            <SearchInput
+              data-testid="dp-contract-search"
+              value={contractSearch}
+              onChange={setContractSearch}
+              placeholder={t('createProduct.contractSearchPlaceholder')}
+            />
+          </div>
 
           <div className="space-y-2">
             <p className="text-[13px] font-medium text-[#0B0B0B]">

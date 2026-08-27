@@ -659,6 +659,9 @@
     "FieldsLabel": "Champs",
     "fin": "Envoyer",
     "modelLabel": "Modèle",
+    "pipelineSearchPlaceholder": "Rechercher des pipelines...",
+    "contractSearchPlaceholder": "Rechercher des contrats...",
+    "tagSearchPlaceholder": "Rechercher ou créer un tag...",
     "placeholderAddDate": "Sélectionner une date",
     "placeholderAddType": "Type...",
     "placeholderDescNewData": "Écrivez une description du modèle",
@@ -1744,6 +1747,40 @@
     "WelcomeText": "Une plateforme sécurisée et évolutive pour le partage décentralisé de données.",
     "WelcomeText2": "Conçue pour la confiance, l’interopérabilité et la collaboration intersectorielle."
   },
+  "forgotPassword": {
+    "request": {
+      "title": "Réinitialisez votre mot de passe",
+      "subtitle": "Saisissez l’adresse e-mail associée à votre compte et nous vous enverrons un lien pour réinitialiser votre mot de passe.",
+      "emailLabel": "Adresse e-mail",
+      "emailPlaceholder": "hello@speedykom.de",
+      "submitBtn": "Envoyer le lien",
+      "successTitle": "Vérifiez votre e-mail",
+      "successText": "Si un compte existe pour cette adresse e-mail, nous avons envoyé un lien pour réinitialiser votre mot de passe.",
+      "backToLogin": "Retour à la connexion",
+      "emailRequired": "Saisissez votre adresse e-mail",
+      "emailInvalid": "Saisissez une adresse e-mail valide",
+      "genericError": "Impossible d’envoyer le lien de réinitialisation. Veuillez réessayer."
+    },
+    "reset": {
+      "title": "Définir un nouveau mot de passe",
+      "newPasswordLabel": "Nouveau mot de passe",
+      "newPasswordPlaceholder": "Entrez le nouveau mot de passe",
+      "confirmPasswordLabel": "Confirmez le nouveau mot de passe",
+      "confirmPasswordPlaceholder": "Ressaisissez le nouveau mot de passe",
+      "submitBtn": "Réinitialiser le mot de passe",
+      "newPasswordRequired": "Saisissez un nouveau mot de passe",
+      "confirmPasswordRequired": "Ressaisissez votre nouveau mot de passe",
+      "tooShort": "Le mot de passe doit contenir au moins 8 caractères",
+      "mismatch": "Les mots de passe ne correspondent pas",
+      "genericError": "Impossible de réinitialiser le mot de passe. Veuillez réessayer.",
+      "expiredTitle": "Ce lien a expiré",
+      "expiredText": "Votre lien de réinitialisation a expiré ou a déjà été utilisé. Demandez-en un nouveau ci-dessous.",
+      "requestNewLink": "Demander un nouveau lien",
+      "successTitle": "Mot de passe mis à jour",
+      "successText": "Votre mot de passe a été réinitialisé avec succès. Vous pouvez maintenant vous connecter.",
+      "goToLogin": "Aller à la connexion"
+    }
+  },
   "managementSidebarMenu": {
     "managementBtn": "Gestion",
     "orgBtn": "Organisations",
@@ -1950,6 +1987,7 @@
   },
   "pagination": {
     "back": "Page Précédente",
+    "itemsPerPage": "Éléments par page",
     "next": "Suivant",
     "of": "sur",
     "page": "page",
@@ -2096,6 +2134,14 @@
       "urlRequired": "Le nom de domaine DHIS2 est requis",
       "usernameRequired": "Le nom d'utilisateur est requis",
       "pipelineAlreadyExists": "Un pipeline avec ce nom existe déjà"
+    },
+    "notFound": {
+      "title": "Pipeline de données introuvable",
+      "description": "Ce pipeline de données n'existe pas ou vous n'y avez plus accès."
+    },
+    "loadError": {
+      "title": "Impossible de charger ce pipeline de données",
+      "description": "Une erreur est survenue lors du chargement de ce pipeline de données. Veuillez réessayer."
     }
   },
   "processChain": {
@@ -2407,7 +2453,8 @@
       "team": "Équipe",
       "allTeams": "Toutes les équipes",
       "reset": "Réinitialiser",
-      "apply": "Appliquer les filtres"
+      "apply": "Appliquer les filtres",
+      "all": "Tous"
     },
     "inviteModal": {
       "title": "Inviter un utilisateur",
@@ -2449,14 +2496,12 @@
       "creatingOrg": "Création en cours...",
       "errorOrgExists": "Une organisation portant ce nom existe déjà.",
       "errorOrgCreate": "Échec de la création de l'organisation. Veuillez réessayer.",
-      "newOrg": "Nouvelle",
+      "newOrg": "Nouveau",
       "orgNameAvailable": "Nom disponible",
       "orgRequired": "Veuillez sélectionner ou créer une organisation pour cet Administrateur d'organisation.",
       "teamRequired": "Veuillez sélectionner ou créer une équipe pour cet Administrateur d'équipe.",
       "newTeam": "Nouveau",
-      "newOrg": "Nouveau",
       "teamNameAvailable": "Nom disponible",
-      "orgNameAvailable": "Nom disponible",
       "teamNamePlaceholder": "Saisir le nom de l'équipe",
       "createTeamBtn": "Créer l'équipe",
       "errorTeamExists": "Une équipe portant ce nom existe déjà dans cette organisation.",
@@ -2543,7 +2588,7 @@
     "title": "Tableau de bord",
     "welcomeBack": "Bienvenue, Super Admin. Voici un aperçu de votre système.",
     "totalOrganisations": "Total des organisations",
-    "activeUsers": "Utilisateurs actifs",
+    "activeUsers": "Total des utilisateurs de la plateforme",
     "pendingInvitations": "Invitations en attente",
     "organisationAdmins": "Administrateurs d'organisation",
     "chartTitle": "Tendance de croissance de la plateforme",
@@ -2601,7 +2646,7 @@
     "title": "Tableau de bord",
     "welcomeBack": "Bienvenue. Voici un aperçu de votre organisation.",
     "teamsInOrganisation": "Équipes dans l'organisation",
-    "activeMembers": "Membres actifs",
+    "activeMembers": "Total des membres de l'organisation",
     "pendingInvitations": "Invitations en attente",
     "teamAdminsAppointed": "Admins d'équipe nommés",
     "chartTitle": "Tendance de croissance de l'organisation",
@@ -2611,7 +2656,8 @@
     "legendInvitations": "invitations",
     "recentActivity": "Activité récente",
     "viewAllActivity": "Voir toute l'activité",
-    "noRecentActivity": "Aucune activité récente à afficher."
+    "noRecentActivity": "Aucune activité récente à afficher.",
+    "memberCountDefinitionChanged": "À partir de ce mois-ci, le nombre de membres n'inclut plus les utilisateurs désactivés."
   },
   "teamDashboard": {
     "title": "Tableau de bord",
@@ -2630,7 +2676,7 @@
     "productsWithErrors": "Produits avec erreurs",
     "inboundRequests": "Demandes d'accès entrantes",
     "outboundRequests": "Demandes envoyées",
-    "teamMembers": "Membres de l'équipe",
+    "teamMembers": "Total des membres de l'équipe",
     "inboundTitle": "Demandes d'accès entrantes",
     "inboundSubtitle": "Demandes pour vos produits de données",
     "approveBtn": "Approuver",

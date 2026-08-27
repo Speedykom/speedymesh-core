@@ -10,7 +10,6 @@ import {
   MultiSelectItem,
 } from '@tremor/react';
 import {
-  Search,
   FilePlus,
   BarChart3,
   FileText,
@@ -34,6 +33,7 @@ import {
 } from '@/common/components/ui/EntityModal';
 import Input from '@/common/components/ui/Input/Input';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import {
   useCreatePipelineMutation,
   useGetAllTemplatesQuery,
@@ -575,13 +575,10 @@ export const CreatePipelineModal = ({
             </p>
           </div>
 
-          {/* Search */}
-          <Input
-            type="text"
-            placeholder={t('dataPipelines.searchForTemplate')}
+          <SearchInput
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            leadingIcon={<Search className="w-4 h-4" />}
+            onChange={setSearchQuery}
+            placeholder={t('dataPipelines.searchForTemplate')}
           />
 
           {/* Template grid */}

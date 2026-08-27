@@ -34,6 +34,7 @@ from utils.keycloak_auth import (
     is_user_active_admin,
 )
 from utils.minio import client
+from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
 
 from .models import *
 from .serializers import *
@@ -707,6 +708,7 @@ class UserAvatarView(APIView):
         responses={
             200: "Avatar uploaded successfully",
             400: "Bad request or malicious file detected",
+            413: "Uploaded file exceeds the configured size limit",
             503: "Virus scanner unavailable",
             500: "Upload failed",
         },
@@ -723,6 +725,8 @@ class UserAvatarView(APIView):
         uploaded_file = request.FILES.get("uploadedFile")
         if not uploaded_file:
             return HttpResponseBadRequest("No file uploaded.")
+        if uploaded_file_is_too_large(uploaded_file):
+            return file_too_large_response()
 
         try:
             scan_result = scan_file_for_viruses(uploaded_file)

@@ -76,7 +76,7 @@ export default function DataSourceSelection({
           onClick={() => {
             updateProcessPipelineById({
               old_pipeline: pipeline,
-              new_pipeline: newPipeline + '.hpl',
+              new_pipeline: newPipeline,
               dag_id: dagId,
             })
               .then(() => {

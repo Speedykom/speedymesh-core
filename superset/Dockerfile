@@ -1,4 +1,4 @@
-FROM apache/superset:6.0.0
+FROM apache/superset:6.1.0
 
 USER root
 
@@ -31,9 +31,10 @@ RUN /app/.venv/bin/python -m pip install --no-cache-dir --upgrade pip \
     python-keycloak==3.12.0 \
     Authlib==1.2.1 \
     python-jose==3.3.0 \
-    clickhouse-connect \
-    flask-session redis flask-cors \
-    psycopg2-binary==2.9.9
+    cryptography==46.0.5 \
+    clickhouse-connect==0.15.1 \
+    psycopg2-binary==2.9.9 \
+ && /app/.venv/bin/python -m pip check
 
 VOLUME ["/app/import"]
 

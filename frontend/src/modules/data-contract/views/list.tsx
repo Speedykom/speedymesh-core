@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Search, Plus, FileText } from 'lucide-react';
+import { Plus, FileText } from 'lucide-react';
 import { useRouter } from 'next/router';
 import GridListToggle from '@/common/components/ui/GridListToggle';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
@@ -11,6 +11,7 @@ import { AddDataContract } from './add';
 import { useListDataContractsQuery } from '../data-contract';
 import type { DataContract } from '../interface';
 import { useSearch } from '@/common/contexts/SearchContext';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import { selectCurrentUserId } from '@/modules/auth/auth';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import PageHeading from '@/common/components/ui/PageHeading';
@@ -22,7 +23,6 @@ type Tab = 'mine' | 'shared';
 
 export default function DataContractsList() {
   const { searchQuery, setSearchQuery } = useSearch();
-  const [localSearch, setLocalSearch] = useState(searchQuery);
   const [addComponent, setAddComponent] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [activeTab, setActiveTab] = useState<Tab>('mine');
@@ -37,8 +37,7 @@ export default function DataContractsList() {
 
   useEffect(() => {
     setCurrentPage(1);
-    setSearchQuery(localSearch);
-  }, [localSearch, setSearchQuery]);
+  }, [searchQuery]);
 
   // Show the success popup after a contract is deleted from the detail page.
   useEffect(() => {
@@ -130,19 +129,14 @@ export default function DataContractsList() {
 
       {/* ── Search bar + Filter + Create button ── */}
       <div className="flex items-center gap-3 mb-5">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9ca3af] pointer-events-none" />
-          <input
-            type="text"
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
-            placeholder={
-              t('dataContract.searchPlaceholder') ||
-              'Search for data contracts by name'
-            }
-            className="w-full h-[41px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-          />
-        </div>
+        <SearchInput
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder={
+            t('dataContract.searchPlaceholder') ||
+            'Search for data contracts by name'
+          }
+        />
 
         <button
           onClick={() => setAddComponent(true)}
@@ -222,12 +216,12 @@ export default function DataContractsList() {
         <EmptyState
           icon={FileText}
           title={
-            localSearch
-              ? t('dataContract.noSearchResults', { query: localSearch })
+            searchQuery
+              ? t('dataContract.noSearchResults', { query: searchQuery })
               : t('dataContract.noContractsFoundMessage')
           }
           description={
-            localSearch
+            searchQuery
               ? t('dataContract.tryDifferentSearch')
               : activeTab === 'mine'
                 ? t('dataContract.getStartedCreating')

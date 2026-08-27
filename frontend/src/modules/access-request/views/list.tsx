@@ -10,12 +10,12 @@ import {
   Clock,
   ChevronRight,
   AlertTriangle,
-  Search,
 } from 'lucide-react';
 import Link from 'next/link';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import { StatCard } from '@/common/components/ui/StatCard';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -24,6 +24,7 @@ import Tabs from '@/common/components/ui/Tabs';
 import { Avatar } from '@/common/components/ui/Avatar';
 import { AccessRequest, IncomingAccessRequest } from '../interface';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import { Status } from '@/common/components/ui/Status';
 import {
   useGetMyAccessRequestsQuery,
   useGetIncomingAccessRequestsQuery,
@@ -33,73 +34,21 @@ import {
 } from '../access-request';
 
 // ── Status pill ────────────────────────────────────────────────
-function StatusPill({ status }: { status: string }) {
+function StatusPill({
+  status,
+}: {
+  status: 'PENDING' | 'APPROVED' | 'DENIED' | 'REVOKED';
+}) {
   const { t } = useTranslation();
 
-  if (status === 'APPROVED') {
-    return (
-      <span className="inline-flex items-center gap-[6px] px-2.5 py-1 rounded-full text-[12.5px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-        <svg className="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
-          <circle cx="6" cy="6" r="6" fill="#d1fae5" />
-          <path
-            d="M3.5 6l1.8 1.8L8.5 4.5"
-            stroke="#059669"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-        {t('accessRequestList.statusPill.approved')}
-      </span>
-    );
-  }
-  if (status === 'DENIED') {
-    return (
-      <span className="inline-flex items-center gap-[6px] px-2.5 py-1 rounded-full text-[12.5px] font-medium bg-red-50 text-red-700 border border-red-200">
-        <svg className="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
-          <circle cx="6" cy="6" r="6" fill="#fee2e2" />
-          <path
-            d="M4 4l4 4M8 4l-4 4"
-            stroke="#dc2626"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-          />
-        </svg>
-        {t('accessRequestList.statusPill.declined')}
-      </span>
-    );
-  }
-  if (status === 'REVOKED') {
-    return (
-      <span className="inline-flex items-center gap-[6px] px-2.5 py-1 rounded-full text-[12.5px] font-medium bg-gray-100 text-gray-500 border border-gray-200">
-        <svg className="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
-          <circle cx="6" cy="6" r="6" fill="#e5e7eb" />
-          <path
-            d="M3.5 6h5"
-            stroke="#9ca3af"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-          />
-        </svg>
-        {t('accessRequestList.statusPill.revoked')}
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-[6px] px-2.5 py-1 rounded-full text-[12.5px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
-      <svg className="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
-        <circle cx="6" cy="6" r="6" fill="#fef3c7" />
-        <path
-          d="M6 3.5v3l1.5 1.5"
-          stroke="#d97706"
-          strokeWidth="1.3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-      {t('accessRequestList.statusPill.pending')}
-    </span>
-  );
+  const labels: Record<typeof status, string> = {
+    APPROVED: t('accessRequestList.statusPill.approved'),
+    DENIED: t('accessRequestList.statusPill.declined'),
+    REVOKED: t('accessRequestList.statusPill.revoked'),
+    PENDING: t('accessRequestList.statusPill.pending'),
+  };
+
+  return <Status status={status.toLowerCase()} label={labels[status]} />;
 }
 
 // ── Table primitives ───────────────────────────────────────────
@@ -735,7 +684,7 @@ export default function AccessRequestList() {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'received' | 'sent'>('received');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [localSearch, setLocalSearch] = useState('');
+  const [search, setSearch] = useState('');
   const [selectedRequest, setSelectedRequest] =
     useState<IncomingAccessRequest | null>(null);
   const [selectedSentRequest, setSelectedSentRequest] =
@@ -760,7 +709,7 @@ export default function AccessRequestList() {
 
   useEffect(() => {
     setStatusFilter('all');
-    setLocalSearch('');
+    setSearch('');
   }, [activeTab]);
 
   const [decideRequest, { isLoading: isDeciding }] =
@@ -798,7 +747,7 @@ export default function AccessRequestList() {
     (r) => r.status === 'PENDING'
   ).length;
 
-  const q = localSearch.toLowerCase();
+  const q = search.toLowerCase();
   const filteredIncoming = incomingRequests
     .filter((r) => statusFilter === 'all' || r.status === statusFilter)
     .filter(
@@ -895,22 +844,17 @@ export default function AccessRequestList() {
 
       {/* Search + Filter row */}
       <div className="flex items-center gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9ca3af] pointer-events-none" />
-          <input
-            type="text"
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
-            placeholder={
-              activeTab === 'received'
-                ? t('accessRequestList.searchPlaceholder.received') ||
-                  'Search by requester or data product…'
-                : t('accessRequestList.searchPlaceholder.sent') ||
-                  'Search by data product or owner…'
-            }
-            className="w-full h-[41px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-          />
-        </div>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder={
+            activeTab === 'received'
+              ? t('accessRequestList.searchPlaceholder.received') ||
+                'Search by requester or data product…'
+              : t('accessRequestList.searchPlaceholder.sent') ||
+                'Search by data product or owner…'
+          }
+        />
         <FilterPanel
           activeCount={filterActiveCount}
           onClear={() => setStatusFilter('all')}

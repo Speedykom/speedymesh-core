@@ -15,16 +15,26 @@ interface TooltipState {
   closestSeries: number;
 }
 
+export interface ChartAnnotation {
+  /** Index into `months` where the marker is drawn. */
+  index: number;
+  /** Shown as a title tooltip on the marker. */
+  label: string;
+}
+
 interface GrowthChartProps {
   months: string[];
   series: ChartSeries[];
   isLoading?: boolean;
+  /** Optional dashed vertical marker, e.g. "counting method changed here". */
+  annotation?: ChartAnnotation;
 }
 
 export default function GrowthChart({
   months,
   series,
   isLoading,
+  annotation,
 }: GrowthChartProps) {
   const { t, i18n } = useTranslation();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -97,6 +107,32 @@ export default function GrowthChart({
       .attr('stroke', '#f3f4f6')
       .attr('stroke-width', 1)
       .attr('stroke-dasharray', '4 4');
+
+    if (
+      annotation &&
+      annotation.index >= 0 &&
+      annotation.index < months.length
+    ) {
+      const ax = monthXPos[annotation.index];
+      g.append('line')
+        .attr('x1', ax)
+        .attr('x2', ax)
+        .attr('y1', 0)
+        .attr('y2', iH)
+        .attr('stroke', '#d97706')
+        .attr('stroke-width', 1.5)
+        .attr('stroke-dasharray', '3 3')
+        .append('title')
+        .text(annotation.label);
+      g.append('circle')
+        .attr('cx', ax)
+        .attr('cy', -6)
+        .attr('r', 4)
+        .attr('fill', '#d97706')
+        .style('cursor', 'help')
+        .append('title')
+        .text(annotation.label);
+    }
 
     g.append('line')
       .attr('x1', 0)
@@ -314,7 +350,7 @@ export default function GrowthChart({
         );
         setTooltip(null);
       });
-  }, [months, series]);
+  }, [months, series, annotation]);
 
   useEffect(() => {
     draw();

@@ -32,6 +32,8 @@ import {
   useGetCurrentUserTeamsQuery,
 } from '@/modules/user/user';
 import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
+import { Status } from '@/common/components/ui/Status';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import Pagination from '@/common/components/ui/Pagination';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { InlineCreator } from '@/common/components/SuperAdmin/shared/InlineCreator';
@@ -221,15 +223,6 @@ function CustomSelect({
 const PAGE_SIZE = 10;
 const INV_PAGE_SIZE = 10;
 
-function useDebounce(value: string, delay: number) {
-  const [debouncedValue, setDebouncedValue] = useState(value);
-  useEffect(() => {
-    const handler = setTimeout(() => setDebouncedValue(value), delay);
-    return () => clearTimeout(handler);
-  }, [value, delay]);
-  return debouncedValue;
-}
-
 const UserIcon = () => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -380,19 +373,6 @@ const RoleBadge = ({ role, label }: { role: string; label: string }) => {
     </span>
   );
 };
-
-const StatusBadge = ({ enabled }: { enabled: boolean }) => (
-  <div className="flex items-center gap-2">
-    <div
-      className={`w-[7px] h-[7px] rounded-full flex-shrink-0 ${enabled ? 'bg-[#10b981]' : 'bg-[#ef4444]'}`}
-    />
-    <span
-      className={`text-[13.5px] font-medium ${enabled ? 'text-[#10b981]' : 'text-[#ef4444]'}`}
-    >
-      {enabled ? 'Active' : 'Disabled'}
-    </span>
-  </div>
-);
 
 const RowActions = ({
   isEnabled,
@@ -1318,7 +1298,16 @@ function buildUserColumns(
       key: 'status',
       header: t('usersView.table.status'),
       widthClass: 'w-[11%]',
-      render: (user) => <StatusBadge enabled={user.enabled} />,
+      render: (user) => (
+        <Status
+          status={user.enabled ? 'active' : 'disabled'}
+          label={t(
+            user.enabled
+              ? 'usersView.statusBadge.active'
+              : 'usersView.statusBadge.disabled'
+          )}
+        />
+      ),
     },
     {
       key: 'role',
@@ -1405,12 +1394,6 @@ type InvitationRow = {
   status: string;
 };
 
-const INV_STATUS_CLASS: Record<string, string> = {
-  pending: 'bg-yellow-50 text-yellow-600 border-yellow-200',
-  accepted: 'bg-emerald-50 text-emerald-600 border-emerald-200',
-  cancelled: 'bg-red-50 text-red-500 border-red-200',
-};
-
 function buildInvitationColumns(
   t: (k: string, o?: any) => string,
   onAction: {
@@ -1490,14 +1473,10 @@ function buildInvitationColumns(
       header: t('usersView.table.status'),
       widthClass: 'w-[14%]',
       render: (inv) => (
-        <span
-          className={`inline-flex items-center px-2.5 py-1 rounded-md text-[12.5px] font-semibold border ${
-            INV_STATUS_CLASS[inv.status] ??
-            'bg-gray-100 text-gray-500 border-gray-200'
-          }`}
-        >
-          {t(`usersView.invitations.status.${inv.status}`)}
-        </span>
+        <Status
+          status={inv.status}
+          label={t(`usersView.invitations.status.${inv.status}`)}
+        />
       ),
     },
     {
@@ -1576,10 +1555,8 @@ export default function AccountsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [invCurrentPage, setInvCurrentPage] = useState(1);
 
-  const debouncedSearch = useDebounce(searchQuery, 300);
-
   const { data, isLoading, isFetching, refetch } = useListAccountsQuery({
-    ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
+    ...(searchQuery.trim() ? { search: searchQuery.trim() } : {}),
   });
 
   const { data: roleData } = useGetRealmRoleOfUserQuery();
@@ -1633,7 +1610,7 @@ export default function AccountsPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearch, statusFilter]);
+  }, [searchQuery, statusFilter]);
 
   useEffect(() => {
     setInvCurrentPage(1);
@@ -1802,49 +1779,13 @@ export default function AccountsPage() {
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
           <div className="relative w-full sm:flex-1 sm:max-w-[700px]">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-              {isFetching ? (
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="animate-spin text-primary"
-                >
-                  <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-                </svg>
-              ) : (
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.3-4.3" />
-                </svg>
-              )}
-            </div>
-            <input
-              type="text"
+            <SearchInput
               data-testid="um-user-search"
-              placeholder={t('usersView.searchPlaceholder')}
               value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="block w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder-gray-400 transition-shadow shadow-sm"
+              onChange={setSearchQuery}
+              placeholder={t('usersView.searchPlaceholder')}
+              debounceMs={300}
+              isLoading={isFetching}
             />
             {isFetching && (
               <p className="absolute left-0 -bottom-5 text-[12px] text-primary">

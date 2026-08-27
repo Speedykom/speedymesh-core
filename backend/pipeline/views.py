@@ -258,6 +258,20 @@ class PipelineListView(APIView):
                 {"status": "Fail", "message": "Pipeline name contains unpermitted characters"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        # A template identifier addresses one object, never a path. Resolution
+        # below tries the global prefix first and only then falls back to the
+        # caller's own, so a value carrying a separator ("<other-user-id>/name")
+        # resolves into someone else's prefix on the first attempt and gets
+        # copied. The same regex that guards the pipeline name rejects "/" and
+        # "\", which leaves exactly the two shapes the template list endpoint
+        # enumerates: a flat global template, or one of the caller's own.
+        # Checked here, before the Pipeline row is created, so a rejected
+        # request does not leave an orphan record behind.
+        if template and not self.permitted_characters_regex.search(template):
+            return Response(
+                {"status": "Fail", "message": "Template contains unpermitted characters"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         pipeline_folder = f"pipelines-created/{user_id}/{name}/"
         hpl_file_path = f"{pipeline_folder}{name}.hpl"
 
@@ -1032,7 +1046,12 @@ class PipelineUploadExternalFilesView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        local_save_path = f"/hop/pipelines/external_files/{name}"
+        # Stage the upload under the owning user, mirroring the object name
+        # built below. Without the user component two tenants uploading the same
+        # filename share one host path: the second write replaces the first
+        # file, and the put_object that follows reads it back and stores the
+        # wrong tenant's content under the second tenant's prefix.
+        local_save_path = f"/hop/pipelines/external_files/{user_id}/{name}"
 
         # Scan the file for viruses
         try:

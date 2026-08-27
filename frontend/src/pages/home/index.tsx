@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
+import { ModuleGate } from '@/common/components/ui/ModuleGate';
 import GrowthChart, {
   ChartSeries,
 } from '@/modules/home/components/GrowthChart';
@@ -40,10 +41,9 @@ import {
   KeyRound,
   Building2,
   Users,
-  User,
-  Clock,
-  Shield,
-  MessageSquareText,
+  Network,
+  Mail,
+  UserCog,
   Package,
   Globe,
   Bell,
@@ -115,9 +115,9 @@ function SuperAdminDashboard() {
     useGetRecentActivityQuery({ limit: 8 });
 
   const orgCount = useCountUp(stats?.org_count ?? 0, 900, 220);
-  const userCount = useCountUp(stats?.user_count ?? 0, 900, 310);
+  const adminCount = useCountUp(stats?.admin_count ?? 0, 900, 310);
   const pendingCount = useCountUp(stats?.pending_count ?? 0, 900, 400);
-  const adminCount = useCountUp(stats?.admin_count ?? 0, 900, 490);
+  const userCount = useCountUp(stats?.user_count ?? 0, 900, 490);
 
   const chartMonths = useMemo(() => {
     if (!monthly?.months) return [];
@@ -131,7 +131,7 @@ function SuperAdminDashboard() {
       ...meta,
       values: monthly.series[meta.key as keyof typeof monthly.series] ?? [],
     }));
-  }, [monthly?.series]);
+  }, [monthly]);
 
   // Event-type scoping is applied server-side; render the page as received.
   const activities: ActivityItem[] = activityData?.activities ?? [];
@@ -162,11 +162,11 @@ function SuperAdminDashboard() {
 
             <StatCard
               variant="hero"
-              label={t('homeDashboard.activeUsers')}
-              value={userCount}
+              label={t('homeDashboard.organisationAdmins')}
+              value={adminCount}
               loading={statsLoading}
-              icon={Users}
-              accent="bg-[#00426b]/10 text-[#00426b]"
+              icon={UserCog}
+              accent="bg-[#655dfc]/10 text-[#655dfc]"
             />
 
             <StatCard
@@ -174,17 +174,17 @@ function SuperAdminDashboard() {
               label={t('homeDashboard.pendingInvitations')}
               value={pendingCount}
               loading={statsLoading}
-              icon={Clock}
+              icon={Mail}
               accent="bg-amber-50 text-amber-600"
             />
 
             <StatCard
               variant="hero"
-              label={t('homeDashboard.organisationAdmins')}
-              value={adminCount}
+              label={t('homeDashboard.activeUsers')}
+              value={userCount}
               loading={statsLoading}
-              icon={Shield}
-              accent="bg-[#655dfc]/10 text-[#655dfc]"
+              icon={Users}
+              accent="bg-[#00426b]/10 text-[#00426b]"
             />
           </div>
 
@@ -275,7 +275,23 @@ function OrgAdminDashboard() {
       ...meta,
       values: monthly.series[meta.key as keyof typeof monthly.series] ?? [],
     }));
-  }, [monthly?.series]);
+  }, [monthly]);
+
+  // Marks the month member_count stopped including disabled users
+  // (SPEED-570), so the trend doesn't look like a real membership drop.
+  const chartAnnotation = useMemo(() => {
+    const flags = monthly?.meta?.member_counts_disabled_users;
+    if (!flags) return undefined;
+    for (let i = 1; i < flags.length; i++) {
+      if (flags[i - 1] && !flags[i]) {
+        return {
+          index: i,
+          label: t('orgDashboard.memberCountDefinitionChanged'),
+        };
+      }
+    }
+    return undefined;
+  }, [monthly?.meta, t]);
 
   // Data-scope events are excluded server-side; render the page as received.
   const activities: ActivityItem[] = activityData?.activities ?? [];
@@ -299,7 +315,7 @@ function OrgAdminDashboard() {
               label={t('orgDashboard.teamsInOrganisation')}
               value={teamCount}
               loading={statsLoading}
-              icon={Users}
+              icon={Network}
               accent="bg-primary/10 text-primary"
             />
 
@@ -308,7 +324,7 @@ function OrgAdminDashboard() {
               label={t('orgDashboard.activeMembers')}
               value={memberCount}
               loading={statsLoading}
-              icon={User}
+              icon={Users}
               accent="bg-[#00426b]/10 text-[#00426b]"
             />
 
@@ -317,7 +333,7 @@ function OrgAdminDashboard() {
               label={t('orgDashboard.pendingInvitations')}
               value={pendingCount}
               loading={statsLoading}
-              icon={Clock}
+              icon={Mail}
               accent="bg-amber-50 text-amber-600"
             />
 
@@ -326,7 +342,7 @@ function OrgAdminDashboard() {
               label={t('orgDashboard.teamAdminsAppointed')}
               value={teamAdminCount}
               loading={statsLoading}
-              icon={MessageSquareText}
+              icon={UserCog}
               accent="bg-[#655dfc]/10 text-[#655dfc]"
             />
           </div>
@@ -345,6 +361,7 @@ function OrgAdminDashboard() {
                 months={chartMonths}
                 series={chartSeries}
                 isLoading={monthlyLoading}
+                annotation={chartAnnotation}
               />
             </div>
           </div>
@@ -448,7 +465,7 @@ function TeamAdminDashboard() {
       ...meta,
       values: monthly.series[meta.key as keyof typeof monthly.series] ?? [],
     }));
-  }, [monthly?.series]);
+  }, [monthly]);
 
   const activities: ActivityItem[] = activityData?.activities ?? [];
   const inboundRequests = inboundData?.requests ?? [];
@@ -792,7 +809,7 @@ function StandardUserDashboard() {
       ...meta,
       values: monthly.series[meta.key as keyof typeof monthly.series] ?? [],
     }));
-  }, [monthly?.series]);
+  }, [monthly]);
 
   const sentRequests = (myRequestsData?.requests ?? []).slice(0, 3);
 
@@ -1051,105 +1068,107 @@ function StandardUserDashboard() {
             </div>
 
             {/* DataHub — Static */}
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden">
-              <div className="px-6 py-5 border-b border-gray-100">
-                <h2 className="text-[17px] font-medium text-gray-900">
-                  {t('userDashboard.dataHubTitle')}
-                </h2>
-                <p className="text-[13px] text-gray-500 mt-0.5">
-                  {t('userDashboard.dataHubSubtitle')}
-                </p>
-              </div>
-              <div className="divide-y divide-gray-100">
-                {dataHubProducts.map((product) => (
-                  <div key={product.name} className="px-5 py-4">
-                    {/* Tags row */}
-                    <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
-                      <span
-                        className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${product.domainClass}`}
-                      >
-                        {product.domain}
-                      </span>
-                      {product.isOpen ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#dcfce7] text-[#166534]">
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="10"
-                            height="10"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <polyline points="20 6 9 17 4 12" />
-                          </svg>
-                          {t('userDashboard.statusOpen')}
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#ffedd5] text-[#9a3412]">
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="10"
-                            height="10"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <rect
-                              x="3"
-                              y="11"
-                              width="18"
-                              height="11"
-                              rx="2"
-                              ry="2"
-                            />
-                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                          </svg>
-                          {t('userDashboard.statusLocked')}
-                        </span>
-                      )}
-                    </div>
-                    {/* Name + owner + action row */}
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <p className="text-[13px] font-semibold text-gray-900 flex-1 min-w-0 truncate mr-1">
-                        {product.name}
-                      </p>
-                      <div className="flex items-center gap-2 flex-shrink-0">
-                        <span className="text-[12px] text-gray-400 hidden sm:inline">
-                          {product.owner}
+            <ModuleGate module="datahub">
+              <div className="bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden">
+                <div className="px-6 py-5 border-b border-gray-100">
+                  <h2 className="text-[17px] font-medium text-gray-900">
+                    {t('userDashboard.dataHubTitle')}
+                  </h2>
+                  <p className="text-[13px] text-gray-500 mt-0.5">
+                    {t('userDashboard.dataHubSubtitle')}
+                  </p>
+                </div>
+                <div className="divide-y divide-gray-100">
+                  {dataHubProducts.map((product) => (
+                    <div key={product.name} className="px-5 py-4">
+                      {/* Tags row */}
+                      <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                        <span
+                          className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${product.domainClass}`}
+                        >
+                          {product.domain}
                         </span>
                         {product.isOpen ? (
-                          <button className="px-3 py-1.5 text-[12px] font-medium text-primary-700 border border-primary-700 rounded-md hover:bg-primary-50 transition-colors whitespace-nowrap">
-                            {t('userDashboard.dataHubViewBtn')}
-                          </button>
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#dcfce7] text-[#166534]">
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="10"
+                              height="10"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                            {t('userDashboard.statusOpen')}
+                          </span>
                         ) : (
-                          <button className="px-3 py-1.5 text-[12px] font-medium text-white bg-primary-700 rounded-md hover:bg-primary-800 transition-colors whitespace-nowrap">
-                            {t('userDashboard.dataHubRequestBtn')}
-                          </button>
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#ffedd5] text-[#9a3412]">
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="10"
+                              height="10"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <rect
+                                x="3"
+                                y="11"
+                                width="18"
+                                height="11"
+                                rx="2"
+                                ry="2"
+                              />
+                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                            </svg>
+                            {t('userDashboard.statusLocked')}
+                          </span>
                         )}
                       </div>
+                      {/* Name + owner + action row */}
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <p className="text-[13px] font-semibold text-gray-900 flex-1 min-w-0 truncate mr-1">
+                          {product.name}
+                        </p>
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          <span className="text-[12px] text-gray-400 hidden sm:inline">
+                            {product.owner}
+                          </span>
+                          {product.isOpen ? (
+                            <button className="px-3 py-1.5 text-[12px] font-medium text-primary-700 border border-primary-700 rounded-md hover:bg-primary-50 transition-colors whitespace-nowrap">
+                              {t('userDashboard.dataHubViewBtn')}
+                            </button>
+                          ) : (
+                            <button className="px-3 py-1.5 text-[12px] font-medium text-white bg-primary-700 rounded-md hover:bg-primary-800 transition-colors whitespace-nowrap">
+                              {t('userDashboard.dataHubRequestBtn')}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      {/* Owner visible only on mobile, below name */}
+                      <p className="sm:hidden text-[11px] text-gray-400 mt-1">
+                        {product.owner}
+                      </p>
                     </div>
-                    {/* Owner visible only on mobile, below name */}
-                    <p className="sm:hidden text-[11px] text-gray-400 mt-1">
-                      {product.owner}
-                    </p>
-                  </div>
-                ))}
+                  ))}
+                </div>
+                <div className="px-6 py-4 text-center border-t border-gray-100">
+                  <a
+                    href="#"
+                    className="text-[13.5px] font-medium text-primary hover:underline"
+                  >
+                    {t('userDashboard.dataHubExplore')}
+                  </a>
+                </div>
               </div>
-              <div className="px-6 py-4 text-center border-t border-gray-100">
-                <a
-                  href="#"
-                  className="text-[13.5px] font-medium text-primary hover:underline"
-                >
-                  {t('userDashboard.dataHubExplore')}
-                </a>
-              </div>
-            </div>
+            </ModuleGate>
           </div>
         </div>
       </div>

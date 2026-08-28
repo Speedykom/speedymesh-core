@@ -1,10 +1,13 @@
 import type { ReactNode, ElementType } from 'react';
 import { motion } from 'framer-motion';
+import Link from 'next/link';
 
 interface BaseProps {
   label: string;
   loading?: boolean;
   className?: string;
+  /** Optional navigation target. When set, the card becomes a focusable, keyboard-activatable link. */
+  href?: string;
 }
 
 interface IconVariantProps extends BaseProps {
@@ -34,15 +37,44 @@ const Skeleton = ({ className }: { className: string }) => (
 
 const hoverAnimation = { y: -3, transition: { duration: 0.2 } };
 
+const MotionLink = motion(Link);
+
+const linkFocusStyles =
+  'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2';
+
+/** Renders a plain div when `href` is absent, or a focusable/keyboard-activatable link when set. Only linked cards get the hover lift. */
+function CardShell({
+  href,
+  className,
+  children,
+}: {
+  href?: string;
+  className: string;
+  children: ReactNode;
+}) {
+  if (href) {
+    return (
+      <MotionLink
+        href={href}
+        whileHover={hoverAnimation}
+        className={`${className} ${linkFocusStyles}`}
+      >
+        {children}
+      </MotionLink>
+    );
+  }
+
+  return <div className={className}>{children}</div>;
+}
+
 export function StatCard(props: StatCardProps) {
-  const { label, loading = false, className = '' } = props;
+  const { label, loading = false, className = '', href } = props;
 
   if (props.variant === 'bar') {
     return (
-      <motion.div
-        whileHover={hoverAnimation}
+      <CardShell
+        href={href}
         className={`flex items-center justify-between gap-3 p-4 rounded-lg border border-[#EBE6E8] ${className}`}
-        style={{ borderLeftWidth: '4px', borderLeftColor: props.borderColor }}
       >
         <span className="text-[13px] text-gray-500 truncate min-w-0">
           {label}
@@ -54,7 +86,7 @@ export function StatCard(props: StatCardProps) {
             {props.value}
           </span>
         )}
-      </motion.div>
+      </CardShell>
     );
   }
 
@@ -62,8 +94,8 @@ export function StatCard(props: StatCardProps) {
 
   if (variant === 'hero') {
     return (
-      <motion.div
-        whileHover={hoverAnimation}
+      <CardShell
+        href={href}
         className={`bg-white rounded-xl border border-[#EBE6E8] shadow-sm px-5 py-4 ${className}`}
       >
         <div
@@ -79,13 +111,13 @@ export function StatCard(props: StatCardProps) {
           </p>
         )}
         <p className="text-[12px] text-gray-500 mt-1.5">{label}</p>
-      </motion.div>
+      </CardShell>
     );
   }
 
   return (
-    <motion.div
-      whileHover={hoverAnimation}
+    <CardShell
+      href={href}
       className={`bg-white rounded-xl border border-[#EBE6E8] shadow-sm px-5 py-4 flex items-center gap-4 ${className}`}
     >
       <div
@@ -103,6 +135,6 @@ export function StatCard(props: StatCardProps) {
         )}
         <p className="text-xs text-gray-500 mt-0.5">{label}</p>
       </div>
-    </motion.div>
+    </CardShell>
   );
 }

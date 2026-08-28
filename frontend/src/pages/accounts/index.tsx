@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
+import { useQueryParamState } from '@/common/hooks/use-query-param-state';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Tabs from '@/common/components/ui/Tabs';
@@ -1557,7 +1558,9 @@ function buildInvitationColumns(
 
 export default function AccountsPage() {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<'allUsers' | 'pendingInvitations'>(
+  const [activeTab, setActiveTab] = useQueryParamState(
+    'tab',
+    ['allUsers', 'pendingInvitations'] as const,
     'allUsers'
   );
   const [showInviteModal, setShowInviteModal] = useState(false);
@@ -1570,9 +1573,11 @@ export default function AccountsPage() {
   >(null);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<
-    'all' | 'active' | 'inactive'
-  >('all');
+  const [statusFilter, setStatusFilter] = useQueryParamState(
+    'status',
+    ['all', 'active', 'inactive'] as const,
+    'all'
+  );
   const [currentPage, setCurrentPage] = useState(1);
   const [invCurrentPage, setInvCurrentPage] = useState(1);
 

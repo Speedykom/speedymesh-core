@@ -63,11 +63,29 @@ export const dataProductApi: any = createApi({
     }),
     listDataProductsCatalog: builder.query<
       DataProduct[],
-      { page?: number; search?: string; tags?: string; domain?: string }
+      {
+        page?: number;
+        search?: string;
+        tags?: string;
+        domain?: string;
+        recommended?: boolean;
+      }
     >({
-      query: ({ page = 1, search = '', tags = '', domain = '' }) => ({
+      query: ({
+        page = 1,
+        search = '',
+        tags = '',
+        domain = '',
+        recommended = false,
+      }) => ({
         url: '/dataproduct/catalog/',
-        params: { page, search, tags, ...(domain ? { domain } : {}) },
+        params: {
+          page,
+          search,
+          tags,
+          ...(domain ? { domain } : {}),
+          ...(recommended ? { recommended: true } : {}),
+        },
       }),
       providesTags: [{ type: 'DataProduct', id: 'CATALOG' }],
     }),

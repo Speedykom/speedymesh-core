@@ -50,6 +50,7 @@ export interface DataProduct {
   tags: string[];
   access_type: string;
   enable_preview?: boolean;
+  match_reason?: 'domain' | 'tag' | 'popular' | null;
 }
 
 export interface DataProductPermission {

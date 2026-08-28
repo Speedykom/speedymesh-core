@@ -21,6 +21,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from data_product.models import DataProduct
+from hop import manager as hop_manager
 from utils.aead import AeadError, decrypt_text, encrypt_text
 from utils.audit_logger import log_pipeline_created, log_pipeline_deleted
 from utils.clamav import ClamAVScanError, scan_file_for_viruses, virus_scan_unavailable_response
@@ -37,12 +38,6 @@ from .validator import check_pipeline_validity
 logger = logging.getLogger(__name__)
 DHIS2_PASSWORD_CONTEXT = "password:dhis2"
 HOP_PASSWORD_CONTEXT = "password:hop"
-
-minio_url = os.getenv("MINIO_URL")
-minio_access_key = os.getenv("MINIO_ACCESS_KEY")
-minio_secret_key = os.getenv("MINIO_SECRET_KEY")
-minio_ftp_server = os.getenv("MINIO_HOST")
-minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_ftp_server}"
 
 
 class AirflowInstance:
@@ -540,14 +535,8 @@ class MergePipelineCreateView(APIView):
                     status=status.HTTP_503_SERVICE_UNAVAILABLE,
                 )
             else:
-                # download the external file from FTP to hop container
-                external_files_path = "/usr/local/tomcat/webapps/ROOT/config/projects/default/external_files"
-                ftp_download_cmd = f'cd {external_files_path} && wget -r -nd -N "ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/external_files/{user_id}/"'
-                download_result = hop_instance.exec_run(f"bash -c '{ftp_download_cmd}'")
-                if download_result.exit_code != 0:
-                    logger.error("failed to download external files from FTP: %s", download_result.output.decode())
-                else:
-                    logger.info("external files downloaded successfully from ftp")
+                copied = hop_manager.sync_external_files(hop_instance, user_id, storage_client=client)
+                logger.info("%d external file(s) synced from MinIO", copied)
         except Exception as e:
             logger.error("Error syncing external files into Hop container: %s", e)
             return Response(
@@ -611,32 +600,6 @@ class PipelineDetailView(APIView):
         "DELETE": "pipeline:delete",
     }
 
-    def check_ftp_connectivity(self, minio_host, minio_access_key, minio_secret_key, timeout=5):
-        """
-        Test FTP connection to minio
-        """
-        import ftplib
-
-        try:
-            if ":" in minio_host:
-                host, port = minio_host.split(":")
-                port = int(port)
-            else:
-                host = minio_host
-                port = 21
-
-            ftp = ftplib.FTP()
-            ftp.connect(host, port, timeout)
-            ftp.login(minio_access_key, minio_secret_key)
-            ftp.quit()
-
-            logger.info(f"FTP connection to {minio_host} successful")
-            return True
-
-        except Exception:
-            logger.exception("FTP connection failed")
-            return False
-
     @swagger_auto_schema(
         operation_summary="Get pipeline details",
         operation_description="Returns details for a specific pipeline and opens it in the Hop Web UI editor.",
@@ -658,70 +621,37 @@ class PipelineDetailView(APIView):
             # Get pipeline from PostgreSQL
             pipeline = Pipeline.objects.get(owner_id=user_id, name=name)
 
-            # Automatically open user_file in visual editor when HopUI opens
-            minio_access_key = os.getenv("MINIO_ACCESS_KEY")
-            minio_secret_key = os.getenv("MINIO_SECRET_KEY")
-            minio_host = os.getenv("MINIO_HOST")
+            # Store a credential-free VFS path and place the explorer list in
+            # the running workspace through the Docker archive API.
+            url = f"minio://pipelines/pipelines-created/{user_id}/{name}/{name}.hpl"
+            payload = {"names": [url]}
+            edit_hop = EditAccessProcess(file=remote_file)
+            edit_hop.remote_request_edit(payload)
 
-            minio_access_key = os.getenv("MINIO_ACCESS_KEY")
-            minio_secret_key = os.getenv("MINIO_SECRET_KEY")
-            minio_host = os.getenv("MINIO_HOST")
+            hop_client = docker.from_env()
+            user_hop_container = None
+            all_containers = hop_client.containers.list(all=True, filters={"label": "hop_instance"})
+            for container in all_containers:
+                if container.labels.get("hop_instance") == hop_instance_string:
+                    user_hop_container = container
+                    break
 
-            if not all([minio_access_key, minio_secret_key, minio_host]):
-                logger.info("minio configuration incomplete, skipping file operations")
-                ftp_available = False
+            if not user_hop_container:
+                logger.info(f"no container found with hop_instance label: {hop_instance_string}")
+            elif user_hop_container.status != "running":
+                logger.info(
+                    f"container with hop_instance {hop_instance_string} is not running (status: {user_hop_container.status})"
+                )
             else:
-                ftp_available = self.check_ftp_connectivity(minio_host, minio_access_key, minio_secret_key)
-
-            if ftp_available:
-                try:
-                    minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_host}"
-                    url = f"ftp://{minio_ftp}/pipelines/pipelines-created/{user_id}/{name}/{name}.hpl"
-                    payload = {"names": [url]}
-
-                    edit_hop = EditAccessProcess(file=remote_file)
-                    edit_hop.remote_request_edit(payload)
-                    logger.info("successfully opened pipeline in hop web UI")
-
-                    hop_client = docker.from_env()
-
-                    # find container by hop_instance label value
-                    user_hop_container = None
-                    all_containers = hop_client.containers.list(all=True, filters={"label": "hop_instance"})
-                    for container in all_containers:
-                        if container.labels.get("hop_instance") == hop_instance_string:
-                            user_hop_container = container
-                            break
-
-                    if not user_hop_container:
-                        logger.info(f"no container found with hop_instance label: {hop_instance_string}")
-                    elif user_hop_container.status != "running":
-                        logger.info(
-                            f"container with hop_instance {hop_instance_string} is not running (status: {user_hop_container.status})"
-                        )
-                    else:
-                        hop_container_response = user_hop_container.exec_run(
-                            f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/explorer-perspective.list "
-                            f"ftp://{minio_ftp}/pipelines/opened-pipelines/{user_id}/explorer-perspective.list"
-                        )
-
-                        if hop_container_response.exit_code != 0:
-                            logger.warning(
-                                "Could not update data orchestration list (exit code %d)",
-                                hop_container_response.exit_code,
-                            )
-
-                        # Download external files
-                        wget_response = user_hop_container.exec_run(
-                            f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/ -P /files/external_files/"
-                        )
-                        if wget_response.exit_code != 0:
-                            logger.warning("External files download failed (exit code %d)", wget_response.exit_code)
-
-                except Exception:
-                    logger.exception("Pipeline file operations failed")
-            else:
-                logger.info("FTP service is down or unreachable, skipping all file operations")
+                hop_manager.copy_minio_object_to_container(
+                    user_hop_container,
+                    "pipelines",
+                    remote_file.lstrip("/"),
+                    "/usr/local/tomcat/webapps/ROOT/audit/default",
+                    storage_client=client,
+                )
+                hop_manager.sync_external_files(user_hop_container, user_id, storage_client=client)
+                logger.info("successfully opened pipeline in Hop Web UI")
 
             response_data = {
                 "name": pipeline.name,
@@ -1108,14 +1038,8 @@ class PipelineUploadExternalFilesView(APIView):
                     status=status.HTTP_503_SERVICE_UNAVAILABLE,
                 )
             else:
-                # download the external file from FTP to hop container
-                external_files_path = "/usr/local/tomcat/webapps/ROOT/config/projects/default/external_files"
-                ftp_download_cmd = f'cd {external_files_path} && wget -r -nd -N "ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/external_files/{user_id}/"'
-                download_result = hop_instance.exec_run(f"bash -c '{ftp_download_cmd}'")
-                if download_result.exit_code != 0:
-                    logger.error("Failed to download external files from FTP")
-                else:
-                    logger.info("external files downloaded successfully from ftp")
+                copied = hop_manager.sync_external_files(hop_instance, user_id, storage_client=client)
+                logger.info("%d external file(s) synced from MinIO", copied)
             return Response({"status": "success"}, status=status.HTTP_200_OK)
         except Exception:
             logger.exception("Failed to upload pipeline external files")

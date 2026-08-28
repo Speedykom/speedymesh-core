@@ -238,8 +238,8 @@ def provision_hop_instance(username, user_id):
     (moved here for SPEED-648 so it can also run lazily on first Playground
     use). Behaviour is unchanged: capacity is guarded by NB_HOP_INSTANCES,
     a full house puts the user on the redis waiting queue, and a fresh
-    container gets its one-time setup (FTP jar, project config, external
-    files sync from MinIO).
+    container gets its one-time setup (project config and external-files sync
+    from MinIO).
 
     Returns None on success, or a JsonResponse the caller should return.
     """
@@ -252,9 +252,7 @@ def provision_hop_instance(username, user_id):
 
     client = manager.get_client()
 
-    # ensure the shared FTP/backup bridge exists — login attaches its container
-    # to the login network (below), but this bridge is shared with the checkout
-    # consumer and the MinIO FTP server
+    # Ensure the checkout network exists before a queued workspace needs it.
     manager.ensure_network(client, manager.get_checkout_network())
 
     hop_instance_string = manager.hop_instance_label(username)
@@ -694,7 +692,7 @@ class HopInstancesCheckout(APIView):
 
         client = manager.get_client()
 
-        # ensure the shared bridge exists for both (hop instances and minio ftp server)
+        # Ensure the network used by checked-out workspace containers exists.
         manager.ensure_network(client, manager.get_checkout_network())
 
         # capacity check, queue claim, port selection and container create/start

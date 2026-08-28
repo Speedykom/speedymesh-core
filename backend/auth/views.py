@@ -28,9 +28,6 @@ from utils.keycloak_auth import (
     get_keycloak_openid,
 )
 
-minio_access_key = os.getenv("MINIO_ACCESS_KEY")
-minio_secret_key = os.getenv("MINIO_SECRET_KEY")
-minio_host = os.getenv("MINIO_HOST")
 PASSWORD_RESET_PURPOSE = "password_reset"
 PASSWORD_RESET_TOKEN_TTL = timedelta(minutes=30)
 # One message for every outcome a caller is allowed to tell apart: an address

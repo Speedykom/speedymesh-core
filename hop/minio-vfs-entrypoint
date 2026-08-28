@@ -1,0 +1,46 @@
+#!/bin/sh
+set -eu
+
+: "${MINIO_URL:?MINIO_URL is required}"
+: "${MINIO_ACCESS_KEY:?MINIO_ACCESS_KEY is required}"
+: "${MINIO_SECRET_KEY:?MINIO_SECRET_KEY is required}"
+
+export MINIO_VFS_CONFIG="/usr/local/tomcat/webapps/ROOT/config/projects/default/metadata/S3ConnectionDefinition/minio.json"
+umask 077
+
+# Hop 2.19 resolves Hop variables in S3 metadata, but does not import arbitrary
+# process environment variables into that variable space. Render the runtime
+# connection without putting credentials in an image layer, pipeline, or argv.
+perl -e '
+  sub json_escape {
+    my ($value) = @_;
+    $value =~ s/\\/\\\\/g;
+    $value =~ s/"/\\"/g;
+    $value =~ s/([\x00-\x1f])/sprintf("\\u%04x", ord($1))/ge;
+    return $value;
+  }
+
+  my $endpoint = $ENV{"MINIO_URL"};
+  $endpoint = "http://$endpoint" unless $endpoint =~ m{^https?://};
+  my $access_key = json_escape($ENV{"MINIO_ACCESS_KEY"});
+  my $secret_key = json_escape($ENV{"MINIO_SECRET_KEY"});
+  $endpoint = json_escape($endpoint);
+
+  open(my $file, ">", $ENV{"MINIO_VFS_CONFIG"}) or die "cannot write MinIO VFS metadata: $!";
+  print $file qq({
+  "cacheTtlSeconds": "5",
+  "partSize": "5MB",
+  "pathStyleAccess": true,
+  "description": "SpeedyMesh MinIO object storage",
+  "endpoint": "$endpoint",
+  "accessKey": "$access_key",
+  "secretKey": "$secret_key",
+  "region": "us-east-1",
+  "name": "minio",
+  "authenticationType": "ACCESS_KEYS"
+}\n);
+  close($file) or die "cannot close MinIO VFS metadata: $!";
+'
+chmod 600 "$MINIO_VFS_CONFIG"
+
+exec "$@"

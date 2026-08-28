@@ -1,0 +1,12 @@
+{
+  "cacheTtlSeconds": "5",
+  "partSize": "5MB",
+  "pathStyleAccess": true,
+  "description": "SpeedyMesh MinIO object storage",
+  "endpoint": "",
+  "accessKey": "",
+  "secretKey": "",
+  "region": "us-east-1",
+  "name": "minio",
+  "authenticationType": "DEFAULT"
+}

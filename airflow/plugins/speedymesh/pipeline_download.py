@@ -14,9 +14,7 @@ PIPELINES_BUCKET = "pipelines"
 HOP_PROJECT_DIR = "/hop/config/projects/default"
 
 # Hop resolves these at run time; they are not Python placeholders.
-PARQUET_OUTPUT_TARGET = (
-    "ftp://${minio_ftp}/data-products/${user_id}/${dag_display_name}/${dag_id}"
-)
+PARQUET_OUTPUT_TARGET = "minio://data-products/${user_id}/${dag_display_name}/${dag_id}"
 
 
 def update_parquet_filename_in_content(xml_content: str, new_filename: str) -> str:

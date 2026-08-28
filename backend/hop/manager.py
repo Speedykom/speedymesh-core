@@ -26,6 +26,7 @@ import io
 import json
 import logging
 import os
+import posixpath
 import tarfile
 
 import docker
@@ -40,7 +41,8 @@ HOP_INSTANCE_PREFIX = "hop_instance_of_"
 QUEUE_NAME = "hop_waiting_queue"
 ALLOC_LOCK = "hop_alloc_lock"
 PORT_BASE = 61000
-HOP_WEBAPP_LIB = "/usr/local/tomcat/webapps/ROOT/WEB-INF/lib"
+HOP_PROJECT_PATH = "/usr/local/tomcat/webapps/ROOT/config/projects/default"
+HOP_EXTERNAL_FILES_PATH = f"{HOP_PROJECT_PATH}/external_files"
 
 
 def hop_instance_label(username):
@@ -75,7 +77,7 @@ def get_image():
     # socket proxy forbids pulls (IMAGES=0, correctly), and every workspace
     # start ends in the error state (SPEED-912). HOP_IMAGE stays honoured as a
     # fallback for anyone who exported it directly.
-    return os.getenv("HOP_INSTANCE_IMAGE") or os.getenv("HOP_IMAGE") or "speedykom/speedy-hop-custom:2.19.0"
+    return os.getenv("HOP_INSTANCE_IMAGE") or os.getenv("HOP_IMAGE") or "speedymesh-hop-minio:2.19.0"
 
 
 def get_mem_limit():
@@ -88,10 +90,6 @@ def get_jvm_opts():
 
 def get_nb_instances():
     return int(os.getenv("NB_HOP_INSTANCES", "2"))
-
-
-def get_commons_net_jar():
-    return os.getenv("HOP_COMMONS_NET_JAR", "/hop/libs/commons-net-3.11.1.jar")
 
 
 # The login path and the queue consumer historically attach the container to
@@ -109,18 +107,17 @@ def get_checkout_network():
 
 
 def minio_env():
-    """MinIO credentials shared by the container env and the FTP setup, and by
-    callers that fail closed before starting a container.
+    """MinIO API settings shared by the container environment and SDK sync.
 
     Returns a dict or None when any of the three values is missing (callers
     fail closed on None rather than starting a half-configured container).
     """
     access_key = os.getenv("MINIO_ACCESS_KEY")
     secret_key = os.getenv("MINIO_SECRET_KEY")
-    host = os.getenv("MINIO_HOST")
-    if not all([access_key, secret_key, host]):
+    url = os.getenv("MINIO_URL")
+    if not all([access_key, secret_key, url]):
         return None
-    return {"access_key": access_key, "secret_key": secret_key, "host": host}
+    return {"access_key": access_key, "secret_key": secret_key, "url": url}
 
 
 # --- docker client & discovery ---------------------------------------------
@@ -194,7 +191,7 @@ def create_container(
             "USER_ID": user_id,
             "MINIO_ACCESS_KEY": minio["access_key"] if minio else None,
             "MINIO_SECRET_KEY": minio["secret_key"] if minio else None,
-            "MINIO_HOST": minio["host"] if minio else None,
+            "MINIO_URL": minio["url"] if minio else None,
             "HOP_OPTIONS": get_jvm_opts(),
         },
         ports=ports,
@@ -232,45 +229,74 @@ def stop_container(container, *, remove, force=False, timeout=None):
         container.remove(force=force)
 
 
+def _put_bytes(container, destination, filename, content):
+    """Copy one in-memory file into a container using Docker's archive API."""
+    archive_buffer = io.BytesIO()
+    with tarfile.open(fileobj=archive_buffer, mode="w") as archive:
+        archive_entry = tarfile.TarInfo(filename)
+        archive_entry.size = len(content)
+        archive_entry.mode = 0o644
+        archive.addfile(archive_entry, io.BytesIO(content))
+    if not container.put_archive(destination, archive_buffer.getvalue()):
+        raise RuntimeError(f"Could not copy {filename} into Hop workspace")
+
+
+def _read_minio_object(storage_client, bucket, object_name):
+    response = storage_client.get_object(bucket, object_name)
+    try:
+        return response.read()
+    finally:
+        response.close()
+        response.release_conn()
+
+
+def copy_minio_object_to_container(container, bucket, object_name, destination, filename=None, storage_client=None):
+    """Copy a MinIO object into a running Hop workspace without FTP."""
+    if storage_client is None:
+        from utils.minio import client as storage_client
+
+    target_name = filename or posixpath.basename(object_name.rstrip("/"))
+    if not target_name:
+        raise ValueError("MinIO object name does not contain a file name")
+    container.exec_run(f"mkdir -p {destination}")
+    content = _read_minio_object(storage_client, bucket, object_name)
+    _put_bytes(container, destination, target_name, content)
+
+
+def sync_external_files(container, user_id, storage_client=None):
+    """Mirror one user's MinIO external-file prefix into their Hop workspace."""
+    if storage_client is None:
+        from utils.minio import client as storage_client
+
+    prefix = f"external_files/{user_id}/"
+    container.exec_run(f"mkdir -p {HOP_EXTERNAL_FILES_PATH}")
+    copied = 0
+    for object_info in storage_client.list_objects("pipelines", prefix=prefix, recursive=True):
+        object_name = object_info.object_name
+        filename = posixpath.basename(object_name.rstrip("/"))
+        if not filename:
+            continue
+        content = _read_minio_object(storage_client, "pipelines", object_name)
+        _put_bytes(container, HOP_EXTERNAL_FILES_PATH, filename, content)
+        copied += 1
+    return copied
+
+
 def run_one_time_setup(container, username, user_id):
-    """One-time setup for a freshly CREATED container: the FTP jar, the Hop
-    project skeleton, and the per-user external-files sync from MinIO.
+    """Create the per-user project skeleton and sync external files from MinIO.
 
     Only called right after :func:`create_container` (never for a restarted
     container). This is the block that used to be copied verbatim in both the
     login and queue-consumer paths.
     """
-    minio = minio_env()
-
-    jar_path = get_commons_net_jar()
-    try:
-        with open(jar_path, "rb") as jar_file:
-            jar_content = jar_file.read()
-    except OSError as exc:
-        raise RuntimeError(f"Bundled Hop FTP library is unavailable: {jar_path}") from exc
-    if not jar_content:
-        raise RuntimeError(f"Bundled Hop FTP library is empty: {jar_path}")
-
-    archive_buffer = io.BytesIO()
-    jar_name = os.path.basename(jar_path)
-    with tarfile.open(fileobj=archive_buffer, mode="w") as archive:
-        archive_entry = tarfile.TarInfo(jar_name)
-        archive_entry.size = len(jar_content)
-        archive_entry.mode = 0o644
-        archive.addfile(archive_entry, io.BytesIO(jar_content))
-    if not container.put_archive(HOP_WEBAPP_LIB, archive_buffer.getvalue()):
-        raise RuntimeError("Bundled Hop FTP library could not be installed")
-    logger.info("hop setup: bundled FTP library installed")
-
-    project_path = "/usr/local/tomcat/webapps/ROOT/config/projects/default"
-    container.exec_run(f"mkdir -p {project_path}")
+    container.exec_run(f"mkdir -p {HOP_PROJECT_PATH}")
 
     hop_projects_json = {
         "projects": [
             {
                 "name": "default",
                 "description": f"User-specific Hop project for {username}",
-                "filename": project_path,
+                "filename": HOP_PROJECT_PATH,
                 "default": True,
             }
         ]
@@ -282,18 +308,10 @@ def run_one_time_setup(container, username, user_id):
     )
     container.exec_run("mkdir -p /usr/local/tomcat/webapps/ROOT/audit/default")
 
-    external_files_path = f"{project_path}/external_files"
-    container.exec_run(f"mkdir -p {external_files_path}")
-    if minio:
-        ftp_cmd = (
-            f"cd {external_files_path} && wget -r -nd "
-            f'"ftp://{minio["access_key"]}:{minio["secret_key"]}@{minio["host"]}'
-            f'/pipelines/external_files/{user_id}/"'
-        )
-        result = container.exec_run(f"bash -c '{ftp_cmd}'")
-        if result.exit_code != 0:
-            logger.warning("hop setup: external files sync failed: %s", result.output.decode())
-        else:
-            logger.info("hop setup: external files synced")
+    try:
+        copied = sync_external_files(container, user_id)
+        logger.info("hop setup: %d external file(s) synced from MinIO", copied)
+    except Exception:
+        logger.warning("hop setup: external files sync from MinIO failed", exc_info=True)
 
     container.restart()

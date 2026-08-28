@@ -54,6 +54,7 @@ class CatalogDataProductSerializer(serializers.ModelSerializer):
     """Minimal serializer for the public catalog — omits sensitive pipeline/port/consumer fields."""
 
     tags = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
+    match_reason = serializers.SerializerMethodField()
 
     class Meta:
         model = DataProduct
@@ -69,7 +70,12 @@ class CatalogDataProductSerializer(serializers.ModelSerializer):
             "enable_preview",
             "team",
             "tags",
+            "match_reason",
         ]
+
+    def get_match_reason(self, obj):
+        """Only set (by `_rank_by_relevance`) when ?recommended=true was requested."""
+        return getattr(obj, "match_reason", None)
 
 
 class LightweightDataProductSerializer(serializers.ModelSerializer):

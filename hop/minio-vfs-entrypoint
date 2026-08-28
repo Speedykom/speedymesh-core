@@ -5,12 +5,12 @@ set -eu
 : "${MINIO_ACCESS_KEY:?MINIO_ACCESS_KEY is required}"
 : "${MINIO_SECRET_KEY:?MINIO_SECRET_KEY is required}"
 
-export MINIO_VFS_CONFIG="/usr/local/tomcat/webapps/ROOT/config/projects/default/metadata/S3ConnectionDefinition/minio.json"
+export MINIO_VFS_CONFIG="/usr/local/tomcat/webapps/ROOT/config/projects/default/metadata/MinioConnectionDefinition/minio.json"
 umask 077
 
-# Hop 2.19 resolves Hop variables in S3 metadata, but does not import arbitrary
-# process environment variables into that variable space. Render the runtime
-# connection without putting credentials in an image layer, pipeline, or argv.
+# Render the native MinIO connection at runtime without putting credentials in
+# an image layer, pipeline, or argv. MINIO_URL accepts host:port, http://host:port,
+# or https://host:port (including bracketed IPv6 hosts).
 perl -e '
   sub json_escape {
     my ($value) = @_;
@@ -21,23 +21,42 @@ perl -e '
   }
 
   my $endpoint = $ENV{"MINIO_URL"};
-  $endpoint = "http://$endpoint" unless $endpoint =~ m{^https?://};
+  my $secure = "false";
+  if ($endpoint =~ s{^https://}{}) {
+    $secure = "true";
+  } else {
+    $endpoint =~ s{^http://}{};
+  }
+  $endpoint =~ s{/+$}{};
+
+  my ($hostname, $port);
+  if ($endpoint =~ /^\[([^]]+)\](?::([0-9]+))?$/) {
+    ($hostname, $port) = ($1, $2);
+  } elsif ($endpoint =~ /^([^:\/]+)(?::([0-9]+))?$/) {
+    ($hostname, $port) = ($1, $2);
+  } else {
+    die "MINIO_URL must be a MinIO host with an optional port\n";
+  }
+  $port = 9000 unless defined $port;
+  die "MINIO_URL port must be between 1 and 65535\n"
+    unless $port >= 1 && $port <= 65535;
+
+  $hostname = json_escape($hostname);
   my $access_key = json_escape($ENV{"MINIO_ACCESS_KEY"});
   my $secret_key = json_escape($ENV{"MINIO_SECRET_KEY"});
-  $endpoint = json_escape($endpoint);
 
   open(my $file, ">", $ENV{"MINIO_VFS_CONFIG"}) or die "cannot write MinIO VFS metadata: $!";
   print $file qq({
   "cacheTtlSeconds": "5",
-  "partSize": "5MB",
-  "pathStyleAccess": true,
+  "partSize": "5242880",
   "description": "SpeedyMesh MinIO object storage",
-  "endpoint": "$endpoint",
+  "endPointHostname": "$hostname",
+  "endPointPort": "$port",
+  "endPointSecure": $secure,
   "accessKey": "$access_key",
   "secretKey": "$secret_key",
   "region": "us-east-1",
-  "name": "minio",
-  "authenticationType": "ACCESS_KEYS"
+  "name": "minio"
 }\n);
   close($file) or die "cannot close MinIO VFS metadata: $!";
 '

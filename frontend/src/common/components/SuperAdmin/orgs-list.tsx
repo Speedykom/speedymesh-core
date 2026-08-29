@@ -11,6 +11,7 @@ import { Plus, Edit3, Trash2, Building2 } from 'lucide-react';
 import DeleteTeamModal from './delete-team';
 import CreateOrgModal from './create-org-modal';
 import EditOrgSidebar from './sidebars/edit-org';
+import { Status } from '@/common/components/ui/Status';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import PageHeading from '@/common/components/ui/PageHeading';
 import OrganizationsMap from './organizations-map';
@@ -21,64 +22,6 @@ const PAGE_SIZE = 10;
 type OrgRow = any;
 type StatusFilter = 'all' | 'active' | 'pending' | 'draft';
 type TeamsFilter = 'all' | '0' | '1-5' | '6+';
-
-function OrgStatusBadge({
-  hasAdmin,
-  hasPendingInvite,
-}: {
-  hasAdmin: boolean;
-  hasPendingInvite: boolean;
-}) {
-  const { t } = useTranslation();
-  if (hasAdmin) {
-    return (
-      <span className="inline-flex items-center gap-[6px] px-2.5 py-1 rounded-full text-[12.5px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-        <svg className="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
-          <circle cx="6" cy="6" r="6" fill="#d1fae5" />
-          <path
-            d="M3.5 6l1.8 1.8L8.5 4.5"
-            stroke="#059669"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-        {t('adminsManagement.statusActive')}
-      </span>
-    );
-  }
-  if (hasPendingInvite) {
-    return (
-      <span className="inline-flex items-center gap-[6px] px-2.5 py-1 rounded-full text-[12.5px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
-        <svg className="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
-          <circle cx="6" cy="6" r="6" fill="#fef3c7" />
-          <path
-            d="M6 3.5v2.5l1.5 1.5"
-            stroke="#d97706"
-            strokeWidth="1.3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-        {t('adminsManagement.statusAwaitingAdmin')}
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-[6px] px-2.5 py-1 rounded-full text-[12.5px] font-medium bg-gray-100 text-gray-500 border border-gray-200">
-      <svg className="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
-        <circle cx="6" cy="6" r="6" fill="#e5e7eb" />
-        <path
-          d="M3.5 6h5"
-          stroke="#9ca3af"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-        />
-      </svg>
-      {t('adminsManagement.statusNoAdmin')}
-    </span>
-  );
-}
 
 export default function OrganizationList() {
   const { t } = useTranslation();
@@ -169,9 +112,21 @@ export default function OrganizationList() {
       header: t('adminsManagement.statusHeader'),
       widthClass: 'w-[15%]',
       render: (item) => (
-        <OrgStatusBadge
-          hasAdmin={!!item.organization_admin}
-          hasPendingInvite={pendingOrgAdminInviteIds.has(item?.id)}
+        <Status
+          status={
+            item.organization_admin
+              ? 'active'
+              : pendingOrgAdminInviteIds.has(item?.id)
+                ? 'awaiting_admin'
+                : 'no_admin'
+          }
+          label={
+            item.organization_admin
+              ? t('adminsManagement.statusActive')
+              : pendingOrgAdminInviteIds.has(item?.id)
+                ? t('adminsManagement.statusAwaitingAdmin')
+                : t('adminsManagement.statusNoAdmin')
+          }
         />
       ),
     },

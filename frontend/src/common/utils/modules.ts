@@ -1,5 +1,6 @@
 import getConfig from 'next/config';
 
+// Keep module names consistent with the backend feature-module mapping.
 export const FEATURE_MODULES = [
   'data-products',
   'data-contracts',

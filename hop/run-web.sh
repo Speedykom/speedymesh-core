@@ -22,6 +22,14 @@ envsubst </usr/local/tomcat/webapps/ROOT/WEB-INF/keycloak.template.json >/usr/lo
 
 set -Euo pipefail
 
+# Hop Web does not run the Hop CLI project activation path. Give every runtime
+# variable space the default project's metadata folder as a JVM property so
+# HopVfs can discover and register named providers (including "minio") when a
+# server-executed pipeline first resolves a VFS path.
+HOP_DEFAULT_METADATA_FOLDER="/usr/local/tomcat/webapps/ROOT/config/projects/default/metadata"
+CATALINA_OPTS="${CATALINA_OPTS:-} -DHOP_METADATA_FOLDER=${HOP_DEFAULT_METADATA_FOLDER}"
+export CATALINA_OPTS
+
 log() {
   # shellcheck disable=SC2046
   echo $(date '+%Y/%m/%d %H:%M:%S')" - ${1}"

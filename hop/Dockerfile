@@ -10,6 +10,7 @@ USER root
 COPY --from=hop-vfs-source /usr/local/tomcat/plugins/tech/minio/ /usr/local/tomcat/plugins/tech/minio/
 COPY minio-vfs.json /usr/local/tomcat/webapps/ROOT/config/projects/default/metadata/MinioConnectionDefinition/minio.json
 COPY minio-vfs-entrypoint /usr/local/bin/minio-vfs-entrypoint
+COPY --chmod=0755 run-web.sh /tmp/run-web.sh
 
 RUN chown -R hop:hop \
       /usr/local/tomcat/plugins/tech/minio \

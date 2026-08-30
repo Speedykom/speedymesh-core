@@ -38,6 +38,9 @@ logger = logging.getLogger(__name__)
 # literal string. The values are unchanged from the previous inline usage.
 HOP_INSTANCE_LABEL = "hop_instance"
 HOP_INSTANCE_PREFIX = "hop_instance_of_"
+HOP_WORKSPACE_GENERATION_LABEL = "speedymesh.hop.workspace-generation"
+HOP_WORKSPACE_IMAGE_LABEL = "speedymesh.hop.workspace-image"
+HOP_WORKSPACE_GENERATION = "minio-vfs-v1"
 QUEUE_NAME = "hop_waiting_queue"
 ALLOC_LOCK = "hop_alloc_lock"
 PORT_BASE = 61000
@@ -158,6 +161,20 @@ def get_container_by_name(client, name):
         return None
 
 
+def workspace_is_current(container):
+    """Whether a workspace was provisioned for the current runtime contract.
+
+    Comparing both an explicit generation and the configured image reference
+    catches FTP-era containers as well as deployments that change the image.
+    A tag alone is insufficient because Compose can rebuild a tag in place.
+    """
+    labels = container.labels or {}
+    return (
+        labels.get(HOP_WORKSPACE_GENERATION_LABEL) == HOP_WORKSPACE_GENERATION
+        and labels.get(HOP_WORKSPACE_IMAGE_LABEL) == get_image()
+    )
+
+
 # --- lifecycle mutations (the single writer) -------------------------------
 def create_container(
     client,
@@ -204,6 +221,8 @@ def create_container(
             "assigned_port": str(assigned_port),
             "username": username,
             "user_id": user_id,
+            HOP_WORKSPACE_GENERATION_LABEL: HOP_WORKSPACE_GENERATION,
+            HOP_WORKSPACE_IMAGE_LABEL: get_image(),
         },
     )
 
@@ -211,6 +230,57 @@ def create_container(
 def start_container(container):
     """Start a stopped workspace container."""
     container.start()
+
+
+def ensure_current_container(
+    client,
+    container,
+    *,
+    hop_instance_string,
+    username,
+    user_id,
+    network,
+    publish_port,
+):
+    """Reuse a current workspace or replace a legacy one in place.
+
+    Returns ``(container, created)``. Replacement preserves the assigned port
+    and therefore its public route. Callers run one-time setup when ``created``
+    is true, using their existing allocator and cleanup semantics.
+    """
+    if workspace_is_current(container):
+        if container.status != "running":
+            start_container(container)
+        return container, False
+
+    labels = container.labels or {}
+    assigned_port = labels.get("assigned_port")
+    if not assigned_port:
+        name = getattr(container, "name", "")
+        if name.startswith("hop") and name[3:].isdigit():
+            assigned_port = name[3:]
+    if not assigned_port:
+        raise RuntimeError(
+            f"Legacy Hop workspace {getattr(container, 'name', '<unknown>')} has no recoverable assigned port"
+        )
+
+    logger.info(
+        "recycling legacy Hop workspace %s (generation=%s image=%s)",
+        getattr(container, "name", "<unknown>"),
+        labels.get(HOP_WORKSPACE_GENERATION_LABEL, "missing"),
+        labels.get(HOP_WORKSPACE_IMAGE_LABEL, "missing"),
+    )
+    stop_container(container, remove=True, force=True, timeout=0)
+    replacement = create_container(
+        client,
+        hop_instance_string=hop_instance_string,
+        username=username,
+        user_id=user_id,
+        assigned_port=assigned_port,
+        network=network,
+        publish_port=publish_port,
+    )
+    return replacement, True
 
 
 def stop_container(container, *, remove, force=False, timeout=None):

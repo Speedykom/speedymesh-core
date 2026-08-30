@@ -351,10 +351,18 @@ def provision_hop_instance(username, user_id):
                     break
 
             if existing_container:
-                container = existing_container
-                if container.status != "running":
-                    manager.start_container(container)
-                else:
+                container, is_new_container = manager.ensure_current_container(
+                    client,
+                    existing_container,
+                    hop_instance_string=hop_instance_string,
+                    username=username,
+                    user_id=user_id,
+                    network=manager.get_login_network(),
+                    publish_port=False,
+                )
+                if is_new_container:
+                    logger.info("recreated legacy container with hop_instance %s", hop_instance_string)
+                elif container.status == "running":
                     logger.info("container %s is already running", container.name)
             else:
                 # container doesn't exist => create a new one
@@ -727,12 +735,26 @@ class HopInstancesCheckout(APIView):
                 # Find existing container by hop_instance label instead of name
                 existing_container = manager.find_container(client, queued_item)
 
+                username = manager.strip_hop_instance_prefix(queued_item)
+                # Resolve the user id for both reuse and replacement. A legacy
+                # workspace is rebuilt with the same current identity contract.
+                user_id = get_user_id_by_username(username)
+
                 if existing_container:
-                    container = existing_container
-                    if container.status != "running":
-                        manager.start_container(container)
-                        logger.info("container restarted with hop_instance %s", queued_item)
-                    else:
+                    container, was_created = manager.ensure_current_container(
+                        client,
+                        existing_container,
+                        hop_instance_string=queued_item,
+                        username=username,
+                        user_id=user_id,
+                        network=manager.get_checkout_network(),
+                        publish_port=True,
+                    )
+                    if was_created:
+                        created_container = container
+                        manager.run_one_time_setup(container, username, user_id)
+                        logger.info("recreated legacy container with hop_instance %s", queued_item)
+                    elif container.status == "running":
                         logger.info("container already running with hop_instance %s", queued_item)
                 else:
                     assigned_port = None
@@ -764,11 +786,6 @@ class HopInstancesCheckout(APIView):
                         )
 
                     if queued_item:
-                        username = manager.strip_hop_instance_prefix(queued_item)
-                        # resolve the user id from the username (the user may be
-                        # outside the SpeedyMesh session — a "logged out" queue drain)
-                        user_id = get_user_id_by_username(username)
-
                         container = manager.create_container(
                             client,
                             hop_instance_string=queued_item,

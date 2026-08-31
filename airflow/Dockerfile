@@ -1,19 +1,17 @@
-# Airflow core version — single source of truth for the base image and the
-# matching official constraints. Keep the core pinned: unpinned plugin installs
-# can otherwise pull Airflow 3.x, making the image's Airflow 2 entrypoint fail.
+# Airflow core version — keep the base image pinned. The image ships the
+# matching official dependency constraints at /home/airflow/constraints.txt;
+# custom packages must resolve against that tested graph so plugin installs
+# cannot upgrade Airflow or its transitive dependencies independently.
 # See SPEED-634.
 ARG AIRFLOW_VERSION=2.10.0
 FROM apache/airflow:${AIRFLOW_VERSION}
 
-# ARGs do not survive across FROM — re-declare so it is visible in this stage
-ARG AIRFLOW_VERSION
-
-# The requirements file makes application-level dependencies reviewable and
-# reproducible. The official constraint set locks their transitive dependency
-# graph to the Python version used by apache/airflow:2.10.0 (Python 3.12).
+# The requirements file makes application-level dependencies reviewable. Use
+# the constraint file embedded in the exact base image so builds do not depend
+# on a remote, mutable constraints branch or a hard-coded Python minor version.
 COPY requirements.txt /requirements.txt
 RUN pip install --no-cache-dir \
-        --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-${AIRFLOW_VERSION}/constraints-3.12.txt" \
+        --constraint /home/airflow/constraints.txt \
         --requirement /requirements.txt \
     && pip check
 

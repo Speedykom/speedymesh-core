@@ -3,6 +3,7 @@ import logging
 import os
 import threading
 import time
+import uuid
 
 import redis
 import requests
@@ -474,6 +475,21 @@ def provision_hop_instance(username, user_id):
 # ---------------------------------------------------------------------------
 
 WS_STATE_TTL = 1200  # seconds; a stale "starting"/"error" state expires on its own
+MIGRATION_ALLOC_LOCK_TTL = 60
+MIGRATION_ALLOC_LOCK_REFRESH_INTERVAL = 20
+
+_REFRESH_LOCK_IF_OWNED = """
+if redis.call('get', KEYS[1]) == ARGV[1] then
+    return redis.call('expire', KEYS[1], ARGV[2])
+end
+return 0
+"""
+_RELEASE_LOCK_IF_OWNED = """
+if redis.call('get', KEYS[1]) == ARGV[1] then
+    return redis.call('del', KEYS[1])
+end
+return 0
+"""
 
 
 def _ws_state_key(username):
@@ -482,6 +498,54 @@ def _ws_state_key(username):
 
 def _ws_lock_key(username):
     return f"hop_ws_lock_{username}"
+
+
+def _refresh_lock_if_owned(key, token, ttl):
+    """Extend a Redis lock only when this request still owns it."""
+    return bool(redis_client_for_hop.eval(_REFRESH_LOCK_IF_OWNED, 1, key, token, ttl))
+
+
+def _release_lock_if_owned(key, token):
+    """Release a Redis lock without deleting a newer holder's lease."""
+    return bool(redis_client_for_hop.eval(_RELEASE_LOCK_IF_OWNED, 1, key, token))
+
+
+class _MigrationAllocatorLock:
+    """Renew a migration lease and expose loss of ownership to the manager."""
+
+    def __init__(self, key, token, ttl=MIGRATION_ALLOC_LOCK_TTL, interval=MIGRATION_ALLOC_LOCK_REFRESH_INTERVAL):
+        self.key = key
+        self.token = token
+        self.ttl = ttl
+        self.interval = interval
+        self._stop = threading.Event()
+        self._ownership_lost = threading.Event()
+        self._thread = None
+
+    def start(self):
+        self._thread = threading.Thread(target=self._renew, daemon=True)
+        self._thread.start()
+
+    def _renew(self):
+        while not self._stop.wait(self.interval):
+            try:
+                if not _refresh_lock_if_owned(self.key, self.token, self.ttl):
+                    logger.error("lost ownership of Hop migration allocator lock")
+                    self._ownership_lost.set()
+                    return
+            except Exception:
+                logger.exception("could not renew Hop migration allocator lock")
+                self._ownership_lost.set()
+                return
+
+    def assert_owned(self):
+        if self._ownership_lost.is_set():
+            raise RuntimeError("Lost workspace migration allocator lock; migration was rolled back safely.")
+
+    def stop(self):
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=self.interval + 1)
 
 
 def read_workspace_state(username):
@@ -741,17 +805,26 @@ class HopWorkspaceMigrationAPIView(APIView):
                     {"status": "error", "message": "Workspace migration is already in progress."}, status=409
                 )
             allocator_acquired = False
+            allocator_lock = None
             try:
                 # Migration replaces a workspace container, so it must share
                 # the allocator critical section with login provisioning and
                 # checkout polling. Otherwise they can scan/create alongside
                 # the replacement and collide on a container name or port.
-                if not redis_client_for_hop.set(manager.ALLOC_LOCK, f"migration:{username}", nx=True, ex=60):
+                allocator_token = f"migration:{username}:{uuid.uuid4().hex}"
+                if not redis_client_for_hop.set(
+                    manager.ALLOC_LOCK,
+                    allocator_token,
+                    nx=True,
+                    ex=MIGRATION_ALLOC_LOCK_TTL,
+                ):
                     return Response(
                         {"status": "error", "message": "Workspace allocator is busy. Please retry shortly."},
                         status=503,
                     )
                 allocator_acquired = True
+                allocator_lock = _MigrationAllocatorLock(manager.ALLOC_LOCK, allocator_token)
+                allocator_lock.start()
                 client = manager.get_client()
                 hop_instance_string = manager.hop_instance_label(username)
                 container = manager.find_container(client, hop_instance_string)
@@ -771,6 +844,7 @@ class HopWorkspaceMigrationAPIView(APIView):
                     publish_port=False,
                     allow_running_migration=True,
                     readiness_check=workspace_answers,
+                    migration_guard=allocator_lock.assert_owned,
                 )
                 clear_workspace_state(username)
                 return Response(
@@ -787,7 +861,8 @@ class HopWorkspaceMigrationAPIView(APIView):
                 return Response({"status": "error", "message": str(error)}, status=500)
             finally:
                 if allocator_acquired:
-                    redis_client_for_hop.delete(manager.ALLOC_LOCK)
+                    allocator_lock.stop()
+                    _release_lock_if_owned(manager.ALLOC_LOCK, allocator_token)
                 redis_client_for_hop.delete(_ws_lock_key(username))
         except Exception as error:
             return Response({"status": "error", "message": str(error)}, status=500)

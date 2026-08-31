@@ -279,6 +279,7 @@ def ensure_current_container(
     publish_port,
     allow_running_migration=False,
     readiness_check=None,
+    migration_guard=None,
 ):
     """Reuse a current workspace or safely replace a legacy one.
 
@@ -317,6 +318,7 @@ def ensure_current_container(
         network=legacy_network,
         publish_port=legacy_publish_port,
         readiness_check=readiness_check,
+        migration_guard=migration_guard,
     )
 
 
@@ -454,13 +456,15 @@ def restore_workspace_checkpoint(container, checkpoint, storage_client=None):
         raise RuntimeError("Could not restore Hop workspace checkpoint")
 
 
-def wait_for_workspace_ready(container, readiness_check):
+def wait_for_workspace_ready(container, readiness_check, migration_guard=None):
     """Wait for the replacement before deleting the rollback container."""
     if readiness_check is None:
         return
     timeout = int(os.getenv("HOP_MIGRATION_READY_TIMEOUT_SECONDS", "120"))
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
+        if migration_guard is not None:
+            migration_guard()
         if readiness_check(container):
             return
         time.sleep(2)
@@ -478,18 +482,25 @@ def migrate_legacy_workspace(
     network,
     publish_port,
     readiness_check=None,
+    migration_guard=None,
 ):
     """Checkpoint, replace and verify a legacy workspace with rollback."""
+    if migration_guard is not None:
+        migration_guard()
     checkpoint = checkpoint_workspace(legacy, user_id)
     original_name = legacy.name
     rollback_name = f"{original_name}-rollback-{uuid.uuid4().hex[:8]}"
     replacement = None
     renamed = False
     try:
+        if migration_guard is not None:
+            migration_guard()
         if legacy.status == "running":
             legacy.stop()
         legacy.rename(rollback_name)
         renamed = True
+        if migration_guard is not None:
+            migration_guard()
         replacement = create_container(
             client,
             hop_instance_string=hop_instance_string,
@@ -499,9 +510,18 @@ def migrate_legacy_workspace(
             network=network,
             publish_port=publish_port,
         )
+        if migration_guard is not None:
+            migration_guard()
         run_one_time_setup(replacement, username, user_id)
+        if migration_guard is not None:
+            migration_guard()
         restore_workspace_checkpoint(replacement, checkpoint)
-        wait_for_workspace_ready(replacement, readiness_check)
+        if migration_guard is None:
+            wait_for_workspace_ready(replacement, readiness_check)
+        else:
+            wait_for_workspace_ready(replacement, readiness_check, migration_guard)
+        if migration_guard is not None:
+            migration_guard()
         legacy.remove(force=False)
         logger.info("migrated Hop workspace %s to %s", original_name, replacement.name)
         return replacement, True, True

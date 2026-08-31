@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { isValidObjectOrPropertyName } from '@/common/utils/formValidators';
 import { LOGICAL_TYPES, AVAILABLE_CONSTRAINTS } from '../utils/constants';
 import type { Property } from '../interface';
+import Input from '@/common/components/ui/Input/Input';
 
 interface PropertyFormProps {
   newProperty: Property;
@@ -13,9 +14,6 @@ interface PropertyFormProps {
   setEditingProperty: (index: number | null) => void;
   editingProperty: number | null;
 }
-
-const INPUT_CLS =
-  'w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white';
 
 export const PropertyForm = ({
   newProperty,
@@ -36,9 +34,10 @@ export const PropertyForm = ({
     });
   };
 
+  const nameValidation = isValidObjectOrPropertyName(newProperty.name, t);
+
   const isPropertyValid = (): boolean =>
-    isValidObjectOrPropertyName(newProperty.name, t).isValid &&
-    newProperty.logicalType !== '';
+    nameValidation.isValid && newProperty.logicalType !== '';
 
   const cancel = () => {
     setIsAddingProperty(false);
@@ -72,34 +71,23 @@ export const PropertyForm = ({
       </div>
 
       {/* Property Name */}
-      <div>
-        <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
-          {t('dataContract.addDataContract.labels.propertyName')}
-        </label>
-        <input
-          type="text"
-          value={newProperty.name}
-          onChange={(e) =>
-            setNewProperty({ ...newProperty, name: e.target.value })
-          }
-          placeholder={
-            t('dataContract.addDataContract.placeholders.propertyName') || ''
-          }
-          className={`${INPUT_CLS} ${
-            newProperty.name &&
-            !isValidObjectOrPropertyName(newProperty.name, t).isValid
-              ? 'border-red-400'
-              : ''
-          }`}
-          data-testid="dc-prop-name"
-        />
-        {newProperty.name &&
-          !isValidObjectOrPropertyName(newProperty.name, t).isValid && (
-            <p className="mt-1 text-[12px] text-red-500">
-              {isValidObjectOrPropertyName(newProperty.name, t).errorMessage}
-            </p>
-          )}
-      </div>
+      <Input
+        type="text"
+        label={t('dataContract.addDataContract.labels.propertyName')}
+        value={newProperty.name}
+        onChange={(e) =>
+          setNewProperty({ ...newProperty, name: e.target.value })
+        }
+        placeholder={
+          t('dataContract.addDataContract.placeholders.propertyName') || ''
+        }
+        error={
+          newProperty.name && !nameValidation.isValid
+            ? nameValidation.errorMessage
+            : undefined
+        }
+        data-testid="dc-prop-name"
+      />
 
       {/* Logical Type */}
       <div>

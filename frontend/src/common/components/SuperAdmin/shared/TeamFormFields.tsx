@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { AdminSelector, type AdminSelectorResult } from './AdminSelector';
 import { Avatar } from '@/common/components/ui/Avatar';
+import Input from '@/common/components/ui/Input/Input';
 
 export interface CurrentAdmin {
   id: string;
@@ -52,16 +53,24 @@ export function TeamFormFields({
         {isLoadingTeam ? (
           <div className="h-[42px] rounded-lg bg-gray-100 animate-pulse" />
         ) : (
-          <input
+          <Input
             type="text"
             value={teamName}
             onChange={(e) => onTeamNameChange(e.target.value)}
             placeholder={t('createTeamModal.teamNamePlaceholder')}
-            className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder-gray-400 shadow-sm transition-shadow"
+            aria-invalid={!!teamNameError}
+            aria-describedby={teamNameError ? 'team-name-error' : undefined}
+            inputClassName={
+              teamNameError
+                ? 'border-red-400 focus:border-red-500 focus:ring-red-500'
+                : undefined
+            }
           />
         )}
         {teamNameError && (
-          <p className="text-[12.5px] text-red-500 mt-1.5">{teamNameError}</p>
+          <p id="team-name-error" className="text-[12.5px] text-red-500 mt-1.5">
+            {teamNameError}
+          </p>
         )}
       </div>
 

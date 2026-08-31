@@ -482,6 +482,7 @@ export default function DataProductList() {
           placeholder={t('dataProduct.list.searchPlaceholder', {
             defaultValue: 'Search for data products by name',
           })}
+          disabled={isCreatingProduct}
         />
 
         {/* Add New */}

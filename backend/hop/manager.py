@@ -10,9 +10,8 @@ five-file edit and the two create paths had already drifted (different network,
 different port publishing).
 
 This module is now the ONLY code that talks to the Docker daemon for Hop
-workspaces: ``grep -rn "docker.from_env" backend/`` should show it here alone
-(the pipeline-execution containers in ``pipeline.views`` are a separate
-concern). Callers keep their own orchestration policy — capacity math, the
+workspaces: per-user workspace callers use this module for discovery as well
+as lifecycle mutations. Callers keep their own orchestration policy — capacity math, the
 Redis allocator lock, queue handling and the async state machine from
 SPEED-648/654 — and use the helpers here for every daemon interaction.
 
@@ -171,6 +170,18 @@ def find_container(client, hop_instance_string):
         if container.labels.get(HOP_INSTANCE_LABEL) == hop_instance_string:
             return container
     return None
+
+
+def find_current_container(client, hop_instance_string):
+    """Return one user's workspace only when it matches the current contract.
+
+    Pipeline routes use this guard before copying/opening files so a legacy
+    workspace can only be changed through its owner-confirmed migration flow.
+    """
+    container = find_container(client, hop_instance_string)
+    if container is not None and not workspace_is_current(container):
+        raise WorkspaceMigrationRequired(container)
+    return container
 
 
 def get_container_by_name(client, name):

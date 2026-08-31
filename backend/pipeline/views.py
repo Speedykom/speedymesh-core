@@ -489,6 +489,29 @@ class MergePipelineCreateView(APIView):
                 status=status.HTTP_409_CONFLICT,
             )
 
+        # Do this before writing any per-user input objects: legacy Hop
+        # workspaces are read-only until their owner completes migration.
+        try:
+            hop_client = hop_manager.get_client()
+            username = get_user_by_id(user_id)["username"]
+            hop_instance_string = hop_manager.hop_instance_label(username)
+            hop_instance = hop_manager.find_current_container(hop_client, hop_instance_string)
+        except hop_manager.WorkspaceMigrationRequired:
+            return Response(
+                {"status": "Fail", "message": "Upgrade your Hop workspace before changing pipeline files."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        if not hop_instance:
+            return Response(
+                {"status": "Fail", "message": "user's hop instance not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if hop_instance.status != "running":
+            return Response(
+                {"status": "Fail", "message": "User's hop instance is not running"},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
         input_paths = {}
         schemas = {}
 
@@ -511,32 +534,10 @@ class MergePipelineCreateView(APIView):
                     {"status": "Fail", "message": f"Error copying file: {str(e)}"},
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 )
-        # Sync the external parquet files into user specific Hop container
+        # Sync the external parquet files into the already generation-gated Hop container.
         try:
-            DockerClient = docker.from_env()
-            username = get_user_by_id(user_id)["username"]
-            hop_instance_string = f"hop_instance_of_{username}"
-            hop_instance = None
-            all_containers = DockerClient.containers.list(all=True, filters={"label": "hop_instance"})
-            for container in all_containers:
-                if container.labels.get("hop_instance") == hop_instance_string:
-                    hop_instance = container
-                    break
-
-            if not hop_instance:
-                logger.info(f"no container found with hop_instance label: {hop_instance_string}")
-                return Response(
-                    {"status": "Fail", "message": "user's hop instance not found"},
-                    status=status.HTTP_404_NOT_FOUND,
-                )
-            elif hop_instance.status != "running":
-                return Response(
-                    {"status": "Fail", "message": "User's hop instance is not running"},
-                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
-                )
-            else:
-                copied = hop_manager.sync_external_files(hop_instance, user_id, storage_client=client)
-                logger.info("%d external file(s) synced from MinIO", copied)
+            copied = hop_manager.sync_external_files(hop_instance, user_id, storage_client=client)
+            logger.info("%d external file(s) synced from MinIO", copied)
         except Exception as e:
             logger.error("Error syncing external files into Hop container: %s", e)
             return Response(
@@ -621,20 +622,21 @@ class PipelineDetailView(APIView):
             # Get pipeline from PostgreSQL
             pipeline = Pipeline.objects.get(owner_id=user_id, name=name)
 
+            hop_client = hop_manager.get_client()
+            try:
+                user_hop_container = hop_manager.find_current_container(hop_client, hop_instance_string)
+            except hop_manager.WorkspaceMigrationRequired:
+                return Response(
+                    {"status": "error", "message": "Upgrade your Hop workspace before opening pipeline files."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+
             # Store a credential-free VFS path and place the explorer list in
             # the running workspace through the Docker archive API.
             url = f"minio://pipelines/pipelines-created/{user_id}/{name}/{name}.hpl"
             payload = {"names": [url]}
             edit_hop = EditAccessProcess(file=remote_file)
             edit_hop.remote_request_edit(payload)
-
-            hop_client = docker.from_env()
-            user_hop_container = None
-            all_containers = hop_client.containers.list(all=True, filters={"label": "hop_instance"})
-            for container in all_containers:
-                if container.labels.get("hop_instance") == hop_instance_string:
-                    user_hop_container = container
-                    break
 
             if not user_hop_container:
                 logger.info(f"no container found with hop_instance label: {hop_instance_string}")
@@ -941,10 +943,27 @@ class PipelineUploadExternalFilesView(APIView):
         if uploaded_file_is_too_large(uploaded_file):
             return file_too_large_response()
 
-        DockerClient = docker.from_env()
         user_id = get_current_user_id(request)
         username = get_user_by_id(user_id)["username"]
-        hop_instance_string = f"hop_instance_of_{username}"
+        hop_instance_string = hop_manager.hop_instance_label(username)
+        try:
+            hop_client = hop_manager.get_client()
+            hop_instance = hop_manager.find_current_container(hop_client, hop_instance_string)
+        except hop_manager.WorkspaceMigrationRequired:
+            return Response(
+                {"status": "Fail", "message": "Upgrade your Hop workspace before uploading external files."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        if not hop_instance:
+            return Response(
+                {"status": "Fail", "message": "user's hop instance not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if hop_instance.status != "running":
+            return Response(
+                {"status": "Fail", "message": "User's hop instance is not running"},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
 
         name = uploaded_file.name
         file_extension = os.path.splitext(name)[1]
@@ -1019,27 +1038,8 @@ class PipelineUploadExternalFilesView(APIView):
                 length=os.path.getsize(local_save_path),
             )
 
-            hop_instance = None
-            all_containers = DockerClient.containers.list(all=True, filters={"label": "hop_instance"})
-            for container in all_containers:
-                if container.labels.get("hop_instance") == hop_instance_string:
-                    hop_instance = container
-                    break
-
-            if not hop_instance:
-                logger.info(f"no container found with hop_instance label: {hop_instance_string}")
-                return Response(
-                    {"status": "Fail", "message": "user's hop instance not found"},
-                    status=status.HTTP_404_NOT_FOUND,
-                )
-            elif hop_instance.status != "running":
-                return Response(
-                    {"status": "Fail", "message": "User's hop instance is not running"},
-                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
-                )
-            else:
-                copied = hop_manager.sync_external_files(hop_instance, user_id, storage_client=client)
-                logger.info("%d external file(s) synced from MinIO", copied)
+            copied = hop_manager.sync_external_files(hop_instance, user_id, storage_client=client)
+            logger.info("%d external file(s) synced from MinIO", copied)
             return Response({"status": "success"}, status=status.HTTP_200_OK)
         except Exception:
             logger.exception("Failed to upload pipeline external files")

@@ -448,7 +448,9 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
                   disabled={isMigrating}
                   className="h-8 rounded-[8px] bg-amber-700 px-3 text-white transition-colors hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {isMigrating ? t('hop.migration.upgrading') : t('hop.migration.action')}
+                  {isMigrating
+                    ? t('hop.migration.upgrading')
+                    : t('hop.migration.action')}
                 </button>
               </div>
             )}

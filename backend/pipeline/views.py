@@ -654,7 +654,6 @@ class PipelineDetailView(APIView):
 
             # Get pipeline from PostgreSQL
             pipeline = Pipeline.objects.get(owner_id=user_id, name=name)
-            ensure_pipeline_directory_marker(user_id, name)
 
             hop_client = hop_manager.get_client()
             try:
@@ -664,6 +663,10 @@ class PipelineDetailView(APIView):
                     {"status": "error", "message": "Upgrade your Hop workspace before opening pipeline files."},
                     status=status.HTTP_409_CONFLICT,
                 )
+
+            # A rejected legacy workspace must not mutate MinIO. Backfill the
+            # VFS directory marker only after the workspace generation gate.
+            ensure_pipeline_directory_marker(user_id, name)
 
             # Store a credential-free VFS path and place the explorer list in
             # the running workspace through the Docker archive API.

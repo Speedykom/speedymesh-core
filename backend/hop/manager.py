@@ -355,7 +355,7 @@ def _checkpoint_member_is_safe(name):
     """Only persist user work; never carry Hop metadata or credentials."""
     clean = posixpath.normpath(name).lstrip("/")
     parts = clean.split("/")
-    return clean not in ("", ".") and ".." not in parts and not {"metadata", "external_files"}.intersection(parts)
+    return clean not in ("", ".") and ".." not in parts and parts[0] not in {"metadata", "external_files"}
 
 
 def _append_checkpoint_path(destination, source, path):

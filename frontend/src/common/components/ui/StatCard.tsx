@@ -1,10 +1,12 @@
 import type { ReactNode, ElementType } from 'react';
 import { motion } from 'framer-motion';
+import Link from 'next/link';
 
 interface BaseProps {
   label: string;
   loading?: boolean;
   className?: string;
+  href?: string;
 }
 
 interface IconVariantProps extends BaseProps {
@@ -34,27 +36,41 @@ const Skeleton = ({ className }: { className: string }) => (
 
 const hoverAnimation = { y: -3, transition: { duration: 0.2 } };
 
+function CardShell({ href, children }: { href?: string; children: ReactNode }) {
+  if (!href) return <>{children}</>;
+  return (
+    <Link
+      href={href}
+      className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
+    >
+      {children}
+    </Link>
+  );
+}
+
 export function StatCard(props: StatCardProps) {
   const { label, loading = false, className = '' } = props;
 
   if (props.variant === 'bar') {
     return (
-      <motion.div
-        whileHover={hoverAnimation}
-        className={`flex items-center justify-between gap-3 p-4 rounded-lg border border-gray-100 ${className}`}
-        style={{ borderLeftWidth: '4px', borderLeftColor: props.borderColor }}
-      >
-        <span className="text-[13px] text-gray-500 truncate min-w-0">
-          {label}
-        </span>
-        {loading ? (
-          <Skeleton className="h-6 w-10 flex-shrink-0" />
-        ) : (
-          <span className="text-[22px] font-normal text-gray-900 leading-none flex-shrink-0">
-            {props.value}
+      <CardShell href={props.href}>
+        <motion.div
+          whileHover={hoverAnimation}
+          className={`flex items-center justify-between gap-3 p-4 rounded-lg border border-gray-100 ${className}`}
+          style={{ borderLeftWidth: '4px', borderLeftColor: props.borderColor }}
+        >
+          <span className="text-[13px] text-gray-500 truncate min-w-0">
+            {label}
           </span>
-        )}
-      </motion.div>
+          {loading ? (
+            <Skeleton className="h-6 w-10 flex-shrink-0" />
+          ) : (
+            <span className="text-[22px] font-normal text-gray-900 leading-none flex-shrink-0">
+              {props.value}
+            </span>
+          )}
+        </motion.div>
+      </CardShell>
     );
   }
 
@@ -62,47 +78,51 @@ export function StatCard(props: StatCardProps) {
 
   if (variant === 'hero') {
     return (
-      <motion.div
-        whileHover={hoverAnimation}
-        className={`bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 ${className}`}
-      >
-        <div
-          className={`w-8 h-8 rounded-lg flex items-center justify-center mb-3 ${accent}`}
+      <CardShell href={props.href}>
+        <motion.div
+          whileHover={hoverAnimation}
+          className={`bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 ${className}`}
         >
-          <Icon className="w-4 h-4" />
-        </div>
-        {loading ? (
-          <Skeleton className="h-6 w-14 mb-1.5" />
-        ) : (
-          <p className="text-[22px] font-semibold text-gray-900 leading-none tracking-tight">
-            {props.value}
-          </p>
-        )}
-        <p className="text-[12px] text-gray-500 mt-1.5">{label}</p>
-      </motion.div>
+          <div
+            className={`w-8 h-8 rounded-lg flex items-center justify-center mb-3 ${accent}`}
+          >
+            <Icon className="w-4 h-4" />
+          </div>
+          {loading ? (
+            <Skeleton className="h-6 w-14 mb-1.5" />
+          ) : (
+            <p className="text-[22px] font-semibold text-gray-900 leading-none tracking-tight">
+              {props.value}
+            </p>
+          )}
+          <p className="text-[12px] text-gray-500 mt-1.5">{label}</p>
+        </motion.div>
+      </CardShell>
     );
   }
 
   return (
-    <motion.div
-      whileHover={hoverAnimation}
-      className={`bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 flex items-center gap-4 ${className}`}
-    >
-      <div
-        className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${accent}`}
+    <CardShell href={props.href}>
+      <motion.div
+        whileHover={hoverAnimation}
+        className={`bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 flex items-center gap-4 ${className}`}
       >
-        <Icon className="w-[18px] h-[18px]" />
-      </div>
-      <div className="min-w-0">
-        {loading ? (
-          <Skeleton className="h-5 w-12 mb-1" />
-        ) : (
-          <p className="text-xl font-semibold text-gray-900 leading-none truncate">
-            {props.value}
-          </p>
-        )}
-        <p className="text-xs text-gray-500 mt-0.5">{label}</p>
-      </div>
-    </motion.div>
+        <div
+          className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${accent}`}
+        >
+          <Icon className="w-[18px] h-[18px]" />
+        </div>
+        <div className="min-w-0">
+          {loading ? (
+            <Skeleton className="h-5 w-12 mb-1" />
+          ) : (
+            <p className="text-xl font-semibold text-gray-900 leading-none truncate">
+              {props.value}
+            </p>
+          )}
+          <p className="text-xs text-gray-500 mt-0.5">{label}</p>
+        </div>
+      </motion.div>
+    </CardShell>
   );
 }

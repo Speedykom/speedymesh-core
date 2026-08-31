@@ -895,6 +895,7 @@ function OrgAdminDashboard() {
               loading={statsLoading}
               icon={Users}
               accent="bg-primary/10 text-primary"
+              href="/organizations/teams"
             />
 
             <StatCard
@@ -904,6 +905,7 @@ function OrgAdminDashboard() {
               loading={statsLoading}
               icon={User}
               accent="bg-[#00426b]/10 text-[#00426b]"
+              href="/accounts"
             />
 
             <StatCard
@@ -913,6 +915,7 @@ function OrgAdminDashboard() {
               loading={statsLoading}
               icon={Clock}
               accent="bg-amber-50 text-amber-600"
+              href="/accounts?tab=pendingInvitations"
             />
 
             <StatCard
@@ -922,6 +925,7 @@ function OrgAdminDashboard() {
               loading={statsLoading}
               icon={MessageSquareText}
               accent="bg-[#655dfc]/10 text-[#655dfc]"
+              href="/accounts"
             />
           </div>
 

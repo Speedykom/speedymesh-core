@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useRouter } from 'next/router';
 import {
   Building2,
   Users,
@@ -1765,9 +1766,16 @@ function buildInvitationColumns(
 
 export default function AccountsPage() {
   const { t } = useTranslation();
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<'allUsers' | 'pendingInvitations'>(
     'allUsers'
   );
+  useEffect(() => {
+    if (router.query.tab === 'pendingInvitations') {
+      setActiveTab('pendingInvitations');
+    }
+  }, [router.query.tab]);
+
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showFiltersModal, setShowFiltersModal] = useState(false);
   const [invitedEmail, setInvitedEmail] = useState('');

@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { ModuleGate } from '@/common/components/ui/ModuleGate';
+import { isModuleEnabled } from '@/common/utils/modules';
+import { usePermission } from '@/common/hooks/use-permission';
 import GrowthChart, {
   ChartSeries,
 } from '@/modules/home/components/GrowthChart';
@@ -429,6 +431,23 @@ function TeamAdminDashboard() {
   } = useGetTeamInboundRequestsQuery();
   const [updateRequest] = useUpdateAccessRequestMutation();
   const [processingIds, setProcessingIds] = useState<Set<string>>(new Set());
+  const { hasPermission } = usePermission();
+
+  const pipelinesHref =
+    isModuleEnabled('pipelines') && hasPermission('pipeline:read')
+      ? '/pipelines'
+      : undefined;
+  const dataProductsHref =
+    isModuleEnabled('data-products') && hasPermission('data-product:read')
+      ? '/data-products'
+      : undefined;
+  const dataContractsHref =
+    isModuleEnabled('data-contracts') && hasPermission('data-contract:read')
+      ? '/data-contracts'
+      : undefined;
+  const accessRequestsHref = isModuleEnabled('access-requests')
+    ? '/access-requests'
+    : undefined;
 
   const pipelineCount = useCountUp(stats?.pipeline_count ?? 0, 900, 220);
   const productCount = useCountUp(stats?.data_product_count ?? 0, 900, 310);
@@ -528,6 +547,7 @@ function TeamAdminDashboard() {
               loading={statsLoading}
               icon={Workflow}
               accent="bg-primary/10 text-primary"
+              href={pipelinesHref}
             />
 
             <StatCard
@@ -537,6 +557,7 @@ function TeamAdminDashboard() {
               loading={statsLoading}
               icon={Database}
               accent="bg-[#00426b]/10 text-[#00426b]"
+              href={dataProductsHref}
             />
 
             <StatCard
@@ -546,6 +567,7 @@ function TeamAdminDashboard() {
               loading={statsLoading}
               icon={FileCheck}
               accent="bg-amber-50 text-amber-600"
+              href={dataContractsHref}
             />
 
             <StatCard
@@ -555,6 +577,7 @@ function TeamAdminDashboard() {
               loading={statsLoading}
               icon={KeyRound}
               accent="bg-[#655dfc]/10 text-[#655dfc]"
+              href={accessRequestsHref}
             />
           </div>
 

@@ -402,8 +402,13 @@ AWS_S3_FILE_OVERWRITE = False
 AWS_DEFAULT_REGION = "us-east-1"
 AWS_S3_SECURE_URLS = False
 AWS_S3_VERIFY = False
-DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600  # 100 MB
-FILE_UPLOAD_MAX_MEMORY_SIZE = 104857600  # 100 MB
+# This is the actual per-file upload acceptance limit. The Django memory
+# settings below remain spooling/form-data settings, not file-size validation.
+UPLOAD_MAX_FILE_SIZE_BYTES = env.int("UPLOAD_MAX_FILE_SIZE_BYTES", default=104857600)
+if UPLOAD_MAX_FILE_SIZE_BYTES <= 0:
+    raise ValueError("UPLOAD_MAX_FILE_SIZE_BYTES must be a positive integer")
+DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600  # multipart non-file fields only
+FILE_UPLOAD_MAX_MEMORY_SIZE = 104857600  # memory-to-disk spooling threshold
 
 CHANNEL_LAYERS = {
     "default": {

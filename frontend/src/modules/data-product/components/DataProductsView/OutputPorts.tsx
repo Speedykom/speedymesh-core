@@ -4,6 +4,7 @@ import type { DataContract } from '@/modules/data-contract/interface';
 import { useTranslation } from 'react-i18next';
 import { Share2, Info } from 'lucide-react';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { Status } from '@/common/components/ui/Status';
 
 interface OutputPortsProps {
   dataProduct: DataProduct;
@@ -31,30 +32,6 @@ function SectionLabel({ label }: { label: string }) {
     <p className="px-6 py-2.5 text-[11px] font-semibold text-[#717171] uppercase tracking-widest bg-[#f9fafb] border-b border-[#ebe6e8]">
       {label}
     </p>
-  );
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const s = status.toLowerCase();
-  const active = s === 'active';
-  const draft = s === 'draft';
-  const className = active
-    ? 'bg-green-50 text-green-700 border-green-200'
-    : draft
-      ? 'bg-amber-50 text-amber-700 border-amber-200'
-      : 'bg-[#f5f3f4] text-[#717171] border-[#ebe6e8]';
-  const dotClass = active
-    ? 'bg-green-500'
-    : draft
-      ? 'bg-amber-500'
-      : 'bg-[#717171]';
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${className}`}
-    >
-      <span className={`w-1.5 h-1.5 rounded-full ${dotClass}`} />
-      <span className="capitalize">{status}</span>
-    </span>
   );
 }
 
@@ -182,7 +159,12 @@ function ContractPortCard({ contractId }: { contractId: string }) {
         <span className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
           {t('outputPorts.portLabel')}
         </span>
-        {status && <StatusBadge status={status} />}
+        {status && (
+          <Status
+            status={status}
+            label={status.charAt(0).toUpperCase() + status.slice(1)}
+          />
+        )}
       </div>
 
       {/* Contract metadata */}

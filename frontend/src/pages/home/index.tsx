@@ -34,6 +34,7 @@ import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-req
 import { useUpdateAccessRequestMutation } from '@/modules/data-product/data-product';
 import type { ActivityItem } from '@/modules/superadmin-dashboard/interface';
 import { inter } from '@/lib/typography';
+import { Status } from '@/common/components/ui/Status';
 import {
   Workflow,
   Database,
@@ -647,12 +648,6 @@ function TeamAdminDashboard() {
                     {inboundRequests.map((req) => {
                       const isPending = req.status === 'PENDING';
                       const isProcessing = processingIds.has(req.id);
-                      const statusColor =
-                        req.status === 'APPROVED'
-                          ? 'text-green-600 bg-green-50'
-                          : req.status === 'DENIED'
-                            ? 'text-red-600 bg-red-50'
-                            : 'text-amber-600 bg-amber-50';
                       const statusLabel =
                         req.status === 'APPROVED'
                           ? t('teamDashboard.approved')
@@ -675,11 +670,7 @@ function TeamAdminDashboard() {
                             <p className="text-[12px] text-gray-500 truncate">
                               {req.resource_name}
                             </p>
-                            <span
-                              className={`inline-block text-[11px] font-medium px-1.5 py-0.5 rounded mt-0.5 ${statusColor}`}
-                            >
-                              {statusLabel}
-                            </span>
+                            <Status status={req.status} label={statusLabel} />
                           </div>
                           {isPending && (
                             <div className="flex gap-2 flex-shrink-0">
@@ -1004,12 +995,6 @@ function StandardUserDashboard() {
                     {sentRequests.map((req) => {
                       const initials = (req.resource?.name ||
                         '?')[0].toUpperCase();
-                      const statusColor =
-                        req.status === 'APPROVED'
-                          ? 'text-green-600 bg-green-50'
-                          : req.status === 'DENIED'
-                            ? 'text-red-600 bg-red-50'
-                            : 'text-amber-600 bg-amber-50';
                       const statusLabel =
                         req.status === 'APPROVED'
                           ? t('userDashboard.statusApproved')
@@ -1037,11 +1022,7 @@ function StandardUserDashboard() {
                                 Owner: {ownerName}
                               </p>
                             )}
-                            <span
-                              className={`inline-block text-[11px] font-medium px-1.5 py-0.5 rounded mt-0.5 ${statusColor}`}
-                            >
-                              {statusLabel}
-                            </span>
+                            <Status status={req.status} label={statusLabel} />
                           </div>
                           {req.status === 'APPROVED' && (
                             <button className="flex-shrink-0 px-3 py-1.5 text-[12px] font-medium text-white bg-primary rounded-md hover:bg-primary-hover transition-colors">

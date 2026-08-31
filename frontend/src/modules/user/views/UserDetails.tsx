@@ -1,15 +1,10 @@
-import { Text, Badge } from '@tremor/react';
-import {
-  CheckIcon,
-  XMarkIcon,
-  WifiIcon,
-  SignalSlashIcon,
-} from '@heroicons/react/24/outline';
+import { Text } from '@tremor/react';
 import { useGetUserAvatarQuery, useGetUserQuery } from '@/modules/user/user';
 import { useRouter } from 'next/router';
 
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/common/components/ui/Avatar';
+import { Status } from '@/common/components/ui/Status';
 
 export const UserDetails = () => {
   const router = useRouter();
@@ -139,15 +134,12 @@ export const UserDetails = () => {
                   >
                     {t('user.emailStatus')}
                   </label>
-                  {data?.emailVerified ? (
-                    <Badge color="indigo" icon={CheckIcon}>
-                      {t('user.enable')}
-                    </Badge>
-                  ) : (
-                    <Badge color="red" icon={XMarkIcon}>
-                      {t('user.disable')}
-                    </Badge>
-                  )}
+                  <Status
+                    status={data?.emailVerified ? 'verified' : 'disabled'}
+                    label={t(
+                      data?.emailVerified ? 'user.enable' : 'user.disable'
+                    )}
+                  />
                 </div>
               </div>
               <div className="w-full lg:w-6/12 px-4">
@@ -158,15 +150,10 @@ export const UserDetails = () => {
                   >
                     {t('user.userStatus')}
                   </label>
-                  {data?.enabled ? (
-                    <Badge color="green" icon={WifiIcon}>
-                      {t('user.active')}
-                    </Badge>
-                  ) : (
-                    <Badge color="red" icon={SignalSlashIcon}>
-                      {t('user.inactive')}
-                    </Badge>
-                  )}
+                  <Status
+                    status={data?.enabled ? 'active' : 'inactive'}
+                    label={t(data?.enabled ? 'user.active' : 'user.inactive')}
+                  />
                 </div>
               </div>
               <div className="w-full lg:w-6/12 px-4">

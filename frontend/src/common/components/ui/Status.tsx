@@ -1,0 +1,187 @@
+import { ReactNode } from 'react';
+import {
+  LuCheck,
+  LuMinus,
+  LuClock,
+  LuX,
+  LuMoreHorizontal,
+  LuPause,
+  LuAlertCircle,
+  LuArrowRight,
+  LuLoader,
+  LuLock,
+  LuEye,
+} from 'react-icons/lu';
+
+// Vocabulary from every module currently rendering a status:
+// - active/disabled: Users
+// - pending/accepted/cancelled: Invitations
+// - approved/denied/revoked: Access Requests, Team Dashboard
+// - success/running/queued/failed/error/unknown: Data Product / DAG pipeline status
+// - locked/preview: Data Catalog access-state badges
+
+type StatusVariant =
+  | 'success'
+  | 'warning'
+  | 'danger'
+  | 'neutral'
+  | 'purple'
+  | 'blue';
+
+interface StatusMeta {
+  variant: StatusVariant;
+  icon?: ReactNode;
+}
+
+const ICON_SIZE = 'h-3 w-3 flex-shrink-0';
+
+const STATUS_MAP: Record<string, StatusMeta> = {
+  active: { variant: 'success', icon: <LuCheck className={ICON_SIZE} /> },
+  draft: { variant: 'neutral', icon: <LuClock className={ICON_SIZE} /> },
+  enabled: { variant: 'success', icon: <LuCheck className={ICON_SIZE} /> },
+  accepted: { variant: 'success', icon: <LuCheck className={ICON_SIZE} /> },
+  approved: { variant: 'success', icon: <LuCheck className={ICON_SIZE} /> },
+  success: { variant: 'success', icon: <LuCheck className={ICON_SIZE} /> },
+  verified: { variant: 'blue', icon: <LuCheck className={ICON_SIZE} /> },
+  no_admin: { variant: 'neutral', icon: <LuMinus className={ICON_SIZE} /> },
+  unknown: { variant: 'neutral' },
+  awaiting_admin: {
+    variant: 'warning',
+    icon: <LuClock className={ICON_SIZE} />,
+  },
+  pending: {
+    variant: 'warning',
+    icon: <LuMoreHorizontal className={ICON_SIZE} />,
+  },
+  queued: {
+    variant: 'warning',
+    icon: <LuMoreHorizontal className={ICON_SIZE} />,
+  },
+  running: { variant: 'warning', icon: <LuLoader className={ICON_SIZE} /> },
+  revoked: { variant: 'danger', icon: <LuX className={ICON_SIZE} /> },
+  invited: { variant: 'warning', icon: <LuArrowRight className={ICON_SIZE} /> },
+  inactive: { variant: 'danger', icon: <LuX className={ICON_SIZE} /> },
+  disabled: { variant: 'danger', icon: <LuX className={ICON_SIZE} /> },
+  cancelled: { variant: 'danger', icon: <LuX className={ICON_SIZE} /> },
+  denied: { variant: 'danger', icon: <LuX className={ICON_SIZE} /> },
+  expired: {
+    variant: 'danger',
+    icon: <LuAlertCircle className={ICON_SIZE} />,
+  },
+  failed: {
+    variant: 'danger',
+    icon: <LuAlertCircle className={ICON_SIZE} />,
+  },
+  deprecated: {
+    variant: 'warning',
+    icon: <LuAlertCircle className={ICON_SIZE} />,
+  },
+  error: { variant: 'danger', icon: <LuAlertCircle className={ICON_SIZE} /> },
+  suspended: { variant: 'purple', icon: <LuPause className={ICON_SIZE} /> },
+  locked: { variant: 'warning', icon: <LuLock className={ICON_SIZE} /> },
+  preview: { variant: 'blue', icon: <LuEye className={ICON_SIZE} /> },
+};
+
+interface VariantStyle {
+  pill: string;
+  iconBg: string;
+  dot: string;
+  dotText: string;
+}
+const VARIANT_STYLES: Record<StatusVariant, VariantStyle> = {
+  success: {
+    // Deliberately not the shared --color-success token (a saturated
+    // #28a745) — success-muted is a softer green scoped to the status
+    // pill only; buttons/toasts/alerts keep the original success color.
+    pill: 'bg-success-muted/10 text-success-muted border-success-muted/30',
+    iconBg: 'bg-success-muted/20',
+    dot: 'bg-success-muted',
+    dotText: 'text-success-muted',
+  },
+  warning: {
+    pill: 'bg-warning/10 text-warning border-warning/30',
+    iconBg: 'bg-warning/20',
+    dot: 'bg-warning',
+    dotText: 'text-warning',
+  },
+  danger: {
+    pill: 'bg-danger/10 text-danger border-danger/30',
+    iconBg: 'bg-danger/20',
+    dot: 'bg-danger',
+    dotText: 'text-danger',
+  },
+  neutral: {
+    pill: 'bg-secondary-100 text-secondary-700 border-secondary-300',
+    iconBg: 'bg-secondary-200',
+    dot: 'bg-secondary-700',
+    dotText: 'text-secondary-700',
+  },
+  purple: {
+    pill: 'bg-[#F7EBF4] text-purple border-[#EBD5E7]',
+    iconBg: 'bg-[#EBD5E7]',
+    dot: 'bg-purple',
+    dotText: 'text-purple',
+  },
+  blue: {
+    pill: 'bg-[#EBEFFE] text-info border-[#D0DAF6]',
+    iconBg: 'bg-[#D0DAF6]',
+    dot: 'bg-info',
+    dotText: 'text-info',
+  },
+};
+
+export function getStatusClassName(status: string): string {
+  const variant = STATUS_MAP[status.toLowerCase()]?.variant ?? 'neutral';
+  return VARIANT_STYLES[variant].pill;
+}
+
+interface StatusProps {
+  status: string;
+  label?: string;
+  icon?: ReactNode;
+  className?: string;
+  display?: 'badge' | 'dot';
+}
+
+export function Status({
+  status,
+  label,
+  icon,
+  className,
+  display = 'badge',
+}: StatusProps) {
+  const meta = STATUS_MAP[status.toLowerCase()] ?? {
+    variant: 'neutral' as StatusVariant,
+  };
+  const styles = VARIANT_STYLES[meta.variant];
+  const text = label ?? status;
+
+  if (display === 'dot') {
+    return (
+      <span
+        className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-full text-[12.5px] font-semibold border ${styles.pill} ${className ?? ''}`}
+      >
+        <span
+          className={`w-[7px] h-[7px] rounded-full flex-shrink-0 ${styles.dot}`}
+        />
+        {text}
+      </span>
+    );
+  }
+
+  const resolvedIcon = icon ?? meta.icon;
+  return (
+    <span
+      className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-full text-[12.5px] font-semibold border ${styles.pill} ${className ?? ''}`}
+    >
+      {resolvedIcon && (
+        <span
+          className={`inline-flex items-center justify-center rounded-full p-0.5 ${styles.iconBg}`}
+        >
+          {resolvedIcon}
+        </span>
+      )}
+      {text}
+    </span>
+  );
+}

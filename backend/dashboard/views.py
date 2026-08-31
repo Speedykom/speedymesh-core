@@ -1,21 +1,21 @@
 import logging
-from datetime import date, timedelta
 from calendar import monthrange
+from datetime import date, timedelta
 from uuid import UUID
 
 from django.db.models import Q
 from django.utils import timezone
-from rest_framework.views import APIView
-from rest_framework.response import Response
 from rest_framework import permissions, status
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from access_request.models import AccessRequest
 from audit_log.models import AuditLog
+from data_product.models import DataProduct, ValidationResult
 from invitations.models import UserInvitation
 from pipeline.models import Pipeline
-from data_product.models import DataProduct, ValidationResult
-from data_contract.models import DataContract
-from utils.keycloak_auth import get_keycloak_admin, get_current_user, retrieve_current_user_id
+from utils.keycloak_auth import get_current_user, get_keycloak_admin, retrieve_current_user_id
+
 from .models import MonthlyOrgSnapshot
 
 logger = logging.getLogger(__name__)
@@ -89,7 +89,7 @@ class DashboardStatsView(APIView):
             user_count = sum(1 for u in all_users if u.get("enabled", False))
 
             try:
-                org_admin_role = keycloak_admin.get_realm_role("organization_admin")
+                keycloak_admin.get_realm_role("organization_admin")
                 org_admins = keycloak_admin.get_realm_role_members("organization_admin")
                 admin_count = len(org_admins)
             except Exception:

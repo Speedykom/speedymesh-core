@@ -322,6 +322,10 @@ def ensure_current_container(
 
 def workspace_runtime_shape(container, fallback_network, fallback_publish_port):
     """Recover a legacy workspace's network and port-publication shape."""
+    # Docker's list response does not include HostConfig.PortBindings. Reload
+    # the legacy container before deriving its runtime shape so a replacement
+    # preserves the reverse-proxy port mapping used by checkout workspaces.
+    container.reload()
     labels = container.labels or {}
     network = labels.get(HOP_WORKSPACE_NETWORK_LABEL)
     publish_label = labels.get(HOP_WORKSPACE_PUBLISH_PORT_LABEL)

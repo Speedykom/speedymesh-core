@@ -15,6 +15,7 @@ from django.core.paginator import Paginator
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from minio.commonconfig import REPLACE, CopySource
+from minio.error import S3Error
 from rest_framework import status
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
@@ -38,6 +39,36 @@ from .validator import check_pipeline_validity
 logger = logging.getLogger(__name__)
 DHIS2_PASSWORD_CONTEXT = "password:dhis2"
 HOP_PASSWORD_CONTEXT = "password:hop"
+PIPELINES_BUCKET = "pipelines"
+
+
+def pipeline_directory_marker(user_id, name):
+    """Return the MinIO object that represents a pipeline's parent directory."""
+    return f"pipelines-created/{user_id}/{name}/"
+
+
+def ensure_pipeline_directory_marker(user_id, name):
+    """Create the directory marker required by Hop's MinIO VFS when absent.
+
+    Object stores do not have real directories. Hop's MinIO VFS, unlike the
+    retired FTP bridge, requires a zero-byte object ending in ``/`` before it
+    will save a file beneath that prefix.
+    """
+    marker = pipeline_directory_marker(user_id, name)
+    try:
+        client.stat_object(PIPELINES_BUCKET, marker)
+    except S3Error as error:
+        if error.code not in {"NoSuchKey", "NoSuchObject"}:
+            raise
+        marker_data = BytesIO(b"")
+        client.put_object(
+            PIPELINES_BUCKET,
+            marker,
+            data=marker_data,
+            length=0,
+            content_type="application/x-directory",
+        )
+    return marker
 
 
 class AirflowInstance:
@@ -285,6 +316,7 @@ class PipelineListView(APIView):
                 check_status="pending",
                 check_text="",
             )
+            ensure_pipeline_directory_marker(user_id, name)
             if template:
                 template_path = f"templates/{template}"
                 try:
@@ -554,6 +586,7 @@ class MergePipelineCreateView(APIView):
                 check_text="",
             )
 
+            ensure_pipeline_directory_marker(user_id, name)
             generate_hop_pipeline(user_id=user_id, name=name, input_paths=input_paths, schema_fields=schemas)
 
             valid_pipeline, check_text = check_pipeline_validity(name, user_id)
@@ -621,6 +654,7 @@ class PipelineDetailView(APIView):
 
             # Get pipeline from PostgreSQL
             pipeline = Pipeline.objects.get(owner_id=user_id, name=name)
+            ensure_pipeline_directory_marker(user_id, name)
 
             hop_client = hop_manager.get_client()
             try:
@@ -873,6 +907,7 @@ class PipelineUploadView(APIView):
 
             # Save to Minio
             try:
+                ensure_pipeline_directory_marker(user_id, name)
                 client.put_object(
                     bucket_name="pipelines",
                     object_name=pipeline.minio_path,

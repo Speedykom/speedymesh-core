@@ -18,6 +18,7 @@ import MergeDataProduct from './merge';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { useSelector } from 'react-redux';
 import { useModal } from '@/common/hooks/use-modal';
+import { useQueryParamState } from '@/common/hooks/use-query-param-state';
 import type {
   PaginatedResponse,
   PipelineData,
@@ -107,7 +108,11 @@ export default function DataProductList() {
     useGetAllPipelinesQuery({ page: 1, pageSize: '-1' });
 
   const [filter, setFilter] = useState('all');
-  const [activeTab, setActiveTab] = useState('2');
+  const [activeTab, setActiveTab] = useQueryParamState(
+    'tab',
+    ['2', '3', '4', 'granted'] as const,
+    '2'
+  );
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);

@@ -793,6 +793,26 @@ function StandardUserDashboard() {
   useGetUserRecentActivityQuery({ limit: 8 });
   const { data: myRequestsData, isLoading: requestsLoading } =
     useGetMyAccessRequestsQuery();
+  const { hasPermission } = usePermission();
+
+  const myDataProductsHref =
+    isModuleEnabled('data-products') && hasPermission('data-product:read')
+      ? '/data-products'
+      : undefined;
+  // "Products I can access" means products already granted, not the public
+  // catalog — links to the data-products "granted" tab, not /data-catalog.
+  const productsCanAccessHref =
+    isModuleEnabled('data-products') && hasPermission('data-product:read')
+      ? '/data-products?tab=granted'
+      : undefined;
+  // No access-request:read scope exists — module gate only is intentional here.
+  const accessRequestsHref = isModuleEnabled('access-requests')
+    ? '/access-requests'
+    : undefined;
+  const pipelinesHref =
+    isModuleEnabled('pipelines') && hasPermission('pipeline:read')
+      ? '/pipelines'
+      : undefined;
 
   const myDataProducts = useCountUp(stats?.my_data_products ?? 0, 900, 130);
   const productsCanAccess = useCountUp(
@@ -907,6 +927,7 @@ function StandardUserDashboard() {
               loading={statsLoading}
               icon={Package}
               accent="bg-primary/10 text-primary"
+              href={myDataProductsHref}
             />
 
             <StatCard
@@ -916,6 +937,7 @@ function StandardUserDashboard() {
               loading={statsLoading}
               icon={Globe}
               accent="bg-[#00426b]/10 text-[#00426b]"
+              href={productsCanAccessHref}
             />
 
             <StatCard
@@ -925,6 +947,7 @@ function StandardUserDashboard() {
               loading={statsLoading}
               icon={Bell}
               accent="bg-amber-50 text-amber-600"
+              href={accessRequestsHref}
             />
 
             <StatCard
@@ -934,6 +957,7 @@ function StandardUserDashboard() {
               loading={statsLoading}
               icon={BarChart3}
               accent="bg-[#655dfc]/10 text-[#655dfc]"
+              href={pipelinesHref}
             />
           </div>
 

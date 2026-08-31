@@ -445,6 +445,7 @@ function TeamAdminDashboard() {
     isModuleEnabled('data-contracts') && hasPermission('data-contract:read')
       ? '/data-contracts'
       : undefined;
+  // No access-request:read scope exists — module gate only is intentional here.
   const accessRequestsHref = isModuleEnabled('access-requests')
     ? '/access-requests'
     : undefined;

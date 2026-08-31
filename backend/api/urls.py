@@ -6,7 +6,13 @@ from auth import views as auth_view
 from core import settings
 from data_product.api_views import download_exposed_data_product, exposed_data_product_metadata
 from data_product.views import DataProductExposureViewSet, DataProductTokenViewSet
-from hop.views import GetSingleHopAPIView, HopInstancesCheckout, HopProxyAPIView, NewHopAPIView
+from hop.views import (
+    GetSingleHopAPIView,
+    HopInstancesCheckout,
+    HopProxyAPIView,
+    HopWorkspaceMigrationAPIView,
+    NewHopAPIView,
+)
 from organization import views as organizations_view
 from roles import views as role_view
 from supersets import views as superset_view
@@ -67,6 +73,7 @@ urlpatterns = [
     path("hop/", HopProxyAPIView.as_view()),
     path("hop/new/", NewHopAPIView.as_view()),
     path("hop/checkout/", HopInstancesCheckout.as_view()),
+    path("hop/migrate/", HopWorkspaceMigrationAPIView.as_view()),
     path("hop/<str:filename>/", GetSingleHopAPIView.as_view()),
     # ---------------------- Data Product Endpoints ---------------------------------
     path("dataproduct", include("data_product.urls")),

@@ -258,6 +258,7 @@ def provision_hop_instance(username, user_id):
     hop_instance_string = manager.hop_instance_label(username)
     container = None
     is_new_container = False
+    setup_complete = False
     claimed_from_queue = False
     try:
         # ---- allocation critical section --------------------------------
@@ -351,7 +352,7 @@ def provision_hop_instance(username, user_id):
                     break
 
             if existing_container:
-                container, is_new_container = manager.ensure_current_container(
+                container, is_new_container, setup_complete = manager.ensure_current_container(
                     client,
                     existing_container,
                     hop_instance_string=hop_instance_string,
@@ -359,6 +360,7 @@ def provision_hop_instance(username, user_id):
                     user_id=user_id,
                     network=manager.get_login_network(),
                     publish_port=False,
+                    readiness_check=workspace_answers,
                 )
                 if is_new_container:
                     logger.info("recreated legacy container with hop_instance %s", hop_instance_string)
@@ -408,6 +410,7 @@ def provision_hop_instance(username, user_id):
                     network=manager.get_login_network(),
                     publish_port=False,
                 )
+                setup_complete = False
 
             # The workspace now exists (started or created), so the user no
             # longer belongs in the waiting queue. Removing the entry here
@@ -432,9 +435,19 @@ def provision_hop_instance(username, user_id):
 
         # one-time setup for freshly created containers runs outside the
         # allocator lock; the container already reserves its name and port.
-        if is_new_container:
+        if is_new_container and not setup_complete:
             manager.run_one_time_setup(container, username, user_id)
 
+    except manager.WorkspaceMigrationRequired:
+        # The old workspace stays up so its owner can save unsaved Hop RAP
+        # editor state.  Filesystem checkpointing alone cannot safely capture
+        # that browser/session state.
+        write_workspace_state(
+            username,
+            "migration_required",
+            "Save all open work in Hop, then select Upgrade workspace.",
+        )
+        return None
     except Exception as e:
         if is_new_container and container is not None:
             try:
@@ -543,7 +556,11 @@ def _workspace_start_worker(username, user_id):
                 write_workspace_state(username, "error", message)
         else:
             # success: "running" is derived from docker + probe, no state needed
-            clear_workspace_state(username)
+            # A running legacy workspace intentionally reports
+            # migration_required rather than being treated as a normal start.
+            current_state = read_workspace_state(username)
+            if not current_state or current_state.get("state") != "migration_required":
+                clear_workspace_state(username)
     except Exception as e:
         logger.exception("workspace start failed for %s", username)
         write_workspace_state(username, "error", str(e))
@@ -612,6 +629,22 @@ class HopProxyAPIView(APIView):
 
             if (
                 user_container
+                and not manager.workspace_is_current(user_container)
+                and user_container.status == "running"
+                and user_container.labels.get("assigned_port")
+                and workspace_answers(user_container)
+            ):
+                assigned_port = user_container.labels.get("assigned_port")
+                container_info = {
+                    "name": user_container.name,
+                    "status": user_container.status,
+                    "hop_instance": hop_instance_string,
+                    "port": int(assigned_port),
+                }
+                state = "migration_required"
+                message = "Save all open work in Hop, then select Upgrade workspace."
+            elif (
+                user_container
                 and user_container.status == "running"
                 and user_container.labels.get("assigned_port")
                 and workspace_answers(user_container)
@@ -668,6 +701,78 @@ class HopProxyAPIView(APIView):
                 },
                 status=500,
             )
+
+
+class HopWorkspaceMigrationAPIView(APIView):
+    """Explicit owner-confirmed upgrade for a running legacy Hop workspace."""
+
+    keycloak_scopes = {"POST": "pipeline:update"}
+
+    @swagger_auto_schema(
+        operation_summary="Upgrade a legacy Hop workspace after saving work",
+        operation_description=(
+            "Requires confirm_saved=true. The backend checkpoints persisted project files to MinIO, "
+            "creates and verifies a replacement, and rolls back to the legacy container on failure."
+        ),
+        tags=["HOP"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=["confirm_saved"],
+            properties={"confirm_saved": openapi.Schema(type=openapi.TYPE_BOOLEAN)},
+        ),
+        responses={200: "Workspace upgraded", 400: "Save confirmation required", 404: "Workspace not found"},
+    )
+    def post(self, request):
+        if request.data.get("confirm_saved") is not True:
+            return Response(
+                {"status": "error", "message": "Save all open Hop work before confirming the upgrade."},
+                status=400,
+            )
+        try:
+            user_id = retrieve_current_user_id(request)
+            username = get_user_by_id(user_id)["username"]
+            if not redis_client_for_hop.set(_ws_lock_key(username), "migration", nx=True, ex=WS_STATE_TTL):
+                return Response(
+                    {"status": "error", "message": "Workspace migration is already in progress."}, status=409
+                )
+            try:
+                client = manager.get_client()
+                hop_instance_string = manager.hop_instance_label(username)
+                container = manager.find_container(client, hop_instance_string)
+                if container is None:
+                    return Response({"status": "error", "message": "Hop workspace not found."}, status=404)
+                if manager.workspace_is_current(container):
+                    clear_workspace_state(username)
+                    return Response({"status": "success", "message": "Hop workspace is already current."}, status=200)
+                write_workspace_state(username, "starting", "Upgrading saved workspace files…")
+                replacement, _, _ = manager.ensure_current_container(
+                    client,
+                    container,
+                    hop_instance_string=hop_instance_string,
+                    username=username,
+                    user_id=user_id,
+                    network=manager.get_login_network(),
+                    publish_port=False,
+                    allow_running_migration=True,
+                    readiness_check=workspace_answers,
+                )
+                clear_workspace_state(username)
+                return Response(
+                    {
+                        "status": "success",
+                        "message": "Hop workspace upgraded successfully.",
+                        "container": replacement.name,
+                    },
+                    status=200,
+                )
+            except Exception as error:
+                logger.exception("Hop workspace migration failed for %s", username)
+                write_workspace_state(username, "error", str(error))
+                return Response({"status": "error", "message": str(error)}, status=500)
+            finally:
+                redis_client_for_hop.delete(_ws_lock_key(username))
+        except Exception as error:
+            return Response({"status": "error", "message": str(error)}, status=500)
 
 
 class HopInstancesCheckout(APIView):
@@ -741,7 +846,7 @@ class HopInstancesCheckout(APIView):
                 user_id = get_user_id_by_username(username)
 
                 if existing_container:
-                    container, was_created = manager.ensure_current_container(
+                    container, was_created, setup_complete = manager.ensure_current_container(
                         client,
                         existing_container,
                         hop_instance_string=queued_item,
@@ -749,10 +854,12 @@ class HopInstancesCheckout(APIView):
                         user_id=user_id,
                         network=manager.get_checkout_network(),
                         publish_port=True,
+                        readiness_check=workspace_answers,
                     )
                     if was_created:
                         created_container = container
-                        manager.run_one_time_setup(container, username, user_id)
+                        if not setup_complete:
+                            manager.run_one_time_setup(container, username, user_id)
                         logger.info("recreated legacy container with hop_instance %s", queued_item)
                     elif container.status == "running":
                         logger.info("container already running with hop_instance %s", queued_item)
@@ -799,6 +906,15 @@ class HopInstancesCheckout(APIView):
                         manager.run_one_time_setup(container, username, user_id)
 
                         logger.info("container started with name %s, hop_instance %s", container.name, queued_item)
+        except manager.WorkspaceMigrationRequired:
+            # Do not recycle a running legacy workspace from the background
+            # queue consumer. Its owner must save and confirm the upgrade.
+            write_workspace_state(
+                username,
+                "migration_required",
+                "Save all open work in Hop, then select Upgrade workspace.",
+            )
+            return Response({"status": "workspace migration required"}, status=200)
         except Exception as e:
             if created_container is not None:
                 try:

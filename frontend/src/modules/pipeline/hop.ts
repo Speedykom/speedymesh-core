@@ -13,6 +13,13 @@ export const hopApi = createApi({
     retryHopWorkspace: builder.query<any, void>({
       query: () => '/hop/?retry=1',
     }),
+    migrateHopWorkspace: builder.mutation<any, { confirm_saved: boolean }>({
+      query: (body) => ({
+        url: '/hop/migrate/',
+        method: 'POST',
+        body,
+      }),
+    }),
     HopInstancesCheckout: builder.query<any, void>({
       query: () => '/hop/checkout/',
     }),
@@ -22,6 +29,7 @@ export const hopApi = createApi({
 export const {
   useGetHopAvailabilityQuery,
   useLazyRetryHopWorkspaceQuery,
+  useMigrateHopWorkspaceMutation,
   useLazyHopInstancesCheckoutQuery,
   useHopInstancesCheckoutQuery,
 } = hopApi;

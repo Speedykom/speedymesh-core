@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import {
   useGetHopAvailabilityQuery,
   useLazyRetryHopWorkspaceQuery,
+  useMigrateHopWorkspaceMutation,
 } from '../hop';
 import { useGetPipelineQuery, useUpdatePipelineMutation } from '../pipeline';
 import { toast } from 'react-toastify';
@@ -63,6 +64,8 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
     refetch: hopRefetch,
   } = useGetHopAvailabilityQuery(undefined, { pollingInterval });
   const [triggerWorkspaceRetry] = useLazyRetryHopWorkspaceQuery();
+  const [migrateWorkspace, { isLoading: isMigrating }] =
+    useMigrateHopWorkspaceMutation();
 
   const [updatePipeline] = useUpdatePipelineMutation();
   const [isValidating, setIsValidating] = useState(false);
@@ -102,6 +105,18 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
   const handleWorkspaceRetry = async () => {
     try {
       await triggerWorkspaceRetry();
+    } finally {
+      hopRefetch();
+    }
+  };
+
+  const handleWorkspaceMigration = async () => {
+    if (!window.confirm(t('hop.migration.confirmation'))) return;
+    try {
+      await migrateWorkspace({ confirm_saved: true }).unwrap();
+      setPollingInterval(4000);
+    } catch {
+      toast.error(t('hop.migration.failed'), { position: 'top-right' });
     } finally {
       hopRefetch();
     }
@@ -422,8 +437,21 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
           actually running, so a booting instance can never leak a raw
           502/404 page into the app */}
       <div className={isFullscreen ? 'flex-1 relative' : 'relative'}>
-        {wsState === 'running' && iframeUrl ? (
+        {(wsState === 'running' || wsState === 'migration_required') &&
+        iframeUrl ? (
           <>
+            {wsState === 'migration_required' && (
+              <div className="absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-t-[14px] border border-amber-300 bg-amber-50 px-4 py-3 text-[13px] text-amber-900">
+                <span>{t('hop.migration.notice')}</span>
+                <button
+                  onClick={handleWorkspaceMigration}
+                  disabled={isMigrating}
+                  className="h-8 rounded-[8px] bg-amber-700 px-3 text-white transition-colors hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isMigrating ? t('hop.migration.upgrading') : t('hop.migration.action')}
+                </button>
+              </div>
+            )}
             {iframeLoading && (
               <div className="absolute inset-0 flex items-center justify-center bg-white/80 rounded-[14px] z-10">
                 <div className="flex flex-col items-center gap-3">

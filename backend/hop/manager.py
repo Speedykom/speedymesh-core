@@ -22,12 +22,15 @@ The container shape retains the defaults that the lifecycle callers used
 before this module became their single owner.
 """
 
+import hashlib
 import io
 import json
 import logging
 import os
 import posixpath
 import tarfile
+import time
+import uuid
 
 import docker
 
@@ -40,12 +43,32 @@ HOP_INSTANCE_LABEL = "hop_instance"
 HOP_INSTANCE_PREFIX = "hop_instance_of_"
 HOP_WORKSPACE_GENERATION_LABEL = "speedymesh.hop.workspace-generation"
 HOP_WORKSPACE_IMAGE_LABEL = "speedymesh.hop.workspace-image"
+HOP_WORKSPACE_NETWORK_LABEL = "speedymesh.hop.workspace-network"
+HOP_WORKSPACE_PUBLISH_PORT_LABEL = "speedymesh.hop.workspace-publish-port"
 HOP_WORKSPACE_GENERATION = "minio-vfs-v1"
 QUEUE_NAME = "hop_waiting_queue"
 ALLOC_LOCK = "hop_alloc_lock"
 PORT_BASE = 61000
 HOP_PROJECT_PATH = "/usr/local/tomcat/webapps/ROOT/config/projects/default"
 HOP_EXTERNAL_FILES_PATH = f"{HOP_PROJECT_PATH}/external_files"
+HOP_AUDIT_PATH = "/usr/local/tomcat/webapps/ROOT/audit/default"
+WORKSPACE_CHECKPOINT_BUCKET = "pipelines"
+WORKSPACE_CHECKPOINT_PREFIX = "workspace-checkpoints"
+
+
+class WorkspaceMigrationRequired(RuntimeError):
+    """A running legacy workspace must be saved by its owner before upgrade.
+
+    Hop RAP keeps unsaved editor state in the browser/server session and has no
+    remote, non-interactive save-all API.  Stopping a running legacy container
+    therefore cannot be made safe by copying its filesystem alone.
+    """
+
+    def __init__(self, container):
+        self.container = container
+        super().__init__(
+            "This Hop workspace uses the previous runtime. Save all open work in Hop, then confirm the upgrade."
+        )
 
 
 def hop_instance_label(username):
@@ -223,6 +246,8 @@ def create_container(
             "user_id": user_id,
             HOP_WORKSPACE_GENERATION_LABEL: HOP_WORKSPACE_GENERATION,
             HOP_WORKSPACE_IMAGE_LABEL: get_image(),
+            HOP_WORKSPACE_NETWORK_LABEL: network,
+            HOP_WORKSPACE_PUBLISH_PORT_LABEL: str(bool(publish_port)).lower(),
         },
     )
 
@@ -241,17 +266,23 @@ def ensure_current_container(
     user_id,
     network,
     publish_port,
+    allow_running_migration=False,
+    readiness_check=None,
 ):
-    """Reuse a current workspace or replace a legacy one in place.
+    """Reuse a current workspace or safely replace a legacy one.
 
-    Returns ``(container, created)``. Replacement preserves the assigned port
-    and therefore its public route. Callers run one-time setup when ``created``
-    is true, using their existing allocator and cleanup semantics.
+    Returns ``(container, created, setup_complete)``. A running legacy
+    workspace is deliberately not touched until its owner has confirmed that
+    their work is saved; a stopped legacy workspace is checkpointed and
+    migrated automatically.
     """
     if workspace_is_current(container):
         if container.status != "running":
             start_container(container)
-        return container, False
+        return container, False, False
+
+    if container.status == "running" and not allow_running_migration:
+        raise WorkspaceMigrationRequired(container)
 
     labels = container.labels or {}
     assigned_port = labels.get("assigned_port")
@@ -264,23 +295,218 @@ def ensure_current_container(
             f"Legacy Hop workspace {getattr(container, 'name', '<unknown>')} has no recoverable assigned port"
         )
 
-    logger.info(
-        "recycling legacy Hop workspace %s (generation=%s image=%s)",
-        getattr(container, "name", "<unknown>"),
-        labels.get(HOP_WORKSPACE_GENERATION_LABEL, "missing"),
-        labels.get(HOP_WORKSPACE_IMAGE_LABEL, "missing"),
-    )
-    stop_container(container, remove=True, force=True, timeout=0)
-    replacement = create_container(
+    legacy_network, legacy_publish_port = workspace_runtime_shape(container, network, publish_port)
+    return migrate_legacy_workspace(
         client,
+        container,
         hop_instance_string=hop_instance_string,
         username=username,
         user_id=user_id,
         assigned_port=assigned_port,
-        network=network,
-        publish_port=publish_port,
+        network=legacy_network,
+        publish_port=legacy_publish_port,
+        readiness_check=readiness_check,
     )
-    return replacement, True
+
+
+def workspace_runtime_shape(container, fallback_network, fallback_publish_port):
+    """Recover a legacy workspace's network and port-publication shape."""
+    labels = container.labels or {}
+    network = labels.get(HOP_WORKSPACE_NETWORK_LABEL)
+    publish_label = labels.get(HOP_WORKSPACE_PUBLISH_PORT_LABEL)
+    attrs = getattr(container, "attrs", None)
+    if not isinstance(attrs, dict):
+        attrs = {}
+    if not network:
+        networks = attrs.get("NetworkSettings", {}).get("Networks", {})
+        if networks:
+            network = next(iter(networks))
+    if publish_label is None and attrs:
+        bindings = attrs.get("HostConfig", {}).get("PortBindings", {})
+        publish_port = bool(bindings.get("8080/tcp"))
+    elif publish_label is not None:
+        publish_port = publish_label.lower() == "true"
+    else:
+        publish_port = fallback_publish_port
+    return network or fallback_network, publish_port
+
+
+def _archive_bytes(container, path):
+    stream, _ = container.get_archive(path)
+    return b"".join(stream)
+
+
+def _checkpoint_member_is_safe(name):
+    """Only persist user work; never carry Hop metadata or credentials."""
+    clean = posixpath.normpath(name).lstrip("/")
+    parts = clean.split("/")
+    return clean not in ("", ".") and ".." not in parts and not {"metadata", "external_files"}.intersection(parts)
+
+
+def _append_checkpoint_path(destination, source, path):
+    """Copy regular files from a Docker archive into a safe, rooted tar."""
+    source_archive = tarfile.open(fileobj=io.BytesIO(source), mode="r:")
+    try:
+        root = path.lstrip("/")
+        root_basename = posixpath.basename(root)
+        for member in source_archive.getmembers():
+            name = posixpath.normpath(member.name).lstrip("/")
+            if name == root:
+                relative = ""
+            elif name.startswith(f"{root}/"):
+                relative = name[len(root) + 1 :]
+            elif name == root_basename:
+                relative = ""
+            elif name.startswith(f"{root_basename}/"):
+                relative = name[len(root_basename) + 1 :]
+            else:
+                continue
+            if not _checkpoint_member_is_safe(relative) or not (member.isdir() or member.isreg()):
+                continue
+            output_name = posixpath.join(root, relative)
+            copied = tarfile.TarInfo(output_name)
+            copied.mode = member.mode
+            copied.mtime = member.mtime
+            if member.isdir():
+                copied.type = tarfile.DIRTYPE
+                destination.addfile(copied)
+            else:
+                payload = source_archive.extractfile(member)
+                if payload is None:
+                    continue
+                copied.size = member.size
+                destination.addfile(copied, payload)
+    finally:
+        source_archive.close()
+
+
+def checkpoint_workspace(container, user_id, storage_client=None):
+    """Persist user workspace files to MinIO before legacy replacement.
+
+    This is intentionally not a remote save-all: unsaved RAP editor state has
+    no non-interactive persistence API. The UI requires the user to save first.
+    """
+    if storage_client is None:
+        from utils.minio import client as storage_client
+
+    archive_buffer = io.BytesIO()
+    with tarfile.open(fileobj=archive_buffer, mode="w") as checkpoint:
+        _append_checkpoint_path(checkpoint, _archive_bytes(container, HOP_PROJECT_PATH), HOP_PROJECT_PATH)
+        _append_checkpoint_path(checkpoint, _archive_bytes(container, HOP_AUDIT_PATH), HOP_AUDIT_PATH)
+    archive = archive_buffer.getvalue()
+    checksum = hashlib.sha256(archive).hexdigest()
+    checkpoint_id = str(uuid.uuid4())
+    prefix = f"{WORKSPACE_CHECKPOINT_PREFIX}/{user_id}/{checkpoint_id}"
+    archive_key = f"{prefix}/workspace.tar"
+    manifest_key = f"{prefix}/manifest.json"
+    manifest = {
+        "archive_key": archive_key,
+        "sha256": checksum,
+        "size": len(archive),
+        "generation": HOP_WORKSPACE_GENERATION,
+        "created_at": int(time.time()),
+    }
+    storage_client.put_object(
+        WORKSPACE_CHECKPOINT_BUCKET,
+        archive_key,
+        io.BytesIO(archive),
+        len(archive),
+        content_type="application/x-tar",
+    )
+    stored = storage_client.stat_object(WORKSPACE_CHECKPOINT_BUCKET, archive_key)
+    if getattr(stored, "size", None) != len(archive):
+        raise RuntimeError("Hop workspace checkpoint verification failed")
+    manifest_bytes = json.dumps(manifest, sort_keys=True).encode("utf-8")
+    storage_client.put_object(
+        WORKSPACE_CHECKPOINT_BUCKET,
+        manifest_key,
+        io.BytesIO(manifest_bytes),
+        len(manifest_bytes),
+        content_type="application/json",
+    )
+    logger.info("checkpointed persisted Hop workspace %s for user %s", container.name, user_id)
+    return manifest
+
+
+def restore_workspace_checkpoint(container, checkpoint, storage_client=None):
+    """Verify and restore a checkpoint into the freshly configured workspace."""
+    if storage_client is None:
+        from utils.minio import client as storage_client
+    archive = _read_minio_object(storage_client, WORKSPACE_CHECKPOINT_BUCKET, checkpoint["archive_key"])
+    if hashlib.sha256(archive).hexdigest() != checkpoint["sha256"]:
+        raise RuntimeError("Hop workspace checkpoint checksum does not match")
+    if not container.put_archive("/", archive):
+        raise RuntimeError("Could not restore Hop workspace checkpoint")
+
+
+def wait_for_workspace_ready(container, readiness_check):
+    """Wait for the replacement before deleting the rollback container."""
+    if readiness_check is None:
+        return
+    timeout = int(os.getenv("HOP_MIGRATION_READY_TIMEOUT_SECONDS", "120"))
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if readiness_check(container):
+            return
+        time.sleep(2)
+    raise RuntimeError("Replacement Hop workspace did not become ready before timeout")
+
+
+def migrate_legacy_workspace(
+    client,
+    legacy,
+    *,
+    hop_instance_string,
+    username,
+    user_id,
+    assigned_port,
+    network,
+    publish_port,
+    readiness_check=None,
+):
+    """Checkpoint, replace and verify a legacy workspace with rollback."""
+    checkpoint = checkpoint_workspace(legacy, user_id)
+    original_name = legacy.name
+    rollback_name = f"{original_name}-rollback-{uuid.uuid4().hex[:8]}"
+    replacement = None
+    renamed = False
+    try:
+        if legacy.status == "running":
+            legacy.stop()
+        legacy.rename(rollback_name)
+        renamed = True
+        replacement = create_container(
+            client,
+            hop_instance_string=hop_instance_string,
+            username=username,
+            user_id=user_id,
+            assigned_port=assigned_port,
+            network=network,
+            publish_port=publish_port,
+        )
+        run_one_time_setup(replacement, username, user_id)
+        restore_workspace_checkpoint(replacement, checkpoint)
+        wait_for_workspace_ready(replacement, readiness_check)
+        legacy.remove(force=False)
+        logger.info("migrated Hop workspace %s to %s", original_name, replacement.name)
+        return replacement, True, True
+    except Exception:
+        logger.exception("legacy Hop workspace migration failed; rolling back %s", original_name)
+        if replacement is not None:
+            try:
+                stop_container(replacement, remove=True, force=True, timeout=0)
+            except Exception:
+                logger.exception("could not remove failed Hop workspace replacement")
+        if renamed:
+            try:
+                legacy.rename(original_name)
+            except Exception:
+                logger.exception("could not restore legacy Hop workspace name")
+        try:
+            legacy.start()
+        except Exception:
+            logger.exception("could not restart legacy Hop workspace")
+        raise
 
 
 def stop_container(container, *, remove, force=False, timeout=None):

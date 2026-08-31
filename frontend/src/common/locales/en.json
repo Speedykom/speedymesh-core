@@ -1618,6 +1618,13 @@
     "openFullScreen": "Full Screen Mode",
     "pageSubtitle": "Edit and manage your data pipeline using the Apache Hop visual editor",
     "pipelineEditor": "Pipeline Editor",
+    "migration": {
+      "notice": "This workspace needs an upgrade. Save every open pipeline in Hop, then upgrade it.",
+      "action": "Upgrade workspace",
+      "upgrading": "Upgrading…",
+      "confirmation": "Confirm that every open Hop pipeline has been saved. The workspace will then restart on the new runtime.",
+      "failed": "The workspace upgrade failed. Your previous workspace was restored."
+    },
     "queuePosition": "You are #{{position}} in line",
     "retry": "Try again",
     "startFailed": "Your workspace could not be started",

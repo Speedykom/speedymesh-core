@@ -1,6 +1,6 @@
 FROM apache/hop-web:2.19.0@sha256:ec55779d57fdda7c3eef1d766bf388471e4f8df4a269d80f94fd020202e9b7b1 AS hop-vfs-source
 
-FROM speedykom/speedy-hop-custom:2.19.0
+FROM speedykom/speedy-hop-custom:2.19.0@sha256:c9b48d9187147fc22d3f8c3d2e7fc1d397114680a6b28d7d5078f8fd34556e7e
 
 USER root
 

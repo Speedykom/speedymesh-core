@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { TextInput, DatePicker, Select, SelectItem } from '@tremor/react';
+import { DatePicker, Select, SelectItem } from '@tremor/react';
+import Input from '@/common/components/ui/Input/Input';
+import Textarea from '@/common/components/ui/Textarea/Textarea';
 import {
   Clock,
   Lock,
@@ -504,28 +506,21 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       {currentStep === 0 && (
         <div className="space-y-5" data-testid="dp-step-basic">
           {/* Name */}
-          <div className="space-y-1.5">
-            <label className="block text-[13px] font-medium text-[#0B0B0B]">
-              {t('dataProduct.add.name')}{' '}
-              <span className="text-red-500">*</span>
-            </label>
-            <TextInput
-              data-testid="dp-name"
-              value={formData.name}
-              placeholder="e.g., Customer Analytics, Sales Dashboard"
-              onChange={(e) => {
-                handleInputChange('name', e.target.value);
-                setNameError('');
-              }}
-              error={!!nameError}
-            />
-            <p className="text-[12px] text-[#717171]">
-              This will be the main title for your data product
-            </p>
-            {nameError && (
-              <p className="text-red-500 text-[12px]">{nameError}</p>
-            )}
-          </div>
+          <Input
+            data-testid="dp-name"
+            label={t('dataProduct.add.name')}
+            required
+            value={formData.name}
+            placeholder="e.g., Customer Analytics, Sales Dashboard"
+            onChange={(e) => {
+              handleInputChange('name', e.target.value);
+              setNameError('');
+            }}
+            error={nameError}
+          />
+          <p className="text-[12px] text-[#717171] mt-1">
+            This will be the main title for your data product
+          </p>
 
           {/* Description */}
           <div className="space-y-4 pt-1">
@@ -556,23 +551,18 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 },
               ] as const
             ).map((field) => (
-              <div key={field.key}>
-                <label className="block text-[12px] font-medium text-[#717171] mb-1">
-                  {field.label}
-                </label>
-                <textarea
-                  data-testid={`dp-desc-${field.key}`}
-                  value={formData.description[field.key]}
-                  onChange={(e) =>
-                    handleInputChange('description', {
-                      [field.key]: e.target.value,
-                    })
-                  }
-                  placeholder={field.placeholder}
-                  rows={3}
-                  className="w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none bg-white"
-                />
-              </div>
+              <Textarea
+                key={field.key}
+                data-testid={`dp-desc-${field.key}`}
+                label={field.label}
+                value={formData.description[field.key]}
+                onChange={(e) =>
+                  handleInputChange('description', {
+                    [field.key]: e.target.value,
+                  })
+                }
+                placeholder={field.placeholder}
+              />
             ))}
           </div>
         </div>
@@ -907,39 +897,34 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 
             {/* Combobox input + dropdown */}
             <div ref={tagDropdownRef} className="relative">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9ca3af] pointer-events-none" />
-                <input
-                  data-testid="dp-tags-search"
-                  type="text"
-                  value={tagSearch}
-                  onChange={(e) => {
-                    setTagSearch(e.target.value);
-                    setTagDropdownOpen(true);
-                  }}
-                  onFocus={() => setTagDropdownOpen(true)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      const exact = tags.find(
-                        (t: Tag) =>
-                          t.name.toLowerCase() === tagSearch.toLowerCase() &&
-                          !formData.tags.includes(t.id)
-                      );
-                      if (exact) handleTagSelect(exact.id);
-                      else if (tagSearch.trim()) handleTagCreate();
-                    }
-                    if (e.key === 'Escape') setTagDropdownOpen(false);
-                  }}
-                  placeholder={
-                    isTagsLoading
-                      ? t('common.loading')
-                      : 'Search or create tags…'
+              <Input
+                data-testid="dp-tags-search"
+                type="text"
+                value={tagSearch}
+                onChange={(e) => {
+                  setTagSearch(e.target.value);
+                  setTagDropdownOpen(true);
+                }}
+                onFocus={() => setTagDropdownOpen(true)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const exact = tags.find(
+                      (t: Tag) =>
+                        t.name.toLowerCase() === tagSearch.toLowerCase() &&
+                        !formData.tags.includes(t.id)
+                    );
+                    if (exact) handleTagSelect(exact.id);
+                    else if (tagSearch.trim()) handleTagCreate();
                   }
-                  disabled={isTagsLoading}
-                  className="w-full pl-9 pr-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white disabled:opacity-50"
-                />
-              </div>
+                  if (e.key === 'Escape') setTagDropdownOpen(false);
+                }}
+                placeholder={
+                  isTagsLoading ? t('common.loading') : 'Search or create tags…'
+                }
+                disabled={isTagsLoading}
+                leadingIcon={<Search className="w-4 h-4" />}
+              />
 
               {tagDropdownOpen && !isTagsLoading && (
                 <div className="absolute z-20 mt-1 w-full bg-white border border-[#EBE6E8] rounded-[8px] shadow-lg overflow-hidden">

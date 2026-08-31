@@ -31,6 +31,8 @@ import {
   EntityModal,
   type EntityModalStep,
 } from '@/common/components/ui/EntityModal';
+import Input from '@/common/components/ui/Input/Input';
+import Textarea from '@/common/components/ui/Textarea/Textarea';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import {
   useCreatePipelineMutation,
@@ -494,8 +496,6 @@ export const CreatePipelineModal = ({
       branding.features.cohis || !tmpl.name.toLowerCase().includes('cohis')
   );
 
-  const inputClass =
-    'w-full h-[38px] px-3 bg-white border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors';
   const labelClass = 'block text-[13px] font-medium text-[#0B0B0B] mb-1.5';
   const errorClass = 'text-red-500 text-[12px] mt-1';
 
@@ -511,36 +511,29 @@ export const CreatePipelineModal = ({
   );
 
   const nameField = (
-    <div>
-      <label className={labelClass}>
-        {t('pipeline.add.name')} <span className="text-red-500">*</span>
-      </label>
-      <input
-        data-testid="pipeline-name-input"
-        type="text"
-        className={inputClass}
-        value={formData.name}
-        placeholder={t('pipeline.add.enterName')}
-        onChange={(e) => handleInputChange('name', e.target.value)}
-      />
-      {errors.name && <p className={errorClass}>{errors.name}</p>}
-    </div>
+    <Input
+      data-testid="pipeline-name-input"
+      type="text"
+      label={t('pipeline.add.name')}
+      required
+      value={formData.name}
+      placeholder={t('pipeline.add.enterName')}
+      onChange={(e) => handleInputChange('name', e.target.value)}
+      error={errors.name}
+    />
   );
 
   const descriptionField = (
-    <div>
-      <label className={labelClass}>
-        {t('pipeline.add.description')} <span className="text-red-500">*</span>
-      </label>
-      <textarea
-        data-testid="pipeline-description-input"
-        className="w-full min-h-[100px] px-3 py-2 bg-white border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none"
-        value={formData.description}
-        placeholder={t('pipeline.add.descPlaceholder')}
-        onChange={(e) => handleInputChange('description', e.target.value)}
-      />
-      {errors.description && <p className={errorClass}>{errors.description}</p>}
-    </div>
+    <Textarea
+      data-testid="pipeline-description-input"
+      label={t('pipeline.add.description')}
+      required
+      rows={4}
+      value={formData.description}
+      placeholder={t('pipeline.add.descPlaceholder')}
+      onChange={(e) => handleInputChange('description', e.target.value)}
+      error={errors.description}
+    />
   );
 
   return (
@@ -691,69 +684,42 @@ export const CreatePipelineModal = ({
                   {nameField}
                   {descriptionField}
 
-                  <div>
-                    <label className={labelClass}>
-                      {t('pipeline.add.urlName')}{' '}
-                      <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      data-testid="pipeline-url-input"
-                      type="text"
-                      className={inputClass}
-                      value={formData.urlName}
-                      placeholder={t('pipeline.add.enterURL')}
-                      onChange={(e) =>
-                        handleInputChange('urlName', e.target.value)
-                      }
-                    />
-                    {(errors.urlName || connexionErrors.urlName) && (
-                      <p className={errorClass}>
-                        {errors.urlName || connexionErrors.urlName}
-                      </p>
-                    )}
-                  </div>
+                  <Input
+                    data-testid="pipeline-url-input"
+                    type="text"
+                    label={t('pipeline.add.urlName')}
+                    required
+                    value={formData.urlName}
+                    placeholder={t('pipeline.add.enterURL')}
+                    onChange={(e) =>
+                      handleInputChange('urlName', e.target.value)
+                    }
+                    error={errors.urlName || connexionErrors.urlName}
+                  />
 
-                  <div>
-                    <label className={labelClass}>
-                      {t('user.username')}{' '}
-                      <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      className={inputClass}
-                      value={formData.userName}
-                      placeholder={t('user.enterUserName')}
-                      onChange={(e) =>
-                        handleInputChange('userName', e.target.value)
-                      }
-                    />
-                    {(errors.userName || connexionErrors.userName) && (
-                      <p className={errorClass}>
-                        {errors.userName || connexionErrors.userName}
-                      </p>
-                    )}
-                  </div>
+                  <Input
+                    type="text"
+                    label={t('user.username')}
+                    required
+                    value={formData.userName}
+                    placeholder={t('user.enterUserName')}
+                    onChange={(e) =>
+                      handleInputChange('userName', e.target.value)
+                    }
+                    error={errors.userName || connexionErrors.userName}
+                  />
 
-                  <div>
-                    <label className={labelClass}>
-                      {t('user.password')}{' '}
-                      <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="password"
-                      className={inputClass}
-                      value={formData.password}
-                      placeholder={t('user.enterPassword')}
-                      onChange={(e) =>
-                        handleInputChange('password', e.target.value)
-                      }
-                    />
-                    {(errors.password || connexionErrors.password) && (
-                      <p className={errorClass}>
-                        {errors.password || connexionErrors.password}
-                      </p>
-                    )}
-                  </div>
+                  <Input
+                    type="password"
+                    label={t('user.password')}
+                    required
+                    value={formData.password}
+                    placeholder={t('user.enterPassword')}
+                    onChange={(e) =>
+                      handleInputChange('password', e.target.value)
+                    }
+                    error={errors.password || connexionErrors.password}
+                  />
 
                   <div className="flex justify-center">
                     <Button
@@ -856,24 +822,7 @@ export const CreatePipelineModal = ({
             >
               {selectedTemplateBox}
               {nameField}
-              <div>
-                <label className={labelClass}>
-                  {t('pipeline.add.description')}{' '}
-                  <span className="text-red-500">*</span>
-                </label>
-                <textarea
-                  data-testid="pipeline-description-input"
-                  className="w-full min-h-[100px] px-3 py-2 bg-white border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none"
-                  value={formData.description}
-                  placeholder={t('pipeline.add.descPlaceholder')}
-                  onChange={(e) =>
-                    handleInputChange('description', e.target.value)
-                  }
-                />
-                {errors.description && (
-                  <p className={errorClass}>{errors.description}</p>
-                )}
-              </div>
+              {descriptionField}
               <div className="border-t border-gray-200 pt-4">
                 <CohisConnectionForm
                   config={cohisConfig}

@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { AlertCircle } from 'lucide-react';
 import { UploadZone } from '@/common/components/ui/UploadZone';
 import { getUploadErrorMessage } from '@/common/utils/uploadError';
+import Input from '@/common/components/ui/Input/Input';
+import Textarea from '@/common/components/ui/Textarea/Textarea';
 
 interface UploadPipelineProps {
   hideModal: () => void;
@@ -76,13 +78,10 @@ export const UploadPipeline = ({
     hideModal();
   };
 
-  const inputClass =
-    'w-full h-[42px] px-[16.8px] bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[rgba(10,10,10,0.5)] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors';
   const labelClass = 'block text-[14px] font-medium text-[#1f2937] mb-2';
-  const errorClass = 'text-red-500 text-[12px] mt-1';
 
   return (
-    <form className="flex flex-col gap-6">
+    <form className="flex flex-col gap-6" noValidate>
       {/* Header */}
       <div className="pb-4 border-b border-[#e5e7eb]">
         <h2 className="text-[20px] font-semibold text-[#111827] leading-7">
@@ -91,52 +90,38 @@ export const UploadPipeline = ({
       </div>
 
       {/* Pipeline Name */}
-      <div>
-        <label className={labelClass}>
-          {t('pipeline.upload.pipelineName')}{' '}
-          <span className="text-red-500">*</span>
-        </label>
-        <input
-          {...register('name', {
-            required: {
-              value: true,
-              message: t('pipeline.validation.pipelineNameRequired'),
-            },
-            pattern: {
-              value: permittedCharactersRegex,
-              message: t('pipeline.validation.pipelineInvalidName'),
-            },
-          })}
-          type="text"
-          className={inputClass}
-          placeholder={t('pipeline.upload.enterPipelineName')}
-        />
-        {errors.name && (
-          <p className={errorClass}>{errors.name.message?.toString()}</p>
-        )}
-      </div>
+      <Input
+        {...register('name', {
+          required: {
+            value: true,
+            message: t('pipeline.validation.pipelineNameRequired'),
+          },
+          pattern: {
+            value: permittedCharactersRegex,
+            message: t('pipeline.validation.pipelineInvalidName'),
+          },
+        })}
+        type="text"
+        label={t('pipeline.upload.pipelineName')}
+        required
+        placeholder={t('pipeline.upload.enterPipelineName')}
+        error={errors.name?.message?.toString()}
+      />
 
       {/* Description */}
-      <div>
-        <label className={labelClass}>
-          {t('pipeline.upload.description')}{' '}
-          <span className="text-red-500">*</span>
-        </label>
-        <textarea
-          {...register('description', {
-            required: {
-              value: true,
-              message: t('pipeline.validation.descRequired'),
-            },
-          })}
-          className="w-full px-[16.8px] pt-[12.8px] bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[rgba(10,10,10,0.5)] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none"
-          style={{ paddingBottom: '72.8px' }}
-          placeholder={t('pipeline.upload.enterDesc')}
-        />
-        {errors.description && (
-          <p className={errorClass}>{errors.description.message?.toString()}</p>
-        )}
-      </div>
+      <Textarea
+        {...register('description', {
+          required: {
+            value: true,
+            message: t('pipeline.validation.descRequired'),
+          },
+        })}
+        label={t('pipeline.upload.description')}
+        required
+        rows={4}
+        placeholder={t('pipeline.upload.enterDesc')}
+        error={errors.description?.message?.toString()}
+      />
 
       {/* Pipeline File dropzone */}
       <div>

@@ -720,7 +720,12 @@ class HopWorkspaceMigrationAPIView(APIView):
             required=["confirm_saved"],
             properties={"confirm_saved": openapi.Schema(type=openapi.TYPE_BOOLEAN)},
         ),
-        responses={200: "Workspace upgraded", 400: "Save confirmation required", 404: "Workspace not found"},
+        responses={
+            200: "Workspace upgraded",
+            400: "Save confirmation required",
+            404: "Workspace not found",
+            503: "Workspace allocator busy",
+        },
     )
     def post(self, request):
         if request.data.get("confirm_saved") is not True:
@@ -735,7 +740,18 @@ class HopWorkspaceMigrationAPIView(APIView):
                 return Response(
                     {"status": "error", "message": "Workspace migration is already in progress."}, status=409
                 )
+            allocator_acquired = False
             try:
+                # Migration replaces a workspace container, so it must share
+                # the allocator critical section with login provisioning and
+                # checkout polling. Otherwise they can scan/create alongside
+                # the replacement and collide on a container name or port.
+                if not redis_client_for_hop.set(manager.ALLOC_LOCK, f"migration:{username}", nx=True, ex=60):
+                    return Response(
+                        {"status": "error", "message": "Workspace allocator is busy. Please retry shortly."},
+                        status=503,
+                    )
+                allocator_acquired = True
                 client = manager.get_client()
                 hop_instance_string = manager.hop_instance_label(username)
                 container = manager.find_container(client, hop_instance_string)
@@ -770,6 +786,8 @@ class HopWorkspaceMigrationAPIView(APIView):
                 write_workspace_state(username, "error", str(error))
                 return Response({"status": "error", "message": str(error)}, status=500)
             finally:
+                if allocator_acquired:
+                    redis_client_for_hop.delete(manager.ALLOC_LOCK)
                 redis_client_for_hop.delete(_ws_lock_key(username))
         except Exception as error:
             return Response({"status": "error", "message": str(error)}, status=500)

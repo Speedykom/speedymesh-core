@@ -7,6 +7,7 @@ import {
   type CohisDataset,
 } from '@/hooks/useCohisIntegration';
 import Input from '@/common/components/ui/Input/Input';
+import { Status } from '@/common/components/ui/Status';
 
 interface CohisConnectionFormProps {
   config: CohisConnectionConfig;
@@ -103,9 +104,10 @@ export const CohisConnectionForm: React.FC<CohisConnectionFormProps> = ({
             </Button>
 
             {isConnected && (
-              <Badge color="green" size="lg">
-                {t('cohisIntegration.connected', 'Connected')}
-              </Badge>
+              <Status
+                status="active"
+                label={t('cohisIntegration.connected', 'Connected')}
+              />
             )}
           </div>
         </div>

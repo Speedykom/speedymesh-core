@@ -308,7 +308,7 @@
     "userRequired": "A user must be selected."
   },
   "addProcess": {
-    "active": "active",
+    "active": "Active",
     "cancelButton": "Cancel",
     "descriptionLabel": "Description",
     "descriptionPlaceholder": "Add description",
@@ -316,7 +316,7 @@
     "enable": "enable",
     "errorMessage": "An error has occurred.",
     "failed": "Failed",
-    "inactive": "inactive",
+    "inactive": "Inactive",
     "invalidProcessName": "Process Chain Name must consist exclusively of alphanumeric characters, dashes, dots and underscores.",
     "latestDagRunStatus": "Execution State",
     "name": "Name",
@@ -324,7 +324,7 @@
     "pipelineTemplateLabel": "Data Pipeline Template",
     "processChainLabel": "Process Chain",
     "run": "run",
-    "running": "running",
+    "running": "Running",
     "scheduleIntervalLabel": "Schedule Interval",
     "scheduleIntervalPlaceholder": "Choose a schedule interval",
     "selectDate": "Select Date",
@@ -1873,7 +1873,7 @@
     "details": "Details",
     "statusPill": {
       "approved": "Approved",
-      "declined": "Declined",
+      "declined": "Denied",
       "pending": "Pending",
       "revoked": "Revoked"
     },
@@ -2132,14 +2132,14 @@
     "advancedPipeline": "Customized Data Pipeline",
     "backToPipelines": "Back to Data Pipelines",
     "delete": {
-      "active": "active",
+      "active": "Active",
       "cancelButton": "Cancel",
       "confirmationMessage": "Type \"DELETE\" to confirm the data pipeline deletion:",
       "confirmationPlaceholder": "Type...",
       "deleteButton": "Delete",
       "deleteCommand": "DELETE",
       "deletionErrorMessage": "Unable to delete data pipeline",
-      "inactive": "inactive",
+      "inactive": "Inactive",
       "processName": "Name",
       "processScheduleIntervalLabel": "Schedule Interval",
       "processStatus": "Status",
@@ -2189,6 +2189,7 @@
         "error": "File upload failed",
         "errorInvalidType": "Only .hpl data pipeline files are supported.",
         "errorTooManyFiles": "Please upload only one file.",
+        "fileTooLarge": "The file exceeds the maximum allowed upload size.",
         "virusScanUnavailable": "Virus scanning is unavailable, so the upload was rejected. Please try again later."
       },
       "pipelineName": "Pipeline Name",

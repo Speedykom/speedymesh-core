@@ -1,17 +1,15 @@
-# airflow core version — single source of truth for both the base image and the
-# pip constraint below. keep the core pinned: unpinned plugin installs otherwise
-# pull a newer core (3.x), the airflow binary vanishes and the image breaks.
-# see SPEED-634.
+# airflow core version — keep the base image pinned. The image ships the
+# matching official Python 3.12 dependency constraints at
+# /home/airflow/constraints.txt; all custom packages must resolve against that
+# complete tested graph so plugin installs cannot upgrade Airflow or its
+# transitive dependencies independently. See SPEED-634.
 ARG AIRFLOW_VERSION=2.10.0
 FROM apache/airflow:${AIRFLOW_VERSION}
 
-# ARGs do not survive across FROM — re-declare so it is visible in this stage
-ARG AIRFLOW_VERSION
-
-# one layer: write the constraint, install every plugin against it, then verify
-# the resolved dependency set is internally consistent (pip check).
-RUN echo "apache-airflow==${AIRFLOW_VERSION}" > /tmp/airflow-constraint.txt \
-    && pip install --no-cache-dir -c /tmp/airflow-constraint.txt \
+# Install every plugin against the constraints embedded in the exact base
+# image, then verify the finished dependency set is internally consistent.
+# This is offline with respect to the constraints file itself.
+RUN pip install --no-cache-dir -c /home/airflow/constraints.txt \
         airflow-hop-plugin==0.1.0b4 \
         python-jose==3.5.0 \
         Authlib==1.3.1 \

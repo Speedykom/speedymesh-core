@@ -3,6 +3,7 @@ import { Eye, Trash2, Check, MousePointerClick } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
 import EntityCard from '@/common/components/ui/EntityCard';
+import { Status } from '@/common/components/ui/Status';
 
 interface ProductCardProps {
   title: string;
@@ -20,16 +21,6 @@ interface ProductCardProps {
   onDelete?: () => void;
   variant?: 'grid' | 'list';
 }
-
-const STATUS_STYLES: Record<string, { bg: string; text: string }> = {
-  success: { bg: 'bg-[#dcfce7]', text: 'text-[#166534]' },
-  running: { bg: 'bg-[#fef9c2]', text: 'text-[#854d0e]' },
-  queued: { bg: 'bg-[#fef9c2]', text: 'text-[#854d0e]' },
-  pending: { bg: 'bg-[#f3f4f6]', text: 'text-[#6b7280]' },
-  failed: { bg: 'bg-[#fee2e2]', text: 'text-[#991b1b]' },
-  error: { bg: 'bg-[#fee2e2]', text: 'text-[#991b1b]' },
-  unknown: { bg: 'bg-[#f3f4f6]', text: 'text-[#6b7280]' },
-};
 
 export default function ProductCard({
   title,
@@ -50,10 +41,10 @@ export default function ProductCard({
   const { t } = useTranslation();
   const router = useRouter();
 
-  const normalized = (dagStatus || '').toLowerCase();
-  const statusStyle = STATUS_STYLES[normalized];
   const statusLabel = dagStatus
-    ? t(`dataProduct.status.${normalized}`, { defaultValue: dagStatus })
+    ? t(`dataProduct.status.${dagStatus.toLowerCase()}`, {
+        defaultValue: dagStatus,
+      })
     : undefined;
 
   const gridMetadata = [
@@ -176,12 +167,9 @@ export default function ProductCard({
         variant={variant}
         title={disabled ? '···' : title}
         status={
-          statusLabel && statusStyle
-            ? {
-                label: statusLabel,
-                className: `${statusStyle.bg} ${statusStyle.text}`,
-              }
-            : undefined
+          statusLabel && dagStatus ? (
+            <Status status={dagStatus} label={statusLabel} />
+          ) : undefined
         }
         metadata={metadata}
         primaryAction={primaryAction}

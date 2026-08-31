@@ -18,6 +18,7 @@ import {
 } from '@/modules/data-product/data-product';
 import { useTranslation } from 'react-i18next';
 import { PageLoader } from '@/common/components/ui/PageLoader';
+import Input from '@/common/components/ui/Input/Input';
 
 interface ShareDataProductModalProps {
   isOpen: boolean;
@@ -364,15 +365,12 @@ export default function ShareDataProductModal({
             {!isLoadingExposures && !hasExistingExposure && (
               <div className="space-y-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-900 mb-2 block">
-                    {t('dataProduct.share.exposureName')}
-                  </label>
-                  <input
+                  <Input
                     type="text"
+                    label={t('dataProduct.share.exposureName')}
                     value={exposureName}
                     onChange={(e) => setExposureName(e.target.value)}
                     placeholder={t('dataProduct.share.exposureNamePlaceholder')}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   />
                 </div>
 

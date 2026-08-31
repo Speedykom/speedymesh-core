@@ -1,8 +1,9 @@
-import { Button, Select, SelectItem, TextInput } from '@tremor/react';
+import { Button, Select, SelectItem } from '@tremor/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CountrySelector, PhoneInput } from 'react-international-phone';
 import { X, Upload } from 'lucide-react';
+import Input from '@/common/components/ui/Input/Input';
 
 export default function EditTeamMember() {
   const { t } = useTranslation();
@@ -45,40 +46,28 @@ export default function EditTeamMember() {
             <label className="block text-sm font-medium text-gray-700">
               {t('adminModalsSidebars.firstNLabel')}
             </label>
-            <TextInput
-              placeholder="John"
-              className="rounded-lg border-gray-300 focus:border-primary focus:ring-primary"
-            />
+            <Input placeholder="John" />
           </div>
 
           <div className="space-y-2">
             <label className="block text-sm font-medium text-gray-700">
               {t('adminModalsSidebars.lastNLabel')}
             </label>
-            <TextInput
-              placeholder="Doe"
-              className="rounded-lg border-gray-300 focus:border-primary focus:ring-primary"
-            />
+            <Input placeholder="Doe" />
           </div>
 
           <div className="space-y-2">
             <label className="block text-sm font-medium text-gray-700">
               {t('adminModalsSidebars.userLabel')}
             </label>
-            <TextInput
-              placeholder="john_doe"
-              className="rounded-lg border-gray-300 focus:border-primary focus:ring-primary"
-            />
+            <Input placeholder="john_doe" />
           </div>
 
           <div className="space-y-2">
             <label className="block text-sm font-medium text-gray-700">
               {t('adminModalsSidebars.emailLabel')}
             </label>
-            <TextInput
-              placeholder="hello@speedykom.de"
-              className="rounded-lg border-gray-300 focus:border-primary focus:ring-primary"
-            />
+            <Input placeholder="hello@speedykom.de" />
           </div>
 
           <div className="space-y-2">

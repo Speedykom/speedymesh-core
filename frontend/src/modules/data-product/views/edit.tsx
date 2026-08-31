@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Select, SelectItem } from '@tremor/react';
+import Input from '@/common/components/ui/Input/Input';
+import Textarea from '@/common/components/ui/Textarea/Textarea';
 import { FileText, Tag as TagIcon, Loader2, X } from 'lucide-react';
 import {
   EntityModal,
@@ -29,12 +31,6 @@ interface EditDataProductProps {
 }
 
 type Tag = { id: string; name: string };
-
-const INPUT_CLS =
-  'w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white';
-
-const TEXTAREA_CLS =
-  'w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none bg-white';
 
 const EditDataProduct: React.FC<EditDataProductProps> = ({
   isOpen,
@@ -268,22 +264,17 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
               },
             ] as const
           ).map((field) => (
-            <div key={field.key}>
-              <label className="block text-[12px] font-medium text-[#717171] mb-1">
-                {field.label}
-              </label>
-              <textarea
-                value={formData.description[field.key]}
-                onChange={(e) =>
-                  handleInputChange('description', {
-                    [field.key]: e.target.value,
-                  })
-                }
-                placeholder={field.placeholder}
-                rows={3}
-                className={TEXTAREA_CLS}
-              />
-            </div>
+            <Textarea
+              key={field.key}
+              label={field.label}
+              value={formData.description[field.key]}
+              onChange={(e) =>
+                handleInputChange('description', {
+                  [field.key]: e.target.value,
+                })
+              }
+              placeholder={field.placeholder}
+            />
           ))}
         </div>
 
@@ -384,7 +375,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
               </div>
             )}
 
-            <input
+            <Input
               type="text"
               value={tagSearch}
               onChange={(e) => {
@@ -393,7 +384,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
               }}
               onFocus={() => setTagDropdownOpen(true)}
               placeholder="Search or create a tag..."
-              className={INPUT_CLS}
             />
 
             {tagDropdownOpen && (

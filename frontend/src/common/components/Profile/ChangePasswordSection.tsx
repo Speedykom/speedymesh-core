@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import { Lock, Eye, EyeOff } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { useChangePasswordMutation } from '@/modules/user/user';
+import Input from '@/common/components/ui/Input/Input';
 
 /**
  * Reusable "Change Password" card. Self-contained and owns its own form state,
@@ -12,9 +13,6 @@ const ChangePasswordSection = () => {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const { t } = useTranslation();
 
@@ -58,90 +56,32 @@ const ChangePasswordSection = () => {
       </p>
 
       <form onSubmit={handleUpdatePassword} className="space-y-4">
-        <div>
-          <label className="block text-sm text-gray-700 mb-1">
-            {t('user.profile.changePassword.currentPass')}
-          </label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input
-              type={showCurrentPassword ? 'text' : 'password'}
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              placeholder={t(
-                'user.profile.changePassword.currentPassPlaceholder'
-              )}
-              className="w-full pl-10 pr-10 py-2 border border-gray-200 rounded-md text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-            />
-            <button
-              type="button"
-              onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-            >
-              {showCurrentPassword ? (
-                <EyeOff className="w-4 h-4" />
-              ) : (
-                <Eye className="w-4 h-4" />
-              )}
-            </button>
-          </div>
-        </div>
+        <Input
+          type="password"
+          label={t('user.profile.changePassword.currentPass')}
+          value={currentPassword}
+          onChange={(e) => setCurrentPassword(e.target.value)}
+          placeholder={t('user.profile.changePassword.currentPassPlaceholder')}
+          leadingIcon={<Lock className="w-4 h-4" />}
+        />
 
-        <div>
-          <label className="block text-sm text-gray-700 mb-1">
-            {t('user.profile.changePassword.newPass')}
-          </label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input
-              type={showNewPassword ? 'text' : 'password'}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder={t('user.profile.changePassword.newPassPlaceholder')}
-              className="w-full pl-10 pr-10 py-2 border border-gray-200 rounded-md text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-            />
-            <button
-              type="button"
-              onClick={() => setShowNewPassword(!showNewPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-            >
-              {showNewPassword ? (
-                <EyeOff className="w-4 h-4" />
-              ) : (
-                <Eye className="w-4 h-4" />
-              )}
-            </button>
-          </div>
-        </div>
+        <Input
+          type="password"
+          label={t('user.profile.changePassword.newPass')}
+          value={newPassword}
+          onChange={(e) => setNewPassword(e.target.value)}
+          placeholder={t('user.profile.changePassword.newPassPlaceholder')}
+          leadingIcon={<Lock className="w-4 h-4" />}
+        />
 
-        <div>
-          <label className="block text-sm text-gray-700 mb-1">
-            {t('user.profile.changePassword.confirmNewPass')}
-          </label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input
-              type={showConfirmPassword ? 'text' : 'password'}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder={t(
-                'user.profile.changePassword.confirmPassPlaceholder'
-              )}
-              className="w-full pl-10 pr-10 py-2 border border-gray-200 rounded-md text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-            />
-            <button
-              type="button"
-              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-            >
-              {showConfirmPassword ? (
-                <EyeOff className="w-4 h-4" />
-              ) : (
-                <Eye className="w-4 h-4" />
-              )}
-            </button>
-          </div>
-        </div>
+        <Input
+          type="password"
+          label={t('user.profile.changePassword.confirmNewPass')}
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          placeholder={t('user.profile.changePassword.confirmPassPlaceholder')}
+          leadingIcon={<Lock className="w-4 h-4" />}
+        />
 
         <button
           type="submit"

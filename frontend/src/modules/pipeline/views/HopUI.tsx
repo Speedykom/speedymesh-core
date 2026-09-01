@@ -41,6 +41,8 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
   const router = useRouter();
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [iframeLoading, setIframeLoading] = useState<boolean>(true);
+  const [migrationHandoffInProgress, setMigrationHandoffInProgress] =
+    useState(false);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
   const {
@@ -119,10 +121,17 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
 
   const handleWorkspaceMigration = async () => {
     if (!window.confirm(t('hop.migration.confirmation'))) return;
+    // The backend checkpoints before it stops the legacy container. Remove the
+    // editable iframe before making that request so no save can land after the
+    // checkpoint and be discarded with the old workspace.
+    setMigrationHandoffInProgress(true);
     try {
       await migrateWorkspace({ confirm_saved: true }).unwrap();
       setPollingInterval(4000);
     } catch {
+      // A failed migration restores the previous workspace, so make its editor
+      // available again and let the user retry once the failure is visible.
+      setMigrationHandoffInProgress(false);
       toast.error(t('hop.migration.failed'), { position: 'top-right' });
     } finally {
       hopRefetch();
@@ -133,6 +142,12 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
   useEffect(() => {
     setIframeLoading(Boolean(iframeUrl));
   }, [iframeUrl]);
+
+  useEffect(() => {
+    if (wsState !== 'migration_required') {
+      setMigrationHandoffInProgress(false);
+    }
+  }, [wsState]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -490,12 +505,17 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
         </>
       )}
 
-      {/* iframe area — the Hop UI is only mounted once the workspace is
-          actually running, so a booting instance can never leak a raw
-          502/404 page into the app */}
+      {/* A booting workspace never mounts its iframe. A legacy one remains
+          editable until the user confirms migration, then the handoff screen
+          removes the iframe before the backend checkpoint can begin. */}
       <div className={isFullscreen ? 'flex-1 relative' : 'relative'}>
-        {(wsState === 'running' || wsState === 'migration_required') &&
-        iframeUrl ? (
+        {migrationHandoffInProgress && wsState === 'migration_required' ? (
+          <div className="flex flex-col items-center justify-center gap-3 rounded-[14px] border border-amber-300 bg-amber-50 px-6 py-12 text-center text-amber-900">
+            <PageLoader />
+            <p className="text-[13px]">{t('hop.migration.upgrading')}</p>
+          </div>
+        ) : (wsState === 'running' || wsState === 'migration_required') &&
+          iframeUrl ? (
           <>
             {wsState === 'migration_required' && (
               <div className="absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-t-[14px] border border-amber-300 bg-amber-50 px-4 py-3 text-[13px] text-amber-900">

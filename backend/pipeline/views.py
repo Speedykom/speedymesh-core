@@ -678,33 +678,39 @@ class PipelineDetailView(APIView):
                     status=status.HTTP_409_CONFLICT,
                 )
 
-            # A rejected legacy workspace must not mutate MinIO. Backfill the
-            # VFS directory marker only after the workspace generation gate.
-            ensure_pipeline_directory_marker(user_id, name)
+            try:
+                # A rejected legacy workspace must not mutate MinIO. Backfill the
+                # VFS directory marker only after the workspace generation gate.
+                ensure_pipeline_directory_marker(user_id, name)
 
-            # Store a credential-free VFS path and place the explorer list in
-            # the running workspace through the Docker archive API.
-            url = f"minio://pipelines/pipelines-created/{user_id}/{name}/{name}.hpl"
-            payload = {"names": [url]}
-            edit_hop = EditAccessProcess(file=remote_file)
-            edit_hop.remote_request_edit(payload)
+                # Store a credential-free VFS path and place the explorer list in
+                # the running workspace through the Docker archive API.
+                url = f"minio://pipelines/pipelines-created/{user_id}/{name}/{name}.hpl"
+                payload = {"names": [url]}
+                edit_hop = EditAccessProcess(file=remote_file)
+                edit_hop.remote_request_edit(payload)
 
-            if not user_hop_container:
-                logger.info(f"no container found with hop_instance label: {hop_instance_string}")
-            elif user_hop_container.status != "running":
-                logger.info(
-                    f"container with hop_instance {hop_instance_string} is not running (status: {user_hop_container.status})"
-                )
-            else:
-                hop_manager.copy_minio_object_to_container(
-                    user_hop_container,
-                    "pipelines",
-                    remote_file.lstrip("/"),
-                    "/usr/local/tomcat/webapps/ROOT/audit/default",
-                    storage_client=client,
-                )
-                hop_manager.sync_external_files(user_hop_container, user_id, storage_client=client)
-                logger.info("successfully opened pipeline in Hop Web UI")
+                if not user_hop_container:
+                    logger.info(f"no container found with hop_instance label: {hop_instance_string}")
+                elif user_hop_container.status != "running":
+                    logger.info(
+                        f"container with hop_instance {hop_instance_string} is not running (status: {user_hop_container.status})"
+                    )
+                else:
+                    hop_manager.copy_minio_object_to_container(
+                        user_hop_container,
+                        "pipelines",
+                        remote_file.lstrip("/"),
+                        "/usr/local/tomcat/webapps/ROOT/audit/default",
+                        storage_client=client,
+                    )
+                    hop_manager.sync_external_files(user_hop_container, user_id, storage_client=client)
+                    logger.info("successfully opened pipeline in Hop Web UI")
+            except PipelineStorageError:
+                raise
+            except Exception as error:
+                logger.exception("Failed to prepare pipeline %s for Hop", name)
+                raise PipelineStorageError("Unable to open pipeline storage") from error
 
             response_data = {
                 "name": pipeline.name,
@@ -719,8 +725,17 @@ class PipelineDetailView(APIView):
 
         except Pipeline.DoesNotExist:
             return Response({"status": "error", "message": "Pipeline not found"}, status=status.HTTP_404_NOT_FOUND)
-        except Exception as e:
-            return Response({"status": "error", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except PipelineStorageError:
+            return Response(
+                {"status": "error", "message": "Unable to open pipeline storage. Please retry shortly."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        except Exception:
+            logger.exception("Failed to open pipeline %s", name)
+            return Response(
+                {"status": "error", "message": "Unable to open pipeline. Please retry shortly."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
 
     @swagger_auto_schema(
         operation_summary="Update a pipeline",

@@ -268,8 +268,9 @@ def provision_hop_instance(username, user_id):
         # same free port and one dies on a docker name clash instead of
         # being queued. the slow one-time setup runs outside the lock.
         allocator_acquired = False
+        allocator_token = f"login:{username}:{uuid.uuid4().hex}"
         for _ in range(60):  # wait up to ~30s for the allocator
-            if redis_client_for_hop.set(manager.ALLOC_LOCK, username, nx=True, ex=60):
+            if redis_client_for_hop.set(manager.ALLOC_LOCK, allocator_token, nx=True, ex=60):
                 allocator_acquired = True
                 break
             time.sleep(0.5)
@@ -432,7 +433,7 @@ def provision_hop_instance(username, user_id):
                         exc_info=True,
                     )
         finally:
-            redis_client_for_hop.delete(manager.ALLOC_LOCK)
+            _release_lock_if_owned(manager.ALLOC_LOCK, allocator_token)
 
         # one-time setup for freshly created containers runs outside the
         # allocator lock; the container already reserves its name and port.
@@ -908,7 +909,8 @@ class HopInstancesCheckout(APIView):
         # the same global allocator lock. This is a background poll, so if another
         # allocation currently holds the lock we skip this tick and retry on the
         # next one instead of blocking.
-        if not redis_client_for_hop.set(manager.ALLOC_LOCK, "checkout", nx=True, ex=60):
+        allocator_token = f"checkout:{uuid.uuid4().hex}"
+        if not redis_client_for_hop.set(manager.ALLOC_LOCK, allocator_token, nx=True, ex=60):
             return Response({"status": "allocator busy, will retry"}, status=200)
 
         # count running containers for capacity, but reserve ports from ALL
@@ -1024,6 +1026,6 @@ class HopInstancesCheckout(APIView):
                     pass
             return JsonResponse({"status": "error", "message": str(e)}, status=500)
         finally:
-            redis_client_for_hop.delete(manager.ALLOC_LOCK)
+            _release_lock_if_owned(manager.ALLOC_LOCK, allocator_token)
 
         return Response({"status": "hop instances checkout polling is activated"}, status=200)

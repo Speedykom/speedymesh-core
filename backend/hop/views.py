@@ -860,7 +860,7 @@ class HopWorkspaceMigrationAPIView(APIView):
                     },
                     status=200,
                 )
-            except Exception as error:
+            except Exception:
                 logger.exception("Hop workspace migration failed for %s", username)
                 message = "Unable to upgrade the Hop workspace. Please retry shortly."
                 write_workspace_state(username, "error", message)
@@ -870,7 +870,7 @@ class HopWorkspaceMigrationAPIView(APIView):
                     allocator_lock.stop()
                     _release_lock_if_owned(manager.ALLOC_LOCK, allocator_token)
                 redis_client_for_hop.delete(_ws_lock_key(username))
-        except Exception as error:
+        except Exception:
             logger.exception("Hop workspace migration request failed")
             return Response(
                 {"status": "error", "message": "Unable to upgrade the Hop workspace. Please retry shortly."},

@@ -49,7 +49,7 @@ def pipeline_directory_marker(user_id, name):
 
 class PipelineStorageError(Exception):
     """
-        Raised when the Minio-backed pipeline storage cannot be reached or is inconsistent
+    Raised when the Minio-backed pipeline storage cannot be reached or is inconsistent.
     """
 
 

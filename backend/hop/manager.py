@@ -46,6 +46,10 @@ HOP_WORKSPACE_NETWORK_LABEL = "speedymesh.hop.workspace-network"
 HOP_WORKSPACE_PUBLISH_PORT_LABEL = "speedymesh.hop.workspace-publish-port"
 HOP_WORKSPACE_GENERATION = "minio-vfs-v1"
 QUEUE_NAME = "hop_waiting_queue"
+# A checkout claim remains here until it either starts successfully or is
+# atomically deferred. This makes a worker crash or a Redis transition failure
+# recoverable instead of losing the item after an rpop.
+QUEUE_PROCESSING_NAME = f"{QUEUE_NAME}:processing"
 ALLOC_LOCK = "hop_alloc_lock"
 PORT_BASE = 61000
 HOP_PROJECT_PATH = "/usr/local/tomcat/webapps/ROOT/config/projects/default"

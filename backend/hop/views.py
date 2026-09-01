@@ -936,6 +936,15 @@ class HopInstancesCheckout(APIView):
         try:
             allocator_lease = _AllocatorLease(manager.ALLOC_LOCK, allocator_token)
             allocator_lease.start()
+            # A prior worker may have stopped after claiming an item but before
+            # completing it. Restore that durable claim to the queue head before
+            # selecting work; with lpush/rpop queue ordering it retries after
+            # all currently waiting users instead of blocking them.
+            recovered_item = redis_client_for_hop.rpoplpush(
+                manager.QUEUE_PROCESSING_NAME, redis_queue_name
+            )
+            if recovered_item:
+                logger.warning("recovered interrupted Hop checkout claim %s", recovered_item)
             # count running containers for capacity, but reserve ports from ALL
             # containers (a stopped hop{port} still owns its name/port) — one all=True scan.
             containers = manager.list_hop_containers(client)
@@ -943,8 +952,13 @@ class HopInstancesCheckout(APIView):
             MAX_RUNNING_INSTANCES = nb_instances
             if number_of_running_hop_instances < MAX_RUNNING_INSTANCES:
                 # example of queued item: hop_instance_of_dhia
-                queued_item = redis_client_for_hop.rpop(redis_queue_name)
-                logger.info("popped apache hop instance %s", queued_item)
+                # Move the tail item to the durable processing list atomically.
+                # It is never absent from both lists, including if this worker
+                # fails before it reaches a retry path.
+                queued_item = redis_client_for_hop.rpoplpush(
+                    redis_queue_name, manager.QUEUE_PROCESSING_NAME
+                )
+                logger.info("claimed apache hop instance %s", queued_item)
 
                 if not queued_item:
                     return Response({"status": "no hop instance available in queue"}, status=200)
@@ -998,13 +1012,12 @@ class HopInstancesCheckout(APIView):
                             break
 
                     # no free port (every slot reserved by a stopped container):
-                    # never create hop0/port 0. put the claimed item back and report
-                    # a retriable capacity condition (503, like provision_hop_instance),
-                    # not a 500. the finally below still releases the allocator lock.
+                    # never create hop0/port 0. Keep the durable claim for the
+                    # next poll to recover and report a retriable capacity
+                    # condition (503, like provision_hop_instance), not a 500.
                     if assigned_port is None:
-                        redis_client_for_hop.rpush(redis_queue_name, queued_item)
                         return JsonResponse(
-                            {"status": "error", "message": "No free Hop port available. Requeued; retry shortly."},
+                            {"status": "error", "message": "No free Hop port available. Retry shortly."},
                             status=503,
                         )
 
@@ -1022,15 +1035,25 @@ class HopInstancesCheckout(APIView):
                         manager.run_one_time_setup(container, username, user_id)
 
                         logger.info("container started with name %s, hop_instance %s", container.name, queued_item)
+                # The workspace is now served (or was already running), so
+                # consume its durable claim. If Redis rejects this transition,
+                # the generic failure path leaves the item recoverable.
+                redis_client_for_hop.lrem(manager.QUEUE_PROCESSING_NAME, 1, queued_item)
         except manager.WorkspaceMigrationRequired:
             # Do not recycle a running legacy workspace from the background
-            # queue consumer. Its owner must save and confirm the upgrade, and
-            # the popped queue position must remain available for a later retry.
+            # queue consumer. Its owner must save and confirm the upgrade.
+            # Move the durable claim to the queue head atomically; rpop then
+            # serves later users first, avoiding a migration-blocked workspace
+            # serializing the whole queue.
             if queued_item:
                 try:
-                    redis_client_for_hop.rpush(redis_queue_name, queued_item)
+                    redis_client_for_hop.rpoplpush(
+                        manager.QUEUE_PROCESSING_NAME, redis_queue_name
+                    )
                 except Exception:
-                    logger.exception("Failed to requeue workspace awaiting migration")
+                    # The item remains in the processing list and the next
+                    # checkout tick restores it before claiming new work.
+                    logger.exception("Failed to defer workspace awaiting migration")
             write_workspace_state(
                 username,
                 "migration_required",
@@ -1043,14 +1066,8 @@ class HopInstancesCheckout(APIView):
                     manager.stop_container(created_container, remove=True, force=True, timeout=0)
                 except Exception:
                     logger.exception("Failed to remove incomplete queued Hop instance")
-            # Restore the claimed queue item so the user is not silently dropped.
-            # An incomplete newly created container was removed above, so the next
-            # checkout tick can retry from a clean slot.
-            if queued_item:
-                try:
-                    redis_client_for_hop.rpush(redis_queue_name, queued_item)
-                except Exception:
-                    pass
+            # Leave a claimed item in the durable processing list. The next
+            # checkout tick restores it atomically before processing new work.
             return JsonResponse({"status": "error", "message": str(e)}, status=500)
         finally:
             if allocator_lease is not None:

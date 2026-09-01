@@ -19,7 +19,7 @@ from rest_framework.views import APIView
 
 from core.settings import EMAIL_HOST_USER
 from hop import manager
-from hop.views import provision_hop_instance, redis_client_for_hop
+from hop.views import redis_client_for_hop, start_workspace_async
 from mailer.sender import SendMail
 from mailer.templates.verify_email import verifyEmailTemplateView
 from utils.env_configs import PASSWORD_RESET_SIGNING_KEY, REST_REDIRECT_URI
@@ -443,16 +443,13 @@ class KeyCloakLoginAPI(APIView):
             if not needs_hop_instance:
                 return Response(credentials, status=status.HTTP_200_OK)
 
-            # SPEED-648: in lazy mode the Hop workspace starts on first
-            # Playground use (hop.views.HopProxyAPIView) instead of blocking
-            # the login on docker work. Default is the previous behaviour.
+            # Lazy mode waits until Playground is opened. Login mode starts the
+            # same worker immediately, but never holds the auth response behind
+            # a legacy-workspace migration or container readiness wait.
             if os.getenv("HOP_PROVISIONING", "login").lower() == "lazy":
                 return Response(credentials, status=status.HTTP_200_OK)
 
-            provisioning_error = provision_hop_instance(username_suffix, user_id)
-            if provisioning_error is not None:
-                return provisioning_error
-
+            start_workspace_async(username_suffix, user_id)
             return Response(credentials, status=status.HTTP_200_OK)
 
         except Exception as e:

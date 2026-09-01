@@ -43,6 +43,12 @@ type MigrationHandoffState =
   | 'waiting_for_workspace'
   | 'outcome_unknown';
 
+type MigrationError = {
+  data?: {
+    workspace_restored?: boolean;
+  };
+};
+
 export const HopUI = ({ name, embedded = false }: HopUIProps) => {
   const { t } = useTranslation();
   const router = useRouter();
@@ -157,11 +163,19 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
         await migrateWorkspace({ confirm_saved: true }).unwrap();
         setMigrationHandoff('waiting_for_workspace');
         setPollingInterval(4000);
-      } catch {
-        // Until the response contract is evaluated, failure remains a safe
-        // blocked handoff state rather than reopening the editable iframe.
-        setMigrationHandoff('outcome_unknown');
-        toast.error(t('hop.migration.failed'), { position: 'top-right' });
+      } catch (error) {
+        const rollbackConfirmed =
+          (error as MigrationError)?.data?.workspace_restored === true;
+        // A network error or timeout cannot prove the backend did not already
+        // checkpoint or replace the workspace. Restore editing only when the
+        // server explicitly confirms that rollback completed.
+        setMigrationHandoff(rollbackConfirmed ? 'editing' : 'outcome_unknown');
+        toast.error(
+          rollbackConfirmed
+            ? t('hop.migration.failed')
+            : t('hop.migration.outcomeUnknown'),
+          { position: 'top-right' }
+        );
       } finally {
         migrationDispatchStarted.current = false;
         hopRefetch();
@@ -544,7 +558,11 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
         {migrationHandoff !== 'editing' && wsState === 'migration_required' ? (
           <div className="flex flex-col items-center justify-center gap-3 rounded-[14px] border border-amber-300 bg-amber-50 px-6 py-12 text-center text-amber-900">
             <PageLoader />
-            <p className="text-[13px]">{t('hop.migration.upgrading')}</p>
+            <p className="text-[13px]">
+              {migrationHandoff === 'outcome_unknown'
+                ? t('hop.migration.outcomeUnknown')
+                : t('hop.migration.upgrading')}
+            </p>
           </div>
         ) : (wsState === 'running' || wsState === 'migration_required') &&
           iframeUrl ? (

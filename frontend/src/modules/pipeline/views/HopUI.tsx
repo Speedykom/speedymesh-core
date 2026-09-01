@@ -73,6 +73,11 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
   const [isValidating, setIsValidating] = useState(false);
 
   const iframeUrl = hopData?.hop_web_ui_url || '';
+  const migrationEditorAvailable =
+    !embedded &&
+    pipelineMigrationRequired &&
+    hopData?.workspace?.state === 'migration_required' &&
+    Boolean(iframeUrl);
 
   // workspace lifecycle: none | starting | queued | running | error
   // (fallback for a backend without the workspace field: url ⇒ running).
@@ -306,7 +311,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
     );
   }
 
-  if (pipelineMigrationRequired) {
+  if (pipelineMigrationRequired && !migrationEditorAvailable) {
     if (embedded) {
       return (
         <div className="h-48 flex flex-col items-center justify-center bg-amber-50 border-2 border-dashed border-amber-300 rounded-[8px] gap-3 px-4 text-center">
@@ -355,7 +360,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
     );
   }
 
-  if (pipelineError) {
+  if (pipelineError && !pipelineMigrationRequired) {
     if (embedded) {
       return (
         <div className="h-48 flex flex-col items-center justify-center bg-[#f9fafb] border-2 border-dashed border-[#d1d5db] rounded-[8px] gap-3">

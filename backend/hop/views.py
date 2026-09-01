@@ -476,8 +476,8 @@ def provision_hop_instance(username, user_id):
 # ---------------------------------------------------------------------------
 
 WS_STATE_TTL = 1200  # seconds; a stale "starting"/"error" state expires on its own
-MIGRATION_ALLOC_LOCK_TTL = 60
-MIGRATION_ALLOC_LOCK_REFRESH_INTERVAL = 20
+ALLOC_LOCK_TTL = 60
+ALLOC_LOCK_REFRESH_INTERVAL = 20
 
 _REFRESH_LOCK_IF_OWNED = """
 if redis.call('get', KEYS[1]) == ARGV[1] then
@@ -511,10 +511,10 @@ def _release_lock_if_owned(key, token):
     return bool(redis_client_for_hop.eval(_RELEASE_LOCK_IF_OWNED, 1, key, token))
 
 
-class _MigrationAllocatorLock:
-    """Renew a migration lease and expose loss of ownership to the manager."""
+class _AllocatorLease:
+    """Renew an allocator lease and expose loss of ownership to its caller."""
 
-    def __init__(self, key, token, ttl=MIGRATION_ALLOC_LOCK_TTL, interval=MIGRATION_ALLOC_LOCK_REFRESH_INTERVAL):
+    def __init__(self, key, token, ttl=ALLOC_LOCK_TTL, interval=ALLOC_LOCK_REFRESH_INTERVAL):
         self.key = key
         self.token = token
         self.ttl = ttl
@@ -531,17 +531,17 @@ class _MigrationAllocatorLock:
         while not self._stop.wait(self.interval):
             try:
                 if not _refresh_lock_if_owned(self.key, self.token, self.ttl):
-                    logger.error("lost ownership of Hop migration allocator lock")
+                    logger.error("lost ownership of Hop allocator lock")
                     self._ownership_lost.set()
                     return
             except Exception:
-                logger.exception("could not renew Hop migration allocator lock")
+                logger.exception("could not renew Hop allocator lock")
                 self._ownership_lost.set()
                 return
 
     def assert_owned(self):
         if self._ownership_lost.is_set():
-            raise RuntimeError("Lost workspace migration allocator lock; migration was rolled back safely.")
+            raise RuntimeError("Lost Hop allocator lock; workspace migration was rolled back safely.")
 
     def stop(self):
         self._stop.set()
@@ -817,14 +817,14 @@ class HopWorkspaceMigrationAPIView(APIView):
                     manager.ALLOC_LOCK,
                     allocator_token,
                     nx=True,
-                    ex=MIGRATION_ALLOC_LOCK_TTL,
+                    ex=ALLOC_LOCK_TTL,
                 ):
                     return Response(
                         {"status": "error", "message": "Workspace allocator is busy. Please retry shortly."},
                         status=503,
                     )
                 allocator_acquired = True
-                allocator_lock = _MigrationAllocatorLock(manager.ALLOC_LOCK, allocator_token)
+                allocator_lock = _AllocatorLease(manager.ALLOC_LOCK, allocator_token)
                 allocator_lock.start()
                 client = manager.get_client()
                 hop_instance_string = manager.hop_instance_label(username)

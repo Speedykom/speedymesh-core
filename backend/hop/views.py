@@ -270,7 +270,7 @@ def provision_hop_instance(username, user_id):
         allocator_acquired = False
         allocator_token = f"login:{username}:{uuid.uuid4().hex}"
         for _ in range(60):  # wait up to ~30s for the allocator
-            if redis_client_for_hop.set(manager.ALLOC_LOCK, allocator_token, nx=True, ex=60):
+            if redis_client_for_hop.set(manager.ALLOC_LOCK, allocator_token, nx=True, ex=ALLOC_LOCK_TTL):
                 allocator_acquired = True
                 break
             time.sleep(0.5)
@@ -280,6 +280,8 @@ def provision_hop_instance(username, user_id):
                 status=503,
             )
 
+        allocator_lease = _AllocatorLease(manager.ALLOC_LOCK, allocator_token)
+        allocator_lease.start()
         try:
             hop_instance_used_ports = set()
             number_of_running_hop_instances = 0
@@ -363,6 +365,7 @@ def provision_hop_instance(username, user_id):
                     network=manager.get_login_network(),
                     publish_port=False,
                     readiness_check=workspace_answers,
+                    migration_guard=allocator_lease.assert_owned,
                 )
                 if is_new_container:
                     logger.info("recreated legacy container with hop_instance %s", hop_instance_string)
@@ -433,6 +436,7 @@ def provision_hop_instance(username, user_id):
                         exc_info=True,
                     )
         finally:
+            allocator_lease.stop()
             _release_lock_if_owned(manager.ALLOC_LOCK, allocator_token)
 
         # one-time setup for freshly created containers runs outside the
@@ -910,17 +914,19 @@ class HopInstancesCheckout(APIView):
         # allocation currently holds the lock we skip this tick and retry on the
         # next one instead of blocking.
         allocator_token = f"checkout:{uuid.uuid4().hex}"
-        if not redis_client_for_hop.set(manager.ALLOC_LOCK, allocator_token, nx=True, ex=60):
+        if not redis_client_for_hop.set(manager.ALLOC_LOCK, allocator_token, nx=True, ex=ALLOC_LOCK_TTL):
             return Response({"status": "allocator busy, will retry"}, status=200)
 
-        # count running containers for capacity, but reserve ports from ALL
-        # containers (a stopped hop{port} still owns its name/port) — one all=True scan.
-        containers = manager.list_hop_containers(client)
-        number_of_running_hop_instances = sum(1 for c in containers if c.status == "running")
-        MAX_RUNNING_INSTANCES = nb_instances
+        allocator_lease = _AllocatorLease(manager.ALLOC_LOCK, allocator_token)
+        allocator_lease.start()
         queued_item = None
         created_container = None
         try:
+            # count running containers for capacity, but reserve ports from ALL
+            # containers (a stopped hop{port} still owns its name/port) — one all=True scan.
+            containers = manager.list_hop_containers(client)
+            number_of_running_hop_instances = sum(1 for c in containers if c.status == "running")
+            MAX_RUNNING_INSTANCES = nb_instances
             if number_of_running_hop_instances < MAX_RUNNING_INSTANCES:
                 # example of queued item: hop_instance_of_dhia
                 queued_item = redis_client_for_hop.rpop(redis_queue_name)
@@ -950,6 +956,7 @@ class HopInstancesCheckout(APIView):
                         network=manager.get_checkout_network(),
                         publish_port=True,
                         readiness_check=workspace_answers,
+                        migration_guard=allocator_lease.assert_owned,
                     )
                     if was_created:
                         created_container = container
@@ -1026,6 +1033,7 @@ class HopInstancesCheckout(APIView):
                     pass
             return JsonResponse({"status": "error", "message": str(e)}, status=500)
         finally:
+            allocator_lease.stop()
             _release_lock_if_owned(manager.ALLOC_LOCK, allocator_token)
 
         return Response({"status": "hop instances checkout polling is activated"}, status=200)

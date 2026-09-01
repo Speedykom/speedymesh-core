@@ -787,6 +787,8 @@
         "cancel": "Cancel",
         "createContract": "Create Contract",
         "createNewContract": "Create New Data Contract",
+        "downloadTemplate": "Download Template",
+        "importFromFile": "Import from File",
         "next": "Next",
         "previous": "Previous",
         "update": "Update"
@@ -826,6 +828,9 @@
         "invalidIdentifier": "Name must start with a letter or underscore and contain only alphanumeric characters or underscores or dashes",
         "invalidObjectOrPropertyName": "Name must start with a letter or underscore and contain only alphanumeric characters or underscores.",
         "invalidString": "Field {{fieldName}} must be a string in row {{rowIndex}}.",
+        "importModeMismatch": "This file doesn't match the selected import mode. Choose the mode that matches your file, or upload a different one.",
+        "importNameCollision": "Column \"{{name}}\" already exists in this schema. Skip it or rename it before applying.",
+        "importNoColumns": "No columns are selected to import. Include at least one column to continue.",
         "nameEmpty": "Name cannot be empty.",
         "nameTooLong": "The maximum allowed length for the data contract name is {{max}} characters.",
         "nameExists": "Data Contract name is already taken. Please choose a different name.",
@@ -838,12 +843,16 @@
       },
       "labels": {
         "actions": "Actions",
+        "applyMode": "Apply Mode",
         "constraints": "Constraints",
         "contractStatus": "Contract Status",
         "dataContractName": "Data Contract Name",
         "dataObjectName": "Data Object Name ",
+        "detectedColumns": "Detected Columns",
+        "include": "Include",
         "limitations": "Limitations",
         "logicalType": "Logical Type ",
+        "originalColumn": "Original Column",
         "physicalType": "Physical Type ",
         "propertyName": "Property Name ",
         "purpose": "Purpose",
@@ -891,11 +900,22 @@
       "qualityCheckSelectPropertyLabel": "Select Property",
       "qualityChecksLabel": "Quality Checks",
       "qualityCheckTypeLabel": "Type",
+      "importModes": {
+        "template": "Fill in the contract template",
+        "dataFile": "Read the columns from a data file"
+      },
+      "importWarnings": {
+        "columnRenamed": "Column \"{{originalName}}\" was renamed to \"{{newName}}\" to be a valid identifier.",
+        "sheetIgnored": "The \"{{sheetName}}\" sheet isn't supported yet and was ignored.",
+        "typeCoerced": "Column \"{{name}}\" was read as {{type}}; double-check this matches what you expect.",
+        "valueDropped": "Some values in \"{{name}}\" couldn't be read and were dropped."
+      },
       "sections": {
         "addNewProperty": "Add New Property",
         "contractName": "Contract Name",
         "description": "Description",
         "editProperty": "Edit Property",
+        "importSchema": "Import Schema",
         "objectName": "Object Name",
         "physicalType": "Physical Type",
         "properties": "Properties",

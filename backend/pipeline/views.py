@@ -47,6 +47,12 @@ def pipeline_directory_marker(user_id, name):
     return f"pipelines-created/{user_id}/{name}/"
 
 
+class PipelineStorageError(Exception):
+    """
+        Raised when the Minio-backed pipeline storage cannot be reached or is inconsistent
+    """
+
+
 def ensure_pipeline_directory_marker(user_id, name):
     """Create the directory marker required by Hop's MinIO VFS when absent.
 
@@ -59,15 +65,23 @@ def ensure_pipeline_directory_marker(user_id, name):
         client.stat_object(PIPELINES_BUCKET, marker)
     except S3Error as error:
         if error.code not in {"NoSuchKey", "NoSuchObject"}:
-            raise
-        marker_data = BytesIO(b"")
-        client.put_object(
-            PIPELINES_BUCKET,
-            marker,
-            data=marker_data,
-            length=0,
-            content_type="application/x-directory",
-        )
+            logger.exception("Failed to check pipeline directory marker %s", marker)
+            raise PipelineStorageError("Unable to prepare pipeline storage") from error
+        try:
+            marker_data = BytesIO(b"")
+            client.put_object(
+                PIPELINES_BUCKET,
+                marker,
+                data=marker_data,
+                length=0,
+                content_type="application/x-directory",
+            )
+        except Exception as put_error:
+            logger.exception("Failed to create pipeline directory marker %s", marker)
+            raise PipelineStorageError("Unable to prepare pipeline storage") from put_error
+    except Exception as error:
+        logger.exception("Failed to check pipeline directory marker %s", marker)
+        raise PipelineStorageError("Unable to prepare pipeline storage") from error
     return marker
 
 

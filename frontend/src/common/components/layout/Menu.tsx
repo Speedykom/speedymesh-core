@@ -21,6 +21,7 @@ import { useMeQuery } from '@modules/auth/auth';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { useSelector } from 'react-redux';
 import { selectMenuVisibility } from '@/common/redux/SidebarSlice';
+import { isModuleEnabled, type FeatureModule } from '@/common/utils/modules';
 
 interface MenuItem {
   title: string;
@@ -29,6 +30,7 @@ interface MenuItem {
   scope: string;
   requiresMembership?: boolean;
   deniedRole?: string[];
+  module?: FeatureModule;
 }
 
 // Icons here mirror the EmptyState icon used on each destination page so the
@@ -50,6 +52,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: LayoutDashboard,
         scope: 'dashboard:read',
         requiresMembership: true,
+        module: 'dashboards',
       },
       {
         title: 'charts',
@@ -57,6 +60,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: BarChart2,
         scope: 'chart:read',
         requiresMembership: true,
+        module: 'charts',
       },
       {
         title: 'dataCatalog',
@@ -72,6 +76,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         scope: 'data-product:read',
         requiresMembership: true,
         deniedRole: ['organization_admin'],
+        module: 'data-products',
       },
       {
         title: 'dataContracts',
@@ -80,6 +85,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         scope: 'data-contract:read',
         requiresMembership: true,
         deniedRole: ['organization_admin'],
+        module: 'data-contracts',
       },
       {
         title: 'pipelines',
@@ -87,6 +93,8 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: Workflow,
         scope: 'pipeline:read',
         deniedRole: ['super_admin', 'organization_admin'],
+        deniedRole: ['super_admin'],
+        module: 'pipelines',
       },
       {
         title: 'accessRequests',
@@ -94,6 +102,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: Inbox,
         scope: '',
         requiresMembership: true,
+        module: 'access-requests',
       },
     ],
   },
@@ -201,10 +210,11 @@ export const SideNavLinks = ({
     <nav className="px-3 py-6 space-y-10">
       {MenuData.map((group) => {
         const visibleItems = group.items.filter(
-          ({ scope, requiresMembership, deniedRole }) =>
+          ({ scope, requiresMembership, deniedRole, module }: MenuItem) =>
             (scope === '' || hasPermission(scope)) &&
             (!requiresMembership || isUserInTeamOrOrg) &&
-            (!deniedRole || !deniedRole.includes(userRealmRole || ''))
+            (!deniedRole || !deniedRole.includes(userRealmRole || '')) &&
+            (!module || isModuleEnabled(module))
         );
         if (visibleItems.length === 0) return null;
 

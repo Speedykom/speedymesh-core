@@ -3,6 +3,7 @@ import { Lock, Clock, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
 import EntityCard from '@/common/components/ui/EntityCard';
+import { Status } from '@/common/components/ui/Status';
 
 interface CatalogCardProps {
   productId: string;
@@ -50,17 +51,9 @@ export default function CatalogCard({
 
   const titleBadges = (
     <>
-      {isLocked && (
-        <span className="flex items-center gap-1 text-[12px] px-2.5 py-1 rounded-full font-medium bg-[#fffbeb] text-[#bb4d00] whitespace-nowrap">
-          <Lock className="w-3 h-3" />
-          {t('dataCatalog.locked')}
-        </span>
-      )}
+      {isLocked && <Status status="locked" label={t('dataCatalog.locked')} />}
       {enablePreview && (
-        <span className="flex items-center gap-1 text-[12px] px-2.5 py-1 rounded-full font-medium bg-primary-50 text-primary border border-primary-100 whitespace-nowrap">
-          <Eye className="w-3 h-3" />
-          {t('dataCatalog.preview')}
-        </span>
+        <Status status="preview" label={t('dataCatalog.preview')} />
       )}
     </>
   );
@@ -141,7 +134,7 @@ export default function CatalogCard({
     );
   } else if (viewOnly) {
     secondaryAction = (
-      <div className="flex-1 flex gap-2">
+      <div className="flex-1 flex gap-3">
         <button
           onClick={() =>
             router.push(`/data-products/${productId}?from=catalog`)
@@ -153,7 +146,7 @@ export default function CatalogCard({
         </button>
         <button
           onClick={onRequestAccess}
-          className="flex-1 flex items-center justify-center gap-2 h-[42px] rounded-[8px] border border-primary text-primary bg-transparent text-[14px] font-medium hover:bg-primary-50 transition-colors"
+          className="flex-1 flex items-center justify-center gap-2 h-[42px] px-4 rounded-[8px] border border-primary text-primary bg-transparent text-[14px] font-medium hover:bg-primary-50 transition-colors"
         >
           <Lock className="w-3.5 h-3.5" />
           {t('dataCatalog.requestAccess')}

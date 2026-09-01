@@ -11,15 +11,16 @@ import {
   Hash,
   Table2,
   Activity,
-  Search,
-  X,
 } from 'lucide-react';
 
 import { useGetChartsQuery } from '../superset';
-import { useSearch } from '@/common/contexts/SearchContext';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import EntityCard from '@/common/components/ui/EntityCard';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import PageHeading from '@/common/components/ui/PageHeading';
+import { PageLoader } from '@/common/components/ui/PageLoader';
+import { ModuleGate } from '@/common/components/ui/ModuleGate';
 
 type ChartItem = {
   id: number;
@@ -133,6 +134,9 @@ const ChartPreview = ({
 
   if (item.thumbnail_url) {
     return (
+      // Superset supplies this remote URL at runtime, so Next image optimization
+      // cannot be safely configured at build time.
+      // eslint-disable-next-line @next/next/no-img-element
       <img
         src={`${supersetUrl}${item.thumbnail_url}`}
         alt={item.slice_name}
@@ -424,13 +428,15 @@ const ChartCard = ({ item }: { item: ChartItem }) => {
 
 type ChartSortOption = 'default' | 'title_asc' | 'title_desc';
 
-const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
+const EnabledChartList = ({
+  filterByDagId = '',
+  headerAction,
+}: ChartListProps) => {
   const { t } = useTranslation();
-  const { searchQuery } = useSearch();
+  const [searchQuery, setSearchQuery] = useState('');
   const { data, isFetching } = useGetChartsQuery(searchQuery);
   const { publicRuntimeConfig } = getConfig();
 
-  const [localSearch, setLocalSearch] = useState('');
   const [vizTypeFilter, setVizTypeFilter] = useState('all');
   const [sortBy, setSortBy] = useState<ChartSortOption>('default');
 
@@ -451,14 +457,9 @@ const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
     if (filterByDagId) {
       charts = charts.filter((element: ChartItem) => {
         const datasource = element.datasource_name_text || '';
-        const [, extractedDagId] = datasource.split('druid.') || [];
+        const extractedDagId = datasource.split('.').pop();
         return extractedDagId === filterByDagId;
       });
-    }
-
-    if (localSearch.trim()) {
-      const q = localSearch.toLowerCase();
-      charts = charts.filter((c) => c.slice_name.toLowerCase().includes(q));
     }
 
     if (vizTypeFilter !== 'all') {
@@ -482,13 +483,13 @@ const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
     }
 
     return { result: charts };
-  }, [data, filterByDagId, localSearch, vizTypeFilter, sortBy]);
+  }, [data, filterByDagId, vizTypeFilter, sortBy]);
 
   const hasActiveFilters =
-    !!localSearch || vizTypeFilter !== 'all' || sortBy !== 'default';
+    !!searchQuery || vizTypeFilter !== 'all' || sortBy !== 'default';
 
   const clearAll = () => {
-    setLocalSearch('');
+    setSearchQuery('');
     setVizTypeFilter('all');
     setSortBy('default');
   };
@@ -510,41 +511,27 @@ const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
     { value: 'title_desc', label: t('charts.sortTitleDesc') },
   ];
 
-  const chartsExist = finalCharts.result.length > 0 || isFetching;
-
   return (
     <div className="h-full flex flex-col overflow-visible gap-6">
       {/* ── Header ── */}
       {!filterByDagId && (
-        <div>
-          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-            {t('topbar.charts')}
-          </h1>
-          <p className="text-[16px] text-[#6b7280] leading-6">
-            {t('charts.pageSubtitle')}
-          </p>
-        </div>
+        <PageHeading
+          title={t('topbar.charts')}
+          subtitle={t('charts.pageSubtitle')}
+          className="mb-0 flex-wrap"
+        />
       )}
 
       {/* ── Toolbar ── */}
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
-        <div className="relative w-full sm:flex-1 sm:min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9ca3af] pointer-events-none" />
-          <input
-            type="text"
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
+        <div className="w-full sm:flex-1 sm:min-w-[200px]">
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
             placeholder={t('charts.searchPlaceholder')}
-            className="w-full h-[41px] pl-10 pr-8 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+            debounceMs={0}
+            isLoading={isFetching}
           />
-          {localSearch && (
-            <button
-              onClick={() => setLocalSearch('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-gray-100"
-            >
-              <X className="h-3 w-3 text-gray-400" />
-            </button>
-          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
@@ -626,18 +613,22 @@ const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
       </div>
 
       {/* ── Content ── */}
-      {!chartsExist ? (
+      {isFetching ? (
+        <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+          <PageLoader />
+        </div>
+      ) : finalCharts.result.length === 0 ? (
         <EmptyState
           icon={BarChart2}
           title={
-            localSearch
-              ? t('charts.noSearchResults', { query: localSearch })
+            searchQuery
+              ? t('charts.noSearchResults', { query: searchQuery })
               : filterByDagId
                 ? t('charts.noChartsForDag')
                 : t('charts.noChartsAvailable')
           }
           description={
-            localSearch
+            searchQuery
               ? t('charts.tryDifferentSearch')
               : filterByDagId
                 ? t('charts.noChartsForDagId', { dagId: filterByDagId })
@@ -654,5 +645,11 @@ const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
     </div>
   );
 };
+
+const ChartList = (props: ChartListProps) => (
+  <ModuleGate module="charts">
+    <EnabledChartList {...props} />
+  </ModuleGate>
+);
 
 export { ChartList };

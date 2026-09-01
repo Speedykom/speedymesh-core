@@ -1,7 +1,13 @@
 import { useRouter } from 'next/router';
 
 import React, { useEffect, useRef } from 'react';
-import keycloak from '@/common/config/keycloak';
+import i18n from '@/i18n';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'react-toastify';
+import {
+  loginWithKeycloak,
+  promptLoginWithKeycloak,
+} from '@/common/config/keycloak';
 import {
   selectIsAuthenticated,
   setCredentials,
@@ -11,10 +17,12 @@ import {
 import { OAuthParams } from '@/modules/auth/interface';
 import { useDispatch, useSelector } from 'react-redux';
 import { Loading } from '../components/ui/Loading';
+import { errorMetadata, logger } from '../utils/logger';
 import { parseQuery } from '../utils/misc';
 
 export interface AuthContextValue {
   signInWithKeyCloak: () => void;
+  goToLogin: () => void;
 }
 
 const AuthContext = React.createContext<AuthContextValue | null>(null);
@@ -29,6 +37,8 @@ const UNPROTECTED_ROUTES = [
   '/shared-data-products/[id]',
   '/shared/[id]',
   '/register',
+  '/forgot-password',
+  '/users/reset-password',
 ];
 
 const isUnprotectedRoute = (pathname: string): boolean => {
@@ -52,6 +62,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   const router = useRouter();
   const oauthRef = useRef<OAuthParams | null>(null);
   const isLoginPage = router.pathname === '/';
+  const { t } = useTranslation();
 
   useEffect(() => {
     if (
@@ -66,11 +77,22 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   }, [isAuthenticated, router]);
 
   const signInWithKeyCloak = () => {
-    keycloak.init({
-      onLoad: 'login-required',
-      // Must match backend KEYCLOAK_REDIRECT_URI exactly; Keycloak rejects mismatched redirect_uri
-      redirectUri: `${window.location.origin}/`,
-      checkLoginIframe: false,
+    // Must match backend KEYCLOAK_REDIRECT_URI exactly; Keycloak rejects mismatched redirect_uri
+    loginWithKeycloak(`${window.location.origin}/`).catch(() => {
+      logger.error('Keycloak sign-in failed');
+      toast.error(t('login.signInFailed'), { position: 'top-right' });
+    });
+  };
+
+  const goToLogin = () => {
+    // prompt=login so a user who just reset their password lands on the form
+    // rather than being waved through by the SSO session they arrived with.
+    promptLoginWithKeycloak(
+      `${window.location.origin}/`,
+      (i18n.language || 'en').slice(0, 2)
+    ).catch((error) => {
+      logger.error('Keycloak sign-in failed', errorMetadata(error));
+      toast.error(t('login.signInFailed'), { position: 'top-right' });
     });
   };
 
@@ -79,7 +101,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
     if (isAuthenticated) {
       refetch();
     }
-  }, [router.asPath, isAuthenticated]);
+  }, [router.asPath, isAuthenticated, refetch]);
 
   useEffect(() => {
     const hash = window.location.hash.substring(1);
@@ -111,6 +133,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
     <AuthContext.Provider
       value={{
         signInWithKeyCloak,
+        goToLogin,
       }}
     >
       {children}

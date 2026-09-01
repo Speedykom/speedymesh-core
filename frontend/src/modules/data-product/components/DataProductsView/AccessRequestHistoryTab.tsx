@@ -6,7 +6,9 @@ import {
 } from '@/modules/data-product/data-product';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
+import { Status } from '@/common/components/ui/Status';
 import { Users, AlertTriangle } from 'lucide-react';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 
 interface AccessRequestHistoryItem {
   id: string;
@@ -16,32 +18,6 @@ interface AccessRequestHistoryItem {
   status: string;
   created_at: string;
   access_scope: string;
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const s = status.toUpperCase();
-  const styles: Record<string, string> = {
-    APPROVED: 'bg-green-50 text-green-700 border-green-200',
-    DENIED: 'bg-red-50 text-red-600 border-red-200',
-    REVOKED: 'bg-amber-50 text-amber-700 border-amber-200',
-    PENDING: 'bg-blue-50 text-blue-700 border-blue-200',
-  };
-  const dots: Record<string, string> = {
-    APPROVED: 'bg-green-500',
-    DENIED: 'bg-red-500',
-    REVOKED: 'bg-amber-500',
-    PENDING: 'bg-blue-500',
-  };
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border capitalize ${styles[s] ?? 'bg-[#f5f3f4] text-[#717171] border-[#ebe6e8]'}`}
-    >
-      <span
-        className={`w-1.5 h-1.5 rounded-full ${dots[s] ?? 'bg-[#717171]'}`}
-      />
-      {status.toLowerCase()}
-    </span>
-  );
 }
 
 function formatDate(dateStr: string) {
@@ -92,23 +68,14 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
 
   if (historyItems.length === 0) {
     return (
-      <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
-        <div className="flex flex-col items-center text-center w-[437px] px-4">
-          <div className="w-24 h-24 bg-primary-50 rounded-[16px] flex items-center justify-center mb-8">
-            <Users className="w-12 h-12 text-primary" />
-          </div>
-          <h3
-            className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
-            style={{ letterSpacing: '-0.6px' }}
-          >
-            {t('dataProductAccessHistory.emptyTitle') || 'No Access Requests'}
-          </h3>
-          <p className="text-[15px] text-[#6b7280] leading-6">
-            {t('dataProductAccessHistory.emptyDesc') ||
-              'No access requests have been made for this data product yet. Approved and denied requests will appear here.'}
-          </p>
-        </div>
-      </div>
+      <EmptyState
+        icon={Users}
+        title={t('dataProductAccessHistory.emptyTitle') || 'No Access Requests'}
+        description={
+          t('dataProductAccessHistory.emptyDesc') ||
+          'No access requests have been made for this data product yet. Approved and denied requests will appear here.'
+        }
+      />
     );
   }
 
@@ -155,7 +122,13 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
                   {request.purpose || '—'}
                 </div>
                 <div className="px-4 py-3.5 flex items-center">
-                  <StatusBadge status={request.status} />
+                  <Status
+                    status={request.status}
+                    label={
+                      request.status.charAt(0) +
+                      request.status.slice(1).toLowerCase()
+                    }
+                  />
                 </div>
                 <div className="px-4 py-3.5 text-sm text-[#717171] whitespace-nowrap flex items-center">
                   {formatDate(request.created_at)}

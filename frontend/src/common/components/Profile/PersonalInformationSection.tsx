@@ -9,6 +9,8 @@ import {
   useVerifyEmailOtpMutation,
 } from '@/modules/user/user';
 import { selectCurrentUser, setUserEmail } from '@/modules/auth/auth';
+import Input from '@/common/components/ui/Input/Input';
+import { cn } from '@/common/utils';
 
 /**
  * Reusable "Personal Information" card: read-only username + editable email
@@ -169,18 +171,14 @@ const PersonalInformationSection = () => {
               {t('user.profile.usernameCannotChange')}
             </span>
           </label>
-          <div className="relative">
-            <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input
-              type="text"
-              value={displayUsername}
-              readOnly
-              className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-md bg-gray-50 text-gray-600 text-sm cursor-not-allowed"
-            />
-          </div>
-          <p className="text-xs text-gray-400 mt-1">
-            {t('user.profile.usernameHelp')}
-          </p>
+          <Input
+            type="text"
+            value={displayUsername}
+            readOnly
+            leadingIcon={<User className="w-4 h-4" />}
+            hint={t('user.profile.usernameHelp')}
+            inputClassName="bg-gray-50 text-gray-600 cursor-not-allowed"
+          />
         </div>
 
         {/* Email Address */}
@@ -189,20 +187,19 @@ const PersonalInformationSection = () => {
             {t('user.profile.emailAddress')}
           </label>
           <div className="flex items-center gap-3">
-            <div className="relative flex-1">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input
-                type="email"
-                value={emailValue}
-                readOnly={!editEmail}
-                onChange={(e) => setEmailValue(e.target.value)}
-                className={`w-full pl-10 pr-4 py-2 border rounded-md text-sm transition-colors ${
-                  editEmail
-                    ? 'border-primary bg-white text-gray-900 focus:outline-none focus:ring-1 focus:ring-primary'
-                    : 'border-gray-200 bg-gray-50 text-gray-600 cursor-not-allowed'
-                }`}
-              />
-            </div>
+            <Input
+              type="email"
+              value={emailValue}
+              readOnly={!editEmail}
+              onChange={(e) => setEmailValue(e.target.value)}
+              leadingIcon={<Mail className="w-4 h-4" />}
+              className="flex-1"
+              inputClassName={
+                editEmail
+                  ? 'border-primary'
+                  : 'bg-gray-50 text-gray-600 cursor-not-allowed'
+              }
+            />
             {editEmail ? (
               <div className="flex gap-2 flex-shrink-0">
                 <button
@@ -294,7 +291,7 @@ const PersonalInformationSection = () => {
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     {t('user.profile.verify.enterCode')}
                   </label>
-                  <input
+                  <Input
                     type="text"
                     inputMode="numeric"
                     maxLength={6}
@@ -304,14 +301,17 @@ const PersonalInformationSection = () => {
                       if (verifyError) setVerifyError('');
                     }}
                     placeholder="000000"
-                    className={`w-full text-center text-3xl tracking-[0.6em] font-mono py-3 border rounded-lg focus:outline-none focus:ring-1 text-gray-400 placeholder-gray-200 ${
-                      verifyError
-                        ? 'border-red-400 focus:border-red-400 focus:ring-red-400'
-                        : 'border-gray-200 focus:border-primary focus:ring-primary'
-                    }`}
+                    aria-invalid={!!verifyError}
+                    aria-describedby={verifyError ? 'otp-error' : undefined}
+                    inputClassName={cn(
+                      'text-center text-3xl tracking-[0.6em] font-mono py-3 text-gray-400 placeholder-gray-200',
+                      verifyError &&
+                        'border-red-400 focus:border-red-400 focus:ring-red-400'
+                    )}
                   />
                   {verifyError && (
                     <p
+                      id="otp-error"
                       role="alert"
                       className="mt-2 text-sm text-red-600 text-center"
                     >

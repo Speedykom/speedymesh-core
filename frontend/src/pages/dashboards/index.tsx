@@ -5,8 +5,11 @@ import { usePermission } from '@/common/hooks/use-permission';
 import { DashboardList } from '@/modules/superset/views/List';
 import { useMeQuery } from '@modules/auth/auth';
 import { Loading } from '@/common/components/ui/Loading';
+import { useTranslation } from 'react-i18next';
+import { ModuleGate } from '@/common/components/ui/ModuleGate';
 
 export default function Dashboard() {
+  const { t } = useTranslation();
   const { hasPermission } = usePermission();
   const { data: userData, isLoading } = useMeQuery('');
 
@@ -17,16 +20,17 @@ export default function Dashboard() {
   return (
     <Layout>
       {hasPermission('dashboard:read') && isMemberOfTeamOrOrg ? (
-        <>
-          <TopBar />
-          <DashboardList />
-        </>
+        <ModuleGate module="dashboards" fallback={<Unauthorized />}>
+          <>
+            <TopBar />
+            <DashboardList />
+          </>
+        </ModuleGate>
       ) : (
         <div>
           {!isMemberOfTeamOrOrg && (
             <p className="text-center text-red-500 mt-4 max-w-md mx-auto">
-              Some elements may not be visible due to limited access. You are
-              not assigned to any organization or team!
+              {t('common.limitedAccessWarning')}
             </p>
           )}
           <Unauthorized />

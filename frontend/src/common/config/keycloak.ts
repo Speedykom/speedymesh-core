@@ -1,17 +1,74 @@
-import { KeycloakInstance } from 'keycloak-js';
+import Keycloak, { KeycloakInitOptions } from 'keycloak-js';
 import getConfig from 'next/config';
 
 const { publicRuntimeConfig } = getConfig();
 
-const Keycloak = typeof window !== 'undefined' ? require('keycloak-js') : null;
+let instance: Keycloak | null = null;
+let initialized = false;
 
-const keycloak =
-  typeof window !== 'undefined'
-    ? Keycloak({
-        url: publicRuntimeConfig.NEXT_PUBLIC_KEYCLOAK_URL,
-        realm: publicRuntimeConfig.NEXT_PUBLIC_KEYCLOAK_REALM,
-        clientId: publicRuntimeConfig.NEXT_PUBLIC_KEYCLOAK_CLIENT_ID,
-      })
-    : ({} as KeycloakInstance);
+const getKeycloak = (): Keycloak => {
+  if (typeof window === 'undefined') {
+    throw new Error('keycloak-js is browser-only and cannot run during SSR');
+  }
 
-export default keycloak;
+  if (!instance) {
+    const url = publicRuntimeConfig.NEXT_PUBLIC_KEYCLOAK_URL;
+    const realm = publicRuntimeConfig.NEXT_PUBLIC_KEYCLOAK_REALM;
+    const clientId = publicRuntimeConfig.NEXT_PUBLIC_KEYCLOAK_CLIENT_ID;
+
+    const missing = [
+      !url && 'NEXT_PUBLIC_KEYCLOAK_URL',
+      !realm && 'NEXT_PUBLIC_KEYCLOAK_REALM',
+      !clientId && 'NEXT_PUBLIC_KEYCLOAK_CLIENT_ID',
+    ].filter(Boolean);
+
+    if (missing.length > 0) {
+      throw new Error(
+        `Keycloak is not configured, missing: ${missing.join(', ')}`
+      );
+    }
+
+    instance = new Keycloak({ url, realm, clientId });
+  }
+
+  return instance;
+};
+
+const initialize = async (options: KeycloakInitOptions): Promise<Keycloak> => {
+  const keycloak = getKeycloak();
+  if (initialized) {
+    return keycloak;
+  }
+
+  try {
+    initialized = true;
+    await keycloak.init({
+      checkLoginIframe: false,
+      // The backend does the code exchange (auth/views.py) and sends no code_verifier, so PKCE must stay off
+      pkceMethod: false,
+      ...options,
+    });
+  } catch (error) {
+    instance = null;
+    initialized = false;
+    throw error;
+  }
+
+  return keycloak;
+};
+
+export const loginWithKeycloak = async (redirectUri: string): Promise<void> => {
+  if (initialized) {
+    return getKeycloak().login({ redirectUri });
+  }
+
+  await initialize({ onLoad: 'login-required', redirectUri });
+};
+
+export const promptLoginWithKeycloak = async (
+  redirectUri: string,
+  locale?: string
+): Promise<void> => {
+  const keycloak = await initialize({});
+  return keycloak.login({ redirectUri, prompt: 'login', locale });
+};

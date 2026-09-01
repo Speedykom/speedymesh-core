@@ -17,6 +17,10 @@ logger = logging.getLogger(__name__)
 timeout = (3.05, 10)
 
 class CustomSupersetSecurityManager(SupersetSecurityManager):
+    # Superset 6.1 registers its own auth view by default. SpeedyMesh supplies
+    # CustomAuthOAuthView, so opt out to keep one unambiguous set of OAuth
+    # login and callback routes.
+    register_superset_auth_view = False
     authoauthview = CustomAuthOAuthView
     # a single admin‐client for looking up realm-roles
     kc_admin = KeycloakAdmin(

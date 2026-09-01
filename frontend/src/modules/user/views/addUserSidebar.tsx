@@ -2,11 +2,12 @@ import {
   useCreateAccountMutation,
   useGetRealmRoleOfUserQuery,
 } from '@/modules/admin/admin';
-import { Button, Select, SelectItem, TextInput } from '@tremor/react';
+import { Button, Select, SelectItem } from '@tremor/react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { useEffect } from 'react';
+import Input from '@/common/components/ui/Input/Input';
 
 interface FormInputs {
   firstName: string;
@@ -145,12 +146,10 @@ export function CreateUserSidebar({
                 },
               }}
               render={({ field: controllerField }) => (
-                <TextInput
+                <Input
                   id={field.name}
                   placeholder={t(field.placeholder)}
-                  className="rounded-none"
-                  error={!!errors[field.name as keyof FormInputs]}
-                  errorMessage={errors[field.name as keyof FormInputs]?.message}
+                  error={errors[field.name as keyof FormInputs]?.message}
                   {...controllerField}
                 />
               )}
@@ -176,12 +175,10 @@ export function CreateUserSidebar({
               },
             }}
             render={({ field }) => (
-              <TextInput
+              <Input
                 id="email"
                 placeholder={t('addMemberSidebar.emailPlaceholder')}
-                className="rounded-none"
-                error={!!errors.email}
-                errorMessage={errors.email?.message}
+                error={errors.email?.message}
                 {...field}
               />
             )}
@@ -208,13 +205,11 @@ export function CreateUserSidebar({
               },
             }}
             render={({ field }) => (
-              <TextInput
+              <Input
                 id="password"
                 type="password"
                 placeholder={t('addMemberSidebar.passwordPlaceholder')}
-                className="rounded-none"
-                error={!!errors.password}
-                errorMessage={errors.password?.message}
+                error={errors.password?.message}
                 {...field}
               />
             )}

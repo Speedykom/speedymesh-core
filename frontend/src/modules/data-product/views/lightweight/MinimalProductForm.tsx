@@ -5,12 +5,8 @@ import { Tag as TagIcon, X, Loader2, Plus } from 'lucide-react';
 import type { Domain } from '../../interface';
 import { useGetTagsQuery, useCreateTagMutation } from '../../data-product';
 import { toast } from 'react-toastify';
-
-const INPUT_CLS =
-  'w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white';
-
-const TEXTAREA_CLS =
-  'w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none bg-white';
+import Input from '@/common/components/ui/Input/Input';
+import Textarea from '@/common/components/ui/Textarea/Textarea';
 
 interface MinimalProductFormProps {
   formData: {
@@ -25,6 +21,10 @@ interface MinimalProductFormProps {
   errors: Record<string, string>;
   domains: Domain[];
   isNameChecking?: boolean;
+  teamName?: string;
+  isTeamsBusy?: boolean;
+  teamsError?: boolean;
+  onRetryTeam?: () => void;
 }
 
 const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
@@ -33,6 +33,10 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
   errors,
   domains,
   isNameChecking,
+  teamName,
+  isTeamsBusy,
+  teamsError,
+  onRetryTeam,
 }) => {
   const { t } = useTranslation();
 
@@ -101,29 +105,68 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
 
   return (
     <div className="space-y-5" data-testid="product-step">
-      {/* Product Name */}
-      <div>
-        <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
-          {t('lightweightProduct.productStep.name')}{' '}
-          <span className="text-red-500">*</span>
+      {/* Owning Team — resolved automatically, no picker (SPEED-821: never
+          silently submit an empty team, and never leave a failed lookup
+          stuck for the rest of this wizard session). */}
+      <div className="space-y-1.5">
+        <label className="block text-[13px] font-medium text-[#0B0B0B]">
+          {t('dataProduct.add.team')} <span className="text-red-500">*</span>
         </label>
-        <div className="relative">
-          <input
-            type="text"
-            value={formData.name}
-            onChange={(e) => handleInputChange('name', e.target.value)}
-            placeholder={t('lightweightProduct.productStep.namePlaceholder')}
-            className={`${INPUT_CLS} ${errors.name ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''} ${isNameChecking ? 'pr-9' : ''}`}
-            data-testid="product-name-input"
-          />
-          {isNameChecking && (
-            <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#717171] animate-spin" />
+        <div className="flex items-center gap-2">
+          <p
+            data-testid="lw-team-status"
+            data-state={
+              isTeamsBusy
+                ? 'loading'
+                : teamsError
+                  ? 'error'
+                  : teamName
+                    ? 'ready'
+                    : 'missing'
+            }
+            aria-live="polite"
+            className={`text-[13px] ${
+              teamsError || (!isTeamsBusy && !teamName)
+                ? 'text-red-500'
+                : 'text-[#717171]'
+            }`}
+          >
+            {isTeamsBusy
+              ? t('common.loading')
+              : teamsError
+                ? t('dataProduct.add.failedToLoadTeams')
+                : teamName || t('addLightweightProduct.errors.teamRequired')}
+          </p>
+          {teamsError && !isTeamsBusy && onRetryTeam && (
+            <button
+              type="button"
+              onClick={onRetryTeam}
+              data-testid="lw-team-retry"
+              className="text-[13px] font-medium text-primary hover:underline"
+            >
+              {t('common.retry')}
+            </button>
           )}
         </div>
-        {errors.name && (
-          <p className="mt-1 text-[12px] text-red-500">{errors.name}</p>
-        )}
+        <p className="text-[12px] text-[#717171]">
+          {t('dataProduct.add.teamInfo')}
+        </p>
       </div>
+
+      {/* Product Name */}
+      <Input
+        type="text"
+        label={t('lightweightProduct.productStep.name')}
+        required
+        value={formData.name}
+        onChange={(e) => handleInputChange('name', e.target.value)}
+        placeholder={t('lightweightProduct.productStep.namePlaceholder')}
+        error={errors.name}
+        trailingIcon={
+          isNameChecking && <Loader2 className="w-4 h-4 animate-spin" />
+        }
+        data-testid="product-name-input"
+      />
 
       {/* Description */}
       <div className="space-y-3">
@@ -159,29 +202,21 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
             },
           ] as const
         ).map((field) => (
-          <div key={field.key}>
-            <label className="block text-[12px] font-medium text-[#717171] mb-1">
-              {field.label}
-              <span className="text-red-500 ml-0.5">*</span>
-            </label>
-            <textarea
-              value={formData.description?.[field.key] || ''}
-              onChange={(e) =>
-                handleInputChange('description', {
-                  [field.key]: e.target.value,
-                })
-              }
-              placeholder={field.placeholder}
-              rows={field.key === 'purpose' ? 3 : 2}
-              className={`${TEXTAREA_CLS} ${errors[field.errorKey] ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''}`}
-              data-testid={field.testId}
-            />
-            {errors[field.errorKey] && (
-              <p className="mt-1 text-[12px] text-red-500">
-                {errors[field.errorKey]}
-              </p>
-            )}
-          </div>
+          <Textarea
+            key={field.key}
+            label={field.label}
+            required
+            value={formData.description?.[field.key] || ''}
+            onChange={(e) =>
+              handleInputChange('description', {
+                [field.key]: e.target.value,
+              })
+            }
+            placeholder={field.placeholder}
+            rows={field.key === 'purpose' ? 3 : 2}
+            error={errors[field.errorKey]}
+            data-testid={field.testId}
+          />
         ))}
       </div>
 
@@ -304,7 +339,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
         )}
 
         <div ref={tagDropdownRef} className="relative">
-          <input
+          <Input
             type="text"
             value={tagSearch}
             onChange={(e) => {
@@ -313,7 +348,8 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
             }}
             onFocus={() => setTagDropdownOpen(true)}
             placeholder={t('lightweightProduct.productStep.tagsPlaceholder')}
-            className={`${INPUT_CLS} ${errors.tags ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''}`}
+            aria-invalid={!!errors.tags}
+            aria-describedby={errors.tags ? 'tags-error' : undefined}
             data-testid="product-tags-multiselect"
           />
 
@@ -368,9 +404,10 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
             </div>
           )}
         </div>
-
         {errors.tags && (
-          <p className="mt-1 text-[12px] text-red-500">{errors.tags}</p>
+          <p id="tags-error" className="mt-1 text-[12px] text-red-500">
+            {errors.tags}
+          </p>
         )}
       </div>
     </div>

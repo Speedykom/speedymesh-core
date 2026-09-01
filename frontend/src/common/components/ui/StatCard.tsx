@@ -1,4 +1,4 @@
-import type { ReactNode, ElementType } from 'react';
+import type { ReactNode, ElementType, CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 
@@ -46,10 +46,12 @@ const linkFocusStyles =
 function CardShell({
   href,
   className,
+  style,
   children,
 }: {
   href?: string;
   className: string;
+  style?: CSSProperties;
   children: ReactNode;
 }) {
   if (href) {
@@ -58,13 +60,18 @@ function CardShell({
         href={href}
         whileHover={hoverAnimation}
         className={`${className} ${linkFocusStyles}`}
+        style={style}
       >
         {children}
       </MotionLink>
     );
   }
 
-  return <div className={className}>{children}</div>;
+  return (
+    <div className={className} style={style}>
+      {children}
+    </div>
+  );
 }
 
 export function StatCard(props: StatCardProps) {
@@ -75,6 +82,10 @@ export function StatCard(props: StatCardProps) {
       <CardShell
         href={href}
         className={`flex items-center justify-between gap-3 p-4 rounded-lg border border-[#EBE6E8] ${className}`}
+        style={{
+          borderLeftWidth: '4px',
+          borderLeftColor: props.borderColor,
+        }}
       >
         <span className="text-[13px] text-gray-500 truncate min-w-0">
           {label}

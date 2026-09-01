@@ -31,6 +31,7 @@ from utils.ssrf_guard import UnsafeURLError, validate_allowlisted_https_url
 from utils.update_hpl_file import update_cohis_pipeline_template, update_hpl_file_data, update_hpl_file_password
 from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
 
+from .external_files import external_files_prefix
 from .models import Pipeline
 from .validator import check_pipeline_validity
 
@@ -1051,7 +1052,7 @@ class PipelineUploadExternalFilesView(APIView):
         # filename share one host path: the second write replaces the first
         # file, and the put_object that follows reads it back and stores the
         # wrong tenant's content under the second tenant's prefix.
-        local_save_path = f"/hop/pipelines/external_files/{user_id}/{name}"
+        local_save_path = f"/hop/pipelines/{external_files_prefix(user_id)}{name}"
 
         # Scan the file for viruses
         try:

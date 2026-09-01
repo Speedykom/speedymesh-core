@@ -7,6 +7,7 @@ import { baseQuery } from '@/common/redux/api';
 import type {
   CreateTokenRequest,
   DataProduct,
+  DataProductCatalogResponse,
   DataProductAccessRequest,
   DataProductCreateUpdateRequest,
   DataProductToken,
@@ -62,7 +63,7 @@ export const dataProductApi: any = createApi({
       providesTags: [{ type: 'DataProduct', id: 'LIST' }],
     }),
     listDataProductsCatalog: builder.query<
-      DataProduct[],
+      DataProductCatalogResponse,
       {
         page?: number;
         search?: string;

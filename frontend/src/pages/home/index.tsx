@@ -5,6 +5,7 @@ import { useRouter } from 'next/router';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { ModuleGate } from '@/common/components/ui/ModuleGate';
+import { isModuleEnabled } from '@/common/utils/modules';
 import GrowthChart, {
   ChartSeries,
 } from '@/modules/home/components/GrowthChart';
@@ -819,7 +820,10 @@ function StandardUserDashboard() {
     isLoading: dataHubLoading,
     isError: dataHubError,
     refetch: refetchDataHub,
-  } = useListDataProductsCatalogQuery({ page: 1, recommended: true });
+  } = useListDataProductsCatalogQuery(
+    { page: 1, recommended: true },
+    { skip: !isModuleEnabled('datahub') }
+  );
   const { data: permissionsData } = useGetDataProductsPermissionsQuery();
   const { data: domainsData } = useListDomainsQuery();
   const [requestModalProduct, setRequestModalProduct] =
@@ -908,9 +912,10 @@ function StandardUserDashboard() {
   const getOwnerName = (p: DataProduct) =>
     p.team?.members?.find((m) => m.role === 'owner')?.name || '';
 
-  const dataHubProducts: DataProduct[] = (
-    (dataHubData as any)?.resources ?? []
-  ).slice(0, 4);
+  const dataHubProducts: DataProduct[] = (dataHubData?.resources ?? []).slice(
+    0,
+    4
+  );
 
   return (
     <Layout>
@@ -1187,6 +1192,12 @@ function StandardUserDashboard() {
                           role="button"
                           tabIndex={0}
                           onKeyDown={(e) => {
+                            // Only react to a keydown on the row itself — the
+                            // View/Request Access buttons are native <button>s
+                            // that bubble their own Enter/Space keydown here
+                            // too, which would otherwise navigate instead of
+                            // (or racing) the button's own action.
+                            if (e.target !== e.currentTarget) return;
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
                               goToProduct();

@@ -867,11 +867,20 @@ class HopWorkspaceMigrationAPIView(APIView):
                     },
                     status=200,
                 )
-            except Exception:
+            except Exception as error:
                 logger.exception("Hop workspace migration failed for %s", username)
                 message = "Unable to upgrade the Hop workspace. Please retry shortly."
                 write_workspace_state(username, "error", message)
-                return Response({"status": "error", "message": message}, status=500)
+                return Response(
+                    {
+                        "status": "error",
+                        "message": message,
+                        "workspace_restored": bool(
+                            getattr(error, "workspace_restored", False)
+                        ),
+                    },
+                    status=500,
+                )
             finally:
                 if allocator_lock is not None:
                     allocator_lock.stop()

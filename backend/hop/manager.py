@@ -74,6 +74,19 @@ class WorkspaceMigrationRequired(RuntimeError):
         )
 
 
+class WorkspaceMigrationFailed(RuntimeError):
+    """A migration failed, with an explicit rollback-safety result.
+
+    The UI may only restore an editable legacy Hop iframe when the server has
+    completed every rollback step. Network failures and partial rollback stay
+    unconfirmed so the UI keeps the editor safely unavailable.
+    """
+
+    def __init__(self, workspace_restored):
+        self.workspace_restored = workspace_restored
+        super().__init__("Hop workspace migration failed")
+
+
 def hop_instance_label(username):
     """The ``hop_instance`` label value identifying a user's workspace."""
     return f"{HOP_INSTANCE_PREFIX}{username}"
@@ -547,23 +560,27 @@ def migrate_legacy_workspace(
         legacy.remove(force=False)
         logger.info("migrated Hop workspace %s to %s", original_name, replacement.name)
         return replacement, True, True
-    except Exception:
+    except Exception as error:
         logger.exception("legacy Hop workspace migration failed; rolling back %s", original_name)
         if replacement is not None:
             try:
                 stop_container(replacement, remove=True, force=True, timeout=0)
             except Exception:
                 logger.exception("could not remove failed Hop workspace replacement")
+        name_restored = not renamed
         if renamed:
             try:
                 legacy.rename(original_name)
+                name_restored = True
             except Exception:
                 logger.exception("could not restore legacy Hop workspace name")
+        legacy_restarted = False
         try:
             legacy.start()
+            legacy_restarted = True
         except Exception:
             logger.exception("could not restart legacy Hop workspace")
-        raise
+        raise WorkspaceMigrationFailed(name_restored and legacy_restarted) from error
 
 
 def stop_container(container, *, remove, force=False, timeout=None):

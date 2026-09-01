@@ -251,3 +251,39 @@ def grant_dashboard_embed_to_portal_roles(dry_run=False):
         dry_run,
     )
     return summary
+
+
+def validate_guest_token_dashboard_access(payload):
+    """ close the guest-token authorization gap opened by
+    ``EMBED_PERMISSIONS`` above.
+
+    Granting ``can_grant_guest_token on SecurityRestApi`` to Alpha/Gamma lets
+    any portal user call ``POST /security/guest_token/`` directly — not just
+    through the backend's ``GuestTokenApi``, which pre-checks visibility with
+    the caller's own token before minting. Superset's own
+    ``validate_guest_token_resources`` (security/manager.py) only checks that
+    the dashboard *exists*, not that the caller can see it, so that direct
+    call mints a valid token for any dashboard id, including ones the caller
+    has no access to in the portal.
+
+    Wired in as ``GUEST_TOKEN_VALIDATOR_HOOK`` (superset_config.py), Superset
+    calls this for every guest-token request, regardless of caller, before
+    minting. It re-applies the same visibility check ``set_embedded`` already
+    enforces for enabling embedding (``raise_for_access(dashboard=...)``) to
+    each dashboard resource in the payload. Returning False maps to an HTTP
+    400 from the guest-token endpoint.
+    """
+    from superset.exceptions import SupersetSecurityException
+    from superset.models.dashboard import Dashboard
+
+    for resource in payload.get("resources", []):
+        if resource.get("type") != "dashboard":
+            continue
+        dashboard = Dashboard.get(str(resource.get("id")))
+        if dashboard is None:
+            return False
+        try:
+            security_manager.raise_for_access(dashboard=dashboard)
+        except SupersetSecurityException:
+            return False
+    return True

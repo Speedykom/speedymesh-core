@@ -65,8 +65,8 @@ class SupersetAPI(APIView):
                     session_cookie = jar["session"].value
             if session_cookie:
                 cookies = {"session": session_cookie}
-        except (requests.RequestException, ValueError):
-            log.warning("Could not fetch a Superset CSRF token")
+        except Exception:
+            log.exception("Could not fetch a Superset CSRF token")
         return token, cookies
 
 
@@ -198,17 +198,34 @@ class EnableEmbed(SupersetAPI):
         )
 
         allowed_domains = [d.strip() for d in (os.getenv("SUPERSET_ALLOWED_DOMAINS") or "").split(",") if d.strip()]
+        if not allowed_domains:
+            # Superset reads an empty `allowed_domains` list as "allow every
+            # referrer" — a missing/blank env var must not silently widen the
+            # embed policy to unrestricted. Reject instead of persisting [].
+            log.error("SUPERSET_ALLOWED_DOMAINS is unset or blank; refusing to enable embedding")
+            return Response(
+                {"errorMessage": "Embedding is not configured: SUPERSET_ALLOWED_DOMAINS must be set"},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
         csrf_token, csrf_cookies = self.csrf_session()
         if csrf_token:
             headers["X-CSRFToken"] = csrf_token
             headers["X-CSRF-TOKEN"] = csrf_token
 
-        response = requests.post(
-            url,
-            json={"allowed_domains": allowed_domains},
-            headers=headers,
-            cookies=csrf_cookies,
-        )
+        try:
+            response = requests.post(
+                url,
+                json={"allowed_domains": allowed_domains},
+                headers=headers,
+                cookies=csrf_cookies,
+                timeout=30,
+            )
+        except requests.RequestException:
+            log.exception("Enabling embed for dashboard %s failed: Superset unreachable", uid)
+            return Response(
+                {"errorMessage": "Superset is unavailable"},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
 
         if response.status_code != 200:
             log.error(
@@ -545,7 +562,14 @@ class GuestTokenApi(SupersetAPI):
             headers["X-CSRF-TOKEN"] = csrf_token
 
         url = f"{os.getenv('SUPERSET_BASE_URL')}/security/guest_token/"
-        response = requests.post(url, json=payload, headers=headers, cookies=csrf_cookies)
+        try:
+            response = requests.post(url, json=payload, headers=headers, cookies=csrf_cookies, timeout=30)
+        except requests.RequestException:
+            log.exception("Guest token request for dashboard %s failed: Superset unreachable", dashboard_id)
+            return Response(
+                {"errorMessage": "Superset is unavailable"},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
 
         if response.status_code != 200:
             log.error(

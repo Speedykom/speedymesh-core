@@ -23,9 +23,6 @@ from drf_yasg.utils import swagger_auto_schema
 from minio.commonconfig import CopySource
 from minio.error import S3Error
 from portalocker.exceptions import LockException
-from contextlib import contextmanager
-from pathlib import Path
-from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -84,8 +81,6 @@ class DataContractViewSet(ViewSet):
     """
     ViewSet for creating, retrieving, updating, and deleting DataContract objects in the DB.
     """
-
-    
     permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-contract:read",

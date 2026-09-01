@@ -33,14 +33,22 @@ class IsNotOrganizationAdmin(BasePermission):
     authorization policy is ever misconfigured. Org Admins are scoped to
     organization-level management only (org settings + org admin
     invitations/accounts). See SPEED-511.
+
+    Super Admins are exempt: an account can hold both 'super_admin' and
+    'organization_admin' realm roles, and holding Org Admin must not reduce
+    Super Admin access.
+
+    Denies when request.current_user is unset, so this class is safe on its
+    own. In this codebase it is always paired with IsKeycloakAuthenticated,
+    which authenticates the request and populates current_user first.
     """
     message = "Organization Admins do not have access to this resource."
 
     def has_permission(self, request, view):
         current_user = getattr(request, "current_user", None)
         if current_user is None:
-            # Don't fail closed here - let IsKeycloakAuthenticated / the
-            # Keycloak middleware surface the real 401 for unauthenticated
-            # requests instead of masking it with a 403.
+            return False
+        roles = current_user.get("roles") or []
+        if "super_admin" in roles:
             return True
-        return "organization_admin" not in (current_user.get("roles") or [])
+        return "organization_admin" not in roles

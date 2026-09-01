@@ -1024,7 +1024,13 @@ class HopInstancesCheckout(APIView):
                         logger.info("container started with name %s, hop_instance %s", container.name, queued_item)
         except manager.WorkspaceMigrationRequired:
             # Do not recycle a running legacy workspace from the background
-            # queue consumer. Its owner must save and confirm the upgrade.
+            # queue consumer. Its owner must save and confirm the upgrade, and
+            # the popped queue position must remain available for a later retry.
+            if queued_item:
+                try:
+                    redis_client_for_hop.rpush(redis_queue_name, queued_item)
+                except Exception:
+                    logger.exception("Failed to requeue workspace awaiting migration")
             write_workspace_state(
                 username,
                 "migration_required",

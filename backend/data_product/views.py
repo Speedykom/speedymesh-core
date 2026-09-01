@@ -27,6 +27,7 @@ from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
 from ruamel.yaml import YAML
 
+from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_contract.models import DataContract
 from tag.models import Tag
 from utils import airflow_factory
@@ -71,7 +72,6 @@ from .serializers import (
     ValidationResultSerializer,
 )
 from .tasks import trigger_keycloak_resource_creation, trigger_notify_users_of_data_product_creation
-from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 
 logger = logging.getLogger(__name__)
 DATALENS_HANDOFF_TTL = timedelta(minutes=15)
@@ -1795,7 +1795,6 @@ def lists_merge(view, edit):
 
 
 class UsersAccessOnDataProductView(APIView):
-
     permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
@@ -1825,7 +1824,6 @@ class UsersAccessOnDataProductView(APIView):
 
 
 class ValidationResultsView(APIView):
-
     permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
@@ -1910,10 +1908,16 @@ def _deny_if_not_owner(request, data_product):
 
 
 class DataProductTokenViewSet(ViewSet):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
         "POST": "data-product:add",
     }
+
+    def get_permissions(self):
+        if self.action == "download":
+            return [IsKeycloakAuthenticated()]
+        return [permission() for permission in self.permission_classes]
 
     def read_parquet_from_minio(self, dp_owner_id, dp_name):
         "read the Parquet file associated with the data product id"
@@ -2145,7 +2149,6 @@ class DataProductTokenViewSet(ViewSet):
 
 
 class DataProductExposureViewSet(ViewSet):
-
     permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",

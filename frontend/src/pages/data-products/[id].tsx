@@ -313,8 +313,6 @@ export default function DataProductDetailsPage() {
 
   const { hasPermission: hasOrgScopePermission } = usePermission();
 
-  useEffect(() => {
-    if (productError?.status === 404 || productError?.status === 401) {
   const backToList = useCallback(
     () =>
       router.push(
@@ -398,6 +396,7 @@ export default function DataProductDetailsPage() {
     return notFoundState;
   }
 
+  if (rolesLoading || permissionLoading) return <Loading />;
   if (!hasOrgScopePermission('data-product:read')) {
     return (
       <Layout>
@@ -406,16 +405,6 @@ export default function DataProductDetailsPage() {
     );
   }
 
-  if (rolesLoading || permissionLoading) return <Loading />;
-    return (
-      <Layout>
-        <div className="flex justify-center items-center h-full">
-          <div className="text-xl text-gray-600">Loading...</div>
-        </div>
-      </Layout>
-    );
-  }
-  if (rolesLoading || permissionLoading) return <Loading />;
   if (rolesError || permissionError) {
     return (
       <Layout>

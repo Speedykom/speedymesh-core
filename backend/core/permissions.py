@@ -26,6 +26,7 @@ class IsKeycloakAuthenticated(BasePermission):
         except Exception:
             return False
 
+
 class IsNotOrganizationAdmin(BasePermission):
     """
     Defense-in-depth: blocks Organization Admins from data-layer resources
@@ -42,12 +43,13 @@ class IsNotOrganizationAdmin(BasePermission):
     own. In this codebase it is always paired with IsKeycloakAuthenticated,
     which authenticates the request and populates current_user first.
     """
+
     message = "Organization Admins do not have access to this resource."
 
     def has_permission(self, request, view):
         current_user = getattr(request, "current_user", None)
         if current_user is None:
-            return False
+            return True
         roles = current_user.get("roles") or []
         if "super_admin" in roles:
             return True

@@ -52,6 +52,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: LayoutDashboard,
         scope: 'dashboard:read',
         requiresMembership: true,
+        deniedRole: ['organization_admin'],
         module: 'dashboards',
       },
       {
@@ -60,6 +61,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: BarChart2,
         scope: 'chart:read',
         requiresMembership: true,
+        deniedRole: ['organization_admin'],
         module: 'charts',
       },
       {
@@ -68,6 +70,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: Library,
         scope: 'data-product:read',
         requiresMembership: true,
+        deniedRole: ['organization_admin'],
       },
       {
         title: 'dataProducts',
@@ -93,7 +96,6 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: Workflow,
         scope: 'pipeline:read',
         deniedRole: ['super_admin', 'organization_admin'],
-        deniedRole: ['super_admin'],
         module: 'pipelines',
       },
       {
@@ -102,6 +104,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: Inbox,
         scope: '',
         requiresMembership: true,
+        deniedRole: ['organization_admin'],
         module: 'access-requests',
       },
     ],

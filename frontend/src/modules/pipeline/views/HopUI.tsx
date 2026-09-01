@@ -54,6 +54,8 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
 
   const pipelineNotFound =
     (pipelineError as { status?: number } | undefined)?.status === 404;
+  const pipelineMigrationRequired =
+    (pipelineError as { status?: number } | undefined)?.status === 409;
   // poll while the workspace is coming up so the page flips to the Hop UI
   // by itself — the iframe is only mounted once the state is "running"
   const [pollingInterval, setPollingInterval] = useState(0);
@@ -119,6 +121,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
       toast.error(t('hop.migration.failed'), { position: 'top-right' });
     } finally {
       hopRefetch();
+      pipelineQueryRefetch?.();
     }
   };
 
@@ -300,6 +303,55 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
           onClick={navigateToPipelines}
         />
       </EmptyState>
+    );
+  }
+
+  if (pipelineMigrationRequired) {
+    if (embedded) {
+      return (
+        <div className="h-48 flex flex-col items-center justify-center bg-amber-50 border-2 border-dashed border-amber-300 rounded-[8px] gap-3 px-4 text-center">
+          <AlertCircle className="w-8 h-8 text-amber-700" />
+          <p className="text-[13px] text-amber-900">
+            {t('hop.migration.notice')}
+          </p>
+          <button
+            onClick={handleWorkspaceMigration}
+            disabled={isMigrating}
+            className="flex items-center gap-2 h-8 px-4 rounded-[8px] bg-amber-700 text-[13px] text-white transition-colors hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isMigrating
+              ? t('hop.migration.upgrading')
+              : t('hop.migration.action')}
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <div className={CENTERED_STATE}>
+        <div className="flex flex-col items-center gap-4 max-w-md text-center">
+          <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center">
+            <AlertCircle className="w-6 h-6 text-amber-700" />
+          </div>
+          <p className="text-[16px] font-medium text-[#111827]">
+            {t('hop.migration.notice')}
+          </p>
+          <button
+            onClick={handleWorkspaceMigration}
+            disabled={isMigrating}
+            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-amber-700 hover:bg-amber-800 text-[14px] text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <RefreshCw className="w-4 h-4" />
+            {isMigrating
+              ? t('hop.migration.upgrading')
+              : t('hop.migration.action')}
+          </button>
+          <BackButton
+            label={t('pipeline.backToPipelines')}
+            onClick={navigateToPipelines}
+          />
+        </div>
+      </div>
     );
   }
 

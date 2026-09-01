@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import {
   RefreshCw,
@@ -36,13 +36,21 @@ const formatElapsed = (totalSeconds: number) => {
   return `${m}:${s.toString().padStart(2, '0')}`;
 };
 
+type MigrationHandoffState =
+  | 'editing'
+  | 'handoff_requested'
+  | 'submitting'
+  | 'waiting_for_workspace'
+  | 'outcome_unknown';
+
 export const HopUI = ({ name, embedded = false }: HopUIProps) => {
   const { t } = useTranslation();
   const router = useRouter();
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [iframeLoading, setIframeLoading] = useState<boolean>(true);
-  const [migrationHandoffInProgress, setMigrationHandoffInProgress] =
-    useState(false);
+  const [migrationHandoff, setMigrationHandoff] =
+    useState<MigrationHandoffState>('editing');
+  const migrationDispatchStarted = useRef(false);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
   const {
@@ -119,35 +127,59 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
     }
   };
 
-  const handleWorkspaceMigration = async () => {
+  const handleWorkspaceMigration = () => {
     if (!window.confirm(t('hop.migration.confirmation'))) return;
-    // The backend checkpoints before it stops the legacy container. Remove the
-    // editable iframe before making that request so no save can land after the
-    // checkpoint and be discarded with the old workspace.
-    setMigrationHandoffInProgress(true);
-    try {
-      await migrateWorkspace({ confirm_saved: true }).unwrap();
-      setPollingInterval(4000);
-    } catch {
-      // A failed migration restores the previous workspace, so make its editor
-      // available again and let the user retry once the failure is visible.
-      setMigrationHandoffInProgress(false);
-      toast.error(t('hop.migration.failed'), { position: 'top-right' });
-    } finally {
-      hopRefetch();
-      pipelineQueryRefetch?.();
-    }
+    // The layout effect below owns dispatch. This state transition commits the
+    // iframe removal before the migration request can reach the backend.
+    setMigrationHandoff('handoff_requested');
   };
 
   useEffect(() => {
     setIframeLoading(Boolean(iframeUrl));
   }, [iframeUrl]);
 
-  useEffect(() => {
-    if (wsState !== 'migration_required') {
-      setMigrationHandoffInProgress(false);
+  useLayoutEffect(() => {
+    if (
+      migrationHandoff !== 'handoff_requested' ||
+      migrationDispatchStarted.current
+    ) {
+      return;
     }
-  }, [wsState]);
+
+    // A layout effect runs only after React has committed the handoff state to
+    // the DOM. The ref makes this single-shot even under development Strict
+    // Mode's effect checks.
+    migrationDispatchStarted.current = true;
+    setMigrationHandoff('submitting');
+
+    const submitMigration = async () => {
+      try {
+        await migrateWorkspace({ confirm_saved: true }).unwrap();
+        setMigrationHandoff('waiting_for_workspace');
+        setPollingInterval(4000);
+      } catch {
+        // Until the response contract is evaluated, failure remains a safe
+        // blocked handoff state rather than reopening the editable iframe.
+        setMigrationHandoff('outcome_unknown');
+        toast.error(t('hop.migration.failed'), { position: 'top-right' });
+      } finally {
+        migrationDispatchStarted.current = false;
+        hopRefetch();
+        pipelineQueryRefetch?.();
+      }
+    };
+
+    void submitMigration();
+  }, [hopRefetch, migrateWorkspace, migrationHandoff, pipelineQueryRefetch, t]);
+
+  useEffect(() => {
+    if (
+      wsState !== 'migration_required' &&
+      migrationHandoff !== 'outcome_unknown'
+    ) {
+      setMigrationHandoff('editing');
+    }
+  }, [migrationHandoff, wsState]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -509,7 +541,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
           editable until the user confirms migration, then the handoff screen
           removes the iframe before the backend checkpoint can begin. */}
       <div className={isFullscreen ? 'flex-1 relative' : 'relative'}>
-        {migrationHandoffInProgress && wsState === 'migration_required' ? (
+        {migrationHandoff !== 'editing' && wsState === 'migration_required' ? (
           <div className="flex flex-col items-center justify-center gap-3 rounded-[14px] border border-amber-300 bg-amber-50 px-6 py-12 text-center text-amber-900">
             <PageLoader />
             <p className="text-[13px]">{t('hop.migration.upgrading')}</p>

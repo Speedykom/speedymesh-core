@@ -875,9 +875,7 @@ class HopWorkspaceMigrationAPIView(APIView):
                     {
                         "status": "error",
                         "message": message,
-                        "workspace_restored": bool(
-                            getattr(error, "workspace_restored", False)
-                        ),
+                        "workspace_restored": bool(getattr(error, "workspace_restored", False)),
                     },
                     status=500,
                 )
@@ -949,9 +947,7 @@ class HopInstancesCheckout(APIView):
             # completing it. Restore that durable claim to the queue head before
             # selecting work; with lpush/rpop queue ordering it retries after
             # all currently waiting users instead of blocking them.
-            recovered_item = redis_client_for_hop.rpoplpush(
-                manager.QUEUE_PROCESSING_NAME, redis_queue_name
-            )
+            recovered_item = redis_client_for_hop.rpoplpush(manager.QUEUE_PROCESSING_NAME, redis_queue_name)
             if recovered_item:
                 logger.warning("recovered interrupted Hop checkout claim %s", recovered_item)
             # count running containers for capacity, but reserve ports from ALL
@@ -964,9 +960,7 @@ class HopInstancesCheckout(APIView):
                 # Move the tail item to the durable processing list atomically.
                 # It is never absent from both lists, including if this worker
                 # fails before it reaches a retry path.
-                queued_item = redis_client_for_hop.rpoplpush(
-                    redis_queue_name, manager.QUEUE_PROCESSING_NAME
-                )
+                queued_item = redis_client_for_hop.rpoplpush(redis_queue_name, manager.QUEUE_PROCESSING_NAME)
                 logger.info("claimed apache hop instance %s", queued_item)
 
                 if not queued_item:
@@ -1056,9 +1050,7 @@ class HopInstancesCheckout(APIView):
             # serializing the whole queue.
             if queued_item:
                 try:
-                    redis_client_for_hop.rpoplpush(
-                        manager.QUEUE_PROCESSING_NAME, redis_queue_name
-                    )
+                    redis_client_for_hop.rpoplpush(manager.QUEUE_PROCESSING_NAME, redis_queue_name)
                 except Exception:
                     # The item remains in the processing list and the next
                     # checkout tick restores it before claiming new work.

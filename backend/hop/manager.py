@@ -123,6 +123,7 @@ def get_project_name():
     # deployment type rather than the individual instance.
     return os.getenv("PROJECT_NAME", "speedymesh")
 
+
 # The login path and the queue consumer historically attach the container to
 # different networks and only the consumer publishes 8080 to the host. That
 # divergence is preserved verbatim here (behaviour-neutral) but centralised and

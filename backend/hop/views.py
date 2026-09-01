@@ -280,9 +280,10 @@ def provision_hop_instance(username, user_id):
                 status=503,
             )
 
-        allocator_lease = _AllocatorLease(manager.ALLOC_LOCK, allocator_token)
-        allocator_lease.start()
+        allocator_lease = None
         try:
+            allocator_lease = _AllocatorLease(manager.ALLOC_LOCK, allocator_token)
+            allocator_lease.start()
             hop_instance_used_ports = set()
             number_of_running_hop_instances = 0
             existing_container = None
@@ -365,7 +366,7 @@ def provision_hop_instance(username, user_id):
                     network=manager.get_login_network(),
                     publish_port=False,
                     readiness_check=workspace_answers,
-                    migration_guard=allocator_lease.assert_owned,
+                    migration_guard=allocator_lease.raise_if_lost,
                 )
                 if is_new_container:
                     logger.info("recreated legacy container with hop_instance %s", hop_instance_string)
@@ -436,8 +437,10 @@ def provision_hop_instance(username, user_id):
                         exc_info=True,
                     )
         finally:
-            allocator_lease.stop()
-            _release_lock_if_owned(manager.ALLOC_LOCK, allocator_token)
+            if allocator_lease is not None:
+                allocator_lease.stop()
+            if allocator_acquired:
+                _release_lock_if_owned(manager.ALLOC_LOCK, allocator_token)
 
         # one-time setup for freshly created containers runs outside the
         # allocator lock; the container already reserves its name and port.
@@ -526,10 +529,12 @@ class _AllocatorLease:
         self._stop = threading.Event()
         self._ownership_lost = threading.Event()
         self._thread = None
+        self._started = False
 
     def start(self):
         self._thread = threading.Thread(target=self._renew, daemon=True)
         self._thread.start()
+        self._started = True
 
     def _renew(self):
         while not self._stop.wait(self.interval):
@@ -543,14 +548,16 @@ class _AllocatorLease:
                 self._ownership_lost.set()
                 return
 
-    def assert_owned(self):
+    def raise_if_lost(self):
         if self._ownership_lost.is_set():
             raise RuntimeError("Lost Hop allocator lock; workspace migration was rolled back safely.")
 
     def stop(self):
         self._stop.set()
-        if self._thread is not None:
+        if self._started and self._thread is not None:
             self._thread.join(timeout=self.interval + 1)
+            if self._thread.is_alive():
+                logger.error("Hop allocator lease thread did not stop before the join timeout")
 
 
 def read_workspace_state(username):
@@ -849,7 +856,7 @@ class HopWorkspaceMigrationAPIView(APIView):
                     publish_port=False,
                     allow_running_migration=True,
                     readiness_check=workspace_answers,
-                    migration_guard=allocator_lock.assert_owned,
+                    migration_guard=allocator_lock.raise_if_lost,
                 )
                 clear_workspace_state(username)
                 return Response(
@@ -866,8 +873,9 @@ class HopWorkspaceMigrationAPIView(APIView):
                 write_workspace_state(username, "error", message)
                 return Response({"status": "error", "message": message}, status=500)
             finally:
-                if allocator_acquired:
+                if allocator_lock is not None:
                     allocator_lock.stop()
+                if allocator_acquired:
                     _release_lock_if_owned(manager.ALLOC_LOCK, allocator_token)
                 redis_client_for_hop.delete(_ws_lock_key(username))
         except Exception:
@@ -922,11 +930,12 @@ class HopInstancesCheckout(APIView):
         if not redis_client_for_hop.set(manager.ALLOC_LOCK, allocator_token, nx=True, ex=ALLOC_LOCK_TTL):
             return Response({"status": "allocator busy, will retry"}, status=200)
 
-        allocator_lease = _AllocatorLease(manager.ALLOC_LOCK, allocator_token)
-        allocator_lease.start()
+        allocator_lease = None
         queued_item = None
         created_container = None
         try:
+            allocator_lease = _AllocatorLease(manager.ALLOC_LOCK, allocator_token)
+            allocator_lease.start()
             # count running containers for capacity, but reserve ports from ALL
             # containers (a stopped hop{port} still owns its name/port) — one all=True scan.
             containers = manager.list_hop_containers(client)
@@ -961,7 +970,7 @@ class HopInstancesCheckout(APIView):
                         network=manager.get_checkout_network(),
                         publish_port=True,
                         readiness_check=workspace_answers,
-                        migration_guard=allocator_lease.assert_owned,
+                        migration_guard=allocator_lease.raise_if_lost,
                     )
                     if was_created:
                         created_container = container
@@ -1038,7 +1047,8 @@ class HopInstancesCheckout(APIView):
                     pass
             return JsonResponse({"status": "error", "message": str(e)}, status=500)
         finally:
-            allocator_lease.stop()
+            if allocator_lease is not None:
+                allocator_lease.stop()
             _release_lock_if_owned(manager.ALLOC_LOCK, allocator_token)
 
         return Response({"status": "hop instances checkout polling is activated"}, status=200)

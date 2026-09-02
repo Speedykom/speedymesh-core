@@ -701,9 +701,22 @@ class HopProxyAPIView(APIView):
             container_info = None
             state = "none"
             message = ""
+            editor_available = False
             since = ws_state.get("since") if ws_state else None
 
-            if (
+            # Migration state is authoritative over a running legacy
+            # container. A reload must not obtain an editable URL while the
+            # backend is checkpointing or replacing that workspace.
+            if ws_state and ws_state.get("state") == "migrating":
+                state = "migration_required"
+                message = ws_state.get(
+                    "message", "Workspace upgrade is in progress. Editing is temporarily unavailable."
+                )
+            elif ws_state and ws_state.get("state") == "error":
+                # An unconfirmed failure is not safe to expose as editable.
+                state = "error"
+                message = ws_state.get("message", "")
+            elif (
                 user_container
                 and not manager.workspace_is_current(user_container)
                 and user_container.status == "running"
@@ -719,6 +732,7 @@ class HopProxyAPIView(APIView):
                 }
                 state = "migration_required"
                 message = "Save all open work in Hop, then select Upgrade workspace."
+                editor_available = True
             elif (
                 user_container
                 and user_container.status == "running"
@@ -734,9 +748,6 @@ class HopProxyAPIView(APIView):
                 }
                 state = "running"
                 clear_workspace_state(username)
-            elif ws_state and ws_state.get("state") == "error":
-                state = "error"
-                message = ws_state.get("message", "")
             elif ws_state and ws_state.get("state") == "starting":
                 state = "starting"
             elif queue_position:
@@ -764,6 +775,7 @@ class HopProxyAPIView(APIView):
                         "queue_position": queue_position,
                         "since": since,
                         "message": message,
+                        "editor_available": editor_available,
                     },
                 },
                 status=200,
@@ -845,7 +857,7 @@ class HopWorkspaceMigrationAPIView(APIView):
                 if manager.workspace_is_current(container):
                     clear_workspace_state(username)
                     return Response({"status": "success", "message": "Hop workspace is already current."}, status=200)
-                write_workspace_state(username, "starting", "Upgrading saved workspace files…")
+                write_workspace_state(username, "migrating", "Upgrading saved workspace files…")
                 replacement, _, _ = manager.ensure_current_container(
                     client,
                     container,
@@ -870,12 +882,18 @@ class HopWorkspaceMigrationAPIView(APIView):
             except Exception as error:
                 logger.exception("Hop workspace migration failed for %s", username)
                 message = "Unable to upgrade the Hop workspace. Please retry shortly."
-                write_workspace_state(username, "error", message)
+                workspace_restored = bool(getattr(error, "workspace_restored", False))
+                if workspace_restored:
+                    # The manager confirmed name restoration and restart, so
+                    # HopProxyAPIView may serve the legacy editor again.
+                    clear_workspace_state(username)
+                else:
+                    write_workspace_state(username, "error", message)
                 return Response(
                     {
                         "status": "error",
                         "message": message,
-                        "workspace_restored": bool(getattr(error, "workspace_restored", False)),
+                        "workspace_restored": workspace_restored,
                     },
                     status=500,
                 )

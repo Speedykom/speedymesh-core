@@ -16,7 +16,7 @@ from utils.keycloak_auth import (
     get_current_user_organizations,
     get_current_user_teams,
     get_keycloak_admin,
-    get_organization_admin,
+    get_recorded_organization_admin_id,
     retrieve_current_user_id,
 )
 from utils.policy_team_manager import can_remove_from_group
@@ -94,10 +94,14 @@ def may_create_team_in_org(request, *args, **kwargs):
     membership is not admin-of-that-organization either — the same
     conflation ``may_administer_team`` has for teams (see #874). An actor
     who administers org A but is merely a *member* of org B must not pass
-    this check for B. The only reliable source of "who administers this
-    organization" is ``get_organization_admin``, which — like
-    ``may_administer_team``'s own ``team_admin`` lookup — resolves the
-    admin recorded on the target object itself, not on the caller.
+    this check for B.
+
+    ``get_recorded_organization_admin_id`` is the reliable source here: it
+    reads the admin recorded directly on the target organization's own
+    ``organization_admin`` attribute (like ``may_administer_team``'s own
+    ``team_admin`` lookup does for teams), rather than scanning the org's
+    membership for whoever holds the global role first — which is exactly
+    what let an admin of one org pass for another (SPEED-995 review).
     """
     organization_name = (getattr(request, "data", None) or {}).get("organization_name", "").strip()
     if not organization_name:
@@ -112,8 +116,7 @@ def may_create_team_in_org(request, *args, **kwargs):
     if not organization:
         return False
 
-    org_admin = get_organization_admin(organization["id"])
-    return bool(org_admin) and org_admin.get("id") == actor_id
+    return get_recorded_organization_admin_id(organization) == actor_id
 
 
 # Create your views here.

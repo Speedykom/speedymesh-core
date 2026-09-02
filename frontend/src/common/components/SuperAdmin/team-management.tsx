@@ -81,23 +81,30 @@ export default function TeamManagement({
   teams,
   organization_name,
   isLoading = false,
-  allowCreate = true,
+  allowManageTeams = true,
 }: {
   teams: OrganizationResponse['teams'];
   organization_name: OrganizationResponse['organization_name'];
   isLoading?: boolean;
   /**
-   * Set to false when the caller could never succeed at creating a team
-   * here regardless of scope — e.g. super_admin holds the `team:add` scope
-   * (via the separate "Organization Management" Keycloak permission) but
-   * the create-team endpoint denies super_admin outright (DenySuperAdmin
-   * in team/views.py). Without this, the button would show and then fail.
+   * Set to false when the caller could never succeed at creating, editing
+   * or deleting a team here regardless of scope — e.g. super_admin holds
+   * the `team:add`/`team:remove` scopes (via the separate "Organization
+   * Management" Keycloak permission) but every mutating team endpoint
+   * denies super_admin outright (DenySuperAdmin in team/views.py) or
+   * requires being the recorded team/org admin (may_administer_team),
+   * which super_admin never is. Without this, the controls would show and
+   * then fail on click.
    */
-  allowCreate?: boolean;
+  allowManageTeams?: boolean;
 }) {
   const { t } = useTranslation();
   const { hasPermission } = usePermission();
-  const canCreateTeam = allowCreate && hasPermission('team:add');
+  // team:add also covers PUT (edit) per TeamsView.keycloak_scopes, so create
+  // and edit share the same underlying scope; delete has its own.
+  const canCreateOrEditTeam = allowManageTeams && hasPermission('team:add');
+  const canDeleteTeam = allowManageTeams && hasPermission('team:remove');
+  const canCreateTeam = canCreateOrEditTeam;
   const [teamId, setTeamId] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -283,19 +290,21 @@ export default function TeamManagement({
         const hasPendingInvite = !!item.pending_invitation?.email;
         return (
           <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setEditModalOpen(true);
-                setTeamId(item.id);
-              }}
-              title={t('dataContract.editDataContract.editButton')}
-              aria-label={t('dataContract.editDataContract.editButton')}
-              className="inline-flex items-center justify-center p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
-            >
-              <Edit3 size={16} />
-            </button>
-            {!hasAdmin && !hasPendingInvite && (
+            {canCreateOrEditTeam && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditModalOpen(true);
+                  setTeamId(item.id);
+                }}
+                title={t('dataContract.editDataContract.editButton')}
+                aria-label={t('dataContract.editDataContract.editButton')}
+                className="inline-flex items-center justify-center p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <Edit3 size={16} />
+              </button>
+            )}
+            {canDeleteTeam && !hasAdmin && !hasPendingInvite && (
               <button
                 type="button"
                 onClick={() => {

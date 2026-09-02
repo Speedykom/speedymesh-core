@@ -89,7 +89,7 @@ def contract_owner_id(data_contract):
     """
     try:
         return next(member.get("userID") for member in data_contract.team if member.get("role") == "owner")
-    except (StopIteration, TypeError):
+    except (StopIteration, TypeError, AttributeError):
         return None
 
 

@@ -25,6 +25,40 @@ from utils.policy_team_manager import can_remove_from_group
 logger = logging.getLogger(__name__)
 
 
+def _record_organization_admin(keycloak_admin, group_id, admin_id):
+    """Record who administers this organization directly on its own group.
+
+    Mirrors the ``team_admin`` attribute teams already carry on their own
+    group. It's the only reliable way to answer "who administers *this*
+    organization" — ``organization_admin`` is a realm role global to the
+    user, not scoped to any one organization, so scanning a group's members
+    for a role holder (the previous approach, still used by
+    ``get_organization_admin``) returns whichever member with that role
+    Keycloak lists first, which may administer a *different* org entirely
+    (see SPEED-995 review).
+
+    Best-effort: a failure here does not fail organization creation or
+    reassignment, since the group membership and role grant — the parts a
+    user actually notices — already succeeded by the time this runs. It
+    does mean checks reading this attribute fail closed for this org until
+    it is retried or backfilled, which is the safe direction to fail.
+    """
+    try:
+        user = keycloak_admin.get_user(admin_id)
+        group = keycloak_admin.get_group(group_id)
+        if "attributes" not in group:
+            group["attributes"] = {}
+        group["attributes"]["organization_admin"] = [
+            f"{user['firstName']} {user['lastName']}",
+            user["username"],
+            user["email"],
+            user["id"],
+        ]
+        keycloak_admin.update_group(group_id=group_id, payload=group)
+    except Exception:
+        logger.exception("Failed to record organization_admin attribute for org %s", group_id)
+
+
 # Create your views here.
 class OrganizationsView(APIView):
     keycloak_scopes = {
@@ -147,6 +181,8 @@ class OrganizationsView(APIView):
                 error_message = f"Failed to assign user to organization, error: {e}"
                 return JsonResponse({"error": error_message}, status=500)
 
+            _record_organization_admin(keycloak_admin, group_id, admin_id)
+
         audit_logger.log_event(
             event_type="ORGANIZATION_CREATED",
             resource_type="organization",
@@ -237,6 +273,8 @@ class OrganizationsView(APIView):
                         admin.assign_realm_roles(organization_admin, roles=[org_admin_realm_role])
                     except Exception:
                         pass
+
+                _record_organization_admin(admin, id, organization_admin)
 
             # Auto-assign new organization admin to policy team
             # add_user_to_policy_team(organization_admin)

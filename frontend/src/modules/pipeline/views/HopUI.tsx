@@ -79,8 +79,13 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
     data: hopData,
     error,
     isLoading: hopLoading,
+    isFetching: hopFetching,
     refetch: hopRefetch,
-  } = useGetHopAvailabilityQuery(undefined, { pollingInterval });
+  } = useGetHopAvailabilityQuery(undefined, {
+    pollingInterval,
+    refetchOnMountOrArgChange: true,
+  });
+  const [workspaceStatusFresh, setWorkspaceStatusFresh] = useState(false);
   const [triggerWorkspaceRetry] = useLazyRetryHopWorkspaceQuery();
   const [migrateWorkspace, { isLoading: isMigrating }] =
     useMigrateHopWorkspaceMutation();
@@ -88,8 +93,15 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
   const [updatePipeline] = useUpdatePipelineMutation();
   const [isValidating, setIsValidating] = useState(false);
 
-  const iframeUrl = hopData?.hop_web_ui_url || '';
-  const workspace = hopData?.workspace;
+  // RTK Query retains the old workspace response across a route remount. Do
+  // not render that cached editor URL until this mount has received a fresh
+  // status response; a migration may have claimed its safety lock in between.
+  useEffect(() => {
+    if (!hopFetching) setWorkspaceStatusFresh(true);
+  }, [hopFetching]);
+
+  const workspace = workspaceStatusFresh ? hopData?.workspace : undefined;
+  const iframeUrl = workspaceStatusFresh ? hopData?.hop_web_ui_url || '' : '';
   const editorAvailable = workspace?.editor_available ?? Boolean(iframeUrl);
   const migrationEditorAvailable =
     !embedded &&

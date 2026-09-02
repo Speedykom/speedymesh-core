@@ -508,6 +508,17 @@ def _ws_lock_key(username):
     return f"hop_ws_lock_{username}"
 
 
+def migration_lock_is_active(username):
+    """Whether a workspace migration owns the durable per-user lock.
+
+    The lock is claimed before the migration view can persist its richer
+    workspace state. It is therefore the authoritative guard during that
+    short interval: serving a legacy editor URL then would allow a reload to
+    write after the migration checkpoint.
+    """
+    return redis_client_for_hop.get(_ws_lock_key(username)) == "migration"
+
+
 def _refresh_lock_if_owned(key, token, ttl):
     """Extend a Redis lock only when this request still owns it."""
     return bool(redis_client_for_hop.eval(_REFRESH_LOCK_IF_OWNED, 1, key, token, ttl))
@@ -687,6 +698,7 @@ class HopProxyAPIView(APIView):
             user_container = manager.find_container(client, hop_instance_string)
 
             ws_state = read_workspace_state(username)
+            migration_locked = migration_lock_is_active(username)
             queue_position = get_queue_position(username)
 
             # an explicit retry recovers a stuck workspace: clear an error
@@ -707,9 +719,9 @@ class HopProxyAPIView(APIView):
             # Migration state is authoritative over a running legacy
             # container. A reload must not obtain an editable URL while the
             # backend is checkpointing or replacing that workspace.
-            if ws_state and ws_state.get("state") == "migrating":
+            if migration_locked or (ws_state and ws_state.get("state") == "migrating"):
                 state = "migration_required"
-                message = ws_state.get(
+                message = (ws_state or {}).get(
                     "message", "Workspace upgrade is in progress. Editing is temporarily unavailable."
                 )
             elif ws_state and ws_state.get("state") == "error":

@@ -11,6 +11,7 @@ from hop.views import (
     HopInstancesCheckout,
     HopProxyAPIView,
     HopWorkspaceProxyAccessAPIView,
+    HopWorkspaceProxySessionAPIView,
     HopWorkspaceMigrationAPIView,
     NewHopAPIView,
 )
@@ -72,6 +73,8 @@ urlpatterns = [
     # ---------------------- Hop Endpoints ------------------------------------------
     # endpoint for uploading data
     path("hop/", HopProxyAPIView.as_view()),
+    # Authenticated SPA exchange for the frontend-origin Hop iframe cookie.
+    path("hop/proxy-session/", HopWorkspaceProxySessionAPIView.as_view()),
     # Called only by nginx auth_request before it forwards /hop/<slot>/.
     path("hop/proxy-access/", HopWorkspaceProxyAccessAPIView.as_view()),
     path("hop/new/", NewHopAPIView.as_view()),

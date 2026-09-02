@@ -12,6 +12,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import {
   useGetHopAvailabilityQuery,
+  useIssueHopProxySessionMutation,
   useLazyRetryHopWorkspaceQuery,
   useMigrateHopWorkspaceMutation,
 } from '../hop';
@@ -90,6 +91,9 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
     useLazyRetryHopWorkspaceQuery();
   const [migrateWorkspace, { isLoading: isMigrating }] =
     useMigrateHopWorkspaceMutation();
+  const [issueHopProxySession, { isLoading: isIssuingHopProxySession }] =
+    useIssueHopProxySessionMutation();
+  const [securedIframeUrl, setSecuredIframeUrl] = useState('');
 
   const [updatePipeline] = useUpdatePipelineMutation();
   const [isValidating, setIsValidating] = useState(false);
@@ -104,12 +108,46 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
   const workspace = workspaceStatusFresh ? hopData?.workspace : undefined;
   const iframeUrl = workspaceStatusFresh ? hopData?.hop_web_ui_url || '' : '';
   const editorAvailable = workspace?.editor_available ?? Boolean(iframeUrl);
+  const proxySessionReady =
+    securedIframeUrl === iframeUrl && Boolean(iframeUrl);
   const migrationEditorAvailable =
     !embedded &&
     pipelineMigrationRequired &&
     hopData?.workspace?.state === 'migration_required' &&
     editorAvailable &&
-    Boolean(iframeUrl);
+    proxySessionReady;
+
+  // Browser iframes cannot attach the SPA bearer token. Exchange it for a
+  // short-lived, HttpOnly cookie on the frontend origin before rendering Hop.
+  // A stale URL is never reused after lifecycle status changes.
+  useEffect(() => {
+    let cancelled = false;
+    if (!iframeUrl || !editorAvailable) {
+      setSecuredIframeUrl('');
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    setSecuredIframeUrl('');
+    const issueSession = () =>
+      issueHopProxySession()
+        .unwrap()
+        .then(() => {
+          if (!cancelled) setSecuredIframeUrl(iframeUrl);
+        })
+        .catch(() => {
+          if (!cancelled) setSecuredIframeUrl('');
+        });
+    void issueSession();
+    // Keep an editing session alive without ever exposing its credential to
+    // JavaScript. The backend session lasts five minutes.
+    const refreshId = window.setInterval(() => void issueSession(), 240000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(refreshId);
+    };
+  }, [editorAvailable, iframeUrl, issueHopProxySession]);
 
   // workspace lifecycle: none | starting | queued | running | error
   // (fallback for a backend without the workspace field: url ⇒ running).
@@ -175,8 +213,8 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
   };
 
   useEffect(() => {
-    setIframeLoading(Boolean(iframeUrl));
-  }, [iframeUrl]);
+    setIframeLoading(Boolean(securedIframeUrl));
+  }, [securedIframeUrl]);
 
   useLayoutEffect(() => {
     if (
@@ -273,12 +311,12 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
     } catch {}
 
     setTimeout(() => {
-      if (!iframeRef.current || !iframeUrl) {
+      if (!iframeRef.current || !securedIframeUrl) {
         setIframeLoading(false);
         return;
       }
 
-      const [withoutHash, ...hashParts] = iframeUrl.split('#');
+      const [withoutHash, ...hashParts] = securedIframeUrl.split('#');
       const hash = hashParts.length ? `#${hashParts.join('#')}` : '';
 
       const separator = withoutHash.includes('?') ? '&' : '?';
@@ -364,7 +402,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
 
         <button
           onClick={() => setIsFullscreen(true)}
-          disabled={!iframeUrl}
+          disabled={!securedIframeUrl}
           className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#374151] hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
         >
           <Maximize2 className="w-4 h-4" />
@@ -419,7 +457,8 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
     pipelineMigrationRequired &&
     !migrationEditorAvailable &&
     !migrationIsActive &&
-    !migrationOutcomeUnknown
+    !migrationOutcomeUnknown &&
+    !isIssuingHopProxySession
   ) {
     if (embedded) {
       return (
@@ -543,7 +582,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
   if (embedded) {
     return (
       <div className="w-full">
-        {iframeUrl ? (
+        {securedIframeUrl ? (
           <div className="relative">
             {iframeLoading && (
               <div className="absolute inset-0 flex items-center justify-center bg-white/80 z-10">
@@ -552,7 +591,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
             )}
             <iframe
               ref={iframeRef}
-              src={iframeUrl}
+              src={securedIframeUrl}
               className="w-full border-none"
               style={{ height: '640px' }}
               onLoad={() => setIframeLoading(false)}
@@ -627,7 +666,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
             )}
           </div>
         ) : (wsState === 'running' || wsState === 'migration_required') &&
-          iframeUrl ? (
+          securedIframeUrl ? (
           <>
             {wsState === 'migration_required' && (
               <div className="absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-t-[14px] border border-amber-300 bg-amber-50 px-4 py-3 text-[13px] text-amber-900">
@@ -655,7 +694,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
             )}
             <iframe
               ref={iframeRef}
-              src={iframeUrl}
+              src={securedIframeUrl}
               className={
                 isFullscreen
                   ? 'w-full h-full border-none'

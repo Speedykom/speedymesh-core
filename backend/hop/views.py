@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import secrets
 import threading
 import time
 import uuid
@@ -485,6 +486,8 @@ def provision_hop_instance(username, user_id):
 # ---------------------------------------------------------------------------
 
 WS_STATE_TTL = 1200  # seconds; a stale "starting"/"error" state expires on its own
+HOP_PROXY_SESSION_TTL = 300
+HOP_PROXY_SESSION_COOKIE = "hop_proxy_session"
 ALLOC_LOCK_TTL = 60
 ALLOC_LOCK_REFRESH_INTERVAL = 20
 
@@ -508,6 +511,55 @@ def _ws_state_key(username):
 
 def _ws_lock_key(username):
     return f"hop_ws_lock_{username}"
+
+
+def _hop_proxy_session_key(token):
+    return f"hop_proxy_session_token_{token}"
+
+
+def _hop_proxy_session_owner_key(username):
+    return f"hop_proxy_session_owner_{username}"
+
+
+def issue_hop_proxy_session(username, assigned_port):
+    """Create one short-lived, server-side session for a workspace owner."""
+    token = secrets.token_urlsafe(32)
+    owner_key = _hop_proxy_session_owner_key(username)
+    previous_token = redis_client_for_hop.get(owner_key)
+    if previous_token:
+        redis_client_for_hop.delete(_hop_proxy_session_key(previous_token))
+    redis_client_for_hop.set(
+        _hop_proxy_session_key(token),
+        json.dumps({"username": username, "assigned_port": int(assigned_port)}),
+        ex=HOP_PROXY_SESSION_TTL,
+    )
+    redis_client_for_hop.set(owner_key, token, ex=HOP_PROXY_SESSION_TTL)
+    return token
+
+
+def read_hop_proxy_session(token):
+    """Return the server-side identity bound to an opaque proxy cookie."""
+    if not token:
+        return None
+    raw = redis_client_for_hop.get(_hop_proxy_session_key(token))
+    if not raw:
+        return None
+    try:
+        session = json.loads(raw)
+        if not isinstance(session.get("username"), str) or not isinstance(session.get("assigned_port"), int):
+            return None
+        return session
+    except (TypeError, ValueError):
+        return None
+
+
+def clear_hop_proxy_session(username):
+    """Invalidate the current proxy cookie for a workspace, if one exists."""
+    owner_key = _hop_proxy_session_owner_key(username)
+    token = redis_client_for_hop.get(owner_key)
+    redis_client_for_hop.delete(owner_key)
+    if token:
+        redis_client_for_hop.delete(_hop_proxy_session_key(token))
 
 
 def migration_lock_is_active(username):
@@ -815,21 +867,78 @@ class HopProxyAPIView(APIView):
             )
 
 
-class HopWorkspaceProxyAccessAPIView(APIView):
-    """Internal gate for the unauthenticated legacy Hop reverse-proxy routes.
+class HopWorkspaceProxySessionAPIView(APIView):
+    """Exchange a Keycloak-authenticated SPA request for an iframe cookie."""
 
-    Hop Web is loaded in an iframe, so it cannot attach the SPA's bearer token
-    (the token deliberately lives in browser storage rather than a cookie).
-    The public ``/hop/<slot>/`` routes therefore cannot use the normal API
-    authentication path. Nginx calls this endpoint only through an internal
-    ``auth_request`` subrequest and passes the slot it is about to proxy. The
-    gate's narrow purpose is to revoke that route as soon as migration owns a
-    workspace lock; it never returns workspace data or grants a new URL.
+    keycloak_scopes = {"POST": "pipeline:read", "DELETE": "pipeline:read"}
+
+    def post(self, request):
+        try:
+            user_id = retrieve_current_user_id(request)
+            username = get_user_by_id(user_id)["username"]
+            client = manager.get_client()
+            container = manager.find_container(client, manager.hop_instance_label(username))
+            workspace_state = read_workspace_state(username)
+
+            if (
+                container is None
+                or container.status != "running"
+                or not container.labels.get("assigned_port")
+                or migration_lock_is_active(username)
+                or (workspace_state and workspace_state.get("state") in {"migrating", "error"})
+                or not workspace_answers(container)
+            ):
+                return Response(status=403)
+
+            assigned_port = int(container.labels["assigned_port"])
+            token = issue_hop_proxy_session(username, assigned_port)
+            response = Response(status=204)
+            response.set_cookie(
+                HOP_PROXY_SESSION_COOKIE,
+                token,
+                max_age=HOP_PROXY_SESSION_TTL,
+                secure=True,
+                httponly=True,
+                samesite="Lax",
+                # Scope to /hop/ rather than a single slot so logout can
+                # clear it through the same frontend-origin proxy endpoint.
+                # The server-side assigned-port binding remains mandatory.
+                path="/hop/",
+            )
+            return response
+        except Exception:
+            logger.exception("Unable to issue Hop proxy session")
+            return Response(status=503)
+
+    def delete(self, request):
+        """Revoke the workspace cookie before the SPA clears its bearer token."""
+        try:
+            user_id = retrieve_current_user_id(request)
+            username = get_user_by_id(user_id)["username"]
+            clear_hop_proxy_session(username)
+            response = Response(status=204)
+            response.delete_cookie(HOP_PROXY_SESSION_COOKIE, path="/hop/", samesite="Lax")
+            return response
+        except Exception:
+            logger.exception("Unable to revoke Hop proxy session")
+            return Response(status=503)
+
+
+class HopWorkspaceProxyAccessAPIView(APIView):
+    """Validate a slot-bound iframe session before nginx proxies Hop Web.
+
+    The browser can only obtain this HttpOnly cookie through the authenticated
+    session endpoint above. Nginx calls this view through an internal
+    ``auth_request`` subrequest for every ``/hop/<slot>/`` request.
     """
 
     permission_classes = [AllowAny]
 
     def get(self, request):
+        session = read_hop_proxy_session(request.COOKIES.get(HOP_PROXY_SESSION_COOKIE))
+        if session is None:
+            return Response(status=401)
+
         proxy_uri = urlsplit(request.headers.get("X-Hop-Proxy-URI", "")).path
         prefix = "/hop/"
         if not proxy_uri.startswith(prefix):
@@ -864,6 +973,13 @@ class HopWorkspaceProxyAccessAPIView(APIView):
         if not hop_instance.startswith(username_prefix) or not hop_instance[len(username_prefix) :]:
             return Response(status=403)
         username = hop_instance[len(username_prefix) :]
+
+        if (
+            session["username"] != username
+            or session["assigned_port"] != assigned_port
+            or container.status != "running"
+        ):
+            return Response(status=403)
 
         workspace_state = read_workspace_state(username)
         if migration_lock_is_active(username) or (
@@ -911,6 +1027,10 @@ class HopWorkspaceMigrationAPIView(APIView):
                 return Response(
                     {"status": "error", "message": "Workspace migration is already in progress."}, status=409
                 )
+            # The lock below is the authoritative per-request revocation, and
+            # invalidating the short-lived cookie closes any already-issued
+            # iframe session as defence in depth.
+            clear_hop_proxy_session(username)
             allocator_acquired = False
             allocator_lock = None
             try:

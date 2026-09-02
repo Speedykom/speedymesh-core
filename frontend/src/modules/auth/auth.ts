@@ -25,10 +25,23 @@ export const authApi = createApi({
       }),
     }),
     logout: builder.mutation<void, void>({
-      query: () => ({
-        url: '/auth/logout',
-        method: 'POST',
-      }),
+      // The Hop iframe cookie belongs to the frontend origin, whereas this
+      // API normally targets the backend origin. Revoke it first through the
+      // same-origin nginx bridge, while the access token still exists.
+      async queryFn(_arg, _api, _extraOptions, baseQuery) {
+        const tokens = secureLocalStorage.getItem('tokens') as {
+          accessToken?: string;
+        } | null;
+        if (tokens?.accessToken) {
+          await fetch('/hop/proxy-session/', {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${tokens.accessToken}` },
+          }).catch(() => undefined);
+        }
+        const result = await baseQuery({ url: '/auth/logout', method: 'POST' });
+        if ('error' in result && result.error) return { error: result.error };
+        return { data: undefined };
+      },
     }),
     me: builder.query({
       query: () => `/auth/me`,

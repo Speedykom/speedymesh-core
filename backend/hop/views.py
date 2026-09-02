@@ -820,6 +820,11 @@ class HopProxyAPIView(APIView):
                     "port": int(assigned_port),
                 }
                 state = "running"
+                # A current, ready workspace is just as editable as a legacy
+                # one. The frontend uses this explicit flag before issuing its
+                # HttpOnly iframe session, so leaving the default False would
+                # strand a healthy workspace on "Hop instance unavailable".
+                editor_available = True
                 clear_workspace_state(username)
             elif ws_state and ws_state.get("state") == "starting":
                 state = "starting"

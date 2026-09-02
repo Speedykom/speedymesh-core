@@ -505,7 +505,7 @@ class MergePipelineCreateView(APIView):
             data_product_instance = DataProduct.objects.get(name=dag_id)
             owner_id = data_product_instance.owner_id
             data_product_path = f"{owner_id}/{dag_display_name}/{dag_id}.parquet"
-            pipeline_input_path = f"external_files/{user_id}/{dag_id}.parquet"
+            pipeline_input_path = f"{external_files_prefix(user_id)}{dag_id}.parquet"
             try:
                 copy_source = CopySource("data-products", data_product_path)
                 client.copy_object("pipelines", pipeline_input_path, copy_source)
@@ -543,7 +543,7 @@ class MergePipelineCreateView(APIView):
             else:
                 # download the external file from FTP to hop container
                 external_files_path = "/usr/local/tomcat/webapps/ROOT/config/projects/default/external_files"
-                ftp_download_cmd = f'cd {external_files_path} && wget -r -nd -N "ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/external_files/{user_id}/"'
+                ftp_download_cmd = f'cd {external_files_path} && wget -r -nd -N "ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/{external_files_prefix(user_id)}"'
                 download_result = hop_instance.exec_run(f"bash -c '{ftp_download_cmd}'")
                 if download_result.exit_code != 0:
                     logger.error("failed to download external files from FTP: %s", download_result.output.decode())
@@ -714,7 +714,7 @@ class PipelineDetailView(APIView):
 
                         # Download external files
                         wget_response = user_hop_container.exec_run(
-                            f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/ -P /files/external_files/"
+                            f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/{external_files_prefix(user_id)} -P /files/external_files/"
                         )
                         if wget_response.exit_code != 0:
                             logger.warning("External files download failed (exit code %d)", wget_response.exit_code)
@@ -1082,7 +1082,7 @@ class PipelineUploadExternalFilesView(APIView):
                 for chunk in uploaded_file.chunks():
                     local_file.write(chunk)
 
-            object_name = f"external_files/{user_id}/{name}"
+            object_name = f"{external_files_prefix(user_id)}{name}"
             client.put_object(
                 bucket_name="pipelines",
                 object_name=object_name,
@@ -1111,7 +1111,7 @@ class PipelineUploadExternalFilesView(APIView):
             else:
                 # download the external file from FTP to hop container
                 external_files_path = "/usr/local/tomcat/webapps/ROOT/config/projects/default/external_files"
-                ftp_download_cmd = f'cd {external_files_path} && wget -r -nd -N "ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/external_files/{user_id}/"'
+                ftp_download_cmd = f'cd {external_files_path} && wget -r -nd -N "ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/{external_files_prefix(user_id)}"'
                 download_result = hop_instance.exec_run(f"bash -c '{ftp_download_cmd}'")
                 if download_result.exit_code != 0:
                     logger.error("Failed to download external files from FTP")

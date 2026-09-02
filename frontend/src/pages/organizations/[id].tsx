@@ -103,6 +103,7 @@ export default function OrganizationDetails() {
           teams={teams?.teams || []}
           organization_name={teams?.organization_name || ''}
           isLoading={isLoading}
+          allowCreate={false}
         />
       </div>
     </Layout>

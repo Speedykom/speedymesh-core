@@ -81,14 +81,23 @@ export default function TeamManagement({
   teams,
   organization_name,
   isLoading = false,
+  allowCreate = true,
 }: {
   teams: OrganizationResponse['teams'];
   organization_name: OrganizationResponse['organization_name'];
   isLoading?: boolean;
+  /**
+   * Set to false when the caller could never succeed at creating a team
+   * here regardless of scope — e.g. super_admin holds the `team:add` scope
+   * (via the separate "Organization Management" Keycloak permission) but
+   * the create-team endpoint denies super_admin outright (DenySuperAdmin
+   * in team/views.py). Without this, the button would show and then fail.
+   */
+  allowCreate?: boolean;
 }) {
   const { t } = useTranslation();
   const { hasPermission } = usePermission();
-  const canCreateTeam = hasPermission('team:add');
+  const canCreateTeam = allowCreate && hasPermission('team:add');
   const [teamId, setTeamId] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);

@@ -10,6 +10,7 @@ from hop.views import (
     GetSingleHopAPIView,
     HopInstancesCheckout,
     HopProxyAPIView,
+    HopWorkspaceProxyAccessAPIView,
     HopWorkspaceMigrationAPIView,
     NewHopAPIView,
 )
@@ -71,6 +72,8 @@ urlpatterns = [
     # ---------------------- Hop Endpoints ------------------------------------------
     # endpoint for uploading data
     path("hop/", HopProxyAPIView.as_view()),
+    # Called only by nginx auth_request before it forwards /hop/<slot>/.
+    path("hop/proxy-access/", HopWorkspaceProxyAccessAPIView.as_view()),
     path("hop/new/", NewHopAPIView.as_view()),
     path("hop/checkout/", HopInstancesCheckout.as_view()),
     path("hop/migrate/", HopWorkspaceMigrationAPIView.as_view()),

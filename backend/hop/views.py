@@ -4,6 +4,7 @@ import os
 import threading
 import time
 import uuid
+from urllib.parse import urlsplit
 
 import redis
 import requests
@@ -13,6 +14,7 @@ from django.utils.datastructures import MultiValueDictKeyError
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.parsers import MultiPartParser
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -801,6 +803,65 @@ class HopProxyAPIView(APIView):
                 },
                 status=500,
             )
+
+
+class HopWorkspaceProxyAccessAPIView(APIView):
+    """Internal gate for the unauthenticated legacy Hop reverse-proxy routes.
+
+    Hop Web is loaded in an iframe, so it cannot attach the SPA's bearer token
+    (the token deliberately lives in browser storage rather than a cookie).
+    The public ``/hop/<slot>/`` routes therefore cannot use the normal API
+    authentication path. Nginx calls this endpoint only through an internal
+    ``auth_request`` subrequest and passes the slot it is about to proxy. The
+    gate's narrow purpose is to revoke that route as soon as migration owns a
+    workspace lock; it never returns workspace data or grants a new URL.
+    """
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        proxy_uri = urlsplit(request.headers.get("X-Hop-Proxy-URI", "")).path
+        prefix = "/hop/"
+        if not proxy_uri.startswith(prefix):
+            return Response(status=403)
+        slot, separator, _ = proxy_uri[len(prefix) :].partition("/")
+        if not separator or not slot.isdecimal():
+            return Response(status=403)
+
+        assigned_port = manager.PORT_BASE + int(slot)
+        try:
+            client = manager.get_client()
+            containers = client.containers.list(all=True)
+        except Exception:
+            logger.exception("Unable to check Hop proxy access for slot %s", slot)
+            # Fail closed: a proxy outage must not let an editor write during
+            # an active migration checkpoint.
+            return Response(status=403)
+
+        container = next(
+            (
+                candidate
+                for candidate in containers
+                if candidate.labels.get("assigned_port") == str(assigned_port)
+            ),
+            None,
+        )
+        if container is None:
+            return Response(status=403)
+
+        hop_instance = container.labels.get("hop_instance", "")
+        username_prefix = "hop_instance_of_"
+        if not hop_instance.startswith(username_prefix) or not hop_instance[len(username_prefix) :]:
+            return Response(status=403)
+        username = hop_instance[len(username_prefix) :]
+
+        workspace_state = read_workspace_state(username)
+        if migration_lock_is_active(username) or (
+            workspace_state and workspace_state.get("state") in {"migrating", "error"}
+        ):
+            return Response(status=403)
+
+        return Response(status=204)
 
 
 class HopWorkspaceMigrationAPIView(APIView):

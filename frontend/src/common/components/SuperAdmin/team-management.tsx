@@ -15,6 +15,7 @@ import CreateTeamModal from './sidebars/add-team';
 import EditTeam from './sidebars/edit-team';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import Pagination from '@/common/components/ui/Pagination';
+import { usePermission } from '@/common/hooks/use-permission';
 
 type TeamRow = OrganizationResponse['teams'][number];
 
@@ -86,6 +87,8 @@ export default function TeamManagement({
   isLoading?: boolean;
 }) {
   const { t } = useTranslation();
+  const { hasPermission } = usePermission();
+  const canCreateTeam = hasPermission('team:add');
   const [teamId, setTeamId] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -380,13 +383,15 @@ export default function TeamManagement({
           placeholder={t('teamsPage.searchPlaceholder')}
           className="flex-1"
         />
-        <button
-          onClick={() => setCreateModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap"
-        >
-          <Plus size={15} />
-          {t('teamsPage.createTeamBtn')}
-        </button>
+        {canCreateTeam && (
+          <button
+            onClick={() => setCreateModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap"
+          >
+            <Plus size={15} />
+            {t('teamsPage.createTeamBtn')}
+          </button>
+        )}
         <FilterPanel
           sections={filterSections}
           activeCount={activeFiltersCount}
@@ -412,8 +417,16 @@ export default function TeamManagement({
       ) : !isLoading && teams.length === 0 ? (
         <EmptyState
           icon={Users}
-          title={t('teamsPage.emptyState.noTeamYet')}
-          description={t('teamsPage.emptyState.description')}
+          title={
+            canCreateTeam
+              ? t('teamsPage.emptyState.noTeamYet')
+              : t('teamsPage.emptyState.noTeamsReadOnlyTitle')
+          }
+          description={
+            canCreateTeam
+              ? t('teamsPage.emptyState.description')
+              : t('teamsPage.emptyState.noTeamsReadOnlyDescription')
+          }
         />
       ) : (
         <EntityTable<TeamRow>

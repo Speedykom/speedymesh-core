@@ -86,7 +86,8 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
     refetchOnMountOrArgChange: true,
   });
   const [workspaceStatusFresh, setWorkspaceStatusFresh] = useState(false);
-  const [triggerWorkspaceRetry] = useLazyRetryHopWorkspaceQuery();
+  const [triggerWorkspaceRetry, { isFetching: isRetryingWorkspace }] =
+    useLazyRetryHopWorkspaceQuery();
   const [migrateWorkspace, { isLoading: isMigrating }] =
     useMigrateHopWorkspaceMutation();
 
@@ -155,9 +156,14 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
 
   const handleWorkspaceRetry = async () => {
     try {
-      await triggerWorkspaceRetry();
+      await triggerWorkspaceRetry().unwrap();
+    } catch {
+      toast.error(t('hop.migration.outcomeUnknown'), {
+        position: 'top-right',
+      });
     } finally {
       hopRefetch();
+      pipelineQueryRefetch?.();
     }
   };
 
@@ -611,10 +617,8 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
             {(migrationHandoff === 'outcome_unknown' ||
               migrationOutcomeUnknown) && (
               <button
-                onClick={() => {
-                  hopRefetch();
-                  pipelineQueryRefetch?.();
-                }}
+                onClick={handleWorkspaceRetry}
+                disabled={isRetryingWorkspace}
                 className="flex items-center gap-2 h-8 px-4 rounded-[8px] bg-amber-700 text-[13px] text-white transition-colors hover:bg-amber-800"
               >
                 <RefreshCw className="w-3.5 h-3.5" />

@@ -774,6 +774,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
             ) : null}
             <button
               onClick={handleWorkspaceRetry}
+              disabled={isRetryingWorkspace}
               className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-primary hover:bg-primary-hover text-[14px] text-white transition-colors"
             >
               <RefreshCw className="w-4 h-4" />

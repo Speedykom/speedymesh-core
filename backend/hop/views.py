@@ -702,14 +702,21 @@ class HopProxyAPIView(APIView):
             ws_state = read_workspace_state(username)
             migration_locked = migration_lock_is_active(username)
             queue_position = get_queue_position(username)
+            retry_requested = request.query_params.get("retry") == "1"
 
-            # an explicit retry recovers a stuck workspace: clear an error
-            # state, and also release a stale start lock + starting state so a
-            # fresh start can be kicked off (covers a worker that died mid-start
-            # and left the lock to expire only on its TTL).
-            if request.query_params.get("retry") == "1" and ws_state and ws_state.get("state") in ("error", "starting"):
+            # An explicit retry can recover an error immediately. A "starting"
+            # state is only stale when its start lock has disappeared: deleting
+            # a live lock here would let repeated clicks launch two workers.
+            # Never delete a migration lock from this recovery path.
+            stale_start = (
+                ws_state
+                and ws_state.get("state") == "starting"
+                and redis_client_for_hop.get(_ws_lock_key(username)) != "1"
+            )
+            if retry_requested and ws_state and (ws_state.get("state") == "error" or stale_start):
                 clear_workspace_state(username)
-                redis_client_for_hop.delete(_ws_lock_key(username))
+                if redis_client_for_hop.get(_ws_lock_key(username)) == "1":
+                    redis_client_for_hop.delete(_ws_lock_key(username))
                 ws_state = None
 
             container_info = None
@@ -772,8 +779,11 @@ class HopProxyAPIView(APIView):
             # else: state stays "none" (no container, or a stopped one)
 
             # SPEED-648/654: in lazy mode a workspace that does not exist (or
-            # is stopped) is started in the background on first Playground use
-            if lazy_mode and state == "none":
+            # is stopped) is started in the background on first Playground use.
+            # An owner-confirmed retry has the same intentional start behavior
+            # even when the deployment normally provisions on login; otherwise
+            # a stopped/deleted workspace would remain at "none" forever.
+            if (lazy_mode or retry_requested) and state == "none":
                 start_workspace_async(username, user_id)
                 state = "starting"
                 since = int(time.time())

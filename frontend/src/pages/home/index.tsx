@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { usePermission } from '@/common/hooks/use-permission';
 import { useTranslation } from 'react-i18next';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
@@ -109,6 +110,7 @@ const SUPER_ADMIN_CHART_SERIES_META: ChartSeries[] = [
 
 function SuperAdminDashboard() {
   const { t, i18n } = useTranslation();
+  const { hasPermission } = usePermission();
   const { data: stats, isLoading: statsLoading } = useGetDashboardStatsQuery();
   const { data: monthly, isLoading: monthlyLoading } =
     useGetDashboardMonthlyQuery(12);
@@ -159,6 +161,11 @@ function SuperAdminDashboard() {
               loading={statsLoading}
               icon={Building2}
               accent="bg-primary/10 text-primary"
+              href={
+                hasPermission('organization:read')
+                  ? '/organizations'
+                  : undefined
+              }
             />
 
             <StatCard
@@ -168,6 +175,7 @@ function SuperAdminDashboard() {
               loading={statsLoading}
               icon={UserCog}
               accent="bg-[#655dfc]/10 text-[#655dfc]"
+              href="/accounts"
             />
 
             <StatCard
@@ -177,6 +185,7 @@ function SuperAdminDashboard() {
               loading={statsLoading}
               icon={Mail}
               accent="bg-amber-50 text-amber-600"
+              href="/accounts?tab=pendingInvitations"
             />
 
             <StatCard
@@ -186,6 +195,7 @@ function SuperAdminDashboard() {
               loading={statsLoading}
               icon={Users}
               accent="bg-[#00426b]/10 text-[#00426b]"
+              href="/accounts"
             />
           </div>
 

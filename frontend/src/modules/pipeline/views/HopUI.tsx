@@ -110,6 +110,8 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
     pipelineMigrationRequired &&
     wsState === 'migration_required' &&
     !editorAvailable;
+  const migrationOutcomeUnknown =
+    pipelineMigrationRequired && wsState === 'error' && !editorAvailable;
 
   useEffect(() => {
     // An unknown request outcome may mean the allocator is busy while the
@@ -119,9 +121,10 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
       wsState === 'starting' ||
       wsState === 'queued' ||
       migrationIsActive ||
+      migrationOutcomeUnknown ||
       migrationHandoff === 'outcome_unknown';
     setPollingInterval(busy ? 4000 : 0);
-  }, [migrationHandoff, migrationIsActive, wsState]);
+  }, [migrationHandoff, migrationIsActive, migrationOutcomeUnknown, wsState]);
 
   // elapsed seconds since the workspace started booting
   const [elapsed, setElapsed] = useState(0);
@@ -397,7 +400,8 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
   if (
     pipelineMigrationRequired &&
     !migrationEditorAvailable &&
-    !migrationIsActive
+    !migrationIsActive &&
+    !migrationOutcomeUnknown
   ) {
     if (embedded) {
       return (
@@ -583,15 +587,17 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
       <div className={isFullscreen ? 'flex-1 relative' : 'relative'}>
         {migrationHandoff === 'outcome_unknown' ||
         migrationIsActive ||
+        migrationOutcomeUnknown ||
         (migrationHandoff !== 'editing' && wsState === 'migration_required') ? (
           <div className="flex flex-col items-center justify-center gap-3 rounded-[14px] border border-amber-300 bg-amber-50 px-6 py-12 text-center text-amber-900">
             <PageLoader />
             <p className="text-[13px]">
-              {migrationHandoff === 'outcome_unknown'
+              {migrationHandoff === 'outcome_unknown' || migrationOutcomeUnknown
                 ? t('hop.migration.outcomeUnknown')
                 : t('hop.migration.upgrading')}
             </p>
-            {migrationHandoff === 'outcome_unknown' && (
+            {(migrationHandoff === 'outcome_unknown' ||
+              migrationOutcomeUnknown) && (
               <button
                 onClick={() => {
                   hopRefetch();

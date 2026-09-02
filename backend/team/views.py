@@ -16,6 +16,7 @@ from utils.keycloak_auth import (
     get_current_user_organizations,
     get_current_user_teams,
     get_keycloak_admin,
+    get_organization_admin,
     retrieve_current_user_id,
 )
 from utils.policy_team_manager import can_remove_from_group
@@ -87,10 +88,16 @@ def may_create_team_in_org(request, *args, **kwargs):
     """Prove the caller administers the organization a new team is created under.
 
     The scope gate only proves the caller may use the team-creation endpoint;
-    it says nothing about which organization the new team lands in. Only that
-    organization's own ``organization_admin`` may create teams there — a
-    ``team_admin`` already administers a team, not an organization, and must
-    not be able to spin up a new one under someone else's (or their own).
+    it says nothing about which organization the new team lands in.
+
+    ``organization_admin`` is a global realm role, and organization
+    membership is not admin-of-that-organization either — the same
+    conflation ``may_administer_team`` has for teams (see #874). An actor
+    who administers org A but is merely a *member* of org B must not pass
+    this check for B. The only reliable source of "who administers this
+    organization" is ``get_organization_admin``, which — like
+    ``may_administer_team``'s own ``team_admin`` lookup — resolves the
+    admin recorded on the target object itself, not on the caller.
     """
     organization_name = (getattr(request, "data", None) or {}).get("organization_name", "").strip()
     if not organization_name:
@@ -100,15 +107,13 @@ def may_create_team_in_org(request, *args, **kwargs):
     if not actor_id:
         return False
 
-    current_user = get_current_user(request) or {}
-    if UserRole.ORGANIZATION_ADMIN.value not in (current_user.get("roles") or []):
+    admin = get_keycloak_admin()
+    organization = admin.get_group_by_path(f"/{organization_name}")
+    if not organization:
         return False
 
-    target_path = f"/{organization_name}"
-    return any(
-        organization.get("path") == target_path
-        for organization in (get_current_user_organizations(actor_id) or [])
-    )
+    org_admin = get_organization_admin(organization["id"])
+    return bool(org_admin) and org_admin.get("id") == actor_id
 
 
 # Create your views here.

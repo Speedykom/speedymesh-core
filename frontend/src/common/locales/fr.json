@@ -1642,6 +1642,8 @@
       "notice": "Cet espace de travail doit être mis à niveau. Enregistrez chaque pipeline ouvert dans Hop, puis mettez-le à niveau.",
       "action": "Mettre à niveau l'espace de travail",
       "upgrading": "Mise à niveau…",
+      "outcomeUnknown": "L’état de la mise à niveau est toujours en cours de vérification. Ne reprenez pas les modifications tant que l’état de l’espace de travail n’est pas mis à jour.",
+      "checkStatus": "Vérifier l’état de l’espace de travail",
       "confirmation": "Confirmez que chaque pipeline Hop ouvert a été enregistré. L'espace de travail redémarrera ensuite avec le nouvel environnement.",
       "failed": "La mise à niveau a échoué. Votre espace de travail précédent a été restauré."
     },

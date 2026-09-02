@@ -1643,6 +1643,7 @@
       "action": "Upgrade workspace",
       "upgrading": "Upgrading…",
       "outcomeUnknown": "Upgrade status is still being confirmed. Do not continue editing until the workspace state updates.",
+      "checkStatus": "Check workspace status",
       "confirmation": "Confirm that every open Hop pipeline has been saved. The workspace will then restart on the new runtime.",
       "failed": "The workspace upgrade failed. Your previous workspace was restored."
     },

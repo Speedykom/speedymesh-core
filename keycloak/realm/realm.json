@@ -2190,7 +2190,7 @@
             "decisionStrategy": "AFFIRMATIVE",
             "config": {
               "scopes": "[\"process:delete\",\"process:run\",\"process:add\",\"process:update\",\"process:read\"]",
-              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"super_admin_policy\"]"
             }
           },
           {

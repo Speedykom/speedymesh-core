@@ -1914,11 +1914,6 @@ class DataProductTokenViewSet(ViewSet):
         "POST": "data-product:add",
     }
 
-    def get_permissions(self):
-        if self.action == "download":
-            return [IsKeycloakAuthenticated()]
-        return [permission() for permission in self.permission_classes]
-
     def read_parquet_from_minio(self, dp_owner_id, dp_name):
         "read the Parquet file associated with the data product id"
         try:

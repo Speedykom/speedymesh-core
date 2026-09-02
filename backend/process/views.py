@@ -9,6 +9,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 
+from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from process import validation
 from utils import airflow_factory
 from utils.decorators import object_access_required
@@ -136,6 +137,7 @@ class DagRun:
 
 
 class ProcessTaskView(ViewSet):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "process:read",
     }
@@ -186,6 +188,7 @@ class ProcessView(ViewSet):
             *** This method returns details of a specific dag ***
     """
 
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "process:read",
         "POST": "process:add",
@@ -598,6 +601,7 @@ class ProcessRunView(ViewSet):
             *** This method creates a dag-run: run the dag ***
     """
 
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "process:read",
         "POST": "process:run",

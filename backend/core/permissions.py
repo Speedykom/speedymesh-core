@@ -39,9 +39,13 @@ class IsNotOrganizationAdmin(BasePermission):
     'organization_admin' realm roles, and holding Org Admin must not reduce
     Super Admin access.
 
-    Denies when request.current_user is unset, so this class is safe on its
-    own. In this codebase it is always paired with IsKeycloakAuthenticated,
-    which authenticates the request and populates current_user first.
+    Fails closed (denies) when request.current_user is unset. IsKeycloakAuthenticated
+    can return True without guaranteeing current_user was populated
+    (e.g. via userinfo/session paths), and CurrentUserMiddleware sets current_user to
+    None on any exception while building the context. Since this class exists specifically to
+    catch cases where the primary Keycloak authorization policy might be misconfigured, an
+    unresolved role must be treated as a denial, not as "not an Org Admin". Otherwise, it would let a
+    request through with the uncertainty this guard is meant to close.
     """
 
     message = "Organization Admins do not have access to this resource."
@@ -49,7 +53,7 @@ class IsNotOrganizationAdmin(BasePermission):
     def has_permission(self, request, view):
         current_user = getattr(request, "current_user", None)
         if current_user is None:
-            return True
+            return False
         roles = current_user.get("roles") or []
         if "super_admin" in roles:
             return True

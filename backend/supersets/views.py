@@ -268,6 +268,44 @@ class GetEmbeddable(SupersetAPI):
         return Response(response.json(), status=response.status_code)  # result.uuid
 
 
+class GetDashboardChartCount(SupersetAPI):
+    """
+    API view to check whether a dashboard has any charts, before the portal
+    attempts to embed it.
+    """
+
+    keycloak_scopes = {
+        "GET": "dashboard:read",
+    }
+
+    @swagger_auto_schema(
+        operation_summary="Get a Superset dashboard's chart count",
+        operation_description="Returns how many charts a dashboard has, so the caller can decide whether to embed it.",
+        tags=["Superset"],
+        responses={200: openapi.Response(description="Chart count")},
+    )
+    @team_org_membership_required
+    def get(self, request, *args, **kwargs):
+        """
+        Endpoint for checking a dashboard's chart count
+        """
+        dashboard_id = kwargs["id"]
+        url = f"{os.getenv('SUPERSET_BASE_URL')}/dashboard/{dashboard_id}"
+        headers = self.authorize({})
+
+        try:
+            response = requests.get(url, headers=headers, timeout=30)
+        except requests.RequestException:
+            log.exception("Chart count check for dashboard %s failed: Superset unreachable", dashboard_id)
+            return Response({"errorMessage": "Superset is unavailable"}, status=status.HTTP_502_BAD_GATEWAY)
+
+        if not response.ok:
+            return Response({"errorMessage": "Dashboard not found or inaccessible"}, status=response.status_code)
+
+        chart_count = len(response.json().get("result", {}).get("charts", []))
+        return Response({"chart_count": chart_count}, status=status.HTTP_200_OK)
+
+
 class GetThumbnail(SupersetAPI):
     keycloak_scopes = {
         "GET": "dashboard:read",

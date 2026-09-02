@@ -45,6 +45,10 @@ export const dashboardApi = createApi({
         body: { id },
       }),
     }),
+
+    getDashboardChartCount: builder.query<{ chart_count: number }, string>({
+      query: (id) => `superset/dashboard/${id}/chart-count`,
+    }),
   }),
 });
 
@@ -91,6 +95,7 @@ export const {
   useGenerateGuestTokenMutation,
   useAddDashboardToFavoritesMutation,
   useRemoveDashboardFromFavoritesMutation,
+  useLazyGetDashboardChartCountQuery,
 } = dashboardApi;
 
 export const { useGetChartsQuery } = chartApi;

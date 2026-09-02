@@ -17,13 +17,14 @@ import {
   useEnableDashboardMutation,
   useGenerateGuestTokenMutation,
   useGetDashboardsQuery,
+  useLazyGetDashboardChartCountQuery,
 } from '@/modules/superset/superset';
 import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
 import { ModuleGate } from '@/common/components/ui/ModuleGate';
 
 const { publicRuntimeConfig } = getConfig();
 
-type EmbedStatus = 'loading' | 'ready' | 'error';
+type EmbedStatus = 'loading' | 'ready' | 'empty' | 'error';
 
 export default function SupersetDashboard() {
   const router = useRouter();
@@ -46,6 +47,7 @@ function SupersetDashboardContent({ id }: { id: string }) {
   const { t } = useTranslation();
   const [enableDashboard] = useEnableDashboardMutation();
   const [generateGuestToken] = useGenerateGuestTokenMutation();
+  const [fetchChartCount] = useLazyGetDashboardChartCountQuery();
   const mountRef = useRef<HTMLDivElement>(null);
   // Identifies the embed attempt that currently owns `mountRef`. The SDK's
   // unmount() empties that node, so a superseded attempt must never tear down.
@@ -73,6 +75,20 @@ function SupersetDashboardContent({ id }: { id: string }) {
     setStatus('loading');
 
     const embedDash = async () => {
+      // A dashboard with no charts embeds "successfully" (guest token mints,
+      // the iframe mounts) but Superset's own chart-loading progress inside
+      // it never completes — there is nothing to signal completion — so it
+      // spins forever with no error. Short-circuit before ever calling
+      // embedDashboard rather than let the user stare at that stuck spinner.
+      // A failed check is not a reason to block a real embed, so any
+      // response other than a confirmed zero falls through to the normal flow.
+      const chartCount = await fetchChartCount(id);
+      if (cancelled) return;
+      if ('data' in chartCount && chartCount.data.chart_count === 0) {
+        setStatus('empty');
+        return;
+      }
+
       // enable-embed is a mutation trigger, so a failed request resolves with
       // an `error` key instead of throwing. Surfacing that is the whole point:
       // before SPEED-903 it was ignored and the page just stayed blank.
@@ -162,6 +178,26 @@ function SupersetDashboardContent({ id }: { id: string }) {
             <p className="text-[14px] text-[#6b7280]">
               {t('dashboardFeature.loadingDashboard')}
             </p>
+          </div>
+        )}
+
+        {status === 'empty' && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <EmptyState
+              icon={LayoutDashboard}
+              title={t('dashboardFeature.emptyDashboardTitle')}
+              description={t('dashboardFeature.emptyDashboardDescription')}
+            >
+              <a
+                href={supersetUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2 h-9 px-5 border border-[#e5e7eb] text-[#374151] hover:bg-[#f9fafb] hover:border-primary/40 text-[14px] font-medium rounded-[6px] transition-colors"
+              >
+                <ExternalLink className="w-4 h-4" />
+                {t('dashboardFeature.openInSuperset')}
+              </a>
+            </EmptyState>
           </div>
         )}
 

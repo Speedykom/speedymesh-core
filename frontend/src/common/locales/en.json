@@ -735,6 +735,8 @@
     "embeddedDashboardTitle": "Embedded dashboard",
     "embedFailedTitle": "This dashboard could not be loaded",
     "embedFailedDescription": "SpeedyMesh could not prepare this dashboard for embedding. Try again, or open it directly in Superset.",
+    "emptyDashboardTitle": "This dashboard has no charts yet",
+    "emptyDashboardDescription": "Add a chart to this dashboard in Superset to see it here.",
     "retry": "Try again"
   },
   "dashboards": {

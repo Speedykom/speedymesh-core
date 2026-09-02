@@ -83,6 +83,34 @@ def may_administer_team(request, *args, **kwargs):
     )
 
 
+def may_create_team_in_org(request, *args, **kwargs):
+    """Prove the caller administers the organization a new team is created under.
+
+    The scope gate only proves the caller may use the team-creation endpoint;
+    it says nothing about which organization the new team lands in. Only that
+    organization's own ``organization_admin`` may create teams there — a
+    ``team_admin`` already administers a team, not an organization, and must
+    not be able to spin up a new one under someone else's (or their own).
+    """
+    organization_name = (getattr(request, "data", None) or {}).get("organization_name", "").strip()
+    if not organization_name:
+        return False
+
+    actor_id = retrieve_current_user_id(request)
+    if not actor_id:
+        return False
+
+    current_user = get_current_user(request) or {}
+    if UserRole.ORGANIZATION_ADMIN.value not in (current_user.get("roles") or []):
+        return False
+
+    target_path = f"/{organization_name}"
+    return any(
+        organization.get("path") == target_path
+        for organization in (get_current_user_organizations(actor_id) or [])
+    )
+
+
 # Create your views here.
 class TeamsView(APIView):
     # NOTE: team:read/add/update/remove are also granted via the "Organization
@@ -203,6 +231,7 @@ class TeamsView(APIView):
             500: "Internal server error",
         },
     )
+    @object_access_required(may_create_team_in_org)
     def post(self, request):
         try:
             team_name = request.data.get("team_name", "").strip()

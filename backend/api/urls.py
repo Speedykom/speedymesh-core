@@ -10,9 +10,9 @@ from hop.views import (
     GetSingleHopAPIView,
     HopInstancesCheckout,
     HopProxyAPIView,
+    HopWorkspaceMigrationAPIView,
     HopWorkspaceProxyAccessAPIView,
     HopWorkspaceProxySessionAPIView,
-    HopWorkspaceMigrationAPIView,
     NewHopAPIView,
 )
 from organization import views as organizations_view

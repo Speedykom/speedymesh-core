@@ -968,11 +968,7 @@ class HopWorkspaceProxyAccessAPIView(APIView):
             return Response(status=403)
 
         container = next(
-            (
-                candidate
-                for candidate in containers
-                if candidate.labels.get("assigned_port") == str(assigned_port)
-            ),
+            (candidate for candidate in containers if candidate.labels.get("assigned_port") == str(assigned_port)),
             None,
         )
         if container is None:

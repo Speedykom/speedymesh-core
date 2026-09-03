@@ -167,6 +167,7 @@ export default function CatalogCard({
 
   return (
     <EntityCard
+      data-testid="catalog-card"
       variant={variant}
       title={name}
       titleBadges={titleBadges}

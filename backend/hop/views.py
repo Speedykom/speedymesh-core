@@ -938,6 +938,11 @@ class HopWorkspaceProxyAccessAPIView(APIView):
     """
 
     permission_classes = [AllowAny]
+    # A RAP editor loads hundreds of protected resources in a short burst, and
+    # nginx performs this check once per resource. This route remains protected
+    # by the opaque, slot-bound Hop cookie below; applying the anonymous DRF
+    # throttle would turn a valid editor load into nginx 500 responses.
+    throttle_classes = []
 
     def get(self, request):
         session = read_hop_proxy_session(request.COOKIES.get(HOP_PROXY_SESSION_COOKIE))

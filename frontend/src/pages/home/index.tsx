@@ -177,6 +177,7 @@ function SuperAdminDashboard() {
               loading={statsLoading}
               icon={Clock}
               accent="bg-amber-50 text-amber-600"
+              href="/accounts?tab=pendingInvitations"
             />
 
             <StatCard
@@ -320,6 +321,7 @@ function OrgAdminDashboard() {
               loading={statsLoading}
               icon={Clock}
               accent="bg-amber-50 text-amber-600"
+              href="/accounts?tab=pendingInvitations"
             />
 
             <StatCard

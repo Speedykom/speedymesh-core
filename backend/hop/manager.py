@@ -30,6 +30,8 @@ import tarfile
 
 import docker
 
+from .env_contract import DEFAULT_WORKSPACE_IMAGE
+
 logger = logging.getLogger(__name__)
 
 # --- labels, naming & shared redis keys ------------------------------------
@@ -75,7 +77,7 @@ def get_image():
     # socket proxy forbids pulls (IMAGES=0, correctly), and every workspace
     # start ends in the error state (SPEED-912). HOP_IMAGE stays honoured as a
     # fallback for anyone who exported it directly.
-    return os.getenv("HOP_INSTANCE_IMAGE") or os.getenv("HOP_IMAGE") or "speedykom/speedy-hop-custom:2.19.0"
+    return os.getenv("HOP_INSTANCE_IMAGE") or os.getenv("HOP_IMAGE") or DEFAULT_WORKSPACE_IMAGE
 
 
 def get_mem_limit():

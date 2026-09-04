@@ -52,7 +52,7 @@ import {
 } from 'lucide-react';
 import { Loading } from '@/common/components/ui/Loading';
 import { Avatar } from '@/common/components/ui/Avatar';
-import { ActivityFeed } from '@/modules/home/components/ActivityFeed';
+import { ActivityFeed } from '@/common/components/ui/ActivityFeed';
 import { StatCard } from '@/common/components/ui/StatCard';
 
 function useCountUp(target: number, duration = 900, delay = 0) {
@@ -220,6 +220,11 @@ function SuperAdminDashboard() {
                 viewAllLabel={t('homeDashboard.viewAllActivity')}
                 noActivityLabel={t('homeDashboard.noRecentActivity')}
                 viewAllHref="/home/activity"
+                eventLabel={(type) =>
+                  t(`homeDashboard.eventType.${type}`, {
+                    defaultValue: type.replace(/_/g, ' '),
+                  })
+                }
               />
             </div>
           </div>
@@ -378,6 +383,11 @@ function OrgAdminDashboard() {
                 viewAllLabel={t('orgDashboard.viewAllActivity')}
                 noActivityLabel={t('orgDashboard.noRecentActivity')}
                 viewAllHref="/home/activity"
+                eventLabel={(type) =>
+                  t(`homeDashboard.eventType.${type}`, {
+                    defaultValue: type.replace(/_/g, ' '),
+                  })
+                }
               />
             </div>
           </div>
@@ -755,6 +765,11 @@ function TeamAdminDashboard() {
                   viewAllLabel={t('teamDashboard.viewAllActivity')}
                   noActivityLabel={t('teamDashboard.noRecentActivity')}
                   viewAllHref="/home/activity"
+                  eventLabel={(type) =>
+                    t(`homeDashboard.eventType.${type}`, {
+                      defaultValue: type.replace(/_/g, ' '),
+                    })
+                  }
                 />
               </div>
             </div>

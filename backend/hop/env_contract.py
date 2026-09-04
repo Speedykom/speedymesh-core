@@ -53,11 +53,26 @@ def resolve_image(image=None):
     return (image or "").strip() or DEFAULT_WORKSPACE_IMAGE
 
 
+def repository_name(reference):
+    """Return the final repository segment of an image reference.
+
+    Matching a bare substring of the whole reference is unsafe: a tag can carry
+    another image's name (registry/speedy-hop-custom:speedymesh-hop-minio), and
+    an unrelated repository can contain a declared name as a substring
+    (attacker.example/not-speedy-hop-custom-malware). Compare the repository
+    segment exactly instead, with registry, tag and digest removed.
+    """
+    without_digest = reference.split("@", 1)[0]
+    last_segment = without_digest.rsplit("/", 1)[-1]
+    return last_segment.split(":", 1)[0]
+
+
 def required_env_for_image(image=None):
     """Return the env keys the given workspace image's entrypoint requires."""
     reference = resolve_image(image)
+    repository = repository_name(reference)
     for marker, required in IMAGE_ENV_REQUIREMENTS:
-        if marker in reference:
+        if repository == marker:
             return required
     raise UnknownWorkspaceImage(
         f"Hop workspace image '{reference}' has no declared env contract. Add a "

@@ -516,7 +516,13 @@ class GuestTokenApi(SupersetAPI):
         tags=["Superset"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            properties={"id": openapi.Schema(type=openapi.TYPE_STRING, description="Dashboard ID")},
+            properties={
+                "id": openapi.Schema(type=openapi.TYPE_STRING, description="Dashboard ID or slug"),
+                "uuid": openapi.Schema(
+                    type=openapi.TYPE_STRING,
+                    description="Embedded-dashboard uuid (from enabling embed); defaults to id if omitted",
+                ),
+            },
         ),
         responses={200: openapi.Response(description="Guest token")},
     )
@@ -525,11 +531,10 @@ class GuestTokenApi(SupersetAPI):
         """
         Endpoint for getting superset guest token
         """
-        # Superset accepts both the numeric id and the embedded uuid, and the
-        # portal sends the uuid. Accept an integer too rather than rejecting a
-        # caller who sends the numeric form, but nothing else: the previous
-        # default was the ``str`` type itself, which would have been sent on
-        # to Superset as if it were an id.
+        # Accept an integer too rather than rejecting a caller who sends the
+        # numeric form, but nothing else: the previous default was the
+        # ``str`` type itself, which would have been sent on to Superset as
+        # if it were an id.
         dashboard_id = request.data.get("id")
         if isinstance(dashboard_id, bool) or not isinstance(dashboard_id, (str, int)):
             return Response(
@@ -542,6 +547,12 @@ class GuestTokenApi(SupersetAPI):
                 {"errorMessage": "A dashboard id is required"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        embedded_uuid = request.data.get("uuid")
+        if isinstance(embedded_uuid, bool) or not isinstance(embedded_uuid, (str, int)):
+            embedded_uuid = dashboard_id
+        else:
+            embedded_uuid = str(embedded_uuid).strip() or dashboard_id
 
         headers = self.authorize(
             {
@@ -587,7 +598,7 @@ class GuestTokenApi(SupersetAPI):
                 "first_name": os.getenv("SUPERSET_GUEST_FIRSTNAME"),
                 "last_name": os.getenv("SUPERSET_GUEST_LASTNAME"),
             },
-            "resources": [{"type": "dashboard", "id": dashboard_id}],
+            "resources": [{"type": "dashboard", "id": embedded_uuid}],
             # Still empty: filling this needs a mapping from a dashboard to
             # the product or tenant it belongs to, which the backend does not
             # have today. Tracked on SPEED-886.

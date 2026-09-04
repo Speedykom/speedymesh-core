@@ -272,14 +272,31 @@ def validate_guest_token_dashboard_access(payload):
     enforces for enabling embedding (``raise_for_access(dashboard=...)``) to
     each dashboard resource in the payload. Returning False maps to an HTTP
     400 from the guest-token endpoint.
+
+    The portal (and Superset's own official embedding pattern) sends the
+    *embedded-dashboard* uuid here, not the dashboard's own id/slug/uuid:
+    enabling embedding creates a separate ``EmbeddedDashboard`` row with its
+    own generated uuid, unrelated to ``Dashboard.id``/``Dashboard.uuid``. A
+    plain ``Dashboard.get(resource_id)`` never matches that value and would
+    reject every real embed. Resolve it via ``EmbeddedDashboardDAO`` first,
+    falling back to ``Dashboard.get`` for a caller that sends a plain
+    dashboard id/slug instead (which Superset's own guest-token minting also
+    accepts).
     """
+    from superset.daos.dashboard import EmbeddedDashboardDAO
     from superset.exceptions import SupersetSecurityException
     from superset.models.dashboard import Dashboard
 
     for resource in payload.get("resources", []):
         if resource.get("type") != "dashboard":
             continue
-        dashboard = Dashboard.get(str(resource.get("id")))
+        resource_id = str(resource.get("id"))
+        try:
+            embedded = EmbeddedDashboardDAO.find_by_id(resource_id)
+        except (ValueError, TypeError):
+            # resource_id is not a well-formed uuid — fall through to id/slug.
+            embedded = None
+        dashboard = embedded.dashboard if embedded is not None else Dashboard.get(resource_id)
         if dashboard is None:
             return False
         try:

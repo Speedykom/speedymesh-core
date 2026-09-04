@@ -38,11 +38,14 @@ export const dashboardApi = createApi({
       }),
     }),
 
-    generateGuestToken: builder.mutation<{ token: string }, string>({
-      query: (id) => ({
+    generateGuestToken: builder.mutation<
+      { token: string },
+      { id: string; uuid: string }
+    >({
+      query: ({ id, uuid }) => ({
         url: `/superset/guest/token`,
         method: 'POST',
-        body: { id },
+        body: { id, uuid },
       }),
     }),
 

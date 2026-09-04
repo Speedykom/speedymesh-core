@@ -84,7 +84,7 @@ function SupersetDashboardContent({ id }: { id: string }) {
       // response other than a confirmed zero falls through to the normal flow.
       const chartCount = await fetchChartCount(id);
       if (cancelled) return;
-      if ('data' in chartCount && chartCount.data.chart_count === 0) {
+      if ('data' in chartCount && chartCount.data?.chart_count === 0) {
         setStatus('empty');
         return;
       }
@@ -112,7 +112,10 @@ function SupersetDashboardContent({ id }: { id: string }) {
         mountPoint,
         iframeTitle: t('dashboardFeature.embeddedDashboardTitle'),
         fetchGuestToken: async () => {
-          const res = await generateGuestToken(response.data.result.uuid);
+          const res = await generateGuestToken({
+            id,
+            uuid: response.data.result.uuid,
+          });
           return 'data' in res ? res.data.token : '';
         },
         dashboardUiConfig: {

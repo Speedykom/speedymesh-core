@@ -1,6 +1,6 @@
 {
   "id": "c89b3c58-aefb-4429-972b-feccb6a77750",
-  "realm": "speedymesh",
+  "realm": "${KEYCLOAK_APP_REALM}",
   "displayName": "SpeedyMesh",
   "displayNameHtml": "<div style=\"font-family: 'Inter', sans-serif; color: #31713b; padding: 10px; border-radius: 5px; text-align: center;\">SpeedyMesh</div>",
   "notBefore": 0,
@@ -36,6 +36,7 @@
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": true,
+  "passwordPolicy": "length(8)",
   "editUsernameAllowed": false,
   "bruteForceProtected": true,
   "permanentLockout": false,
@@ -87,11 +88,10 @@
         "composite": true,
         "composites": {
           "client": {
-            "realm-management": ["realm-admin"],
             "superset": ["superset_gamma"],
             "${KEYCLOAK_CLIENT_ID}": ["organization_admin"],
-            "airflow": ["airflow_admin"],
-            "minio": ["consoleAdmin"]
+            "airflow": ["airflow_user"],
+            "minio": ["readonly"]
           }
         },
         "clientRole": false,
@@ -107,8 +107,7 @@
           "client": {
             "superset": ["superset_gamma"],
             "${KEYCLOAK_CLIENT_ID}": ["standard_user"],
-            "airflow": ["airflow_user"],
-            "minio": ["readonly"]
+            "airflow": ["airflow_user"]
           }
         },
         "clientRole": false,
@@ -140,11 +139,10 @@
         "composite": true,
         "composites": {
           "client": {
-            "realm-management": ["realm-admin"],
             "superset": ["superset_gamma"],
             "${KEYCLOAK_CLIENT_ID}": ["team_admin"],
-            "airflow": ["airflow_admin"],
-            "minio": ["consoleAdmin"]
+            "airflow": ["airflow_user"],
+            "minio": ["readonly"]
           }
         },
         "clientRole": false,
@@ -999,12 +997,12 @@
       "clientId": "account",
       "name": "${client_account}",
       "rootUrl": "${authBaseUrl}",
-      "baseUrl": "/realms/speedymesh/account/",
+      "baseUrl": "/realms/${KEYCLOAK_APP_REALM}/account/",
       "surrogateAuthRequired": false,
       "enabled": true,
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
-      "redirectUris": ["/realms/speedymesh/account/*"],
+      "redirectUris": ["/realms/${KEYCLOAK_APP_REALM}/account/*"],
       "webOrigins": [],
       "notBefore": 0,
       "bearerOnly": false,
@@ -1041,12 +1039,12 @@
       "clientId": "account-console",
       "name": "${client_account-console}",
       "rootUrl": "${authBaseUrl}",
-      "baseUrl": "/realms/stack/account/",
+      "baseUrl": "/realms/${KEYCLOAK_APP_REALM}/account/",
       "surrogateAuthRequired": false,
       "enabled": true,
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
-      "redirectUris": ["/realms/stack/account/*"],
+      "redirectUris": ["/realms/${KEYCLOAK_APP_REALM}/account/*"],
       "webOrigins": [],
       "notBefore": 0,
       "bearerOnly": false,
@@ -1867,12 +1865,12 @@
       "clientId": "security-admin-console",
       "name": "${client_security-admin-console}",
       "rootUrl": "${authAdminUrl}",
-      "baseUrl": "/admin/speedymesh/console/",
+      "baseUrl": "/admin/${KEYCLOAK_APP_REALM}/console/",
       "surrogateAuthRequired": false,
       "enabled": true,
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
-      "redirectUris": ["/admin/speedymesh/console/*"],
+      "redirectUris": ["/admin/${KEYCLOAK_APP_REALM}/console/*"],
       "webOrigins": ["+"],
       "notBefore": 0,
       "bearerOnly": false,
@@ -3163,9 +3161,9 @@
     "port": "587",
     "replyTo": "",
     "host": "smtp.gmail.com",
-    "from": "hello@speedykom.de",
+    "from": "${BACKEND_MAIL_USER}",
     "fromDisplayName": "Speedykom",
-    "user": "hello@speedykom.de"
+    "user": "${BACKEND_MAIL_USER}"
   },
   "loginTheme": "speedymesh",
   "emailTheme": "speedymesh",

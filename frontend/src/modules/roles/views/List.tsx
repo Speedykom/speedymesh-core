@@ -1,5 +1,4 @@
 import {
-  Badge,
   Button,
   Card,
   Table,
@@ -9,9 +8,8 @@ import {
   TableHeaderCell,
   TableRow,
   Text,
-  TextInput,
 } from '@tremor/react';
-import { CheckIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import Input from '@/common/components/ui/Input/Input';
 import MediaQuery from 'react-responsive';
 import { Fragment, useState } from 'react';
 import { Dialog, Transition } from '@headlessui/react';
@@ -19,6 +17,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { Role } from '../interface';
 import { useGetRolesQuery, useUpdateRoleMutation } from '../role';
+import { Status } from '@/common/components/ui/Status';
 
 export const RoleList = () => {
   const { data, refetch } = useGetRolesQuery();
@@ -95,36 +94,18 @@ export const RoleList = () => {
                   </MediaQuery>
                   <MediaQuery minWidth={1420}>
                     <TableCell className="">
-                      {item.composite ? (
-                        <Badge
-                          className="flex items-center space-x-1"
-                          icon={CheckIcon}
-                          color="indigo"
-                        >
-                          True
-                        </Badge>
-                      ) : (
-                        <Badge icon={XMarkIcon} color="neutral">
-                          False
-                        </Badge>
-                      )}{' '}
+                      <Status
+                        status={item.composite ? 'active' : 'inactive'}
+                        label={item.composite ? 'True' : 'False'}
+                      />{' '}
                     </TableCell>
                   </MediaQuery>
                   <MediaQuery minWidth={1620}>
                     <TableCell className="">
-                      {item.clientRole ? (
-                        <Badge
-                          className="flex items-center space-x-1"
-                          color="green"
-                          icon={CheckIcon}
-                        >
-                          True
-                        </Badge>
-                      ) : (
-                        <Badge color="red" icon={XMarkIcon}>
-                          False
-                        </Badge>
-                      )}{' '}
+                      <Status
+                        status={item.clientRole ? 'active' : 'inactive'}
+                        label={item.clientRole ? 'True' : 'False'}
+                      />{' '}
                     </TableCell>
                   </MediaQuery>
                   <TableCell>
@@ -193,20 +174,17 @@ export const RoleList = () => {
                         >
                           Role Name
                         </label>
-                        <TextInput
+                        <Input
                           defaultValue={roleData?.name}
                           {...register('name', {
                             required: true,
                           })}
                           placeholder="John"
                           type="text"
-                          className="bg-white"
+                          error={
+                            errors.name ? 'role name is required' : undefined
+                          }
                         />
-                        {errors.name && (
-                          <span className="text-sm text-red-600">
-                            role name is required
-                          </span>
-                        )}
                       </div>
                       <div className="relative w-full mb-3">
                         <label
@@ -215,20 +193,19 @@ export const RoleList = () => {
                         >
                           Description
                         </label>
-                        <TextInput
+                        <Input
                           defaultValue={roleData?.description}
                           {...register('description', {
                             required: true,
                           })}
                           placeholder="John"
                           type="text"
-                          className="bg-white"
+                          error={
+                            errors.description
+                              ? 'provide role description'
+                              : undefined
+                          }
                         />
-                        {errors.description && (
-                          <span className="text-sm text-red-600">
-                            provide role description
-                          </span>
-                        )}
                       </div>
                       <div className="mt-16 flex justify-end space-x-2">
                         <Button

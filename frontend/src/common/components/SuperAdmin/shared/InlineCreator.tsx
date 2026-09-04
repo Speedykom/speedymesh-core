@@ -5,6 +5,8 @@ import {
   useCreateOrganizationMutation,
   useCreateTeamMutation,
 } from '@/modules/admin/admin';
+import Input from '@/common/components/ui/Input/Input';
+import { cn } from '@/common/utils';
 
 interface InlineCreatorProps {
   type: 'org' | 'team';
@@ -151,7 +153,7 @@ export function InlineCreator({
           <label className="text-[13.5px] font-medium text-gray-700">
             {config.label} <span className="text-red-500">*</span>
           </label>
-          <input
+          <Input
             type="text"
             value={name}
             onChange={(e) => {
@@ -173,26 +175,14 @@ export function InlineCreator({
             placeholder={config.placeholder}
             disabled={isLoading}
             autoFocus
-            className={`block w-full px-3.5 py-2.5 bg-white border rounded-lg text-[14px] text-gray-900 outline-none placeholder-gray-400 shadow-sm transition-all ${
-              error || nameTaken
-                ? 'border-red-400 ring-1 ring-red-300'
-                : trimmed.length >= 3
-                  ? 'border-green-400 ring-1 ring-green-300'
-                  : 'border-gray-200'
-            }`}
-            onFocus={(e) => {
-              if (!error && !nameTaken && trimmed.length < 3) {
-                e.currentTarget.style.borderColor = 'rgb(var(--color-primary))';
-                e.currentTarget.style.boxShadow =
-                  '0 0 0 1px rgb(var(--color-primary))';
-              }
-            }}
-            onBlur={(e) => {
-              if (!error && !nameTaken && trimmed.length < 3) {
-                e.currentTarget.style.borderColor = '';
-                e.currentTarget.style.boxShadow = '';
-              }
-            }}
+            inputClassName={cn(
+              (error || nameTaken) &&
+                'border-red-400 ring-1 ring-red-300 focus:border-red-400 focus:ring-red-300',
+              !error &&
+                !nameTaken &&
+                trimmed.length >= 3 &&
+                'border-green-400 ring-1 ring-green-300 focus:border-green-400 focus:ring-green-300'
+            )}
           />
           {/* Live validation hint for both org and team */}
           {trimmed.length > 0 && (

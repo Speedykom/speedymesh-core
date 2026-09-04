@@ -1,6 +1,5 @@
 import { countries } from '@/common/utils/countries';
 import {
-  TextInput,
   SearchSelect,
   SearchSelectItem,
   Button,
@@ -16,6 +15,7 @@ import {
   PhoneIcon,
   UserIcon,
 } from '@heroicons/react/24/outline';
+import Input from '@/common/components/ui/Input/Input';
 
 import { Switch } from '@headlessui/react';
 import { toast } from 'react-toastify';
@@ -97,19 +97,19 @@ export const AddUser = () => {
                     >
                       {t('addUser.firstName')}
                     </label>
-                    <TextInput
+                    <Input
                       {...register('firstName', {
                         required: true,
                         pattern: /^[A-Za-z]+$/i,
                       })}
-                      icon={UserIcon}
-                      error={!!errors.firstName}
-                      errorMessage={
-                        errors.firstName ? t('addUser.givenNamesRequired') : ''
+                      leadingIcon={<UserIcon className="w-4 h-4" />}
+                      error={
+                        errors.firstName
+                          ? t('addUser.givenNamesRequired')
+                          : undefined
                       }
                       placeholder="John"
                       type="text"
-                      className="bg-white"
                     />
                   </div>
                 </div>
@@ -121,19 +121,19 @@ export const AddUser = () => {
                     >
                       {t('addUser.lastName')}
                     </label>
-                    <TextInput
+                    <Input
                       {...register('lastName', {
                         required: true,
                         pattern: /^[A-Za-z]+$/i,
                       })}
-                      icon={UserIcon}
-                      error={!!errors.lastName}
-                      errorMessage={
-                        errors.lastName ? t('addUser.lastNameRequired') : ''
+                      leadingIcon={<UserIcon className="w-4 h-4" />}
+                      error={
+                        errors.lastName
+                          ? t('addUser.lastNameRequired')
+                          : undefined
                       }
                       placeholder="Doe"
                       type="text"
-                      className="bg-white"
                     />
                   </div>
                 </div>
@@ -244,19 +244,19 @@ export const AddUser = () => {
                     >
                       {t('user.username')}
                     </label>
-                    <TextInput
+                    <Input
                       {...register('username', {
                         required: true,
                         minLength: 4,
                       })}
-                      error={!!errors.username}
-                      errorMessage={
-                        errors.username ? t('addUser.username_Required') : ''
+                      error={
+                        errors.username
+                          ? t('addUser.username_Required')
+                          : undefined
                       }
                       placeholder="john-doe01"
                       type="text"
-                      className="bg-white"
-                      icon={UserIcon}
+                      leadingIcon={<UserIcon className="w-4 h-4" />}
                     />
                   </div>
                 </div>
@@ -268,17 +268,15 @@ export const AddUser = () => {
                     >
                       {t('addUser.emailAddress')}
                     </label>
-                    <TextInput
+                    <Input
                       {...register('email', {
                         required: true,
                         pattern: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
                       })}
-                      error={!!errors.email}
-                      errorMessage={errors.email ? t('addUser.validEmail') : ''}
+                      error={errors.email ? t('addUser.validEmail') : undefined}
                       placeholder="hello@speedykom.de"
                       type="text"
-                      className="bg-white"
-                      icon={EnvelopeIcon}
+                      leadingIcon={<EnvelopeIcon className="w-4 h-4" />}
                     />
                   </div>
                 </div>

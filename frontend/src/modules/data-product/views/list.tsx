@@ -22,20 +22,12 @@ import type {
   PaginatedResponse,
   PipelineData,
 } from '@/modules/pipeline/interface';
-import {
-  Plus,
-  Zap,
-  Loader2,
-  CheckCircle,
-  Search,
-  ChevronLeft,
-  ChevronRight,
-  Database,
-} from 'lucide-react';
+import { Plus, Zap, Loader2, CheckCircle, Database } from 'lucide-react';
 import GridListToggle from '@/common/components/ui/GridListToggle';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import PageHeading from '@/common/components/ui/PageHeading';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import Tabs from '@/common/components/ui/Tabs';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetTagsQuery } from '../data-product';
@@ -48,6 +40,7 @@ import {
 } from '../interface';
 import getConfig from 'next/config';
 import secureLocalStorage from 'react-secure-storage';
+import Pagination from '@/common/components/ui/Pagination';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 
 function GrantedProductCard({
@@ -99,7 +92,6 @@ export default function DataProductList() {
   const router = useRouter();
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const { searchQuery, setSearchQuery } = useSearch();
-  const [localSearch, setLocalSearch] = useState(searchQuery);
 
   const [isCreatingProduct, setIsCreatingProduct] = useState(false);
   const [creationSuccess, setCreationSuccess] = useState(false);
@@ -149,8 +141,7 @@ export default function DataProductList() {
 
   useEffect(() => {
     setCurrentPage(1);
-    setSearchQuery(localSearch);
-  }, [localSearch, setSearchQuery]);
+  }, [searchQuery]);
 
   const { data: DataProduct, isError } = useListDataProductsQuery({
     page: currentPage,
@@ -166,15 +157,14 @@ export default function DataProductList() {
       (myAccessRequests?.requests ?? []).filter(
         (r) =>
           r.status === 'APPROVED' &&
-          (!localSearch ||
-            r.resource.name.toLowerCase().includes(localSearch.toLowerCase()))
+          (!searchQuery ||
+            r.resource.name.toLowerCase().includes(searchQuery.toLowerCase()))
       ),
-    [myAccessRequests, localSearch]
+    [myAccessRequests, searchQuery]
   );
 
   const PAGE_SIZE = 6;
   const grantedTotalCount = grantedProducts.length;
-  const grantedTotalPages = Math.ceil(grantedTotalCount / PAGE_SIZE) || 1;
   const grantedPageItems = grantedProducts.slice(
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE
@@ -403,33 +393,6 @@ export default function DataProductList() {
     ? ((orgTabCount as any)?.total_count ?? 0)
     : ((teamTabCount as any)?.total_count ?? 0);
 
-  const totalPages = Math.ceil(serverTotalCount / 6) || 1;
-
-  const activeTotalPages =
-    activeTab === 'granted' ? grantedTotalPages : totalPages;
-
-  const getPageNumbers = () => {
-    const pages: (number | '...')[] = [];
-    if (activeTotalPages <= 7) {
-      for (let i = 1; i <= activeTotalPages; i++) pages.push(i);
-    } else {
-      pages.push(1);
-      if (currentPage > 3) pages.push('...');
-      for (
-        let i = Math.max(2, currentPage - 1);
-        i <= Math.min(activeTotalPages - 1, currentPage + 1);
-        i++
-      )
-        pages.push(i);
-      if (currentPage < activeTotalPages - 2) pages.push('...');
-      pages.push(activeTotalPages);
-    }
-    return pages;
-  };
-
-  const btnBase =
-    'w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
-
   return (
     <div className="min-h-full">
       <AnimatePresence>
@@ -513,19 +476,14 @@ export default function DataProductList() {
       {/* Search + action buttons */}
       <div className="flex items-center gap-3 mb-5">
         {/* Search */}
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9ca3af] pointer-events-none" />
-          <input
-            type="text"
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
-            placeholder={t('dataProduct.list.searchPlaceholder', {
-              defaultValue: 'Search for data products by name',
-            })}
-            className="w-full h-[41px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-            disabled={isCreatingProduct}
-          />
-        </div>
+        <SearchInput
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder={t('dataProduct.list.searchPlaceholder', {
+            defaultValue: 'Search for data products by name',
+          })}
+          disabled={isCreatingProduct}
+        />
 
         {/* Add New */}
         <button
@@ -734,74 +692,26 @@ export default function DataProductList() {
                 />
               ))}
             </div>
-
-            {grantedTotalCount > PAGE_SIZE && (
-              <div className="flex items-center justify-between mt-6">
-                <p className="text-[13px] text-[#6b7280]">
-                  {t('pagination.showing')}{' '}
-                  <span className="font-medium text-[#1f2937]">
-                    {(currentPage - 1) * PAGE_SIZE + 1}–
-                    {Math.min(currentPage * PAGE_SIZE, grantedTotalCount)}
-                  </span>{' '}
-                  {t('pagination.of')}{' '}
-                  <span className="font-medium text-[#1f2937]">
-                    {grantedTotalCount}
-                  </span>{' '}
-                  {t('pagination.results')}
-                </p>
-                <div className="flex items-center gap-1">
-                  <button
-                    className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
-                    disabled={currentPage === 1}
-                    onClick={() => setCurrentPage((p) => p - 1)}
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  {getPageNumbers().map((p, i) =>
-                    p === '...' ? (
-                      <span
-                        key={`e-${i}`}
-                        className="w-9 h-9 flex items-center justify-center text-[13px] text-[#6b7280]"
-                      >
-                        …
-                      </span>
-                    ) : (
-                      <button
-                        key={p}
-                        onClick={() => setCurrentPage(p)}
-                        className={`${btnBase} ${
-                          p === currentPage
-                            ? 'bg-primary text-white border border-primary'
-                            : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-primary hover:text-primary'
-                        }`}
-                      >
-                        {p}
-                      </button>
-                    )
-                  )}
-                  <button
-                    className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
-                    disabled={currentPage === grantedTotalPages}
-                    onClick={() => setCurrentPage((p) => p + 1)}
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            )}
+            <Pagination
+              currentPage={currentPage}
+              totalItems={grantedTotalCount}
+              pageSize={PAGE_SIZE}
+              onPageChange={setCurrentPage}
+              className="mt-6"
+            />
           </>
         ) : (
           <EmptyState
             icon={Database}
             title={
-              localSearch
+              searchQuery
                 ? t('dataProduct.list.noSearchResults', {
-                    query: localSearch,
+                    query: searchQuery,
                   })
                 : t('dataProduct.list.noGrantedAccess')
             }
             description={
-              localSearch
+              searchQuery
                 ? t('dataProduct.list.tryDifferentSearch')
                 : t('dataProduct.list.noGrantedAccessDesc')
             }
@@ -875,75 +785,28 @@ export default function DataProductList() {
             </div>
 
             {/* Pagination */}
-            {serverTotalCount > 6 && (
-              <div className="flex items-center justify-between mt-6">
-                <p className="text-[13px] text-[#6b7280]">
-                  {t('pagination.showing')}{' '}
-                  <span className="font-medium text-[#1f2937]">
-                    {(currentPage - 1) * 6 + 1}–
-                    {Math.min(currentPage * 6, serverTotalCount)}
-                  </span>{' '}
-                  {t('pagination.of')}{' '}
-                  <span className="font-medium text-[#1f2937]">
-                    {serverTotalCount}
-                  </span>{' '}
-                  {t('pagination.results')}
-                </p>
-                <div className="flex items-center gap-1">
-                  <button
-                    className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
-                    disabled={currentPage === 1}
-                    onClick={() => setCurrentPage((p) => p - 1)}
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  {getPageNumbers().map((p, i) =>
-                    p === '...' ? (
-                      <span
-                        key={`e-${i}`}
-                        className="w-9 h-9 flex items-center justify-center text-[13px] text-[#6b7280]"
-                      >
-                        …
-                      </span>
-                    ) : (
-                      <button
-                        key={p}
-                        onClick={() => setCurrentPage(p)}
-                        className={`${btnBase} ${
-                          p === currentPage
-                            ? 'bg-primary text-white border border-primary'
-                            : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-primary hover:text-primary'
-                        }`}
-                      >
-                        {p}
-                      </button>
-                    )
-                  )}
-                  <button
-                    className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
-                    disabled={currentPage === activeTotalPages}
-                    onClick={() => setCurrentPage((p) => p + 1)}
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            )}
+            <Pagination
+              currentPage={currentPage}
+              totalItems={serverTotalCount}
+              pageSize={PAGE_SIZE}
+              onPageChange={setCurrentPage}
+              className="mt-6"
+            />
           </>
         ) : (
           /* Empty state — tab-aware */
           (() => {
             const isTeamOrOrgTab = activeTab === thirdTabValue;
-            const emptyTitle = localSearch
+            const emptyTitle = searchQuery
               ? t('dataProduct.list.noSearchResults', {
-                  query: localSearch,
+                  query: searchQuery,
                 })
               : isTeamOrOrgTab && isOrgAdmin
                 ? t('dataProduct.list.noProductsCreatedByOrg')
                 : isTeamOrOrgTab
                   ? t('dataProduct.list.noProductsCreatedByTeam')
                   : t('dataProduct.list.noProductsCreatedByMe');
-            const emptyDesc = localSearch
+            const emptyDesc = searchQuery
               ? t('dataProduct.list.tryDifferentSearch', {
                   defaultValue: 'Try a different search term.',
                 })

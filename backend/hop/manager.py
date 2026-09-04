@@ -45,6 +45,14 @@ HOP_WORKSPACE_IMAGE_LABEL = "speedymesh.hop.workspace-image"
 HOP_WORKSPACE_NETWORK_LABEL = "speedymesh.hop.workspace-network"
 HOP_WORKSPACE_PUBLISH_PORT_LABEL = "speedymesh.hop.workspace-publish-port"
 HOP_WORKSPACE_GENERATION = "minio-vfs-v1"
+
+# The workspace image runs as the unprivileged "hop" user (hop/Dockerfile).
+# Docker's archive API preserves the uid/gid recorded in the tar and tarfile
+# defaults those to 0, so anything injected would land root-owned and
+# unwritable for the process that has to use it.
+HOP_CONTAINER_UID = 501
+HOP_CONTAINER_GID = 501
+HOP_CONTAINER_USER = "hop"
 QUEUE_NAME = "hop_waiting_queue"
 # A checkout claim remains here until it either starts successfully or is
 # atomically deferred. This makes a worker crash or a Redis transition failure
@@ -267,7 +275,9 @@ def create_container(
         tty=True,
         name=container_name(assigned_port),
         detach=True,
-        user="0",
+        # No user override: the image already declares the unprivileged "hop"
+        # user. Forcing root here gave every workspace, and therefore every
+        # pipeline it runs, root inside the container (SPEED-1005).
         mem_limit=get_mem_limit(),
         network=network,
         environment={
@@ -419,6 +429,7 @@ def _append_checkpoint_path(destination, source, path):
             copied = tarfile.TarInfo(output_name)
             copied.mode = member.mode
             copied.mtime = member.mtime
+            _own_by_runtime_user(copied)
             if member.isdir():
                 copied.type = tarfile.DIRTYPE
                 destination.addfile(copied)
@@ -599,6 +610,20 @@ def stop_container(container, *, remove, force=False, timeout=None):
         container.remove(force=force)
 
 
+def _own_by_runtime_user(entry):
+    """Record the workspace image's runtime user on a tar entry.
+
+    Without this the entry carries uid/gid 0, and in a container that runs as
+    "hop" every injected file is root-owned, so Hop cannot write its own
+    project or audit directory.
+    """
+    entry.uid = HOP_CONTAINER_UID
+    entry.gid = HOP_CONTAINER_GID
+    entry.uname = HOP_CONTAINER_USER
+    entry.gname = HOP_CONTAINER_USER
+    return entry
+
+
 def _put_bytes(container, destination, filename, content):
     """Copy one in-memory file into a container using Docker's archive API."""
     archive_buffer = io.BytesIO()
@@ -606,6 +631,7 @@ def _put_bytes(container, destination, filename, content):
         archive_entry = tarfile.TarInfo(filename)
         archive_entry.size = len(content)
         archive_entry.mode = 0o644
+        _own_by_runtime_user(archive_entry)
         archive.addfile(archive_entry, io.BytesIO(content))
     if not container.put_archive(destination, archive_buffer.getvalue()):
         raise RuntimeError(f"Could not copy {filename} into Hop workspace")

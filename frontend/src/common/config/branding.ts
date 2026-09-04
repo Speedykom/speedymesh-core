@@ -20,6 +20,11 @@ const DEFAULT_THEME = 'speedymesh';
 // NEXT_PUBLIC_* is inlined by Next at build time.
 const SELECTED_THEME = process.env.NEXT_PUBLIC_FRONTEND_THEME || DEFAULT_THEME;
 
+const COHIS_ENV = process.env.NEXT_PUBLIC_COHIS;
+const COHIS_DEPLOYMENT_ENABLED =
+  COHIS_ENV !== undefined &&
+  ['1', 'true', 'yes'].includes(COHIS_ENV.toLowerCase());
+
 export interface PartnerLogoConfig {
   enabled: boolean;
   src: string;
@@ -94,7 +99,13 @@ export const branding: BrandingConfig = {
       ...(raw.footer?.partnerLogo ?? {}),
     },
   },
-  features: { ...DEFAULTS.features, ...(raw.features ?? {}) },
+  features: {
+    ...DEFAULTS.features,
+    ...(raw.features ?? {}),
+    cohis:
+      (raw.features?.cohis ?? DEFAULTS.features.cohis) &&
+      COHIS_DEPLOYMENT_ENABLED,
+  },
   i18nOverrides: {
     en: raw.i18nOverrides?.en ?? DEFAULTS.i18nOverrides.en,
     fr: raw.i18nOverrides?.fr ?? DEFAULTS.i18nOverrides.fr,

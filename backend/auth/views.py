@@ -19,7 +19,7 @@ from rest_framework.views import APIView
 
 from core.settings import EMAIL_HOST_USER
 from hop import manager
-from hop.views import redis_client_for_hop, start_workspace_async
+from hop.views import clear_hop_proxy_session, redis_client_for_hop, start_workspace_async
 from mailer.sender import SendMail
 from mailer.templates.verify_email import verifyEmailTemplateView
 from utils.env_configs import PASSWORD_RESET_SIGNING_KEY, REST_REDIRECT_URI
@@ -344,6 +344,16 @@ class Logout(APIView):
             username = None
 
         if username:
+            try:
+                # Revoke the iframe's opaque session before releasing its
+                # workspace slot. This keeps a five-minute proxy cookie from
+                # surviving logout if that slot is later reused.
+                clear_hop_proxy_session(username)
+            except Exception as e:
+                # A Redis failure must not prevent the normal Docker and
+                # Keycloak logout cleanup from continuing.
+                logger.warning("logout: hop proxy session revocation failed for %s: %s", username, e)
+
             try:
                 client = manager.get_client()
                 label = manager.hop_instance_label(username)

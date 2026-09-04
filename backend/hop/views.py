@@ -935,6 +935,14 @@ class HopWorkspaceProxyAccessAPIView(APIView):
     The browser can only obtain this HttpOnly cookie through the authenticated
     session endpoint above. Nginx calls this view through an internal
     ``auth_request`` subrequest for every ``/hop/<slot>/`` request.
+
+    RAP continuously fetches canvas deltas while the editor is open.  This
+    endpoint is consequently a hot path: it must only consult the
+    short-lived, slot-bound session and the Redis migration revocation state.
+    In particular, do not query Docker here.  Listing containers per canvas
+    delta serializes the editor behind Docker-daemon RPC and can leave the
+    browser's remote canvas partially painted.  Docker readiness is checked
+    before issuing the session; migration and logout revoke the session.
     """
 
     permission_classes = [AllowAny]
@@ -958,37 +966,11 @@ class HopWorkspaceProxyAccessAPIView(APIView):
             return Response(status=403)
 
         assigned_port = manager.PORT_BASE + int(slot)
-        try:
-            client = manager.get_client()
-            containers = client.containers.list(all=True)
-        except Exception:
-            logger.exception("Unable to check Hop proxy access for slot %s", slot)
-            # Fail closed: a proxy outage must not let an editor write during
-            # an active migration checkpoint.
+        if session["assigned_port"] != assigned_port:
             return Response(status=403)
 
-        container = next(
-            (candidate for candidate in containers if candidate.labels.get("assigned_port") == str(assigned_port)),
-            None,
-        )
-        if container is None:
-            return Response(status=403)
-
-        hop_instance = container.labels.get("hop_instance", "")
-        username_prefix = "hop_instance_of_"
-        if not hop_instance.startswith(username_prefix) or not hop_instance[len(username_prefix) :]:
-            return Response(status=403)
-        username = hop_instance[len(username_prefix) :]
-
-        if (
-            session["username"] != username
-            or session["assigned_port"] != assigned_port
-            or container.status != "running"
-        ):
-            return Response(status=403)
-
-        workspace_state = read_workspace_state(username)
-        if migration_lock_is_active(username) or (
+        workspace_state = read_workspace_state(session["username"])
+        if migration_lock_is_active(session["username"]) or (
             workspace_state and workspace_state.get("state") in {"migrating", "error"}
         ):
             return Response(status=403)

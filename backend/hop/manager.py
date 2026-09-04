@@ -50,9 +50,12 @@ HOP_WORKSPACE_GENERATION = "minio-vfs-v1"
 # Docker's archive API preserves the uid/gid recorded in the tar and tarfile
 # defaults those to 0, so anything injected would land root-owned and
 # unwritable for the process that has to use it.
-HOP_CONTAINER_UID = 501
-HOP_CONTAINER_GID = 501
-HOP_CONTAINER_USER = "hop"
+# Overridable so a deployment running a workspace image with a different
+# runtime user is not silently broken; _assert_image_runs_unprivileged refuses
+# the mismatch rather than letting it fail at the point of use.
+HOP_CONTAINER_UID = int(os.getenv("HOP_CONTAINER_UID", "501"))
+HOP_CONTAINER_GID = int(os.getenv("HOP_CONTAINER_GID", "501"))
+HOP_CONTAINER_USER = os.getenv("HOP_CONTAINER_USER", "hop")
 QUEUE_NAME = "hop_waiting_queue"
 # A checkout claim remains here until it either starts successfully or is
 # atomically deferred. This makes a worker crash or a Redis transition failure
@@ -250,6 +253,46 @@ def workspace_is_current(container):
 
 
 # --- lifecycle mutations (the single writer) -------------------------------
+def _assert_image_runs_unprivileged(client):
+    """Refuse a workspace image that does not match this code's assumptions.
+
+    The image is configurable (BACKEND_HOP_INSTANCE_IMAGE) and both mismatches
+    fail silently otherwise. An image with no USER runs the workspace as root,
+    quietly keeping the privilege this code removes. An image whose runtime uid
+    differs makes every injected file unwritable while put_archive still
+    reports success, so the failure only shows up later as a pipeline that
+    cannot write.
+    """
+    image = get_image()
+    try:
+        attributes = client.images.get(image).attrs
+    except Exception:
+        # Not inspectable here (absent locally). containers.run reports that
+        # clearly on its own; do not turn it into a different error.
+        return
+    if not isinstance(attributes, dict):
+        return
+    configured = attributes.get("Config", {}).get("User")
+    if configured is None:
+        # Docker always reports Config.User; absent means it runs as root.
+        configured = ""
+    if not isinstance(configured, str):
+        return
+    configured = configured.strip()
+    if not configured:
+        raise RuntimeError(
+            f"Hop workspace image {image} declares no USER, so the workspace would "
+            "run as root. Use an image that drops privilege, or set its USER."
+        )
+    numeric = configured.split(":", 1)[0]
+    if numeric.isdigit() and int(numeric) != HOP_CONTAINER_UID:
+        raise RuntimeError(
+            f"Hop workspace image {image} runs as uid {numeric}, but this build injects "
+            f"files owned by {HOP_CONTAINER_UID}. Those files would not be writable. "
+            "Set HOP_CONTAINER_UID/HOP_CONTAINER_GID to match the image."
+        )
+
+
 def create_container(
     client,
     *,
@@ -268,6 +311,7 @@ def create_container(
     callers: the queue consumer binds 8080 to ``127.0.0.1:{port}``, login does
     not (it is reached over the docker network by container name).
     """
+    _assert_image_runs_unprivileged(client)
     minio = minio_env()
     ports = {"8080/tcp": ("127.0.0.1", int(assigned_port))} if publish_port else None
     return client.containers.run(
@@ -491,6 +535,25 @@ def checkpoint_workspace(container, user_id, storage_client=None):
     return manifest
 
 
+def _reown_archive(archive):
+    """Rewrite a checkpoint archive so its entries belong to the runtime user.
+
+    Checkpoints written while the workspace still ran as root carry uid/gid 0.
+    Restoring one verbatim succeeds, and then Hop cannot write its own project
+    and audit files, so the breakage surfaces later as a failing pipeline
+    instead of at restore. Normalising on the way in keeps old checkpoints
+    usable across the upgrade.
+    """
+    source = io.BytesIO(archive)
+    target = io.BytesIO()
+    with tarfile.open(fileobj=source, mode="r:") as original:
+        with tarfile.open(fileobj=target, mode="w") as rewritten:
+            for member in original.getmembers():
+                payload = original.extractfile(member) if member.isreg() else None
+                rewritten.addfile(_own_by_runtime_user(member), payload)
+    return target.getvalue()
+
+
 def restore_workspace_checkpoint(container, checkpoint, storage_client=None):
     """Verify and restore a checkpoint into the freshly configured workspace."""
     if storage_client is None:
@@ -498,6 +561,8 @@ def restore_workspace_checkpoint(container, checkpoint, storage_client=None):
     archive = _read_minio_object(storage_client, WORKSPACE_CHECKPOINT_BUCKET, checkpoint["archive_key"])
     if hashlib.sha256(archive).hexdigest() != checkpoint["sha256"]:
         raise RuntimeError("Hop workspace checkpoint checksum does not match")
+    # After the integrity check, so the checksum still covers what was stored.
+    archive = _reown_archive(archive)
     if not container.put_archive("/", archive):
         raise RuntimeError("Could not restore Hop workspace checkpoint")
 

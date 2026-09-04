@@ -1,6 +1,7 @@
 import type { ReactNode, ElementType, CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
+import { ChevronRight } from 'lucide-react';
 
 interface BaseProps {
   label: string;
@@ -42,7 +43,12 @@ const MotionLink = motion(Link);
 const linkFocusStyles =
   'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2';
 
-/** Renders a plain div when `href` is absent, or a focusable/keyboard-activatable link when set. Only linked cards get the hover lift. */
+/** Small persistent affordance signalling a card leads somewhere, shown at rest (not just on hover). */
+const LinkAffordance = () => (
+  <ChevronRight className="absolute top-3 right-3 w-4 h-4 text-gray-300" />
+);
+
+/** Renders a focusable/keyboard-activatable link when `href` is set, or a plain motion div otherwise. All cards keep the hover lift. */
 function CardShell({
   href,
   className,
@@ -59,18 +65,19 @@ function CardShell({
       <MotionLink
         href={href}
         whileHover={hoverAnimation}
-        className={`${className} ${linkFocusStyles}`}
+        className={`relative ${className} ${linkFocusStyles}`}
         style={style}
       >
         {children}
+        <LinkAffordance />
       </MotionLink>
     );
   }
 
   return (
-    <div className={className} style={style}>
+    <motion.div whileHover={hoverAnimation} className={className} style={style}>
       {children}
-    </div>
+    </motion.div>
   );
 }
 

@@ -505,8 +505,7 @@ export default function ContractDetailsPage() {
                     {/* Schema Fields table */}
                     <Section
                       title={
-                        t('dataContractDetails.schemaFields') ||
-                        'Schema Fields'
+                        t('dataContractDetails.schemaFields') || 'Schema Fields'
                       }
                     >
                       {schemaProperties.length > 0 ? (
@@ -532,7 +531,10 @@ export default function ContractDetailsPage() {
                               </thead>
                               <tbody className="bg-white divide-y divide-[#EBE6E8]">
                                 {schemaProperties.map(
-                                  (field: Record<string, any>, index: number) => {
+                                  (
+                                    field: Record<string, any>,
+                                    index: number
+                                  ) => {
                                     const constraintList: string[] =
                                       Array.isArray(field.constraints)
                                         ? field.constraints
@@ -547,7 +549,8 @@ export default function ContractDetailsPage() {
                                                   'quality',
                                                   'description',
                                                   'constraints',
-                                                ].includes(k) && field[k] === true
+                                                ].includes(k) &&
+                                                field[k] === true
                                             )
                                             .map((k) =>
                                               k
@@ -620,8 +623,7 @@ export default function ContractDetailsPage() {
                     {(contract.schema?.example?.length ?? 0) > 0 && (
                       <Section
                         title={
-                          t('dataContractDetails.exampleData') ||
-                          'Example Data'
+                          t('dataContractDetails.exampleData') || 'Example Data'
                         }
                       >
                         <div className="border border-[#EBE6E8] rounded-[8px] overflow-hidden">
@@ -641,7 +643,10 @@ export default function ContractDetailsPage() {
                               </thead>
                               <tbody className="bg-white divide-y divide-[#EBE6E8]">
                                 {contract.schema.example.map(
-                                  (row: Record<string, any>, rowIdx: number) => (
+                                  (
+                                    row: Record<string, any>,
+                                    rowIdx: number
+                                  ) => (
                                     <tr
                                       key={rowIdx}
                                       className="hover:bg-[#f9fafb] transition-colors"
@@ -684,7 +689,7 @@ export default function ContractDetailsPage() {
                         >
                           {hasQualityChecks ? (
                             <div className="border border-[#EBE6E8] rounded-[8px] overflow-hidden">
-                          <div className="overflow-x-auto">
+                              <div className="overflow-x-auto">
                                 <table className="min-w-full divide-y divide-[#EBE6E8]">
                                   <thead className="bg-[#f9fafb]">
                                     <tr>
@@ -777,7 +782,7 @@ export default function ContractDetailsPage() {
                                     )}
                                   </tbody>
                                 </table>
-                          </div>
+                              </div>
                             </div>
                           ) : (
                             <div className="border border-[#EBE6E8] rounded-[8px]">

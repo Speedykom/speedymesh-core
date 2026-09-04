@@ -4,6 +4,7 @@ import { RotateCcw } from 'lucide-react';
 import { useRollbackDataContractMutation } from '../data-contract';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
+import Input from '@/common/components/ui/Input/Input';
 
 interface RollbackButtonProps {
   contractId: string;
@@ -140,7 +141,7 @@ export function RollbackButton({
                     {t('dataContract.rollback.toConfirmSuffix') ||
                       'to confirm.'}
                   </label>
-                  <input
+                  <Input
                     type="text"
                     value={rollbackInput}
                     onChange={(e) => setRollbackInput(e.target.value)}
@@ -149,7 +150,7 @@ export function RollbackButton({
                     }
                     placeholder="rollback"
                     autoFocus
-                    className="w-full h-[42px] px-3 border border-[#EBE6E8] rounded-[8px] text-[14px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-amber-300 focus:border-amber-400 transition-colors"
+                    inputClassName="h-[42px] border-[#EBE6E8] focus:ring-amber-300 focus:border-amber-400"
                     data-testid="dc-rollback-input"
                   />
                   {rollbackInput.length > 0 && !canRollback && (

@@ -26,9 +26,7 @@ import {
   type UploadZoneHandle,
 } from '@/common/components/ui/UploadZone';
 import { getUploadErrorMessage } from '@/common/utils/uploadError';
-
-const INPUT_CLS =
-  'w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white';
+import Input from '@/common/components/ui/Input/Input';
 
 type Mode = 'create' | 'existing';
 
@@ -279,24 +277,25 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                   <span className="text-red-500">*</span>
                 </label>
                 <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <input
-                      type="text"
-                      value={pipelineName}
-                      onChange={handlePipelineNameChange}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') handleConfirmPipeline();
-                      }}
-                      placeholder={t(
-                        'lightweightProduct.pipelineStep.namePlaceholder'
-                      )}
-                      className={`${INPUT_CLS} w-full ${nameError || errors.pipeline ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''} ${isPipelineNameChecking ? 'pr-9' : ''}`}
-                      data-testid="pipeline-name-input"
-                    />
-                    {isPipelineNameChecking && (
-                      <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#717171] animate-spin" />
+                  <Input
+                    type="text"
+                    className="flex-1"
+                    value={pipelineName}
+                    onChange={handlePipelineNameChange}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleConfirmPipeline();
+                    }}
+                    placeholder={t(
+                      'lightweightProduct.pipelineStep.namePlaceholder'
                     )}
-                  </div>
+                    error={nameError || errors.pipeline || undefined}
+                    trailingIcon={
+                      isPipelineNameChecking && (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      )
+                    }
+                    data-testid="pipeline-name-input"
+                  />
                   <button
                     type="button"
                     onClick={handleConfirmPipeline}
@@ -320,11 +319,6 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                     {t('lightweightProduct.pipelineStep.savePipelineButton')}
                   </button>
                 </div>
-                {(nameError || errors.pipeline) && (
-                  <p className="mt-1 text-[12px] text-red-500">
-                    {nameError || errors.pipeline}
-                  </p>
-                )}
               </div>
             ) : (
               /* Saved confirmation banner */

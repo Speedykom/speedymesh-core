@@ -90,6 +90,13 @@ def get_nb_instances():
     return int(os.getenv("NB_HOP_INSTANCES", "2"))
 
 
+def get_project_name():
+    # Instance namespace used to label Hop workspaces (SPEED-948).
+    # This is independent of DOCKER_PROJECT_NAME, which identifies the
+    # deployment type rather than the individual instance.
+    return os.getenv("PROJECT_NAME", "speedymesh")
+
+
 def get_commons_net_jar():
     return os.getenv("HOP_COMMONS_NET_JAR", "/hop/libs/commons-net-3.11.1.jar")
 
@@ -100,8 +107,16 @@ def get_commons_net_jar():
 # made overridable; collapsing it to a single network is a follow-up that needs
 # the runtime proxy routing, so it is deliberately not
 # changed in this refactor.
+#
+# SPEED-948: the default used to be the literal "speedymesh_default", which
+# only matched Compose's default-network name for the "speedymesh" project.
+# Since SPEED-771 gave every deployment its own Compose project (and thus its
+# own "<project>_default" network), that literal would have pointed a
+# non-speedymesh deployment's Hop containers at another deployment's network
+# if one happened to exist, or at nothing at all. It now follows PROJECT_NAME,
+# matching Compose's own "<project>_default" naming convention.
 def get_login_network():
-    return os.getenv("HOP_NETWORK", "speedymesh_default")
+    return os.getenv("HOP_NETWORK", f"{get_project_name()}_default")
 
 
 def get_checkout_network():
@@ -207,6 +222,9 @@ def create_container(
             "assigned_port": str(assigned_port),
             "username": username,
             "user_id": user_id,
+            # SPEED-948: label the owning instance explicitly because containers
+            # created through the Docker SDK receive no Compose project identity.
+            "project": get_project_name(),
         },
     )
 

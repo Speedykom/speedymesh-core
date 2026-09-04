@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Mail } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { EMAIL_RE } from './types';
+import Input from '@/common/components/ui/Input/Input';
+import Textarea from '@/common/components/ui/Textarea/Textarea';
 
 const MAX_MESSAGE = 300;
 
@@ -45,32 +47,17 @@ export function InviteAdminFields({
   return (
     <div className={`space-y-3 ${className}`}>
       {/* Email */}
-      <div>
-        <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-          {t('usersView.inviteModal.emailLabel')}{' '}
-          <span className="text-red-500">*</span>
-        </label>
-        <div className="relative">
-          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => handleEmailChange(e.target.value)}
-            disabled={disabled}
-            placeholder={t('usersView.inviteModal.emailPlaceholder')}
-            className={`block w-full pl-10 pr-4 py-2.5 bg-white border rounded-lg text-[14px] text-gray-900 outline-none focus:ring-1 placeholder-gray-400 shadow-sm transition-shadow disabled:opacity-50 ${
-              displayEmailError
-                ? 'border-red-400 focus:border-red-400 focus:ring-red-200'
-                : 'border-gray-200 focus:border-primary focus:ring-primary'
-            }`}
-          />
-        </div>
-        {displayEmailError && (
-          <p className="text-[12.5px] text-red-500 mt-1.5">
-            {displayEmailError}
-          </p>
-        )}
-      </div>
+      <Input
+        type="email"
+        label={t('usersView.inviteModal.emailLabel')}
+        required
+        value={email}
+        onChange={(e) => handleEmailChange(e.target.value)}
+        disabled={disabled}
+        placeholder={t('usersView.inviteModal.emailPlaceholder')}
+        leadingIcon={<Mail className="w-4 h-4" />}
+        error={displayEmailError}
+      />
 
       {/* Message */}
       <div>
@@ -80,24 +67,19 @@ export function InviteAdminFields({
             {t('usersView.inviteModal.optional')}
           </span>
         </label>
-        <textarea
+        <Textarea
           value={message}
           onChange={(e) =>
             onMessageChange(e.target.value.slice(0, MAX_MESSAGE))
           }
           disabled={disabled}
           placeholder={t('usersView.inviteModal.messagePlaceholder')}
-          rows={3}
-          className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder-gray-400 shadow-sm transition-shadow resize-none disabled:opacity-50"
+          maxLength={MAX_MESSAGE}
+          showCharCount
+          formatCharCount={(count, max) =>
+            t('usersView.inviteModal.characters', { count, max })
+          }
         />
-        <p
-          className={`text-[12px] mt-1 ${message.length >= MAX_MESSAGE ? 'text-red-500' : message.length >= MAX_MESSAGE * 0.8 ? 'text-amber-500' : 'text-gray-400'}`}
-        >
-          {t('usersView.inviteModal.characters', {
-            count: message.length,
-            max: MAX_MESSAGE,
-          })}
-        </p>
       </div>
 
       {/* Language */}

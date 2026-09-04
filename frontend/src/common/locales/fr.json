@@ -798,6 +798,8 @@
         "cancel": "Annuler",
         "createContract": "Créer le Contrat",
         "createNewContract": "Créer un Nouveau Contrat de Données",
+        "downloadTemplate": "Télécharger le Modèle",
+        "importFromFile": "Importer depuis un Fichier",
         "next": "Suivant",
         "previous": "Précédent",
         "update": "Mettre à Jour"
@@ -837,6 +839,9 @@
         "invalidIdentifier": "Le nom doit commencer par une lettre ou un trait de soulignement et ne contenir que des caractères alphanumériques, des traits de soulignement ou des tirets.",
         "invalidObjectOrPropertyName": "Le nom doit commencer par une lettre ou un trait de soulignement et ne contenir que des caractères alphanumériques ou des traits de soulignement.",
         "invalidString": "Le champ {{fieldName}} doit être une chaîne de caractères dans la ligne {{rowIndex}}.",
+        "importModeMismatch": "Ce fichier ne correspond pas au mode d'importation sélectionné. Choisissez le mode correspondant à votre fichier, ou téléversez-en un autre.",
+        "importNameCollision": "La colonne \"{{name}}\" existe déjà dans ce schéma. Ignorez-la ou renommez-la avant d'appliquer.",
+        "importNoColumns": "Aucune colonne n'est sélectionnée pour l'importation. Incluez au moins une colonne pour continuer.",
         "nameEmpty": "Le nom ne peut pas être vide.",
         "nameTooLong": "La longueur maximale autorisée pour le nom du contrat de données est de {{max}} caractères.",
         "nameExists": "Le nom du Contrat de Données est déjà utilisé. Veuillez choisir un nom différent.",
@@ -849,12 +854,16 @@
       },
       "labels": {
         "actions": "Actions",
+        "applyMode": "Mode d'Application",
         "constraints": "Contraintes",
         "contractStatus": "Statut du Contrat ",
         "dataContractName": "Nom du Contrat de Données ",
         "dataObjectName": "Nom de l'Objet de Données ",
+        "detectedColumns": "Colonnes Détectées",
+        "include": "Inclure",
         "limitations": "Limitations",
         "logicalType": "Type Logique ",
+        "originalColumn": "Colonne d'Origine",
         "physicalType": "Type Physique ",
         "propertyName": "Nom de la Propriété ",
         "purpose": "Objectif",
@@ -902,11 +911,22 @@
       "qualityCheckSelectPropertyLabel": "Choisissez une propriété",
       "qualityChecksLabel": "Contrôles de qualité",
       "qualityCheckTypeLabel": "Type",
+      "importModes": {
+        "template": "Remplir le modèle de contrat",
+        "dataFile": "Lire les colonnes depuis un fichier de données"
+      },
+      "importWarnings": {
+        "columnRenamed": "La colonne \"{{originalName}}\" a été renommée en \"{{newName}}\" pour être un identifiant valide.",
+        "sheetIgnored": "La feuille \"{{sheetName}}\" n'est pas encore prise en charge et a été ignorée.",
+        "typeCoerced": "La colonne \"{{name}}\" a été lue comme {{type}} ; vérifiez que cela correspond à ce que vous attendez.",
+        "valueDropped": "Certaines valeurs de \"{{name}}\" n'ont pas pu être lues et ont été ignorées."
+      },
       "sections": {
         "addNewProperty": "Ajouter une Nouvelle Propriété",
         "contractName": "Nom du Contrat",
         "description": "Description",
         "editProperty": "Modifier la Propriété",
+        "importSchema": "Importer le Schéma",
         "objectName": "Nom de l'Objet",
         "physicalType": "Type Physique",
         "properties": "Propriétés",

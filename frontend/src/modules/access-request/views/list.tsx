@@ -20,6 +20,9 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 import PageHeading from '@/common/components/ui/PageHeading';
+import Input from '@/common/components/ui/Input/Input';
+import Textarea from '@/common/components/ui/Textarea/Textarea';
+import { cn } from '@/common/utils';
 import Tabs from '@/common/components/ui/Tabs';
 import { Avatar } from '@/common/components/ui/Avatar';
 import { AccessRequest, IncomingAccessRequest } from '../interface';
@@ -291,12 +294,12 @@ function RequestDetailModal({
                     <Field
                       label={t('accessRequestList.modal.responseNotesOptional')}
                     >
-                      <textarea
+                      <Textarea
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         placeholder="e.g. 'Read-only access only'…"
                         rows={3}
-                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-gray-900 bg-gray-50 placeholder:text-gray-400 resize-none focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+                        textareaClassName="bg-gray-50 resize-none"
                       />
                     </Field>
                     <div className="grid grid-cols-2 gap-2.5">
@@ -385,7 +388,7 @@ function RequestDetailModal({
                             </span>{' '}
                             {t('accessRequestList.modal.typeConfirmSuffix')}
                           </label>
-                          <input
+                          <Input
                             type="text"
                             value={revokeConfirmText}
                             onChange={(e) =>
@@ -394,11 +397,12 @@ function RequestDetailModal({
                             placeholder="REVOKE"
                             autoFocus
                             autoComplete="off"
-                            className={`w-full border rounded-xl px-3.5 py-2.5 text-sm font-mono bg-gray-50 placeholder:text-gray-300 focus:outline-none transition-all ${
+                            inputClassName={cn(
+                              'font-mono bg-gray-50 placeholder:text-gray-300',
                               revokeConfirmText === 'REVOKE'
-                                ? 'border-red-400 ring-2 ring-red-100 text-red-700'
-                                : 'border-gray-200 text-gray-900 focus:border-gray-400'
-                            }`}
+                                ? 'border-red-400 ring-2 ring-red-100 text-red-700 focus:border-red-400 focus:ring-red-100'
+                                : 'text-gray-900 focus:border-gray-400 focus:ring-gray-200'
+                            )}
                           />
                         </div>
                         <div className="grid grid-cols-2 gap-2.5 pt-1">
@@ -635,18 +639,19 @@ function SentRequestDetailModal({
                         <span className="font-mono text-red-600">CANCEL</span>{' '}
                         {t('accessRequestList.modal.typeConfirmSuffix')}
                       </label>
-                      <input
+                      <Input
                         type="text"
                         value={confirmText}
                         onChange={(e) => setConfirmText(e.target.value)}
                         placeholder="CANCEL"
                         autoFocus
                         autoComplete="off"
-                        className={`w-full border rounded-xl px-3.5 py-2.5 text-sm font-mono bg-gray-50 placeholder:text-gray-300 focus:outline-none transition-all ${
+                        inputClassName={cn(
+                          'font-mono bg-gray-50 placeholder:text-gray-300',
                           confirmText === 'CANCEL'
-                            ? 'border-red-400 ring-2 ring-red-100 text-red-700'
-                            : 'border-gray-200 text-gray-900 focus:border-gray-400'
-                        }`}
+                            ? 'border-red-400 ring-2 ring-red-100 text-red-700 focus:border-red-400 focus:ring-red-100'
+                            : 'text-gray-900 focus:border-gray-400 focus:ring-gray-200'
+                        )}
                       />
                     </div>
 

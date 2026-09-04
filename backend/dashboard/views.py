@@ -89,7 +89,7 @@ class DashboardStatsView(APIView):
             user_count = sum(1 for u in all_users if u.get("enabled", False))
 
             try:
-                org_admin_role = keycloak_admin.get_realm_role("organization_admin")
+                keycloak_admin.get_realm_role("organization_admin")
                 org_admins = keycloak_admin.get_realm_role_members("organization_admin")
                 admin_count = len(org_admins)
             except Exception:
@@ -674,7 +674,7 @@ class TeamDashboardStatsView(APIView):
                 pipeline_failures = Pipeline.objects.filter(
                     owner_id__in=member_uuids,
                     updated_at__gte=seven_days_ago,
-                    check_status="error",
+                    check_status="failed",
                 ).count()
             except Exception:
                 pipeline_failures = 0

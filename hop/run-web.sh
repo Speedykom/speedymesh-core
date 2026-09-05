@@ -137,6 +137,11 @@ fi
 # we trap SIGINT or SIGTERM. At that point we'll simply stop Tomcat.
 #
 
+HOP_BROWSE_HOME="/usr/local/tomcat/webapps/ROOT/config/projects/default/external_files"
+mkdir -p "${HOP_BROWSE_HOME}"
+cd "${HOP_BROWSE_HOME}"
+log "File browser and relative paths resolve from ${HOP_BROWSE_HOME}"
+
 catalina.sh run &
 pid="$!"
 log "Running Apache Tomcat / Hop Web with PID ${pid}"

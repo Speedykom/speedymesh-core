@@ -119,7 +119,7 @@ def get_image():
     # socket proxy forbids pulls (IMAGES=0, correctly), and every workspace
     # start ends in the error state (SPEED-912). HOP_IMAGE stays honoured as a
     # fallback for anyone who exported it directly.
-    return os.getenv("HOP_INSTANCE_IMAGE") or os.getenv("HOP_IMAGE") or "speedymesh-hop-minio:2.19.0"
+    return os.getenv("HOP_INSTANCE_IMAGE") or os.getenv("HOP_IMAGE") or "speedymesh-hop-minio:2.19.0-dohp"
 
 
 def get_mem_limit():
@@ -677,6 +677,41 @@ def run_one_time_setup(container, username, user_id):
         f'<< "EOF"\n{hop_projects_content}\nEOF\''
     )
     container.exec_run("mkdir -p /usr/local/tomcat/webapps/ROOT/audit/default")
+    container.exec_run("mkdir -p /usr/local/tomcat/webapps/ROOT/audit/hop-gui")
+
+    explorer_state = {
+        "nameStateMap": {
+            "panel-visible": {"name": "panel-visible", "stateMap": {"visible": False}}
+        }
+    }
+    explorer_state_content = json.dumps(explorer_state, indent=2)
+    container.exec_run(
+        "bash -c 'cat > /usr/local/tomcat/webapps/ROOT/audit/hop-gui/"
+        "explorer-perspective-state-state.json "
+        f'<< "EOF"\n{explorer_state_content}\nEOF\''
+    )
+
+    project_config = {
+        "metadataBaseFolder": "${PROJECT_HOME}/metadata",
+        "unitTestsBasePath": "${PROJECT_HOME}",
+        "dataSetsCsvFolder": "${PROJECT_HOME}/datasets",
+        "enforcingExecutionInHome": True,
+        "parentProjectName": "",
+        "config": {
+            "variables": [
+                {
+                    "name": "EXTERNAL_FILES",
+                    "value": HOP_EXTERNAL_FILES_PATH,
+                    "description": "Files uploaded through SpeedyMesh",
+                }
+            ]
+        },
+    }
+    project_config_content = json.dumps(project_config, indent=2)
+    container.exec_run(
+        f"bash -c 'cat > {HOP_PROJECT_PATH}/project-config.json "
+        f'<< "EOF"\n{project_config_content}\nEOF\''
+    )
 
     try:
         copied = sync_external_files(container, user_id)

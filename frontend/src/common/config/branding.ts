@@ -2,19 +2,24 @@
 //
 // The active theme is selected at build time via the NEXT_PUBLIC_FRONTEND_THEME
 // build input (defaults to "speedymesh"). Each theme's branding lives in a
-// tracked source file under `frontend/themes/<name>/config.json` — we import
-// those directly, so nothing rewrites a tracked "active config" during a
-// deployment. Branding is baked into the image at build time (no runtime
+// tracked source file under `frontend/themes/<name>/config.json`. The registry
+// below discovers every such file at build time (webpack's require.context),
+// so publishing a new theme — including one a deployment manifest compiles in
+// needs no import or registry
+// entry here. Branding is baked into the image at build time (no runtime
 // flash). Theme configuration follows BrandingConfig below.
-import speedymeshTheme from '../../../themes/speedymesh/config.json';
-const dohpTheme: Record<string, any> = {};
-
-// Registry of available themes. Add an import above and an entry here to
-// introduce a new theme.
-const THEME_CONFIGS: Record<string, Partial<BrandingConfig>> = {
-  speedymesh: speedymeshTheme as Partial<BrandingConfig>,
-  dohp: dohpTheme as Partial<BrandingConfig>,
-};
+const themeContext = require.context(
+  '../../../themes',
+  true,
+  /^\.\/[^/]+\/config\.json$/
+);
+const THEME_CONFIGS: Record<string, Partial<BrandingConfig>> = {};
+for (const key of themeContext.keys()) {
+  const name = key.match(/^\.\/([^/]+)\/config\.json$/)?.[1];
+  if (name) {
+    THEME_CONFIGS[name] = themeContext(key) as Partial<BrandingConfig>;
+  }
+}
 
 const DEFAULT_THEME = 'speedymesh';
 // NEXT_PUBLIC_* is inlined by Next at build time.

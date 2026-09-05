@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 from django.core.management.utils import get_random_secret_key
 
 # --- Disable Prometheus during management commands ---
@@ -32,9 +33,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 HOP_FILES_DIR = os.path.abspath(os.path.join(BASE_DIR, os.getenv("HOP_TEMPLATE_PATH", "")))
 COPY_HOP_FILES_DIR = os.path.abspath(os.path.join(BASE_DIR, os.getenv("HOP_PIPELINE_PATH", "")))
 
-COHIS_BASE_URL = os.getenv("COHIS_BASE_URL", "https://portal.example.org/api/")
+COHIS_BASE_URL = os.getenv("COHIS_BASE_URL")
 
 COHIS_ENABLED = os.getenv("COHIS_ENABLED", "false").lower() in ("1", "true", "yes")
+
+if COHIS_ENABLED and not COHIS_BASE_URL:
+    raise ImproperlyConfigured("COHIS_ENABLED is set but COHIS_BASE_URL is not configured.")
 
 # Outbound allowlist for the DHIS2 proxy. "*" allows any host resolving to a
 # public address; an empty value denies all outbound requests (fail closed).
@@ -70,6 +74,9 @@ CONTROLLABLE_APPS = {
 ENABLED_APPS = [
     app_name for app_name, env_var in CONTROLLABLE_APPS.items() if os.getenv(env_var, "false").lower() in {"1", "true"}
 ]
+
+CLAMAV_HOST = os.getenv("CLAMAV_HOST", "clamav")
+CLAMAV_PORT = int(os.getenv("CLAMAV_PORT", "3310"))
 # Application definition
 
 INSTALLED_APPS = [
@@ -318,6 +325,7 @@ TOO_MANY_REQUESTS_WARN_WINDOW_SECONDS = float(os.getenv("TOO_MANY_REQUESTS_WARN_
 
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOWED_ORIGINS = CORS_ORIGIN_WHITELIST
+CORS_EXPOSE_HEADERS = ["X-Request-ID"]
 
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=["https://portal.example.org"])
 
@@ -349,8 +357,12 @@ KEYCLOAK_CONFIG = {
     "KEYCLOAK_CLIENT_ID": os.getenv("CLIENT_ID"),
     "KEYCLOAK_DEFAULT_ACCESS": "DENY",  # DENY or ALLOW
     "KEYCLOAK_METHOD_VALIDATE_TOKEN": "INTROSPECT",
-    "KEYCLOAK_SERVER_URL": os.getenv("KEYCLOAK_SERVER_URL"),
-    "KEYCLOAK_INTERNAL_SERVER_URL": os.getenv("BASE_URL"),  # @todo : rename env var BASE_URL
+    # Runtime launchers must set both URLs explicitly. Compose maps the
+    # deployment-level variables to these backend process-level names.
+    # Browser-reachable issuer URL, including an optional legacy context path.
+    "KEYCLOAK_PUBLIC_URL": os.getenv("KEYCLOAK_PUBLIC_URL"),
+    # Service-to-service URL, including an optional legacy context path.
+    "KEYCLOAK_INTERNAL_URL": os.getenv("KEYCLOAK_INTERNAL_URL"),
     "KEYCLOAK_CLIENT_SECRET_KEY": os.getenv("CLIENT_SECRET"),
     "KEYCLOAK_ADMIN_USERNAME": os.getenv("KEYCLOAK_ADMIN_USERNAME"),
     "KEYCLOAK_ADMIN_PASSWORD": os.getenv("KEYCLOAK_ADMIN_PASSWORD"),
@@ -390,8 +402,13 @@ AWS_S3_FILE_OVERWRITE = False
 AWS_DEFAULT_REGION = "us-east-1"
 AWS_S3_SECURE_URLS = False
 AWS_S3_VERIFY = False
-DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600  # 100 MB
-FILE_UPLOAD_MAX_MEMORY_SIZE = 104857600  # 100 MB
+# This is the actual per-file upload acceptance limit. The Django memory
+# settings below remain spooling/form-data settings, not file-size validation.
+UPLOAD_MAX_FILE_SIZE_BYTES = env.int("UPLOAD_MAX_FILE_SIZE_BYTES", default=104857600)
+if UPLOAD_MAX_FILE_SIZE_BYTES <= 0:
+    raise ValueError("UPLOAD_MAX_FILE_SIZE_BYTES must be a positive integer")
+DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600  # multipart non-file fields only
+FILE_UPLOAD_MAX_MEMORY_SIZE = 104857600  # memory-to-disk spooling threshold
 
 CHANNEL_LAYERS = {
     "default": {

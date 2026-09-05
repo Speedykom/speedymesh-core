@@ -7,6 +7,9 @@ import {
 import getConfig from 'next/config';
 import router from 'next/router';
 import secureLocalStorage from 'react-secure-storage';
+import { toast } from 'react-toastify';
+import i18n from '../../i18n';
+import { logger } from '../utils/logger';
 
 const { publicRuntimeConfig } = getConfig();
 
@@ -30,6 +33,14 @@ export const baseQueryWithAuthHeader = fetchBaseQuery({
     return headers;
   },
 });
+
+// Endpoints where a 401 describes the reset token carried in the request, not
+// the session. Ending the session and redirecting on those would replace the
+// "link expired" screen with the login page.
+const RESET_TOKEN_ENDPOINTS = new Set([
+  'verifyResetToken',
+  'confirmResetPassword',
+]);
 
 // One refresh attempt shared across concurrent 401s so we don't spam the token endpoint
 let refreshPromise: Promise<boolean> | null = null;
@@ -109,7 +120,10 @@ export const baseQuery: BaseQueryFn<
     }
   }
 
-  if (result.error?.status === 401) {
+  if (
+    result.error?.status === 401 &&
+    !RESET_TOKEN_ENDPOINTS.has(api.endpoint)
+  ) {
     const sentAuthHeader =
       !!result.meta?.request?.headers?.get('authorization');
 
@@ -134,6 +148,18 @@ export const baseQuery: BaseQueryFn<
       // Refresh token expired/missing or this was a logout call — end the session
       api.dispatch({ payload: undefined, type: 'auth/clearCredentials' });
       router.push('/');
+    }
+  } else if (result.error) {
+    const supportCode = result.meta?.response?.headers.get('X-Request-ID');
+    const status = result.error.status;
+
+    logger.error('API request failed', {
+      requestId: supportCode || undefined,
+      status,
+    });
+
+    if (supportCode && (typeof status !== 'number' || status >= 500)) {
+      toast.error(i18n.t('apiError.supportCode', { code: supportCode }));
     }
   }
   // For non-401 errors, return the error as-is so RTK Query can handle it properly

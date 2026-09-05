@@ -9,7 +9,6 @@ from urllib.parse import urljoin
 
 import docker
 import magic
-import pyclamd
 import requests
 from django.conf import settings
 from django.core.paginator import Paginator
@@ -24,11 +23,13 @@ from rest_framework.views import APIView
 from data_product.models import DataProduct
 from utils.aead import AeadError, decrypt_text, encrypt_text
 from utils.audit_logger import log_pipeline_created, log_pipeline_deleted
+from utils.clamav import ClamAVScanError, scan_file_for_viruses, virus_scan_unavailable_response
 from utils.hop_pipeline_generator import generate_hop_pipeline
 from utils.keycloak_auth import get_current_user_id, get_user_by_id, retrieve_current_user_id
 from utils.minio import client
 from utils.ssrf_guard import UnsafeURLError, validate_allowlisted_https_url
 from utils.update_hpl_file import update_cohis_pipeline_template, update_hpl_file_data, update_hpl_file_password
+from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
 
 from .models import Pipeline
 from .validator import check_pipeline_validity
@@ -62,17 +63,17 @@ class EditAccessProcess:
             try:
                 with open(self.file, "w") as config:
                     config.write(payload)
-                logging.info(f"File {self.file} successfully written.")
+                logger.info(f"File {self.file} successfully written.")
                 break
 
             except (OSError, IOError) as e:
-                logging.error(f"Error writing to file {self.file}: {str(e)}")
+                logger.error(f"Error writing to file {self.file}: {str(e)}")
 
                 if attempt < self.max_retries - 1:
-                    logging.info(f"Retrying to write to {self.file} in {self.retry_interval} seconds...")
+                    logger.info(f"Retrying to write to {self.file} in {self.retry_interval} seconds...")
                     time.sleep(self.retry_interval)
                 else:
-                    logging.error(f"Failed to write to {self.file} after {self.max_retries} attempts.")
+                    logger.error(f"Failed to write to {self.file} after {self.max_retries} attempts.")
                     raise Exception(f"Failed to edit file {self.file} after {self.max_retries} attempts.") from e
 
     def remote_request_edit(self, payload):
@@ -257,6 +258,20 @@ class PipelineListView(APIView):
                 {"status": "Fail", "message": "Pipeline name contains unpermitted characters"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        # A template identifier addresses one object, never a path. Resolution
+        # below tries the global prefix first and only then falls back to the
+        # caller's own, so a value carrying a separator ("<other-user-id>/name")
+        # resolves into someone else's prefix on the first attempt and gets
+        # copied. The same regex that guards the pipeline name rejects "/" and
+        # "\", which leaves exactly the two shapes the template list endpoint
+        # enumerates: a flat global template, or one of the caller's own.
+        # Checked here, before the Pipeline row is created, so a rejected
+        # request does not leave an orphan record behind.
+        if template and not self.permitted_characters_regex.search(template):
+            return Response(
+                {"status": "Fail", "message": "Template contains unpermitted characters"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         pipeline_folder = f"pipelines-created/{user_id}/{name}/"
         hpl_file_path = f"{pipeline_folder}{name}.hpl"
 
@@ -347,16 +362,16 @@ class PipelineListView(APIView):
                     # Import COHIS API function
                     from shared_datasets.cohis_api import download_parquet_file_content
 
-                    print(f"DEBUG: Starting COHIS integration for {len(cohis_datasets)} datasets: {cohis_datasets}")
+                    logger.debug("Starting connector integration for %d datasets", len(cohis_datasets))
 
                     downloaded_files = []
 
                     # Download each parquet file from COHIS
                     for cohis_dataset in cohis_datasets:
-                        print(f"DEBUG: Processing dataset: {cohis_dataset}")
+                        logger.debug("Processing connector dataset")
 
                         file_content = download_parquet_file_content(cohis_token, cohis_dataset)
-                        print(f"DEBUG: Downloaded file content for {cohis_dataset}, size: {len(file_content)} bytes")
+                        logger.debug("Downloaded connector file content (%d bytes)", len(file_content))
 
                         # Save the parquet file to MinIO in the pipeline folder
                         parquet_file_path = f"{pipeline_folder}{cohis_dataset}"
@@ -371,7 +386,7 @@ class PipelineListView(APIView):
                             length=len(file_content),
                             content_type="application/octet-stream",
                         )
-                        print(f"DEBUG: Saved parquet file to: {parquet_file_path}")
+                        logger.debug("Saved connector parquet file")
                         downloaded_files.append(cohis_dataset)
 
                     # Update the pipeline template with COHIS parameters
@@ -384,10 +399,10 @@ class PipelineListView(APIView):
                     client.put_object(
                         "pipelines", hpl_file_path, data=updated_bytes_io, length=length, content_type="application/xml"
                     )
-                    print(f"DEBUG: Updated pipeline template successfully with {len(downloaded_files)} files")
+                    logger.debug("Updated pipeline template with %d files", len(downloaded_files))
 
                 except Exception as e:
-                    print(f"DEBUG: COHIS integration error: {str(e)}")
+                    logger.exception("Connector integration failed")
                     import traceback
 
                     traceback.print_exc()
@@ -514,7 +529,7 @@ class MergePipelineCreateView(APIView):
                     break
 
             if not hop_instance:
-                print(f"no container found with hop_instance label: {hop_instance_string}")
+                logger.info(f"no container found with hop_instance label: {hop_instance_string}")
                 return Response(
                     {"status": "Fail", "message": "user's hop instance not found"},
                     status=status.HTTP_404_NOT_FOUND,
@@ -615,11 +630,11 @@ class PipelineDetailView(APIView):
             ftp.login(minio_access_key, minio_secret_key)
             ftp.quit()
 
-            print(f"FTP connection to {minio_host} successful")
+            logger.info(f"FTP connection to {minio_host} successful")
             return True
 
-        except Exception as e:
-            print(f"FTP connection to {minio_host} failed: {e}")
+        except Exception:
+            logger.exception("FTP connection failed")
             return False
 
     @swagger_auto_schema(
@@ -637,7 +652,7 @@ class PipelineDetailView(APIView):
         try:
             user_id = retrieve_current_user_id(request)
             username = get_user_by_id(user_id)["username"]
-            remote_file = f"/opened-pipelines/{user_id}/data-orch.list"
+            remote_file = f"/opened-pipelines/{user_id}/explorer-perspective.list"
             hop_instance_string = f"hop_instance_of_{username}"
 
             # Get pipeline from PostgreSQL
@@ -653,7 +668,7 @@ class PipelineDetailView(APIView):
             minio_host = os.getenv("MINIO_HOST")
 
             if not all([minio_access_key, minio_secret_key, minio_host]):
-                print("minio configuration incomplete, skipping file operations")
+                logger.info("minio configuration incomplete, skipping file operations")
                 ftp_available = False
             else:
                 ftp_available = self.check_ftp_connectivity(minio_host, minio_access_key, minio_secret_key)
@@ -666,7 +681,7 @@ class PipelineDetailView(APIView):
 
                     edit_hop = EditAccessProcess(file=remote_file)
                     edit_hop.remote_request_edit(payload)
-                    print("successfully opened pipeline in hop web UI")
+                    logger.info("successfully opened pipeline in hop web UI")
 
                     hop_client = docker.from_env()
 
@@ -679,19 +694,21 @@ class PipelineDetailView(APIView):
                             break
 
                     if not user_hop_container:
-                        print(f"no container found with hop_instance label: {hop_instance_string}")
+                        logger.info(f"no container found with hop_instance label: {hop_instance_string}")
                     elif user_hop_container.status != "running":
-                        print(
+                        logger.info(
                             f"container with hop_instance {hop_instance_string} is not running (status: {user_hop_container.status})"
                         )
                     else:
                         hop_container_response = user_hop_container.exec_run(
-                            f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_ftp}/pipelines/opened-pipelines/{user_id}/data-orch.list"
+                            f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/explorer-perspective.list "
+                            f"ftp://{minio_ftp}/pipelines/opened-pipelines/{user_id}/explorer-perspective.list"
                         )
 
                         if hop_container_response.exit_code != 0:
-                            print(
-                                f"could not update data-orch.list => curl exit code: {hop_container_response.exit_code}"
+                            logger.warning(
+                                "Could not update data orchestration list (exit code %d)",
+                                hop_container_response.exit_code,
                             )
 
                         # Download external files
@@ -699,14 +716,12 @@ class PipelineDetailView(APIView):
                             f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/ -P /files/external_files/"
                         )
                         if wget_response.exit_code != 0:
-                            print(
-                                f"Warning: External files download failed => wget exit code: {wget_response.exit_code}"
-                            )
+                            logger.warning("External files download failed (exit code %d)", wget_response.exit_code)
 
-                except Exception as file_error:
-                    print(f"Warning: File operations failed: {file_error}")
+                except Exception:
+                    logger.exception("Pipeline file operations failed")
             else:
-                print("FTP service is down or unreachable, skipping all file operations")
+                logger.info("FTP service is down or unreachable, skipping all file operations")
 
             response_data = {
                 "name": pipeline.name,
@@ -865,28 +880,35 @@ class PipelineUploadView(APIView):
         responses={
             200: "Upload successful",
             400: "Validation error or malicious file",
+            413: "Uploaded file exceeds the configured size limit",
             409: "Pipeline already exists",
+            503: "Virus scanner unavailable",
             500: "Internal server error",
         },
     )
     def post(self, request, format=None):
         """Endpoint for uploading a pipeline"""
-        user_id = retrieve_current_user_id(request)
         name = request.data.get("name")
         description = request.data.get("description")
         uploaded_file = request.FILES.get("uploadedFile")
+        if not uploaded_file:
+            return Response(
+                {"status": "Fail", "message": "No file uploaded"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if uploaded_file_is_too_large(uploaded_file):
+            return file_too_large_response()
 
-        cd = pyclamd.ClamdNetworkSocket(host="clamav", port=3310)
-        scan_result = cd.scan_stream(uploaded_file.read())
+        user_id = retrieve_current_user_id(request)
+
+        try:
+            scan_result = scan_file_for_viruses(uploaded_file)
+        except ClamAVScanError:
+            return virus_scan_unavailable_response()
         if scan_result is not None:
-            logging.error(f"Malicious Pipeline uploaded : {scan_result}")
+            logger.error(f"Malicious Pipeline uploaded : {scan_result}")
             return Response(
                 {"errorMessage": f"Malicious File Upload: {scan_result}"}, status=status.HTTP_400_BAD_REQUEST
-            )
-            # seeking to 0 in the uploaded_file because scan_stream does not release the pointer
-            return Response(
-                {"errorMessage": f"Malicious File Upload: {scan_result}"},
-                status=status.HTTP_400_BAD_REQUEST,
             )
         # seeking to 0 in the uploaded_file because scan_stream does not release the pointer
         uploaded_file.seek(0)
@@ -972,23 +994,28 @@ class PipelineUploadExternalFilesView(APIView):
         responses={
             200: "File uploaded successfully",
             400: "Validation error or malicious file",
+            413: "Uploaded file exceeds the configured size limit",
             404: "Hop instance not found",
-            503: "Hop instance not running",
+            503: "Hop instance not running, or virus scanner unavailable (see 'code')",
             500: "Internal server error",
         },
     )
     def post(self, request, format=None):
         """Endpoint for uploading an external file to an existing pipeline"""
+        uploaded_file = request.FILES.get("uploadedFile")
+        if not uploaded_file:
+            return Response(
+                {"status": "Fail", "message": "No file uploaded"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if uploaded_file_is_too_large(uploaded_file):
+            return file_too_large_response()
 
         DockerClient = docker.from_env()
-
         user_id = get_current_user_id(request)
         username = get_user_by_id(user_id)["username"]
         hop_instance_string = f"hop_instance_of_{username}"
 
-        # name = request.data.get("name")
-        # todo no need to pass a description for external files as this will never be used
-        uploaded_file = request.FILES.get("uploadedFile")
         name = uploaded_file.name
         file_extension = os.path.splitext(name)[1]
         if not file_extension:
@@ -1019,13 +1046,20 @@ class PipelineUploadExternalFilesView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        local_save_path = f"/hop/pipelines/external_files/{name}"
+        # Stage the upload under the owning user, mirroring the object name
+        # built below. Without the user component two tenants uploading the same
+        # filename share one host path: the second write replaces the first
+        # file, and the put_object that follows reads it back and stores the
+        # wrong tenant's content under the second tenant's prefix.
+        local_save_path = f"/hop/pipelines/external_files/{user_id}/{name}"
 
         # Scan the file for viruses
-        cd = pyclamd.ClamdNetworkSocket(host="clamav", port=3310)
-        scan_result = cd.scan_stream(uploaded_file.read())
+        try:
+            scan_result = scan_file_for_viruses(uploaded_file)
+        except ClamAVScanError:
+            return virus_scan_unavailable_response()
         if scan_result is not None:
-            logging.error(f"Malicious Pipeline uploaded: {scan_result}")
+            logger.error(f"Malicious Pipeline uploaded: {scan_result}")
             return Response(
                 {"errorMessage": f"Malicious File Upload: {scan_result}"},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -1063,7 +1097,7 @@ class PipelineUploadExternalFilesView(APIView):
                     break
 
             if not hop_instance:
-                print(f"no container found with hop_instance label: {hop_instance_string}")
+                logger.info(f"no container found with hop_instance label: {hop_instance_string}")
                 return Response(
                     {"status": "Fail", "message": "user's hop instance not found"},
                     status=status.HTTP_404_NOT_FOUND,
@@ -1079,12 +1113,12 @@ class PipelineUploadExternalFilesView(APIView):
                 ftp_download_cmd = f'cd {external_files_path} && wget -r -nd -N "ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/external_files/{user_id}/"'
                 download_result = hop_instance.exec_run(f"bash -c '{ftp_download_cmd}'")
                 if download_result.exit_code != 0:
-                    print(f"failed to download external files from FTP: {download_result.output.decode()}")
+                    logger.error("Failed to download external files from FTP")
                 else:
-                    print("external files downloaded successfully from ftp")
+                    logger.info("external files downloaded successfully from ftp")
             return Response({"status": "success"}, status=status.HTTP_200_OK)
-        except Exception as e:
-            logging.error(f"Error uploading file: {str(e)}")
+        except Exception:
+            logger.exception("Failed to upload pipeline external files")
             return Response(
                 {"status": "Fail", "message": "Error processing the uploaded file"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -1164,8 +1198,8 @@ class PipelineDeleteView(APIView):
                     backup_hpl_object_name,
                     CopySource("pipelines", hpl_object_name),
                 )
-            except Exception as e:
-                logging.error(f"Backup failed for pipeline {name}: {str(e)}")
+            except Exception:
+                logger.exception("Pipeline backup failed")
                 return Response(
                     {
                         "status": "error",
@@ -1185,8 +1219,8 @@ class PipelineDeleteView(APIView):
                 for obj in objects:
                     client.remove_object("pipelines", obj.object_name, version_id=obj.version_id)
                 success_response["minio_deleted"] = True
-            except Exception as e:
-                logging.error(f"Error deleting from Minio: {str(e)}")
+            except Exception:
+                logger.exception("Failed to delete pipeline from MinIO")
                 # Don't return here, still try to delete from PostgreSQL if it exists
 
         # Delete from PostgreSQL if exists
@@ -1205,8 +1239,8 @@ class PipelineDeleteView(APIView):
 
                 pipeline.delete()
                 success_response["postgres_deleted"] = True
-            except Exception as e:
-                logging.error(f"Error deleting from PostgreSQL: {str(e)}")
+            except Exception:
+                logger.exception("Failed to delete pipeline from PostgreSQL")
                 # If Minio deletion succeeded but PostgreSQL failed, this is a critical error
                 if success_response["minio_deleted"]:
                     return Response(

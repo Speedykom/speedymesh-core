@@ -9,10 +9,12 @@ import os
 import numpy as np
 import pandas as pd
 from django.http import HttpResponse, JsonResponse
+from django.utils.log import log_response
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 from minio.error import S3Error
 
+from core.request_id import safe_exception_frames
 from utils.minio import client
 
 from .models import DataProduct, ExposedDataProduct
@@ -59,7 +61,7 @@ def exposed_data_product_metadata(request, token):
 @require_http_methods(["GET"])
 def download_exposed_data_product(request, token):
     """download an exposed data product"""
-    logger.info(f"Download request - token: {token}, query_params: {request.GET}")
+    logger.info("exposed data product download requested")
 
     try:
         exposure = ExposedDataProduct.objects.get(token_value=token)
@@ -88,14 +90,21 @@ def download_exposed_data_product(request, token):
         http_response["Content-Disposition"] = f'attachment; filename="{base_filename}{extension}"'
         http_response["Content-Length"] = len(converted_data)
 
-        logger.info(f"download successful - format: {output_format}, size: {len(converted_data)} bytes")
+        logger.info("download successful - format: %s, size: %d bytes", output_format, len(converted_data))
         return http_response
 
     except ExposedDataProduct.DoesNotExist:
         return JsonResponse({"error": "invalid token"}, status=404)
     except Exception as e:
-        logger.error(f"Download error: {e}", exc_info=True)
-        return JsonResponse({"error": "internal server error"}, status=500)
+        error_response = JsonResponse({"error": "internal server error"}, status=500)
+        log_response(
+            "exposed data product download failed exception_type=%s frames=%s",
+            e.__class__.__name__,
+            safe_exception_frames(e),
+            response=error_response,
+            logger=logger,
+        )
+        return error_response
 
 
 def _get_file_from_minio(dp_owner_id, dp_name):

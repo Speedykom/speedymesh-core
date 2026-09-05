@@ -1,6 +1,7 @@
 import React from 'react';
 import i18n from '../../i18n';
-import { ErrorState } from './ErrorState';
+import { ErrorState } from './ui/ErrorState';
+import { errorMetadata, logger } from '../utils/logger';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -29,9 +30,8 @@ export class ErrorBoundary extends React.Component<
     return { hasError: true, error };
   }
 
-  componentDidCatch(error: Error, info: React.ErrorInfo) {
-    // eslint-disable-next-line no-console
-    console.error('Unhandled UI error:', error, info.componentStack);
+  componentDidCatch(error: Error) {
+    logger.error('Unhandled UI error', errorMetadata(error));
   }
 
   handleReload = () => {

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useDeleteMemberMutation } from '@/modules/admin/admin';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import type { Dispatch, SetStateAction } from 'react';
+import { errorMetadata, logger } from '@/common/utils/logger';
 
 interface DeleteUserProps {
   isOpen: boolean;
@@ -41,8 +42,7 @@ export default function DeleteUserDialog({
         },
       }).unwrap();
     } catch (error) {
-      // eslint-disable-next-line no-console
-      console.error(error);
+      logger.error('Team member deletion failed', errorMetadata(error));
     }
   };
 

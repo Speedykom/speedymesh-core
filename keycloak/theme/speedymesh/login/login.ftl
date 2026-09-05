@@ -1,5 +1,5 @@
 <#import "template.ftl" as layout>
-<@layout.registrationLayout displayInfo=social.displayInfo displayRequiredFields=(realm.password && social.providers??); section>
+<@layout.registrationLayout displayInfo=social.displayInfo displayRequiredFields=(realm.password && social.providers??) displayMessage=false; section>
     <#if section = "header">
         ${msg("doLogIn")}
     <#elseif section = "form">
@@ -41,14 +41,6 @@
             transform: translateY(-1px);
         }
 
-        /* Logo: the file and its box are declared by the brand token file, so
-           this template stays brand-agnostic. */
-        .brand-logo {
-            width: var(--brand-logo-width, 148px);
-            height: var(--brand-logo-height, 27px);
-            background: var(--brand-logo, none) no-repeat left center / contain;
-        }
-
         /* Responsive split — show visualization panel at 700 px+ */
         #sm-vis-panel  { display: none; }
         #sm-divider    { display: none; }
@@ -58,7 +50,7 @@
         @media (min-width: 700px) {
             #sm-vis-panel  { display: flex; }
             #sm-divider    { display: block; }
-            #sm-form-panel { width: 580px; flex-shrink: 0; }
+            #sm-form-panel { width: ${properties.formPanelWidth!'580px'}; flex-shrink: 0; }
             #sm-mobile-logo { display: none; }
         }
     </style>
@@ -90,7 +82,7 @@
 
         <!-- ── RIGHT PANEL: Login form ──────────────────────────────── -->
         <div id="sm-form-panel" class="flex items-center justify-center bg-white" style="padding:40px 48px;">
-            <div class="login-panel w-full mx-auto" style="max-width:440px;">
+            <div class="login-panel w-full mx-auto" style="max-width:${properties.formCardMaxWidth!'440px'};">
 
                 <!-- Back to home -->
                 <div style="margin-bottom:24px;">
@@ -102,7 +94,7 @@
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M19 12H5M12 5l-7 7 7 7"/>
                         </svg>
-                        Back to home
+                        ${msg("backToHome")}
                     </a>
                 </div>
                 <script>
@@ -125,7 +117,7 @@
 
                 <!-- Heading -->
                 <div class="mb-8">
-                    <h2 class="text-2xl font-bold text-gray-900 mb-1">${msg("doLogIn")}</h2>
+                    <h2 class="text-2xl font-bold text-gray-900 mb-1">${msg("loginHeading")}</h2>
                     <p class="text-sm text-gray-500">${msg("welcomeText")}</p>
                 </div>
 
@@ -184,9 +176,27 @@
                         </div>
 
                         <#if realm.resetPasswordAllowed>
+                            <#assign resetLangParam = "">
+                            <#if realm.internationalizationEnabled && locale??>
+                                <#if locale.currentLanguageTag?? && locale.currentLanguageTag?has_content>
+                                    <#assign resetLangParam = "?lang=" + locale.currentLanguageTag?lower_case?substring(0,2)>
+                                <#elseif locale.current?has_content>
+                                    <#assign resetLangParam = "?lang=" + locale.current?lower_case?substring(0,2)>
+                                </#if>
+                            </#if>
+                            <#-- This theme serves every client in the realm, so the link cannot be
+                                 built from client.baseUrl: signing in through Superset or ClickHouse
+                                 would point it at their host, where /forgot-password does not exist.
+                                 frontendUrl comes from theme.properties (FRONTEND_URL); an unset or
+                                 unsubstituted value leaves Keycloak's own reset flow in place. -->
+                            <#assign resetHref = url.loginResetCredentialsUrl>
+                            <#assign frontendUrl = (properties.frontendUrl!"")?trim>
+                            <#if frontendUrl?starts_with("http")>
+                                <#assign resetHref = frontendUrl?remove_ending("/") + "/forgot-password" + resetLangParam>
+                            </#if>
                             <div class="text-right" style="margin-top:-4px;">
-                                <a tabindex="5" href="${url.loginResetCredentialsUrl}"
-                                    class="text-sm text-primary hover:text-primary-hover font-medium">
+                                <a tabindex="5" href="${resetHref}"
+                                    class="sm-text-link text-sm text-primary font-medium hover:underline">
                                     ${msg("doForgotPassword")}
                                 </a>
                             </div>
@@ -232,6 +242,48 @@
                     </p>
                 </#if>
 
+                <!-- Footer is opt-in per brand (theme.properties showLoginFooter) —
+                     speedymesh stays exactly as it was; only brands that turn it on
+                     get SpeedyMesh attribution, partner attribution, and Terms/Privacy,
+                     all in a single row like the app footer -->
+                <#if (properties.showLoginFooter!"false") == "true">
+                <div class="mt-12 pt-8 border-t border-gray-100 flex items-center justify-between flex-wrap gap-y-3 text-[11px] text-gray-400">
+                    <#if (properties.poweredBySpeedyMesh!"false") == "true">
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span>${msg("footerPoweredBy")}</span>
+                            <img src="${url.resourcesPath}/speedymesh-logo.png" alt="SpeedyMesh" style="height:13px; width:auto;" />
+                        </div>
+                    <#else>
+                        <div></div>
+                    </#if>
+
+                    <#-- Partner logo is per-brand (theme.properties footerPartnerLogo):
+                         the file lives in this theme's resources and the brand that
+                         owns the partnership names it. Empty means no partner logo,
+                         so a brand can turn the footer on without inheriting
+                         another deployment's partner. -->
+                    <#assign footerPartnerLogo = (properties.footerPartnerLogo!"")?trim>
+                    <#if footerPartnerLogo?has_content>
+                        <div class="shrink-0">
+                            <img src="${url.resourcesPath}/${footerPartnerLogo}"
+                                alt="${msg("footerPartnerAlt")}"
+                                style="height:auto; width:170px; opacity:.9;" />
+                        </div>
+                    <#else>
+                        <div></div>
+                    </#if>
+
+                    <#assign footerFrontendUrl = (properties.frontendUrl!"")?trim>
+                    <#if footerFrontendUrl?starts_with("http")>
+                        <div class="flex gap-3 shrink-0">
+                            <a href="${footerFrontendUrl?remove_ending("/")}/footer/terms-of-service" class="hover:text-gray-600">${msg("footerTermsLink")}</a>
+                            <a href="${footerFrontendUrl?remove_ending("/")}/footer/privacy" class="hover:text-gray-600">${msg("footerPrivacyLink")}</a>
+                        </div>
+                    <#else>
+                        <div></div>
+                    </#if>
+                </div>
+                </#if>
 
             </div>
         </div>

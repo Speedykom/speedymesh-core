@@ -11,6 +11,8 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import EntityCard from '@/common/components/ui/EntityCard';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import { Status } from '@/common/components/ui/Status';
+import { errorMetadata, logger } from '@/common/utils/logger';
 
 interface ContractCardProps {
   id: string;
@@ -22,12 +24,6 @@ interface ContractCardProps {
   variant?: 'grid' | 'list';
   onDeleted?: () => void;
 }
-
-const STATUS_BADGE: Record<string, { bg: string; text: string }> = {
-  active: { bg: '#DCFCE7', text: 'rgb(var(--color-primary))' },
-  draft: { bg: '#F3F4F6', text: '#6B7280' },
-  deprecated: { bg: '#FEF3C7', text: '#D97706' },
-};
 
 export default function ContractCard({
   id,
@@ -54,8 +50,7 @@ export default function ContractCard({
       await deleteDataContract(id).unwrap();
       onDeleted?.();
     } catch (error) {
-      // eslint-disable-next-line no-console
-      console.error(error);
+      logger.error('Data contract deletion failed', errorMetadata(error));
       toast.error(t('dataContract.deleteDataContract.deleteDataContractError'));
     }
   };
@@ -77,18 +72,18 @@ export default function ContractCard({
       ).length
     : 0;
 
-  const badge = STATUS_BADGE[status] ?? STATUS_BADGE.draft;
-
   return (
     <>
       <EntityCard
         data-testid="dc-card"
         variant={variant}
         title={title}
-        status={{
-          label: status,
-          style: { backgroundColor: badge.bg, color: badge.text },
-        }}
+        status={
+          <Status
+            status={status}
+            label={status.charAt(0).toUpperCase() + status.slice(1)}
+          />
+        }
         metadata={[
           { label: t('contractCard.owner'), value: owner?.username ?? '—' },
           { label: t('contractCard.consumers'), value: consumerCount },

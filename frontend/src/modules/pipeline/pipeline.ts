@@ -9,6 +9,7 @@ import type {
   TemplateList,
 } from './interface';
 import { processApi } from '../process/process';
+import { errorMetadata, logger } from '@/common/utils/logger';
 export type MergeProductPayload = {
   name: string;
   schema: Record<string, string>; // { fieldName: hopTypeString }
@@ -148,8 +149,7 @@ export const pipelineApi = createApi({
           await queryFulfilled;
           dispatch(processApi.util.invalidateTags(['process']));
         } catch (error) {
-          // eslint-disable-next-line no-console
-          console.error(error);
+          logger.error('Pipeline deletion failed', errorMetadata(error));
         }
       },
     }),

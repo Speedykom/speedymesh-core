@@ -1,11 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { TfiReload } from 'react-icons/tfi';
 import {
-  FaCheckCircle,
-  FaTimesCircle,
-  FaSpinner,
   FaExclamationCircle,
   FaRedo,
   FaChevronDown,
@@ -29,9 +27,11 @@ import {
   useGetTaskLogQuery,
 } from '../../../process/process';
 import { DagRun } from '@/modules/process/interface';
+import Pagination from '@/common/components/ui/Pagination';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import CopyLogsButton from './CopyLogsButton';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { Status } from '@/common/components/ui/Status';
 
 const PAGE_SIZE = 5;
 const SEARCH_FETCH_LIMIT = 100;
@@ -104,83 +104,10 @@ const formatScheduleLabel = (interval: any): string => {
   return val;
 };
 
-const getVisiblePages = (currentPage: number, totalPages: number): number[] => {
-  const maxVisible = 5;
-  if (totalPages <= maxVisible)
-    return Array.from({ length: totalPages }, (_, i) => i + 1);
-  let start = Math.max(1, currentPage - 2);
-  let end = start + maxVisible - 1;
-  if (end > totalPages) {
-    end = totalPages;
-    start = Math.max(1, end - maxVisible + 1);
-  }
-  return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-};
-
 // ─── Status config ────────────────────────────────────────────────────────────
 
-const STATUS_CONFIG: Record<
-  string,
-  { dot: string; badge: string; label: string }
-> = {
-  success: {
-    dot: 'bg-emerald-400',
-    badge: 'bg-emerald-50 text-emerald-700 ring-emerald-600/30',
-    label: 'Success',
-  },
-  failed: {
-    dot: 'bg-red-500',
-    badge: 'bg-red-50 text-red-700 ring-red-600/30',
-    label: 'Failed',
-  },
-  running: {
-    dot: 'bg-yellow-400 animate-pulse',
-    badge: 'bg-yellow-50 text-yellow-700 ring-yellow-600/30',
-    label: 'Running',
-  },
-  queued: {
-    dot: 'bg-blue-400',
-    badge: 'bg-blue-50 text-blue-700 ring-blue-600/30',
-    label: 'Queued',
-  },
-};
-
-const getStatusConfig = (state: string) =>
-  STATUS_CONFIG[state] ?? {
-    dot: 'bg-gray-300',
-    badge: 'bg-gray-50 text-gray-600 ring-gray-400/30',
-    label: state,
-  };
-
-const taskBadgeStyle = (state: string) =>
-  ({
-    success: 'bg-emerald-50 text-emerald-700 ring-emerald-600/30',
-    failed: 'bg-red-50 text-red-700 ring-red-600/30',
-    running: 'bg-yellow-50 text-yellow-700 ring-yellow-600/30',
-    queued: 'bg-blue-50 text-blue-700 ring-blue-600/30',
-  })[state] ?? 'bg-gray-50 text-gray-600 ring-gray-400/30';
-
-const TaskStatusIcon = ({ state }: { state: string }) => {
-  switch (state) {
-    case 'success':
-      return <FaCheckCircle className="text-emerald-500 shrink-0" size={12} />;
-    case 'failed':
-      return <FaTimesCircle className="text-red-500 shrink-0" size={12} />;
-    case 'running':
-      return (
-        <FaSpinner
-          className="text-yellow-500 shrink-0 animate-spin"
-          size={12}
-        />
-      );
-    case 'queued':
-      return <FaClock className="text-blue-400 shrink-0" size={12} />;
-    default:
-      return (
-        <FaExclamationCircle className="text-gray-400 shrink-0" size={12} />
-      );
-  }
-};
+const statusLabel = (t: TFunction, state: string) =>
+  t(`dataProduct.status.${state}`, { defaultValue: state });
 
 // ─── TaskLogsPanel ───────────────────────────────────────────────────────────
 
@@ -259,7 +186,6 @@ function ExecutionRow({
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [openLogsTaskId, setOpenLogsTaskId] = useState<string | null>(null);
-  const cfg = getStatusConfig(run.state);
   const duration = formatDuration(run.start_date, run.end_date, run.state);
   const isRerunningThis = rerunningId === run.dag_run_id;
   const isCancellingThis = cancellingId === run.dag_run_id;
@@ -282,15 +208,14 @@ function ExecutionRow({
         className="flex items-center gap-3 px-4 py-3.5 cursor-pointer hover:bg-primary/5 transition-colors select-none group/row"
         onClick={() => setExpanded((e) => !e)}
       >
-        <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${cfg.dot}`} />
         <span className="font-semibold text-gray-800 text-sm w-24 shrink-0 font-mono tracking-tight">
           {runLabel}
         </span>
-        <span
-          className={`text-xs font-medium px-2.5 py-0.5 rounded-full ring-1 ring-inset shrink-0 ${cfg.badge}`}
-        >
-          {cfg.label}
-        </span>
+        <Status
+          status={run.state}
+          label={statusLabel(t, run.state)}
+          className="shrink-0"
+        />
         <span className="text-xs text-gray-500 shrink-0">
           {formatDateTime(run.start_date)}
         </span>
@@ -395,12 +320,10 @@ function ExecutionRow({
                         {task.task_id}
                       </td>
                       <td className="px-4 py-2.5">
-                        <span
-                          className={`inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full ring-1 ring-inset ${taskBadgeStyle(task.state)}`}
-                        >
-                          <TaskStatusIcon state={task.state} />
-                          {task.state}
-                        </span>
+                        <Status
+                          status={task.state}
+                          label={statusLabel(t, task.state)}
+                        />
                       </td>
                       <td className="px-4 py-2.5 text-gray-500 text-xs">
                         {task.start_date
@@ -547,7 +470,6 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
   const totalEntries = isSearching
     ? filteredRuns.length
     : (data?.total_entries ?? 0);
-  const totalPages = Math.ceil(totalEntries / PAGE_SIZE);
   const globalOffset = (page - 1) * PAGE_SIZE;
   const trueTotal = isSearching
     ? (searchData?.total_entries ?? 0)
@@ -698,9 +620,6 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
     );
   }
 
-  const visiblePages = getVisiblePages(page, totalPages);
-  const latestCfg = latestRun ? getStatusConfig(latestRun.state) : null;
-
   return (
     <div className="flex flex-col gap-5">
       {/* ── Control card ───────────────────────────────────────────────────── */}
@@ -787,11 +706,10 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
             </span>
             {latestRun ? (
               <div className="flex items-center gap-2 flex-wrap">
-                <span
-                  className={`inline-flex items-center gap-1 text-[12px] font-medium px-2 py-0.5 rounded-full ring-1 ring-inset ${latestCfg?.badge}`}
-                >
-                  {latestRun.state}
-                </span>
+                <Status
+                  status={latestRun.state}
+                  label={statusLabel(t, latestRun.state)}
+                />
                 <span className="text-[13px] text-gray-500">
                   {formatRelativeTime(latestRun.start_date)}
                 </span>
@@ -950,71 +868,12 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
       )}
 
       {/* ── Pagination ───────────────────────────────────────────────────────── */}
-      {totalEntries > 0 && (
-        <div className="flex items-center justify-between pt-1">
-          <span className="text-xs text-gray-500">
-            {`Showing ${globalOffset + 1}–${Math.min(globalOffset + PAGE_SIZE, totalEntries)} of ${totalEntries}${isSearching ? ' matching' : ''} runs`}
-          </span>
-
-          {totalPages > 1 && (
-            <div className="flex items-center gap-1">
-              {visiblePages[0] > 1 && (
-                <>
-                  <button
-                    onClick={() => setPage(1)}
-                    className="w-7 h-7 flex items-center justify-center rounded border border-gray-200 text-xs text-gray-600 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-colors"
-                  >
-                    1
-                  </button>
-                  {visiblePages[0] > 2 && (
-                    <span className="w-7 text-center text-gray-400 text-xs">
-                      …
-                    </span>
-                  )}
-                </>
-              )}
-              <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-                className="w-7 h-7 flex items-center justify-center rounded border border-gray-200 text-gray-500 hover:bg-primary/5 hover:text-primary hover:border-primary/30 disabled:opacity-40 disabled:cursor-not-allowed text-xs transition-colors"
-              >
-                ‹
-              </button>
-              {visiblePages.map((p) => (
-                <button
-                  key={p}
-                  onClick={() => setPage(p)}
-                  className={`w-7 h-7 flex items-center justify-center rounded border text-xs font-medium transition-colors ${p === page ? 'bg-primary text-white border-primary' : 'border-gray-200 text-gray-600 hover:bg-primary/5 hover:text-primary hover:border-primary/30'}`}
-                >
-                  {p}
-                </button>
-              ))}
-              <button
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page === totalPages}
-                className="w-7 h-7 flex items-center justify-center rounded border border-gray-200 text-gray-500 hover:bg-primary/5 hover:text-primary hover:border-primary/30 disabled:opacity-40 disabled:cursor-not-allowed text-xs transition-colors"
-              >
-                ›
-              </button>
-              {visiblePages[visiblePages.length - 1] < totalPages && (
-                <>
-                  {visiblePages[visiblePages.length - 1] < totalPages - 1 && (
-                    <span className="w-7 text-center text-gray-400 text-xs">
-                      …
-                    </span>
-                  )}
-                  <button
-                    onClick={() => setPage(totalPages)}
-                    className="w-7 h-7 flex items-center justify-center rounded border border-gray-200 text-xs text-gray-600 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-colors"
-                  >
-                    {totalPages}
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-        </div>
-      )}
+      <Pagination
+        currentPage={page}
+        totalItems={totalEntries}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+      />
     </div>
   );
 }

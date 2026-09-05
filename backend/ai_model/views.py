@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 from io import BytesIO
 
@@ -15,7 +16,27 @@ from rest_framework.decorators import action
 from rest_framework.viewsets import ViewSet
 
 from data_product.models import DataProduct
+from utils.decorators import object_access_required
+from utils.keycloak_auth import DataProductScope, user_has_dp_permission
 from utils.minio import client
+
+logger = logging.getLogger(__name__)
+
+
+def may_consume_product(request, pk=None, *args, **kwargs):
+    """Authorise the caller against the addressed product.
+
+    The declared scope only proves the caller may use this endpoint. Without
+    this check any authenticated user could name someone else's product id and
+    have the backend read that owner's objects with its own MinIO credentials.
+
+    CONSUME rather than VIEW, because this endpoint reads the product's rows
+    and forwards them, which is data consumption and not metadata browsing.
+    It matches the check the data product download path already applies.
+    """
+    if not pk:
+        return False
+    return user_has_dp_permission(request, pk, DataProductScope.CONSUME) is True
 
 
 class DataProductAssistantView(ViewSet):
@@ -43,6 +64,7 @@ class DataProductAssistantView(ViewSet):
         },
     )
     @action(detail=True, methods=["post"], url_path="query-model")
+    @object_access_required(may_consume_product)
     def analyse_data(self, request, pk=None):
         try:
             data_product = DataProduct.objects.get(id=pk)
@@ -128,8 +150,8 @@ class DataProductAssistantView(ViewSet):
                 if not obj.object_name.endswith("/") and obj.object_name.lower().endswith(extensions):
                     files.append(obj.object_name)
             return files
-        except S3Error as e:
-            print(f"Error reading from MinIO: {e}")
+        except S3Error:
+            logger.exception("Failed to read AI model input from MinIO")
             return None
 
     def read_parquet(self, file_obj):

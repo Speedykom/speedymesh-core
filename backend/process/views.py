@@ -1,8 +1,6 @@
 import logging
 import os
-import re
-from datetime import datetime
-from typing import Tuple, Union
+from typing import Optional, Tuple, Union
 
 import requests
 from drf_yasg import openapi
@@ -11,7 +9,48 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 
+from process import validation
+from utils import airflow_factory
+from utils.decorators import object_access_required
 from utils.keycloak_auth import get_current_user, get_current_user_profile, get_keycloak_admin
+
+logger = logging.getLogger(__name__)
+
+
+def may_access_dag(request, dag_id=None, *args, **kwargs):
+    """Authorise the caller against the addressed DAG.
+
+    The process list already filters by owner, which made these endpoints look
+    isolated. They are not: every sibling endpoint takes the DAG id straight
+    from the route and hands it to a privileged Airflow client, so any caller
+    holding the scope could drive another user's pipeline, read its logs or
+    cancel its runs.
+
+    Ownership is Airflow's own ``owners`` field compared against the caller's
+    canonical username, the same rule the list applies, so the two cannot
+    disagree about who owns a pipeline.
+    """
+    if not dag_id:
+        return False
+
+    current_user = get_current_user(request)
+    if not current_user:
+        return False
+    profile = get_current_user_profile(current_user["id"])
+    user_name = profile.get("username") if profile else None
+    if not user_name:
+        return False
+
+    airflow_response = requests.get(
+        f"{AirflowInstance.url}/dags/{dag_id}",
+        auth=(AirflowInstance.username, AirflowInstance.password),
+    )
+    if not airflow_response.ok:
+        # Unknown DAG, or Airflow cannot answer. Either way the decision
+        # cannot be established, so it is a denial and not a pass through.
+        return False
+
+    return user_name in (airflow_response.json().get("owners") or [])
 
 
 class AirflowInstance:
@@ -23,9 +62,19 @@ class AirflowInstance:
 SupersetUrl = os.getenv("SUPERSET_PUBLIC_URL")
 
 
-class DagDTO:
-    factory_id = "FACTORY"
+def _pipeline_file(name) -> Optional[str]:
+    """Return the .hpl file name for a pipeline, or None when the name is not one.
 
+    Callers send the pipeline with or without the suffix; the stored config
+    carries exactly one.
+    """
+    if not isinstance(name, str):
+        return None
+    stem = name.removesuffix(".hpl")
+    return f"{stem}.hpl" if validation.PIPELINE_NAME_PATTERN.match(stem) else None
+
+
+class DagDTO:
     def __init__(
         self,
         owner,
@@ -102,6 +151,7 @@ class ProcessTaskView(ViewSet):
             500: "Failed",
         },
     )
+    @object_access_required(may_access_dag)
     def retrieve_tasks(self, request, dag_id=None):
         """Get process pipeline"""
         route = f"{AirflowInstance.url}/dags/{dag_id}/tasks"
@@ -142,9 +192,6 @@ class ProcessView(ViewSet):
         "PUT": "process:run",
         "DELETE": "process:delete",
     }
-
-    def __init__(self):
-        self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
 
     @swagger_auto_schema(
         operation_summary="List process chains",
@@ -252,8 +299,16 @@ class ProcessView(ViewSet):
     def create(self, request):
         """Create a process chain"""
         try:
-            # Create DagDTO object
-            # Object contains config that will be passed to the dag factory to create new dag from templates
+            # Validated once here, at the API boundary, against the same rules
+            # dag_factory/schema.py applies -- a malformed field then fails with
+            # a clean 400 instead of an opaque error forwarded from the factory
+            # call below (SPEED-638).
+            try:
+                fields = validation.validate_create_payload(request.data)
+            except validation.ProcessValidationError as e:
+                return Response({"status": "failed", "message": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+            # DagDTO holds the config the factory stores for the DAG builder
             current_user = get_current_user(request)
             owner_id = current_user["id"]
             keycloak_admin = get_keycloak_admin()
@@ -268,27 +323,19 @@ class ProcessView(ViewSet):
                     {"error": f"Failed to fetch user details from Keycloak: {str(e)}"},
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 )
-            # Ensure schedule_interval is properly formatted
-            schedule_interval = request.data.get("schedule_interval")
-            if not schedule_interval or schedule_interval.lower() == "none":
-                schedule_interval = None
 
             new_dag_config = DagDTO(
                 owner=owner_name,
-                description=request.data["description"],
+                description=fields["description"],
                 user_id=owner_id,
-                dag_display_name=request.data["name"],
-                dag_id=request.data["id"],
-                pipeline_name=request.data["pipeline"],
-                schedule_interval=schedule_interval,
-                date=datetime.fromisoformat(request.data["date"]),
+                dag_display_name=fields["name"],
+                dag_id=fields["dag_id"],
+                pipeline_name=fields["pipeline"],
+                schedule_interval=fields["schedule_interval"],
+                date=fields["date"],
             )
-            if not self.permitted_characters_regex.search(new_dag_config.dag_id):
-                return Response(
-                    {"status": "failed", "message": "DAG ID contains unpermitted characters"},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-            if not self.permitted_characters_regex.search(new_dag_config.pipeline_name):
+            pipeline_file = _pipeline_file(new_dag_config.pipeline_name)
+            if pipeline_file is None:
                 return Response(
                     {"status": "failed", "message": "Pipeline name contains unpermitted characters"},
                     status=status.HTTP_400_BAD_REQUEST,
@@ -305,43 +352,29 @@ class ProcessView(ViewSet):
                     status=status.HTTP_409_CONFLICT,
                 )
 
-            # Run factory by passing config to create a process chain
-            airflow_internal_url = AirflowInstance.url.removesuffix("/api/v1")
-            pipeline_name_id = new_dag_config.pipeline_name.encode("idna").decode()
-
-            # Get use_existing_pipeline from request, default to False if not provided
-            use_existing_pipeline = request.data.get("use_existing_pipeline", False)
-
-            # Prepare DAG configuration
             dag_conf = {
-                "owner": f"{new_dag_config.owner}",
-                "description": f"{new_dag_config.description}",
-                "user_id": f"{new_dag_config.user_id}",
-                "dag_id": f"{new_dag_config.dag_id}",
-                "dag_display_name": f"{new_dag_config.dag_display_name}",
-                "date": f"{new_dag_config.date.year}, {new_dag_config.date.month}, {new_dag_config.date.day}",
-                "schedule_interval": f"{new_dag_config.schedule_interval}",
-                "pipeline_display_name": f"{new_dag_config.pipeline_name}.hpl",  # task display name
-                "pipeline_name": f"{pipeline_name_id}.hpl",  # represents task id
-                "use_existing_pipeline": str(use_existing_pipeline).lower(),
+                "owner": new_dag_config.owner,
+                "description": new_dag_config.description,
+                "user_id": new_dag_config.user_id,
+                "dag_id": new_dag_config.dag_id,
+                "display_name": new_dag_config.dag_display_name,
+                "start_date": new_dag_config.date.date().isoformat(),
+                "schedule": new_dag_config.schedule_interval,
+                "pipeline_file": pipeline_file,
             }
 
-            airflow_response = requests.post(
-                f"{airflow_internal_url}/factory",
-                auth=(AirflowInstance.username, AirflowInstance.password),
-                json={"dag_conf": dag_conf},
-            )
+            airflow_response = airflow_factory.create_config(dag_conf)
 
             if airflow_response.ok:
                 return Response({"status": "success"}, status=status.HTTP_201_CREATED)
             else:
-                logging.error(f"Airflow API failed: {airflow_response.status_code} {airflow_response.text}")
+                logger.error(f"Airflow factory failed: {airflow_response.status_code} {airflow_response.text}")
                 return Response(
                     {"status": "failed", "message": "Internal Server Error"},
                     status=airflow_response.status_code,
                 )
-        except Exception as e:
-            logging.error(f"Error occurred: {str(e)}")
+        except Exception:
+            logger.exception("Failed to create process")
             return Response(
                 {"status": "failed", "message": "Internal Server Error"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -358,6 +391,7 @@ class ProcessView(ViewSet):
             500: "Failed",
         },
     )
+    @object_access_required(may_access_dag)
     def retrieve(self, request, dag_id=None):
         """Get a dag"""
         route = f"{AirflowInstance.url}/dags/{dag_id}"
@@ -381,9 +415,8 @@ class ProcessView(ViewSet):
         tags=["Processes"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=["old_pipeline", "new_pipeline"],
+            required=["new_pipeline"],
             properties={
-                "old_pipeline": openapi.Schema(type=openapi.TYPE_STRING),
                 "new_pipeline": openapi.Schema(type=openapi.TYPE_STRING),
             },
         ),
@@ -392,21 +425,17 @@ class ProcessView(ViewSet):
             500: "Failed",
         },
     )
+    @object_access_required(may_access_dag)
     def update(self, request, dag_id=None):
         """update process chain pipeline"""
-        old_pipeline = request.data["old_pipeline"]
-        new_pipeline = request.data["new_pipeline"]
+        pipeline_file = _pipeline_file(request.data.get("new_pipeline"))
+        if pipeline_file is None:
+            return Response(
+                {"status": "failed", "message": "Pipeline name contains unpermitted characters"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-        airflow_internal_url = AirflowInstance.url.removesuffix("/api/v1")
-        airflow_response = requests.put(
-            f"{airflow_internal_url}/factory",
-            auth=(AirflowInstance.username, AirflowInstance.password),
-            json={
-                "old_pipeline": f"{old_pipeline}",
-                "new_pipeline": f"{new_pipeline}",
-                "dag": f"{dag_id}",
-            },
-        )
+        airflow_response = airflow_factory.set_pipeline(dag_id, pipeline_file)
 
         if airflow_response.ok:
             return Response({"status": "success"}, status=status.HTTP_201_CREATED)
@@ -422,6 +451,7 @@ class ProcessView(ViewSet):
             500: "Failed",
         },
     )
+    @object_access_required(may_access_dag)
     def partial_update(self, request, dag_id=None):
         """
         Endpoint to enable, disable process chain
@@ -528,6 +558,7 @@ class ProcessView(ViewSet):
             500: "Failed",
         },
     )
+    @object_access_required(may_access_dag)
     def get_dataset_info(self, request, dag_id) -> Response:
         success, dataset = self._get_dataset_info_internal(dag_id)
         if not success:
@@ -582,6 +613,7 @@ class ProcessRunView(ViewSet):
             500: "Failed",
         },
     )
+    @object_access_required(may_access_dag)
     def list(self, request, dag_id=None):
         """Listing the dag-runs of a specific dag"""
         dag_runs = []
@@ -632,6 +664,7 @@ class ProcessRunView(ViewSet):
             500: "Failed",
         },
     )
+    @object_access_required(may_access_dag)
     def create(self, request, dag_id=None):
         """Endpoint to create a dag-run: run the dag"""
         route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns"
@@ -656,6 +689,7 @@ class ProcessRunView(ViewSet):
             500: "Failed",
         },
     )
+    @object_access_required(may_access_dag)
     def cancel(self, request, dag_id=None, dag_run_id=None):
         """Cancel a queued dag run by marking it as failed in Airflow"""
         route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns/{dag_run_id}"
@@ -678,6 +712,7 @@ class ProcessRunView(ViewSet):
             500: "Failed",
         },
     )
+    @object_access_required(may_access_dag)
     def retrieve(self, request, dag_id=None, dag_run_id=None):
         route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances"
         airflow_response = requests.get(
@@ -710,6 +745,7 @@ class ProcessRunView(ViewSet):
             500: "Failed",
         },
     )
+    @object_access_required(may_access_dag)
     def get_task_log(self, request, dag_id=None, task_id=None, dag_run_id=None):
         """Fetch the log of a specific task in a process chain"""
         try:

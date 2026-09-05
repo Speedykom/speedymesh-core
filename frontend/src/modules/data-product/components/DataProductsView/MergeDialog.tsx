@@ -1,7 +1,8 @@
 import React from 'react';
-import { Button, Card, TextInput } from '@tremor/react';
+import { Button, Card } from '@tremor/react';
 import Modal from 'react-modal';
 import { useTranslation } from 'react-i18next';
+import Input from '@/common/components/ui/Input/Input';
 
 interface MergeDataProductModalProps {
   isOpen: boolean;
@@ -31,7 +32,7 @@ const MergeDataProductModal: React.FC<MergeDataProductModalProps> = ({
       isOpen={isOpen}
       onRequestClose={onClose}
       contentLabel={t('mergeDataProductModal.title')}
-      className="fixed inset-0 flex items-center justify-center z-50 bg-transparent"
+      className="fixed inset-0 flex items-center justify-center z-[10000] bg-transparent"
       overlayClassName="fixed inset-0 bg-black bg-opacity-50 z-[10000]"
       closeTimeoutMS={300}
       aria-labelledby="modal-title"
@@ -66,19 +67,22 @@ const MergeDataProductModal: React.FC<MergeDataProductModalProps> = ({
               <label className="block text-sm font-bold text-gray-700">
                 {t('mergeDataProductModal.mergePipelineName')}
               </label>
-              <TextInput
+              <Input
                 value={pipelineName}
                 onChange={(e) => setPipelineName(e.target.value)}
                 placeholder={t('mergeDataProductModal.enterPipelineName')}
-                className={`mt-1 p-2 border ${
-                  isPipelineNameValid ? 'border-green-500' : 'border-red-500'
-                } rounded w-full`}
+                error={
+                  !isPipelineNameValid && pipelineName.length > 0
+                    ? t('mergeDataProductModal.invalidPipelineName')
+                    : undefined
+                }
+                inputClassName={
+                  isPipelineNameValid && pipelineName.length > 0
+                    ? 'border-green-500 focus:border-green-500'
+                    : undefined
+                }
+                className="mt-1"
               />
-              {!isPipelineNameValid && pipelineName.length > 0 && (
-                <p className="text-red-500 text-sm mt-1">
-                  {t('mergeDataProductModal.invalidPipelineName')}
-                </p>
-              )}
             </div>
           </div>
         </div>

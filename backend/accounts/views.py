@@ -94,6 +94,48 @@ def may_read_account(request, **kwargs):
     return bool(ACCOUNT_ADMIN_ROLES.intersection(current_user.get("roles") or []))
 
 
+def may_change_account_state(request, **kwargs):
+    """Changing an account's own data, enabled state, or existence is self
+    service; changing another account additionally requires the caller to
+    outrank the target.
+
+    An earlier version of this check mirrored may_read_account (self, or any
+    of ACCOUNT_ADMIN_ROLES). That is safe for *reading*, but every one of
+    PUT's enabled branch, and DELETE's disable/soft-delete/permanent-delete
+    (all four route through UserDetailView, dispatched by HTTP method, not
+    URL) actually *changes* the account - and team_admin/organization_admin
+    are themselves members of ACCOUNT_ADMIN_ROLES, so that check let any
+    admin act on any other admin, including super_admin. Confirmed live: a
+    team_admin token both disabled super_admin via PUT {"enabled": false}
+    and via DELETE .../disable, with zero relationship between the two.
+
+    super_admin may act on anyone. organization_admin/team_admin may act on
+    non-admin accounts only - never on another admin, regardless of tenant.
+    Scoping the non-admin case to the caller's own tenant is SPEED-814 and is
+    not settled here, matching may_read_account's precedent.
+    """
+    target_id = kwargs.get("id")
+    if not target_id:
+        return False
+    if get_current_user_id(request) == target_id:
+        return True
+
+    current_user = get_current_user(request) or {}
+    caller_roles = set(current_user.get("roles") or [])
+    if "super_admin" in caller_roles:
+        return True
+    if not ACCOUNT_ADMIN_ROLES.intersection(caller_roles):
+        return False
+
+    try:
+        keycloak_admin = get_keycloak_admin()
+        target_roles = {role["name"] for role in (keycloak_admin.get_realm_roles_of_user(target_id) or [])}
+    except Exception:
+        logger.exception("may_change_account_state: could not resolve target roles for %s; denying", target_id)
+        return False
+    return not ACCOUNT_ADMIN_ROLES.intersection(target_roles)
+
+
 def may_write_own_avatar(request, **kwargs):
     """Only the account holder may replace their own avatar.
 
@@ -363,6 +405,7 @@ class UserDetailView(APIView):
         ),
         responses={200: "User updated", 403: "Permission denied"},
     )
+    @object_access_required(may_change_account_state)
     def put(self, request, *args, **kwargs):
         """
         Endpoint for updating a user
@@ -407,6 +450,7 @@ class UserDetailView(APIView):
             500: "Internal server error",
         },
     )
+    @object_access_required(may_change_account_state)
     def delete(self, request, **kwargs):
         """
         Handle both soft delete and permanent delete based on URL

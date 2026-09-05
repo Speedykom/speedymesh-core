@@ -50,7 +50,7 @@
         @media (min-width: 700px) {
             #sm-vis-panel  { display: flex; }
             #sm-divider    { display: block; }
-            #sm-form-panel { width: 580px; flex-shrink: 0; }
+            #sm-form-panel { width: ${properties.formPanelWidth!'580px'}; flex-shrink: 0; }
             #sm-mobile-logo { display: none; }
         }
     </style>
@@ -82,7 +82,7 @@
 
         <!-- ── RIGHT PANEL: Login form ──────────────────────────────── -->
         <div id="sm-form-panel" class="flex items-center justify-center bg-white" style="padding:40px 48px;">
-            <div class="login-panel w-full mx-auto" style="max-width:440px;">
+            <div class="login-panel w-full mx-auto" style="max-width:${properties.formCardMaxWidth!'440px'};">
 
                 <!-- Back to home -->
                 <div style="margin-bottom:24px;">
@@ -117,7 +117,7 @@
 
                 <!-- Heading -->
                 <div class="mb-8">
-                    <h2 class="text-2xl font-bold text-gray-900 mb-1">${msg("doLogIn")}</h2>
+                    <h2 class="text-2xl font-bold text-gray-900 mb-1">${msg("loginHeading")}</h2>
                     <p class="text-sm text-gray-500">${msg("welcomeText")}</p>
                 </div>
 
@@ -242,6 +242,48 @@
                     </p>
                 </#if>
 
+                <!-- Footer is opt-in per brand (theme.properties showLoginFooter) —
+                     speedymesh stays exactly as it was; only brands that turn it on
+                     get SpeedyMesh attribution, partner attribution, and Terms/Privacy,
+                     all in a single row like the app footer -->
+                <#if (properties.showLoginFooter!"false") == "true">
+                <div class="mt-12 pt-8 border-t border-gray-100 flex items-center justify-between flex-wrap gap-y-3 text-[11px] text-gray-400">
+                    <#if (properties.poweredBySpeedyMesh!"false") == "true">
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span>${msg("footerPoweredBy")}</span>
+                            <img src="${url.resourcesPath}/speedymesh-logo.png" alt="SpeedyMesh" style="height:13px; width:auto;" />
+                        </div>
+                    <#else>
+                        <div></div>
+                    </#if>
+
+                    <#-- Partner logo is per-brand (theme.properties footerPartnerLogo):
+                         the file lives in this theme's resources and the brand that
+                         owns the partnership names it. Empty means no partner logo,
+                         so a brand can turn the footer on without inheriting
+                         another deployment's partner. -->
+                    <#assign footerPartnerLogo = (properties.footerPartnerLogo!"")?trim>
+                    <#if footerPartnerLogo?has_content>
+                        <div class="shrink-0">
+                            <img src="${url.resourcesPath}/${footerPartnerLogo}"
+                                alt="${msg("footerPartnerAlt")}"
+                                style="height:auto; width:170px; opacity:.9;" />
+                        </div>
+                    <#else>
+                        <div></div>
+                    </#if>
+
+                    <#assign footerFrontendUrl = (properties.frontendUrl!"")?trim>
+                    <#if footerFrontendUrl?starts_with("http")>
+                        <div class="flex gap-3 shrink-0">
+                            <a href="${footerFrontendUrl?remove_ending("/")}/footer/terms-of-service" class="hover:text-gray-600">${msg("footerTermsLink")}</a>
+                            <a href="${footerFrontendUrl?remove_ending("/")}/footer/privacy" class="hover:text-gray-600">${msg("footerPrivacyLink")}</a>
+                        </div>
+                    <#else>
+                        <div></div>
+                    </#if>
+                </div>
+                </#if>
 
             </div>
         </div>

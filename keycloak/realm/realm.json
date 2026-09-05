@@ -3165,7 +3165,7 @@
     "fromDisplayName": "Speedykom",
     "user": "${BACKEND_MAIL_USER}"
   },
-  "loginTheme": "speedymesh",
+  "loginTheme": "${KEYCLOAK_LOGIN_THEME}",
   "emailTheme": "speedymesh",
   "eventsEnabled": true,
   "eventsListeners": ["jboss-logging"],

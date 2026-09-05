@@ -52,13 +52,24 @@ interface LanguageOption {
   flag: string;
 }
 
-export default function TopBar() {
+interface TopBarProps {
+  /** Set to false on pages rendered without the SideBar (e.g. a standalone
+   * landing page) to hide the sidebar-toggle/breadcrumb cluster and the
+   * padding reserved for the sidebar's width. Defaults to true. */
+  showSidebarToggle?: boolean;
+}
+
+export default function TopBar({ showSidebarToggle = true }: TopBarProps) {
   const myId = selectCurrentUserId(store.getState());
   const isSidebarExpanded = useSelector(selectSidebarExpanded);
   const isMobileNavOpen = useSelector(selectMobileNavOpen);
   // The +16px on top of the sidebar width gives the toggle button visible
   // breathing room from the sidebar edge instead of butting right up against it.
-  const sidebarPadding = isSidebarExpanded ? 'md:pl-[276px]' : 'md:pl-[86px]';
+  const sidebarPadding = !showSidebarToggle
+    ? ''
+    : isSidebarExpanded
+      ? 'md:pl-[276px]'
+      : 'md:pl-[86px]';
   const {
     data: avatarData,
     isLoading,
@@ -197,38 +208,45 @@ export default function TopBar() {
         className={`flex justify-between items-center h-full pl-4 ${sidebarPadding} pr-4 md:pr-8`}
       >
         <div className="flex items-center min-w-0 gap-3">
-          <button
-            onClick={() => dispatch(toggleMobileNav())}
-            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
-            aria-label={
-              isMobileNavOpen ? 'Close navigation' : 'Open navigation'
-            }
-            aria-expanded={isMobileNavOpen}
-          >
-            {isMobileNavOpen ? (
-              <X className="w-5 h-5" />
-            ) : (
-              <MenuIcon className="w-5 h-5" />
-            )}
-          </button>
+          {showSidebarToggle && (
+            <>
+              <button
+                onClick={() => dispatch(toggleMobileNav())}
+                className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
+                aria-label={
+                  isMobileNavOpen ? 'Close navigation' : 'Open navigation'
+                }
+                aria-expanded={isMobileNavOpen}
+              >
+                {isMobileNavOpen ? (
+                  <X className="w-5 h-5" />
+                ) : (
+                  <MenuIcon className="w-5 h-5" />
+                )}
+              </button>
 
-          <button
-            onClick={toggleSidebar}
-            className="hidden md:inline-flex items-center justify-center p-2 rounded-md text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
-            aria-label={
-              isSidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'
-            }
-          >
-            {isSidebarExpanded ? (
-              <PanelLeftClose className="w-5 h-5" />
-            ) : (
-              <PanelLeftOpen className="w-5 h-5" />
-            )}
-          </button>
-          <div className="hidden md:block h-6 w-px bg-gray-200" aria-hidden />
-          <div className="hidden md:block min-w-0">
-            <Breadcrumbs />
-          </div>
+              <button
+                onClick={toggleSidebar}
+                className="hidden md:inline-flex items-center justify-center p-2 rounded-md text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
+                aria-label={
+                  isSidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'
+                }
+              >
+                {isSidebarExpanded ? (
+                  <PanelLeftClose className="w-5 h-5" />
+                ) : (
+                  <PanelLeftOpen className="w-5 h-5" />
+                )}
+              </button>
+              <div
+                className="hidden md:block h-6 w-px bg-gray-200"
+                aria-hidden
+              />
+              <div className="hidden md:block min-w-0">
+                <Breadcrumbs />
+              </div>
+            </>
+          )}
         </div>
 
         <div className="flex items-center gap-3 lg:gap-4">

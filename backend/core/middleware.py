@@ -24,6 +24,7 @@ from django.http.response import JsonResponse
 from django.utils.deprecation import MiddlewareMixin
 from rest_framework.exceptions import AuthenticationFailed, NotAuthenticated, PermissionDenied
 
+from core.request_id import safe_request_route
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid
 
 logger = logging.getLogger(__name__)
@@ -92,7 +93,11 @@ class KeycloakMiddleware(MiddlewareMixin):
                 return None
 
         if "HTTP_AUTHORIZATION" not in request.META:
-            logger.warning("No Authorization header for %s", request.path_info)
+            logger.warning(
+                "No Authorization header method=%s route=%s",
+                request.method,
+                safe_request_route(request),
+            )
             return JsonResponse({"detail": NotAuthenticated.default_detail}, status=NotAuthenticated.status_code)
 
         try:

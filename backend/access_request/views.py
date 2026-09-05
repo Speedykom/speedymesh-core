@@ -249,8 +249,8 @@ class AccessRequests(APIView):
                 return Response(
                     {"status": "Fail", "message": "No data product id specified."}, status=status.HTTP_400_BAD_REQUEST
                 )
-            access_scope = request.data.get("access_scope", "")
-            if not (access_scope.upper() == SINGLE_USER_SCOPE or access_scope.upper() == TEAM_SCOPE):
+            access_scope = str(request.data.get("access_scope", "")).strip().upper()
+            if access_scope not in (SINGLE_USER_SCOPE, TEAM_SCOPE):
                 return Response(
                     {"status": "Fail", "message": "access_scope can be SINGLE_USER or TEAM"},
                     status=status.HTTP_400_BAD_REQUEST,
@@ -273,6 +273,16 @@ class AccessRequests(APIView):
                         {"status": "Fail", "message": "Only team admins can request access for a team."},
                         status=status.HTTP_403_FORBIDDEN,
                     )
+                # The team comes from the body; bind it to the caller's own teams so a
+                # team admin cannot file (and later get approved) a request for another
+                # team, and take the displayed name from Keycloak, not from the body (SPEED-1026).
+                if selected_team not in current_user.get("teams", []):
+                    return Response(
+                        {"status": "Fail", "message": "You can only request access for a team you belong to."},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+                _, resolved_team_name = _resolve_group_org_and_team(selected_team)
+                selected_team_name = resolved_team_name or selected_team_name
 
             if not purpose:
                 return Response(
@@ -461,10 +471,14 @@ class AccessRequests(APIView):
         current_user = get_current_user(request)
 
         try:
-            request_decision = request.data["request_decision"]
+            request_decision = str(request.data["request_decision"]).strip().upper()
             request_id = request.data["request_id"]
         except Exception:
             return JsonResponse({"message": "Missing params"}, status=400)
+
+        # status is a choice field; only the two decisions may be written here (SPEED-1026)
+        if request_decision not in (STATUS_APPROVED, STATUS_DENIED):
+            return JsonResponse({"message": "request_decision must be APPROVED or DENIED"}, status=400)
 
         access_request = AccessRequest.objects.filter(id=request_id).first()
         if access_request is None:
@@ -474,23 +488,34 @@ class AccessRequests(APIView):
         if not user_has_dp_permission(request, access_request.resource, DataProductScope.OWN):
             return JsonResponse({"message": "Unauthorized"}, status=403)
 
+        if access_request.status != STATUS_PENDING:
+            logger.warning(f"Attempt to decide non-pending request {request_id} ({access_request.status})")
+            return JsonResponse({"message": "Only pending requests can be approved or denied"}, status=409)
+
         language = request.data.get("user_language", "EN")
-        access_request.status = request_decision
-        access_request.response_notes = request.data.get("response_notes", "")
-        access_request.save()
 
         # The resource name should be queried from that database
         keycloak_admin = get_keycloak_admin()
         resource_name = access_request.resource_name
 
-        if request_decision.upper() == STATUS_APPROVED:
+        if request_decision == STATUS_APPROVED:
+            # Grant first: the helpers return False instead of raising, and the status
+            # must not say APPROVED while Keycloak never got the role (SPEED-1026).
+            granted = False
             if access_request.access_scope.upper() == SINGLE_USER_SCOPE:
-                grant_consume_permission_to_user(access_request.requester, access_request.resource)
-                logger.info(f"Assigned consumer role to user {access_request.requester}")
-            if access_request.access_scope.upper() == TEAM_SCOPE:
-                grant_consume_permission_to_team(access_request.requester_team, access_request.resource)
-                logger.info(f"Assigned consumer role to team {access_request.requester_team}")
+                granted = grant_consume_permission_to_user(access_request.requester, access_request.resource)
+            elif access_request.access_scope.upper() == TEAM_SCOPE:
+                granted = grant_consume_permission_to_team(access_request.requester_team, access_request.resource)
+            if granted is not True:
+                logger.error(f"Failed to grant consume role for request {request_id}, leaving it pending")
+                return JsonResponse({"message": "Failed to grant access"}, status=500)
+            logger.info(f"Assigned consumer role for request {request_id} ({access_request.access_scope.upper()})")
 
+        access_request.status = request_decision
+        access_request.response_notes = request.data.get("response_notes", "")
+        access_request.save()
+
+        if request_decision == STATUS_APPROVED:
             # Log access request approval event
             log_access_request_approved(
                 access_request_id=access_request.id,

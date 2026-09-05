@@ -65,6 +65,26 @@ def _resolve_group_org_and_team(group_id):
     return "", ""
 
 
+def _administered_team_name(user_id, group_id):
+    """Return the team name if ``group_id`` is a team administered by ``user_id``.
+
+    A team is a sub-group (path ``/organisation/team``) whose administrator the
+    team module records in the group attribute ``team_admin``; its fourth element
+    is the user id (see ``team.views.may_administer_team``). A top-level
+    organisation group, a team administered by someone else or a group that does
+    not resolve all return "" so the caller denies. A Keycloak failure is raised,
+    not swallowed, so the caller can fail closed instead of trusting the body.
+    """
+    group = get_keycloak_admin().get_group(str(group_id)) or {}
+    parts = [p for p in (group.get("path") or "").split("/") if p]
+    if len(parts) < 2:
+        return ""
+    recorded_admin = (group.get("attributes") or {}).get("team_admin") or []
+    if len(recorded_admin) < 4 or recorded_admin[3] != user_id:
+        return ""
+    return parts[-1]
+
+
 ACCESS_SCOPE_LABELS = {
     ENGLISH: {SINGLE_USER_SCOPE: "Individual access", TEAM_SCOPE: "Team access"},
     FRENCH: {SINGLE_USER_SCOPE: "Accès individuel", TEAM_SCOPE: "Accès d'équipe"},
@@ -273,16 +293,28 @@ class AccessRequests(APIView):
                         {"status": "Fail", "message": "Only team admins can request access for a team."},
                         status=status.HTTP_403_FORBIDDEN,
                     )
-                # The team comes from the body; bind it to the caller's own teams so a
-                # team admin cannot file (and later get approved) a request for another
-                # team, and take the displayed name from Keycloak, not from the body (SPEED-1026).
+                # The team comes from the body. ``team_admin`` is a realm role, so it
+                # proves nothing about which team; bind the request to a team the
+                # caller belongs to AND administers, and take the displayed name from
+                # Keycloak, never from the body (SPEED-1026).
                 if selected_team not in current_user.get("teams", []):
                     return Response(
                         {"status": "Fail", "message": "You can only request access for a team you belong to."},
                         status=status.HTTP_403_FORBIDDEN,
                     )
-                _, resolved_team_name = _resolve_group_org_and_team(selected_team)
-                selected_team_name = resolved_team_name or selected_team_name
+                try:
+                    selected_team_name = _administered_team_name(current_user["id"], selected_team)
+                except KeycloakError:
+                    logger.warning("Could not verify team %s for an access request", selected_team, exc_info=True)
+                    return Response(
+                        {"status": "Fail", "message": "Could not verify the team, please try again."},
+                        status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    )
+                if not selected_team_name:
+                    return Response(
+                        {"status": "Fail", "message": "You can only request access for a team you administer."},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
 
             if not purpose:
                 return Response(
@@ -464,6 +496,9 @@ class AccessRequests(APIView):
             200: "Request updated successfully",
             400: "Bad request or missing parameters",
             401: "Unauthorized to approve/deny this request",
+            403: "Not allowed to decide this request",
+            409: "Request already decided",
+            500: "Granting access failed, request left pending",
         },
     )
     def patch(self, request):

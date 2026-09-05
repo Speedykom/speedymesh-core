@@ -224,7 +224,7 @@ class AccessRequests(APIView):
     @swagger_auto_schema(
         operation_summary="Request access to a data product",
         tags=["Access Requests"],
-        operation_description="Submit a request for access to a specific data product, either for the current user or their team. The access_scope field is always required, if you select 'TEAM', you must also provide selected_team and selected_team_name.",
+        operation_description="Submit a request for access to a specific data product, either for the current user or their team. The access_scope field is always required. For 'TEAM' also send selected_team, the id of a team you belong to and administer; the team name is taken from Keycloak.",
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
             required=["dataproduct_id", "access_scope", "purpose"],
@@ -241,11 +241,11 @@ class AccessRequests(APIView):
                 "selected_team": openapi.Schema(
                     type=openapi.TYPE_STRING,
                     format="uuid",
-                    description="Required only if access_scope is 'TEAM'. Leave blank for 'SINGLE_USER'.",
+                    description="Required only if access_scope is 'TEAM': the id of a team you belong to and administer. Leave blank for 'SINGLE_USER'.",
                 ),
                 "selected_team_name": openapi.Schema(
                     type=openapi.TYPE_STRING,
-                    description="Required only if access_scope is 'TEAM'. Leave blank for 'SINGLE_USER'.",
+                    description="Ignored. The team name is resolved from Keycloak.",
                 ),
             },
             example={
@@ -259,6 +259,7 @@ class AccessRequests(APIView):
             400: "Bad request or missing parameters",
             403: "Not authorized to perform this request",
             404: "Data product not found",
+            503: "The team could not be verified with the identity provider",
         },
     )
     def post(self, request):

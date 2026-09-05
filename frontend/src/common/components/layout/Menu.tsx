@@ -13,6 +13,7 @@ import {
   Building2,
   UsersRound,
   Library,
+  Globe,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -76,6 +77,13 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         scope: 'data-product:read',
         requiresMembership: true,
         module: 'data-products',
+      },
+      {
+        title: 'dataspace',
+        href: '/dataspace',
+        icon: Globe,
+        scope: '',
+        requiresMembership: true,
       },
       {
         title: 'dataContracts',

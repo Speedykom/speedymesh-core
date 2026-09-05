@@ -41,7 +41,8 @@ def _record_organization_admin(keycloak_admin, group_id, admin_id):
     reassignment, since the group membership and role grant — the parts a
     user actually notices — already succeeded by the time this runs. It
     does mean checks reading this attribute fail closed for this org until
-    it is retried or backfilled, which is the safe direction to fail.
+    it is retried or backfilled (``backfill_organization_admins``), which
+    is the safe direction to fail. Returns whether the attribute was written.
     """
     try:
         user = keycloak_admin.get_user(admin_id)
@@ -55,8 +56,10 @@ def _record_organization_admin(keycloak_admin, group_id, admin_id):
             user["id"],
         ]
         keycloak_admin.update_group(group_id=group_id, payload=group)
+        return True
     except Exception:
         logger.exception("Failed to record organization_admin attribute for org %s", group_id)
+        return False
 
 
 # Create your views here.

@@ -40,6 +40,13 @@ wait_for_minio_ready() {
 DATA_PRODUCT_WEBHOOK_IDENTIFIER="minio-parquet-upload-event"
 DATA_CONTRACT_WEBHOOK_IDENTIFIER="minio-yaml-upload-event"
 WEBHOOK_ENDPOINT="http://backend:8000/api/datacontract/webhooks/minio/"
+
+# The backend only accepts bucket notifications that carry this token as a
+# bearer (SPEED-1025). Refuse to configure an unauthenticated webhook.
+if [ -z "${MINIO_WEBHOOK_TOKEN:-}" ]; then
+  echo "MINIO_WEBHOOK_TOKEN is not set; refusing to configure the MinIO webhook" >&2
+  exit 1
+fi
 DATA_PRODUCT_WEBHOOK_ARN="arn:minio:sqs::$DATA_PRODUCT_WEBHOOK_IDENTIFIER:webhook"
 DATA_CONTRACT_WEBHOOK_ARN="arn:minio:sqs::$DATA_CONTRACT_WEBHOOK_IDENTIFIER:webhook"
 
@@ -67,11 +74,13 @@ mc mirror --overwrite /tmp/templates/ minio-remote/pipelines/templates
 # Configure webhook for data-products bucket (.parquet uploads)
 mc admin config set "minio-remote" notify_webhook:$DATA_PRODUCT_WEBHOOK_IDENTIFIER \
   endpoint="$WEBHOOK_ENDPOINT" \
+  auth_token="$MINIO_WEBHOOK_TOKEN" \
   queue_limit="10000"
 
 # Configure webhook for data-contracts bucket (.yaml uploads)
 mc admin config set "minio-remote" notify_webhook:$DATA_CONTRACT_WEBHOOK_IDENTIFIER \
   endpoint="$WEBHOOK_ENDPOINT" \
+  auth_token="$MINIO_WEBHOOK_TOKEN" \
   queue_limit="10000"
 
 # Restart MinIO to apply webhook configuration

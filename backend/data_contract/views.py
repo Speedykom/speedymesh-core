@@ -29,6 +29,7 @@ from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
 
 from data_contract.models import DataContract as DataContractModel
+from data_contract.permissions import IsMinioWebhookCaller
 from data_product.models import DataProduct as DataProductModel
 from data_product.models import ValidationResult
 from data_product.serializers import ValidationResultSerializer
@@ -822,6 +823,10 @@ class DataContractViewSet(ViewSet):
 
 
 class MinioWebhookView(APIView):
+    # The route is Keycloak-exempt; MinIO is the only intended caller and it
+    # must present the shared webhook token (SPEED-1025).
+    permission_classes = [IsMinioWebhookCaller]
+
     @swagger_auto_schema(
         operation_summary="MinIO webhook — trigger data contract validation",
         operation_description="Receives MinIO bucket notifications. Triggers validation when a parquet or YAML file is uploaded.",

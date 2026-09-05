@@ -28,8 +28,8 @@ class UnknownWorkspaceImage(Exception):
 
 
 def _load(path=None):
-    """Parse the contract file into (supplies, default_image, requirements)."""
-    supplies, default_image, requirements = (), "", []
+    """Parse the contract file into (supplies, requirements)."""
+    supplies, requirements = (), []
     with open(path or CONTRACT_FILE, encoding="utf-8") as handle:
         for line in handle:
             fields = line.split("#", 1)[0].split()
@@ -38,19 +38,22 @@ def _load(path=None):
             directive, rest = fields[0], fields[1:]
             if directive == "supplies":
                 supplies = tuple(rest)
-            elif directive == "default-image" and rest:
-                default_image = rest[0]
             elif directive == "requires" and len(rest) > 1:
                 requirements.append((rest[0], tuple(rest[1:])))
-    return supplies, default_image, tuple(requirements)
+    return supplies, tuple(requirements)
 
 
-WORKSPACE_ENV_KEYS, DEFAULT_WORKSPACE_IMAGE, IMAGE_ENV_REQUIREMENTS = _load()
+WORKSPACE_ENV_KEYS, IMAGE_ENV_REQUIREMENTS = _load()
 
 
 def resolve_image(image=None):
-    """Return the workspace image reference a deployment would actually use."""
-    return (image or "").strip() or DEFAULT_WORKSPACE_IMAGE
+    """Return the configured workspace image reference, or "" when unset.
+
+    An unset value is not resolved to a default here on purpose: the default
+    lives in manager.get_image() and duplicating it would put the same literal
+    in two files that different pull requests change.
+    """
+    return (image or "").strip()
 
 
 def repository_name(reference):
@@ -70,6 +73,11 @@ def repository_name(reference):
 def required_env_for_image(image=None):
     """Return the env keys the given workspace image's entrypoint requires."""
     reference = resolve_image(image)
+    if not reference:
+        raise UnknownWorkspaceImage(
+            "No Hop workspace image is configured, so its env contract cannot be "
+            "checked. Set BACKEND_HOP_INSTANCE_IMAGE."
+        )
     repository = repository_name(reference)
     for marker, required in IMAGE_ENV_REQUIREMENTS:
         if repository == marker:

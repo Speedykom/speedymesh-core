@@ -3,3 +3,4 @@
 !minio-vfs.json
 !minio-vfs-entrypoint
 !run-web.sh
+!canvas-poll-guard.pl

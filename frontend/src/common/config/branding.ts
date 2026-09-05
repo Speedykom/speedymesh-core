@@ -37,6 +37,26 @@ export interface PartnerLogoConfig {
   href: string | null;
 }
 
+export interface WorkspaceCardConfig {
+  // Stable id used to key its i18n copy under workspaceHome.cards.<key>.*
+  // (title/description) so display text stays in i18nOverrides rather than
+  // this file.
+  key: string;
+  // Name of a lucide-react icon from the allowlist in WorkspaceLandingPage.
+  icon: string;
+  // Route the card's button navigates to, or null to render it disabled
+  // ("coming soon") — e.g. for a workspace with no implementation yet.
+  href: string | null;
+}
+
+export interface HomeConfig {
+  // 'workspace' renders WorkspaceLandingPage (a "choose your workspace"
+  // gateway) at /home instead of the role-based dashboard. Any deployment
+  // can opt in purely via config — no per-deployment branch or component.
+  layout: 'dashboard' | 'workspace';
+  workspaceCards: WorkspaceCardConfig[];
+}
+
 export interface BrandingConfig {
   appName: string;
   appDomain: string;
@@ -57,6 +77,7 @@ export interface BrandingConfig {
   features: {
     cohis: boolean;
   };
+  home: HomeConfig;
   i18nOverrides: {
     en: Record<string, unknown>;
     fr: Record<string, unknown>;
@@ -84,6 +105,10 @@ const DEFAULTS: BrandingConfig = {
   features: {
     cohis: false,
   },
+  home: {
+    layout: 'dashboard',
+    workspaceCards: [],
+  },
   i18nOverrides: {
     en: {},
     fr: {},
@@ -110,6 +135,10 @@ export const branding: BrandingConfig = {
     cohis:
       (raw.features?.cohis ?? DEFAULTS.features.cohis) &&
       COHIS_DEPLOYMENT_ENABLED,
+  },
+  home: {
+    layout: raw.home?.layout ?? DEFAULTS.home.layout,
+    workspaceCards: raw.home?.workspaceCards ?? DEFAULTS.home.workspaceCards,
   },
   i18nOverrides: {
     en: raw.i18nOverrides?.en ?? DEFAULTS.i18nOverrides.en,

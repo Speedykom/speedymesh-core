@@ -42,7 +42,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
     items: [
       {
         title: 'home',
-        href: '/home',
+        href: '/home/dashboard',
         icon: House,
         scope: '',
       },

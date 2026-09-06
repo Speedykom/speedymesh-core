@@ -57,6 +57,7 @@ set_webhook_when_backend_ready() {
     do
         if mc admin config set "minio-remote" "notify_webhook:$identifier" \
             endpoint="$WEBHOOK_ENDPOINT" \
+            auth_token="$MINIO_WEBHOOK_TOKEN" \
             queue_limit="10000" >/dev/null 2>&1
         then
             echo "notify_webhook:$identifier configured after $i attempt(s)"
@@ -68,6 +69,7 @@ set_webhook_when_backend_ready() {
                  "notify_webhook:$identifier was NOT configured" >&2
             mc admin config set "minio-remote" "notify_webhook:$identifier" \
                 endpoint="$WEBHOOK_ENDPOINT" \
+                auth_token="$MINIO_WEBHOOK_TOKEN" \
                 queue_limit="10000" >&2
             return 1
         fi
@@ -80,6 +82,13 @@ set_webhook_when_backend_ready() {
 DATA_PRODUCT_WEBHOOK_IDENTIFIER="minio-parquet-upload-event"
 DATA_CONTRACT_WEBHOOK_IDENTIFIER="minio-yaml-upload-event"
 WEBHOOK_ENDPOINT="http://backend:8000/api/datacontract/webhooks/minio/"
+
+# The backend only accepts bucket notifications that carry this token as a
+# bearer (SPEED-1025). Refuse to configure an unauthenticated webhook.
+if [ -z "${MINIO_WEBHOOK_TOKEN:-}" ]; then
+  echo "MINIO_WEBHOOK_TOKEN is not set; refusing to configure the MinIO webhook" >&2
+  exit 1
+fi
 DATA_PRODUCT_WEBHOOK_ARN="arn:minio:sqs::$DATA_PRODUCT_WEBHOOK_IDENTIFIER:webhook"
 DATA_CONTRACT_WEBHOOK_ARN="arn:minio:sqs::$DATA_CONTRACT_WEBHOOK_IDENTIFIER:webhook"
 
@@ -127,8 +136,8 @@ wait_for_minio_ready "minio-remote" || exit 1
 # Reconcile notifications so rerunning this seeder preserves bucket data while
 # replacing only the rules this script owns. On a first deployment there is no
 # matching rule yet; `mc event remove` exits non-zero and is safely ignored.
-mc event remove minio-remote/data-products "$DATA_PRODUCT_WEBHOOK_ARN" --force >/dev/null 2>&1 || true
-mc event remove minio-remote/data-contracts "$DATA_CONTRACT_WEBHOOK_ARN" --force >/dev/null 2>&1 || true
+mc event remove minio-remote/data-products --force >/dev/null 2>&1 || true
+mc event remove minio-remote/data-contracts --force >/dev/null 2>&1 || true
 
 # Add event notification for .parquet uploads to data-products bucket
 mc event add minio-remote/data-products "$DATA_PRODUCT_WEBHOOK_ARN" \

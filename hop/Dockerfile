@@ -17,6 +17,11 @@ ADD --checksum=sha256:a5dd4b1ca2521ad66cc555f784c4d35927171ed04d263d4b233cebab74
     https://repo1.maven.org/maven2/org/apache/hadoop/thirdparty/hadoop-shaded-guava/1.4.0/hadoop-shaded-guava-1.4.0.jar \
     /tmp/hadoop-shaded-guava-1.4.0.jar
 
+# run-web.sh creates /files on start. As a non-root container it cannot create
+# a directory at / (root:root 755), so ship it already owned by the runtime user.
+RUN mkdir -p /files \
+    && chown hop:hop /files
+
 RUN chown -R hop:hop \
       /usr/local/tomcat/plugins/tech/minio \
       /usr/local/tomcat/webapps/ROOT/config/projects/default/metadata \

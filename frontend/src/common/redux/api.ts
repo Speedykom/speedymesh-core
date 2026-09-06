@@ -42,16 +42,23 @@ const RESET_TOKEN_ENDPOINTS = new Set([
   'confirmResetPassword',
 ]);
 
-// One refresh attempt shared across concurrent 401s so we don't spam the token endpoint
-let refreshPromise: Promise<boolean> | null = null;
+// What a refresh attempt tells us about the session:
+//   refreshed   - we hold a new access token, retry the request
+//   expired     - Keycloak refused the refresh token, the session is over
+//   unavailable - the attempt itself failed (throttled, server error, offline);
+//                 this says nothing about the session, so keep it
+type RefreshOutcome = 'refreshed' | 'expired' | 'unavailable';
 
-async function tryRefreshToken(): Promise<boolean> {
+// One refresh attempt shared across concurrent 401s so we don't spam the token endpoint
+let refreshPromise: Promise<RefreshOutcome> | null = null;
+
+async function tryRefreshToken(): Promise<RefreshOutcome> {
   const tokens = secureLocalStorage.getItem('tokens') as {
     accessToken: string;
     refreshToken: string;
   } | null;
 
-  if (!tokens?.refreshToken) return false;
+  if (!tokens?.refreshToken) return 'expired';
 
   try {
     // Route through the backend — it holds the client_secret Keycloak requires
@@ -64,16 +71,27 @@ async function tryRefreshToken(): Promise<boolean> {
       }
     );
 
-    if (!res.ok) return false;
+    if (!res.ok) {
+      // 400 and 401 are Keycloak rejecting the refresh token itself: the
+      // session really is over. Everything else is transient. The refresh
+      // shares the backend's "auth" throttle scope with login (10/min), so a
+      // busy page can be answered with 429 while the session is perfectly
+      // valid; treating that as a dead session logs the user out mid-task
+      // (SPEED-1039).
+      return res.status === 400 || res.status === 401
+        ? 'expired'
+        : 'unavailable';
+    }
 
     const data = await res.json();
     secureLocalStorage.setItem('tokens', {
       accessToken: data.access_token,
       refreshToken: data.refresh_token,
     });
-    return true;
+    return 'refreshed';
   } catch {
-    return false;
+    // Network error or the portal is offline. Not proof the session is gone.
+    return 'unavailable';
   }
 }
 
@@ -137,11 +155,16 @@ export const baseQuery: BaseQueryFn<
           });
         }
 
-        const refreshed = await refreshPromise;
+        const outcome = await refreshPromise;
 
-        if (refreshed) {
+        if (outcome === 'refreshed') {
           // prepareHeaders will pick up the new token from secureLocalStorage
           return baseQueryWithAuthHeader(args, api, extraOptions);
+        }
+
+        if (outcome === 'unavailable') {
+          // Keep the session and let the caller handle the failed request.
+          return result;
         }
       }
 

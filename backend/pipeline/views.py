@@ -1419,17 +1419,37 @@ class DHIS2View(APIView):
         except UnsafeURLError as e:
             return {"status": "error", "message": str(e)}
 
-        url = urljoin(base_url, endpoint)
+        url = urljoin(self._api_root(base_url), endpoint)
         password = decrypt_text(
             password_envelope,
             context=DHIS2_PASSWORD_CONTEXT,
         )
         try:
-            response = requests.get(url, auth=(username, password), allow_redirects=False)
+            response = requests.get(url, auth=(username, password), allow_redirects=False, timeout=30)
             response.raise_for_status()
             return response.json()
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "message": str(e)}
+            # Say which call failed and how. A bare exception string turns into
+            # a 500 with no hint, and the three pickers in the wizard simply
+            # stay disabled with nothing on screen to explain it (SPEED-1049).
+            upstream = getattr(getattr(e, "response", None), "status_code", None)
+            detail = "DHIS2 answered {}".format(upstream) if upstream else str(e)
+            logger.warning("DHIS2 request to %s failed: %s", endpoint, detail)
+            return {"status": "error", "message": detail, "upstream_status": upstream}
+
+    @staticmethod
+    def _api_root(base_url: str) -> str:
+        """The server root the endpoints below are joined onto.
+
+        Every endpoint here already starts with ``api/``, and the field asks for
+        a domain, but the documented examples end in ``/api/`` and that is what
+        people paste. Joined naively that produces ``/api/api/...``, DHIS2
+        answers 404 and the wizard shows an unexplained 500 (SPEED-1049).
+        """
+        root = base_url if base_url.endswith("/") else base_url + "/"
+        if root.endswith("/api/"):
+            root = root[: -len("api/")]
+        return root
 
     def get_resources(self, base_url, username, password_envelope):
         endpoint = "api/resources.json"

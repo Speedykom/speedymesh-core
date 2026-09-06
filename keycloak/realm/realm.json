@@ -2190,7 +2190,7 @@
             "decisionStrategy": "AFFIRMATIVE",
             "config": {
               "scopes": "[\"process:delete\",\"process:run\",\"process:add\",\"process:update\",\"process:read\"]",
-              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"super_admin_policy\"]"
             }
           },
           {
@@ -2201,7 +2201,7 @@
             "decisionStrategy": "AFFIRMATIVE",
             "config": {
               "scopes": "[\"pipeline:read\",\"pipeline:update\",\"pipeline:add\",\"pipeline:delete\"]",
-              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\"]"
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"super_admin_policy\"]"
             }
           },
           {
@@ -2223,7 +2223,7 @@
             "decisionStrategy": "AFFIRMATIVE",
             "config": {
               "scopes": "[\"data-product:read\",\"data-product:add\",\"data-product:delete\",\"data-product:update\"]",
-              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\"]"
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"super_admin_policy\"]"
             }
           },
           {
@@ -2234,7 +2234,7 @@
             "decisionStrategy": "AFFIRMATIVE",
             "config": {
               "scopes": "[\"data-contract:delete\",\"data-contract:read\",\"data-contract:update\",\"data-contract:add\"]",
-              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\"]"
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"super_admin_policy\"]"
             }
           },
           {
@@ -3165,7 +3165,7 @@
     "fromDisplayName": "Speedykom",
     "user": "${BACKEND_MAIL_USER}"
   },
-  "loginTheme": "speedymesh",
+  "loginTheme": "${KEYCLOAK_LOGIN_THEME}",
   "emailTheme": "speedymesh",
   "eventsEnabled": true,
   "eventsListeners": ["jboss-logging"],

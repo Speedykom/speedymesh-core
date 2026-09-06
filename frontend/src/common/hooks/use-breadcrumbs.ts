@@ -75,7 +75,9 @@ export const useBreadcrumbs = (): Breadcrumb[] => {
 
     // The Home crumb is always the first entry — matches the sidebar Home item
     // and gives users a clear "up" target.
-    const crumbs: Breadcrumb[] = [{ label: t('menu.home'), href: '/home' }];
+    const crumbs: Breadcrumb[] = [
+      { label: t('menu.home'), href: '/home/dashboard' },
+    ];
     if (rawSegments.length === 0 || rawSegments[0] === 'home') {
       return crumbs;
     }

@@ -14,6 +14,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.keycloak_impersonation import get_auth_token
+from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from utils.decorators import team_org_membership_required
 
 logger = logging.getLogger(__name__)
@@ -22,6 +23,8 @@ log = logging.getLogger("SupersetAPI")
 
 
 class SupersetAPI(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
+
     def authorize(self, headers):
         token = get_auth_token()
         headers["Authorization"] = f"Bearer {token['access_token']}"

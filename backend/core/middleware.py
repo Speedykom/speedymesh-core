@@ -22,9 +22,8 @@ import re
 from django.conf import settings
 from django.http.response import JsonResponse
 from django.utils.deprecation import MiddlewareMixin
-from rest_framework.exceptions import AuthenticationFailed, NotAuthenticated, PermissionDenied
-
 from keycloak.exceptions import KeycloakConnectionError
+from rest_framework.exceptions import AuthenticationFailed, NotAuthenticated, PermissionDenied
 
 from core.request_id import safe_request_route
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid

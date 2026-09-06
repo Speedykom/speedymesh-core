@@ -24,6 +24,7 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.request_id import safe_exception_frames
 from utils.audit_logger import audit_logger
 from utils.clamav import ClamAVScanError, scan_file_for_viruses, virus_scan_unavailable_response
 from utils.decorators import object_access_required
@@ -138,11 +139,17 @@ def _shares_an_organization(caller_id, target_id):
     try:
         caller_scopes = _organization_scopes(caller_id)
         target_scopes = _organization_scopes(target_id)
-    except Exception:
-        logger.exception(
-            "may_change_account_state: could not resolve organizations for caller %s or target %s; denying",
+    except Exception as error:
+        # The denial is silent to the caller, so this line is the only record.
+        # Frames give the code path; the exception text and locals stay out.
+        frames = safe_exception_frames(error)
+        logger.error(
+            "may_change_account_state: could not resolve organizations for caller %s or target %s; "
+            "denying error_type=%s frames=%s",
             caller_id,
             target_id,
+            type(error).__name__,
+            frames,
         )
         return False
 
@@ -195,8 +202,14 @@ def may_change_account_state(request, **kwargs):
     try:
         keycloak_admin = get_keycloak_admin()
         target_roles = {role["name"] for role in (keycloak_admin.get_realm_roles_of_user(target_id) or [])}
-    except Exception:
-        logger.exception("may_change_account_state: could not resolve target roles for %s; denying", target_id)
+    except Exception as error:
+        frames = safe_exception_frames(error)
+        logger.error(
+            "may_change_account_state: could not resolve target roles for %s; denying error_type=%s frames=%s",
+            target_id,
+            type(error).__name__,
+            frames,
+        )
         return False
     if ACCOUNT_ADMIN_ROLES.intersection(target_roles):
         return False

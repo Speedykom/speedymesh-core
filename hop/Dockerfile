@@ -1,5 +1,3 @@
-FROM apache/hop-web:2.19.0@sha256:ec55779d57fdda7c3eef1d766bf388471e4f8df4a269d80f94fd020202e9b7b1 AS hop-vfs-source
-
 FROM speedykom/speedy-hop-custom:2.19.0-dohp@sha256:d6cab47838e4947149a608082917e3e8480321caf09ae1cd02cde832da7fca96
 
 USER root
@@ -7,10 +5,10 @@ USER root
 ARG HADOOP_SHADED_GUAVA_VERSION=1.4.0
 ARG CANVAS_SVG_ENTRY=org/apache/hop/ui/hopgui/canvas-svg.js
 
-# The downstream Hop Web image contains a reduced plugin assembly. Restore
-# Hop's native MinIO VFS plugin from the digest-pinned official 2.19 image
-# while preserving the base image's UI and authentication behavior.
-COPY --from=hop-vfs-source /usr/local/tomcat/plugins/tech/minio/ /usr/local/tomcat/plugins/tech/minio/
+# The -dohp base ships Hop's native MinIO VFS plugin under
+# /usr/local/tomcat/plugins/tech/minio, including the fork's folder detection
+# for prefixes without a marker object. Do not copy the plugin from the
+# official image over it; that build lacks the fix.
 COPY minio-vfs.json /usr/local/tomcat/webapps/ROOT/config/projects/default/metadata/MinioConnectionDefinition/minio.json
 COPY minio-vfs-entrypoint /usr/local/bin/minio-vfs-entrypoint
 COPY --chmod=0755 run-web.sh /tmp/run-web.sh
@@ -30,8 +28,12 @@ RUN chown -R hop:hop \
     && chmod 0644 \
       "/usr/local/tomcat/webapps/ROOT/WEB-INF/lib/hadoop-shaded-guava-${HADOOP_SHADED_GUAVA_VERSION}.jar" \
     && rm "/tmp/hadoop-shaded-guava-${HADOOP_SHADED_GUAVA_VERSION}.jar" \
-    && HOP_UI_RAP_JAR="$(ls /usr/local/tomcat/webapps/ROOT/WEB-INF/lib/hop-ui-rap-*.jar)" \
+    && MINIO_VFS_JAR="$(ls /usr/local/tomcat/plugins/tech/minio/hop-tech-minio-*.jar)" \
     && cd /tmp \
+    && jar xf "$MINIO_VFS_JAR" org/apache/hop/vfs/minio/MinioFileObject.class \
+    && grep -q -a hasChildren org/apache/hop/vfs/minio/MinioFileObject.class \
+    && rm -rf /tmp/org \
+    && HOP_UI_RAP_JAR="$(ls /usr/local/tomcat/webapps/ROOT/WEB-INF/lib/hop-ui-rap-*.jar)" \
     && jar xf "$HOP_UI_RAP_JAR" "${CANVAS_SVG_ENTRY}" \
     && perl /tmp/canvas-poll-guard.pl "/tmp/${CANVAS_SVG_ENTRY}" \
     && jar uf "$HOP_UI_RAP_JAR" "${CANVAS_SVG_ENTRY}" \

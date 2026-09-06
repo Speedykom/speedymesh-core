@@ -156,6 +156,16 @@ def grant_dataset_access():
                     reason="role_creation_failed",
                 )
                 return jsonify({"error": "Could not create the consumer role"}), 500
+            # A role appearing out of nowhere should be visible in the trail.
+            # Without this line it is indistinguishable from a grant onto a role
+            # that already existed, and the role name derives from a dataset
+            # name the caller influenced.
+            _audit_grant(
+                "role_created",
+                actor=identity["actor"],
+                dataset_id=dataset_id,
+                reason=f"role={role_name}",
+            )
 
         ensure_base_perms(role)
         perm_name = dataset.get_perm()

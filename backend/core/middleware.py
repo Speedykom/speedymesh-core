@@ -180,7 +180,9 @@ class AppControlMiddleware:
         return self.get_response(request)
 
     def _get_app_from_path(self, path):
+        url_prefixes = getattr(settings, "CONTROLLABLE_APP_URL_PREFIXES", {})
         for app in settings.CONTROLLABLE_APPS:
-            if path.startswith(f"/api/{app}/"):
+            prefix = url_prefixes.get(app, app)
+            if path.startswith(f"/api/{prefix}/"):
                 return app
         return None

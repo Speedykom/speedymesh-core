@@ -70,9 +70,30 @@ CONTROLLABLE_APPS = {
     "ai_model": "AI_MODEL_ENABLED",
     "datahub": "DATAHUB_ENABLED",
     "backup": "BACKUP_ENABLED",
+    "supersets": "SUPERSETS_ENABLED",
+    "shared_datasets": "SHARED_DATASETS_ENABLED",
 }
+
+# URL prefix each controllable app is mounted under, for the apps whose
+# product/URL naming differs from their Python package name (kebab-case
+# URLs, or "superset" the product vs. "supersets" the package). Apps not
+# listed here are mounted at their own name, same as datahub/backup/ai_model.
+CONTROLLABLE_APP_URL_PREFIXES = {
+    "supersets": "superset",
+    "shared_datasets": "shared-datasets",
+}
+
+# supersets and shared_datasets were unconditionally installed before they
+# became controllable; default them to enabled so a deployment that never
+# sets the new toggle keeps today's behavior unchanged. datahub/backup/
+# ai_model are opt-in integrations and keep defaulting to disabled.
+_CONTROLLABLE_APPS_DEFAULT_ENABLED = {"supersets", "shared_datasets"}
+
 ENABLED_APPS = [
-    app_name for app_name, env_var in CONTROLLABLE_APPS.items() if os.getenv(env_var, "false").lower() in {"1", "true"}
+    app_name
+    for app_name, env_var in CONTROLLABLE_APPS.items()
+    if os.getenv(env_var, "true" if app_name in _CONTROLLABLE_APPS_DEFAULT_ENABLED else "false").lower()
+    in {"1", "true"}
 ]
 
 CLAMAV_HOST = os.getenv("CLAMAV_HOST", "clamav")
@@ -108,7 +129,6 @@ INSTALLED_APPS = [
     "organization",
     "policy_team",
     "data_lineage",
-    "shared_datasets",
     "audit_log",
     "invitations",
     "dashboard",

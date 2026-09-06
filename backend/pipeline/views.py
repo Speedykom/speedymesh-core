@@ -274,6 +274,11 @@ class PipelineListView(APIView):
         dataElements = request.data.get("dataElements")
         period = request.data.get("period")
         orgUnitLevel = request.data.get("orgUnitLevel")
+        # The wizard has always sent these two and the backend has always
+        # ignored them, leaving every pipeline pointed at the template's own
+        # pinned playground host (SPEED-1056).
+        dhis2_url = request.data.get("urlName")
+        dhis2_user = request.data.get("userName")
         cohis_token = request.data.get("cohisToken")
         cohis_datasets = request.data.get("cohisDatasets", [])  # Support multiple datasets
 
@@ -387,7 +392,30 @@ class PipelineListView(APIView):
                 response = client.get_object("pipelines", hpl_file_path)
                 xml_content = response.read()
                 updated_content = update_hpl_file_password(xml_content, encryptedPassword)
-                updated_content = update_hpl_file_data(updated_content, dataElements, period, orgUnitLevel)
+                if dhis2_url:
+                    try:
+                        validate_allowlisted_https_url(dhis2_url, settings.DHIS2_ALLOWED_HOSTS)
+                    except UnsafeURLError as invalid:
+                        pipeline.delete()  # Cleanup on failure
+                        return Response(
+                            {"status": "error", "message": str(invalid)},
+                            status=status.HTTP_400_BAD_REQUEST,
+                        )
+                try:
+                    updated_content = update_hpl_file_data(
+                        updated_content,
+                        dataElements,
+                        period,
+                        orgUnitLevel,
+                        base_url=dhis2_url,
+                        username=dhis2_user,
+                    )
+                except ValueError as unusable:
+                    pipeline.delete()  # Cleanup on failure
+                    return Response(
+                        {"status": "error", "message": str(unusable)},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
                 try:
                     updated_bytes_io = BytesIO(updated_content.encode("utf-8"))
                     length = len(updated_bytes_io.getvalue())

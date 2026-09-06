@@ -1,5 +1,6 @@
 import os
 
+from django.utils.functional import SimpleLazyObject
 from minio import Minio
 
 
@@ -9,6 +10,10 @@ class MinioInstance:
     secret_key = os.getenv("MINIO_SECRET_KEY")
 
 
-client = Minio(
-    MinioInstance.url, access_key=MinioInstance.access_key, secret_key=MinioInstance.secret_key, secure=False
-)
+def _build_client():
+    return Minio(
+        MinioInstance.url, access_key=MinioInstance.access_key, secret_key=MinioInstance.secret_key, secure=False
+    )
+
+
+client = SimpleLazyObject(_build_client)

@@ -21,6 +21,7 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_product.models import DataProduct
 from hop import manager as hop_manager
 from utils.aead import AeadError, decrypt_text, encrypt_text
@@ -33,6 +34,7 @@ from utils.ssrf_guard import UnsafeURLError, validate_allowlisted_https_url
 from utils.update_hpl_file import update_cohis_pipeline_template, update_hpl_file_data, update_hpl_file_password
 from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
 
+from .external_files import external_files_prefix
 from .models import Pipeline
 from .validator import check_pipeline_validity
 
@@ -135,6 +137,7 @@ class EditAccessProcess:
 
 
 class PipelineListView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "POST": "pipeline:add",
         "GET": "pipeline:read",
@@ -489,6 +492,7 @@ class PipelineListView(APIView):
 
 
 class MergePipelineCreateView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "POST": "pipeline:add",
     }
@@ -568,7 +572,7 @@ class MergePipelineCreateView(APIView):
             data_product_instance = DataProduct.objects.get(name=dag_id)
             owner_id = data_product_instance.owner_id
             data_product_path = f"{owner_id}/{dag_display_name}/{dag_id}.parquet"
-            pipeline_input_path = f"external_files/{user_id}/{dag_id}.parquet"
+            pipeline_input_path = f"{external_files_prefix(user_id)}{dag_id}.parquet"
             try:
                 copy_source = CopySource("data-products", data_product_path)
                 client.copy_object("pipelines", pipeline_input_path, copy_source)
@@ -630,6 +634,7 @@ class MergePipelineCreateView(APIView):
 
 
 class PipelineCheckNameView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {"GET": "pipeline:read"}
 
     def get(self, request):
@@ -642,6 +647,7 @@ class PipelineCheckNameView(APIView):
 
 
 class PipelineDetailView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "pipeline:read",
         "PUT": "pipeline:update",
@@ -821,6 +827,7 @@ class PipelineDetailView(APIView):
 
 
 class PipelineDownloadView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "pipeline:read",
     }
@@ -862,6 +869,7 @@ class PipelineDownloadView(APIView):
 
 
 class PipelineUploadView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     parser_classes = (MultiPartParser,)
     keycloak_scopes = {
         "POST": "pipeline:add",
@@ -977,6 +985,7 @@ class PipelineUploadView(APIView):
 
 
 class PipelineUploadExternalFilesView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     parser_classes = (MultiPartParser,)
     keycloak_scopes = {
         "POST": "pipeline:add",
@@ -1067,7 +1076,7 @@ class PipelineUploadExternalFilesView(APIView):
         # filename share one host path: the second write replaces the first
         # file, and the put_object that follows reads it back and stores the
         # wrong tenant's content under the second tenant's prefix.
-        local_save_path = f"/hop/pipelines/external_files/{user_id}/{name}"
+        local_save_path = f"/hop/pipelines/{external_files_prefix(user_id)}{name}"
 
         # Scan the file for viruses
         try:
@@ -1097,7 +1106,7 @@ class PipelineUploadExternalFilesView(APIView):
                 for chunk in uploaded_file.chunks():
                     local_file.write(chunk)
 
-            object_name = f"external_files/{user_id}/{name}"
+            object_name = f"{external_files_prefix(user_id)}{name}"
             client.put_object(
                 bucket_name="pipelines",
                 object_name=object_name,
@@ -1117,6 +1126,7 @@ class PipelineUploadExternalFilesView(APIView):
 
 
 class PipelineDeleteView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "DELETE": "pipeline:delete",
     }
@@ -1307,6 +1317,7 @@ class PipelineDeleteView(APIView):
 
 
 class TemplateView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "pipeline:read",
         "POST": "pipeline:add",
@@ -1391,6 +1402,7 @@ class TemplateView(APIView):
 
 
 class DHIS2View(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "POST": "pipeline:read",
     }

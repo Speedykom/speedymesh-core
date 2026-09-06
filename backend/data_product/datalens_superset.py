@@ -6,6 +6,7 @@ import os
 import re
 import time
 from datetime import datetime, timezone
+from http.cookies import SimpleCookie
 from typing import Any
 
 import requests
@@ -268,7 +269,64 @@ def build_superset_chart_payload(
         "datasource_type": "table",
         "datasource_name": dataset_name,
         "params": params,
+        "query_context": json.dumps(
+            build_query_context(form_data, viz_type, dataset_id), separators=(",", ":")
+        ),
         "query_context_generation": True,
+    }
+
+
+_TIMESERIES_VIZ_TYPES = ("echarts_timeseries_line", "echarts_timeseries_bar", "echarts_timeseries_scatter")
+
+
+def build_query_context(form_data: dict[str, Any], viz_type: str, dataset_id: int) -> dict[str, Any]:
+    """The query_context Explore would have saved with this chart.
+
+    An embedded (guest token) viewer may only run the query saved with a chart:
+    Superset compares the request's metrics, columns and orderby with the
+    stored params and query_context (superset/security/manager.py,
+    query_context_modified) and answers "Guest user cannot modify chart
+    payload" otherwise. The chart API stores params only, so a chart created
+    here without a query_context never renders in the portal (SPEED-1036).
+    Shapes match what the browser sends for Superset 6.1.0.
+    """
+    if viz_type == "big_number_total":
+        query = {"metrics": [form_data["metric"]], "columns": []}
+    elif viz_type == "pie":
+        metric = form_data["metric"]
+        query = {
+            "metrics": [metric],
+            "columns": list(form_data.get("groupby") or []),
+            "orderby": [[metric, False]] if form_data.get("sort_by_metric") else [],
+        }
+    elif viz_type == "table" and form_data.get("query_mode") == "raw":
+        query = {"columns": list(form_data.get("all_columns") or []), "orderby": []}
+    elif viz_type in _TIMESERIES_VIZ_TYPES:
+        # the x axis travels as a BASE_AXIS column object, not as a plain name
+        x_axis = {
+            "columnType": "BASE_AXIS",
+            "expressionType": "SQL",
+            "isColumnReference": True,
+            "label": form_data["x_axis"],
+            "sqlExpression": form_data["x_axis"],
+            "timeGrain": form_data.get("time_grain_sqla"),
+        }
+        metrics = list(form_data["metrics"])
+        query = {
+            "metrics": metrics,
+            "columns": [x_axis, *(form_data.get("groupby") or [])],
+            "orderby": [[metric, not form_data.get("order_desc", True)] for metric in metrics],
+        }
+    else:
+        raise ValueError(f"no query context for viz_type {viz_type!r}")
+    query.update({"filters": [], "extras": {}, "row_limit": form_data.get("row_limit")})
+    return {
+        "datasource": {"id": int(dataset_id), "type": "table"},
+        "force": False,
+        "queries": [query],
+        "form_data": form_data,
+        "result_format": "json",
+        "result_type": "full",
     }
 
 
@@ -641,10 +699,14 @@ class SupersetChartClient:
 
     def create_chart(self, payload: dict[str, Any]) -> dict[str, Any]:
         headers = self.api.authorize({"Content-Type": "application/json"})
-        csrf_token = self._get_csrf_token()
+        csrf_token, session_cookie = self._get_csrf_token()
         if csrf_token:
             headers["X-CSRFToken"] = csrf_token
             headers["X-CSRF-TOKEN"] = csrf_token
+            # the token is only valid with the session it was issued for (SPEED-982)
+            if session_cookie:
+                headers["Cookie"] = session_cookie
+                headers["Referer"] = self.base_url
 
         try:
             response = requests.post(self._url("chart/"), headers=headers, json=payload, timeout=30)
@@ -681,7 +743,14 @@ class SupersetChartClient:
             "raw": body,
         }
 
-    def _get_csrf_token(self) -> str | None:
+    def _get_csrf_token(self) -> tuple[str | None, str]:
+        """Superset's CSRF token plus the session cookie it was issued with.
+
+        SESSION_COOKIE_DOMAIN is the public domain while this client talks to
+        the internal host, so requests' cookiejar discards the cookie and the
+        write is refused with "The CSRF session token is missing" (SPEED-982).
+        Read the raw Set-Cookie header and send it back on the write.
+        """
         try:
             response = requests.get(
                 self._url("security/csrf_token/"),
@@ -689,16 +758,27 @@ class SupersetChartClient:
                 timeout=30,
             )
         except requests.RequestException:
-            return None
+            return None, ""
         if response.status_code >= 400:
-            return None
+            return None, ""
         try:
             body = response.json()
         except ValueError:
-            return None
+            return None, ""
         if not isinstance(body, dict):
-            return None
-        return body.get("result")
+            return None, ""
+        return body.get("result"), self._session_cookie(response)
+
+    @staticmethod
+    def _session_cookie(response: requests.Response) -> str:
+        """Cookie header rebuilt from Set-Cookie, values only: SimpleCookie
+        keeps Domain/Path/Secure as attributes, so they are never echoed back."""
+        raw = response.headers.get("Set-Cookie", "")
+        if not raw:
+            return ""
+        jar = SimpleCookie()
+        jar.load(raw)
+        return "; ".join(f"{name}={morsel.value}" for name, morsel in jar.items())
 
     @staticmethod
     def _decode_json_response(response: requests.Response, code: str, message: str) -> Any:

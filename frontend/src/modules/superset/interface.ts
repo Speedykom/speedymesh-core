@@ -129,6 +129,7 @@ export interface ChartListResult {
   owners: Owner[];
   params: string;
   slice_name: string;
+  slice_url?: string;
   table: Table;
   thumbnail_url: string;
   url: string;

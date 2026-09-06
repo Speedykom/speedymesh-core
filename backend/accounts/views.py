@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 import smtplib
 from datetime import datetime, timezone
 from email.mime.image import MIMEImage
@@ -40,6 +41,11 @@ from .models import *
 from .serializers import *
 
 logger = logging.getLogger(__name__)
+
+
+def _log_safe(value):
+    """Caller-influenced values are logged only in the log-safe alphabet, capped."""
+    return re.sub(r"[^A-Za-z0-9._-]", "_", str(value))[:64]
 
 
 def homepage():
@@ -94,6 +100,63 @@ def may_read_account(request, **kwargs):
     return bool(ACCOUNT_ADMIN_ROLES.intersection(current_user.get("roles") or []))
 
 
+def _organization_scopes(user_id):
+    """The organizations a user belongs to, taken from their group paths.
+
+    Both the direct case (/Organisation) and the nested-only case
+    (/Organisation/Team) count. Provisioning adds people straight to a team
+    without necessarily adding the parent organization, so keying on top-level
+    membership alone would lock out real administrators. The first path
+    segment identifies the organization either way, and anything that is not a
+    string path is ignored rather than trusted.
+    """
+    groups = get_keycloak_admin().get_user_groups(user_id) or []
+    scopes = set()
+    for group in groups:
+        path = group.get("path") if isinstance(group, dict) else None
+        if not isinstance(path, str):
+            continue
+        segments = [segment for segment in path.split("/") if segment]
+        if segments:
+            scopes.add(segments[0])
+    return scopes
+
+
+def _shares_an_organization(caller_id, target_id):
+    """SPEED-814: an administrator may only act inside their own organization.
+
+    Both sides are resolved through the same helper, deliberately. Reading the
+    caller's organizations off the request user does not work: CurrentUserMiddleware
+    publishes organization_names and nothing else, so any "organizations" field is
+    absent on every real request. Depending on it denied every delegated
+    administrator in production.
+
+    Fails closed. An unresolvable scope on either side, or a directory failure,
+    denies rather than falling back to the role check alone, because that check
+    only asks what the target is, never whose user they are.
+    """
+    try:
+        caller_scopes = _organization_scopes(caller_id)
+        target_scopes = _organization_scopes(target_id)
+    except Exception:
+        logger.exception(
+            "may_change_account_state: could not resolve organizations for caller %s or target %s; denying",
+            caller_id,
+            target_id,
+        )
+        return False
+
+    if not caller_scopes or not target_scopes:
+        logger.warning(
+            "may_change_account_state: unresolved organization scope (caller=%s, target=%s); denying",
+            bool(caller_scopes),
+            bool(target_scopes),
+        )
+        return False
+
+    return bool(caller_scopes & target_scopes)
+
+
 def may_change_account_state(request, **kwargs):
     """Changing an account's own data, enabled state, or existence is self
     service; changing another account additionally requires the caller to
@@ -110,9 +173,11 @@ def may_change_account_state(request, **kwargs):
     and via DELETE .../disable, with zero relationship between the two.
 
     super_admin may act on anyone. organization_admin/team_admin may act on
-    non-admin accounts only - never on another admin, regardless of tenant.
-    Scoping the non-admin case to the caller's own tenant is SPEED-814 and is
-    not settled here, matching may_read_account's precedent.
+    non-admin accounts only - never on another admin - and, since SPEED-814,
+    only on a target inside one of the caller's own organizations. Without
+    that second half an organization_admin in one tenant could still disable
+    or delete a plain user in another, because the admin check only asks what
+    the target is, never whose user they are.
     """
     target_id = kwargs.get("id")
     if not target_id:
@@ -133,7 +198,10 @@ def may_change_account_state(request, **kwargs):
     except Exception:
         logger.exception("may_change_account_state: could not resolve target roles for %s; denying", target_id)
         return False
-    return not ACCOUNT_ADMIN_ROLES.intersection(target_roles)
+    if ACCOUNT_ADMIN_ROLES.intersection(target_roles):
+        return False
+
+    return _shares_an_organization(get_current_user_id(request), target_id)
 
 
 def may_write_own_avatar(request, **kwargs):
@@ -236,8 +304,8 @@ class UserListView(APIView):
                 smtp_server.login(sender, password)
                 smtp_server.sendmail(sender, recipients, msg.as_string())
             return True
-        except Exception:
-            logger.exception("Failed to send welcome email")
+        except Exception as error:
+            logger.error("Failed to send welcome email error_type=%s", type(error).__name__)
             return False
 
     @swagger_auto_schema(
@@ -315,8 +383,8 @@ class UserListView(APIView):
             if role:
                 try:
                     keycloak_admin.assign_realm_roles(user_id=user_id, roles=[role])
-                except Exception:
-                    logger.exception("Failed to assign role")
+                except Exception as error:
+                    logger.error("Failed to assign role user_id=%s error_type=%s", user_id, type(error).__name__)
 
             user = {
                 "id": user_id,
@@ -347,7 +415,7 @@ class UserListView(APIView):
             return Response({"message": response_message, "user": user}, status=status.HTTP_201_CREATED)
 
         except Exception as e:
-            logger.exception("Failed to create user")
+            logger.error("Failed to create user error_type=%s", type(e).__name__)
             return Response(
                 {"error": "user creation failure", "details": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
@@ -650,8 +718,12 @@ class UserRolesView(APIView):
                 try:
                     canonical.append(keycloak_admin.get_client_role(client_id=client_id, role_name=name))
                 except Exception:
+                    safe_role = _log_safe(name)
                     logger.warning(
-                        "role-assign DENIED: actor=%s target=%s reason=unknown_role role=%s", actor_id, target_id, name
+                        "role-assign DENIED: actor=%s target=%s reason=unknown_role role=%s",
+                        actor_id,
+                        target_id,
+                        safe_role,
                     )
                     return Response({"errorMessage": f"Unknown role: {name}"}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -663,8 +735,13 @@ class UserRolesView(APIView):
                 [r.get("name") for r in canonical],
             )
             return Response({"message": "Roles has been assigned successfully"}, status=status.HTTP_200_OK)
-        except Exception:
-            logger.exception("role-assign FAILED: actor=%s target=%s", actor_id, target_id)
+        except Exception as error:
+            logger.error(
+                "role-assign FAILED: actor=%s target=%s error_type=%s",
+                actor_id,
+                target_id,
+                type(error).__name__,
+            )
             return Response(
                 {"errorMessage": "Unable to assign roles to the user"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
@@ -742,7 +819,7 @@ class UserAvatarView(APIView):
             response["Content-Disposition"] = f'inline; filename="{object_name}"'
             return response
         except Exception as err:
-            logger.exception("Failed to retrieve avatar")
+            logger.error("Failed to retrieve avatar user_id=%s error_type=%s", _log_safe(user_id), type(err).__name__)
             return HttpResponseServerError(f"Error: {err}")
 
     @swagger_auto_schema(
@@ -777,7 +854,7 @@ class UserAvatarView(APIView):
         except ClamAVScanError:
             return virus_scan_unavailable_response()
         if scan_result is not None:
-            logger.error(f"Malicious File Upload in Avatar : {scan_result}")
+            logger.error("Malicious file upload rejected in avatar user_id=%s", _log_safe(user_id))
             return Response(
                 {"errorMessage": f"Malicious File Upload: {scan_result}"}, status=status.HTTP_400_BAD_REQUEST
             )
@@ -809,7 +886,9 @@ class UserAvatarView(APIView):
 
             return Response({"message": "Avatar uploaded successfully"}, status=status.HTTP_200_OK)
         except Exception as err:
-            logger.exception("Failed to update user avatar")
+            logger.error(
+                "Failed to update user avatar user_id=%s error_type=%s", _log_safe(user_id), type(err).__name__
+            )
             return Response(
                 {"errorMessage": f"Unable to update the user avatar: {str(err)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,

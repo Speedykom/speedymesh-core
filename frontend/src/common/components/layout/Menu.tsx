@@ -13,6 +13,7 @@ import {
   Building2,
   UsersRound,
   Library,
+  Globe,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -52,6 +53,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: LayoutDashboard,
         scope: 'dashboard:read',
         requiresMembership: true,
+        deniedRole: ['organization_admin'],
         module: 'dashboards',
       },
       {
@@ -60,6 +62,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: BarChart2,
         scope: 'chart:read',
         requiresMembership: true,
+        deniedRole: ['organization_admin'],
         module: 'charts',
       },
       {
@@ -68,6 +71,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: Library,
         scope: 'data-product:read',
         requiresMembership: true,
+        deniedRole: ['organization_admin'],
       },
       {
         title: 'dataProducts',
@@ -75,7 +79,15 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: Database,
         scope: 'data-product:read',
         requiresMembership: true,
+        deniedRole: ['organization_admin'],
         module: 'data-products',
+      },
+      {
+        title: 'dataspace',
+        href: '/dataspace',
+        icon: Globe,
+        scope: '',
+        requiresMembership: true,
       },
       {
         title: 'dataContracts',
@@ -83,6 +95,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: FileText,
         scope: 'data-contract:read',
         requiresMembership: true,
+        deniedRole: ['organization_admin'],
         module: 'data-contracts',
       },
       {
@@ -90,7 +103,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         href: '/pipelines',
         icon: Workflow,
         scope: 'pipeline:read',
-        deniedRole: ['super_admin'],
+        deniedRole: ['super_admin', 'organization_admin'],
         module: 'pipelines',
       },
       {
@@ -99,6 +112,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: Inbox,
         scope: '',
         requiresMembership: true,
+        deniedRole: ['organization_admin'],
         module: 'access-requests',
       },
     ],

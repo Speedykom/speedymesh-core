@@ -588,7 +588,13 @@
     "selectStartDate": "Sélectionner la date de début",
     "startDate": "Date de début",
     "tryAdjustingDateRange": "Essayez d'ajuster votre plage de dates ou effacez le filtre",
-    "viewDetails": "Voir le Contrat",
+    "backToCharts": "Retour aux graphiques",
+    "loadingChart": "Chargement du graphique…",
+    "embedFailedTitle": "Ce graphique n'a pas pu être chargé",
+    "embedFailedDescription": "SpeedyMesh n'a pas pu afficher ce graphique. Réessayez ou ouvrez-le directement dans Superset.",
+    "openInSuperset": "Ouvrir dans Superset",
+    "retry": "Réessayer",
+    "viewDetails": "Voir",
     "visualizationType": "Type de Visualisation",
     "tryDifferentSearch": "Essayez un terme de recherche différent ou ajustez vos filtres.",
     "categoryLabel": "Type de graphique"
@@ -718,7 +724,16 @@
     "updatedAgo": "Mis à jour il y a",
     "viewBtn": "Voir",
     "noFavoriteDashboardsDescription": "Ajoutez des tableaux de bord à vos favoris pour les voir ici.",
-    "tryDifferentSearch": "Essayez d'ajuster vos critères de recherche ou de filtre."
+    "tryDifferentSearch": "Essayez d'ajuster vos critères de recherche ou de filtre.",
+    "openInSuperset": "Ouvrir dans Superset",
+    "backToDashboards": "Retour aux tableaux de bord",
+    "loadingDashboard": "Chargement du tableau de bord…",
+    "embeddedDashboardTitle": "Tableau de bord intégré",
+    "embedFailedTitle": "Ce tableau de bord n'a pas pu être chargé",
+    "embedFailedDescription": "SpeedyMesh n'a pas pu préparer ce tableau de bord pour l'intégration. Réessayez ou ouvrez-le directement dans Superset.",
+    "emptyDashboardTitle": "Ce tableau de bord n'a pas encore de graphique",
+    "emptyDashboardDescription": "Ajoutez un graphique à ce tableau de bord dans Superset pour le voir ici.",
+    "retry": "Réessayer"
   },
   "dashboards": {
     "createDashboardBtn": "Créer un nouveau tableau de bord",

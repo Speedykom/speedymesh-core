@@ -1,6 +1,7 @@
 import logging
 import os
 import re
+from http.cookies import SimpleCookie
 
 import requests
 from django.http import StreamingHttpResponse
@@ -29,6 +30,47 @@ class SupersetAPI(APIView):
         headers["Authorization"] = f"Bearer {token['access_token']}"
         log.debug("Added authorization header to Superset request")
         return headers
+
+    def csrf_session(self):
+        """Return (token, cookies) to satisfy Superset's CSRF on write calls.
+
+        Superset runs with WTF_CSRF_ENABLED=True, so its write endpoints
+        (e.g. POST /dashboard/{id}/embedded) need both the CSRF token (sent as
+        X-CSRFToken) and the CSRF *session* cookie Superset set when it issued
+        that token — otherwise it answers "The CSRF (session) token is missing".
+
+        Superset marks that cookie Secure and Domain=<external host>, so over the
+        internal http://superset:8088 connection `requests` silently drops it.
+        We therefore read the session value straight off the Set-Cookie header
+        and hand it back so the caller can forward it explicitly on the write.
+
+        Returns (token, cookies); token is None / cookies empty on any failure,
+        and the caller still attempts the write so Superset's error surfaces.
+        """
+        token, cookies = None, {}
+        try:
+            response = requests.get(
+                f"{os.getenv('SUPERSET_BASE_URL')}/security/csrf_token/",
+                headers=self.authorize({}),
+                timeout=30,
+            )
+            if response.status_code >= 400:
+                log.warning("Superset CSRF token request failed with code %d", response.status_code)
+                return token, cookies
+            token = response.json().get("result")
+            session_cookie = response.cookies.get("session")
+            if not session_cookie:
+                # The cookie is Domain-scoped to the external host, so it may not
+                # land in response.cookies; parse it off the raw header instead.
+                jar = SimpleCookie()
+                jar.load(response.headers.get("Set-Cookie", ""))
+                if "session" in jar:
+                    session_cookie = jar["session"].value
+            if session_cookie:
+                cookies = {"session": session_cookie}
+        except Exception:
+            log.exception("Could not fetch a Superset CSRF token")
+        return token, cookies
 
 
 class ListDashboardsAPI(SupersetAPI):
@@ -158,13 +200,43 @@ class EnableEmbed(SupersetAPI):
             }
         )
 
-        response = requests.post(
-            url,
-            json={"allowed_domains": [os.getenv("SUPERSET_ALLOWED_DOMAINS")]},
-            headers=headers,
-        )
+        allowed_domains = [d.strip() for d in (os.getenv("SUPERSET_ALLOWED_DOMAINS") or "").split(",") if d.strip()]
+        if not allowed_domains:
+            # Superset reads an empty `allowed_domains` list as "allow every
+            # referrer" — a missing/blank env var must not silently widen the
+            # embed policy to unrestricted. Reject instead of persisting [].
+            log.error("SUPERSET_ALLOWED_DOMAINS is unset or blank; refusing to enable embedding")
+            return Response(
+                {"errorMessage": "Embedding is not configured: SUPERSET_ALLOWED_DOMAINS must be set"},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        csrf_token, csrf_cookies = self.csrf_session()
+        if csrf_token:
+            headers["X-CSRFToken"] = csrf_token
+            headers["X-CSRF-TOKEN"] = csrf_token
+
+        try:
+            response = requests.post(
+                url,
+                json={"allowed_domains": allowed_domains},
+                headers=headers,
+                cookies=csrf_cookies,
+                timeout=30,
+            )
+        except requests.RequestException:
+            log.exception("Enabling embed for dashboard %s failed: Superset unreachable", uid)
+            return Response(
+                {"errorMessage": "Superset is unavailable"},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
 
         if response.status_code != 200:
+            log.error(
+                "Enabling embed for dashboard %s failed with code %d: %s",
+                uid,
+                response.status_code,
+                response.text,
+            )
             return Response({"errorMessage": response.json()}, status=response.status_code)
 
         return Response(response.json(), status=status.HTTP_200_OK)  # result.uuid
@@ -197,6 +269,44 @@ class GetEmbeddable(SupersetAPI):
         response = requests.get(url, headers=headers)
 
         return Response(response.json(), status=response.status_code)  # result.uuid
+
+
+class GetDashboardChartCount(SupersetAPI):
+    """
+    API view to check whether a dashboard has any charts, before the portal
+    attempts to embed it.
+    """
+
+    keycloak_scopes = {
+        "GET": "dashboard:read",
+    }
+
+    @swagger_auto_schema(
+        operation_summary="Get a Superset dashboard's chart count",
+        operation_description="Returns how many charts a dashboard has, so the caller can decide whether to embed it.",
+        tags=["Superset"],
+        responses={200: openapi.Response(description="Chart count")},
+    )
+    @team_org_membership_required
+    def get(self, request, *args, **kwargs):
+        """
+        Endpoint for checking a dashboard's chart count
+        """
+        dashboard_id = kwargs["id"]
+        url = f"{os.getenv('SUPERSET_BASE_URL')}/dashboard/{dashboard_id}"
+        headers = self.authorize({})
+
+        try:
+            response = requests.get(url, headers=headers, timeout=30)
+        except requests.RequestException:
+            log.exception("Chart count check for dashboard %s failed: Superset unreachable", dashboard_id)
+            return Response({"errorMessage": "Superset is unavailable"}, status=status.HTTP_502_BAD_GATEWAY)
+
+        if not response.ok:
+            return Response({"errorMessage": "Dashboard not found or inaccessible"}, status=response.status_code)
+
+        chart_count = len(response.json().get("result", {}).get("charts", []))
+        return Response({"chart_count": chart_count}, status=status.HTTP_200_OK)
 
 
 class GetThumbnail(SupersetAPI):
@@ -409,7 +519,13 @@ class GuestTokenApi(SupersetAPI):
         tags=["Superset"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            properties={"id": openapi.Schema(type=openapi.TYPE_STRING, description="Dashboard ID")},
+            properties={
+                "id": openapi.Schema(type=openapi.TYPE_STRING, description="Dashboard ID or slug"),
+                "uuid": openapi.Schema(
+                    type=openapi.TYPE_STRING,
+                    description="Embedded-dashboard uuid (from enabling embed); defaults to id if omitted",
+                ),
+            },
         ),
         responses={200: openapi.Response(description="Guest token")},
     )
@@ -418,11 +534,10 @@ class GuestTokenApi(SupersetAPI):
         """
         Endpoint for getting superset guest token
         """
-        # Superset accepts both the numeric id and the embedded uuid, and the
-        # portal sends the uuid. Accept an integer too rather than rejecting a
-        # caller who sends the numeric form, but nothing else: the previous
-        # default was the ``str`` type itself, which would have been sent on
-        # to Superset as if it were an id.
+        # Accept an integer too rather than rejecting a caller who sends the
+        # numeric form, but nothing else: the previous default was the
+        # ``str`` type itself, which would have been sent on to Superset as
+        # if it were an id.
         dashboard_id = request.data.get("id")
         if isinstance(dashboard_id, bool) or not isinstance(dashboard_id, (str, int)):
             return Response(
@@ -435,6 +550,12 @@ class GuestTokenApi(SupersetAPI):
                 {"errorMessage": "A dashboard id is required"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        embedded_uuid = request.data.get("uuid")
+        if isinstance(embedded_uuid, bool) or not isinstance(embedded_uuid, (str, int)):
+            embedded_uuid = dashboard_id
+        else:
+            embedded_uuid = str(embedded_uuid).strip() or dashboard_id
 
         headers = self.authorize(
             {
@@ -480,17 +601,34 @@ class GuestTokenApi(SupersetAPI):
                 "first_name": os.getenv("SUPERSET_GUEST_FIRSTNAME"),
                 "last_name": os.getenv("SUPERSET_GUEST_LASTNAME"),
             },
-            "resources": [{"type": "dashboard", "id": dashboard_id}],
+            "resources": [{"type": "dashboard", "id": embedded_uuid}],
             # Still empty: filling this needs a mapping from a dashboard to
             # the product or tenant it belongs to, which the backend does not
             # have today. Tracked on SPEED-886.
             "rls": [],
         }
 
+        csrf_token, csrf_cookies = self.csrf_session()
+        if csrf_token:
+            headers["X-CSRFToken"] = csrf_token
+            headers["X-CSRF-TOKEN"] = csrf_token
+
         url = f"{os.getenv('SUPERSET_BASE_URL')}/security/guest_token/"
-        response = requests.post(url, json=payload, headers=headers)
+        try:
+            response = requests.post(url, json=payload, headers=headers, cookies=csrf_cookies, timeout=30)
+        except requests.RequestException:
+            log.exception("Guest token request for dashboard %s failed: Superset unreachable", dashboard_id)
+            return Response(
+                {"errorMessage": "Superset is unavailable"},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
 
         if response.status_code != 200:
+            log.error(
+                "Guest token request failed with code %d: %s",
+                response.status_code,
+                response.text,
+            )
             return Response({"errorMessage": response.json()}, status=response.status_code)
 
         return Response(response.json(), status=status.HTTP_200_OK)

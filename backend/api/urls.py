@@ -6,7 +6,15 @@ from auth import views as auth_view
 from core import settings
 from data_product.api_views import download_exposed_data_product, exposed_data_product_metadata
 from data_product.views import DataProductExposureViewSet, DataProductTokenViewSet
-from hop.views import GetSingleHopAPIView, HopInstancesCheckout, HopProxyAPIView, NewHopAPIView
+from hop.views import (
+    GetSingleHopAPIView,
+    HopInstancesCheckout,
+    HopProxyAPIView,
+    HopWorkspaceMigrationAPIView,
+    HopWorkspaceProxyAccessAPIView,
+    HopWorkspaceProxySessionAPIView,
+    NewHopAPIView,
+)
 from organization import views as organizations_view
 from roles import views as role_view
 from team import views as team_view
@@ -47,8 +55,13 @@ urlpatterns = [
     # ---------------------- Hop Endpoints ------------------------------------------
     # endpoint for uploading data
     path("hop/", HopProxyAPIView.as_view()),
+    # Authenticated SPA exchange for the frontend-origin Hop iframe cookie.
+    path("hop/proxy-session/", HopWorkspaceProxySessionAPIView.as_view()),
+    # Called only by nginx auth_request before it forwards /hop/<slot>/.
+    path("hop/proxy-access/", HopWorkspaceProxyAccessAPIView.as_view()),
     path("hop/new/", NewHopAPIView.as_view()),
     path("hop/checkout/", HopInstancesCheckout.as_view()),
+    path("hop/migrate/", HopWorkspaceMigrationAPIView.as_view()),
     path("hop/<str:filename>/", GetSingleHopAPIView.as_view()),
     # ---------------------- Data Product Endpoints ---------------------------------
     path("dataproduct", include("data_product.urls")),

@@ -11,12 +11,14 @@ import {
   Hash,
   Table2,
   Activity,
+  Eye,
 } from 'lucide-react';
 
 import { useGetChartsQuery } from '../superset';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import EntityCard from '@/common/components/ui/EntityCard';
+import { useRouter } from 'next/router';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { PageLoader } from '@/common/components/ui/PageLoader';
@@ -350,6 +352,7 @@ const ChartPreview = ({
 
 const ChartCard = ({ item }: { item: ChartItem }) => {
   const { t } = useTranslation();
+  const router = useRouter();
 
   const chartUrl = `${process.env.NEXT_PUBLIC_SUPERSET_URL}${item.slice_url || '#'}`;
   const category = getChartCategory(item.viz_type);
@@ -358,12 +361,16 @@ const ChartCard = ({ item }: { item: ChartItem }) => {
     ? `${item.created_by.first_name} ${item.created_by.last_name}`.trim()
     : null;
 
-  const openChart = () => window.open(chartUrl, '_blank');
+  // Open the chart embedded inside the portal (mirrors the dashboard flow);
+  // Superset itself stays one click away as a secondary action.
+  const viewChart = () => router.push(`/charts/${item.id}`);
+  const openInSuperset = () =>
+    window.open(chartUrl, '_blank', 'noopener,noreferrer');
 
   const hero = (
     <div
       className={`relative h-36 ${bg} overflow-hidden cursor-pointer group/hero`}
-      onClick={openChart}
+      onClick={viewChart}
     >
       <div className="w-full h-full transition-transform duration-500 group-hover/hero:scale-[1.03]">
         <ChartPreview item={item} category={category} accent={accent} />
@@ -373,7 +380,7 @@ const ChartCard = ({ item }: { item: ChartItem }) => {
           className="opacity-0 group-hover/hero:opacity-100 transition-opacity duration-300 bg-white/90 backdrop-blur-sm rounded-[8px] px-3 py-1.5 flex items-center gap-1.5 text-[13px] font-semibold shadow-md"
           style={{ color: accent }}
         >
-          <ExternalLink className="w-3.5 h-3.5" />
+          <Eye className="w-3.5 h-3.5" />
           {t('charts.viewDetails')}
         </div>
       </div>
@@ -414,12 +421,26 @@ const ChartCard = ({ item }: { item: ChartItem }) => {
       title={item.slice_name}
       titleBadges={typeBadge}
       metadata={metadata}
-      onClick={openChart}
+      onClick={viewChart}
       primaryAction={{
         label: t('charts.viewDetails'),
-        icon: <ExternalLink className="w-4 h-4" />,
-        onClick: openChart,
+        icon: <Eye className="w-4 h-4" />,
+        onClick: viewChart,
       }}
+      secondaryAction={
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            openInSuperset();
+          }}
+          title={t('charts.openInSuperset')}
+          aria-label={t('charts.openInSuperset')}
+          className="flex items-center justify-center gap-2 h-9 px-4 border border-[#e5e7eb] text-[#374151] hover:bg-[#f9fafb] hover:border-primary/40 text-[14px] font-medium rounded-[6px] transition-colors whitespace-nowrap"
+        >
+          <ExternalLink className="w-4 h-4" />
+          {t('charts.openInSuperset')}
+        </button>
+      }
     />
   );
 };

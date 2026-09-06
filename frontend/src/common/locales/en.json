@@ -592,7 +592,13 @@
     "selectStartDate": "Select start date",
     "startDate": "Start Date",
     "tryAdjustingDateRange": "Try adjusting your date range or clear the filter",
-    "viewDetails": "View Data Contract",
+    "backToCharts": "Back to charts",
+    "loadingChart": "Loading chart…",
+    "embedFailedTitle": "This chart could not be loaded",
+    "embedFailedDescription": "SpeedyMesh could not display this chart. Try again, or open it directly in Superset.",
+    "openInSuperset": "Open in Superset",
+    "retry": "Try again",
+    "viewDetails": "View",
     "visualizationType": "Visualization Type",
     "tryDifferentSearch": "Try adjusting your search or filter criteria.",
     "categoryLabel": "Chart Type"
@@ -722,7 +728,16 @@
     "updatedAgo": "Updated ago",
     "viewBtn": "View",
     "noFavoriteDashboardsDescription": "Add dashboards to your favorites to see them here.",
-    "tryDifferentSearch": "Try adjusting your search or filter criteria."
+    "tryDifferentSearch": "Try adjusting your search or filter criteria.",
+    "openInSuperset": "Open in Superset",
+    "backToDashboards": "Back to dashboards",
+    "loadingDashboard": "Loading dashboard…",
+    "embeddedDashboardTitle": "Embedded dashboard",
+    "embedFailedTitle": "This dashboard could not be loaded",
+    "embedFailedDescription": "SpeedyMesh could not prepare this dashboard for embedding. Try again, or open it directly in Superset.",
+    "emptyDashboardTitle": "This dashboard has no charts yet",
+    "emptyDashboardDescription": "Add a chart to this dashboard in Superset to see it here.",
+    "retry": "Try again"
   },
   "dashboards": {
     "createDashboardBtn": "Create New Dashboard",

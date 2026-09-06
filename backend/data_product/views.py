@@ -29,6 +29,7 @@ from ruamel.yaml import YAML
 
 from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_contract.models import DataContract
+from data_contract.views import contract_owner_id
 from tag.models import Tag
 from utils import airflow_factory
 from utils.audit_logger import log_data_product_created, log_data_product_deleted, log_data_product_downloaded
@@ -233,6 +234,58 @@ def resolve_owned_team(user_id, submitted_team_id):
         if str(team.get("id")) == team_id:
             return team
     return None
+
+
+class MalformedOutputPorts(Exception):
+    """Raised when ``output_ports`` is not a list of objects."""
+
+
+def referenced_contract_ids(payload):
+    """Every data contract id a create/update payload references.
+
+    Checks the top-level ``data_contract_id`` and every ``output_ports[*].dataContractId``
+    (SPEED-920: attachment was previously only checked, if at all, against
+    ``output_ports[0]``, leaving every other port an open bypass).
+
+    ``output_ports`` is an unconstrained JSONField, so a caller can send any
+    JSON shape. Fail closed: anything other than a list of objects is
+    rejected rather than silently skipped, since silently skipping would let
+    a malformed shape (e.g. an object instead of a list) bypass the
+    ownership check entirely.
+    """
+    ids = set()
+    top_level = payload.get("data_contract_id")
+    if top_level:
+        ids.add(str(top_level))
+    output_ports = payload.get("output_ports")
+    if output_ports is not None:
+        if not isinstance(output_ports, list):
+            raise MalformedOutputPorts("output_ports must be a list")
+        for port in output_ports:
+            if not isinstance(port, dict):
+                raise MalformedOutputPorts("output_ports entries must be objects")
+            port_contract_id = port.get("dataContractId")
+            if port_contract_id:
+                ids.add(str(port_contract_id))
+    return ids
+
+
+def caller_owns_contract(user_id, contract_id):
+    """Whether ``user_id`` is the owner of the contract with this id.
+
+    Reuses ``contract_owner_id`` (data_contract/views.py) rather than a second
+    notion of ownership. False for a contract that does not exist, and False
+    when ownership cannot be established from malformed team data — never
+    treated as "no owner, so anyone" (SPEED-920).
+    """
+    try:
+        data_contract = DataContract.objects.get(id=contract_id)
+    except (DataContract.DoesNotExist, ValidationError, ValueError):
+        return False
+    owner_id = contract_owner_id(data_contract)
+    if not owner_id:
+        return False
+    return str(owner_id) == str(user_id)
 
 
 class DataProductViewSet(ViewSet):
@@ -619,11 +672,17 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            # Extract data contract ID — accept it at the top level or nested in output_ports[0]
-            data_contract_id = payload.get("data_contract_id")
-            if not data_contract_id:
-                output_ports = payload.get("output_ports") or []
-                data_contract_id = output_ports[0].get("dataContractId") if output_ports else None
+            # Extract data contract ID — accept it at the top level or nested in
+            # output_ports[*] — and every other contract id the payload
+            # references, so ownership below is checked against the same set.
+            try:
+                contract_ids = referenced_contract_ids(payload)
+            except MalformedOutputPorts:
+                return Response(
+                    {"status": "error", "message": "output_ports must be a list of objects."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            data_contract_id = payload.get("data_contract_id") or next(iter(contract_ids), None)
             if not data_contract_id:
                 return Response(
                     {"status": "error", "message": "data_contract_id is required"},
@@ -634,6 +693,16 @@ class DataProductViewSet(ViewSet):
                     {"status": "error", "message": "DataContract not found"},
                     status=status.HTTP_404_NOT_FOUND,
                 )
+
+            # SPEED-920: attaching a contract requires owning it — every
+            # contract id referenced anywhere in the payload, not only the one
+            # checked for presence above.
+            for contract_id in contract_ids:
+                if not caller_owns_contract(current_user["id"], contract_id):
+                    return Response(
+                        {"status": "error", "message": "You do not have permission to use this data contract."},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
 
             # Validate and create the data product. The team's id must resolve
             # to one of the caller's own memberships (SPEED-821) — the name,
@@ -1228,6 +1297,21 @@ class DataProductViewSet(ViewSet):
         organization = str(owned_team.get("organization") or "")
         payload = request.data.copy() if hasattr(request.data, "copy") else dict(request.data)
 
+        # SPEED-920: attaching a contract requires owning it.
+        try:
+            contract_ids = referenced_contract_ids(payload)
+        except MalformedOutputPorts:
+            return Response(
+                {"message": "output_ports must be a list of objects."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        for contract_id in contract_ids:
+            if not caller_owns_contract(owner_id, contract_id):
+                return Response(
+                    {"message": "You do not have permission to use this data contract."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
         # Validate payload & Save DataProduct
         serializer = DataProductSerializer(data=payload)
         serializer.is_valid(raise_exception=True)
@@ -1338,6 +1422,23 @@ class DataProductViewSet(ViewSet):
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        # SPEED-920: an update that (re)points output_ports at a contract
+        # must own every contract it references, same as create.
+        if "output_ports" in request.data:
+            try:
+                contract_ids = referenced_contract_ids(request.data)
+            except MalformedOutputPorts:
+                return Response(
+                    {"message": "output_ports must be a list of objects."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            for contract_id in contract_ids:
+                if not caller_owns_contract(current_user["id"], contract_id):
+                    return Response(
+                        {"message": "You do not have permission to use this data contract."},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
 
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)

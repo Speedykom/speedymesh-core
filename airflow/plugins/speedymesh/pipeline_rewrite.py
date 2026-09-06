@@ -4,9 +4,8 @@ import xml.etree.ElementTree as ET
 
 from speedymesh.external_files import external_files_prefix
 
-PARQUET_OUTPUT_TARGET = (
-    "ftp://${minio_ftp}/data-products/${user_id}/${dag_display_name}/${dag_id}"
-)
+# Hop resolves these at run time; they are not Python placeholders.
+PARQUET_OUTPUT_TARGET = "minio://data-products/${user_id}/${dag_display_name}/${dag_id}"
 
 EXTERNAL_FILES_ROOT = "/files/external_files"
 

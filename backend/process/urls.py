@@ -9,8 +9,12 @@ urlpatterns = [
     path("<str:query>/<str:taskId>/", ProcessView.as_view({"get": "list"})),
     path("", ProcessView.as_view({"get": "list", "post": "create"})),
     path(
-        "/datasource/<str:datasource_id>/",
-        ProcessView.as_view({"get": "get_datasource_info"}),
+        # The action is get_dataset_info and its argument is dag_id. Routing to
+        # a name the viewset does not define makes DRF raise AttributeError, so
+        # every call answered 500: the data product list and the merge view both
+        # ask for this per product (SPEED-1046).
+        "/datasource/<str:dag_id>/",
+        ProcessView.as_view({"get": "get_dataset_info"}),
     ),
     path(
         "/<str:dag_id>",

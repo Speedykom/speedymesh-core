@@ -136,7 +136,12 @@ class ClickHouseIngestOperator(BaseOperator):
                     lambda x: Decimal(str(x)) if pd.notnull(x) else None
                 )
 
-        return frame.where(pd.notnull(frame), None)
+        # `where(..., None)` puts NaN back into a float column: pandas has no
+        # None in a float dtype. Go through object dtype so a missing value
+        # reaches clickhouse_driver as None and lands in a Nullable column
+        # instead of raising "Expected Int64 got <class 'float'>: nan".
+        frame = frame.astype(object)
+        return frame.where(frame.notna(), None)
 
     @staticmethod
     def _insert(client: Client, quoted_table: str, frame: pd.DataFrame):

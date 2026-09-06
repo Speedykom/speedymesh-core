@@ -15,6 +15,24 @@ def read_parquet_schema(key: str) -> pq.ParquetSchema:
     file = pq.ParquetFile('data-products/{}'.format(key), filesystem=s3)
     return file.schema
 
+def _is_optional(col) -> bool:
+    """True when the parquet column may hold nulls.
+
+    A definition level above zero is parquet's way of saying "optional". Real
+    source data has gaps (a DHIS2 analytics series with no value for a period,
+    for example), and a plain Int64 column cannot store one: the load fails with
+    "Type mismatch ... Expected Int64 got <class 'float'>: nan" and the whole
+    product never reaches ClickHouse (SPEED-1048).
+    """
+    return getattr(col, "max_definition_level", 0) > 0
+
+
+def _nullable(column_def: Dict[str, str], col) -> Dict[str, str]:
+    if _is_optional(col) and not column_def["type"].startswith("Nullable("):
+        column_def["type"] = "Nullable({})".format(column_def["type"])
+    return column_def
+
+
 def convert_parquet_schema_to_clickhouse_dimensions(schema: pq.ParquetSchema) -> List[Dict[str, str]]:
     """Convert parquet schema directly to ClickHouse types"""
     dimensions = []
@@ -29,12 +47,12 @@ def convert_parquet_schema_to_clickhouse_dimensions(schema: pq.ParquetSchema) ->
             if logical_type == "TIMESTAMP":
                 # Assume milliseconds precision for ClickHouse DateTime64
                 column_def["type"] = "DateTime64(3)"
-                dimensions.append(column_def)
+                dimensions.append(_nullable(column_def, col))
                 continue
 
             if logical_type == "DATE":
                 column_def["type"] = "Date"
-                dimensions.append(column_def)
+                dimensions.append(_nullable(column_def, col))
                 continue
         
         # 2) Fallback to physical type mapping
@@ -51,7 +69,7 @@ def convert_parquet_schema_to_clickhouse_dimensions(schema: pq.ParquetSchema) ->
         else:
             column_def["type"] = "String"
 
-        dimensions.append(column_def)
+        dimensions.append(_nullable(column_def, col))
 
     return dimensions
 

@@ -50,39 +50,42 @@ source:
     view_pattern:
       allow: []
       deny: []
+    # profile_pattern is a source level field in DataHub's SQL sources, not a
+    # member of the profiling block. Nested, the CLI refuses the whole source
+    # with "extra fields not permitted" and the backend metadata never lands.
+    profile_pattern:
+      allow:
+        - ^public\.dataproduct_dataproduct$
+        - ^public\.datacontract_datacontract$
+        - ^public\.domain_domain$
+        - ^public\.tag_tag$
+        - ^public\.dataproduct_validationresult$
+      deny:
+        - ^public\.auth_user$
+        - ^public\.auth_group$
+        - ^public\.auth_permission$
+        - ^public\.auth_group_permissions$
+        - ^public\.auth_user_groups$
+        - ^public\.auth_user_user_permissions$
+        - ^public\.django_session$
+        - ^public\.authtoken_token$
+        - ^public\.data_product_accesstoken$
+        - ^public\.exposed_data_products$
+        - ^public\.invitations_userinvitation$
+        - ^public\.audit_log$
+        - ^public\.django_admin_log$
+        - ^public\.django_content_type$
+        - ^public\.django_migrations$
+        - ^public\.access_request$
+        - ^public\.notifications$
+        - ^public\.pipeline_pipeline$
+        - ^public\.monthly_platform_snapshot$
+        - ^public\.monthly_org_snapshot$
+        - ^public\.dataproduct_dataspacepublication$
+        - ^public\.dataproduct_dataspacetransfer$
     profiling:
       enabled: true
       profile_table_level_only: true
-      profile_pattern:
-        allow:
-          - ^public\.dataproduct_dataproduct$
-          - ^public\.datacontract_datacontract$
-          - ^public\.domain_domain$
-          - ^public\.tag_tag$
-          - ^public\.dataproduct_validationresult$
-        deny:
-          - ^public\.auth_user$
-          - ^public\.auth_group$
-          - ^public\.auth_permission$
-          - ^public\.auth_group_permissions$
-          - ^public\.auth_user_groups$
-          - ^public\.auth_user_user_permissions$
-          - ^public\.django_session$
-          - ^public\.authtoken_token$
-          - ^public\.data_product_accesstoken$
-          - ^public\.exposed_data_products$
-          - ^public\.invitations_userinvitation$
-          - ^public\.audit_log$
-          - ^public\.django_admin_log$
-          - ^public\.django_content_type$
-          - ^public\.django_migrations$
-          - ^public\.access_request$
-          - ^public\.notifications$
-          - ^public\.pipeline_pipeline$
-          - ^public\.monthly_platform_snapshot$
-          - ^public\.monthly_org_snapshot$
-          - ^public\.dataproduct_dataspacepublication$
-          - ^public\.dataproduct_dataspacetransfer$
     stateful_ingestion:
       enabled: true
 

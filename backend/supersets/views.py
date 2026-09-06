@@ -15,11 +15,99 @@ from rest_framework.views import APIView
 
 from core.keycloak_impersonation import get_auth_token
 from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
+from data_product.models import DataProduct
 from utils.decorators import team_org_membership_required
+from utils.keycloak_auth import DataProductScope, get_user_dp_permissions
 
 logger = logging.getLogger(__name__)
 
 log = logging.getLogger("SupersetAPI")
+
+
+# A row level rule that matches nothing. Superset ANDs a guest token's rules
+# into the query for the dataset they name, so an always false clause returns no
+# rows for that one dataset and leaves the rest of the dashboard alone.
+DENY_EVERY_ROW = "1 = 0"
+
+
+def _guest_rls_rules(request, dashboard_id, headers):
+    """Blank the datasets on this dashboard that the caller may not consume.
+
+    A guest token names a shared account and Superset gives every guest the one
+    globally configured role, so the role itself cannot carry per viewer access.
+    What a token can carry is row level rules. This turns "which products may
+    you consume" into one always false rule per dataset you may not, which is
+    what lets a dashboard built on several products show a viewer their part of
+    it and nothing else (SPEED-1053).
+
+    Fails closed. An unreachable Superset, a dataset without an id, or a dataset
+    that matches no data product all refuse the token rather than mint one that
+    reads more than it should.
+
+    Returns (rules, None), or (None, response) when the token must be refused.
+    """
+    refusal = Response(
+        {"errorMessage": "Dashboard not available"},
+        status=status.HTTP_403_FORBIDDEN,
+    )
+
+    url = f"{os.getenv('SUPERSET_BASE_URL')}/dashboard/{dashboard_id}/datasets"
+    try:
+        answer = requests.get(url, headers=headers, timeout=30)
+    except requests.RequestException:
+        log.exception("Cannot list the datasets of dashboard %s; denying", dashboard_id)
+        return None, refusal
+
+    if not answer.ok:
+        log.warning(
+            "Refusing a guest token for dashboard %s: listing its datasets answered %s",
+            dashboard_id,
+            answer.status_code,
+        )
+        return None, refusal
+
+    try:
+        datasets = answer.json().get("result")
+    except ValueError:
+        log.warning("The datasets of dashboard %s are not JSON; denying", dashboard_id)
+        return None, refusal
+
+    # A shape this code does not recognise is not an empty dashboard, it is an
+    # answer it cannot reason about, so it denies rather than minting a token
+    # with no rules at all.
+    if datasets is None:
+        datasets = []
+    if not isinstance(datasets, list):
+        log.warning("The datasets of dashboard %s are not a list; denying", dashboard_id)
+        return None, refusal
+
+    rules = []
+    for dataset in datasets:
+        if not isinstance(dataset, dict):
+            log.warning("Dashboard %s lists a dataset that is not an object; denying", dashboard_id)
+            return None, refusal
+        dataset_id = dataset.get("id")
+        table_name = (dataset.get("table_name") or "").strip()
+        if isinstance(dataset_id, bool) or not isinstance(dataset_id, int) or not table_name:
+            # Without an id there is no rule that could blank it, so the whole
+            # token goes rather than leaving one dataset readable.
+            log.warning("Dashboard %s carries a dataset this code cannot scope; denying", dashboard_id)
+            return None, refusal
+
+        # A dataset is named after the data product it belongs to; that is how
+        # the pipeline creates it.
+        product = DataProduct.objects.filter(name=table_name).first()
+        permitted = bool(product) and bool(
+            get_user_dp_permissions(
+                request,
+                str(product.id),
+                [DataProductScope.CONSUME, DataProductScope.OWN],
+            )
+        )
+        if not permitted:
+            rules.append({"dataset": dataset_id, "clause": DENY_EVERY_ROW})
+
+    return rules, None
 
 
 class SupersetAPI(APIView):
@@ -595,6 +683,10 @@ class GuestTokenApi(SupersetAPI):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        rls_rules, refusal = _guest_rls_rules(request, dashboard_id, headers)
+        if refusal is not None:
+            return refusal
+
         payload = {
             "user": {
                 "username": os.getenv("SUPERSET_GUEST_USERNAME"),
@@ -602,10 +694,9 @@ class GuestTokenApi(SupersetAPI):
                 "last_name": os.getenv("SUPERSET_GUEST_LASTNAME"),
             },
             "resources": [{"type": "dashboard", "id": embedded_uuid}],
-            # Still empty: filling this needs a mapping from a dashboard to
-            # the product or tenant it belongs to, which the backend does not
-            # have today. Tracked on SPEED-886.
-            "rls": [],
+            # One always false rule per dataset whose data product this caller
+            # may not consume, empty when they may consume all of them.
+            "rls": rls_rules,
         }
 
         csrf_token, csrf_cookies = self.csrf_session()

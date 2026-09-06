@@ -138,11 +138,13 @@ def _shares_an_organization(caller_id, target_id):
     try:
         caller_scopes = _organization_scopes(caller_id)
         target_scopes = _organization_scopes(target_id)
-    except Exception:
-        logger.exception(
-            "may_change_account_state: could not resolve organizations for caller %s or target %s; denying",
+    except Exception as error:
+        logger.error(
+            "may_change_account_state: could not resolve organizations for caller %s or target %s; "
+            "denying error_type=%s",
             caller_id,
             target_id,
+            type(error).__name__,
         )
         return False
 
@@ -195,8 +197,12 @@ def may_change_account_state(request, **kwargs):
     try:
         keycloak_admin = get_keycloak_admin()
         target_roles = {role["name"] for role in (keycloak_admin.get_realm_roles_of_user(target_id) or [])}
-    except Exception:
-        logger.exception("may_change_account_state: could not resolve target roles for %s; denying", target_id)
+    except Exception as error:
+        logger.error(
+            "may_change_account_state: could not resolve target roles for %s; denying error_type=%s",
+            target_id,
+            type(error).__name__,
+        )
         return False
     if ACCOUNT_ADMIN_ROLES.intersection(target_roles):
         return False

@@ -269,9 +269,7 @@ def build_superset_chart_payload(
         "datasource_type": "table",
         "datasource_name": dataset_name,
         "params": params,
-        "query_context": json.dumps(
-            build_query_context(form_data, viz_type, dataset_id), separators=(",", ":")
-        ),
+        "query_context": json.dumps(build_query_context(form_data, viz_type, dataset_id), separators=(",", ":")),
         "query_context_generation": True,
     }
 

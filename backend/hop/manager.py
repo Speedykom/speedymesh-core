@@ -122,6 +122,14 @@ def strip_hop_instance_prefix(hop_label):
     return hop_label
 
 
+# The workspace image published by the shared Hop build. The suffix is part of
+# that build's tag, not a deployment selector: every deployment runs this same
+# image, and which deployment a workspace belongs to is decided by PROJECT_NAME
+# (see get_project_name). Kept as a named constant so the tag exists exactly
+# once under backend/ so callers can share it instead of repeating it.
+DEFAULT_HOP_INSTANCE_IMAGE = "speedymesh-hop-minio:2.19.0-dohp"
+
+
 # --- config seams (config, not code) ---------------------------------------
 def get_image():
     # HOP_INSTANCE_IMAGE is the deployed contract: the service environment passes it
@@ -132,7 +140,7 @@ def get_image():
     # socket proxy forbids pulls (IMAGES=0, correctly), and every workspace
     # start ends in the error state (SPEED-912). HOP_IMAGE stays honoured as a
     # fallback for anyone who exported it directly.
-    return os.getenv("HOP_INSTANCE_IMAGE") or os.getenv("HOP_IMAGE") or "speedymesh-hop-minio:2.19.0-dohp"
+    return os.getenv("HOP_INSTANCE_IMAGE") or os.getenv("HOP_IMAGE") or DEFAULT_HOP_INSTANCE_IMAGE
 
 
 def get_mem_limit():
@@ -772,11 +780,7 @@ def run_one_time_setup(container, username, user_id):
     container.exec_run("mkdir -p /usr/local/tomcat/webapps/ROOT/audit/default")
     container.exec_run("mkdir -p /usr/local/tomcat/webapps/ROOT/audit/hop-gui")
 
-    explorer_state = {
-        "nameStateMap": {
-            "panel-visible": {"name": "panel-visible", "stateMap": {"visible": False}}
-        }
-    }
+    explorer_state = {"nameStateMap": {"panel-visible": {"name": "panel-visible", "stateMap": {"visible": False}}}}
     explorer_state_content = json.dumps(explorer_state, indent=2)
     container.exec_run(
         "bash -c 'cat > /usr/local/tomcat/webapps/ROOT/audit/hop-gui/"
@@ -802,8 +806,7 @@ def run_one_time_setup(container, username, user_id):
     }
     project_config_content = json.dumps(project_config, indent=2)
     container.exec_run(
-        f"bash -c 'cat > {HOP_PROJECT_PATH}/project-config.json "
-        f'<< "EOF"\n{project_config_content}\nEOF\''
+        f"bash -c 'cat > {HOP_PROJECT_PATH}/project-config.json << \"EOF\"\n{project_config_content}\nEOF'"
     )
 
     try:

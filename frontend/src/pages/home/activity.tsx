@@ -162,7 +162,7 @@ function ActivityPageShell({ children }: { children: React.ReactNode }) {
             transition={{ duration: 0.4, ease: 'easeOut' }}
           >
             <Link
-              href="/home"
+              href="/home/dashboard"
               className="inline-flex items-center gap-1.5 text-[13px] font-medium text-gray-500 hover:text-gray-800 transition-colors mb-4"
             >
               <ArrowLeft size={16} />

@@ -1,3 +1,4 @@
+from http.cookies import SimpleCookie
 from json import JSONEncoder
 from keycloak import KeycloakOpenID
 import logging
@@ -32,13 +33,45 @@ class SupersetClient:
         auth_header = "Bearer {}".format(token)
         headers['Authorization'] = auth_header
         if with_csrf:
-            headers['X-CSRF-TOKEN'] = self.get_csrf_token()
+            csrf_token, session_cookie = self.get_csrf_session()
+            headers['X-CSRF-TOKEN'] = csrf_token
+            if session_cookie:
+                headers['Cookie'] = session_cookie
+                headers['Referer'] = self._base_url
         return headers
 
-    def get_csrf_token(self) -> str:
+    def get_csrf_session(self) -> Tuple[str, str]:
+        """Return Superset's CSRF token together with the session cookie it belongs to.
+
+        Superset only accepts a CSRF token that arrives with the Flask session
+        issued in the same response. Its SESSION_COOKIE_DOMAIN is the public
+        domain, while Airflow reaches Superset on the internal host
+        (AIRFLOW_SUPERSET_BASE_URL, e.g. http://superset:8088). That host does
+        not domain-match, so requests' cookiejar drops the cookie at set time
+        and every write is refused with "The CSRF session token is missing"
+        (SPEED-982). Read the raw Set-Cookie header and hand it back on the
+        write instead of relying on the jar.
+        """
         get_csrf_url = urllib.parse.urljoin(self._base_url, "/api/v1/security/csrf_token/")
-        csrf_response = requests.get(get_csrf_url, headers = self.authorize({})).json()
-        return csrf_response['result']
+        csrf_response = requests.get(get_csrf_url, headers = self.authorize({}))
+        if csrf_response.status_code >= 400:
+            raise RuntimeError("Unable to obtain a CSRF token from Superset with status {}: {}".format(
+                csrf_response.status_code, csrf_response.text))
+        return csrf_response.json()['result'], self._session_cookie(csrf_response)
+
+    @staticmethod
+    def _session_cookie(response) -> str:
+        """Rebuild a Cookie header from the response's Set-Cookie, values only.
+
+        SimpleCookie keeps Domain/Path/Secure as morsel attributes, so this
+        never echoes them back as if they were cookies.
+        """
+        raw = response.headers.get('Set-Cookie', '')
+        if not raw:
+            return ''
+        jar = SimpleCookie()
+        jar.load(raw)
+        return '; '.join("{}={}".format(name, morsel.value) for name, morsel in jar.items())
 
     def get_db_ids(self, db_name: Union[str, int]) -> Union[int, None]:
         if isinstance(db_name, int):
@@ -146,7 +179,7 @@ class SupersetClient:
             logger.error("Dataset %s not found in Superset", name)
             raise RuntimeError("Dataset {} not found in Superset".format(name))
         update_dataset_url = urllib.parse.urljoin(self._base_url, "/api/v1/dataset/{}/refresh".format(dataset_id))
-        update_dataset_response = requests.put(url = update_dataset_url, headers = self.authorize({}))
+        update_dataset_response = requests.put(url = update_dataset_url, headers = self.authorize({}, True))
         if update_dataset_response.status_code >= 400:
             logger.error("Failed to update dataset %s", name)
             raise RuntimeError("Failed to update dataset {}".format(name))

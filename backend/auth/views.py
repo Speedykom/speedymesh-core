@@ -19,7 +19,7 @@ from rest_framework.views import APIView
 
 from core.settings import EMAIL_HOST_USER
 from hop import manager
-from hop.views import provision_hop_instance, redis_client_for_hop
+from hop.views import clear_hop_proxy_session, redis_client_for_hop, start_workspace_async
 from mailer.sender import SendMail
 from mailer.templates.verify_email import verifyEmailTemplateView
 from utils.env_configs import PASSWORD_RESET_SIGNING_KEY, REST_REDIRECT_URI
@@ -28,9 +28,6 @@ from utils.keycloak_auth import (
     get_keycloak_openid,
 )
 
-minio_access_key = os.getenv("MINIO_ACCESS_KEY")
-minio_secret_key = os.getenv("MINIO_SECRET_KEY")
-minio_host = os.getenv("MINIO_HOST")
 PASSWORD_RESET_PURPOSE = "password_reset"
 PASSWORD_RESET_TOKEN_TTL = timedelta(minutes=30)
 # One message for every outcome a caller is allowed to tell apart: an address
@@ -348,6 +345,16 @@ class Logout(APIView):
 
         if username:
             try:
+                # Revoke the iframe's opaque session before releasing its
+                # workspace slot. This keeps a five-minute proxy cookie from
+                # surviving logout if that slot is later reused.
+                clear_hop_proxy_session(username)
+            except Exception as e:
+                # A Redis failure must not prevent the normal Docker and
+                # Keycloak logout cleanup from continuing.
+                logger.warning("logout: hop proxy session revocation failed for %s: %s", username, e)
+
+            try:
                 client = manager.get_client()
                 label = manager.hop_instance_label(username)
                 for container in manager.list_hop_containers(client):
@@ -446,16 +453,13 @@ class KeyCloakLoginAPI(APIView):
             if not needs_hop_instance:
                 return Response(credentials, status=status.HTTP_200_OK)
 
-            # SPEED-648: in lazy mode the Hop workspace starts on first
-            # Playground use (hop.views.HopProxyAPIView) instead of blocking
-            # the login on docker work. Default is the previous behaviour.
+            # Lazy mode waits until Playground is opened. Login mode starts the
+            # same worker immediately, but never holds the auth response behind
+            # a legacy-workspace migration or container readiness wait.
             if os.getenv("HOP_PROVISIONING", "login").lower() == "lazy":
                 return Response(credentials, status=status.HTTP_200_OK)
 
-            provisioning_error = provision_hop_instance(username_suffix, user_id)
-            if provisioning_error is not None:
-                return provisioning_error
-
+            start_workspace_async(username_suffix, user_id)
             return Response(credentials, status=status.HTTP_200_OK)
 
         except Exception as e:

@@ -6,10 +6,17 @@ from auth import views as auth_view
 from core import settings
 from data_product.api_views import download_exposed_data_product, exposed_data_product_metadata
 from data_product.views import DataProductExposureViewSet, DataProductTokenViewSet
-from hop.views import GetSingleHopAPIView, HopInstancesCheckout, HopProxyAPIView, NewHopAPIView
+from hop.views import (
+    GetSingleHopAPIView,
+    HopInstancesCheckout,
+    HopProxyAPIView,
+    HopWorkspaceMigrationAPIView,
+    HopWorkspaceProxyAccessAPIView,
+    HopWorkspaceProxySessionAPIView,
+    NewHopAPIView,
+)
 from organization import views as organizations_view
 from roles import views as role_view
-from supersets import views as superset_view
 from team import views as team_view
 from users import views as users_view
 
@@ -41,23 +48,6 @@ urlpatterns = [
     # ---------------------- API Role Endpoints --------------------------
     path("role/", role_view.RoleApiView.as_view()),  # create role
     path("role/<str:name>/update", role_view.RoleApiView.as_view()),  # get role
-    # ---------------------- API Superset Endpoints --------------------------
-    path("superset/list/", superset_view.ListDashboardsAPI.as_view()),  # list dashboards
-    path("superset/list/<str:query>", superset_view.ListDashboardsAPI.as_view()),  # list dashboards
-    path("superset/list/charts/", superset_view.ListChartsAPI.as_view()),  # list charts
-    path("superset/list/charts/<str:query>", superset_view.ListChartsAPI.as_view()),  # list charts
-    path("superset/guest/token", superset_view.GuestTokenApi.as_view()),  # get guest token
-    path("superset/csrf/token", superset_view.CsrfTokenApi.as_view()),  # get csrf token
-    path("superset/dashboard/enable-embed", superset_view.EnableEmbed.as_view()),  # enable embed
-    path("superset/dashboard/embed/<str:id>", superset_view.GetEmbeddable.as_view()),  # get embedded dashboard
-    path("superset/dashboard/<str:id>/thumbnail", superset_view.GetThumbnail.as_view()),
-    path(
-        "superset/dashboard/favorite-status/<str:query>", superset_view.GetFavoriteStatus.as_view()
-    ),  # get dashboard favorite status for current user
-    path("superset/dashboard/add-favorite", superset_view.AddFavorite.as_view()),  # add dashboard to favorites
-    path(
-        "superset/dashboard/remove-favorite", superset_view.RemoveFavorite.as_view()
-    ),  # remove dashboard from favorites
     # ---------------------- Pipeline  Endpoints ------------------------------------
     path("pipeline/", include("pipeline.urls")),
     # ---------------------- Process Chain  Endpoints -------------------------------
@@ -65,8 +55,13 @@ urlpatterns = [
     # ---------------------- Hop Endpoints ------------------------------------------
     # endpoint for uploading data
     path("hop/", HopProxyAPIView.as_view()),
+    # Authenticated SPA exchange for the frontend-origin Hop iframe cookie.
+    path("hop/proxy-session/", HopWorkspaceProxySessionAPIView.as_view()),
+    # Called only by nginx auth_request before it forwards /hop/<slot>/.
+    path("hop/proxy-access/", HopWorkspaceProxyAccessAPIView.as_view()),
     path("hop/new/", NewHopAPIView.as_view()),
     path("hop/checkout/", HopInstancesCheckout.as_view()),
+    path("hop/migrate/", HopWorkspaceMigrationAPIView.as_view()),
     path("hop/<str:filename>/", GetSingleHopAPIView.as_view()),
     # ---------------------- Data Product Endpoints ---------------------------------
     path("dataproduct", include("data_product.urls")),
@@ -150,7 +145,6 @@ urlpatterns = [
     path("myrealmrole/", organizations_view.UserRealmRole.as_view()),
     # ---------------------- Policy Team Management Endpoints ------------------
     path("policy-team/", include("policy_team.urls")),
-    path("shared-datasets/", include("shared_datasets.urls")),
     # ---------------------- Audit Log Endpoints --------------------------------
     path("audit-logs/", include("audit_log.urls")),
     # ---------------------- Invitation Endpoints --------------------------------
@@ -160,4 +154,5 @@ urlpatterns = [
 ]
 # ---------------------- Controlled App Endpoints -----------------
 for enabled_app in settings.ENABLED_APPS:
-    urlpatterns.append(path(f"{enabled_app}/", include(f"{enabled_app}.urls")))
+    url_prefix = settings.CONTROLLABLE_APP_URL_PREFIXES.get(enabled_app, enabled_app)
+    urlpatterns.append(path(f"{url_prefix}/", include(f"{enabled_app}.urls")))

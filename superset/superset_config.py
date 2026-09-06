@@ -5,6 +5,7 @@ from config.auth.CustomSupersetSecurityManager import CustomSupersetSecurityMana
 from config.env import *
 from flask import Flask
 from config.keycloak_utils import fetch_jwt_public_key
+from config.migrations import validate_guest_token_dashboard_access
 
 from config.outer_infrastructure.features import *
 from config.outer_infrastructure.cache import *
@@ -26,3 +27,4 @@ JWT_PUBLIC_KEY = fetch_jwt_public_key()
 JWT_ALGORITHM = "RS256"
 
 CUSTOM_SECURITY_MANAGER = CustomSupersetSecurityManager
+GUEST_TOKEN_VALIDATOR_HOOK = validate_guest_token_dashboard_access

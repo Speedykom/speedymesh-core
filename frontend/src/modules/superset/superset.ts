@@ -38,12 +38,19 @@ export const dashboardApi = createApi({
       }),
     }),
 
-    generateGuestToken: builder.mutation<{ token: string }, string>({
-      query: (id) => ({
+    generateGuestToken: builder.mutation<
+      { token: string },
+      { id: string; uuid: string }
+    >({
+      query: ({ id, uuid }) => ({
         url: `/superset/guest/token`,
         method: 'POST',
-        body: { id },
+        body: { id, uuid },
       }),
+    }),
+
+    getDashboardChartCount: builder.query<{ chart_count: number }, string>({
+      query: (id) => `superset/dashboard/${id}/chart-count`,
     }),
   }),
 });
@@ -91,6 +98,7 @@ export const {
   useGenerateGuestTokenMutation,
   useAddDashboardToFavoritesMutation,
   useRemoveDashboardFromFavoritesMutation,
+  useLazyGetDashboardChartCountQuery,
 } = dashboardApi;
 
 export const { useGetChartsQuery } = chartApi;

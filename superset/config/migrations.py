@@ -11,6 +11,10 @@ The grant endpoint (``config/api/api.py``) is already correct for *new* products
 repairs *existing* installs: for each consumer role, it grants the real
 ClickHouse dataset permission and drops the stale Druid one. It is idempotent
 (safe to run on every boot) and never touches non-consumer roles.
+
+``can_set_embedded on Dashboard`` is Admin-only out of the box, so
+non-admin portal users could not open a dashboard embedded in SpeedyMesh. The
+second migration grants it to the portal-facing roles.
 """
 import logging
 import os
@@ -149,3 +153,154 @@ def migrate_consumer_roles_to_clickhouse(dry_run=False):
         dry_run,
     )
     return summary
+
+
+# Permissions the portal's embedded-dashboard flow needs. Both are Admin-only
+# out of the box (SupersetSecurityManager.ADMIN_ONLY_PERMISSIONS):
+#   can_set_embedded      -> backend enables embedding (POST /dashboard/{id}/embedded)
+#   can_grant_guest_token -> backend mints the guest token the embed SDK uses
+EMBED_PERMISSIONS = (
+    ("can_set_embedded", "Dashboard"),
+    ("can_grant_guest_token", "SecurityRestApi"),
+)
+# Portal-facing roles. "Public" is deliberately excluded — it is the anonymous
+# role, and granting it here would let unauthenticated callers enable embedding.
+EMBED_PORTAL_ROLES = ("Alpha", "Gamma")
+
+
+def grant_dashboard_embed_to_portal_roles(dry_run=False):
+    """let non-admin portal users view dashboards embedded in SpeedyMesh.
+
+    The portal's ``/dashboards/[id]`` page asks the backend to enable embedding
+    (``POST /dashboard/{id}/embedded`` -> ``can_set_embedded on Dashboard``) and
+    to mint a guest token for the embed SDK (``POST /security/guest_token/`` ->
+    ``can_grant_guest_token on SecurityRestApi``). Both are Admin-only out of the
+    box (``SupersetSecurityManager.ADMIN_ONLY_PERMISSIONS``), so Alpha and Gamma
+    users got a 403 and the embed never mounted, leaving a blank page.
+
+    This does not widen *which* dashboards anyone can reach: Superset still
+    enforces ``can_read on Dashboard`` on the embed request, the portal still
+    requires the ``dashboard:read`` Keycloak scope plus team/org membership, and
+    the backend controls the guest-token payload (resources + empty RLS).
+
+    MUST run *after* ``superset init``: ``sync_role_definitions`` assigns
+    ``role.permissions`` wholesale, so every boot drops these grants again. The
+    function is idempotent, and re-running it on each boot is the repair.
+    """
+    summary = {"granted": 0, "already_present": 0, "missing_roles": [], "errors": 0}
+
+    perm_views = []
+    for perm_name, view_menu in EMBED_PERMISSIONS:
+        pv = security_manager.add_permission_view_menu(perm_name, view_menu)
+        if pv is None:
+            logger.warning(
+                "SPEED-903: permission %s on %s not found — skipping it",
+                perm_name,
+                view_menu,
+            )
+            continue
+        perm_views.append((pv, perm_name, view_menu))
+    if not perm_views:
+        summary["skipped_no_permission"] = True
+        return summary
+
+    for role_name in EMBED_PORTAL_ROLES:
+        # Each role is committed independently so one transient failure skips
+        # only that role — logged loudly — and the rest still get the grant.
+        try:
+            role = security_manager.find_role(role_name)
+            if role is None:
+                summary["missing_roles"].append(role_name)
+                logger.debug("SPEED-903: skip %s — role does not exist", role_name)
+                continue
+
+            changed = False
+            for pv, perm_name, view_menu in perm_views:
+                if pv in role.permissions:
+                    summary["already_present"] += 1
+                    continue
+                role.permissions.append(pv)
+                summary["granted"] += 1
+                changed = True
+                logger.info(
+                    "SPEED-903: granting %s -> %s on %s",
+                    role_name,
+                    perm_name,
+                    view_menu,
+                )
+
+            if not changed:
+                continue
+            if dry_run:
+                db.session.rollback()
+            else:
+                db.session.commit()
+        except Exception:  # noqa: BLE001 — fail loud per role, never abort the run
+            db.session.rollback()
+            summary["errors"] += 1
+            logger.exception("SPEED-903: skipping role %s after error", role_name)
+            continue
+
+    logger.info(
+        "SPEED-903 dashboard-embed grant: granted=%s already_present=%s "
+        "missing_roles=%s errors=%s dry_run=%s",
+        summary["granted"],
+        summary["already_present"],
+        summary["missing_roles"],
+        summary["errors"],
+        dry_run,
+    )
+    return summary
+
+
+def validate_guest_token_dashboard_access(payload):
+    """ close the guest-token authorization gap opened by
+    ``EMBED_PERMISSIONS`` above.
+
+    Granting ``can_grant_guest_token on SecurityRestApi`` to Alpha/Gamma lets
+    any portal user call ``POST /security/guest_token/`` directly — not just
+    through the backend's ``GuestTokenApi``, which pre-checks visibility with
+    the caller's own token before minting. Superset's own
+    ``validate_guest_token_resources`` (security/manager.py) only checks that
+    the dashboard *exists*, not that the caller can see it, so that direct
+    call mints a valid token for any dashboard id, including ones the caller
+    has no access to in the portal.
+
+    Wired in as ``GUEST_TOKEN_VALIDATOR_HOOK`` (superset_config.py), Superset
+    calls this for every guest-token request, regardless of caller, before
+    minting. It re-applies the same visibility check ``set_embedded`` already
+    enforces for enabling embedding (``raise_for_access(dashboard=...)``) to
+    each dashboard resource in the payload. Returning False maps to an HTTP
+    400 from the guest-token endpoint.
+
+    The portal (and Superset's own official embedding pattern) sends the
+    *embedded-dashboard* uuid here, not the dashboard's own id/slug/uuid:
+    enabling embedding creates a separate ``EmbeddedDashboard`` row with its
+    own generated uuid, unrelated to ``Dashboard.id``/``Dashboard.uuid``. A
+    plain ``Dashboard.get(resource_id)`` never matches that value and would
+    reject every real embed. Resolve it via ``EmbeddedDashboardDAO`` first,
+    falling back to ``Dashboard.get`` for a caller that sends a plain
+    dashboard id/slug instead (which Superset's own guest-token minting also
+    accepts).
+    """
+    from superset.daos.dashboard import EmbeddedDashboardDAO
+    from superset.exceptions import SupersetSecurityException
+    from superset.models.dashboard import Dashboard
+
+    for resource in payload.get("resources", []):
+        if resource.get("type") != "dashboard":
+            continue
+        resource_id = str(resource.get("id"))
+        try:
+            embedded = EmbeddedDashboardDAO.find_by_id(resource_id)
+        except (ValueError, TypeError):
+            # resource_id is not a well-formed uuid — fall through to id/slug.
+            embedded = None
+        dashboard = embedded.dashboard if embedded is not None else Dashboard.get(resource_id)
+        if dashboard is None:
+            return False
+        try:
+            security_manager.raise_for_access(dashboard=dashboard)
+        except SupersetSecurityException:
+            return False
+    return True

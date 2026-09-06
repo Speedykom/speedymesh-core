@@ -44,7 +44,7 @@ const EmbeddedDashboard: React.FC<EmbeddedDashboardProps> = ({
           supersetDomain: supersetBaseUrl,
           mountPoint: ref.current,
           fetchGuestToken: async () => {
-            const res = await generateGuestToken(uuid);
+            const res = await generateGuestToken({ id: dashboardId, uuid });
             return 'data' in res ? res.data.token : '';
           },
           dashboardUiConfig: {

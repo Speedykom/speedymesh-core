@@ -6,6 +6,7 @@ import os
 import re
 import time
 from datetime import datetime, timezone
+from http.cookies import SimpleCookie
 from typing import Any
 
 import requests
@@ -641,10 +642,14 @@ class SupersetChartClient:
 
     def create_chart(self, payload: dict[str, Any]) -> dict[str, Any]:
         headers = self.api.authorize({"Content-Type": "application/json"})
-        csrf_token = self._get_csrf_token()
+        csrf_token, session_cookie = self._get_csrf_token()
         if csrf_token:
             headers["X-CSRFToken"] = csrf_token
             headers["X-CSRF-TOKEN"] = csrf_token
+            # the token is only valid with the session it was issued for (SPEED-982)
+            if session_cookie:
+                headers["Cookie"] = session_cookie
+                headers["Referer"] = self.base_url
 
         try:
             response = requests.post(self._url("chart/"), headers=headers, json=payload, timeout=30)
@@ -681,7 +686,14 @@ class SupersetChartClient:
             "raw": body,
         }
 
-    def _get_csrf_token(self) -> str | None:
+    def _get_csrf_token(self) -> tuple[str | None, str]:
+        """Superset's CSRF token plus the session cookie it was issued with.
+
+        SESSION_COOKIE_DOMAIN is the public domain while this client talks to
+        the internal host, so requests' cookiejar discards the cookie and the
+        write is refused with "The CSRF session token is missing" (SPEED-982).
+        Read the raw Set-Cookie header and send it back on the write.
+        """
         try:
             response = requests.get(
                 self._url("security/csrf_token/"),
@@ -689,16 +701,27 @@ class SupersetChartClient:
                 timeout=30,
             )
         except requests.RequestException:
-            return None
+            return None, ""
         if response.status_code >= 400:
-            return None
+            return None, ""
         try:
             body = response.json()
         except ValueError:
-            return None
+            return None, ""
         if not isinstance(body, dict):
-            return None
-        return body.get("result")
+            return None, ""
+        return body.get("result"), self._session_cookie(response)
+
+    @staticmethod
+    def _session_cookie(response: requests.Response) -> str:
+        """Cookie header rebuilt from Set-Cookie, values only: SimpleCookie
+        keeps Domain/Path/Secure as attributes, so they are never echoed back."""
+        raw = response.headers.get("Set-Cookie", "")
+        if not raw:
+            return ""
+        jar = SimpleCookie()
+        jar.load(raw)
+        return "; ".join(f"{name}={morsel.value}" for name, morsel in jar.items())
 
     @staticmethod
     def _decode_json_response(response: requests.Response, code: str, message: str) -> Any:

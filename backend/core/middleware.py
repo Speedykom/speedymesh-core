@@ -24,9 +24,26 @@ from django.http.response import JsonResponse
 from django.utils.deprecation import MiddlewareMixin
 from rest_framework.exceptions import AuthenticationFailed, NotAuthenticated, PermissionDenied
 
+from keycloak.exceptions import KeycloakConnectionError
+
+from core.request_id import safe_request_route
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid
 
 logger = logging.getLogger(__name__)
+
+
+def _identity_provider_unavailable(exc: Exception) -> bool:
+    """True when the call failed because Keycloak is unreachable or broken.
+
+    A token the identity provider rejects is a 401. A timeout, a refused
+    connection or a 5xx from Keycloak says nothing about the token, and
+    answering 401 there tells the portal the session is over: it drops the
+    user to the login page in the middle of their work (SPEED-1040).
+    """
+    if isinstance(exc, KeycloakConnectionError):
+        return True
+    code = getattr(exc, "response_code", None)
+    return isinstance(code, int) and code >= 500
 
 
 class KeycloakMiddleware(MiddlewareMixin):
@@ -92,7 +109,11 @@ class KeycloakMiddleware(MiddlewareMixin):
                 return None
 
         if "HTTP_AUTHORIZATION" not in request.META:
-            logger.warning("No Authorization header for %s", request.path_info)
+            logger.warning(
+                "No Authorization header method=%s route=%s",
+                request.method,
+                safe_request_route(request),
+            )
             return JsonResponse({"detail": NotAuthenticated.default_detail}, status=NotAuthenticated.status_code)
 
         try:
@@ -141,7 +162,13 @@ class KeycloakMiddleware(MiddlewareMixin):
                 #  key=client_public_key,
                 #   options={"verify_aud": False}
             )
-        except Exception:
+        except Exception as exc:
+            if _identity_provider_unavailable(exc):
+                logger.error("Keycloak permission lookup unavailable: %s", exc)
+                return JsonResponse(
+                    {"detail": "Identity provider unavailable, please retry."},
+                    status=503,
+                )
             return JsonResponse(
                 {"detail": AuthenticationFailed.default_detail}, status=AuthenticationFailed.status_code
             )
@@ -155,7 +182,13 @@ class KeycloakMiddleware(MiddlewareMixin):
             # Add to userinfo to the view
             try:
                 request.userinfo = keycloak.userinfo(token)
-            except Exception:
+            except Exception as exc:
+                if _identity_provider_unavailable(exc):
+                    logger.error("Keycloak userinfo unavailable: %s", exc)
+                    return JsonResponse(
+                        {"detail": "Identity provider unavailable, please retry."},
+                        status=503,
+                    )
                 return JsonResponse(
                     {"detail": AuthenticationFailed.default_detail}, status=AuthenticationFailed.status_code
                 )
@@ -175,7 +208,9 @@ class AppControlMiddleware:
         return self.get_response(request)
 
     def _get_app_from_path(self, path):
+        url_prefixes = getattr(settings, "CONTROLLABLE_APP_URL_PREFIXES", {})
         for app in settings.CONTROLLABLE_APPS:
-            if path.startswith(f"/api/{app}/"):
+            prefix = url_prefixes.get(app, app)
+            if path.startswith(f"/api/{prefix}/"):
                 return app
         return None

@@ -71,6 +71,7 @@ import { Unauthorized } from '@/common/components/ui/Unauth';
 import getConfig from 'next/config';
 import { DATA_PRODUCT_TAB_QUERY_VALUES } from '@/common/constants/notificationTargets';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { usePermission } from '@/common/hooks/use-permission';
 import { ErrorState } from '@/common/components/ui/ErrorState';
 
 const { publicRuntimeConfig } = getConfig();
@@ -310,6 +311,8 @@ export default function DataProductDetailsPage() {
     });
   };
 
+  const { hasPermission: hasOrgScopePermission } = usePermission();
+
   const backToList = useCallback(
     () =>
       router.push(
@@ -394,6 +397,14 @@ export default function DataProductDetailsPage() {
   }
 
   if (rolesLoading || permissionLoading) return <Loading />;
+  if (!hasOrgScopePermission('data-product:read')) {
+    return (
+      <Layout>
+        <Unauthorized />
+      </Layout>
+    );
+  }
+
   if (rolesError || permissionError) {
     return (
       <Layout>

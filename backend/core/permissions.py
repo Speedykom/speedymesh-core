@@ -25,3 +25,36 @@ class IsKeycloakAuthenticated(BasePermission):
             return bool(get_current_user(request))
         except Exception:
             return False
+
+
+class IsNotOrganizationAdmin(BasePermission):
+    """
+    Defense-in-depth: blocks Organization Admins from data-layer resources
+    (Data Products, Pipelines, Data Contracts) even if the Keycloak
+    authorization policy is ever misconfigured. Org Admins are scoped to
+    organization-level management only (org settings + org admin
+    invitations/accounts). See SPEED-511.
+
+    Super Admins are exempt: an account can hold both 'super_admin' and
+    'organization_admin' realm roles, and holding Org Admin must not reduce
+    Super Admin access.
+
+    Fails closed (denies) when request.current_user is unset. IsKeycloakAuthenticated
+    can return True without guaranteeing current_user was populated
+    (e.g. via userinfo/session paths), and CurrentUserMiddleware sets current_user to
+    None on any exception while building the context. Since this class exists specifically to
+    catch cases where the primary Keycloak authorization policy might be misconfigured, an
+    unresolved role must be treated as a denial, not as "not an Org Admin". Otherwise, it would let a
+    request through with the uncertainty this guard is meant to close.
+    """
+
+    message = "Organization Admins do not have access to this resource."
+
+    def has_permission(self, request, view):
+        current_user = getattr(request, "current_user", None)
+        if current_user is None:
+            return False
+        roles = current_user.get("roles") or []
+        if "super_admin" in roles:
+            return True
+        return "organization_admin" not in roles

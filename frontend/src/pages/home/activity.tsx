@@ -12,7 +12,7 @@ import { useGetOrgRecentActivityQuery } from '@/modules/org-dashboard/org-dashbo
 import { useGetTeamRecentActivityQuery } from '@/modules/team-dashboard/team-dashboard';
 import { useGetUserRecentActivityQuery } from '@/modules/user-dashboard/user-dashboard';
 import type { ActivityItem } from '@/modules/superadmin-dashboard/interface';
-import { ActivityFeed } from '@/modules/home/components/ActivityFeed';
+import { ActivityFeed } from '@/common/components/ui/ActivityFeed';
 
 // One page is fetched from the server at a time (server-side limit/offset).
 // Event-type scoping per role is applied server-side, so the client renders
@@ -79,6 +79,11 @@ function PaginatedActivityFeed({
         activities={activities}
         isLoading={isLoading}
         noActivityLabel={noActivityLabel}
+        eventLabel={(type) =>
+          t(`homeDashboard.eventType.${type}`, {
+            defaultValue: type.replace(/_/g, ' '),
+          })
+        }
       />
 
       {knownTotal > 0 && (
@@ -157,7 +162,7 @@ function ActivityPageShell({ children }: { children: React.ReactNode }) {
             transition={{ duration: 0.4, ease: 'easeOut' }}
           >
             <Link
-              href="/home"
+              href="/home/dashboard"
               className="inline-flex items-center gap-1.5 text-[13px] font-medium text-gray-500 hover:text-gray-800 transition-colors mb-4"
             >
               <ArrowLeft size={16} />

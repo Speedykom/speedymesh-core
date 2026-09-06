@@ -1819,6 +1819,7 @@
     "dataContracts": "Data Contracts",
     "dataCatalog": "Data Catalog",
     "dataProducts": "My Data Products",
+    "dataspace": "Dataspace",
     "home": "Home",
     "manage": "Manage",
     "pipelines": "Data Pipelines",
@@ -2866,7 +2867,9 @@
     "emptyState": {
       "noTeamYet": "No Team Yet",
       "description": "Create your first Team to start managing users, teams, and resources.",
-      "createBtn": "Create Team"
+      "createBtn": "Create Team",
+      "noTeamsReadOnlyTitle": "No Teams",
+      "noTeamsReadOnlyDescription": "This organization doesn't have any teams yet."
     }
   },
   "createOrgModal": {

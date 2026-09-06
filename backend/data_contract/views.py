@@ -28,7 +28,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
 
+from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_contract.models import DataContract as DataContractModel
+from data_contract.permissions import IsMinioWebhookCaller
 from data_product.models import DataProduct as DataProductModel
 from data_product.models import ValidationResult
 from data_product.serializers import ValidationResultSerializer
@@ -89,7 +91,7 @@ def contract_owner_id(data_contract):
     """
     try:
         return next(member.get("userID") for member in data_contract.team if member.get("role") == "owner")
-    except (StopIteration, TypeError):
+    except (StopIteration, TypeError, AttributeError):
         return None
 
 
@@ -120,6 +122,7 @@ class DataContractViewSet(ViewSet):
     ViewSet for creating, retrieving, updating, and deleting DataContract objects in the DB.
     """
 
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-contract:read",
         "PUT": "data-contract:update",
@@ -822,6 +825,10 @@ class DataContractViewSet(ViewSet):
 
 
 class MinioWebhookView(APIView):
+    # The route is Keycloak-exempt; MinIO is the only intended caller and it
+    # must present the shared webhook token (SPEED-1025).
+    permission_classes = [IsMinioWebhookCaller]
+
     @swagger_auto_schema(
         operation_summary="MinIO webhook — trigger data contract validation",
         operation_description="Receives MinIO bucket notifications. Triggers validation when a parquet or YAML file is uploaded.",

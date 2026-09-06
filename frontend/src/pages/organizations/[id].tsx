@@ -1,7 +1,11 @@
 import Layout from '@/common/components/layout/Layout';
 import PageHeading from '@/common/components/ui/PageHeading';
 import TeamManagement from '@/common/components/SuperAdmin/team-management';
-import { useGetOrganizationQuery } from '@/modules/admin/admin';
+import {
+  useGetOrganizationQuery,
+  useGetRealmRoleOfUserQuery,
+} from '@/modules/admin/admin';
+import { Unauthorized } from '@/common/components/ui/Unauth';
 import { Card } from '@tremor/react';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
@@ -14,10 +18,23 @@ export default function OrganizationDetails() {
   const router = useRouter();
   const id = router.query.id as string;
   const { data: teams, isLoading } = useGetOrganizationQuery({ id });
+  const { data: roleData, isLoading: roleLoading } =
+    useGetRealmRoleOfUserQuery();
+  const isSuperAdmin = roleData?.user_data.role === 'super_admin';
 
   const handleGoBack = () => {
     router.back();
   };
+
+  if (roleLoading) return null;
+
+  if (!isSuperAdmin) {
+    return (
+      <Layout>
+        <Unauthorized />
+      </Layout>
+    );
+  }
 
   return (
     <Layout>
@@ -86,6 +103,7 @@ export default function OrganizationDetails() {
           teams={teams?.teams || []}
           organization_name={teams?.organization_name || ''}
           isLoading={isLoading}
+          allowManageTeams={false}
         />
       </div>
     </Layout>

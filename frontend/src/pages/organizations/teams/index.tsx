@@ -14,11 +14,11 @@ export default function OrganizationDetails() {
   const { data, isLoading } = useGetTeamsOfOrganizationAdminQuery({});
   const { data: roleData, isLoading: roleLoading } =
     useGetRealmRoleOfUserQuery();
-  const isSuperAdmin = roleData?.user_data.role === 'super_admin';
+  const isOrganizationAdmin = roleData?.user_data.role === 'organization_admin';
 
   if (roleLoading) return null;
 
-  if (isSuperAdmin) {
+  if (!isOrganizationAdmin) {
     return (
       <Layout>
         <Unauthorized />

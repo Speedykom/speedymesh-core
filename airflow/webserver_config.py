@@ -30,6 +30,47 @@ AIRFLOW_KEYCLOAK_INTERNAL_URL = os.getenv("AIRFLOW_KEYCLOAK_INTERNAL_URL")
 AIRFLOW_KEYCLOAK_ADMIN_USERNAME = os.getenv("AIRFLOW_KEYCLOAK_ADMIN_USERNAME")
 AIRFLOW_KEYCLOAK_ADMIN_PASSWORD = os.getenv("AIRFLOW_KEYCLOAK_ADMIN_PASSWORD")
 
+
+def _resolve_keycloak_ssl_verify():
+    """What to pass as ``verify=`` on every Keycloak call (SPEED-888).
+
+    Same variable names and same shape as the backend's
+    ``settings.KEYCLOAK_SSL_VERIFY``, so the platform has one mechanism
+    instead of two: an explicit CA bundle wins, otherwise verification is on
+    unless it is switched off on purpose. ``requests`` accepts either a bool
+    or a path here.
+
+    Not *identical* to the backend, and deliberately so. The backend uses
+    django-environ's ``env.bool``; this file has no such dependency and parses
+    the string itself. The accepted words are django-environ's, but without
+    trimming whitespace, so any value this file cannot read as an explicit
+    "yes" leaves verification switched on. The set of inputs that disable
+    verification here is therefore a subset of the backend's, never a
+    superset: a mismatch can only ever fail towards verifying.
+
+    Only local development needs the bundle, because it terminates TLS with a
+    self-signed CA. Dev and production use real certificates, where the system
+    trust store is already correct and no path has to be configured.
+    """
+    bundle = os.getenv("KEYCLOAK_CA_BUNDLE", "").strip()
+    if bundle:
+        if not os.path.isfile(bundle):
+            # Fail at import rather than leaving it to requests, which raises
+            # an OSError on the first login and reads like an unrelated crash.
+            raise RuntimeError(
+                "KEYCLOAK_CA_BUNDLE points at {!r}, which is not a readable file "
+                "inside this container. Fix the path or the mount; refusing to "
+                "start with an unverifiable Keycloak channel.".format(bundle)
+            )
+        return bundle
+
+    # django-environ's BOOLEAN_TRUE_STRINGS, matched without trimming.
+    disabled = os.getenv("KEYCLOAK_DISABLE_SSL_VERIFICATION", "false")
+    return disabled.lower() not in ("true", "on", "ok", "y", "yes", "1")
+
+
+KEYCLOAK_SSL_VERIFY = _resolve_keycloak_ssl_verify()
+
 AUTH_TYPE = AUTH_OAUTH
 AUTH_USER_REGISTRATION = os.getenv("AUTH_USER_REGISTRATION")
 AUTH_USER_REGISTRATION_ROLE = os.getenv("AUTH_USER_REGISTRATION_ROLE")
@@ -81,23 +122,27 @@ class CustomAuthRemoteUserView(AuthOAuthView):
                     }
                 }
             )
-        except Exception as e:
-            log.error("Error authorizing OAuth access token: {0}".format(e))
+        except Exception as error:
+            log.error("OAuth access token authorization failed error_type=%s", type(error).__name__)
             flash("The request to sign in was denied.", "error")
             return redirect(self.appbuilder.get_url_for_login)
         if resp is None:
             flash("You denied the request to sign in.", "warning")
             return redirect(self.appbuilder.get_url_for_login)
-        log.debug("OAUTH Authorized resp: {0}".format(resp))
+        log.debug("OAuth token exchange completed provider=%s", provider)
         # Retrieves specific user info from the provider
         try:
             self.appbuilder.sm.set_oauth_session(provider, resp)
             userinfo = self.appbuilder.sm.oauth_user_info(provider, resp)
-        except Exception as e:
-            log.error("Error returning OAuth user info: {0}".format(e))
+        except Exception as error:
+            log.error(
+                "OAuth user info retrieval failed provider=%s error_type=%s",
+                provider,
+                type(error).__name__,
+            )
             user = None
         else:
-            log.debug("User info retrieved from {0}: {1}".format(provider, userinfo))
+            log.debug("OAuth user info retrieved provider=%s", provider)
             # User email is not whitelisted
             if provider in self.appbuilder.sm.oauth_whitelists:
                 whitelist = self.appbuilder.sm.oauth_whitelists[provider]
@@ -149,7 +194,7 @@ class CustomSecurityManager(AirflowSecurityManager):
         if provider in ["keycloak", "keycloak_before_17"]:
             me = self.appbuilder.sm.oauth_remotes[provider].get(
                 f"{AIRFLOW_KEYCLOAK_EXTERNAL_URL}/realms/{AIRFLOW_KEYCLOAK_APP_REALM}/protocol/openid-connect/userinfo",
-                verify=False,
+                verify=KEYCLOAK_SSL_VERIFY,
             )
             me.raise_for_status()
             data = me.json()
@@ -171,8 +216,6 @@ class CustomSecurityManager(AirflowSecurityManager):
                 resp["access_token"], 
                 True
             )
-            # logger.debug("Full User info from Keycloak: %s", full_data)
-
             return {
                 "username": data.get("preferred_username", ""),
                 "first_name": data.get("given_name", ""),
@@ -199,7 +242,7 @@ class CustomSecurityManager(AirflowSecurityManager):
                     client_id=AIRFLOW_KEYCLOAK_CLIENT_ID,
                     realm_name=AIRFLOW_KEYCLOAK_APP_REALM,
                     client_secret_key=AIRFLOW_KEYCLOAK_CLIENT_SECRET,
-                    verify=False,
+                    verify=KEYCLOAK_SSL_VERIFY,
                 )  # @todo : add env var for local dev
                 KEYCLOAK_PUBLIC_KEY = (
                     "-----BEGIN PUBLIC KEY-----\n"
@@ -217,7 +260,7 @@ class CustomSecurityManager(AirflowSecurityManager):
                         password=AIRFLOW_KEYCLOAK_ADMIN_PASSWORD,
                         realm_name=AIRFLOW_KEYCLOAK_APP_REALM,
                         user_realm_name="master",
-                        verify=False,
+                        verify=KEYCLOAK_SSL_VERIFY,
                     )
                     sessions = keycloak_admin.get_sessions(user_id=full_data["sub"])
 

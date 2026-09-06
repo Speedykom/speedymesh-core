@@ -674,7 +674,7 @@ class TeamDashboardStatsView(APIView):
                 pipeline_failures = Pipeline.objects.filter(
                     owner_id__in=member_uuids,
                     updated_at__gte=seven_days_ago,
-                    check_status="error",
+                    check_status="failed",
                 ).count()
             except Exception:
                 pipeline_failures = 0

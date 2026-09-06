@@ -16,6 +16,7 @@ from utils.keycloak_auth import (
     get_current_user_organizations,
     get_current_user_teams,
     get_keycloak_admin,
+    get_recorded_organization_admin_id,
     retrieve_current_user_id,
 )
 from utils.policy_team_manager import can_remove_from_group
@@ -81,6 +82,41 @@ def may_administer_team(request, *args, **kwargs):
         for organization in (get_current_user_organizations(actor_id) or [])
         if organization.get("path")
     )
+
+
+def may_create_team_in_org(request, *args, **kwargs):
+    """Prove the caller administers the organization a new team is created under.
+
+    The scope gate only proves the caller may use the team-creation endpoint;
+    it says nothing about which organization the new team lands in.
+
+    ``organization_admin`` is a global realm role, and organization
+    membership is not admin-of-that-organization either — the same
+    conflation ``may_administer_team`` has for teams (see #874). An actor
+    who administers org A but is merely a *member* of org B must not pass
+    this check for B.
+
+    ``get_recorded_organization_admin_id`` is the reliable source here: it
+    reads the admin recorded directly on the target organization's own
+    ``organization_admin`` attribute (like ``may_administer_team``'s own
+    ``team_admin`` lookup does for teams), rather than scanning the org's
+    membership for whoever holds the global role first — which is exactly
+    what let an admin of one org pass for another (SPEED-995 review).
+    """
+    organization_name = (getattr(request, "data", None) or {}).get("organization_name", "").strip()
+    if not organization_name:
+        return False
+
+    actor_id = retrieve_current_user_id(request)
+    if not actor_id:
+        return False
+
+    admin = get_keycloak_admin()
+    organization = admin.get_group_by_path(f"/{organization_name}")
+    if not organization:
+        return False
+
+    return get_recorded_organization_admin_id(organization) == actor_id
 
 
 # Create your views here.
@@ -203,6 +239,7 @@ class TeamsView(APIView):
             500: "Internal server error",
         },
     )
+    @object_access_required(may_create_team_in_org)
     def post(self, request):
         try:
             team_name = request.data.get("team_name", "").strip()

@@ -12,7 +12,7 @@
     "partnerLogo": { "enabled": false, "src": "", "alt": "", "href": null }
   },
   "features": {
-    "cohis": true
+    "cohis": false
   },
   "i18nOverrides": {
     "en": {},

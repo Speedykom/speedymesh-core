@@ -27,7 +27,7 @@ def scan_file_for_viruses(uploaded_file):
     except ClamAVScanError:
         raise
     except Exception as exc:
-        logger.exception("ClamAV scan failed")
+        logger.error("ClamAV scan failed error_type=%s", type(exc).__name__)
         raise ClamAVScanError(str(exc)) from exc
 
 

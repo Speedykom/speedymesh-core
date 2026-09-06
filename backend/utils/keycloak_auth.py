@@ -352,6 +352,24 @@ def get_organization_admin(organization_id):
         member_realm_roles = [realm_role["name"] for realm_role in keycloak_admin.get_realm_roles_of_user(member["id"])]
         if "organization_admin" in member_realm_roles:
             return member
+
+
+def get_recorded_organization_admin_id(organization):
+    """The user id recorded in this organization's own ``organization_admin``
+    attribute, or ``None`` if it was never recorded.
+
+    Unlike ``get_organization_admin``, which scans the group's members for
+    whoever holds the ``organization_admin`` realm role, this reads a value
+    stored on the organization itself. The realm role is global to the
+    user, not scoped to any one organization, so a member who administers a
+    *different* organization but merely belongs to this one can be the
+    first role holder that scan finds — see SPEED-995. Takes the already
+    fetched group dict (matching how ``may_administer_team`` reads a
+    team's own ``team_admin`` attribute) so callers avoid a redundant
+    lookup.
+    """
+    recorded = (organization.get("attributes") or {}).get("organization_admin") or []
+    return recorded[3] if len(recorded) >= 4 else None
     return None
 
 

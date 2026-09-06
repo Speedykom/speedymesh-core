@@ -2798,7 +2798,9 @@
     "emptyState": {
       "noTeamYet": "Aucune équipe pour l'instant",
       "description": "Créez votre première équipe pour commencer à gérer les utilisateurs, les équipes et les ressources.",
-      "createBtn": "Créer une équipe"
+      "createBtn": "Créer une équipe",
+      "noTeamsReadOnlyTitle": "Aucune équipe",
+      "noTeamsReadOnlyDescription": "Cette organisation n'a pas encore d'équipe."
     }
   },
   "createOrgModal": {

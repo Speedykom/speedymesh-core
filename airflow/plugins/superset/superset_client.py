@@ -40,9 +40,6 @@ class SupersetClient:
                 headers['Referer'] = self._base_url
         return headers
 
-    def get_csrf_token(self) -> str:
-        return self.get_csrf_session()[0]
-
     def get_csrf_session(self) -> Tuple[str, str]:
         """Return Superset's CSRF token together with the session cookie it belongs to.
 

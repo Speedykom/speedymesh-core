@@ -1,6 +1,7 @@
-import type { ReactNode, ElementType } from 'react';
+import type { ReactNode, ElementType, CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
+import { ChevronRight } from 'lucide-react';
 
 interface BaseProps {
   label: string;
@@ -42,14 +43,21 @@ const MotionLink = motion(Link);
 const linkFocusStyles =
   'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2';
 
-/** Renders a plain div when `href` is absent, or a focusable/keyboard-activatable link when set. Only linked cards get the hover lift. */
+/** Small persistent affordance signalling a card leads somewhere, shown at rest (not just on hover). */
+const LinkAffordance = () => (
+  <ChevronRight className="absolute top-3 right-3 w-4 h-4 text-gray-300" />
+);
+
+/** Renders a focusable/keyboard-activatable link when `href` is set, or a plain motion div otherwise. All cards keep the hover lift. */
 function CardShell({
   href,
   className,
+  style,
   children,
 }: {
   href?: string;
   className: string;
+  style?: CSSProperties;
   children: ReactNode;
 }) {
   if (href) {
@@ -57,14 +65,20 @@ function CardShell({
       <MotionLink
         href={href}
         whileHover={hoverAnimation}
-        className={`${className} ${linkFocusStyles}`}
+        className={`relative ${className} ${linkFocusStyles}`}
+        style={style}
       >
         {children}
+        <LinkAffordance />
       </MotionLink>
     );
   }
 
-  return <div className={className}>{children}</div>;
+  return (
+    <motion.div whileHover={hoverAnimation} className={className} style={style}>
+      {children}
+    </motion.div>
+  );
 }
 
 export function StatCard(props: StatCardProps) {
@@ -75,6 +89,10 @@ export function StatCard(props: StatCardProps) {
       <CardShell
         href={href}
         className={`flex items-center justify-between gap-3 p-4 rounded-lg border border-[#EBE6E8] ${className}`}
+        style={{
+          borderLeftWidth: '4px',
+          borderLeftColor: props.borderColor,
+        }}
       >
         <span className="text-[13px] text-gray-500 truncate min-w-0">
           {label}

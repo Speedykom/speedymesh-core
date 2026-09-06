@@ -31,4 +31,9 @@ python manage.py migrate
 python manage.py create_predefined_tags
 python manage.py create_predefined_domains
 
+# Organizations created before SPEED-995 carry no organization_admin attribute
+# and their admins cannot create teams until it is recorded. Idempotent; a
+# failure here must not keep the backend down.
+python manage.py backfill_organization_admins || echo "organization_admin backfill failed, team creation stays denied for unrecorded organizations"
+
 exec "$@"

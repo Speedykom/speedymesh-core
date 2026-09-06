@@ -15,6 +15,8 @@ import { useTranslation } from 'react-i18next';
 import EntityCard from '@/common/components/ui/EntityCard';
 import { Status } from '@/common/components/ui/Status';
 
+const FALLBACK_THUMBNAIL = '/dashboard-card-fallback.svg';
+
 interface DashboardCardData {
   id: string;
   dashboard_title: string;
@@ -99,11 +101,14 @@ const ListDashboardCard = ({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         className="w-full h-full object-cover transition-transform duration-500 group-hover/hero:scale-[1.04]"
-        src={thumbnailUrl ?? '/dashboard-card-fallback.svg'}
+        src={thumbnailUrl ?? FALLBACK_THUMBNAIL}
         alt={data?.dashboard_title || 'dashboard'}
         onError={(e) => {
-          (e.currentTarget as HTMLImageElement).src =
-            '/dashboard-card-fallback.svg';
+          // Assigning src restarts the load, so a failing fallback must not be
+          // re-assigned or the image retries without end (SPEED-1035).
+          const img = e.currentTarget as HTMLImageElement;
+          if (!img.src.endsWith(FALLBACK_THUMBNAIL))
+            img.src = FALLBACK_THUMBNAIL;
         }}
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent pointer-events-none" />

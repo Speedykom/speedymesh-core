@@ -2,33 +2,17 @@
 
 import logging
 import os
-import xml.etree.ElementTree as ET
 
 from airflow.exceptions import AirflowException
 from airflow.models import Variable
 from minio import Minio
 
+from speedymesh.pipeline_rewrite import rewrite_pipeline_content
+
 task_logger = logging.getLogger("airflow.task")
 
 PIPELINES_BUCKET = "pipelines"
 HOP_PROJECT_DIR = "/hop/config/projects/default"
-
-# Hop resolves these at run time; they are not Python placeholders.
-PARQUET_OUTPUT_TARGET = "minio://data-products/${user_id}/${dag_display_name}/${dag_id}"
-
-
-def update_parquet_filename_in_content(xml_content: str, new_filename: str) -> str:
-    """Point every ParquetFileOutput transform at ``new_filename``."""
-    root = ET.fromstring(xml_content)
-
-    for transform in root.findall("transform"):
-        transform_type = transform.find("type")
-        if transform_type is not None and transform_type.text == "ParquetFileOutput":
-            filename_base = transform.find("filename_base")
-            if filename_base is not None:
-                filename_base.text = new_filename
-
-    return ET.tostring(root, encoding="unicode")
 
 
 def download_pipeline(user_id: str, pipeline_file: str) -> str:
@@ -59,8 +43,7 @@ def download_pipeline(user_id: str, pipeline_file: str) -> str:
     try:
         with open(target_path, "r+") as handle:
             content = handle.read()
-            updated = content.replace("${PROJECT_HOME}", "/files/")
-            updated = update_parquet_filename_in_content(updated, PARQUET_OUTPUT_TARGET)
+            updated = rewrite_pipeline_content(content, user_id)
             handle.seek(0)
             handle.write(updated)
             handle.truncate()

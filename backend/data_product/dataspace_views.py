@@ -18,6 +18,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from audit_log.models import AuditLog
+from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from utils.policy_signing import build_odrl_policy, policy_etag, sign_odrl_policy
 
 from .models import DataspacePublication, DataspaceTransfer
@@ -290,6 +291,7 @@ class DataspaceAssetCursorPagination(CursorPagination):
 
 
 class DataspaceAssetsView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {"GET": "data-product:read"}
 
     @swagger_auto_schema(
@@ -451,6 +453,7 @@ class DataspaceAssetSelfDescriptionSerializer(serializers.ModelSerializer):
 
 
 class DataspaceAssetDetailView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {"GET": "data-product:read"}
 
     @swagger_auto_schema(
@@ -479,6 +482,7 @@ class DataspaceAssetDetailView(APIView):
 
 
 class DataspaceTransferRequestView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {"POST": "data-product:read"}
 
     # Minimal per-plane required keys in `target` (contract §3.4 target table).
@@ -750,6 +754,7 @@ class DataspaceTransferRequestView(APIView):
 
 
 class DataspaceTransferDetailView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {"GET": "data-product:read"}
 
     @swagger_auto_schema(

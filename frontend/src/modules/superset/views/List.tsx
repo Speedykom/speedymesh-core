@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useGetDashboardsQuery } from '../superset';
-import { useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ListDashboardCard } from './list/ListDashboardCard';
 import getConfig from 'next/config';
 import { SearchInput } from '@/common/components/ui/SearchInput';
@@ -30,8 +30,18 @@ const EnabledDashboardList = () => {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [sortBy, setSortBy] = useState<SortOption>('default');
 
-  const updateFavoriteStatus = (dashboardId: string, isFavorite: boolean) =>
-    setFavoriteStatuses((prev) => ({ ...prev, [dashboardId]: isFavorite }));
+  // Stable identity: the card lists this callback as an effect dependency, and a
+  // fresh function on every render re-runs that effect, which sets state here,
+  // which renders again (SPEED-1035).
+  const updateFavoriteStatus = useCallback(
+    (dashboardId: string, isFavorite: boolean) =>
+      setFavoriteStatuses((prev) =>
+        prev[dashboardId] === isFavorite
+          ? prev
+          : { ...prev, [dashboardId]: isFavorite }
+      ),
+    []
+  );
 
   useEffect(() => {
     if (searchQuery !== undefined) setCurrentPage(1);

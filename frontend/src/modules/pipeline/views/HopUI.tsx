@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import {
   RefreshCw,
@@ -12,7 +12,9 @@ import {
 import { useTranslation } from 'react-i18next';
 import {
   useGetHopAvailabilityQuery,
+  useIssueHopProxySessionMutation,
   useLazyRetryHopWorkspaceQuery,
+  useMigrateHopWorkspaceMutation,
 } from '../hop';
 import { useGetPipelineQuery, useUpdatePipelineMutation } from '../pipeline';
 import { toast } from 'react-toastify';
@@ -35,11 +37,27 @@ const formatElapsed = (totalSeconds: number) => {
   return `${m}:${s.toString().padStart(2, '0')}`;
 };
 
+type MigrationHandoffState =
+  | 'editing'
+  | 'handoff_requested'
+  | 'submitting'
+  | 'waiting_for_workspace'
+  | 'outcome_unknown';
+
+type MigrationError = {
+  data?: {
+    workspace_restored?: boolean;
+  };
+};
+
 export const HopUI = ({ name, embedded = false }: HopUIProps) => {
   const { t } = useTranslation();
   const router = useRouter();
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [iframeLoading, setIframeLoading] = useState<boolean>(true);
+  const [migrationHandoff, setMigrationHandoff] =
+    useState<MigrationHandoffState>('editing');
+  const migrationDispatchStarted = useRef(false);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
   const {
@@ -53,6 +71,8 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
 
   const pipelineNotFound =
     (pipelineError as { status?: number } | undefined)?.status === 404;
+  const pipelineMigrationRequired =
+    (pipelineError as { status?: number } | undefined)?.status === 409;
   // poll while the workspace is coming up so the page flips to the Hop UI
   // by itself — the iframe is only mounted once the state is "running"
   const [pollingInterval, setPollingInterval] = useState(0);
@@ -60,29 +80,102 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
     data: hopData,
     error,
     isLoading: hopLoading,
+    isFetching: hopFetching,
     refetch: hopRefetch,
-  } = useGetHopAvailabilityQuery(undefined, { pollingInterval });
-  const [triggerWorkspaceRetry] = useLazyRetryHopWorkspaceQuery();
+  } = useGetHopAvailabilityQuery(undefined, {
+    pollingInterval,
+    refetchOnMountOrArgChange: true,
+  });
+  const [workspaceStatusFresh, setWorkspaceStatusFresh] = useState(false);
+  const [triggerWorkspaceRetry, { isFetching: isRetryingWorkspace }] =
+    useLazyRetryHopWorkspaceQuery();
+  const [migrateWorkspace, { isLoading: isMigrating }] =
+    useMigrateHopWorkspaceMutation();
+  const [issueHopProxySession, { isLoading: isIssuingHopProxySession }] =
+    useIssueHopProxySessionMutation();
+  const [securedIframeUrl, setSecuredIframeUrl] = useState('');
 
   const [updatePipeline] = useUpdatePipelineMutation();
   const [isValidating, setIsValidating] = useState(false);
 
-  const iframeUrl = hopData?.hop_web_ui_url || '';
+  // RTK Query retains the old workspace response across a route remount. Do
+  // not render that cached editor URL until this mount has received a fresh
+  // status response; a migration may have claimed its safety lock in between.
+  useEffect(() => {
+    if (!hopFetching) setWorkspaceStatusFresh(true);
+  }, [hopFetching]);
+
+  const workspace = workspaceStatusFresh ? hopData?.workspace : undefined;
+  const iframeUrl = workspaceStatusFresh ? hopData?.hop_web_ui_url || '' : '';
+  const editorAvailable = workspace?.editor_available ?? Boolean(iframeUrl);
+  const proxySessionReady =
+    securedIframeUrl === iframeUrl && Boolean(iframeUrl);
+  const migrationEditorAvailable =
+    !embedded &&
+    pipelineMigrationRequired &&
+    hopData?.workspace?.state === 'migration_required' &&
+    editorAvailable &&
+    proxySessionReady;
+
+  // Browser iframes cannot attach the SPA bearer token. Exchange it for a
+  // short-lived, HttpOnly cookie on the frontend origin before rendering Hop.
+  // A stale URL is never reused after lifecycle status changes.
+  useEffect(() => {
+    let cancelled = false;
+    if (!iframeUrl || !editorAvailable) {
+      setSecuredIframeUrl('');
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    setSecuredIframeUrl('');
+    const issueSession = () =>
+      issueHopProxySession()
+        .unwrap()
+        .then(() => {
+          if (!cancelled) setSecuredIframeUrl(iframeUrl);
+        })
+        .catch(() => {
+          if (!cancelled) setSecuredIframeUrl('');
+        });
+    void issueSession();
+    // Keep an editing session alive without ever exposing its credential to
+    // JavaScript. The backend session lasts five minutes.
+    const refreshId = window.setInterval(() => void issueSession(), 240000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(refreshId);
+    };
+  }, [editorAvailable, iframeUrl, issueHopProxySession]);
 
   // workspace lifecycle: none | starting | queued | running | error
   // (fallback for a backend without the workspace field: url ⇒ running).
   // a transient poll error (dev-server reload, brief 502) folds into
   // "starting" so the page keeps polling and recovers, instead of stranding
   // the user on a terminal error screen.
-  const workspace = hopData?.workspace;
   const wsState: string =
     workspace?.state ?? (iframeUrl ? 'running' : error ? 'starting' : 'none');
   const queuePosition: number | null = workspace?.queue_position ?? null;
+  const migrationIsActive =
+    pipelineMigrationRequired &&
+    wsState === 'migration_required' &&
+    !editorAvailable;
+  const migrationOutcomeUnknown =
+    pipelineMigrationRequired && wsState === 'error' && !editorAvailable;
 
   useEffect(() => {
-    const busy = wsState === 'starting' || wsState === 'queued';
+    // An unknown request outcome may mean the allocator is busy while the
+    // migration continues. Keep asking the authoritative endpoint instead of
+    // requiring a reload before the editor can safely recover.
+    const busy =
+      wsState === 'starting' ||
+      wsState === 'queued' ||
+      migrationIsActive ||
+      migrationOutcomeUnknown ||
+      migrationHandoff === 'outcome_unknown';
     setPollingInterval(busy ? 4000 : 0);
-  }, [wsState]);
+  }, [migrationHandoff, migrationIsActive, migrationOutcomeUnknown, wsState]);
 
   // elapsed seconds since the workspace started booting
   const [elapsed, setElapsed] = useState(0);
@@ -101,15 +194,87 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
 
   const handleWorkspaceRetry = async () => {
     try {
-      await triggerWorkspaceRetry();
+      await triggerWorkspaceRetry().unwrap();
+    } catch {
+      toast.error(t('hop.migration.outcomeUnknown'), {
+        position: 'top-right',
+      });
     } finally {
       hopRefetch();
+      pipelineQueryRefetch?.();
     }
   };
 
+  const handleWorkspaceMigration = () => {
+    if (!window.confirm(t('hop.migration.confirmation'))) return;
+    // The layout effect below owns dispatch. This state transition commits the
+    // iframe removal before the migration request can reach the backend.
+    setMigrationHandoff('handoff_requested');
+  };
+
   useEffect(() => {
-    setIframeLoading(Boolean(iframeUrl));
-  }, [iframeUrl]);
+    setIframeLoading(Boolean(securedIframeUrl));
+  }, [securedIframeUrl]);
+
+  useLayoutEffect(() => {
+    if (
+      migrationHandoff !== 'handoff_requested' ||
+      migrationDispatchStarted.current
+    ) {
+      return;
+    }
+
+    // A layout effect runs only after React has committed the handoff state to
+    // the DOM. The ref makes this single-shot even under development Strict
+    // Mode's effect checks.
+    migrationDispatchStarted.current = true;
+    setMigrationHandoff('submitting');
+
+    const submitMigration = async () => {
+      try {
+        await migrateWorkspace({ confirm_saved: true }).unwrap();
+        setMigrationHandoff('waiting_for_workspace');
+        setPollingInterval(4000);
+      } catch (error) {
+        const rollbackConfirmed =
+          (error as MigrationError)?.data?.workspace_restored === true;
+        // A network error or timeout cannot prove the backend did not already
+        // checkpoint or replace the workspace. Restore editing only when the
+        // server explicitly confirms that rollback completed.
+        setMigrationHandoff(rollbackConfirmed ? 'editing' : 'outcome_unknown');
+        toast.error(
+          rollbackConfirmed
+            ? t('hop.migration.failed')
+            : t('hop.migration.outcomeUnknown'),
+          { position: 'top-right' }
+        );
+      } finally {
+        migrationDispatchStarted.current = false;
+        hopRefetch();
+        pipelineQueryRefetch?.();
+      }
+    };
+
+    void submitMigration();
+  }, [hopRefetch, migrateWorkspace, migrationHandoff, pipelineQueryRefetch, t]);
+
+  useEffect(() => {
+    if (migrationHandoff === 'outcome_unknown') {
+      // Resume only from an authoritative safe state: a current workspace or
+      // a legacy workspace whose editor URL was deliberately made available.
+      if (
+        wsState === 'running' ||
+        (wsState === 'migration_required' && editorAvailable)
+      ) {
+        setMigrationHandoff('editing');
+      }
+      return;
+    }
+
+    if (wsState !== 'migration_required') {
+      setMigrationHandoff('editing');
+    }
+  }, [editorAvailable, migrationHandoff, wsState]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -146,12 +311,12 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
     } catch {}
 
     setTimeout(() => {
-      if (!iframeRef.current || !iframeUrl) {
+      if (!iframeRef.current || !securedIframeUrl) {
         setIframeLoading(false);
         return;
       }
 
-      const [withoutHash, ...hashParts] = iframeUrl.split('#');
+      const [withoutHash, ...hashParts] = securedIframeUrl.split('#');
       const hash = hashParts.length ? `#${hashParts.join('#')}` : '';
 
       const separator = withoutHash.includes('?') ? '&' : '?';
@@ -237,7 +402,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
 
         <button
           onClick={() => setIsFullscreen(true)}
-          disabled={!iframeUrl}
+          disabled={!securedIframeUrl}
           className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#374151] hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
         >
           <Maximize2 className="w-4 h-4" />
@@ -288,7 +453,62 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
     );
   }
 
-  if (pipelineError) {
+  if (
+    pipelineMigrationRequired &&
+    !migrationEditorAvailable &&
+    !migrationIsActive &&
+    !migrationOutcomeUnknown &&
+    !isIssuingHopProxySession
+  ) {
+    if (embedded) {
+      return (
+        <div className="h-48 flex flex-col items-center justify-center bg-amber-50 border-2 border-dashed border-amber-300 rounded-[8px] gap-3 px-4 text-center">
+          <AlertCircle className="w-8 h-8 text-amber-700" />
+          <p className="text-[13px] text-amber-900">
+            {t('hop.migration.notice')}
+          </p>
+          <button
+            onClick={handleWorkspaceMigration}
+            disabled={isMigrating}
+            className="flex items-center gap-2 h-8 px-4 rounded-[8px] bg-amber-700 text-[13px] text-white transition-colors hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isMigrating
+              ? t('hop.migration.upgrading')
+              : t('hop.migration.action')}
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <div className={CENTERED_STATE}>
+        <div className="flex flex-col items-center gap-4 max-w-md text-center">
+          <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center">
+            <AlertCircle className="w-6 h-6 text-amber-700" />
+          </div>
+          <p className="text-[16px] font-medium text-[#111827]">
+            {t('hop.migration.notice')}
+          </p>
+          <button
+            onClick={handleWorkspaceMigration}
+            disabled={isMigrating}
+            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-amber-700 hover:bg-amber-800 text-[14px] text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <RefreshCw className="w-4 h-4" />
+            {isMigrating
+              ? t('hop.migration.upgrading')
+              : t('hop.migration.action')}
+          </button>
+          <BackButton
+            label={t('pipeline.backToPipelines')}
+            onClick={navigateToPipelines}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (pipelineError && !pipelineMigrationRequired) {
     if (embedded) {
       return (
         <div className="h-48 flex flex-col items-center justify-center bg-[#f9fafb] border-2 border-dashed border-[#d1d5db] rounded-[8px] gap-3">
@@ -362,7 +582,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
   if (embedded) {
     return (
       <div className="w-full">
-        {iframeUrl ? (
+        {securedIframeUrl ? (
           <div className="relative">
             {iframeLoading && (
               <div className="absolute inset-0 flex items-center justify-center bg-white/80 z-10">
@@ -371,7 +591,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
             )}
             <iframe
               ref={iframeRef}
-              src={iframeUrl}
+              src={securedIframeUrl}
               className="w-full border-none"
               style={{ height: '640px' }}
               onLoad={() => setIframeLoading(false)}
@@ -418,12 +638,50 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
         </>
       )}
 
-      {/* iframe area — the Hop UI is only mounted once the workspace is
-          actually running, so a booting instance can never leak a raw
-          502/404 page into the app */}
+      {/* A booting workspace never mounts its iframe. A legacy one remains
+          editable until the user confirms migration, then the handoff screen
+          removes the iframe before the backend checkpoint can begin. */}
       <div className={isFullscreen ? 'flex-1 relative' : 'relative'}>
-        {wsState === 'running' && iframeUrl ? (
+        {migrationHandoff === 'outcome_unknown' ||
+        migrationIsActive ||
+        migrationOutcomeUnknown ||
+        (migrationHandoff !== 'editing' && wsState === 'migration_required') ? (
+          <div className="flex flex-col items-center justify-center gap-3 rounded-[14px] border border-amber-300 bg-amber-50 px-6 py-12 text-center text-amber-900">
+            <PageLoader />
+            <p className="text-[13px]">
+              {migrationHandoff === 'outcome_unknown' || migrationOutcomeUnknown
+                ? t('hop.migration.outcomeUnknown')
+                : t('hop.migration.upgrading')}
+            </p>
+            {(migrationHandoff === 'outcome_unknown' ||
+              migrationOutcomeUnknown) && (
+              <button
+                onClick={handleWorkspaceRetry}
+                disabled={isRetryingWorkspace}
+                className="flex items-center gap-2 h-8 px-4 rounded-[8px] bg-amber-700 text-[13px] text-white transition-colors hover:bg-amber-800"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                {t('hop.migration.checkStatus')}
+              </button>
+            )}
+          </div>
+        ) : (wsState === 'running' || wsState === 'migration_required') &&
+          securedIframeUrl ? (
           <>
+            {wsState === 'migration_required' && (
+              <div className="absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-t-[14px] border border-amber-300 bg-amber-50 px-4 py-3 text-[13px] text-amber-900">
+                <span>{t('hop.migration.notice')}</span>
+                <button
+                  onClick={handleWorkspaceMigration}
+                  disabled={isMigrating}
+                  className="h-8 rounded-[8px] bg-amber-700 px-3 text-white transition-colors hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isMigrating
+                    ? t('hop.migration.upgrading')
+                    : t('hop.migration.action')}
+                </button>
+              </div>
+            )}
             {iframeLoading && (
               <div className="absolute inset-0 flex items-center justify-center bg-white/80 rounded-[14px] z-10">
                 <div className="flex flex-col items-center gap-3">
@@ -436,7 +694,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
             )}
             <iframe
               ref={iframeRef}
-              src={iframeUrl}
+              src={securedIframeUrl}
               className={
                 isFullscreen
                   ? 'w-full h-full border-none'
@@ -555,6 +813,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
             ) : null}
             <button
               onClick={handleWorkspaceRetry}
+              disabled={isRetryingWorkspace}
               className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-primary hover:bg-primary-hover text-[14px] text-white transition-colors"
             >
               <RefreshCw className="w-4 h-4" />

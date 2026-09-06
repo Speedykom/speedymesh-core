@@ -61,6 +61,18 @@ def _resolve_owner_user_id(container):
     return get_user_id_by_username(username)
 
 
+def clear_hop_proxy_session(username):
+    """Revoke an editor cookie without importing ``hop.views`` at startup.
+
+    ``hop.views`` starts this reaper during its module initialization, so a
+    module-level import in the other direction would be circular.  Cleanup
+    runs later in its background thread, after the views module is ready.
+    """
+    from hop.views import clear_hop_proxy_session as clear_session
+
+    clear_session(username)
+
+
 def _run_cleanup(redis_client) -> None:
     while True:
         time.sleep(get_poll_interval())
@@ -105,6 +117,14 @@ def _run_cleanup(redis_client) -> None:
                         f"[hop cleanup] removing {container.name} (sessionless {sessionless_for:.0f}s >= {grace}s)"
                     )
                     try:
+                        # Revoke before releasing the slot.  The proxy cookie
+                        # outlives the normal inactivity grace period, and a
+                        # later allocation may reuse this port for another
+                        # user.  Do not let a stale iframe reach that workspace.
+                        username = _strip_hop_instance_prefix(hop_label)
+                        if not username:
+                            raise ValueError("Hop cleanup could not determine the workspace owner")
+                        clear_hop_proxy_session(username)
                         manager.stop_container(container, remove=True)
                         redis_client.delete(key)
                         logger.info(f"[hop cleanup] removed container {container.name}")

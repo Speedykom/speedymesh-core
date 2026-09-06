@@ -1,0 +1,12 @@
+{
+  "cacheTtlSeconds": "5",
+  "partSize": "5242880",
+  "description": "SpeedyMesh MinIO object storage",
+  "endPointHostname": "",
+  "endPointPort": "9000",
+  "endPointSecure": false,
+  "accessKey": "",
+  "secretKey": "",
+  "region": "us-east-1",
+  "name": "minio"
+}

@@ -362,6 +362,10 @@ KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
     r"^api/auth/request-verify/?$",
     r"^api/auth/me/?$",
     r"^api/auth/logout/?$",
+    # Nginx auth_request uses this narrow endpoint to revoke direct legacy
+    # Hop editor routes during migration. It returns only 204/403 and receives
+    # its route identity from an internal Nginx subrequest, not a browser.
+    r"^api/hop/proxy-access/?$",
     r"^api/auth/password/?$",
     r"^api/superset/csrf/token/?$",
     r"^swagger(/|$)",

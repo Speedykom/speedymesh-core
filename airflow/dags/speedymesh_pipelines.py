@@ -65,9 +65,6 @@ def build_dag(config: dict) -> DAG:
             log_level="Basic",
             hop_params={
                 "user_id": config["user_id"],
-                "minio_ftp": "{{ var.value.minio_access_key }}:"
-                "{{ var.value.minio_secret_key }}@"
-                "{{ var.value.minio_ftp_server }}",
                 "dag_id": config["dag_id"],
                 "dag_display_name": config["display_name"],
             },

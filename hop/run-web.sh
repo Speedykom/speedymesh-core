@@ -22,6 +22,14 @@ envsubst </usr/local/tomcat/webapps/ROOT/WEB-INF/keycloak.template.json >/usr/lo
 
 set -Euo pipefail
 
+# Hop Web does not run the Hop CLI project activation path. Give every runtime
+# variable space the default project's metadata folder as a JVM property so
+# HopVfs can discover and register named providers (including "minio") when a
+# server-executed pipeline first resolves a VFS path.
+HOP_DEFAULT_METADATA_FOLDER="/usr/local/tomcat/webapps/ROOT/config/projects/default/metadata"
+CATALINA_OPTS="${CATALINA_OPTS:-} -DHOP_METADATA_FOLDER=${HOP_DEFAULT_METADATA_FOLDER}"
+export CATALINA_OPTS
+
 log() {
   # shellcheck disable=SC2046
   echo $(date '+%Y/%m/%d %H:%M:%S')" - ${1}"
@@ -106,28 +114,9 @@ else
   log "Not creating a project or environment in the container"
 fi
 
-if [ -n "$USER_ID" ]; then
-  echo "Downloading content for USER_ID: ${USER_ID}"
-  mkdir -p "/usr/local/tomcat/webapps/ROOT/audit/default/"
-  mkdir -p "/files/external_files"
-  
-  # Download data-orch.list if it exists
-  if curl --fail -s -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list "ftp://$MINIO_ACCESS_KEY:$MINIO_SECRET_KEY@$MINIO_HOST/pipelines/opened-pipelines/$USER_ID/data-orch.list"; then
-    echo "Successfully downloaded data-orch.list"
-  else
-    echo "Warning: data-orch.list not found or couldn't be downloaded"
-    touch /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list
-  fi
-
-  if wget --spider --user=$MINIO_ACCESS_KEY --password=$MINIO_SECRET_KEY "ftp://$MINIO_HOST/pipelines/external_files/$USER_ID/" 2>/dev/null; then
-    wget -r -nd "ftp://$MINIO_ACCESS_KEY:$MINIO_SECRET_KEY@$MINIO_HOST/pipelines/external_files/$USER_ID/" -P /files/external_files/
-    echo "External files downloaded successfully"
-  else
-    echo "No external files found for USER_ID: ${USER_ID}"
-  fi
-else
-  echo "Error: USER_ID environment variable is not set"
-fi
+# Per-user project files are provisioned by the backend through the MinIO SDK
+# and Docker archive API. Hop itself accesses object storage through the named
+# MinIO-compatible VFS connection included in the image.
 
 # if we have a /config/tomcat-users.xml file, copy it to the conf folder.
 if [ -f "/config/tomcat-users.xml" ]; then
@@ -147,6 +136,11 @@ fi
 # So we'll start the catalina.sh script in the background and wait until
 # we trap SIGINT or SIGTERM. At that point we'll simply stop Tomcat.
 #
+
+HOP_BROWSE_HOME="/usr/local/tomcat/webapps/ROOT/config/projects/default/external_files"
+mkdir -p "${HOP_BROWSE_HOME}"
+cd "${HOP_BROWSE_HOME}"
+log "File browser and relative paths resolve from ${HOP_BROWSE_HOME}"
 
 catalina.sh run &
 pid="$!"

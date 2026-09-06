@@ -15,6 +15,7 @@ from django.core.paginator import Paginator
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from minio.commonconfig import REPLACE, CopySource
+from minio.error import S3Error
 from rest_framework import status
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
@@ -22,6 +23,7 @@ from rest_framework.views import APIView
 
 from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_product.models import DataProduct
+from hop import manager as hop_manager
 from utils.aead import AeadError, decrypt_text, encrypt_text
 from utils.audit_logger import log_pipeline_created, log_pipeline_deleted
 from utils.clamav import ClamAVScanError, scan_file_for_viruses, virus_scan_unavailable_response
@@ -39,12 +41,50 @@ from .validator import check_pipeline_validity
 logger = logging.getLogger(__name__)
 DHIS2_PASSWORD_CONTEXT = "password:dhis2"
 HOP_PASSWORD_CONTEXT = "password:hop"
+PIPELINES_BUCKET = "pipelines"
 
-minio_url = os.getenv("MINIO_URL")
-minio_access_key = os.getenv("MINIO_ACCESS_KEY")
-minio_secret_key = os.getenv("MINIO_SECRET_KEY")
-minio_ftp_server = os.getenv("MINIO_HOST")
-minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_ftp_server}"
+
+def pipeline_directory_marker(user_id, name):
+    """Return the MinIO object that represents a pipeline's parent directory."""
+    return f"pipelines-created/{user_id}/{name}/"
+
+
+class PipelineStorageError(Exception):
+    """
+    Raised when the Minio-backed pipeline storage cannot be reached or is inconsistent.
+    """
+
+
+def ensure_pipeline_directory_marker(user_id, name):
+    """Create the directory marker required by Hop's MinIO VFS when absent.
+
+    Object stores do not have real directories. Hop's MinIO VFS, unlike the
+    retired FTP bridge, requires a zero-byte object ending in ``/`` before it
+    will save a file beneath that prefix.
+    """
+    marker = pipeline_directory_marker(user_id, name)
+    try:
+        client.stat_object(PIPELINES_BUCKET, marker)
+    except S3Error as error:
+        if error.code not in {"NoSuchKey", "NoSuchObject"}:
+            logger.exception("Failed to check pipeline directory marker %s", marker)
+            raise PipelineStorageError("Unable to prepare pipeline storage") from error
+        try:
+            marker_data = BytesIO(b"")
+            client.put_object(
+                PIPELINES_BUCKET,
+                marker,
+                data=marker_data,
+                length=0,
+                content_type="application/x-directory",
+            )
+        except Exception as put_error:
+            logger.exception("Failed to create pipeline directory marker %s", marker)
+            raise PipelineStorageError("Unable to prepare pipeline storage") from put_error
+    except Exception as error:
+        logger.exception("Failed to check pipeline directory marker %s", marker)
+        raise PipelineStorageError("Unable to prepare pipeline storage") from error
+    return marker
 
 
 class AirflowInstance:
@@ -293,6 +333,7 @@ class PipelineListView(APIView):
                 check_status="pending",
                 check_text="",
             )
+            ensure_pipeline_directory_marker(user_id, name)
             if template:
                 template_path = f"templates/{template}"
                 try:
@@ -498,6 +539,29 @@ class MergePipelineCreateView(APIView):
                 status=status.HTTP_409_CONFLICT,
             )
 
+        # Do this before writing any per-user input objects: legacy Hop
+        # workspaces are read-only until their owner completes migration.
+        try:
+            hop_client = hop_manager.get_client()
+            username = get_user_by_id(user_id)["username"]
+            hop_instance_string = hop_manager.hop_instance_label(username)
+            hop_instance = hop_manager.find_current_container(hop_client, hop_instance_string)
+        except hop_manager.WorkspaceMigrationRequired:
+            return Response(
+                {"status": "Fail", "message": "Upgrade your Hop workspace before changing pipeline files."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        if not hop_instance:
+            return Response(
+                {"status": "Fail", "message": "user's hop instance not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if hop_instance.status != "running":
+            return Response(
+                {"status": "Fail", "message": "User's hop instance is not running"},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
         input_paths = {}
         schemas = {}
 
@@ -520,38 +584,10 @@ class MergePipelineCreateView(APIView):
                     {"status": "Fail", "message": f"Error copying file: {str(e)}"},
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 )
-        # Sync the external parquet files into user specific Hop container
+        # Sync the external parquet files into the already generation-gated Hop container.
         try:
-            DockerClient = docker.from_env()
-            username = get_user_by_id(user_id)["username"]
-            hop_instance_string = f"hop_instance_of_{username}"
-            hop_instance = None
-            all_containers = DockerClient.containers.list(all=True, filters={"label": "hop_instance"})
-            for container in all_containers:
-                if container.labels.get("hop_instance") == hop_instance_string:
-                    hop_instance = container
-                    break
-
-            if not hop_instance:
-                logger.info(f"no container found with hop_instance label: {hop_instance_string}")
-                return Response(
-                    {"status": "Fail", "message": "user's hop instance not found"},
-                    status=status.HTTP_404_NOT_FOUND,
-                )
-            elif hop_instance.status != "running":
-                return Response(
-                    {"status": "Fail", "message": "User's hop instance is not running"},
-                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
-                )
-            else:
-                # download the external file from FTP to hop container
-                external_files_path = "/usr/local/tomcat/webapps/ROOT/config/projects/default/external_files"
-                ftp_download_cmd = f'cd {external_files_path} && wget -r -nd -N "ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/{external_files_prefix(user_id)}"'
-                download_result = hop_instance.exec_run(f"bash -c '{ftp_download_cmd}'")
-                if download_result.exit_code != 0:
-                    logger.error("failed to download external files from FTP: %s", download_result.output.decode())
-                else:
-                    logger.info("external files downloaded successfully from ftp")
+            copied = hop_manager.sync_external_files(hop_instance, user_id, storage_client=client)
+            logger.info("%d external file(s) synced from MinIO", copied)
         except Exception as e:
             logger.error("Error syncing external files into Hop container: %s", e)
             return Response(
@@ -568,6 +604,7 @@ class MergePipelineCreateView(APIView):
                 check_text="",
             )
 
+            ensure_pipeline_directory_marker(user_id, name)
             generate_hop_pipeline(user_id=user_id, name=name, input_paths=input_paths, schema_fields=schemas)
 
             valid_pipeline, check_text = check_pipeline_validity(name, user_id)
@@ -617,32 +654,6 @@ class PipelineDetailView(APIView):
         "DELETE": "pipeline:delete",
     }
 
-    def check_ftp_connectivity(self, minio_host, minio_access_key, minio_secret_key, timeout=5):
-        """
-        Test FTP connection to minio
-        """
-        import ftplib
-
-        try:
-            if ":" in minio_host:
-                host, port = minio_host.split(":")
-                port = int(port)
-            else:
-                host = minio_host
-                port = 21
-
-            ftp = ftplib.FTP()
-            ftp.connect(host, port, timeout)
-            ftp.login(minio_access_key, minio_secret_key)
-            ftp.quit()
-
-            logger.info(f"FTP connection to {minio_host} successful")
-            return True
-
-        except Exception:
-            logger.exception("FTP connection failed")
-            return False
-
     @swagger_auto_schema(
         operation_summary="Get pipeline details",
         operation_description="Returns details for a specific pipeline and opens it in the Hop Web UI editor.",
@@ -664,70 +675,48 @@ class PipelineDetailView(APIView):
             # Get pipeline from PostgreSQL
             pipeline = Pipeline.objects.get(owner_id=user_id, name=name)
 
-            # Automatically open user_file in visual editor when HopUI opens
-            minio_access_key = os.getenv("MINIO_ACCESS_KEY")
-            minio_secret_key = os.getenv("MINIO_SECRET_KEY")
-            minio_host = os.getenv("MINIO_HOST")
+            hop_client = hop_manager.get_client()
+            try:
+                user_hop_container = hop_manager.find_current_container(hop_client, hop_instance_string)
+            except hop_manager.WorkspaceMigrationRequired:
+                return Response(
+                    {"status": "error", "message": "Upgrade your Hop workspace before opening pipeline files."},
+                    status=status.HTTP_409_CONFLICT,
+                )
 
-            minio_access_key = os.getenv("MINIO_ACCESS_KEY")
-            minio_secret_key = os.getenv("MINIO_SECRET_KEY")
-            minio_host = os.getenv("MINIO_HOST")
+            try:
+                # A rejected legacy workspace must not mutate MinIO. Backfill the
+                # VFS directory marker only after the workspace generation gate.
+                ensure_pipeline_directory_marker(user_id, name)
 
-            if not all([minio_access_key, minio_secret_key, minio_host]):
-                logger.info("minio configuration incomplete, skipping file operations")
-                ftp_available = False
-            else:
-                ftp_available = self.check_ftp_connectivity(minio_host, minio_access_key, minio_secret_key)
+                # Store a credential-free VFS path and place the explorer list in
+                # the running workspace through the Docker archive API.
+                url = f"minio://pipelines/pipelines-created/{user_id}/{name}/{name}.hpl"
+                payload = {"names": [url]}
+                edit_hop = EditAccessProcess(file=remote_file)
+                edit_hop.remote_request_edit(payload)
 
-            if ftp_available:
-                try:
-                    minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_host}"
-                    url = f"ftp://{minio_ftp}/pipelines/pipelines-created/{user_id}/{name}/{name}.hpl"
-                    payload = {"names": [url]}
-
-                    edit_hop = EditAccessProcess(file=remote_file)
-                    edit_hop.remote_request_edit(payload)
-                    logger.info("successfully opened pipeline in hop web UI")
-
-                    hop_client = docker.from_env()
-
-                    # find container by hop_instance label value
-                    user_hop_container = None
-                    all_containers = hop_client.containers.list(all=True, filters={"label": "hop_instance"})
-                    for container in all_containers:
-                        if container.labels.get("hop_instance") == hop_instance_string:
-                            user_hop_container = container
-                            break
-
-                    if not user_hop_container:
-                        logger.info(f"no container found with hop_instance label: {hop_instance_string}")
-                    elif user_hop_container.status != "running":
-                        logger.info(
-                            f"container with hop_instance {hop_instance_string} is not running (status: {user_hop_container.status})"
-                        )
-                    else:
-                        hop_container_response = user_hop_container.exec_run(
-                            f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/explorer-perspective.list "
-                            f"ftp://{minio_ftp}/pipelines/opened-pipelines/{user_id}/explorer-perspective.list"
-                        )
-
-                        if hop_container_response.exit_code != 0:
-                            logger.warning(
-                                "Could not update data orchestration list (exit code %d)",
-                                hop_container_response.exit_code,
-                            )
-
-                        # Download external files
-                        wget_response = user_hop_container.exec_run(
-                            f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/{external_files_prefix(user_id)} -P /files/external_files/"
-                        )
-                        if wget_response.exit_code != 0:
-                            logger.warning("External files download failed (exit code %d)", wget_response.exit_code)
-
-                except Exception:
-                    logger.exception("Pipeline file operations failed")
-            else:
-                logger.info("FTP service is down or unreachable, skipping all file operations")
+                if not user_hop_container:
+                    logger.info(f"no container found with hop_instance label: {hop_instance_string}")
+                elif user_hop_container.status != "running":
+                    logger.info(
+                        f"container with hop_instance {hop_instance_string} is not running (status: {user_hop_container.status})"
+                    )
+                else:
+                    hop_manager.copy_minio_object_to_container(
+                        user_hop_container,
+                        "pipelines",
+                        remote_file.lstrip("/"),
+                        "/usr/local/tomcat/webapps/ROOT/audit/default",
+                        storage_client=client,
+                    )
+                    hop_manager.sync_external_files(user_hop_container, user_id, storage_client=client)
+                    logger.info("successfully opened pipeline in Hop Web UI")
+            except PipelineStorageError:
+                raise
+            except Exception as error:
+                logger.exception("Failed to prepare pipeline %s for Hop", name)
+                raise PipelineStorageError("Unable to open pipeline storage") from error
 
             response_data = {
                 "name": pipeline.name,
@@ -742,8 +731,17 @@ class PipelineDetailView(APIView):
 
         except Pipeline.DoesNotExist:
             return Response({"status": "error", "message": "Pipeline not found"}, status=status.HTTP_404_NOT_FOUND)
-        except Exception as e:
-            return Response({"status": "error", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except PipelineStorageError:
+            return Response(
+                {"status": "error", "message": "Unable to open pipeline storage. Please retry shortly."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        except Exception:
+            logger.exception("Failed to open pipeline %s", name)
+            return Response(
+                {"status": "error", "message": "Unable to open pipeline. Please retry shortly."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
 
     @swagger_auto_schema(
         operation_summary="Update a pipeline",
@@ -949,6 +947,7 @@ class PipelineUploadView(APIView):
 
             # Save to Minio
             try:
+                ensure_pipeline_directory_marker(user_id, name)
                 client.put_object(
                     bucket_name="pipelines",
                     object_name=pipeline.minio_path,
@@ -1020,10 +1019,27 @@ class PipelineUploadExternalFilesView(APIView):
         if uploaded_file_is_too_large(uploaded_file):
             return file_too_large_response()
 
-        DockerClient = docker.from_env()
         user_id = get_current_user_id(request)
         username = get_user_by_id(user_id)["username"]
-        hop_instance_string = f"hop_instance_of_{username}"
+        hop_instance_string = hop_manager.hop_instance_label(username)
+        try:
+            hop_client = hop_manager.get_client()
+            hop_instance = hop_manager.find_current_container(hop_client, hop_instance_string)
+        except hop_manager.WorkspaceMigrationRequired:
+            return Response(
+                {"status": "Fail", "message": "Upgrade your Hop workspace before uploading external files."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        if not hop_instance:
+            return Response(
+                {"status": "Fail", "message": "user's hop instance not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if hop_instance.status != "running":
+            return Response(
+                {"status": "Fail", "message": "User's hop instance is not running"},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
 
         name = uploaded_file.name
         file_extension = os.path.splitext(name)[1]
@@ -1098,33 +1114,8 @@ class PipelineUploadExternalFilesView(APIView):
                 length=os.path.getsize(local_save_path),
             )
 
-            hop_instance = None
-            all_containers = DockerClient.containers.list(all=True, filters={"label": "hop_instance"})
-            for container in all_containers:
-                if container.labels.get("hop_instance") == hop_instance_string:
-                    hop_instance = container
-                    break
-
-            if not hop_instance:
-                logger.info(f"no container found with hop_instance label: {hop_instance_string}")
-                return Response(
-                    {"status": "Fail", "message": "user's hop instance not found"},
-                    status=status.HTTP_404_NOT_FOUND,
-                )
-            elif hop_instance.status != "running":
-                return Response(
-                    {"status": "Fail", "message": "User's hop instance is not running"},
-                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
-                )
-            else:
-                # download the external file from FTP to hop container
-                external_files_path = "/usr/local/tomcat/webapps/ROOT/config/projects/default/external_files"
-                ftp_download_cmd = f'cd {external_files_path} && wget -r -nd -N "ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/{external_files_prefix(user_id)}"'
-                download_result = hop_instance.exec_run(f"bash -c '{ftp_download_cmd}'")
-                if download_result.exit_code != 0:
-                    logger.error("Failed to download external files from FTP")
-                else:
-                    logger.info("external files downloaded successfully from ftp")
+            copied = hop_manager.sync_external_files(hop_instance, user_id, storage_client=client)
+            logger.info("%d external file(s) synced from MinIO", copied)
             return Response({"status": "success"}, status=status.HTTP_200_OK)
         except Exception:
             logger.exception("Failed to upload pipeline external files")

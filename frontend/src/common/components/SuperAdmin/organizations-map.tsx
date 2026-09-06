@@ -17,12 +17,12 @@ import { useTranslation } from 'react-i18next';
 import AgreementEdge from './AgreementEdge';
 import AgreementDialog from './AgreementDialog';
 import { useCallback, useMemo, useState } from 'react';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import {
   Building2,
   Database,
   FileText,
   Link2,
-  Search,
   X,
   ArrowUpRight,
 } from 'lucide-react';
@@ -322,25 +322,14 @@ export default function OrganizationsMap() {
             })}
           </span>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-[16px] h-[16px] text-[#9ca3af] pointer-events-none" />
-            <input
-              type="text"
-              placeholder={t('OrgMap.searchPlaceholder')}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 pr-8 h-[40px] border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#111827] placeholder-[#9ca3af] bg-white outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors w-52"
-            />
-            {searchTerm && (
-              <button
-                onClick={() => setSearchTerm('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9ca3af] hover:text-[#6b7280]"
-              >
-                <X className="w-[14px] h-[14px]" />
-              </button>
-            )}
-          </div>
+
+        <div className="flex flex-col space-y-2 md:flex-row md:items-center md:gap-2 md:space-y-0">
+          <SearchInput
+            value={searchTerm}
+            onChange={setSearchTerm}
+            placeholder={t('OrgMap.searchPlaceholder')}
+            className="md:w-64 md:flex-none"
+          />
           {selectedOrg && (
             <button
               className="flex items-center gap-1.5 h-[40px] px-4 border border-[#e5e7eb] bg-white text-[14px] text-[#374151] rounded-[10px] hover:bg-[#f9fafb] transition-colors"

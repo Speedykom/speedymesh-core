@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Search } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import {
   useListUsersWithTeamRolesQuery,
   useListUsersWithRolesQuery,
 } from '@/modules/admin/admin';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 
 export interface AdminUser {
   id: string;
@@ -111,17 +112,13 @@ export default function AdminUserSelect({
       {open && (
         <div className="mt-1 border border-gray-200 rounded-xl bg-white overflow-hidden shadow-sm">
           <div className="px-3 py-2 border-b border-gray-100">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input
-                autoFocus
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={labels.search}
-                className="w-full pl-9 pr-3 py-2 text-[14px] text-gray-900 placeholder-gray-400 border border-gray-200 rounded-lg outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-              />
-            </div>
+            <SearchInput
+              autoFocus
+              value={query}
+              onChange={setQuery}
+              placeholder={labels.search}
+              debounceMs={0}
+            />
           </div>
           <ul className="max-h-52 overflow-y-auto divide-y divide-gray-50">
             {isLoading ? (

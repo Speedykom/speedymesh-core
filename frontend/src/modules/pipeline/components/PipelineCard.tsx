@@ -10,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import EntityCard from '@/common/components/ui/EntityCard';
+import { Status } from '@/common/components/ui/Status';
 
 interface PipelineCardProps {
   name: string;
@@ -126,14 +127,14 @@ export default function PipelineCard({
       variant={variant}
       className={menuOpen ? 'z-10' : ''}
       title={name}
-      status={{
-        label: isValid
-          ? t('dataPipelines.validB')
-          : t('dataPipelines.invalidB'),
-        className: isValid
-          ? 'bg-[#dcfce7] text-[#166534]'
-          : 'bg-[#fee2e2] text-[#991b1b]',
-      }}
+      status={
+        <Status
+          status={isValid ? 'success' : 'danger'}
+          label={
+            isValid ? t('dataPipelines.validB') : t('dataPipelines.invalidB')
+          }
+        />
+      }
       metadata={metadata}
       primaryAction={{
         label: t('dataPipelines.openInHop'),

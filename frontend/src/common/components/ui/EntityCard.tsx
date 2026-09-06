@@ -1,11 +1,5 @@
 import React from 'react';
 
-export interface EntityCardStatus {
-  label: string;
-  className?: string;
-  style?: React.CSSProperties;
-}
-
 export interface EntityCardMetaItem {
   label: string;
   value: React.ReactNode;
@@ -23,7 +17,7 @@ interface EntityCardProps {
   title: string;
   titleBadges?: React.ReactNode;
   headerAction?: React.ReactNode;
-  status?: EntityCardStatus;
+  status?: React.ReactNode;
   metadata: EntityCardMetaItem[];
   children?: React.ReactNode;
   primaryAction?: EntityCardPrimaryAction;
@@ -91,14 +85,7 @@ export default function EntityCard({
           >
             {title}
           </h3>
-          {status && (
-            <span
-              className={`text-[11px] font-semibold rounded-full px-2.5 py-0.5 whitespace-nowrap capitalize flex-shrink-0 ${status.className ?? ''}`}
-              style={status.style}
-            >
-              {status.label}
-            </span>
-          )}
+          {status && <div className="flex-shrink-0">{status}</div>}
         </div>
 
         {/* Metadata inline */}
@@ -161,14 +148,7 @@ export default function EntityCard({
           </div>
 
           <div className="flex items-center gap-2 flex-shrink-0 mt-1">
-            {status && (
-              <span
-                className={`text-[12px] font-semibold rounded-full px-3 py-1 whitespace-nowrap capitalize ${status.className ?? ''}`}
-                style={status.style}
-              >
-                {status.label}
-              </span>
-            )}
+            {status}
             {headerAction}
           </div>
         </div>

@@ -10,6 +10,7 @@ import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
 import { useTranslation } from 'react-i18next';
 import { Switch } from '@tremor/react';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import PageHeading from '@/common/components/ui/PageHeading';
 import Pagination from '@/common/components/ui/Pagination';
 
@@ -103,13 +104,13 @@ export default function ProcessChainList() {
           )
         }
       />
-      <input
-        type="text"
-        placeholder={t('processChain.searchForProcesscChains')}
-        className="w-full border border-gray-300 rounded-md p-2 mt-3"
-        value={searchInput}
-        onChange={(e) => setSearchInput(e.target.value)}
-      />
+      <div className="mt-3">
+        <SearchInput
+          value={searchInput}
+          onChange={setSearchInput}
+          placeholder={t('processChain.searchForProcesscChains')}
+        />
+      </div>
       <div className="mt-3 flex justify-end items-center">
         <label htmlFor="switch" className="mr-2 text-gray-600">
           {t('processChain.ShowDisabledProcessChain')}

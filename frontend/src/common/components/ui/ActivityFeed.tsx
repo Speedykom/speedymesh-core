@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import Link from 'next/link';
-import type { ActivityItem } from '@/modules/superadmin-dashboard/interface';
 import {
   Building2,
   Circle,
@@ -22,6 +21,14 @@ import {
   Users,
   Workflow,
 } from 'lucide-react';
+
+export interface ActivityFeedItem {
+  id: string;
+  event_type: string;
+  resource_name?: string;
+  user_name?: string;
+  timestamp: string;
+}
 
 export const EVENT_META: Record<string, { color: string; icon: ReactNode }> = {
   DATA_PRODUCT_CREATED: {
@@ -142,14 +149,20 @@ export function ActivityFeed({
   viewAllLabel,
   noActivityLabel,
   viewAllHref,
+  eventLabel,
+  eventMeta,
 }: {
-  activities: ActivityItem[];
+  activities: ActivityFeedItem[];
   isLoading: boolean;
   viewAllLabel?: string;
   noActivityLabel: string;
   viewAllHref?: string;
+  /** Renders the event-type label for an item; defaults to the raw type with underscores replaced by spaces. */
+  eventLabel?: (eventType: string) => string;
+  /** Icon/color lookup for this caller's event-type vocabulary; defaults to (and falls back to) the built-in `EVENT_META` table. */
+  eventMeta?: Record<string, { color: string; icon: ReactNode }>;
 }) {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   return (
     <>
       {isLoading ? (
@@ -177,7 +190,9 @@ export function ActivityFeed({
           animate="visible"
         >
           {activities.map((activity, idx) => {
-            const meta = EVENT_META[activity.event_type] ?? DEFAULT_EVENT_META;
+            const meta =
+              (eventMeta ?? EVENT_META)[activity.event_type] ??
+              DEFAULT_EVENT_META;
             const isLast = idx === activities.length - 1;
             return (
               <motion.div
@@ -193,9 +208,9 @@ export function ActivityFeed({
                 </div>
                 <div>
                   <h3 className="text-[14px] font-medium text-gray-900">
-                    {t(`homeDashboard.eventType.${activity.event_type}`, {
-                      defaultValue: activity.event_type.replace(/_/g, ' '),
-                    })}
+                    {eventLabel
+                      ? eventLabel(activity.event_type)
+                      : activity.event_type.replace(/_/g, ' ')}
                   </h3>
                   {(activity.resource_name || activity.user_name) && (
                     <p className="text-[13px] text-gray-500 mt-1">

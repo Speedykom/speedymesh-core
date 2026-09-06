@@ -11,6 +11,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useListAccountsQuery } from '@/modules/admin/admin';
 import PageHeading from '@/common/components/ui/PageHeading';
+import { Status } from '@/common/components/ui/Status';
 import { useState, useEffect, useMemo } from 'react';
 import { CreateUserSidebar } from './addUserSidebar';
 import { DeleteUserModal } from './DeleteUserModal';
@@ -21,10 +22,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import { Avatar } from '@/common/components/ui/Avatar';
 import {
-  Search,
   Filter,
   ChevronDown,
-  X,
   Users,
   Activity,
   Crown,
@@ -33,10 +32,10 @@ import {
   User,
   CheckCircle,
   XCircle,
-  Loader2,
   Trash2,
   UserX,
 } from 'lucide-react';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import Pagination from '@/common/components/ui/Pagination';
 
 const mightBeActiveAdmin = (user: { realm_role?: string[] }): boolean => {
@@ -62,22 +61,6 @@ const getUserTypeIcon = (roles: string[] | undefined) => {
   return <User className="h-4 w-4 text-gray-500" />;
 };
 
-const getStatusIcon = (enabled: boolean) =>
-  enabled ? (
-    <CheckCircle className="h-4 w-4 text-green-600" />
-  ) : (
-    <XCircle className="h-4 w-4 text-red-600" />
-  );
-
-const useDebounce = (value: string, delay: number) => {
-  const [debouncedValue, setDebouncedValue] = useState(value);
-  useEffect(() => {
-    const handler = setTimeout(() => setDebouncedValue(value), delay);
-    return () => clearTimeout(handler);
-  }, [value, delay]);
-  return debouncedValue;
-};
-
 export const UserList = () => {
   const { t } = useTranslation();
   const [sidebar, setSidebar] = useState(false);
@@ -95,16 +78,13 @@ export const UserList = () => {
   const [selectedUserType, setSelectedUserType] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
 
-  const debouncedSearchQuery = useDebounce(searchQuery, 300);
-
   const queryParams = useMemo(() => {
     const params: { search?: string; role?: string } = {};
 
-    if (debouncedSearchQuery.trim())
-      params.search = debouncedSearchQuery.trim();
+    if (searchQuery.trim()) params.search = searchQuery.trim();
     if (selectedUserType !== 'all') params.role = selectedUserType;
     return params;
-  }, [debouncedSearchQuery, selectedUserType]);
+  }, [searchQuery, selectedUserType]);
 
   const { data, refetch, isLoading, isFetching } =
     useListAccountsQuery(queryParams);
@@ -177,7 +157,7 @@ export const UserList = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearchQuery, selectedUserType, selectedStatus]);
+  }, [searchQuery, selectedUserType, selectedStatus]);
 
   const handleDisableClick = (userId: string) => {
     setSelectedUserId(userId);
@@ -211,7 +191,7 @@ export const UserList = () => {
     setSearchQuery('');
   };
 
-  const isSearching = isFetching && debouncedSearchQuery !== searchQuery;
+  const isSearching = isFetching;
 
   return (
     <div>
@@ -259,50 +239,13 @@ export const UserList = () => {
               whileFocus={{ scale: 1.02 }}
               transition={{ duration: 0.2 }}
             >
-              <div className="relative">
-                <div className="absolute left-3 top-1/2 transform -translate-y-1/2">
-                  <AnimatePresence mode="wait">
-                    {isSearching ? (
-                      <motion.div
-                        key="loading"
-                        initial={{ opacity: 0, scale: 0.8 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.8 }}
-                        transition={{ duration: 0.2 }}
-                      >
-                        <Loader2 className="h-4 w-4 text-[#56a09a] animate-spin" />
-                      </motion.div>
-                    ) : (
-                      <motion.div
-                        key="search"
-                        initial={{ opacity: 0, scale: 0.8 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.8 }}
-                        transition={{ duration: 0.2 }}
-                      >
-                        <Search className="h-4 w-4 text-gray-400" />
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-                <input
-                  type="text"
-                  placeholder={t('usersView.searchPlaceholder')}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-sm"
-                />
-                {searchQuery && (
-                  <motion.button
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                  >
-                    <X className="h-4 w-4" />
-                  </motion.button>
-                )}
-              </div>
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder={t('usersView.searchPlaceholder')}
+                debounceMs={300}
+                isLoading={isSearching}
+              />
             </motion.div>
 
             <motion.button
@@ -493,21 +436,15 @@ export const UserList = () => {
                               transition={{ duration: 0.3 }}
                               className="flex items-center gap-2"
                             >
-                              <motion.div
-                                whileHover={{ scale: 1.1 }}
-                                transition={{ duration: 0.2 }}
-                              >
-                                {getStatusIcon(user.enabled)}
-                              </motion.div>
-                              {user.enabled ? (
-                                <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-                                  {t('usersView.statusBadge.active')}
-                                </span>
-                              ) : (
-                                <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
-                                  {t('usersView.statusBadge.disabled')}
-                                </span>
-                              )}
+                              <Status
+                                status={user.enabled ? 'active' : 'disabled'}
+                                label={t(
+                                  user.enabled
+                                    ? 'usersView.statusBadge.active'
+                                    : 'usersView.statusBadge.disabled'
+                                )}
+                                display="dot"
+                              />
                             </motion.div>
                           </TableCell>
                           <TableCell className="whitespace-nowrap text-sm text-gray-500">

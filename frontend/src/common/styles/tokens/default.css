@@ -50,6 +50,14 @@
   --color-danger: 220 53 69; /* #dc3545 */
   --color-danger-hover: 200 35 51; /* #c82333 */
 
-  --color-info: 86 160 154; /* #56a09a */
-  --color-info-hover: 61 121 114; /* #3d7972 */
+  --color-info: 41 80 168; /* #2950a8 */
+  --color-info-hover: 29 56 118; /* #1d3876 */
+
+  --color-purple: 125 36 103; /* #7d2467 */
+
+  /* Softer green for the Status "success" pill only — not used by
+     buttons/toasts/alerts, which stay on --color-success. Kept in true
+     green hue territory (not teal) so it doesn't get lost next to the
+     primary brand teal (--color-primary, #56a09a). */
+  --color-success-muted: 76 175 80; /* #4caf50 */
 }

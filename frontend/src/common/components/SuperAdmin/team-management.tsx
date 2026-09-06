@@ -6,14 +6,16 @@ import {
   type FilterSection,
 } from '@/common/components/ui/FilterPanel';
 import { useTranslation } from 'react-i18next';
-import { Plus, Edit3, Trash2, Search, Users } from 'lucide-react';
+import { Plus, Edit3, Trash2, Users } from 'lucide-react';
 
 const PAGE_SIZE = 10;
 import DeleteTeamModal from './delete-team';
 import { useState, useEffect } from 'react';
 import CreateTeamModal from './sidebars/add-team';
 import EditTeam from './sidebars/edit-team';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import Pagination from '@/common/components/ui/Pagination';
+import { usePermission } from '@/common/hooks/use-permission';
 
 type TeamRow = OrganizationResponse['teams'][number];
 
@@ -79,12 +81,30 @@ export default function TeamManagement({
   teams,
   organization_name,
   isLoading = false,
+  allowManageTeams = true,
 }: {
   teams: OrganizationResponse['teams'];
   organization_name: OrganizationResponse['organization_name'];
   isLoading?: boolean;
+  /**
+   * Set to false when the caller could never succeed at creating, editing
+   * or deleting a team here regardless of scope — e.g. super_admin holds
+   * the `team:add`/`team:remove` scopes (via the separate "Organization
+   * Management" Keycloak permission) but every mutating team endpoint
+   * denies super_admin outright (DenySuperAdmin in team/views.py) or
+   * requires being the recorded team/org admin (may_administer_team),
+   * which super_admin never is. Without this, the controls would show and
+   * then fail on click.
+   */
+  allowManageTeams?: boolean;
 }) {
   const { t } = useTranslation();
+  const { hasPermission } = usePermission();
+  // team:add also covers PUT (edit) per TeamsView.keycloak_scopes, so create
+  // and edit share the same underlying scope; delete has its own.
+  const canCreateOrEditTeam = allowManageTeams && hasPermission('team:add');
+  const canDeleteTeam = allowManageTeams && hasPermission('team:remove');
+  const canCreateTeam = canCreateOrEditTeam;
   const [teamId, setTeamId] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -270,19 +290,21 @@ export default function TeamManagement({
         const hasPendingInvite = !!item.pending_invitation?.email;
         return (
           <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setEditModalOpen(true);
-                setTeamId(item.id);
-              }}
-              title={t('dataContract.editDataContract.editButton')}
-              aria-label={t('dataContract.editDataContract.editButton')}
-              className="inline-flex items-center justify-center p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
-            >
-              <Edit3 size={16} />
-            </button>
-            {!hasAdmin && !hasPendingInvite && (
+            {canCreateOrEditTeam && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditModalOpen(true);
+                  setTeamId(item.id);
+                }}
+                title={t('dataContract.editDataContract.editButton')}
+                aria-label={t('dataContract.editDataContract.editButton')}
+                className="inline-flex items-center justify-center p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <Edit3 size={16} />
+              </button>
+            )}
+            {canDeleteTeam && !hasAdmin && !hasPendingInvite && (
               <button
                 type="button"
                 onClick={() => {
@@ -373,26 +395,21 @@ export default function TeamManagement({
 
       {/* Toolbar */}
       <div className="flex items-center gap-3 mb-4">
-        <div className="relative flex-1">
-          <Search
-            size={15}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-          />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('teamsPage.searchPlaceholder')}
-            className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-white"
-          />
-        </div>
-        <button
-          onClick={() => setCreateModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap"
-        >
-          <Plus size={15} />
-          {t('teamsPage.createTeamBtn')}
-        </button>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder={t('teamsPage.searchPlaceholder')}
+          className="flex-1"
+        />
+        {canCreateTeam && (
+          <button
+            onClick={() => setCreateModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap"
+          >
+            <Plus size={15} />
+            {t('teamsPage.createTeamBtn')}
+          </button>
+        )}
         <FilterPanel
           sections={filterSections}
           activeCount={activeFiltersCount}
@@ -418,8 +435,16 @@ export default function TeamManagement({
       ) : !isLoading && teams.length === 0 ? (
         <EmptyState
           icon={Users}
-          title={t('teamsPage.emptyState.noTeamYet')}
-          description={t('teamsPage.emptyState.description')}
+          title={
+            canCreateTeam
+              ? t('teamsPage.emptyState.noTeamYet')
+              : t('teamsPage.emptyState.noTeamsReadOnlyTitle')
+          }
+          description={
+            canCreateTeam
+              ? t('teamsPage.emptyState.description')
+              : t('teamsPage.emptyState.noTeamsReadOnlyDescription')
+          }
         />
       ) : (
         <EntityTable<TeamRow>

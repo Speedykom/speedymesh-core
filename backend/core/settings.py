@@ -70,9 +70,30 @@ CONTROLLABLE_APPS = {
     "ai_model": "AI_MODEL_ENABLED",
     "datahub": "DATAHUB_ENABLED",
     "backup": "BACKUP_ENABLED",
+    "supersets": "SUPERSETS_ENABLED",
+    "shared_datasets": "SHARED_DATASETS_ENABLED",
 }
+
+# URL prefix each controllable app is mounted under, for the apps whose
+# product/URL naming differs from their Python package name (kebab-case
+# URLs, or "superset" the product vs. "supersets" the package). Apps not
+# listed here are mounted at their own name, same as datahub/backup/ai_model.
+CONTROLLABLE_APP_URL_PREFIXES = {
+    "supersets": "superset",
+    "shared_datasets": "shared-datasets",
+}
+
+# supersets and shared_datasets were unconditionally installed before they
+# became controllable; default them to enabled so a deployment that never
+# sets the new toggle keeps today's behavior unchanged. datahub/backup/
+# ai_model are opt-in integrations and keep defaulting to disabled.
+_CONTROLLABLE_APPS_DEFAULT_ENABLED = {"supersets", "shared_datasets"}
+
 ENABLED_APPS = [
-    app_name for app_name, env_var in CONTROLLABLE_APPS.items() if os.getenv(env_var, "false").lower() in {"1", "true"}
+    app_name
+    for app_name, env_var in CONTROLLABLE_APPS.items()
+    if os.getenv(env_var, "true" if app_name in _CONTROLLABLE_APPS_DEFAULT_ENABLED else "false").lower()
+    in {"1", "true"}
 ]
 
 CLAMAV_HOST = os.getenv("CLAMAV_HOST", "clamav")
@@ -108,7 +129,6 @@ INSTALLED_APPS = [
     "organization",
     "policy_team",
     "data_lineage",
-    "shared_datasets",
     "audit_log",
     "invitations",
     "dashboard",
@@ -402,8 +422,13 @@ AWS_S3_FILE_OVERWRITE = False
 AWS_DEFAULT_REGION = "us-east-1"
 AWS_S3_SECURE_URLS = False
 AWS_S3_VERIFY = False
-DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600  # 100 MB
-FILE_UPLOAD_MAX_MEMORY_SIZE = 104857600  # 100 MB
+# This is the actual per-file upload acceptance limit. The Django memory
+# settings below remain spooling/form-data settings, not file-size validation.
+UPLOAD_MAX_FILE_SIZE_BYTES = env.int("UPLOAD_MAX_FILE_SIZE_BYTES", default=104857600)
+if UPLOAD_MAX_FILE_SIZE_BYTES <= 0:
+    raise ValueError("UPLOAD_MAX_FILE_SIZE_BYTES must be a positive integer")
+DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600  # multipart non-file fields only
+FILE_UPLOAD_MAX_MEMORY_SIZE = 104857600  # memory-to-disk spooling threshold
 
 CHANNEL_LAYERS = {
     "default": {

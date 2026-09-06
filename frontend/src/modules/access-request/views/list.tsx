@@ -1,4 +1,5 @@
 import { Fragment, useState, useEffect } from 'react';
+import { useRouter } from 'next/router';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { Dialog, Transition } from '@headlessui/react';
 import {
@@ -687,7 +688,16 @@ function SentRequestDetailModal({
 // ── Main component ─────────────────────────────────────────────
 export default function AccessRequestList() {
   const { t } = useTranslation();
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<'received' | 'sent'>('received');
+
+  // Support deep-linking straight to the "Sent" tab, e.g. from the home
+  // dashboard's "View all requests" link (?tab=sent).
+  useEffect(() => {
+    if (router.query.tab === 'sent') {
+      setActiveTab('sent');
+    }
+  }, [router.query.tab]);
   const [statusFilter, setStatusFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [selectedRequest, setSelectedRequest] =

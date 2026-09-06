@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRouter } from 'next/router';
 import {
   Building2,
   Users,
@@ -11,6 +10,7 @@ import {
 } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
+import { useQueryParamState } from '@/common/hooks/use-query-param-state';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Tabs from '@/common/components/ui/Tabs';
@@ -1537,16 +1537,11 @@ function buildInvitationColumns(
 
 export default function AccountsPage() {
   const { t } = useTranslation();
-  const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'allUsers' | 'pendingInvitations'>(
+  const [activeTab, setActiveTab] = useQueryParamState(
+    'tab',
+    ['allUsers', 'pendingInvitations'] as const,
     'allUsers'
   );
-  useEffect(() => {
-    if (router.query.tab === 'pendingInvitations') {
-      setActiveTab('pendingInvitations');
-    }
-  }, [router.query.tab]);
-
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [invitedEmail, setInvitedEmail] = useState('');
   const [disableTarget, setDisableTarget] = useState<UserTarget | null>(null);
@@ -1557,9 +1552,11 @@ export default function AccountsPage() {
   >(null);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<
-    'all' | 'active' | 'inactive'
-  >('all');
+  const [statusFilter, setStatusFilter] = useQueryParamState(
+    'status',
+    ['all', 'active', 'inactive'] as const,
+    'all'
+  );
   const [currentPage, setCurrentPage] = useState(1);
   const [invCurrentPage, setInvCurrentPage] = useState(1);
 

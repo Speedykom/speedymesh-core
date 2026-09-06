@@ -14,6 +14,7 @@ import pandas as pd
 import requests
 from django.core.exceptions import ValidationError
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
+from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.timezone import now
@@ -27,7 +28,10 @@ from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
 from ruamel.yaml import YAML
 
+from access_request.models import AccessRequest
+from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_contract.models import DataContract
+from data_contract.views import contract_owner_id
 from tag.models import Tag
 from utils import airflow_factory
 from utils.audit_logger import log_data_product_created, log_data_product_deleted, log_data_product_downloaded
@@ -164,9 +168,17 @@ class DataProductCatalogView(APIView):
     outside the requesting user's own teams so they can discover and request
     access. Private and team-only products are excluded. Only discovery fields
     are serialised; sensitive pipeline/port/consumer data is excluded.
+
+    Pass ?recommended=true to rank results by relevance to the requesting
+    user instead of plain recency (see `_rank_by_relevance`).
     """
 
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {"GET": "data-product:read"}
+
+    # Upper bound on how many candidates get pulled into Python for relevance
+    # scoring, to keep the ?recommended=true path cheap regardless of catalog size.
+    RECOMMENDATION_CANDIDATE_CAP = 500
 
     def get(self, request):
         current_user = get_current_user(request)
@@ -177,6 +189,7 @@ class DataProductCatalogView(APIView):
         search_query = request.GET.get("search", "").lower()
         tags_param = request.GET.get("tags", "")
         domain_param = request.GET.get("domain", "")
+        recommended = request.GET.get("recommended", "").lower() in ("1", "true", "yes")
         tags = [t for t in tags_param.split(",") if t] if tags_param else []
         user_team_ids = [str(t) for t in current_user.get("teams", [])]
         # Only public products are discoverable in the catalog; private/team-only
@@ -193,7 +206,13 @@ class DataProductCatalogView(APIView):
             data_products = data_products.filter(tags__id=tag_id)
 
         data_products = data_products.order_by("-creation_date").distinct()
-        paginator = Paginator(data_products, 6)
+
+        if recommended:
+            candidates = self._rank_by_relevance(data_products, current_user, user_team_ids)
+            paginator = Paginator(candidates, 6)
+        else:
+            paginator = Paginator(data_products, 6)
+
         try:
             page = paginator.page(page_number)
         except PageNotAnInteger:
@@ -214,6 +233,76 @@ class DataProductCatalogView(APIView):
             status=status.HTTP_200_OK,
         )
 
+    def _rank_by_relevance(self, data_products, current_user, user_team_ids):
+        """
+        Re-order `data_products` (already filtered to public/not-own-team) so
+        the products most likely to interest this user come first, using
+        signals already present in the data — no ML model required:
+
+        - Domain match (weight 3): does the product share a domain with
+          something the user's team owns or the user already has access to?
+        - Tag overlap (weight 1 per shared tag): same idea, at the tag level.
+        - Popularity (weight 1 per approved request): org-wide signal that
+          the product is broadly useful, as a tiebreaker/fallback.
+
+        Products the user already has approved access to are excluded
+        entirely — recommending something they can already use isn't useful.
+        Scoring is done in Python over a capped candidate set rather than as
+        a single SQL query, since it combines an M2M overlap count with a
+        cross-app aggregate (AccessRequest has no FK to DataProduct) that
+        would otherwise require fragile subquery joins.
+        """
+        user_id = str(current_user.get("id", ""))
+
+        accessed_ids = set(
+            AccessRequest.objects.filter(
+                requester=user_id, status="APPROVED", resource_type="DATA_PRODUCT"
+            ).values_list("resource", flat=True)
+        )
+        data_products = data_products.exclude(id__in=accessed_ids)
+
+        interest_products = DataProduct.objects.filter(Q(team__id__in=user_team_ids) | Q(id__in=accessed_ids))
+        interest_domain_ids = set(interest_products.exclude(domain__isnull=True).values_list("domain_id", flat=True))
+        interest_tag_ids = set(interest_products.values_list("tags__id", flat=True)) - {None}
+
+        # Candidates stay ordered by -creation_date; Python's sort is stable,
+        # so ties in relevance score naturally fall back to recency.
+        candidates = list(
+            data_products.select_related("domain").prefetch_related("tags")[: self.RECOMMENDATION_CANDIDATE_CAP]
+        )
+
+        popularity_counts = dict(
+            AccessRequest.objects.filter(
+                resource__in=[p.id for p in candidates],
+                status="APPROVED",
+                resource_type="DATA_PRODUCT",
+            )
+            .values("resource")
+            .annotate(cnt=Count("id"))
+            .values_list("resource", "cnt")
+        )
+
+        def relevance(product):
+            domain_score = 3 if product.domain_id in interest_domain_ids else 0
+            tag_score = len({t.id for t in product.tags.all()} & interest_tag_ids)
+            popularity_score = popularity_counts.get(product.id, 0)
+
+            # Surfaced to the frontend so it can explain *why* a product was
+            # suggested; ordered by which signal is the strongest indicator.
+            if domain_score:
+                product.match_reason = "domain"
+            elif tag_score:
+                product.match_reason = "tag"
+            elif popularity_score:
+                product.match_reason = "popular"
+            else:
+                product.match_reason = None
+
+            return domain_score + tag_score + popularity_score
+
+        candidates.sort(key=relevance, reverse=True)
+        return candidates
+
 
 def resolve_owned_team(user_id, submitted_team_id):
     """
@@ -233,11 +322,64 @@ def resolve_owned_team(user_id, submitted_team_id):
     return None
 
 
+class MalformedOutputPorts(Exception):
+    """Raised when ``output_ports`` is not a list of objects."""
+
+
+def referenced_contract_ids(payload):
+    """Every data contract id a create/update payload references.
+
+    Checks the top-level ``data_contract_id`` and every ``output_ports[*].dataContractId``
+    (SPEED-920: attachment was previously only checked, if at all, against
+    ``output_ports[0]``, leaving every other port an open bypass).
+
+    ``output_ports`` is an unconstrained JSONField, so a caller can send any
+    JSON shape. Fail closed: anything other than a list of objects is
+    rejected rather than silently skipped, since silently skipping would let
+    a malformed shape (e.g. an object instead of a list) bypass the
+    ownership check entirely.
+    """
+    ids = set()
+    top_level = payload.get("data_contract_id")
+    if top_level:
+        ids.add(str(top_level))
+    output_ports = payload.get("output_ports")
+    if output_ports is not None:
+        if not isinstance(output_ports, list):
+            raise MalformedOutputPorts("output_ports must be a list")
+        for port in output_ports:
+            if not isinstance(port, dict):
+                raise MalformedOutputPorts("output_ports entries must be objects")
+            port_contract_id = port.get("dataContractId")
+            if port_contract_id:
+                ids.add(str(port_contract_id))
+    return ids
+
+
+def caller_owns_contract(user_id, contract_id):
+    """Whether ``user_id`` is the owner of the contract with this id.
+
+    Reuses ``contract_owner_id`` (data_contract/views.py) rather than a second
+    notion of ownership. False for a contract that does not exist, and False
+    when ownership cannot be established from malformed team data — never
+    treated as "no owner, so anyone" (SPEED-920).
+    """
+    try:
+        data_contract = DataContract.objects.get(id=contract_id)
+    except (DataContract.DoesNotExist, ValidationError, ValueError):
+        return False
+    owner_id = contract_owner_id(data_contract)
+    if not owner_id:
+        return False
+    return str(owner_id) == str(user_id)
+
+
 class DataProductViewSet(ViewSet):
     """
     ViewSet for managing DataProduct objects in DB.
     """
 
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
         "POST": "data-product:add",
@@ -616,11 +758,17 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            # Extract data contract ID — accept it at the top level or nested in output_ports[0]
-            data_contract_id = payload.get("data_contract_id")
-            if not data_contract_id:
-                output_ports = payload.get("output_ports") or []
-                data_contract_id = output_ports[0].get("dataContractId") if output_ports else None
+            # Extract data contract ID — accept it at the top level or nested in
+            # output_ports[*] — and every other contract id the payload
+            # references, so ownership below is checked against the same set.
+            try:
+                contract_ids = referenced_contract_ids(payload)
+            except MalformedOutputPorts:
+                return Response(
+                    {"status": "error", "message": "output_ports must be a list of objects."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            data_contract_id = payload.get("data_contract_id") or next(iter(contract_ids), None)
             if not data_contract_id:
                 return Response(
                     {"status": "error", "message": "data_contract_id is required"},
@@ -631,6 +779,16 @@ class DataProductViewSet(ViewSet):
                     {"status": "error", "message": "DataContract not found"},
                     status=status.HTTP_404_NOT_FOUND,
                 )
+
+            # SPEED-920: attaching a contract requires owning it — every
+            # contract id referenced anywhere in the payload, not only the one
+            # checked for presence above.
+            for contract_id in contract_ids:
+                if not caller_owns_contract(current_user["id"], contract_id):
+                    return Response(
+                        {"status": "error", "message": "You do not have permission to use this data contract."},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
 
             # Validate and create the data product. The team's id must resolve
             # to one of the caller's own memberships (SPEED-821) — the name,
@@ -1225,6 +1383,21 @@ class DataProductViewSet(ViewSet):
         organization = str(owned_team.get("organization") or "")
         payload = request.data.copy() if hasattr(request.data, "copy") else dict(request.data)
 
+        # SPEED-920: attaching a contract requires owning it.
+        try:
+            contract_ids = referenced_contract_ids(payload)
+        except MalformedOutputPorts:
+            return Response(
+                {"message": "output_ports must be a list of objects."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        for contract_id in contract_ids:
+            if not caller_owns_contract(owner_id, contract_id):
+                return Response(
+                    {"message": "You do not have permission to use this data contract."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
         # Validate payload & Save DataProduct
         serializer = DataProductSerializer(data=payload)
         serializer.is_valid(raise_exception=True)
@@ -1335,6 +1508,23 @@ class DataProductViewSet(ViewSet):
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        # SPEED-920: an update that (re)points output_ports at a contract
+        # must own every contract it references, same as create.
+        if "output_ports" in request.data:
+            try:
+                contract_ids = referenced_contract_ids(request.data)
+            except MalformedOutputPorts:
+                return Response(
+                    {"message": "output_ports must be a list of objects."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            for contract_id in contract_ids:
+                if not caller_owns_contract(current_user["id"], contract_id):
+                    return Response(
+                        {"message": "You do not have permission to use this data contract."},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
 
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
@@ -1724,6 +1914,7 @@ class DataProductAccessViewSet(ViewSet):
     ViewSet for managing DataProduct objects in DB.
     """
 
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
     }
@@ -1791,6 +1982,7 @@ def lists_merge(view, edit):
 
 
 class UsersAccessOnDataProductView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
     }
@@ -1819,6 +2011,7 @@ class UsersAccessOnDataProductView(APIView):
 
 
 class ValidationResultsView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
     }
@@ -1902,6 +2095,7 @@ def _deny_if_not_owner(request, data_product):
 
 
 class DataProductTokenViewSet(ViewSet):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
         "POST": "data-product:add",
@@ -2137,6 +2331,7 @@ class DataProductTokenViewSet(ViewSet):
 
 
 class DataProductExposureViewSet(ViewSet):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
         "POST": "data-product:update",

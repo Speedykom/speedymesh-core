@@ -7,6 +7,7 @@ import { baseQuery } from '@/common/redux/api';
 import type {
   CreateTokenRequest,
   DataProduct,
+  DataProductCatalogResponse,
   DataProductAccessRequest,
   DataProductCreateUpdateRequest,
   DataProductToken,
@@ -62,12 +63,30 @@ export const dataProductApi: any = createApi({
       providesTags: [{ type: 'DataProduct', id: 'LIST' }],
     }),
     listDataProductsCatalog: builder.query<
-      DataProduct[],
-      { page?: number; search?: string; tags?: string; domain?: string }
+      DataProductCatalogResponse,
+      {
+        page?: number;
+        search?: string;
+        tags?: string;
+        domain?: string;
+        recommended?: boolean;
+      }
     >({
-      query: ({ page = 1, search = '', tags = '', domain = '' }) => ({
+      query: ({
+        page = 1,
+        search = '',
+        tags = '',
+        domain = '',
+        recommended = false,
+      }) => ({
         url: '/dataproduct/catalog/',
-        params: { page, search, tags, ...(domain ? { domain } : {}) },
+        params: {
+          page,
+          search,
+          tags,
+          ...(domain ? { domain } : {}),
+          ...(recommended ? { recommended: true } : {}),
+        },
       }),
       providesTags: [{ type: 'DataProduct', id: 'CATALOG' }],
     }),

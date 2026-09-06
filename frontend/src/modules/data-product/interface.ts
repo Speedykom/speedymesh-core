@@ -50,6 +50,17 @@ export interface DataProduct {
   tags: string[];
   access_type: string;
   enable_preview?: boolean;
+  match_reason?: 'domain' | 'tag' | 'popular' | null;
+}
+
+// Envelope returned by GET /dataproduct/catalog/ (DataProductCatalogView).
+export interface DataProductCatalogResponse {
+  resources: DataProduct[];
+  page: number;
+  total_pages: number;
+  total_count: number;
+  has_next: boolean;
+  has_previous: boolean;
 }
 
 export interface DataProductPermission {

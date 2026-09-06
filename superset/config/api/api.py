@@ -141,13 +141,21 @@ def grant_dataset_access():
         role_name = f"{dataset.table_name}_consumer"
         role = security_manager.find_role(role_name)
         if role is None:
-            _audit_grant(
-                "denied",
-                actor=identity["actor"],
-                dataset_id=dataset_id,
-                reason="role_not_found",
-            )
-            return jsonify({"error": "Consumer role not found"}), 404
+            # The role only came into existence when a consume user first logged
+            # into Superset, so a pipeline that linked its dataset before anyone
+            # had logged in was refused here and the product stayed unreadable
+            # for everyone (SPEED-1033). Create it instead: a fresh role holds no
+            # permission beyond the single dataset granted below, and membership
+            # is assigned by the access-request path, not here.
+            role = security_manager.add_role(role_name)
+            if role is None:
+                _audit_grant(
+                    "denied",
+                    actor=identity["actor"],
+                    dataset_id=dataset_id,
+                    reason="role_creation_failed",
+                )
+                return jsonify({"error": "Could not create the consumer role"}), 500
 
         ensure_base_perms(role)
         perm_name = dataset.get_perm()

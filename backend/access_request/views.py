@@ -25,7 +25,6 @@ from access_request.notification_metadata import (
     build_access_request_list_notification_metadata,
     build_access_request_notification_metadata,
 )
-from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_product.models import DataProduct
 from utils.audit_logger import log_access_request_approved, log_access_request_revoked, log_access_request_submitted
 from utils.keycloak_auth import (
@@ -129,7 +128,6 @@ def _get_cached_keycloak_value(cache, key, loader):
 
 
 class AccessRequests(APIView):
-    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
         "POST": "data-product:read",
@@ -760,7 +758,6 @@ class AccessRequests(APIView):
 
 
 class UserAccessRequests(APIView):
-    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
     }
@@ -882,7 +879,6 @@ class UserAccessRequests(APIView):
 
 
 class AccessRequestsDataProducts(APIView):
-    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
     }
@@ -968,7 +964,6 @@ class AccessRequestsDataProducts(APIView):
 
 
 class AccessRequestHistory(APIView):
-    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
     }
@@ -1025,7 +1020,6 @@ class AccessRequestHistory(APIView):
 class CancelAccessRequest(APIView):
     """DELETE only — cancel a pending access request"""
 
-    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "DELETE": "data-product:read",
     }
@@ -1070,7 +1064,6 @@ class CancelAccessRequest(APIView):
 class RevokeAccess(APIView):
     """PATCH only — revoke an approved access request"""
 
-    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "PATCH": "data-product:read",
     }

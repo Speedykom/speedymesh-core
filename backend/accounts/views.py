@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 import smtplib
 from datetime import datetime, timezone
 from email.mime.image import MIMEImage
@@ -40,6 +41,11 @@ from .models import *
 from .serializers import *
 
 logger = logging.getLogger(__name__)
+
+
+def _log_safe(value):
+    """Caller-influenced values are logged only in the log-safe alphabet, capped."""
+    return re.sub(r"[^A-Za-z0-9._-]", "_", str(value))[:64]
 
 
 def homepage():
@@ -298,8 +304,8 @@ class UserListView(APIView):
                 smtp_server.login(sender, password)
                 smtp_server.sendmail(sender, recipients, msg.as_string())
             return True
-        except Exception:
-            logger.exception("Failed to send welcome email")
+        except Exception as error:
+            logger.error("Failed to send welcome email error_type=%s", type(error).__name__)
             return False
 
     @swagger_auto_schema(
@@ -377,8 +383,8 @@ class UserListView(APIView):
             if role:
                 try:
                     keycloak_admin.assign_realm_roles(user_id=user_id, roles=[role])
-                except Exception:
-                    logger.exception("Failed to assign role")
+                except Exception as error:
+                    logger.error("Failed to assign role user_id=%s error_type=%s", user_id, type(error).__name__)
 
             user = {
                 "id": user_id,
@@ -409,7 +415,7 @@ class UserListView(APIView):
             return Response({"message": response_message, "user": user}, status=status.HTTP_201_CREATED)
 
         except Exception as e:
-            logger.exception("Failed to create user")
+            logger.error("Failed to create user error_type=%s", type(e).__name__)
             return Response(
                 {"error": "user creation failure", "details": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
@@ -712,8 +718,12 @@ class UserRolesView(APIView):
                 try:
                     canonical.append(keycloak_admin.get_client_role(client_id=client_id, role_name=name))
                 except Exception:
+                    safe_role = _log_safe(name)
                     logger.warning(
-                        "role-assign DENIED: actor=%s target=%s reason=unknown_role role=%s", actor_id, target_id, name
+                        "role-assign DENIED: actor=%s target=%s reason=unknown_role role=%s",
+                        actor_id,
+                        target_id,
+                        safe_role,
                     )
                     return Response({"errorMessage": f"Unknown role: {name}"}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -725,8 +735,13 @@ class UserRolesView(APIView):
                 [r.get("name") for r in canonical],
             )
             return Response({"message": "Roles has been assigned successfully"}, status=status.HTTP_200_OK)
-        except Exception:
-            logger.exception("role-assign FAILED: actor=%s target=%s", actor_id, target_id)
+        except Exception as error:
+            logger.error(
+                "role-assign FAILED: actor=%s target=%s error_type=%s",
+                actor_id,
+                target_id,
+                type(error).__name__,
+            )
             return Response(
                 {"errorMessage": "Unable to assign roles to the user"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
@@ -804,7 +819,7 @@ class UserAvatarView(APIView):
             response["Content-Disposition"] = f'inline; filename="{object_name}"'
             return response
         except Exception as err:
-            logger.exception("Failed to retrieve avatar")
+            logger.error("Failed to retrieve avatar user_id=%s error_type=%s", _log_safe(user_id), type(err).__name__)
             return HttpResponseServerError(f"Error: {err}")
 
     @swagger_auto_schema(
@@ -839,7 +854,7 @@ class UserAvatarView(APIView):
         except ClamAVScanError:
             return virus_scan_unavailable_response()
         if scan_result is not None:
-            logger.error(f"Malicious File Upload in Avatar : {scan_result}")
+            logger.error("Malicious file upload rejected in avatar user_id=%s", _log_safe(user_id))
             return Response(
                 {"errorMessage": f"Malicious File Upload: {scan_result}"}, status=status.HTTP_400_BAD_REQUEST
             )
@@ -871,7 +886,9 @@ class UserAvatarView(APIView):
 
             return Response({"message": "Avatar uploaded successfully"}, status=status.HTTP_200_OK)
         except Exception as err:
-            logger.exception("Failed to update user avatar")
+            logger.error(
+                "Failed to update user avatar user_id=%s error_type=%s", _log_safe(user_id), type(err).__name__
+            )
             return Response(
                 {"errorMessage": f"Unable to update the user avatar: {str(err)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,

@@ -33,6 +33,8 @@ import uuid
 
 import docker
 
+from pipeline.external_files import external_files_prefix
+
 logger = logging.getLogger(__name__)
 
 # --- labels, naming & shared redis keys ------------------------------------
@@ -729,7 +731,7 @@ def sync_external_files(container, user_id, storage_client=None):
     if storage_client is None:
         from utils.minio import client as storage_client
 
-    prefix = f"external_files/{user_id}/"
+    prefix = external_files_prefix(user_id)
     container.exec_run(f"mkdir -p {HOP_EXTERNAL_FILES_PATH}")
     copied = 0
     for object_info in storage_client.list_objects("pipelines", prefix=prefix, recursive=True):

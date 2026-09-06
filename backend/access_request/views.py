@@ -25,6 +25,7 @@ from access_request.notification_metadata import (
     build_access_request_list_notification_metadata,
     build_access_request_notification_metadata,
 )
+from core.request_id import safe_exception_frames
 from data_product.models import DataProduct
 from utils.audit_logger import log_access_request_approved, log_access_request_revoked, log_access_request_submitted
 from utils.keycloak_auth import (
@@ -653,10 +654,15 @@ class AccessRequests(APIView):
                 logger.warning(f"Email notification failed for request {request_id}")
 
         except Exception as e:
+            # A catch-all that swallows the failure and still answers success, so
+            # the log line is the only record. safe_exception_frames gives the code
+            # path without the exception text, source lines or locals (SPEED-662).
+            frames = safe_exception_frames(e)
             logger.error(
-                "Error preparing the decision notifications for request %s error_type=%s",
+                "Error preparing the decision notifications for request %s error_type=%s frames=%s",
                 request_id,
                 type(e).__name__,
+                frames,
                 extra={"request_id": request_id, "decision": request_decision},
             )
 
@@ -1099,7 +1105,11 @@ class RevokeAccess(APIView):
             result = revoke_consume_permission_from_team(access_request.requester_team, dp_id)
 
         if result is not True:
-            logger.error("Failed to revoke the role for request %s", request_id)
+            logger.error(
+                "Failed to revoke the role for request %s scope=%s",
+                request_id,
+                access_request.access_scope,
+            )
             return JsonResponse({"message": "Failed to revoke access"}, status=500)
 
         access_request.status = "REVOKED"
@@ -1222,10 +1232,14 @@ class RevokeAccess(APIView):
                 logger.warning(f"Revocation email failed for request {request_id}")
 
         except Exception as e:
+            # Same catch-all shape as the decision path above: swallowed, so the
+            # frames are the only thing left to diagnose it with.
+            frames = safe_exception_frames(e)
             logger.error(
-                "Error preparing the revocation notifications for request %s error_type=%s",
+                "Error preparing the revocation notifications for request %s error_type=%s frames=%s",
                 request_id,
                 type(e).__name__,
+                frames,
                 extra={"request_id": request_id},
             )
 

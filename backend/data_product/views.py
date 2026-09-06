@@ -12,6 +12,7 @@ from urllib.parse import unquote
 
 import pandas as pd
 import requests
+from django.core.exceptions import ValidationError
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.http import HttpResponse
 from django.utils import timezone
@@ -20,15 +21,17 @@ from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from minio.error import S3Error
 from rest_framework import status
-from rest_framework.decorators import action, permission_classes
-from rest_framework.permissions import AllowAny
+from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
 from ruamel.yaml import YAML
 
+from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_contract.models import DataContract
+from data_contract.views import contract_owner_id
 from tag.models import Tag
+from utils import airflow_factory
 from utils.audit_logger import log_data_product_created, log_data_product_deleted, log_data_product_downloaded
 from utils.dag_cleanup import delete_superset_dataset
 from utils.decorators import team_org_membership_required
@@ -165,6 +168,7 @@ class DataProductCatalogView(APIView):
     are serialised; sensitive pipeline/port/consumer data is excluded.
     """
 
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {"GET": "data-product:read"}
 
     def get(self, request):
@@ -232,11 +236,64 @@ def resolve_owned_team(user_id, submitted_team_id):
     return None
 
 
+class MalformedOutputPorts(Exception):
+    """Raised when ``output_ports`` is not a list of objects."""
+
+
+def referenced_contract_ids(payload):
+    """Every data contract id a create/update payload references.
+
+    Checks the top-level ``data_contract_id`` and every ``output_ports[*].dataContractId``
+    (SPEED-920: attachment was previously only checked, if at all, against
+    ``output_ports[0]``, leaving every other port an open bypass).
+
+    ``output_ports`` is an unconstrained JSONField, so a caller can send any
+    JSON shape. Fail closed: anything other than a list of objects is
+    rejected rather than silently skipped, since silently skipping would let
+    a malformed shape (e.g. an object instead of a list) bypass the
+    ownership check entirely.
+    """
+    ids = set()
+    top_level = payload.get("data_contract_id")
+    if top_level:
+        ids.add(str(top_level))
+    output_ports = payload.get("output_ports")
+    if output_ports is not None:
+        if not isinstance(output_ports, list):
+            raise MalformedOutputPorts("output_ports must be a list")
+        for port in output_ports:
+            if not isinstance(port, dict):
+                raise MalformedOutputPorts("output_ports entries must be objects")
+            port_contract_id = port.get("dataContractId")
+            if port_contract_id:
+                ids.add(str(port_contract_id))
+    return ids
+
+
+def caller_owns_contract(user_id, contract_id):
+    """Whether ``user_id`` is the owner of the contract with this id.
+
+    Reuses ``contract_owner_id`` (data_contract/views.py) rather than a second
+    notion of ownership. False for a contract that does not exist, and False
+    when ownership cannot be established from malformed team data — never
+    treated as "no owner, so anyone" (SPEED-920).
+    """
+    try:
+        data_contract = DataContract.objects.get(id=contract_id)
+    except (DataContract.DoesNotExist, ValidationError, ValueError):
+        return False
+    owner_id = contract_owner_id(data_contract)
+    if not owner_id:
+        return False
+    return str(owner_id) == str(user_id)
+
+
 class DataProductViewSet(ViewSet):
     """
     ViewSet for managing DataProduct objects in DB.
     """
 
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
         "POST": "data-product:add",
@@ -615,11 +672,17 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            # Extract data contract ID — accept it at the top level or nested in output_ports[0]
-            data_contract_id = payload.get("data_contract_id")
-            if not data_contract_id:
-                output_ports = payload.get("output_ports") or []
-                data_contract_id = output_ports[0].get("dataContractId") if output_ports else None
+            # Extract data contract ID — accept it at the top level or nested in
+            # output_ports[*] — and every other contract id the payload
+            # references, so ownership below is checked against the same set.
+            try:
+                contract_ids = referenced_contract_ids(payload)
+            except MalformedOutputPorts:
+                return Response(
+                    {"status": "error", "message": "output_ports must be a list of objects."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            data_contract_id = payload.get("data_contract_id") or next(iter(contract_ids), None)
             if not data_contract_id:
                 return Response(
                     {"status": "error", "message": "data_contract_id is required"},
@@ -630,6 +693,16 @@ class DataProductViewSet(ViewSet):
                     {"status": "error", "message": "DataContract not found"},
                     status=status.HTTP_404_NOT_FOUND,
                 )
+
+            # SPEED-920: attaching a contract requires owning it — every
+            # contract id referenced anywhere in the payload, not only the one
+            # checked for presence above.
+            for contract_id in contract_ids:
+                if not caller_owns_contract(current_user["id"], contract_id):
+                    return Response(
+                        {"status": "error", "message": "You do not have permission to use this data contract."},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
 
             # Validate and create the data product. The team's id must resolve
             # to one of the caller's own memberships (SPEED-821) — the name,
@@ -1114,6 +1187,11 @@ class DataProductViewSet(ViewSet):
         """
         Fast check (no download) to see if the expected Parquet object exists in MinIO and is non-empty.
         """
+        # VIEW, matching get() and preview() on this ViewSet. The answer and the
+        # object key it returns describe someone's data product, and that key
+        # embeds the owner id and the product name (SPEED-883).
+        if not user_has_dp_permission(request, pk, DataProductScope.VIEW):
+            return Response({"message": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
         try:
             dp = DataProduct.objects.get(id=pk)
         except DataProduct.DoesNotExist:
@@ -1218,6 +1296,21 @@ class DataProductViewSet(ViewSet):
         }
         organization = str(owned_team.get("organization") or "")
         payload = request.data.copy() if hasattr(request.data, "copy") else dict(request.data)
+
+        # SPEED-920: attaching a contract requires owning it.
+        try:
+            contract_ids = referenced_contract_ids(payload)
+        except MalformedOutputPorts:
+            return Response(
+                {"message": "output_ports must be a list of objects."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        for contract_id in contract_ids:
+            if not caller_owns_contract(owner_id, contract_id):
+                return Response(
+                    {"message": "You do not have permission to use this data contract."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
         # Validate payload & Save DataProduct
         serializer = DataProductSerializer(data=payload)
@@ -1330,6 +1423,23 @@ class DataProductViewSet(ViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # SPEED-920: an update that (re)points output_ports at a contract
+        # must own every contract it references, same as create.
+        if "output_ports" in request.data:
+            try:
+                contract_ids = referenced_contract_ids(request.data)
+            except MalformedOutputPorts:
+                return Response(
+                    {"message": "output_ports must be a list of objects."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            for contract_id in contract_ids:
+                if not caller_owns_contract(current_user["id"], contract_id):
+                    return Response(
+                        {"message": "You do not have permission to use this data contract."},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
 
@@ -1437,13 +1547,8 @@ class DataProductViewSet(ViewSet):
                     {"error": "Airflow DAG metadata cleanup failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
                 )
 
-            # 3. Delete Airflow DAG file
-            airflow_factory_url = AirflowInstance.url.removesuffix("/api/v1") + "/factory"
-            file_response = requests.delete(
-                airflow_factory_url,
-                params={"dag_id": dag_id},
-                auth=(AirflowInstance.username, AirflowInstance.password),
-            )
+            # 3. Delete the Airflow pipeline config
+            file_response = airflow_factory.delete_config(dag_id)
             if file_response.status_code not in [200, 404]:
                 logger.error(f"Airflow file deletion failed: {file_response.text}")
                 return Response(
@@ -1723,6 +1828,7 @@ class DataProductAccessViewSet(ViewSet):
     ViewSet for managing DataProduct objects in DB.
     """
 
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
     }
@@ -1748,9 +1854,17 @@ class DataProductAccessViewSet(ViewSet):
             return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
         keycloak_admin = get_keycloak_admin()
 
-        data_product = DataProduct.objects.get(id=pk)
-        if data_product is None:
+        try:
+            data_product = DataProduct.objects.get(id=pk)
+        except DataProduct.DoesNotExist:
             return Response({"status": "bad request"}, status=status.HTTP_400_BAD_REQUEST)
+        # OWN, not VIEW. This endpoint answers "who else can reach this product"
+        # and returns their names and group memberships. That is the owner's
+        # information about other people, so being allowed to view the product
+        # is not enough to be told who else can (SPEED-883).
+        denied = _deny_if_not_owner(request, data_product)
+        if denied:
+            return denied
 
         view_groups = keycloak_admin.get_realm_role_groups(f"{pk}_viewer", query=None, brief_representation=True)
         edit_groups = keycloak_admin.get_realm_role_groups(f"{pk}_editor", query=None, brief_representation=True)
@@ -1782,6 +1896,7 @@ def lists_merge(view, edit):
 
 
 class UsersAccessOnDataProductView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
     }
@@ -1810,6 +1925,7 @@ class UsersAccessOnDataProductView(APIView):
 
 
 class ValidationResultsView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
     }
@@ -1844,6 +1960,11 @@ class ValidationResultsView(APIView):
                 return Response({"error": "Limit must be between 1 and 50"}, status=400)
 
             # Fetch validation results for the data-product ordered by timestamp_end
+            # VIEW on the product these results belong to. They describe
+            # someone's data: its schema, its counts and where it failed.
+            # Without this the endpoint answered for any product id (SPEED-883).
+            if not user_has_dp_permission(request, pk, DataProductScope.VIEW):
+                return Response({"message": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
             validation_results = ValidationResult.objects.filter(data_product_id=pk).order_by("-timestamp_end")[:limit]
             if not validation_results.exists():
                 return Response([], status=status.HTTP_200_OK)
@@ -1855,16 +1976,44 @@ class ValidationResultsView(APIView):
             return Response({"error": "Invalid limit parameter"}, status=status.HTTP_400_BAD_REQUEST)
 
 
+def _deny_if_not_owner(request, data_product):
+    """Return an error Response when the caller does not own data_product, else None.
+
+    Ownership is always read from data_product.owner_id rather than from a copy
+    stored on a token or exposure row, so it stays correct if a data product
+    changes hands after the token was minted.
+    """
+    current_user = get_current_user(request)
+    if current_user is None:
+        return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
+
+    denied = Response({"detail": "You do not own this data product."}, status=status.HTTP_403_FORBIDDEN)
+
+    # owner_id is a property, not a column: it scans team.members for the entry
+    # carrying the owner role and raises when there is none. A product in that
+    # state has no owner to compare against, so the caller cannot be one, and
+    # the answer is a denial. Letting the exception travel would instead give a
+    # 500, because it is a django.core ValidationError and DRF's default
+    # handler only converts its own exception types, with no custom
+    # EXCEPTION_HANDLER configured here.
+    try:
+        owner_id = str(data_product.owner_id)
+    except ValidationError:
+        logger.warning("Data product %s carries no owner in its team; denying access.", data_product.pk)
+        return denied
+
+    if owner_id != str(current_user.get("id")):
+        return denied
+
+    return None
+
+
 class DataProductTokenViewSet(ViewSet):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
         "POST": "data-product:add",
     }
-
-    def get_permissions(self):
-        if self.action == "download":
-            return [AllowAny()]
-        return []
 
     def read_parquet_from_minio(self, dp_owner_id, dp_name):
         "read the Parquet file associated with the data product id"
@@ -1899,17 +2048,13 @@ class DataProductTokenViewSet(ViewSet):
         ),
         responses={
             201: AccessTokenSerializer(),
-            403: "Invalid API key",
+            401: "Not authenticated",
+            403: "Caller does not own the data product",
             404: "Data product or file not found",
         },
     )
     def create(self, request, *args, **kwargs):
         "create an access token to share a data product with one click"
-        api_key = request.query_params.get("key")
-
-        if api_key != "test123":
-            return Response({"error": "invalid api key"}, status=status.HTTP_403_FORBIDDEN)
-
         data_product_id = kwargs.get("data_product_id")
         token_name = request.data.get("token_name")
 
@@ -1917,6 +2062,10 @@ class DataProductTokenViewSet(ViewSet):
             data_product = DataProduct.objects.get(id=data_product_id)
         except DataProduct.DoesNotExist:
             return Response({"error": "data product not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        denied = _deny_if_not_owner(request, data_product)
+        if denied:
+            return denied
 
         token = secrets.token_urlsafe(32)
         created_at = now()
@@ -1943,9 +2092,17 @@ class DataProductTokenViewSet(ViewSet):
 
     @swagger_auto_schema(
         operation_summary="List access tokens for a data product",
-        operation_description="Returns all access tokens created for a specific data product. token_value is never returned here — it is only available in the create() response.",
+        operation_description=(
+            "Returns all access tokens created for a specific data product. Restricted to the owner: "
+            "download_url embeds the token value, so this listing is enough to download the data."
+        ),
         tags=["Data Products"],
-        responses={200: AccessTokenListSerializer(many=True)},
+        responses={
+            200: AccessTokenListSerializer(many=True),
+            401: "Not authenticated",
+            403: "Caller does not own the data product",
+            404: "Data product not found",
+        },
     )
     def list(self, request, *args, **kwargs):
         "list access tokens for shared products by product ID"
@@ -1954,13 +2111,25 @@ class DataProductTokenViewSet(ViewSet):
         if not data_product_id:
             return Response({"error": "data_product_id is required"}, status=status.HTTP_400_BAD_REQUEST)
 
+        try:
+            data_product = DataProduct.objects.get(id=data_product_id)
+        except DataProduct.DoesNotExist:
+            return Response({"error": "data product not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        denied = _deny_if_not_owner(request, data_product)
+        if denied:
+            return denied
+
         access_tokens = AccessToken.objects.filter(data_product_id=data_product_id)
         serializer = AccessTokenListSerializer(access_tokens, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
-        operation_summary="Download data product via token (public)",
-        operation_description="Public endpoint to download a data product's Parquet file using a valid, non-expired token.",
+        operation_summary="Download data product via token",
+        operation_description=(
+            "Downloads a data product's Parquet file using a valid, non-expired token. "
+            "The route is not bearer-auth exempt, so callers must also be authenticated."
+        ),
         tags=["Data Products"],
         responses={
             200: openapi.Response(description="File download (binary)"),
@@ -1970,10 +2139,9 @@ class DataProductTokenViewSet(ViewSet):
         },
     )
     @action(detail=False, methods=["get"], url_path="download/(?P<token>[^/.]+)")
-    @permission_classes([AllowAny])
     def download(self, request, token=None):
         """
-        public download endpoint that accepts token
+        download endpoint that accepts a token; the caller must also be authenticated
         """
         try:
             access_token = AccessToken.objects.get(token_value=token)
@@ -2032,17 +2200,32 @@ class DataProductTokenViewSet(ViewSet):
                 },
             ),
             401: "Token expired",
-            404: "Token not found",
+            403: "Caller does not own the data product",
+            404: "Token or data product not found",
         },
     )
     @action(detail=False, methods=["get"], url_path="generate-link/(?P<token_id>[^/.]+)")
     def generate_download_link(self, request, token_id=None):
         """
-        generate a download link for a given access token ID
+        generate a download link for a given access token ID; restricted to the owner
         """
         try:
             access_token = AccessToken.objects.get(id=token_id)
+        except AccessToken.DoesNotExist:
+            return Response({"error": "token not found"}, status=status.HTTP_404_NOT_FOUND)
 
+        try:
+            data_product = DataProduct.objects.get(id=access_token.data_product_id)
+        except DataProduct.DoesNotExist:
+            return Response({"error": "data product not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        # This response contains the raw token, so ownership is checked before
+        # anything about the token is disclosed, including whether it expired.
+        denied = _deny_if_not_owner(request, data_product)
+        if denied:
+            return denied
+
+        try:
             if access_token.is_expired():
                 return Response({"error": "token expired"}, status=status.HTTP_401_UNAUTHORIZED)
 
@@ -2056,15 +2239,13 @@ class DataProductTokenViewSet(ViewSet):
                     "token_name": access_token.token_name,
                 }
             )
-
-        except AccessToken.DoesNotExist:
-            return Response({"error": "token not found"}, status=status.HTTP_404_NOT_FOUND)
         except Exception:
             logger.exception("Unexpected data product token error")
             return Response({"error": "internal server error"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 class DataProductExposureViewSet(ViewSet):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
         "POST": "data-product:update",
@@ -2098,20 +2279,21 @@ class DataProductExposureViewSet(ViewSet):
         request_body=ExposedDataProductSerializer,
         responses={
             201: ExposedDataProductSerializer(),
-            403: "Invalid API key",
+            401: "Not authenticated",
+            403: "Caller does not own the data product",
             404: "Data product or file not found",
             409: "Already exposed",
         },
     )
     def create(self, request, data_product_id=None):
-        api_key = request.query_params.get("key")
-        if api_key != "test123":
-            return Response({"error": "invalid api key"}, status=status.HTTP_403_FORBIDDEN)
-
         try:
             data_product = DataProduct.objects.get(id=data_product_id)
         except DataProduct.DoesNotExist:
             return Response({"error": "data product not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        denied = _deny_if_not_owner(request, data_product)
+        if denied:
+            return denied
 
         existing = ExposedDataProduct.objects.filter(data_product_id=data_product_id, is_active=True).first()
         if existing and existing.is_accessible():
@@ -2147,13 +2329,30 @@ class DataProductExposureViewSet(ViewSet):
 
     @swagger_auto_schema(
         operation_summary="List exposures for a data product",
-        operation_description="Returns all public exposures (active and inactive) for a specific data product. token_value is never returned here — it is only available in the create() response.",
+        operation_description=(
+            "Returns all public exposures (active and inactive) for a specific data product. Restricted to the "
+            "owner. token_value is never returned here — it is only available in the create() response."
+        ),
         tags=["Data Products"],
-        responses={200: ExposedDataProductListSerializer(many=True)},
+        responses={
+            200: ExposedDataProductListSerializer(many=True),
+            401: "Not authenticated",
+            403: "Caller does not own the data product",
+            404: "Data product not found",
+        },
     )
     def list(self, request, data_product_id=None):
         if not data_product_id:
             return Response({"error": "data_product_id is required"}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            data_product = DataProduct.objects.get(id=data_product_id)
+        except DataProduct.DoesNotExist:
+            return Response({"error": "data product not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        denied = _deny_if_not_owner(request, data_product)
+        if denied:
+            return denied
 
         exposures = ExposedDataProduct.objects.filter(data_product_id=data_product_id).order_by("-created_at")
         serializer = ExposedDataProductListSerializer(exposures, many=True)
@@ -2165,16 +2364,28 @@ class DataProductExposureViewSet(ViewSet):
         tags=["Data Products"],
         responses={
             200: "Access revoked successfully",
-            404: "Token not found",
+            401: "Not authenticated",
+            403: "Caller does not own the data product",
+            404: "Token or data product not found",
         },
     )
     def revoke_access(self, request, token=None):
         try:
             exposure = ExposedDataProduct.objects.get(token_value=token)
-            exposure.delete()
-            return Response({"message": "access revoked successfully"}, status=status.HTTP_200_OK)
         except ExposedDataProduct.DoesNotExist:
             return Response({"error": "token not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            data_product = DataProduct.objects.get(id=exposure.data_product_id)
+        except DataProduct.DoesNotExist:
+            return Response({"error": "data product not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        denied = _deny_if_not_owner(request, data_product)
+        if denied:
+            return denied
+
+        exposure.delete()
+        return Response({"message": "access revoked successfully"}, status=status.HTTP_200_OK)
 
 
 class PublicDataProductViewSet(ViewSet):

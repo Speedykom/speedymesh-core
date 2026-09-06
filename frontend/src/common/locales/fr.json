@@ -308,7 +308,7 @@
     "userRequired": "Un utilisateur doit être sélectionné."
   },
   "addProcess": {
-    "active": "actif",
+    "active": "Actif",
     "cancelButton": "Annuler",
     "descriptionLabel": "Description",
     "descriptionPlaceholder": "Ajouter une description",
@@ -316,7 +316,7 @@
     "enable": "Activer",
     "errorMessage": "Une erreur s'est produite.",
     "failed": "Échoué",
-    "inactive": "inactif",
+    "inactive": "Inactif",
     "invalidProcessName": "Le nom de la chaîne de processus doit être composé exclusivement de caractères alphanumériques, de tirets, de points et de tirets bas.",
     "latestDagRunStatus": "Etat d'exécution",
     "name": "Nom",
@@ -659,6 +659,9 @@
     "FieldsLabel": "Champs",
     "fin": "Envoyer",
     "modelLabel": "Modèle",
+    "pipelineSearchPlaceholder": "Rechercher des pipelines...",
+    "contractSearchPlaceholder": "Rechercher des contrats...",
+    "tagSearchPlaceholder": "Rechercher ou créer un tag...",
     "placeholderAddDate": "Sélectionner une date",
     "placeholderAddType": "Type...",
     "placeholderDescNewData": "Écrivez une description du modèle",
@@ -780,6 +783,8 @@
         "cancel": "Annuler",
         "createContract": "Créer le Contrat",
         "createNewContract": "Créer un Nouveau Contrat de Données",
+        "downloadTemplate": "Télécharger le Modèle",
+        "importFromFile": "Importer depuis un Fichier",
         "next": "Suivant",
         "previous": "Précédent",
         "update": "Mettre à Jour"
@@ -819,6 +824,9 @@
         "invalidIdentifier": "Le nom doit commencer par une lettre ou un trait de soulignement et ne contenir que des caractères alphanumériques, des traits de soulignement ou des tirets.",
         "invalidObjectOrPropertyName": "Le nom doit commencer par une lettre ou un trait de soulignement et ne contenir que des caractères alphanumériques ou des traits de soulignement.",
         "invalidString": "Le champ {{fieldName}} doit être une chaîne de caractères dans la ligne {{rowIndex}}.",
+        "importModeMismatch": "Ce fichier ne correspond pas au mode d'importation sélectionné. Choisissez le mode correspondant à votre fichier, ou téléversez-en un autre.",
+        "importNameCollision": "La colonne \"{{name}}\" existe déjà dans ce schéma. Ignorez-la ou renommez-la avant d'appliquer.",
+        "importNoColumns": "Aucune colonne n'est sélectionnée pour l'importation. Incluez au moins une colonne pour continuer.",
         "nameEmpty": "Le nom ne peut pas être vide.",
         "nameTooLong": "La longueur maximale autorisée pour le nom du contrat de données est de {{max}} caractères.",
         "nameExists": "Le nom du Contrat de Données est déjà utilisé. Veuillez choisir un nom différent.",
@@ -831,12 +839,16 @@
       },
       "labels": {
         "actions": "Actions",
+        "applyMode": "Mode d'Application",
         "constraints": "Contraintes",
         "contractStatus": "Statut du Contrat ",
         "dataContractName": "Nom du Contrat de Données ",
         "dataObjectName": "Nom de l'Objet de Données ",
+        "detectedColumns": "Colonnes Détectées",
+        "include": "Inclure",
         "limitations": "Limitations",
         "logicalType": "Type Logique ",
+        "originalColumn": "Colonne d'Origine",
         "physicalType": "Type Physique ",
         "propertyName": "Nom de la Propriété ",
         "purpose": "Objectif",
@@ -884,11 +896,22 @@
       "qualityCheckSelectPropertyLabel": "Choisissez une propriété",
       "qualityChecksLabel": "Contrôles de qualité",
       "qualityCheckTypeLabel": "Type",
+      "importModes": {
+        "template": "Remplir le modèle de contrat",
+        "dataFile": "Lire les colonnes depuis un fichier de données"
+      },
+      "importWarnings": {
+        "columnRenamed": "La colonne \"{{originalName}}\" a été renommée en \"{{newName}}\" pour être un identifiant valide.",
+        "sheetIgnored": "La feuille \"{{sheetName}}\" n'est pas encore prise en charge et a été ignorée.",
+        "typeCoerced": "La colonne \"{{name}}\" a été lue comme {{type}} ; vérifiez que cela correspond à ce que vous attendez.",
+        "valueDropped": "Certaines valeurs de \"{{name}}\" n'ont pas pu être lues et ont été ignorées."
+      },
       "sections": {
         "addNewProperty": "Ajouter une Nouvelle Propriété",
         "contractName": "Nom du Contrat",
         "description": "Description",
         "editProperty": "Modifier la Propriété",
+        "importSchema": "Importer le Schéma",
         "objectName": "Nom de l'Objet",
         "physicalType": "Type Physique",
         "properties": "Propriétés",
@@ -1744,6 +1767,40 @@
     "WelcomeText": "Une plateforme sécurisée et évolutive pour le partage décentralisé de données.",
     "WelcomeText2": "Conçue pour la confiance, l’interopérabilité et la collaboration intersectorielle."
   },
+  "forgotPassword": {
+    "request": {
+      "title": "Réinitialisez votre mot de passe",
+      "subtitle": "Saisissez l’adresse e-mail associée à votre compte et nous vous enverrons un lien pour réinitialiser votre mot de passe.",
+      "emailLabel": "Adresse e-mail",
+      "emailPlaceholder": "hello@speedykom.de",
+      "submitBtn": "Envoyer le lien",
+      "successTitle": "Vérifiez votre e-mail",
+      "successText": "Si un compte existe pour cette adresse e-mail, nous avons envoyé un lien pour réinitialiser votre mot de passe.",
+      "backToLogin": "Retour à la connexion",
+      "emailRequired": "Saisissez votre adresse e-mail",
+      "emailInvalid": "Saisissez une adresse e-mail valide",
+      "genericError": "Impossible d’envoyer le lien de réinitialisation. Veuillez réessayer."
+    },
+    "reset": {
+      "title": "Définir un nouveau mot de passe",
+      "newPasswordLabel": "Nouveau mot de passe",
+      "newPasswordPlaceholder": "Entrez le nouveau mot de passe",
+      "confirmPasswordLabel": "Confirmez le nouveau mot de passe",
+      "confirmPasswordPlaceholder": "Ressaisissez le nouveau mot de passe",
+      "submitBtn": "Réinitialiser le mot de passe",
+      "newPasswordRequired": "Saisissez un nouveau mot de passe",
+      "confirmPasswordRequired": "Ressaisissez votre nouveau mot de passe",
+      "tooShort": "Le mot de passe doit contenir au moins 8 caractères",
+      "mismatch": "Les mots de passe ne correspondent pas",
+      "genericError": "Impossible de réinitialiser le mot de passe. Veuillez réessayer.",
+      "expiredTitle": "Ce lien a expiré",
+      "expiredText": "Votre lien de réinitialisation a expiré ou a déjà été utilisé. Demandez-en un nouveau ci-dessous.",
+      "requestNewLink": "Demander un nouveau lien",
+      "successTitle": "Mot de passe mis à jour",
+      "successText": "Votre mot de passe a été réinitialisé avec succès. Vous pouvez maintenant vous connecter.",
+      "goToLogin": "Aller à la connexion"
+    }
+  },
   "managementSidebarMenu": {
     "managementBtn": "Gestion",
     "orgBtn": "Organisations",
@@ -1761,6 +1818,7 @@
     "dataContracts": "Contrats de données",
     "dataCatalog": "Catalogue de données",
     "dataProducts": "Mes produits de données",
+    "dataspace": "Dataspace",
     "home": "Accueil",
     "manage": "Gérer",
     "pipelines": "Pipelines de données",
@@ -1950,6 +2008,7 @@
   },
   "pagination": {
     "back": "Page Précédente",
+    "itemsPerPage": "Éléments par page",
     "next": "Suivant",
     "of": "sur",
     "page": "page",
@@ -2019,14 +2078,14 @@
     "advancedPipeline": "Pipeline de Données Personnalisé",
     "backToPipelines": "Retour aux Pipelines de Données",
     "delete": {
-      "active": "actif",
+      "active": "Actif",
       "cancelButton": "Annuler",
       "confirmationMessage": "Veuillez taper \"SUPPRIMER\" pour confirmer la suppression du pipeline de données:",
       "confirmationPlaceholder": "Tapez...",
       "deleteButton": "Supprimer",
       "deleteCommand": "SUPPRIMER",
       "deletionErrorMessage": "Impossible de supprimer le pipeline de données",
-      "inactive": "inactif",
+      "inactive": "Inactif",
       "processName": "Nom",
       "processScheduleIntervalLabel": "Intervalle de planification",
       "processStatus": "Statut",
@@ -2076,6 +2135,7 @@
         "error": "Échec du téléchargement du fichier",
         "errorInvalidType": "Seuls les fichiers .hpl de pipeline de données sont pris en charge.",
         "errorTooManyFiles": "Veuillez télécharger un seul fichier.",
+        "fileTooLarge": "Le fichier dépasse la taille maximale autorisée.",
         "virusScanUnavailable": "L'analyse antivirus est indisponible, le téléversement a donc été rejeté. Veuillez réessayer plus tard."
       },
       "pipelineName": "Nom du Pipeline de Données",
@@ -2096,6 +2156,14 @@
       "urlRequired": "Le nom de domaine DHIS2 est requis",
       "usernameRequired": "Le nom d'utilisateur est requis",
       "pipelineAlreadyExists": "Un pipeline avec ce nom existe déjà"
+    },
+    "notFound": {
+      "title": "Pipeline de données introuvable",
+      "description": "Ce pipeline de données n'existe pas ou vous n'y avez plus accès."
+    },
+    "loadError": {
+      "title": "Impossible de charger ce pipeline de données",
+      "description": "Une erreur est survenue lors du chargement de ce pipeline de données. Veuillez réessayer."
     }
   },
   "processChain": {
@@ -2407,7 +2475,8 @@
       "team": "Équipe",
       "allTeams": "Toutes les équipes",
       "reset": "Réinitialiser",
-      "apply": "Appliquer les filtres"
+      "apply": "Appliquer les filtres",
+      "all": "Tous"
     },
     "inviteModal": {
       "title": "Inviter un utilisateur",
@@ -2449,14 +2518,12 @@
       "creatingOrg": "Création en cours...",
       "errorOrgExists": "Une organisation portant ce nom existe déjà.",
       "errorOrgCreate": "Échec de la création de l'organisation. Veuillez réessayer.",
-      "newOrg": "Nouvelle",
+      "newOrg": "Nouveau",
       "orgNameAvailable": "Nom disponible",
       "orgRequired": "Veuillez sélectionner ou créer une organisation pour cet Administrateur d'organisation.",
       "teamRequired": "Veuillez sélectionner ou créer une équipe pour cet Administrateur d'équipe.",
       "newTeam": "Nouveau",
-      "newOrg": "Nouveau",
       "teamNameAvailable": "Nom disponible",
-      "orgNameAvailable": "Nom disponible",
       "teamNamePlaceholder": "Saisir le nom de l'équipe",
       "createTeamBtn": "Créer l'équipe",
       "errorTeamExists": "Une équipe portant ce nom existe déjà dans cette organisation.",
@@ -2543,13 +2610,16 @@
     "title": "Tableau de bord",
     "welcomeBack": "Bienvenue, Super Admin. Voici un aperçu de votre système.",
     "totalOrganisations": "Total des organisations",
-    "activeUsers": "Utilisateurs actifs",
+    "activeUsers": "Total des utilisateurs de la plateforme",
     "pendingInvitations": "Invitations en attente",
     "organisationAdmins": "Administrateurs d'organisation",
     "chartTitle": "Tendance de croissance de la plateforme",
     "chartSubtitle": "Organisations, utilisateurs et produits de données au fil du temps",
     "recentActivity": "Activité récente",
     "viewAllActivity": "Voir toute l'activité",
+    "allActivityTitle": "Journal d'activité",
+    "allActivitySubtitle": "Un historique complet des événements récents.",
+    "backToDashboard": "Retour au tableau de bord",
     "userInvited": "Utilisateur invité",
     "userActivated": "Utilisateur activé",
     "organisationCreated": "Organisation créée",
@@ -2591,8 +2661,6 @@
       "USER_DEACTIVATED": "Utilisateur désactivé",
       "USER_REACTIVATED": "Utilisateur réactivé",
       "INVITATION_ACCEPTED": "Invitation acceptée",
-      "USER_DISABLED": "Utilisateur désactivé",
-      "USER_ENABLED": "Utilisateur réactivé",
       "USER_DELETED": "Utilisateur supprimé"
     }
   },
@@ -2600,7 +2668,7 @@
     "title": "Tableau de bord",
     "welcomeBack": "Bienvenue. Voici un aperçu de votre organisation.",
     "teamsInOrganisation": "Équipes dans l'organisation",
-    "activeMembers": "Membres actifs",
+    "activeMembers": "Total des membres de l'organisation",
     "pendingInvitations": "Invitations en attente",
     "teamAdminsAppointed": "Admins d'équipe nommés",
     "chartTitle": "Tendance de croissance de l'organisation",
@@ -2610,7 +2678,8 @@
     "legendInvitations": "invitations",
     "recentActivity": "Activité récente",
     "viewAllActivity": "Voir toute l'activité",
-    "noRecentActivity": "Aucune activité récente à afficher."
+    "noRecentActivity": "Aucune activité récente à afficher.",
+    "memberCountDefinitionChanged": "À partir de ce mois-ci, le nombre de membres n'inclut plus les utilisateurs désactivés."
   },
   "teamDashboard": {
     "title": "Tableau de bord",
@@ -2629,7 +2698,7 @@
     "productsWithErrors": "Produits avec erreurs",
     "inboundRequests": "Demandes d'accès entrantes",
     "outboundRequests": "Demandes envoyées",
-    "teamMembers": "Membres de l'équipe",
+    "teamMembers": "Total des membres de l'équipe",
     "inboundTitle": "Demandes d'accès entrantes",
     "inboundSubtitle": "Demandes pour vos produits de données",
     "approveBtn": "Approuver",
@@ -2637,7 +2706,7 @@
     "viewAllRequests": "Voir toutes les demandes →",
     "recentActivity": "Activité récente",
     "recentActivitySubtitle": "Les dernières actions de votre équipe",
-    "viewAllActivity": "Voir toute l'activité →",
+    "viewAllActivity": "Voir toute l'activité",
     "noRecentActivity": "Aucune activité récente à afficher.",
     "pending": "En attente",
     "approved": "Approuvé",
@@ -2665,6 +2734,7 @@
     "viewAllRequests": "Voir toutes mes demandes →",
     "viewProduct": "Voir le produit",
     "noSentRequests": "Aucune demande d'accès envoyée pour l'instant.",
+    "noRecentActivity": "Aucune activité récente à afficher.",
     "statusPending": "En attente",
     "statusApproved": "Approuvé",
     "statusDenied": "Refusé",
@@ -2728,7 +2798,9 @@
     "emptyState": {
       "noTeamYet": "Aucune équipe pour l'instant",
       "description": "Créez votre première équipe pour commencer à gérer les utilisateurs, les équipes et les ressources.",
-      "createBtn": "Créer une équipe"
+      "createBtn": "Créer une équipe",
+      "noTeamsReadOnlyTitle": "Aucune équipe",
+      "noTeamsReadOnlyDescription": "Cette organisation n'a pas encore d'équipe."
     }
   },
   "createOrgModal": {

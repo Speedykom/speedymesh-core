@@ -1,14 +1,16 @@
 import logging
 import os
 import smtplib
+from datetime import datetime
 from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from socket import error as socket_error
 from uuid import UUID
 
+from django.conf import settings as django_settings
 from django.core.exceptions import ImproperlyConfigured
-from django.core.mail import send_mail
+from django.core.mail import EmailMessage
 from django.http import JsonResponse
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -23,7 +25,6 @@ from access_request.notification_metadata import (
     build_access_request_list_notification_metadata,
     build_access_request_notification_metadata,
 )
-from core.settings import EMAIL_HOST_USER
 from data_product.models import DataProduct
 from utils.audit_logger import log_access_request_approved, log_access_request_revoked, log_access_request_submitted
 from utils.keycloak_auth import (
@@ -43,6 +44,46 @@ from utils.notification_service import NotificationService
 from .constants import *
 
 logger = logging.getLogger(__name__)
+
+_BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_EMAIL_TEMPLATES_DIR = os.path.join(_BACKEND_DIR, "email_templates")
+
+
+def _resolve_group_org_and_team(group_id):
+    """Return the (organisation, team) names for a Keycloak group id, best effort."""
+    if not group_id:
+        return "", ""
+    try:
+        group = get_keycloak_admin().get_group(str(group_id))
+        parts = [p for p in group.get("path", "").split("/") if p]
+        if len(parts) == 1:
+            return parts[0], ""
+        if len(parts) >= 2:
+            return parts[0], parts[-1]
+    except Exception:
+        logger.warning("Could not resolve group %s for access request email", group_id)
+    return "", ""
+
+
+def _administered_team_name(user_id, group_id):
+    """Return the team name if ``group_id`` is a team administered by ``user_id``.
+
+    A team is a sub-group (path ``/organisation/team``) whose administrator the
+    team module records in the group attribute ``team_admin``; its fourth element
+    is the user id (see ``team.views.may_administer_team``). A top-level
+    organisation group, a team administered by someone else or a group that does
+    not resolve all return "" so the caller denies. A Keycloak failure is raised,
+    not swallowed, so the caller can fail closed instead of trusting the body.
+    """
+    group = get_keycloak_admin().get_group(str(group_id)) or {}
+    parts = [p for p in (group.get("path") or "").split("/") if p]
+    if len(parts) < 2:
+        return ""
+    recorded_admin = (group.get("attributes") or {}).get("team_admin") or []
+    if len(recorded_admin) < 4 or recorded_admin[3] != user_id:
+        return ""
+    return parts[-1]
+
 
 ACCESS_SCOPE_LABELS = {
     ENGLISH: {SINGLE_USER_SCOPE: "Individual access", TEAM_SCOPE: "Team access"},
@@ -90,6 +131,11 @@ class AccessRequests(APIView):
     keycloak_scopes = {
         "GET": "data-product:read",
         "POST": "data-product:read",
+        # patch() is the approve/deny decision. Without this entry the
+        # fail-closed scope middleware denied every PATCH before the view ran,
+        # so no owner could ever approve an access request (SPEED-913). The
+        # object-level authority stays the UMA own check inside patch().
+        "PATCH": "data-product:read",
     }
 
     def __init__(self, **kwargs):
@@ -178,7 +224,7 @@ class AccessRequests(APIView):
     @swagger_auto_schema(
         operation_summary="Request access to a data product",
         tags=["Access Requests"],
-        operation_description="Submit a request for access to a specific data product, either for the current user or their team. The access_scope field is always required, if you select 'TEAM', you must also provide selected_team and selected_team_name.",
+        operation_description="Submit a request for access to a specific data product, either for the current user or their team. The access_scope field is always required. For 'TEAM' also send selected_team, the id of a team you belong to and administer; the team name is taken from Keycloak.",
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
             required=["dataproduct_id", "access_scope", "purpose"],
@@ -195,11 +241,11 @@ class AccessRequests(APIView):
                 "selected_team": openapi.Schema(
                     type=openapi.TYPE_STRING,
                     format="uuid",
-                    description="Required only if access_scope is 'TEAM'. Leave blank for 'SINGLE_USER'.",
+                    description="Required only if access_scope is 'TEAM': the id of a team you belong to and administer. Leave blank for 'SINGLE_USER'.",
                 ),
                 "selected_team_name": openapi.Schema(
                     type=openapi.TYPE_STRING,
-                    description="Required only if access_scope is 'TEAM'. Leave blank for 'SINGLE_USER'.",
+                    description="Ignored. The team name is resolved from Keycloak.",
                 ),
             },
             example={
@@ -213,6 +259,7 @@ class AccessRequests(APIView):
             400: "Bad request or missing parameters",
             403: "Not authorized to perform this request",
             404: "Data product not found",
+            503: "The team could not be verified with the identity provider",
         },
     )
     def post(self, request):
@@ -223,8 +270,8 @@ class AccessRequests(APIView):
                 return Response(
                     {"status": "Fail", "message": "No data product id specified."}, status=status.HTTP_400_BAD_REQUEST
                 )
-            access_scope = request.data.get("access_scope", "")
-            if not (access_scope.upper() == SINGLE_USER_SCOPE or access_scope.upper() == TEAM_SCOPE):
+            access_scope = str(request.data.get("access_scope", "")).strip().upper()
+            if access_scope not in (SINGLE_USER_SCOPE, TEAM_SCOPE):
                 return Response(
                     {"status": "Fail", "message": "access_scope can be SINGLE_USER or TEAM"},
                     status=status.HTTP_400_BAD_REQUEST,
@@ -245,6 +292,28 @@ class AccessRequests(APIView):
                 if "team_admin" not in current_user["roles"]:
                     return Response(
                         {"status": "Fail", "message": "Only team admins can request access for a team."},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+                # The team comes from the body. ``team_admin`` is a realm role, so it
+                # proves nothing about which team; bind the request to a team the
+                # caller belongs to AND administers, and take the displayed name from
+                # Keycloak, never from the body (SPEED-1026).
+                if selected_team not in current_user.get("teams", []):
+                    return Response(
+                        {"status": "Fail", "message": "You can only request access for a team you belong to."},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+                try:
+                    selected_team_name = _administered_team_name(current_user["id"], selected_team)
+                except KeycloakError:
+                    logger.warning("Could not verify team %s for an access request", selected_team, exc_info=True)
+                    return Response(
+                        {"status": "Fail", "message": "Could not verify the team, please try again."},
+                        status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    )
+                if not selected_team_name:
+                    return Response(
+                        {"status": "Fail", "message": "You can only request access for a team you administer."},
                         status=status.HTTP_403_FORBIDDEN,
                     )
 
@@ -311,14 +380,26 @@ class AccessRequests(APIView):
                 access_request,
                 data_product.id,
             )
+            # The owner's locale drives both the email and the in-app notification below.
             try:
-                self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])
-            except Exception as error:
-                logger.error(
-                    "Failed to send access request email access_request_id=%s error_type=%s",
-                    access_request.id,
-                    type(error).__name__,
+                keycloak_admin = get_keycloak_admin()
+                owner_keycloak_user = keycloak_admin.get_user(data_product.owner_id)
+                owner_language = owner_keycloak_user.get("attributes", {}).get("locale", [ENGLISH])[0].upper()
+            except Exception as e:
+                logger.error(f"Error fetching owner's language: {str(e)}", exc_info=True)
+                owner_language = ENGLISH
+
+            try:
+                self.send_access_request_email(
+                    data_product,
+                    data_product_owner,
+                    current_user_profile,
+                    requester_team_name=selected_team_name if access_scope == TEAM_SCOPE else "",
+                    purpose=purpose,
+                    language=owner_language,
                 )
+            except Exception as email_err:
+                logger.error(f"Failed to send access request email: {str(email_err)}", exc_info=True)
 
             # Log access request submission event
             log_access_request_submitted(
@@ -333,18 +414,6 @@ class AccessRequests(APIView):
             )
 
             # Send in-app notification to the data product owner
-            try:
-                keycloak_admin = get_keycloak_admin()
-                owner_keycloak_user = keycloak_admin.get_user(data_product.owner_id)
-                owner_language = owner_keycloak_user.get("attributes", {}).get("locale", ["EN"])[0].upper()
-            except Exception as error:
-                logger.error(
-                    "Failed to resolve owner language access_request_id=%s error_type=%s",
-                    access_request.id,
-                    type(error).__name__,
-                )
-                owner_language = "EN"
-
             if owner_language == FRENCH:
                 notification_title = "Nouvelle demande d'accès"
                 notification_message = f"L'utilisateur {current_user_profile['firstName']} a demandé l'accès à votre produit de données {data_product_name}."
@@ -360,13 +429,9 @@ class AccessRequests(APIView):
                     notification_type="INFO",
                     metadata=notification_metadata,
                 )
-                logger.info("Sent owner notification for access request access_request_id=%s", access_request.id)
-            except Exception as error:
-                logger.error(
-                    "Failed to send owner notification for access request access_request_id=%s error_type=%s",
-                    access_request.id,
-                    type(error).__name__,
-                )
+                logger.info(f"Sent in-app notification to owner {data_product.owner_id} about new access request.")
+            except Exception as e:
+                logger.error(f"Failed to send in-app notification to data product owner: {str(e)}", exc_info=True)
 
             # Notify team admins of the data product's owning team
             if data_product.team:
@@ -381,12 +446,8 @@ class AccessRequests(APIView):
                             keycloak_admin = get_keycloak_admin()
                             admin_keycloak_user = keycloak_admin.get_user(admin["id"])
                             admin_language = admin_keycloak_user.get("attributes", {}).get("locale", ["EN"])[0].upper()
-                        except Exception as error:
-                            logger.error(
-                                "Failed to resolve team admin language access_request_id=%s error_type=%s",
-                                access_request.id,
-                                type(error).__name__,
-                            )
+                        except Exception as e:
+                            logger.error(f"Error fetching admin's language: {str(e)}", exc_info=True)
                             admin_language = "EN"
 
                         if admin_language == FRENCH:
@@ -405,23 +466,11 @@ class AccessRequests(APIView):
                                 notification_type="INFO",
                                 metadata=notification_metadata,
                             )
-                            logger.info(
-                                "Sent team admin notification for access request access_request_id=%s",
-                                access_request.id,
-                            )
-                        except Exception as error:
-                            logger.error(
-                                "Failed to send team admin notification for access request "
-                                "access_request_id=%s error_type=%s",
-                                access_request.id,
-                                type(error).__name__,
-                            )
-                except Exception as error:
-                    logger.error(
-                        "Failed to notify data product team admins access_request_id=%s error_type=%s",
-                        access_request.id,
-                        type(error).__name__,
-                    )
+                            logger.info(f"Notified team admin {admin['id']} about access request.")
+                        except Exception as e:
+                            logger.error(f"Failed to notify team admin {admin['id']}: {str(e)}", exc_info=True)
+                except Exception as e:
+                    logger.error(f"Error notifying data product team admins: {str(e)}", exc_info=True)
 
         except (ImproperlyConfigured, socket_error) as e:
             return Response(
@@ -448,17 +497,24 @@ class AccessRequests(APIView):
             200: "Request updated successfully",
             400: "Bad request or missing parameters",
             401: "Unauthorized to approve/deny this request",
+            403: "Not allowed to decide this request",
+            409: "Request already decided",
+            500: "Granting access failed, request left pending",
         },
     )
     def patch(self, request):
         """endpoint for updating"""
-        get_current_user(request)
+        current_user = get_current_user(request)
 
         try:
-            request_decision = request.data["request_decision"]
+            request_decision = str(request.data["request_decision"]).strip().upper()
             request_id = request.data["request_id"]
         except Exception:
             return JsonResponse({"message": "Missing params"}, status=400)
+
+        # status is a choice field; only the two decisions may be written here (SPEED-1026)
+        if request_decision not in (STATUS_APPROVED, STATUS_DENIED):
+            return JsonResponse({"message": "request_decision must be APPROVED or DENIED"}, status=400)
 
         access_request = AccessRequest.objects.filter(id=request_id).first()
         if access_request is None:
@@ -468,23 +524,34 @@ class AccessRequests(APIView):
         if not user_has_dp_permission(request, access_request.resource, DataProductScope.OWN):
             return JsonResponse({"message": "Unauthorized"}, status=403)
 
+        if access_request.status != STATUS_PENDING:
+            logger.warning(f"Attempt to decide non-pending request {request_id} ({access_request.status})")
+            return JsonResponse({"message": "Only pending requests can be approved or denied"}, status=409)
+
         language = request.data.get("user_language", "EN")
-        access_request.status = request_decision
-        access_request.response_notes = request.data.get("response_notes", "")
-        access_request.save()
 
         # The resource name should be queried from that database
         keycloak_admin = get_keycloak_admin()
         resource_name = access_request.resource_name
 
-        if request_decision.upper() == STATUS_APPROVED:
+        if request_decision == STATUS_APPROVED:
+            # Grant first: the helpers return False instead of raising, and the status
+            # must not say APPROVED while Keycloak never got the role (SPEED-1026).
+            granted = False
             if access_request.access_scope.upper() == SINGLE_USER_SCOPE:
-                grant_consume_permission_to_user(access_request.requester, access_request.resource)
-                logger.info("Assigned user consumer role access_request_id=%s", request_id)
-            if access_request.access_scope.upper() == TEAM_SCOPE:
-                grant_consume_permission_to_team(access_request.requester_team, access_request.resource)
-                logger.info("Assigned team consumer role access_request_id=%s", request_id)
+                granted = grant_consume_permission_to_user(access_request.requester, access_request.resource)
+            elif access_request.access_scope.upper() == TEAM_SCOPE:
+                granted = grant_consume_permission_to_team(access_request.requester_team, access_request.resource)
+            if granted is not True:
+                logger.error(f"Failed to grant consume role for request {request_id}, leaving it pending")
+                return JsonResponse({"message": "Failed to grant access"}, status=500)
+            logger.info(f"Assigned consumer role for request {request_id} ({access_request.access_scope.upper()})")
 
+        access_request.status = request_decision
+        access_request.response_notes = request.data.get("response_notes", "")
+        access_request.save()
+
+        if request_decision == STATUS_APPROVED:
             # Log access request approval event
             log_access_request_approved(
                 access_request_id=access_request.id,
@@ -550,12 +617,16 @@ class AccessRequests(APIView):
                     smtp_server.sendmail(sender, recipients, msg.as_string())
 
                 email_sent = True
-                logger.info("Sent access request email notification access_request_id=%s", request_id)
-            except Exception as error:
+                logger.info(f"Successfully sent email notification for request {request_id} to {requester_email}")
+            except Exception as email_error:
                 logger.error(
-                    "Failed to send access request email notification access_request_id=%s error_type=%s",
-                    request_id,
-                    type(error).__name__,
+                    f"Failed to send email notification for request {request_id}: {str(email_error)}",
+                    exc_info=True,
+                    extra={
+                        "request_id": request_id,
+                        "recipient": locals().get("requester_email", "unknown"),
+                        "resource": resource_name,
+                    },
                 )
 
             # Send in-app notification
@@ -567,41 +638,107 @@ class AccessRequests(APIView):
                     notification_type="INFO" if request_decision.upper() == STATUS_APPROVED else "WARNING",
                     metadata=build_access_request_notification_metadata(access_request),
                 )
-                logger.info("Sent access request in-app notification access_request_id=%s", request_id)
-            except Exception as error:
+                logger.info(
+                    f"Successfully sent in-app notification for request {request_id} to user {access_request.requester}"
+                )
+            except Exception as notification_error:
                 logger.error(
-                    "Failed to send access request in-app notification access_request_id=%s error_type=%s",
-                    request_id,
-                    type(error).__name__,
+                    f"Failed to send in-app notification for request {request_id}: {str(notification_error)}",
+                    exc_info=True,
+                    extra={"request_id": request_id, "user_id": access_request.requester, "resource": resource_name},
                 )
 
             if not email_sent:
                 logger.warning(f"Email notification failed for request {request_id}")
 
-        except Exception as error:
+        except Exception as e:
             logger.error(
-                "Failed to prepare access request notifications access_request_id=%s error_type=%s",
-                request_id,
-                type(error).__name__,
+                f"Error preparing notifications for request {request_id}: {str(e)}",
+                exc_info=True,
+                extra={"request_id": request_id, "resource": resource_name, "decision": request_decision},
             )
 
         return JsonResponse({"message": "request updated successfully"})
 
-    def send_access_request_email(self, data_product_name, data_product_owner, username):
-        subject = f"Access Request for {data_product_name}"
-        message = f"User {username} has requested access to the data product {data_product_name}."
-        html_message = f"""
-            <html>
-                <body>
-                    <p>Dear <strong>{data_product_owner["firstName"]}</strong> <strong>{data_product_owner["lastName"]}</strong>,</p>
-                    <p>User <strong>{username}</strong> has requested access to the data product <strong>{data_product_name}</strong>.</p>
-                    <p>Please review the request and take the necessary actions.</p>
-                    <p>Kind regards,</p>
-                    <p>SpeedyMesh Team.</p>
-                </body>
-            </html>
-            """
-        send_mail(subject, message, EMAIL_HOST_USER, [data_product_owner["email"]], html_message=html_message)
+    def send_access_request_email(
+        self,
+        data_product,
+        data_product_owner,
+        requester_profile,
+        requester_team_name="",
+        purpose="",
+        language=ENGLISH,
+    ):
+        """Notify the data product owner of a new access request with the branded email template."""
+        language = language.upper() if language else ENGLISH
+        if language not in (ENGLISH, FRENCH):
+            language = ENGLISH
+
+        owner_email = (data_product_owner or {}).get("email", "")
+        if not owner_email:
+            raise ValueError("Data product owner has no email address")
+
+        subject = {
+            ENGLISH: f"New access request for {data_product.name}",
+            FRENCH: f"Nouvelle demande d'accès pour {data_product.name}",
+        }[language]
+
+        requester_profile = requester_profile or {}
+        requester_name = (
+            f"{requester_profile.get('firstName', '')} {requester_profile.get('lastName', '')}".strip()
+            or requester_profile.get("username", "")
+        )
+
+        org_name, team_name = _resolve_group_org_and_team(data_product.team_id)
+
+        frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI", "")
+        review_link = f"{frontend_url}/data-products/{data_product.id}?tab={GOVERNANCE_TAB_QUERY_VALUE}"
+
+        # The logo is sent as an inline CID attachment rather than a base64 data URI,
+        # because Gmail and most webmail clients refuse to render data: image URIs.
+        logo_cid = "speedymesh_logo"
+        logo_bytes = b""
+        logo_path = os.path.join(_EMAIL_TEMPLATES_DIR, "logo.png")
+        if os.path.exists(logo_path):
+            with open(logo_path, "rb") as lf:
+                logo_bytes = lf.read()
+
+        template_file = os.path.join(_EMAIL_TEMPLATES_DIR, f"access_request_new_{language}.jinja.html")
+        with open(template_file) as f:
+            # autoescape: the purpose and the requester's profile fields are user supplied.
+            body = Template(f.read(), autoescape=True).render(
+                data_product_name=data_product.name,
+                requester_name=requester_name,
+                requester_email=requester_profile.get("email", ""),
+                requester_team_name=requester_team_name,
+                purpose=purpose,
+                owner_email=owner_email,
+                org_name=org_name,
+                team_name=team_name,
+                review_link=review_link,
+                logo_src=f"cid:{logo_cid}",
+                # Team-owned data products get a darker header accent, as in the invitation email.
+                accent_color="#1a3a5c" if team_name else "#3a7a72",
+                current_year=datetime.now().year,
+            )
+
+        msg = EmailMessage(
+            subject=subject,
+            body=body,
+            from_email=django_settings.DEFAULT_FROM_EMAIL,
+            to=[owner_email],
+        )
+        msg.content_subtype = "html"
+
+        if logo_bytes:
+            # Embed the logo as a related inline part so `cid:` resolves in the client.
+            msg.mixed_subtype = "related"
+            img = MIMEImage(logo_bytes, "png")
+            img.add_header("Content-ID", f"<{logo_cid}>")
+            img.add_header("Content-Disposition", "inline", filename="logo.png")
+            msg.attach(img)
+
+        msg.send(fail_silently=False)
 
     def save_access_request(self, data_product, purpose, selected_team, selected_team_name, current_user, access_scope):
         access_request = AccessRequest.objects.create(
@@ -679,12 +816,8 @@ class UserAccessRequests(APIView):
                                 or "Unknown User",
                                 "username": user.get("username", "unknown"),
                             }
-                        except Exception as error:
-                            logger.error(
-                                "Failed to resolve access requester access_request_id=%s error_type=%s",
-                                req.id,
-                                type(error).__name__,
-                            )
+                        except Exception as e:
+                            logger.error(f"Keycloak error for user {req.requester}: {str(e)}")
                     else:
                         requester_info = {
                             "type": "team",
@@ -732,18 +865,14 @@ class UserAccessRequests(APIView):
                         }
                     )
 
-                except Exception as error:
-                    logger.error(
-                        "Failed to process access request access_request_id=%s error_type=%s",
-                        req.id,
-                        type(error).__name__,
-                    )
+                except Exception as e:
+                    logger.error(f"Error processing request {req.id}: {str(e)}")
                     continue
 
             return JsonResponse({"requests": result}, status=200)
 
         except Exception as e:
-            logger.error("Failed to fetch access requests")
+            logger.error(f"Error in get_my_requests: {str(e)}")
             return JsonResponse(
                 {"error": str(e), "message": "An error occurred while fetching your requests"}, status=500
             )
@@ -950,7 +1079,7 @@ class RevokeAccess(APIView):
     )
     def patch(self, request, dp_id, request_id):
         """Revoke access for a data product"""
-        get_current_user(request)
+        current_user = get_current_user(request)
 
         if not user_has_dp_permission(request, dp_id, DataProductScope.OWN):
             return JsonResponse({"message": "Unauthorized"}, status=403)
@@ -970,7 +1099,7 @@ class RevokeAccess(APIView):
             result = revoke_consume_permission_from_team(access_request.requester_team, dp_id)
 
         if result is not True:
-            logger.error("Failed to revoke consumer role access_request_id=%s", request_id)
+            logger.error(f"Failed to revoke role for request {request_id}: {str(result)}")
             return JsonResponse({"message": "Failed to revoke access"}, status=500)
 
         access_request.status = "REVOKED"
@@ -1063,12 +1192,16 @@ class RevokeAccess(APIView):
                     smtp_server.sendmail(sender, recipients, msg.as_string())
 
                 email_sent = True
-                logger.info("Sent access revocation email access_request_id=%s", request_id)
-            except Exception as error:
+                logger.info(f"Successfully sent revocation email for request {request_id} to {requester_email}")
+            except Exception as email_error:
                 logger.error(
-                    "Failed to send access revocation email access_request_id=%s error_type=%s",
-                    request_id,
-                    type(error).__name__,
+                    f"Failed to send revocation email for request {request_id}: {str(email_error)}",
+                    exc_info=True,
+                    extra={
+                        "request_id": request_id,
+                        "recipient": locals().get("requester_email", "unknown"),
+                        "resource": resource_name,
+                    },
                 )
 
             try:
@@ -1080,21 +1213,21 @@ class RevokeAccess(APIView):
                     metadata=build_access_request_list_notification_metadata(access_request),
                 )
                 logger.info(f"Successfully sent in-app revocation notification for request {request_id}")
-            except Exception as error:
+            except Exception as notification_error:
                 logger.error(
-                    "Failed to send access revocation in-app notification access_request_id=%s error_type=%s",
-                    request_id,
-                    type(error).__name__,
+                    f"Failed to send in-app revocation notification for request {request_id}: {str(notification_error)}",
+                    exc_info=True,
+                    extra={"request_id": request_id, "user_id": access_request.requester, "resource": resource_name},
                 )
 
             if not email_sent:
                 logger.warning(f"Revocation email failed for request {request_id}")
 
-        except Exception as error:
+        except Exception as e:
             logger.error(
-                "Failed to prepare access revocation notifications access_request_id=%s error_type=%s",
-                request_id,
-                type(error).__name__,
+                f"Error preparing revocation notifications for request {request_id}: {str(e)}",
+                exc_info=True,
+                extra={"request_id": request_id, "resource": resource_name},
             )
 
         return JsonResponse({"message": "Access revoked successfully"})

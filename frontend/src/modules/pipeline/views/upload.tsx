@@ -1,10 +1,12 @@
-import { useDropzone } from 'react-dropzone';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useUploadPipelineMutation } from '../pipeline';
 import { useTranslation } from 'react-i18next';
-import { UploadCloud, CheckCircle2, FileText, AlertCircle } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
+import { UploadZone } from '@/common/components/ui/UploadZone';
 import { getUploadErrorMessage } from '@/common/utils/uploadError';
+import Input from '@/common/components/ui/Input/Input';
+import Textarea from '@/common/components/ui/Textarea/Textarea';
 
 interface UploadPipelineProps {
   hideModal: () => void;
@@ -29,23 +31,6 @@ export const UploadPipeline = ({
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
-
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    maxFiles: 1,
-    accept: { 'application/octet-stream': ['.hpl'] },
-    onDrop: (files) => {
-      setAcceptedFiles(files);
-      setSubmitError(null);
-    },
-    onDropRejected: (fileRejections) => {
-      const errs = fileRejections.flatMap((fr) => fr.errors);
-      if (errs.some((e) => e.code === 'too-many-files')) {
-        setSubmitError(t('pipeline.upload.fileUpload.errorTooManyFiles'));
-      } else if (errs.some((e) => e.code === 'file-invalid-type')) {
-        setSubmitError(t('pipeline.upload.fileUpload.errorInvalidType'));
-      }
-    },
-  });
 
   const formatFileSize = (bytes: number) => {
     if (bytes === 0) return '0 Bytes';
@@ -93,13 +78,10 @@ export const UploadPipeline = ({
     hideModal();
   };
 
-  const inputClass =
-    'w-full h-[42px] px-[16.8px] bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[rgba(10,10,10,0.5)] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors';
   const labelClass = 'block text-[14px] font-medium text-[#1f2937] mb-2';
-  const errorClass = 'text-red-500 text-[12px] mt-1';
 
   return (
-    <form className="flex flex-col gap-6">
+    <form className="flex flex-col gap-6" noValidate>
       {/* Header */}
       <div className="pb-4 border-b border-[#e5e7eb]">
         <h2 className="text-[20px] font-semibold text-[#111827] leading-7">
@@ -108,52 +90,38 @@ export const UploadPipeline = ({
       </div>
 
       {/* Pipeline Name */}
-      <div>
-        <label className={labelClass}>
-          {t('pipeline.upload.pipelineName')}{' '}
-          <span className="text-red-500">*</span>
-        </label>
-        <input
-          {...register('name', {
-            required: {
-              value: true,
-              message: t('pipeline.validation.pipelineNameRequired'),
-            },
-            pattern: {
-              value: permittedCharactersRegex,
-              message: t('pipeline.validation.pipelineInvalidName'),
-            },
-          })}
-          type="text"
-          className={inputClass}
-          placeholder={t('pipeline.upload.enterPipelineName')}
-        />
-        {errors.name && (
-          <p className={errorClass}>{errors.name.message?.toString()}</p>
-        )}
-      </div>
+      <Input
+        {...register('name', {
+          required: {
+            value: true,
+            message: t('pipeline.validation.pipelineNameRequired'),
+          },
+          pattern: {
+            value: permittedCharactersRegex,
+            message: t('pipeline.validation.pipelineInvalidName'),
+          },
+        })}
+        type="text"
+        label={t('pipeline.upload.pipelineName')}
+        required
+        placeholder={t('pipeline.upload.enterPipelineName')}
+        error={errors.name?.message?.toString()}
+      />
 
       {/* Description */}
-      <div>
-        <label className={labelClass}>
-          {t('pipeline.upload.description')}{' '}
-          <span className="text-red-500">*</span>
-        </label>
-        <textarea
-          {...register('description', {
-            required: {
-              value: true,
-              message: t('pipeline.validation.descRequired'),
-            },
-          })}
-          className="w-full px-[16.8px] pt-[12.8px] bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[rgba(10,10,10,0.5)] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none"
-          style={{ paddingBottom: '72.8px' }}
-          placeholder={t('pipeline.upload.enterDesc')}
-        />
-        {errors.description && (
-          <p className={errorClass}>{errors.description.message?.toString()}</p>
-        )}
-      </div>
+      <Textarea
+        {...register('description', {
+          required: {
+            value: true,
+            message: t('pipeline.validation.descRequired'),
+          },
+        })}
+        label={t('pipeline.upload.description')}
+        required
+        rows={4}
+        placeholder={t('pipeline.upload.enterDesc')}
+        error={errors.description?.message?.toString()}
+      />
 
       {/* Pipeline File dropzone */}
       <div>
@@ -161,54 +129,32 @@ export const UploadPipeline = ({
           {t('pipeline.upload.fileUpload.pipelineFile')}{' '}
           <span className="text-red-500">*</span>
         </label>
-        <div
-          {...getRootProps()}
-          className={`bg-[#f9fafb] border border-dashed rounded-[10px] p-8 cursor-pointer transition-all ${
-            isDragActive
-              ? 'border-primary bg-primary-50'
-              : 'border-[#d1d5db] hover:border-primary/50'
-          } ${isLoading ? 'pointer-events-none opacity-50' : ''}`}
-        >
-          <input {...getInputProps()} />
-          <div className="flex flex-col items-center gap-3">
-            <div className="w-12 h-12 bg-primary-100 rounded-full flex items-center justify-center shrink-0">
-              <UploadCloud className="w-6 h-6 text-primary" />
-            </div>
-            <div className="flex flex-col items-center gap-1">
-              <p className="text-[14px] text-[#1f2937] text-center">
-                {isDragActive
-                  ? t('pipeline.upload.fileUpload.dropPipelineFileHere')
-                  : t('pipeline.upload.fileUpload.uploadPipelineFile')}
-              </p>
-              <p className="text-[12px] text-[#6b7280] text-center">
-                {t('pipeline.upload.fileUpload.fileUploadDesc')}
-              </p>
-            </div>
-            <button
-              type="button"
-              className="bg-primary hover:bg-primary-hover rounded-[10px] px-4 py-2 text-[14px] text-white transition-colors"
-            >
-              {t('pipeline.upload.fileUpload.chooseFile')}
-            </button>
-          </div>
-        </div>
-
-        {acceptedFiles.length > 0 && (
-          <div className="mt-3 flex items-center gap-3 p-3 bg-primary-50 border border-primary-200 rounded-[10px]">
-            <div className="w-9 h-9 bg-[#dcfce7] rounded-[8px] flex items-center justify-center shrink-0">
-              <FileText className="w-5 h-5 text-[#166534]" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-[13px] font-medium text-[#1f2937] truncate">
-                {acceptedFiles[0].name}
-              </p>
-              <p className="text-[12px] text-[#6b7280]">
-                {formatFileSize(acceptedFiles[0].size)}
-              </p>
-            </div>
-            <CheckCircle2 className="w-5 h-5 text-[#166534] shrink-0" />
-          </div>
-        )}
+        <UploadZone
+          maxFiles={1}
+          accept={{ 'application/octet-stream': ['.hpl'] }}
+          disabled={isLoading}
+          onDropAccepted={(dropped) => {
+            setAcceptedFiles(dropped);
+            setSubmitError(null);
+          }}
+          onDropRejected={(fileRejections) => {
+            const errs = fileRejections.flatMap((fr) => fr.errors);
+            if (errs.some((e) => e.code === 'too-many-files')) {
+              setSubmitError(t('pipeline.upload.fileUpload.errorTooManyFiles'));
+            } else if (errs.some((e) => e.code === 'file-invalid-type')) {
+              setSubmitError(t('pipeline.upload.fileUpload.errorInvalidType'));
+            }
+          }}
+          idleLabel={t('pipeline.upload.fileUpload.uploadPipelineFile')}
+          dragActiveLabel={t('pipeline.upload.fileUpload.dropPipelineFileHere')}
+          helperText={t('pipeline.upload.fileUpload.fileUploadDesc')}
+          actionLabel={t('pipeline.upload.fileUpload.chooseFile')}
+          files={acceptedFiles.map((file) => ({
+            file,
+            status: 'success' as const,
+          }))}
+          formatFileSize={formatFileSize}
+        />
       </div>
 
       {/* Inline error */}

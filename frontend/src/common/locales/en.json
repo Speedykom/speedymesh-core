@@ -308,7 +308,7 @@
     "userRequired": "A user must be selected."
   },
   "addProcess": {
-    "active": "active",
+    "active": "Active",
     "cancelButton": "Cancel",
     "descriptionLabel": "Description",
     "descriptionPlaceholder": "Add description",
@@ -316,7 +316,7 @@
     "enable": "enable",
     "errorMessage": "An error has occurred.",
     "failed": "Failed",
-    "inactive": "inactive",
+    "inactive": "Inactive",
     "invalidProcessName": "Process Chain Name must consist exclusively of alphanumeric characters, dashes, dots and underscores.",
     "latestDagRunStatus": "Execution State",
     "name": "Name",
@@ -324,7 +324,7 @@
     "pipelineTemplateLabel": "Data Pipeline Template",
     "processChainLabel": "Process Chain",
     "run": "run",
-    "running": "running",
+    "running": "Running",
     "scheduleIntervalLabel": "Schedule Interval",
     "scheduleIntervalPlaceholder": "Choose a schedule interval",
     "selectDate": "Select Date",
@@ -663,6 +663,9 @@
     "FieldsLabel": "Fields",
     "fin": "Submit",
     "modelLabel": "Model",
+    "pipelineSearchPlaceholder": "Search pipelines...",
+    "contractSearchPlaceholder": "Search contracts...",
+    "tagSearchPlaceholder": "Search or create a tag...",
     "placeholderAddDate": "Select date",
     "placeholderAddType": "Type...",
     "placeholderDescNewData": "Write some Model description",
@@ -784,6 +787,8 @@
         "cancel": "Cancel",
         "createContract": "Create Contract",
         "createNewContract": "Create New Data Contract",
+        "downloadTemplate": "Download Template",
+        "importFromFile": "Import from File",
         "next": "Next",
         "previous": "Previous",
         "update": "Update"
@@ -823,6 +828,9 @@
         "invalidIdentifier": "Name must start with a letter or underscore and contain only alphanumeric characters or underscores or dashes",
         "invalidObjectOrPropertyName": "Name must start with a letter or underscore and contain only alphanumeric characters or underscores.",
         "invalidString": "Field {{fieldName}} must be a string in row {{rowIndex}}.",
+        "importModeMismatch": "This file doesn't match the selected import mode. Choose the mode that matches your file, or upload a different one.",
+        "importNameCollision": "Column \"{{name}}\" already exists in this schema. Skip it or rename it before applying.",
+        "importNoColumns": "No columns are selected to import. Include at least one column to continue.",
         "nameEmpty": "Name cannot be empty.",
         "nameTooLong": "The maximum allowed length for the data contract name is {{max}} characters.",
         "nameExists": "Data Contract name is already taken. Please choose a different name.",
@@ -835,12 +843,16 @@
       },
       "labels": {
         "actions": "Actions",
+        "applyMode": "Apply Mode",
         "constraints": "Constraints",
         "contractStatus": "Contract Status",
         "dataContractName": "Data Contract Name",
         "dataObjectName": "Data Object Name ",
+        "detectedColumns": "Detected Columns",
+        "include": "Include",
         "limitations": "Limitations",
         "logicalType": "Logical Type ",
+        "originalColumn": "Original Column",
         "physicalType": "Physical Type ",
         "propertyName": "Property Name ",
         "purpose": "Purpose",
@@ -888,11 +900,22 @@
       "qualityCheckSelectPropertyLabel": "Select Property",
       "qualityChecksLabel": "Quality Checks",
       "qualityCheckTypeLabel": "Type",
+      "importModes": {
+        "template": "Fill in the contract template",
+        "dataFile": "Read the columns from a data file"
+      },
+      "importWarnings": {
+        "columnRenamed": "Column \"{{originalName}}\" was renamed to \"{{newName}}\" to be a valid identifier.",
+        "sheetIgnored": "The \"{{sheetName}}\" sheet isn't supported yet and was ignored.",
+        "typeCoerced": "Column \"{{name}}\" was read as {{type}}; double-check this matches what you expect.",
+        "valueDropped": "Some values in \"{{name}}\" couldn't be read and were dropped."
+      },
       "sections": {
         "addNewProperty": "Add New Property",
         "contractName": "Contract Name",
         "description": "Description",
         "editProperty": "Edit Property",
+        "importSchema": "Import Schema",
         "objectName": "Object Name",
         "physicalType": "Physical Type",
         "properties": "Properties",
@@ -1744,6 +1767,40 @@
     "WelcomeText": "A secure and scalable platform for decentralized data sharing.",
     "WelcomeText2": "Built for trust, interoperability, and cross-sector collaboration."
   },
+  "forgotPassword": {
+    "request": {
+      "title": "Reset your password",
+      "subtitle": "Enter the email address linked to your account and we'll send you a link to reset your password.",
+      "emailLabel": "Email address",
+      "emailPlaceholder": "hello@speedykom.de",
+      "submitBtn": "Send reset link",
+      "successTitle": "Check your email",
+      "successText": "If an account exists for that email address, we've sent a link to reset your password.",
+      "backToLogin": "Back to login",
+      "emailRequired": "Enter your email address",
+      "emailInvalid": "Enter a valid email address",
+      "genericError": "Unable to send the reset link. Please try again."
+    },
+    "reset": {
+      "title": "Set a new password",
+      "newPasswordLabel": "New password",
+      "newPasswordPlaceholder": "Enter new password",
+      "confirmPasswordLabel": "Confirm new password",
+      "confirmPasswordPlaceholder": "Re-enter new password",
+      "submitBtn": "Reset password",
+      "newPasswordRequired": "Enter a new password",
+      "confirmPasswordRequired": "Re-enter your new password",
+      "tooShort": "Password must be at least 8 characters",
+      "mismatch": "Passwords do not match",
+      "genericError": "Unable to reset the password. Please try again.",
+      "expiredTitle": "This link has expired",
+      "expiredText": "Your password reset link has expired or has already been used. Request a new one below.",
+      "requestNewLink": "Request new link",
+      "successTitle": "Password updated",
+      "successText": "Your password has been reset successfully. You can now log in.",
+      "goToLogin": "Go to login"
+    }
+  },
   "managementSidebarMenu": {
     "managementBtn": "Management",
     "orgBtn": "Organizations",
@@ -1762,6 +1819,7 @@
     "dataContracts": "Data Contracts",
     "dataCatalog": "Data Catalog",
     "dataProducts": "My Data Products",
+    "dataspace": "Dataspace",
     "home": "Home",
     "manage": "Manage",
     "pipelines": "Data Pipelines",
@@ -1836,7 +1894,7 @@
     "details": "Details",
     "statusPill": {
       "approved": "Approved",
-      "declined": "Declined",
+      "declined": "Denied",
       "pending": "Pending",
       "revoked": "Revoked"
     },
@@ -2025,6 +2083,7 @@
   },
   "pagination": {
     "back": "Previous Page",
+    "itemsPerPage": "Items per page",
     "next": "Next",
     "of": "of",
     "page": "page",
@@ -2094,14 +2153,14 @@
     "advancedPipeline": "Customized Data Pipeline",
     "backToPipelines": "Back to Data Pipelines",
     "delete": {
-      "active": "active",
+      "active": "Active",
       "cancelButton": "Cancel",
       "confirmationMessage": "Type \"DELETE\" to confirm the data pipeline deletion:",
       "confirmationPlaceholder": "Type...",
       "deleteButton": "Delete",
       "deleteCommand": "DELETE",
       "deletionErrorMessage": "Unable to delete data pipeline",
-      "inactive": "inactive",
+      "inactive": "Inactive",
       "processName": "Name",
       "processScheduleIntervalLabel": "Schedule Interval",
       "processStatus": "Status",
@@ -2151,6 +2210,7 @@
         "error": "File upload failed",
         "errorInvalidType": "Only .hpl data pipeline files are supported.",
         "errorTooManyFiles": "Please upload only one file.",
+        "fileTooLarge": "The file exceeds the maximum allowed upload size.",
         "virusScanUnavailable": "Virus scanning is unavailable, so the upload was rejected. Please try again later."
       },
       "pipelineName": "Pipeline Name",
@@ -2171,6 +2231,14 @@
       "urlRequired": "DHIS2 Domain Name is required",
       "usernameRequired": "Username is required",
       "pipelineAlreadyExists": "A pipeline with this name already exists"
+    },
+    "notFound": {
+      "title": "Data pipeline not found",
+      "description": "This data pipeline does not exist or you no longer have access to it."
+    },
+    "loadError": {
+      "title": "Unable to load this data pipeline",
+      "description": "Something went wrong while loading this data pipeline. Please try again."
     }
   },
   "processChain": {
@@ -2482,7 +2550,8 @@
       "team": "Team",
       "allTeams": "All teams",
       "reset": "Reset",
-      "apply": "Apply Filters"
+      "apply": "Apply Filters",
+      "all": "All"
     },
     "inviteModal": {
       "title": "Invite User",
@@ -2529,9 +2598,7 @@
       "orgRequired": "Please select or create an organisation for this Organisation Admin.",
       "teamRequired": "Please select or create a team for this Team Admin.",
       "newTeam": "New",
-      "newOrg": "New",
       "teamNameAvailable": "Name available",
-      "orgNameAvailable": "Name available",
       "teamNamePlaceholder": "Enter team name",
       "createTeamBtn": "Create Team",
       "errorTeamExists": "A team with this name already exists in this organisation.",
@@ -2618,13 +2685,16 @@
     "title": "Dashboard",
     "welcomeBack": "Welcome back, Super Admin. Here's an overview of your system.",
     "totalOrganisations": "Total Organisations",
-    "activeUsers": "Active Users",
+    "activeUsers": "Total Platform Users",
     "pendingInvitations": "Pending Invitations",
     "organisationAdmins": "Organisation Admins",
     "chartTitle": "Platform Growth Trend",
     "chartSubtitle": "Organisations, Users, and Data Products over time",
     "recentActivity": "Recent Activity",
     "viewAllActivity": "View All Activity",
+    "allActivityTitle": "Activity Log",
+    "allActivitySubtitle": "A complete history of recent events.",
+    "backToDashboard": "Back to Dashboard",
     "userInvited": "User Invited",
     "userActivated": "User Activated",
     "organisationCreated": "Organisation Created",
@@ -2664,10 +2734,8 @@
       "TEAM_ADMIN_INVITED": "Team Admin Invited",
       "TEAM_ADMIN_ACCOUNT_ACTIVATED": "Team Admin Account Activated",
       "USER_DEACTIVATED": "User Deactivated",
-      "USER_REACTIVATED": "User Re-enabled",
+      "USER_REACTIVATED": "User Reactivated",
       "INVITATION_ACCEPTED": "Invitation Accepted",
-      "USER_DISABLED": "User Disabled",
-      "USER_ENABLED": "User Re-enabled",
       "USER_DELETED": "User Deleted"
     }
   },
@@ -2675,7 +2743,7 @@
     "title": "Dashboard",
     "welcomeBack": "Welcome back. Here's an overview of your organisation.",
     "teamsInOrganisation": "Teams in Organisation",
-    "activeMembers": "Active Members",
+    "activeMembers": "Total Organisation Members",
     "pendingInvitations": "Pending Invitations",
     "teamAdminsAppointed": "Team Admins Appointed",
     "chartTitle": "Organisation Growth Trend",
@@ -2685,7 +2753,8 @@
     "legendInvitations": "invitations",
     "recentActivity": "Recent Activity",
     "viewAllActivity": "View All Activity",
-    "noRecentActivity": "No recent activity to display."
+    "noRecentActivity": "No recent activity to display.",
+    "memberCountDefinitionChanged": "From this month on, the member count no longer includes disabled users."
   },
   "teamDashboard": {
     "title": "Dashboard",
@@ -2704,7 +2773,7 @@
     "productsWithErrors": "Data Products with Errors",
     "inboundRequests": "Inbound Access Requests",
     "outboundRequests": "Outbound Requests Sent",
-    "teamMembers": "Team Members",
+    "teamMembers": "Total Team Members",
     "inboundTitle": "Inbound Access Requests",
     "inboundSubtitle": "Requests to your data products",
     "approveBtn": "Approve",
@@ -2712,7 +2781,7 @@
     "viewAllRequests": "View All Requests →",
     "recentActivity": "Recent Activity",
     "recentActivitySubtitle": "Your team's latest actions",
-    "viewAllActivity": "View All Activity →",
+    "viewAllActivity": "View All Activity",
     "noRecentActivity": "No recent activity to display.",
     "pending": "Pending",
     "approved": "Approved",
@@ -2740,6 +2809,7 @@
     "viewAllRequests": "View All My Requests →",
     "viewProduct": "View Data Product",
     "noSentRequests": "No access requests sent yet.",
+    "noRecentActivity": "No recent activity to display.",
     "statusPending": "Pending",
     "statusApproved": "Approved",
     "statusDenied": "Denied",
@@ -2803,7 +2873,9 @@
     "emptyState": {
       "noTeamYet": "No Team Yet",
       "description": "Create your first Team to start managing users, teams, and resources.",
-      "createBtn": "Create Team"
+      "createBtn": "Create Team",
+      "noTeamsReadOnlyTitle": "No Teams",
+      "noTeamsReadOnlyDescription": "This organization doesn't have any teams yet."
     }
   },
   "createOrgModal": {

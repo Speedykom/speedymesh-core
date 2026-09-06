@@ -1,12 +1,14 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search, ChevronLeft, ChevronRight, Database } from 'lucide-react';
+import { Database } from 'lucide-react';
 import GridListToggle from '@/common/components/ui/GridListToggle';
 import CatalogCard from '@/modules/data-product/components/CatalogCard';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import { Unauthorized } from '@/common/components/ui/Unauth';
+import Pagination from '@/common/components/ui/Pagination';
 import { usePermission } from '@/common/hooks/use-permission';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
@@ -32,7 +34,6 @@ export default function DataCatalogPage() {
   const { data: userData, isLoading: userLoading } = useMeQuery('');
   const isMemberOfTeamOrOrg = userData?.team_org_membership;
 
-  const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [domainFilter, setDomainFilter] = useState('');
   const [tagsFilter, setTagsFilter] = useState<string[]>([]);
@@ -42,10 +43,10 @@ export default function DataCatalogPage() {
   const [requestModalProduct, setRequestModalProduct] =
     useState<DataProduct | null>(null);
 
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search), 300);
-    return () => clearTimeout(timer);
-  }, [search]);
+  const handleSearchChange = (value: string) => {
+    setDebouncedSearch(value);
+    setPage(1);
+  };
 
   const {
     data: productsData,
@@ -80,30 +81,7 @@ export default function DataCatalogPage() {
     () => (productsData as any)?.resources ?? [],
     [productsData]
   );
-  const totalPages: number = (productsData as any)?.total_pages ?? 1;
   const totalCount: number = (productsData as any)?.total_count ?? 0;
-
-  const getPageNumbers = () => {
-    const pages: (number | string)[] = [];
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      pages.push(1);
-      if (page > 3) pages.push('...');
-      for (
-        let i = Math.max(2, page - 1);
-        i <= Math.min(totalPages - 1, page + 1);
-        i++
-      )
-        pages.push(i);
-      if (page < totalPages - 2) pages.push('...');
-      pages.push(totalPages);
-    }
-    return pages;
-  };
-
-  const btnBase =
-    'w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
 
   const activeFiltersCount = (domainFilter ? 1 : 0) + tagsFilter.length;
 
@@ -162,19 +140,11 @@ export default function DataCatalogPage() {
 
         {/* ── Search & Filter ── */}
         <div className="flex items-center gap-3">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-[16px] h-[16px] text-[#9ca3af]" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder={t('dataCatalog.searchPlaceholder')}
-              className="w-full h-[40px] pl-9 pr-4 rounded-[10px] border border-[#e5e7eb] text-[14px] text-[#111827] placeholder-[#9ca3af] bg-white outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors"
-            />
-          </div>
+          <SearchInput
+            value={debouncedSearch}
+            onChange={handleSearchChange}
+            placeholder={t('dataCatalog.searchPlaceholder')}
+          />
 
           <FilterPanel
             label={t('dataCatalog.filtersTitle')}
@@ -274,12 +244,12 @@ export default function DataCatalogPage() {
           <EmptyState
             icon={Database}
             title={
-              search
-                ? t('dataCatalog.noSearchResults', { query: search })
+              debouncedSearch
+                ? t('dataCatalog.noSearchResults', { query: debouncedSearch })
                 : t('dataCatalog.noResults')
             }
             description={
-              search
+              debouncedSearch
                 ? t('dataCatalog.tryDifferentSearch')
                 : t('dataCatalog.noResultsDesc')
             }
@@ -351,57 +321,13 @@ export default function DataCatalogPage() {
         )}
 
         {/* ── Pagination ── */}
-        {totalCount > 6 && (
-          <div className="flex items-center justify-between mt-6">
-            <p className="text-[13px] text-[#6b7280]">
-              {t('pagination.showing')}{' '}
-              <span className="font-medium text-[#1f2937]">
-                {(page - 1) * 6 + 1}–{Math.min(page * 6, totalCount)}
-              </span>{' '}
-              {t('pagination.of')}{' '}
-              <span className="font-medium text-[#1f2937]">{totalCount}</span>{' '}
-              {t('pagination.results')}
-            </p>
-            <div className="flex items-center gap-1">
-              <button
-                className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
-                disabled={page === 1}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              {getPageNumbers().map((p, i) =>
-                p === '...' ? (
-                  <span
-                    key={`e-${i}`}
-                    className="w-9 h-9 flex items-center justify-center text-[13px] text-[#6b7280]"
-                  >
-                    …
-                  </span>
-                ) : (
-                  <button
-                    key={p}
-                    onClick={() => setPage(p as number)}
-                    className={`${btnBase} ${
-                      p === page
-                        ? 'bg-primary text-white border border-primary'
-                        : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-primary hover:text-primary'
-                    }`}
-                  >
-                    {p}
-                  </button>
-                )
-              )}
-              <button
-                className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary`}
-                disabled={page === totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
+        <Pagination
+          currentPage={page}
+          totalItems={totalCount}
+          pageSize={6}
+          onPageChange={setPage}
+          className="mt-6"
+        />
       </div>
 
       <RequestAccessModal

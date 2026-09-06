@@ -15,12 +15,8 @@ import {
 import { useListDataContractsQuery } from '@/modules/data-contract/data-contract';
 import { toast } from 'react-toastify';
 import { InlineLoader } from '@/common/components/ui/PageLoader';
-
-const INPUT_CLS =
-  'w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white';
-
-const TEXTAREA_CLS =
-  'w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none bg-white';
+import Input from '@/common/components/ui/Input/Input';
+import Textarea from '@/common/components/ui/Textarea/Textarea';
 
 interface MinimalContractFormProps {
   contractData: {
@@ -222,19 +218,17 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
           ) : (
             <>
               {/* Search */}
-              <div className="relative mb-2">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9ca3af] pointer-events-none" />
-                <input
-                  type="text"
-                  value={contractSearch}
-                  onChange={(e) => setContractSearch(e.target.value)}
-                  placeholder={t(
-                    'lightweightProduct.contractStep.searchPlaceholder',
-                    'Search contracts...'
-                  )}
-                  className="w-full pl-9 pr-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white"
-                />
-              </div>
+              <Input
+                type="text"
+                className="mb-2"
+                value={contractSearch}
+                onChange={(e) => setContractSearch(e.target.value)}
+                placeholder={t(
+                  'lightweightProduct.contractStep.searchPlaceholder',
+                  'Search contracts...'
+                )}
+                leadingIcon={<Search className="w-4 h-4" />}
+              />
 
               {/* Contract list */}
               <div
@@ -307,33 +301,24 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
       {mode === 'create' && (
         <>
           {/* Contract Name */}
-          <div>
-            <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
-              {t('lightweightProduct.contractStep.contractName')}{' '}
-              <span className="text-red-500">*</span>
-            </label>
-            <div className="relative">
-              <FileText className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#717171]" />
-              <input
-                type="text"
-                value={contractData.name}
-                onChange={(e) => handleContractChange('name', e.target.value)}
-                placeholder={t(
-                  'lightweightProduct.contractStep.contractNamePlaceholder'
-                )}
-                className={`${INPUT_CLS} pl-9 ${errors.contractName ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''} ${isContractNameChecking ? 'pr-9' : ''}`}
-                data-testid="contract-name-input"
-              />
-              {isContractNameChecking && (
-                <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#717171] animate-spin" />
-              )}
-            </div>
-            {errors.contractName && (
-              <p className="mt-1 text-[12px] text-red-500">
-                {errors.contractName}
-              </p>
+          <Input
+            type="text"
+            label={t('lightweightProduct.contractStep.contractName')}
+            required
+            value={contractData.name}
+            onChange={(e) => handleContractChange('name', e.target.value)}
+            placeholder={t(
+              'lightweightProduct.contractStep.contractNamePlaceholder'
             )}
-          </div>
+            leadingIcon={<FileText className="w-4 h-4" />}
+            trailingIcon={
+              isContractNameChecking && (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              )
+            }
+            error={errors.contractName}
+            data-testid="contract-name-input"
+          />
 
           {/* Description */}
           <div className="space-y-3">
@@ -367,29 +352,21 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                 },
               ] as const
             ).map((field) => (
-              <div key={field.key}>
-                <label className="block text-[12px] font-medium text-[#717171] mb-1">
-                  {field.label}
-                  <span className="text-red-500 ml-0.5">*</span>
-                </label>
-                <textarea
-                  value={contractData.description?.[field.key] || ''}
-                  onChange={(e) =>
-                    handleContractChange('description', {
-                      ...contractData.description,
-                      [field.key]: e.target.value,
-                    })
-                  }
-                  placeholder={field.placeholder}
-                  rows={field.key === 'purpose' ? 3 : 2}
-                  className={`${TEXTAREA_CLS} ${errors[field.errorKey] ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''}`}
-                />
-                {errors[field.errorKey] && (
-                  <p className="mt-1 text-[12px] text-red-500">
-                    {errors[field.errorKey]}
-                  </p>
-                )}
-              </div>
+              <Textarea
+                key={field.key}
+                label={field.label}
+                required
+                value={contractData.description?.[field.key] || ''}
+                onChange={(e) =>
+                  handleContractChange('description', {
+                    ...contractData.description,
+                    [field.key]: e.target.value,
+                  })
+                }
+                placeholder={field.placeholder}
+                rows={field.key === 'purpose' ? 3 : 2}
+                error={errors[field.errorKey]}
+              />
             ))}
           </div>
 
@@ -464,7 +441,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                   : t('lightweightProduct.contractStep.editField')}
               </p>
               <div className="grid grid-cols-2 gap-2">
-                <input
+                <Input
                   type="text"
                   value={newField.name}
                   onChange={(e) =>
@@ -477,7 +454,6 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                     }
                   }}
                   placeholder={t('lightweightProduct.contractStep.fieldName')}
-                  className={INPUT_CLS}
                   data-testid="schema-field-name-input"
                 />
                 <Select

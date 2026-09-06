@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Plus, X, AlertCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Property } from '../interface';
+import Input from '@/common/components/ui/Input/Input';
 
 interface DummyDataTableProps {
   dummyRows: Record<string, any>[];
@@ -81,7 +82,7 @@ export const DummyDataTableForm = ({
                     >
                       {formData.schema.properties.map((prop) => (
                         <td key={prop.name} className="px-4 py-2">
-                          <input
+                          <Input
                             type="text"
                             value={row[prop.name] || ''}
                             onChange={(e) =>
@@ -95,7 +96,7 @@ export const DummyDataTableForm = ({
                               'dataContract.addDataContract.placeholders.sampleData',
                               { type: prop.logicalType.toLowerCase() }
                             )}
-                            className="w-full h-[34px] px-3 border border-[#EBE6E8] rounded-[6px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white"
+                            inputClassName="py-1.5"
                             data-testid={`dc-sample-input-${rowIndex}-${prop.name}`}
                           />
                         </td>

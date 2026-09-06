@@ -6,7 +6,6 @@ import {
   DatePicker,
   SearchSelect,
   SearchSelectItem,
-  TextInput,
 } from '@tremor/react';
 import { useForm, Controller } from 'react-hook-form';
 import { useCreateProcessMutation } from '../process';
@@ -16,6 +15,7 @@ import { QueryActionCreatorResult } from '@reduxjs/toolkit/dist/query/core/build
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import punycode from 'punycode';
+import Input from '@/common/components/ui/Input/Input';
 
 interface AddProcessProps {
   pipelineList: PaginatedResponse<PipelineData>;
@@ -103,7 +103,7 @@ export const AddProcess = ({
         <div className="flex flex-col space-y-3">
           <div>
             <label>{t('addProcess.title')}</label>
-            <TextInput
+            <Input
               {...register('processName', {
                 required: true,
                 pattern: {
@@ -111,10 +111,9 @@ export const AddProcess = ({
                   message: t('addProcess.invalidProcessName'),
                 },
               })}
-              error={!!errors.processName}
-              errorMessage={errors?.processName?.message?.toString()}
+              error={errors?.processName?.message?.toString()}
               type="text"
-              className="w-full h-12"
+              inputClassName="h-12"
               placeholder={t('addProcess.processChainLabel')}
             />
           </div>
@@ -203,7 +202,7 @@ export const AddProcess = ({
 
           <div>
             <label>{t('addProcess.descriptionLabel')}</label>
-            <TextInput
+            <Input
               {...register('description', { required: true })}
               placeholder={t('addProcess.descriptionPlaceholder')}
             />

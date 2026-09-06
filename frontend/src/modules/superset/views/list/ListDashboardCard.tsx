@@ -13,6 +13,9 @@ import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import EntityCard from '@/common/components/ui/EntityCard';
+import { Status } from '@/common/components/ui/Status';
+
+const FALLBACK_THUMBNAIL = '/dashboard-card-fallback.svg';
 
 interface DashboardCardData {
   id: string;
@@ -60,10 +63,13 @@ const ListDashboardCard = ({
 
   useEffect(() => {
     if (data?.id && favoriteStatus?.result) {
-      const isFav = getIsFavorite(Number(data.id));
-      onFavoriteStatusChange?.(data.id, isFav || false);
+      const isFavorite =
+        favoriteStatus.result.find(
+          (favorite: FavoriteDashboardResult) => favorite.id === Number(data.id)
+        )?.value ?? false;
+      onFavoriteStatusChange?.(data.id, isFavorite);
     }
-  }, [data?.id, favoriteStatus?.result]);
+  }, [data?.id, favoriteStatus?.result, onFavoriteStatusChange]);
 
   const toggleFavorite = async (e: React.MouseEvent, dashboardId: number) => {
     e.stopPropagation();
@@ -91,13 +97,18 @@ const ListDashboardCard = ({
       className="relative h-44 overflow-hidden bg-gradient-to-br from-primary-50 to-gray-100 cursor-pointer group/hero"
       onClick={openDashboard}
     >
+      {/* The thumbnail is a runtime data URL returned by the authenticated API. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         className="w-full h-full object-cover transition-transform duration-500 group-hover/hero:scale-[1.04]"
-        src={thumbnailUrl ?? '/dashboard-card-fallback.svg'}
+        src={thumbnailUrl ?? FALLBACK_THUMBNAIL}
         alt={data?.dashboard_title || 'dashboard'}
         onError={(e) => {
-          (e.currentTarget as HTMLImageElement).src =
-            '/dashboard-card-fallback.svg';
+          // Assigning src restarts the load, so a failing fallback must not be
+          // re-assigned or the image retries without end (SPEED-1035).
+          const img = e.currentTarget as HTMLImageElement;
+          if (!img.src.endsWith(FALLBACK_THUMBNAIL))
+            img.src = FALLBACK_THUMBNAIL;
         }}
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent pointer-events-none" />
@@ -154,16 +165,14 @@ const ListDashboardCard = ({
       hero={hero}
       title={data?.dashboard_title || ''}
       status={
-        data?.published
-          ? {
-              label: t('dashboardFeature.published'),
-              className:
-                'bg-emerald-50 text-emerald-700 border border-emerald-200',
-            }
-          : {
-              label: t('dashboardFeature.draft'),
-              className: 'bg-gray-50 text-gray-600 border border-gray-200',
-            }
+        <Status
+          status={data?.published ? 'success' : 'draft'}
+          label={
+            data?.published
+              ? t('dashboardFeature.published')
+              : t('dashboardFeature.draft')
+          }
+        />
       }
       metadata={metadata}
       onClick={openDashboard}

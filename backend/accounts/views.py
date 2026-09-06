@@ -26,9 +26,16 @@ from rest_framework.views import APIView
 
 from utils.audit_logger import audit_logger
 from utils.clamav import ClamAVScanError, scan_file_for_viruses, virus_scan_unavailable_response
+from utils.decorators import object_access_required
 from utils.generators import get_random_secret
-from utils.keycloak_auth import get_current_user_id, get_keycloak_admin, is_user_active_admin
+from utils.keycloak_auth import (
+    get_current_user,
+    get_current_user_id,
+    get_keycloak_admin,
+    is_user_active_admin,
+)
 from utils.minio import client
+from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
 
 from .models import *
 from .serializers import *
@@ -61,6 +68,154 @@ def has_admin_role(request):
         return has_role
     except Exception:
         return False
+
+
+# The administrative roles this realm actually defines. Deliberately not
+# has_admin_role(): that helper looks for a client role named "Administrator",
+# which does not exist in the realm at all, so it can only ever return False.
+# Using it here would have denied every administrator.
+ACCOUNT_ADMIN_ROLES = frozenset({"super_admin", "organization_admin", "team_admin"})
+
+
+def may_read_account(request, **kwargs):
+    """Reading an account is self service, unless the caller administers.
+
+    The declared ``user:read`` scope is a self-service scope: it says the
+    caller may look at an account, not at *which* account. Without this check
+    the route id decides, so any authenticated user could read any other
+    user's profile and role assignments.
+
+    Administrators keep access, because member management legitimately needs
+    it. Restricting the administrative case to the actor's own tenant is the
+    subject of SPEED-814 and is not settled here, so this deliberately does
+    not narrow it further and only closes the "any user reads any user" hole.
+    """
+    target_id = kwargs.get("id")
+    if not target_id:
+        return False
+    if get_current_user_id(request) == target_id:
+        return True
+
+    current_user = get_current_user(request) or {}
+    return bool(ACCOUNT_ADMIN_ROLES.intersection(current_user.get("roles") or []))
+
+
+def _organization_scopes(user_id):
+    """The organizations a user belongs to, taken from their group paths.
+
+    Both the direct case (/Organisation) and the nested-only case
+    (/Organisation/Team) count. Provisioning adds people straight to a team
+    without necessarily adding the parent organization, so keying on top-level
+    membership alone would lock out real administrators. The first path
+    segment identifies the organization either way, and anything that is not a
+    string path is ignored rather than trusted.
+    """
+    groups = get_keycloak_admin().get_user_groups(user_id) or []
+    scopes = set()
+    for group in groups:
+        path = group.get("path") if isinstance(group, dict) else None
+        if not isinstance(path, str):
+            continue
+        segments = [segment for segment in path.split("/") if segment]
+        if segments:
+            scopes.add(segments[0])
+    return scopes
+
+
+def _shares_an_organization(caller_id, target_id):
+    """SPEED-814: an administrator may only act inside their own organization.
+
+    Both sides are resolved through the same helper, deliberately. Reading the
+    caller's organizations off the request user does not work: CurrentUserMiddleware
+    publishes organization_names and nothing else, so any "organizations" field is
+    absent on every real request. Depending on it denied every delegated
+    administrator in production.
+
+    Fails closed. An unresolvable scope on either side, or a directory failure,
+    denies rather than falling back to the role check alone, because that check
+    only asks what the target is, never whose user they are.
+    """
+    try:
+        caller_scopes = _organization_scopes(caller_id)
+        target_scopes = _organization_scopes(target_id)
+    except Exception:
+        logger.exception(
+            "may_change_account_state: could not resolve organizations for caller %s or target %s; denying",
+            caller_id,
+            target_id,
+        )
+        return False
+
+    if not caller_scopes or not target_scopes:
+        logger.warning(
+            "may_change_account_state: unresolved organization scope (caller=%s, target=%s); denying",
+            bool(caller_scopes),
+            bool(target_scopes),
+        )
+        return False
+
+    return bool(caller_scopes & target_scopes)
+
+
+def may_change_account_state(request, **kwargs):
+    """Changing an account's own data, enabled state, or existence is self
+    service; changing another account additionally requires the caller to
+    outrank the target.
+
+    An earlier version of this check mirrored may_read_account (self, or any
+    of ACCOUNT_ADMIN_ROLES). That is safe for *reading*, but every one of
+    PUT's enabled branch, and DELETE's disable/soft-delete/permanent-delete
+    (all four route through UserDetailView, dispatched by HTTP method, not
+    URL) actually *changes* the account - and team_admin/organization_admin
+    are themselves members of ACCOUNT_ADMIN_ROLES, so that check let any
+    admin act on any other admin, including super_admin. Confirmed live: a
+    team_admin token both disabled super_admin via PUT {"enabled": false}
+    and via DELETE .../disable, with zero relationship between the two.
+
+    super_admin may act on anyone. organization_admin/team_admin may act on
+    non-admin accounts only - never on another admin - and, since SPEED-814,
+    only on a target inside one of the caller's own organizations. Without
+    that second half an organization_admin in one tenant could still disable
+    or delete a plain user in another, because the admin check only asks what
+    the target is, never whose user they are.
+    """
+    target_id = kwargs.get("id")
+    if not target_id:
+        return False
+    if get_current_user_id(request) == target_id:
+        return True
+
+    current_user = get_current_user(request) or {}
+    caller_roles = set(current_user.get("roles") or [])
+    if "super_admin" in caller_roles:
+        return True
+    if not ACCOUNT_ADMIN_ROLES.intersection(caller_roles):
+        return False
+
+    try:
+        keycloak_admin = get_keycloak_admin()
+        target_roles = {role["name"] for role in (keycloak_admin.get_realm_roles_of_user(target_id) or [])}
+    except Exception:
+        logger.exception("may_change_account_state: could not resolve target roles for %s; denying", target_id)
+        return False
+    if ACCOUNT_ADMIN_ROLES.intersection(target_roles):
+        return False
+
+    return _shares_an_organization(get_current_user_id(request), target_id)
+
+
+def may_write_own_avatar(request, **kwargs):
+    """Only the account holder may replace their own avatar.
+
+    The upload overwrites ``avatars/{id}/avatar`` with the route supplied id,
+    so without this the route decides whose picture is replaced. This mirrors
+    the self-only rule the profile update path already applies, and there is
+    no flow where somebody else uploads a picture for a user.
+    """
+    target_id = kwargs.get("id")
+    if not target_id:
+        return False
+    return get_current_user_id(request) == target_id
 
 
 class UserListView(APIView):
@@ -282,6 +437,7 @@ class UserDetailView(APIView):
             500: "Unable to retrieve user",
         },
     )
+    @object_access_required(may_read_account)
     def get(self, request, **kwargs):
         """
         Endpoint for getting information about a user
@@ -317,6 +473,7 @@ class UserDetailView(APIView):
         ),
         responses={200: "User updated", 403: "Permission denied"},
     )
+    @object_access_required(may_change_account_state)
     def put(self, request, *args, **kwargs):
         """
         Endpoint for updating a user
@@ -361,6 +518,7 @@ class UserDetailView(APIView):
             500: "Internal server error",
         },
     )
+    @object_access_required(may_change_account_state)
     def delete(self, request, **kwargs):
         """
         Handle both soft delete and permanent delete based on URL
@@ -671,10 +829,12 @@ class UserAvatarView(APIView):
         responses={
             200: "Avatar uploaded successfully",
             400: "Bad request or malicious file detected",
+            413: "Uploaded file exceeds the configured size limit",
             503: "Virus scanner unavailable",
             500: "Upload failed",
         },
     )
+    @object_access_required(may_write_own_avatar)
     def post(self, request, **kwargs):
         """
         Endpoint for uploading a user avatar
@@ -686,6 +846,8 @@ class UserAvatarView(APIView):
         uploaded_file = request.FILES.get("uploadedFile")
         if not uploaded_file:
             return HttpResponseBadRequest("No file uploaded.")
+        if uploaded_file_is_too_large(uploaded_file):
+            return file_too_large_response()
 
         try:
             scan_result = scan_file_for_viruses(uploaded_file)

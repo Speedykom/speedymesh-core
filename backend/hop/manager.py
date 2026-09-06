@@ -67,7 +67,15 @@ def strip_hop_instance_prefix(hop_label):
 
 # --- config seams (config, not code) ---------------------------------------
 def get_image():
-    return os.getenv("HOP_IMAGE", "speedykom/speedy-hop-custom:2.0")
+    # HOP_INSTANCE_IMAGE is the deployed contract: the service environment passes it
+    # from BACKEND_HOP_INSTANCE_IMAGE, which the service environment sets. The
+    # SPEED-657 refactor read HOP_IMAGE instead, a name nothing sets, so the
+    # configured image was silently ignored and provisioning fell back to the
+    # default. When that image is absent the backend tries to pull it, the
+    # socket proxy forbids pulls (IMAGES=0, correctly), and every workspace
+    # start ends in the error state (SPEED-912). HOP_IMAGE stays honoured as a
+    # fallback for anyone who exported it directly.
+    return os.getenv("HOP_INSTANCE_IMAGE") or os.getenv("HOP_IMAGE") or "speedykom/speedy-hop-custom:2.19.0"
 
 
 def get_mem_limit():
@@ -82,6 +90,13 @@ def get_nb_instances():
     return int(os.getenv("NB_HOP_INSTANCES", "2"))
 
 
+def get_project_name():
+    # Instance namespace used to label Hop workspaces (SPEED-948).
+    # This is independent of DOCKER_PROJECT_NAME, which identifies the
+    # deployment type rather than the individual instance.
+    return os.getenv("PROJECT_NAME", "speedymesh")
+
+
 def get_commons_net_jar():
     return os.getenv("HOP_COMMONS_NET_JAR", "/hop/libs/commons-net-3.11.1.jar")
 
@@ -92,8 +107,16 @@ def get_commons_net_jar():
 # made overridable; collapsing it to a single network is a follow-up that needs
 # the runtime proxy routing, so it is deliberately not
 # changed in this refactor.
+#
+# SPEED-948: the default used to be the literal "speedymesh_default", which
+# only matched Compose's default-network name for the "speedymesh" project.
+# Since SPEED-771 gave every deployment its own Compose project (and thus its
+# own "<project>_default" network), that literal would have pointed a
+# non-speedymesh deployment's Hop containers at another deployment's network
+# if one happened to exist, or at nothing at all. It now follows PROJECT_NAME,
+# matching Compose's own "<project>_default" naming convention.
 def get_login_network():
-    return os.getenv("HOP_NETWORK", "speedymesh_default")
+    return os.getenv("HOP_NETWORK", f"{get_project_name()}_default")
 
 
 def get_checkout_network():
@@ -190,11 +213,18 @@ def create_container(
             "HOP_OPTIONS": get_jvm_opts(),
         },
         ports=ports,
+        log_config=docker.types.LogConfig(
+            type="json-file",
+            config={"max-size": "10m", "max-file": "3"},
+        ),
         labels={
             "hop_instance": hop_instance_string,
             "assigned_port": str(assigned_port),
             "username": username,
             "user_id": user_id,
+            # SPEED-948: label the owning instance explicitly because containers
+            # created through the Docker SDK receive no Compose project identity.
+            "project": get_project_name(),
         },
     )
 

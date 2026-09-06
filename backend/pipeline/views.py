@@ -20,6 +20,7 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_product.models import DataProduct
 from utils.aead import AeadError, decrypt_text, encrypt_text
 from utils.audit_logger import log_pipeline_created, log_pipeline_deleted
@@ -29,7 +30,9 @@ from utils.keycloak_auth import get_current_user_id, get_user_by_id, retrieve_cu
 from utils.minio import client
 from utils.ssrf_guard import UnsafeURLError, validate_allowlisted_https_url
 from utils.update_hpl_file import update_cohis_pipeline_template, update_hpl_file_data, update_hpl_file_password
+from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
 
+from .external_files import external_files_prefix
 from .models import Pipeline
 from .validator import check_pipeline_validity
 
@@ -94,6 +97,7 @@ class EditAccessProcess:
 
 
 class PipelineListView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "POST": "pipeline:add",
         "GET": "pipeline:read",
@@ -255,6 +259,20 @@ class PipelineListView(APIView):
         if not self.permitted_characters_regex.search(name):
             return Response(
                 {"status": "Fail", "message": "Pipeline name contains unpermitted characters"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        # A template identifier addresses one object, never a path. Resolution
+        # below tries the global prefix first and only then falls back to the
+        # caller's own, so a value carrying a separator ("<other-user-id>/name")
+        # resolves into someone else's prefix on the first attempt and gets
+        # copied. The same regex that guards the pipeline name rejects "/" and
+        # "\", which leaves exactly the two shapes the template list endpoint
+        # enumerates: a flat global template, or one of the caller's own.
+        # Checked here, before the Pipeline row is created, so a rejected
+        # request does not leave an orphan record behind.
+        if template and not self.permitted_characters_regex.search(template):
+            return Response(
+                {"status": "Fail", "message": "Template contains unpermitted characters"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         pipeline_folder = f"pipelines-created/{user_id}/{name}/"
@@ -433,6 +451,7 @@ class PipelineListView(APIView):
 
 
 class MergePipelineCreateView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "POST": "pipeline:add",
     }
@@ -489,7 +508,7 @@ class MergePipelineCreateView(APIView):
             data_product_instance = DataProduct.objects.get(name=dag_id)
             owner_id = data_product_instance.owner_id
             data_product_path = f"{owner_id}/{dag_display_name}/{dag_id}.parquet"
-            pipeline_input_path = f"external_files/{user_id}/{dag_id}.parquet"
+            pipeline_input_path = f"{external_files_prefix(user_id)}{dag_id}.parquet"
             try:
                 copy_source = CopySource("data-products", data_product_path)
                 client.copy_object("pipelines", pipeline_input_path, copy_source)
@@ -527,7 +546,7 @@ class MergePipelineCreateView(APIView):
             else:
                 # download the external file from FTP to hop container
                 external_files_path = "/usr/local/tomcat/webapps/ROOT/config/projects/default/external_files"
-                ftp_download_cmd = f'cd {external_files_path} && wget -r -nd -N "ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/external_files/{user_id}/"'
+                ftp_download_cmd = f'cd {external_files_path} && wget -r -nd -N "ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/{external_files_prefix(user_id)}"'
                 download_result = hop_instance.exec_run(f"bash -c '{ftp_download_cmd}'")
                 if download_result.exit_code != 0:
                     logger.error("failed to download external files from FTP: %s", download_result.output.decode())
@@ -578,6 +597,7 @@ class MergePipelineCreateView(APIView):
 
 
 class PipelineCheckNameView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {"GET": "pipeline:read"}
 
     def get(self, request):
@@ -590,6 +610,7 @@ class PipelineCheckNameView(APIView):
 
 
 class PipelineDetailView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "pipeline:read",
         "PUT": "pipeline:update",
@@ -637,7 +658,7 @@ class PipelineDetailView(APIView):
         try:
             user_id = retrieve_current_user_id(request)
             username = get_user_by_id(user_id)["username"]
-            remote_file = f"/opened-pipelines/{user_id}/data-orch.list"
+            remote_file = f"/opened-pipelines/{user_id}/explorer-perspective.list"
             hop_instance_string = f"hop_instance_of_{username}"
 
             # Get pipeline from PostgreSQL
@@ -686,7 +707,8 @@ class PipelineDetailView(APIView):
                         )
                     else:
                         hop_container_response = user_hop_container.exec_run(
-                            f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_ftp}/pipelines/opened-pipelines/{user_id}/data-orch.list"
+                            f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/explorer-perspective.list "
+                            f"ftp://{minio_ftp}/pipelines/opened-pipelines/{user_id}/explorer-perspective.list"
                         )
 
                         if hop_container_response.exit_code != 0:
@@ -697,7 +719,7 @@ class PipelineDetailView(APIView):
 
                         # Download external files
                         wget_response = user_hop_container.exec_run(
-                            f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/ -P /files/external_files/"
+                            f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/{external_files_prefix(user_id)} -P /files/external_files/"
                         )
                         if wget_response.exit_code != 0:
                             logger.warning("External files download failed (exit code %d)", wget_response.exit_code)
@@ -807,6 +829,7 @@ class PipelineDetailView(APIView):
 
 
 class PipelineDownloadView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "pipeline:read",
     }
@@ -848,6 +871,7 @@ class PipelineDownloadView(APIView):
 
 
 class PipelineUploadView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     parser_classes = (MultiPartParser,)
     keycloak_scopes = {
         "POST": "pipeline:add",
@@ -864,6 +888,7 @@ class PipelineUploadView(APIView):
         responses={
             200: "Upload successful",
             400: "Validation error or malicious file",
+            413: "Uploaded file exceeds the configured size limit",
             409: "Pipeline already exists",
             503: "Virus scanner unavailable",
             500: "Internal server error",
@@ -871,7 +896,6 @@ class PipelineUploadView(APIView):
     )
     def post(self, request, format=None):
         """Endpoint for uploading a pipeline"""
-        user_id = retrieve_current_user_id(request)
         name = request.data.get("name")
         description = request.data.get("description")
         uploaded_file = request.FILES.get("uploadedFile")
@@ -880,6 +904,10 @@ class PipelineUploadView(APIView):
                 {"status": "Fail", "message": "No file uploaded"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        if uploaded_file_is_too_large(uploaded_file):
+            return file_too_large_response()
+
+        user_id = retrieve_current_user_id(request)
 
         try:
             scan_result = scan_file_for_viruses(uploaded_file)
@@ -958,6 +986,7 @@ class PipelineUploadView(APIView):
 
 
 class PipelineUploadExternalFilesView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     parser_classes = (MultiPartParser,)
     keycloak_scopes = {
         "POST": "pipeline:add",
@@ -974,6 +1003,7 @@ class PipelineUploadExternalFilesView(APIView):
         responses={
             200: "File uploaded successfully",
             400: "Validation error or malicious file",
+            413: "Uploaded file exceeds the configured size limit",
             404: "Hop instance not found",
             503: "Hop instance not running, or virus scanner unavailable (see 'code')",
             500: "Internal server error",
@@ -981,21 +1011,20 @@ class PipelineUploadExternalFilesView(APIView):
     )
     def post(self, request, format=None):
         """Endpoint for uploading an external file to an existing pipeline"""
-
-        DockerClient = docker.from_env()
-
-        user_id = get_current_user_id(request)
-        username = get_user_by_id(user_id)["username"]
-        hop_instance_string = f"hop_instance_of_{username}"
-
-        # name = request.data.get("name")
-        # todo no need to pass a description for external files as this will never be used
         uploaded_file = request.FILES.get("uploadedFile")
         if not uploaded_file:
             return Response(
                 {"status": "Fail", "message": "No file uploaded"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        if uploaded_file_is_too_large(uploaded_file):
+            return file_too_large_response()
+
+        DockerClient = docker.from_env()
+        user_id = get_current_user_id(request)
+        username = get_user_by_id(user_id)["username"]
+        hop_instance_string = f"hop_instance_of_{username}"
+
         name = uploaded_file.name
         file_extension = os.path.splitext(name)[1]
         if not file_extension:
@@ -1026,7 +1055,12 @@ class PipelineUploadExternalFilesView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        local_save_path = f"/hop/pipelines/external_files/{name}"
+        # Stage the upload under the owning user, mirroring the object name
+        # built below. Without the user component two tenants uploading the same
+        # filename share one host path: the second write replaces the first
+        # file, and the put_object that follows reads it back and stores the
+        # wrong tenant's content under the second tenant's prefix.
+        local_save_path = f"/hop/pipelines/{external_files_prefix(user_id)}{name}"
 
         # Scan the file for viruses
         try:
@@ -1056,7 +1090,7 @@ class PipelineUploadExternalFilesView(APIView):
                 for chunk in uploaded_file.chunks():
                     local_file.write(chunk)
 
-            object_name = f"external_files/{user_id}/{name}"
+            object_name = f"{external_files_prefix(user_id)}{name}"
             client.put_object(
                 bucket_name="pipelines",
                 object_name=object_name,
@@ -1085,7 +1119,7 @@ class PipelineUploadExternalFilesView(APIView):
             else:
                 # download the external file from FTP to hop container
                 external_files_path = "/usr/local/tomcat/webapps/ROOT/config/projects/default/external_files"
-                ftp_download_cmd = f'cd {external_files_path} && wget -r -nd -N "ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/external_files/{user_id}/"'
+                ftp_download_cmd = f'cd {external_files_path} && wget -r -nd -N "ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/{external_files_prefix(user_id)}"'
                 download_result = hop_instance.exec_run(f"bash -c '{ftp_download_cmd}'")
                 if download_result.exit_code != 0:
                     logger.error("Failed to download external files from FTP")
@@ -1101,6 +1135,7 @@ class PipelineUploadExternalFilesView(APIView):
 
 
 class PipelineDeleteView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "DELETE": "pipeline:delete",
     }
@@ -1291,6 +1326,7 @@ class PipelineDeleteView(APIView):
 
 
 class TemplateView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "pipeline:read",
         "POST": "pipeline:add",
@@ -1375,6 +1411,7 @@ class TemplateView(APIView):
 
 
 class DHIS2View(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "POST": "pipeline:read",
     }

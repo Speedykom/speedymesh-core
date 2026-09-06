@@ -60,7 +60,13 @@ const EmbeddedDashboard: React.FC<EmbeddedDashboardProps> = ({
     };
 
     embedDash();
-  }, [isActive, dashboardId]);
+  }, [
+    isActive,
+    dashboardId,
+    enableDashboard,
+    generateGuestToken,
+    supersetBaseUrl,
+  ]);
 
   return (
     <>
@@ -106,11 +112,9 @@ const ShowEmbeddedDashboards = (inputs: {
 
   useEffect(() => {
     if (inputs.data.length) {
-      handleTabClick(
-        selectedDashboard ? selectedDashboard : inputs.data[0].id.toString()
-      );
+      handleTabClick(selectedDashboard ?? inputs.data[0].id.toString());
     }
-  }, [inputs.data]);
+  }, [inputs.data, selectedDashboard]);
 
   return (
     <div>

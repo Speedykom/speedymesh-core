@@ -36,10 +36,52 @@ wait_for_minio_ready() {
     done
 }
 
+# Retries the notify_webhook config-set until MinIO accepts it. MinIO validates
+# a notification target by dialling the endpoint at config time, so while
+# `backend` is not yet listening on :8000 the set fails with "connection
+# refused", the ARN is never created, and every `mc event add` below then fails
+# with "A specified destination ARN does not exist". minio-mc waits only for
+# storage to be healthy while the backend chain waits on clamav's healthcheck,
+# so on a fresh volume the backend is routinely minutes behind this script and
+# the webhooks were never configured at all — silently (SPEED-936).
+#
+# The probe is the config-set itself rather than an HTTP poll of the endpoint:
+# the minio/mc image ships no curl, wget or nc (same trap as the missing grep
+# in create_bucket), and retrying the real call tests the exact thing that has
+# to work instead of a proxy for it. Retries are quiet; the final failure
+# re-runs the call unsilenced so mc's own error lands in the logs.
+set_webhook_when_backend_ready() {
+    local identifier="$1" max_attempts="${2:-120}" i=1
+    echo "configuring notify_webhook:$identifier against $WEBHOOK_ENDPOINT..."
+    while :
+    do
+        if mc admin config set "minio-remote" "notify_webhook:$identifier" \
+            endpoint="$WEBHOOK_ENDPOINT" \
+            queue_limit="10000" >/dev/null 2>&1
+        then
+            echo "notify_webhook:$identifier configured after $i attempt(s)"
+            return 0
+        fi
+        if [ "$i" -ge "$max_attempts" ]
+        then
+            echo "ERROR: $WEBHOOK_ENDPOINT still unreachable after $((max_attempts * 5))s;" \
+                 "notify_webhook:$identifier was NOT configured" >&2
+            mc admin config set "minio-remote" "notify_webhook:$identifier" \
+                endpoint="$WEBHOOK_ENDPOINT" \
+                queue_limit="10000" >&2
+            return 1
+        fi
+        i=$((i + 1))
+        sleep 5
+    done
+}
+
 # MinIO configuration
 DATA_PRODUCT_WEBHOOK_IDENTIFIER="minio-parquet-upload-event"
 DATA_CONTRACT_WEBHOOK_IDENTIFIER="minio-yaml-upload-event"
 WEBHOOK_ENDPOINT="http://backend:8000/api/datacontract/webhooks/minio/"
+DATA_PRODUCT_WEBHOOK_ARN="arn:minio:sqs::$DATA_PRODUCT_WEBHOOK_IDENTIFIER:webhook"
+DATA_CONTRACT_WEBHOOK_ARN="arn:minio:sqs::$DATA_CONTRACT_WEBHOOK_IDENTIFIER:webhook"
 
 # create an alias to connect to minio container
 mc alias set minio-remote $MINIO_MC_REMOTE_SERVER_URL $MINIO_ROOT_USER $MINIO_ROOT_PASSWORD
@@ -62,15 +104,13 @@ mc version enable "minio-remote/data-contracts"
 # run immediately after it unreliable.
 mc mirror --overwrite /tmp/templates/ minio-remote/pipelines/templates
 
-# Configure webhook for data-products bucket (.parquet uploads)
-mc admin config set "minio-remote" notify_webhook:$DATA_PRODUCT_WEBHOOK_IDENTIFIER \
-  endpoint="$WEBHOOK_ENDPOINT" \
-  queue_limit="10000"
+# Configure webhook for data-products bucket (.parquet uploads).
+# A failure here exits non-zero rather than falling through to `mc event add`
+# against an ARN that was never created — see set_webhook_when_backend_ready.
+set_webhook_when_backend_ready "$DATA_PRODUCT_WEBHOOK_IDENTIFIER" || exit 1
 
 # Configure webhook for data-contracts bucket (.yaml uploads)
-mc admin config set "minio-remote" notify_webhook:$DATA_CONTRACT_WEBHOOK_IDENTIFIER \
-  endpoint="$WEBHOOK_ENDPOINT" \
-  queue_limit="10000"
+set_webhook_when_backend_ready "$DATA_CONTRACT_WEBHOOK_IDENTIFIER" || exit 1
 
 # Restart MinIO to apply webhook configuration
 # --json keeps the restart non-interactive: current mc versions otherwise try
@@ -84,12 +124,18 @@ mc admin service restart "minio-remote" --json
 # script instead of silently wiring up nothing.
 wait_for_minio_ready "minio-remote" || exit 1
 
+# Reconcile notifications so rerunning this seeder preserves bucket data while
+# replacing only the rules this script owns. On a first deployment there is no
+# matching rule yet; `mc event remove` exits non-zero and is safely ignored.
+mc event remove minio-remote/data-products "$DATA_PRODUCT_WEBHOOK_ARN" --force >/dev/null 2>&1 || true
+mc event remove minio-remote/data-contracts "$DATA_CONTRACT_WEBHOOK_ARN" --force >/dev/null 2>&1 || true
+
 # Add event notification for .parquet uploads to data-products bucket
-mc event add minio-remote/data-products arn:minio:sqs::$DATA_PRODUCT_WEBHOOK_IDENTIFIER:webhook \
+mc event add minio-remote/data-products "$DATA_PRODUCT_WEBHOOK_ARN" \
   --event put \
   --suffix .parquet
 
 # Add event notification for .yaml uploads to data-contracts bucket
-mc event add minio-remote/data-contracts arn:minio:sqs::$DATA_CONTRACT_WEBHOOK_IDENTIFIER:webhook \
+mc event add minio-remote/data-contracts "$DATA_CONTRACT_WEBHOOK_ARN" \
   --event put \
   --suffix .yaml

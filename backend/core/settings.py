@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 from django.core.management.utils import get_random_secret_key
 
 # --- Disable Prometheus during management commands ---
@@ -32,9 +33,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 HOP_FILES_DIR = os.path.abspath(os.path.join(BASE_DIR, os.getenv("HOP_TEMPLATE_PATH", "")))
 COPY_HOP_FILES_DIR = os.path.abspath(os.path.join(BASE_DIR, os.getenv("HOP_PIPELINE_PATH", "")))
 
-COHIS_BASE_URL = os.getenv("COHIS_BASE_URL", "https://portal.example.org/api/")
+COHIS_BASE_URL = os.getenv("COHIS_BASE_URL")
 
 COHIS_ENABLED = os.getenv("COHIS_ENABLED", "false").lower() in ("1", "true", "yes")
+
+if COHIS_ENABLED and not COHIS_BASE_URL:
+    raise ImproperlyConfigured("COHIS_ENABLED is set but COHIS_BASE_URL is not configured.")
 
 # Outbound allowlist for the DHIS2 proxy. "*" allows any host resolving to a
 # public address; an empty value denies all outbound requests (fail closed).
@@ -66,9 +70,30 @@ CONTROLLABLE_APPS = {
     "ai_model": "AI_MODEL_ENABLED",
     "datahub": "DATAHUB_ENABLED",
     "backup": "BACKUP_ENABLED",
+    "supersets": "SUPERSETS_ENABLED",
+    "shared_datasets": "SHARED_DATASETS_ENABLED",
 }
+
+# URL prefix each controllable app is mounted under, for the apps whose
+# product/URL naming differs from their Python package name (kebab-case
+# URLs, or "superset" the product vs. "supersets" the package). Apps not
+# listed here are mounted at their own name, same as datahub/backup/ai_model.
+CONTROLLABLE_APP_URL_PREFIXES = {
+    "supersets": "superset",
+    "shared_datasets": "shared-datasets",
+}
+
+# supersets and shared_datasets were unconditionally installed before they
+# became controllable; default them to enabled so a deployment that never
+# sets the new toggle keeps today's behavior unchanged. datahub/backup/
+# ai_model are opt-in integrations and keep defaulting to disabled.
+_CONTROLLABLE_APPS_DEFAULT_ENABLED = {"supersets", "shared_datasets"}
+
 ENABLED_APPS = [
-    app_name for app_name, env_var in CONTROLLABLE_APPS.items() if os.getenv(env_var, "false").lower() in {"1", "true"}
+    app_name
+    for app_name, env_var in CONTROLLABLE_APPS.items()
+    if os.getenv(env_var, "true" if app_name in _CONTROLLABLE_APPS_DEFAULT_ENABLED else "false").lower()
+    in {"1", "true"}
 ]
 
 CLAMAV_HOST = os.getenv("CLAMAV_HOST", "clamav")
@@ -104,7 +129,6 @@ INSTALLED_APPS = [
     "organization",
     "policy_team",
     "data_lineage",
-    "shared_datasets",
     "audit_log",
     "invitations",
     "dashboard",
@@ -398,8 +422,13 @@ AWS_S3_FILE_OVERWRITE = False
 AWS_DEFAULT_REGION = "us-east-1"
 AWS_S3_SECURE_URLS = False
 AWS_S3_VERIFY = False
-DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600  # 100 MB
-FILE_UPLOAD_MAX_MEMORY_SIZE = 104857600  # 100 MB
+# This is the actual per-file upload acceptance limit. The Django memory
+# settings below remain spooling/form-data settings, not file-size validation.
+UPLOAD_MAX_FILE_SIZE_BYTES = env.int("UPLOAD_MAX_FILE_SIZE_BYTES", default=104857600)
+if UPLOAD_MAX_FILE_SIZE_BYTES <= 0:
+    raise ValueError("UPLOAD_MAX_FILE_SIZE_BYTES must be a positive integer")
+DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600  # multipart non-file fields only
+FILE_UPLOAD_MAX_MEMORY_SIZE = 104857600  # memory-to-disk spooling threshold
 
 CHANNEL_LAYERS = {
     "default": {

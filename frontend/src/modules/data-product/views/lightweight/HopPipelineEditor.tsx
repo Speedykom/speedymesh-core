@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -11,8 +11,8 @@ import {
   FolderOpen,
   ChevronDown,
   RefreshCw,
-  Search,
 } from 'lucide-react';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import { toast } from 'react-toastify';
 import { HopUI } from '@/modules/pipeline/views/HopUI';
 import { useUploadExternalFilesMutation } from '@/modules/pipeline/pipeline';
@@ -20,11 +20,13 @@ import type {
   PaginatedResponse,
   PipelineData,
 } from '@/modules/pipeline/interface';
-import { useDropzone, type FileWithPath } from 'react-dropzone';
-import { getUploadErrorMessage } from '@/common/utils/uploadError';
 
-const INPUT_CLS =
-  'w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white';
+import {
+  UploadZone,
+  type UploadZoneHandle,
+} from '@/common/components/ui/UploadZone';
+import { getUploadErrorMessage } from '@/common/utils/uploadError';
+import Input from '@/common/components/ui/Input/Input';
 
 type Mode = 'create' | 'existing';
 
@@ -123,51 +125,31 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
   };
 
   // ── File upload ────────────────────────────────────────────────
-  const { acceptedFiles, getRootProps, getInputProps, isDragActive, inputRef } =
-    useDropzone({
-      onDropRejected: (fileRejections) => {
-        const errs = fileRejections.flatMap((fr) => fr.errors);
-        if (errs.some((e) => e.code === 'invalid-filename'))
-          setUploadError(t('hopUploadModal.validationFilename'));
-        else if (errs.some((e) => e.code === 'file-invalid-type'))
-          setUploadError(t('hopUploadModal.validationExtenstion'));
-        else setUploadError(t('hopUploadModal.uploadError'));
-      },
-      onDropAccepted: () => setUploadError(null),
-      validator: (file) => {
-        if (!permittedCharactersRegex.test(file.name)) {
-          return {
-            code: 'invalid-filename',
-            message: t('hopUploadModal.invalidFilenameMessage'),
-          };
-        }
-        return null;
-      },
-    });
+  const [files, setFiles] = useState<File[]>([]);
+  const uploadZoneRef = useRef<UploadZoneHandle>(null);
 
   const clearFiles = useCallback(() => {
     setUploadError(null);
-    if (inputRef?.current) {
-      inputRef.current.value = '' as any;
-      inputRef.current.dispatchEvent(new Event('change', { bubbles: true }));
-    }
+    setFiles([]);
+    uploadZoneRef.current?.clear();
     setFileStatuses({});
     setUploadProgress({});
-  }, [inputRef]);
+  }, []);
 
   const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (acceptedFiles.length === 0) {
+    if (files.length === 0) {
       setUploadError(t('hopUploadModal.validationEmpty'));
       return;
     }
     setUploadError(null);
     const newStatuses: Record<string, string> = {};
     const newProgress: Record<string, number> = {};
+
     // first server-supplied reason, so a rejected scan is not hidden behind the
     // generic "Upload Error" summary
     let serverError: string | null = null;
-    acceptedFiles.forEach((f) => {
+    files.forEach((f) => {
       newProgress[f.name] = 0;
     });
     setUploadProgress(newProgress);
@@ -185,7 +167,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
 
     try {
       const results = await Promise.allSettled(
-        acceptedFiles.map(async (file) => {
+        files.map(async (file) => {
           const form = new FormData();
           form.append('uploadedFile', file);
           try {
@@ -295,24 +277,25 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                   <span className="text-red-500">*</span>
                 </label>
                 <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <input
-                      type="text"
-                      value={pipelineName}
-                      onChange={handlePipelineNameChange}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') handleConfirmPipeline();
-                      }}
-                      placeholder={t(
-                        'lightweightProduct.pipelineStep.namePlaceholder'
-                      )}
-                      className={`${INPUT_CLS} w-full ${nameError || errors.pipeline ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''} ${isPipelineNameChecking ? 'pr-9' : ''}`}
-                      data-testid="pipeline-name-input"
-                    />
-                    {isPipelineNameChecking && (
-                      <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#717171] animate-spin" />
+                  <Input
+                    type="text"
+                    className="flex-1"
+                    value={pipelineName}
+                    onChange={handlePipelineNameChange}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleConfirmPipeline();
+                    }}
+                    placeholder={t(
+                      'lightweightProduct.pipelineStep.namePlaceholder'
                     )}
-                  </div>
+                    error={nameError || errors.pipeline || undefined}
+                    trailingIcon={
+                      isPipelineNameChecking && (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      )
+                    }
+                    data-testid="pipeline-name-input"
+                  />
                   <button
                     type="button"
                     onClick={handleConfirmPipeline}
@@ -336,11 +319,6 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                     {t('lightweightProduct.pipelineStep.savePipelineButton')}
                   </button>
                 </div>
-                {(nameError || errors.pipeline) && (
-                  <p className="mt-1 text-[12px] text-red-500">
-                    {nameError || errors.pipeline}
-                  </p>
-                )}
               </div>
             ) : (
               /* Saved confirmation banner */
@@ -383,18 +361,14 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
               <span className="text-red-500">*</span>
             </label>
 
-            {/* Search */}
-            <div className="relative mb-2">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9ca3af] pointer-events-none" />
-              <input
-                type="text"
+            <div className="mb-2">
+              <SearchInput
                 value={pipelineSearch}
-                onChange={(e) => setPipelineSearch(e.target.value)}
+                onChange={setPipelineSearch}
                 placeholder={t(
                   'lightweightProduct.pipelineStep.searchPlaceholder',
                   'Search pipelines...'
                 )}
-                className="w-full pl-9 pr-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white"
               />
             </div>
 
@@ -496,101 +470,51 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                   className="overflow-hidden"
                 >
                   <div className="pt-3 space-y-3">
-                    <div
-                      {...getRootProps()}
-                      className={`border-2 border-dashed rounded-[8px] p-5 cursor-pointer transition-all duration-200 ${
-                        isDragActive
-                          ? 'border-primary bg-primary/5'
-                          : 'border-[#EBE6E8] hover:border-primary/50 hover:bg-[#FAFAFA]'
-                      } ${isUploading ? 'pointer-events-none opacity-50' : ''}`}
-                    >
-                      <input {...getInputProps()} />
-                      <div className="text-center">
-                        <p className="text-[13px] font-medium text-[#0B0B0B] mb-1">
-                          {isDragActive
-                            ? t('hopUploadModal.dropFilesHere')
-                            : t('hopUploadModal.uploadFiles')}
-                        </p>
-                        <p className="text-[12px] text-[#717171]">
-                          {isDragActive
-                            ? t('hopUploadModal.drag')
-                            : t('hopUploadModal.dragDescription')}
-                        </p>
-                      </div>
-                    </div>
-
-                    {acceptedFiles.length > 0 && (
-                      <div>
-                        <div className="flex items-center justify-between mb-2">
-                          <p className="text-[13px] font-medium text-[#0B0B0B]">
-                            {t('hopUploadModal.selectedFiles')}
-                          </p>
-                          <span className="text-[12px] text-[#717171]">
-                            {acceptedFiles.length}{' '}
-                            {t('hopUploadModal.fileCount')}
-                          </span>
-                        </div>
-                        <ul className="space-y-1.5 max-h-40 overflow-y-auto">
-                          {acceptedFiles.map((file: FileWithPath) => (
-                            <li
-                              key={file.name}
-                              className="bg-[#FAFAFA] rounded-[8px] p-3 border border-[#EBE6E8]"
-                            >
-                              <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-3 flex-1 min-w-0">
-                                  <div
-                                    className="w-2 h-2 rounded-full flex-shrink-0"
-                                    style={{
-                                      backgroundColor:
-                                        fileStatuses[file.name] === 'success'
-                                          ? 'rgb(var(--color-primary))'
-                                          : fileStatuses[file.name] === 'error'
-                                            ? '#dc2626'
-                                            : '#9ca3af',
-                                    }}
-                                  />
-                                  <div className="flex-1 min-w-0">
-                                    <p className="text-[13px] font-medium text-[#0B0B0B] truncate">
-                                      {file.name}
-                                    </p>
-                                    <p className="text-[11px] text-[#717171]">
-                                      {(file.size / 1024).toFixed(2)} KB
-                                    </p>
-                                  </div>
-                                </div>
-                                <span
-                                  className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${fileStatuses[file.name] === 'success' ? 'bg-primary/10 text-primary' : fileStatuses[file.name] === 'error' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-[#717171]'}`}
-                                >
-                                  {fileStatuses[file.name] === 'success'
-                                    ? t('hopUploadModal.uploaded')
-                                    : fileStatuses[file.name] === 'error'
-                                      ? t('hopUploadModal.failed')
-                                      : t('hopUploadModal.pending')}
-                                </span>
-                              </div>
-                              {uploadProgress[file.name] !== undefined && (
-                                <div className="mt-2">
-                                  <div className="flex justify-between text-[11px] text-[#717171] mb-1">
-                                    <span>{t('hopUploadModal.uploading')}</span>
-                                    <span>
-                                      {Math.round(uploadProgress[file.name])}%
-                                    </span>
-                                  </div>
-                                  <div className="w-full bg-[#EBE6E8] rounded-full h-1.5">
-                                    <div
-                                      className="bg-primary h-1.5 rounded-full transition-all duration-300 ease-out"
-                                      style={{
-                                        width: `${uploadProgress[file.name]}%`,
-                                      }}
-                                    />
-                                  </div>
-                                </div>
-                              )}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
+                    <UploadZone
+                      ref={uploadZoneRef}
+                      size="sm"
+                      disabled={isUploading}
+                      validator={(file) => {
+                        if (!permittedCharactersRegex.test(file.name)) {
+                          return {
+                            code: 'invalid-filename',
+                            message: t('hopUploadModal.invalidFilenameMessage'),
+                          };
+                        }
+                        return null;
+                      }}
+                      onDropAccepted={(accepted) => setFiles(accepted)}
+                      onDropRejected={(fileRejections) => {
+                        const errs = fileRejections.flatMap((fr) => fr.errors);
+                        if (errs.some((e) => e.code === 'invalid-filename'))
+                          setUploadError(
+                            t('hopUploadModal.validationFilename')
+                          );
+                        else if (
+                          errs.some((e) => e.code === 'file-invalid-type')
+                        )
+                          setUploadError(
+                            t('hopUploadModal.validationExtenstion')
+                          );
+                        else setUploadError(t('hopUploadModal.uploadError'));
+                      }}
+                      idleLabel={t('hopUploadModal.uploadFiles')}
+                      dragActiveLabel={t('hopUploadModal.dropFilesHere')}
+                      helperText={t('hopUploadModal.dragDescription')}
+                      dragActiveHelperText={t('hopUploadModal.drag')}
+                      selectedFilesLabel={t('hopUploadModal.selectedFiles')}
+                      fileCountLabel={t('hopUploadModal.fileCount')}
+                      statusLabels={{
+                        pending: t('hopUploadModal.pending'),
+                        success: t('hopUploadModal.uploaded'),
+                        error: t('hopUploadModal.failed'),
+                      }}
+                      files={files.map((file) => ({
+                        file,
+                        status: (fileStatuses[file.name] as any) || 'pending',
+                        progress: uploadProgress[file.name],
+                      }))}
+                    />
 
                     {uploadError && (
                       <div className="p-3 bg-red-50 border border-red-200 rounded-[8px] text-[12px] text-red-700">
@@ -609,8 +533,8 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                       </button>
                       <button
                         type="submit"
-                        disabled={isUploading || acceptedFiles.length === 0}
-                        className={`px-5 py-2 text-[13px] font-medium rounded-[8px] transition-colors ${isUploading || acceptedFiles.length === 0 ? 'bg-[#EBE6E8] text-[#717171] cursor-not-allowed' : 'bg-primary text-white hover:bg-primary-hover'}`}
+                        disabled={isUploading || files.length === 0}
+                        className={`px-5 py-2 text-[13px] font-medium rounded-[8px] transition-colors ${isUploading || files.length === 0 ? 'bg-[#EBE6E8] text-[#717171] cursor-not-allowed' : 'bg-primary text-white hover:bg-primary-hover'}`}
                       >
                         {isUploading
                           ? t('hopUploadModal.uploading')

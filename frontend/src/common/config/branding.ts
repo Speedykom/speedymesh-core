@@ -2,29 +2,59 @@
 //
 // The active theme is selected at build time via the NEXT_PUBLIC_FRONTEND_THEME
 // build input (defaults to "speedymesh"). Each theme's branding lives in a
-// tracked source file under `frontend/themes/<name>/config.json` — we import
-// those directly, so nothing rewrites a tracked "active config" during a
-// deployment. Branding is baked into the image at build time (no runtime
+// tracked source file under `frontend/themes/<name>/config.json`. The registry
+// below discovers every such file at build time (webpack's require.context),
+// so publishing a new theme — including one a deployment manifest compiles in
+// needs no import or registry
+// entry here. Branding is baked into the image at build time (no runtime
 // flash). Theme configuration follows BrandingConfig below.
-import speedymeshTheme from '../../../themes/speedymesh/config.json';
-const dohpTheme: Record<string, any> = {};
-
-// Registry of available themes. Add an import above and an entry here to
-// introduce a new theme.
-const THEME_CONFIGS: Record<string, Partial<BrandingConfig>> = {
-  speedymesh: speedymeshTheme as Partial<BrandingConfig>,
-  dohp: dohpTheme as Partial<BrandingConfig>,
-};
+const themeContext = require.context(
+  '../../../themes',
+  true,
+  /^\.\/[^/]+\/config\.json$/
+);
+const THEME_CONFIGS: Record<string, Partial<BrandingConfig>> = {};
+for (const key of themeContext.keys()) {
+  const name = key.match(/^\.\/([^/]+)\/config\.json$/)?.[1];
+  if (name) {
+    THEME_CONFIGS[name] = themeContext(key) as Partial<BrandingConfig>;
+  }
+}
 
 const DEFAULT_THEME = 'speedymesh';
 // NEXT_PUBLIC_* is inlined by Next at build time.
 const SELECTED_THEME = process.env.NEXT_PUBLIC_FRONTEND_THEME || DEFAULT_THEME;
+
+const COHIS_ENV = process.env.NEXT_PUBLIC_COHIS;
+const COHIS_DEPLOYMENT_ENABLED =
+  COHIS_ENV !== undefined &&
+  ['1', 'true', 'yes'].includes(COHIS_ENV.toLowerCase());
 
 export interface PartnerLogoConfig {
   enabled: boolean;
   src: string;
   alt: string;
   href: string | null;
+}
+
+export interface WorkspaceCardConfig {
+  // Stable id used to key its i18n copy under workspaceHome.cards.<key>.*
+  // (title/description) so display text stays in i18nOverrides rather than
+  // this file.
+  key: string;
+  // Name of a lucide-react icon from the allowlist in WorkspaceLandingPage.
+  icon: string;
+  // Route the card's button navigates to, or null to render it disabled
+  // ("coming soon") — e.g. for a workspace with no implementation yet.
+  href: string | null;
+}
+
+export interface HomeConfig {
+  // 'workspace' renders WorkspaceLandingPage (a "choose your workspace"
+  // gateway) at /home instead of the role-based dashboard. Any deployment
+  // can opt in purely via config — no per-deployment branch or component.
+  layout: 'dashboard' | 'workspace';
+  workspaceCards: WorkspaceCardConfig[];
 }
 
 export interface BrandingConfig {
@@ -47,6 +77,7 @@ export interface BrandingConfig {
   features: {
     cohis: boolean;
   };
+  home: HomeConfig;
   i18nOverrides: {
     en: Record<string, unknown>;
     fr: Record<string, unknown>;
@@ -74,6 +105,10 @@ const DEFAULTS: BrandingConfig = {
   features: {
     cohis: false,
   },
+  home: {
+    layout: 'dashboard',
+    workspaceCards: [],
+  },
   i18nOverrides: {
     en: {},
     fr: {},
@@ -94,7 +129,17 @@ export const branding: BrandingConfig = {
       ...(raw.footer?.partnerLogo ?? {}),
     },
   },
-  features: { ...DEFAULTS.features, ...(raw.features ?? {}) },
+  features: {
+    ...DEFAULTS.features,
+    ...(raw.features ?? {}),
+    cohis:
+      (raw.features?.cohis ?? DEFAULTS.features.cohis) &&
+      COHIS_DEPLOYMENT_ENABLED,
+  },
+  home: {
+    layout: raw.home?.layout ?? DEFAULTS.home.layout,
+    workspaceCards: raw.home?.workspaceCards ?? DEFAULTS.home.workspaceCards,
+  },
   i18nOverrides: {
     en: raw.i18nOverrides?.en ?? DEFAULTS.i18nOverrides.en,
     fr: raw.i18nOverrides?.fr ?? DEFAULTS.i18nOverrides.fr,

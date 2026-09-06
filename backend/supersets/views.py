@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.keycloak_impersonation import get_auth_token
+from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from utils.decorators import team_org_membership_required
 
 logger = logging.getLogger(__name__)
@@ -21,6 +22,8 @@ log = logging.getLogger("SupersetAPI")
 
 
 class SupersetAPI(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
+
     def authorize(self, headers):
         token = get_auth_token()
         headers["Authorization"] = f"Bearer {token['access_token']}"
@@ -415,12 +418,61 @@ class GuestTokenApi(SupersetAPI):
         """
         Endpoint for getting superset guest token
         """
-        url = f"{os.getenv('SUPERSET_BASE_URL')}/security/guest_token/"
+        # Superset accepts both the numeric id and the embedded uuid, and the
+        # portal sends the uuid. Accept an integer too rather than rejecting a
+        # caller who sends the numeric form, but nothing else: the previous
+        # default was the ``str`` type itself, which would have been sent on
+        # to Superset as if it were an id.
+        dashboard_id = request.data.get("id")
+        if isinstance(dashboard_id, bool) or not isinstance(dashboard_id, (str, int)):
+            return Response(
+                {"errorMessage": "A dashboard id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        dashboard_id = str(dashboard_id).strip()
+        if not dashboard_id:
+            return Response(
+                {"errorMessage": "A dashboard id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         headers = self.authorize(
             {
                 "Content-Type": "application/json",
             }
         )
+
+        # The minted token names a shared guest account, so nothing inside it
+        # identifies the caller. Resolve the dashboard first with the caller's
+        # own exchanged token: if Superset will not show it to this user, they
+        # do not get a guest token for it either. Without this the request
+        # body chose the dashboard.
+        try:
+            visibility = requests.get(
+                f"{os.getenv('SUPERSET_BASE_URL')}/dashboard/{dashboard_id}",
+                headers=headers,
+                timeout=30,
+            )
+        except requests.RequestException:
+            # An unreachable Superset means the decision cannot be made, and
+            # an undecidable authorisation is a denial, not a 500 that leaves
+            # the caller guessing whether the token was issued.
+            log.exception("Cannot verify dashboard %s for this caller; denying", dashboard_id)
+            return Response(
+                {"errorMessage": "Dashboard not available"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        if not visibility.ok:
+            log.warning(
+                "Refusing a guest token for dashboard %s: Superset answered %s for this caller",
+                dashboard_id,
+                visibility.status_code,
+            )
+            return Response(
+                {"errorMessage": "Dashboard not available"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         payload = {
             "user": {
@@ -428,10 +480,14 @@ class GuestTokenApi(SupersetAPI):
                 "first_name": os.getenv("SUPERSET_GUEST_FIRSTNAME"),
                 "last_name": os.getenv("SUPERSET_GUEST_LASTNAME"),
             },
-            "resources": [{"type": "dashboard", "id": request.data.get("id", str)}],
+            "resources": [{"type": "dashboard", "id": dashboard_id}],
+            # Still empty: filling this needs a mapping from a dashboard to
+            # the product or tenant it belongs to, which the backend does not
+            # have today. Tracked on SPEED-886.
             "rls": [],
         }
 
+        url = f"{os.getenv('SUPERSET_BASE_URL')}/security/guest_token/"
         response = requests.post(url, json=payload, headers=headers)
 
         if response.status_code != 200:

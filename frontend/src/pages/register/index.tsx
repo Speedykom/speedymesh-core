@@ -1,16 +1,14 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/i18n';
+import LanguageSwitcher from '@/common/components/LanguageSwitcher';
 import {
   Mail,
-  Eye,
-  EyeOff,
   Check,
   CheckCircle2,
-  Globe,
   AlertCircle,
   ArrowRight,
   Lock,
@@ -23,6 +21,7 @@ import {
 import { getRoleMeta } from '@/modules/public/onboarding-roles';
 import { Loading } from '@/common/components/ui/Loading';
 import { branding } from '@/common/config/branding';
+import Input from '@/common/components/ui/Input/Input';
 
 type Step = 'review' | 'setup' | 'complete';
 
@@ -44,85 +43,9 @@ function formatExpiry(iso: string): string {
   });
 }
 
-function InputBase({
-  className = '',
-  ...props
-}: React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <input
-      {...props}
-      className={`block w-full px-3.5 py-2.5 bg-white border rounded-lg text-[14px] text-gray-900 outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder-gray-400 shadow-sm transition-all disabled:bg-gray-50 disabled:text-gray-400 ${className}`}
-    />
-  );
-}
-
 /* ------------------------------------------------------------------ */
 /* Shared full-page states                                             */
 /* ------------------------------------------------------------------ */
-
-function LanguageSwitcher() {
-  const [langOpen, setLangOpen] = useState(false);
-  const langRef = useRef<HTMLDivElement>(null);
-  const currentLang = (i18n.language ?? 'en').toUpperCase().slice(0, 2);
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (langRef.current && !langRef.current.contains(e.target as Node))
-        setLangOpen(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
-  return (
-    <div ref={langRef} className="relative">
-      <button
-        onClick={() => setLangOpen((v) => !v)}
-        className="flex items-center gap-1.5 text-[13px] font-medium text-gray-500 hover:text-gray-700 transition-colors px-2.5 py-1.5 rounded-lg hover:bg-gray-100"
-      >
-        <Globe size={14} />
-        <span>{currentLang}</span>
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className={`transition-transform ${langOpen ? 'rotate-180' : ''}`}
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </button>
-      {langOpen && (
-        <div className="absolute right-0 mt-1 w-36 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden z-50">
-          {[
-            { code: 'en', label: 'English' },
-            { code: 'fr', label: 'Français' },
-          ].map(({ code, label }) => (
-            <button
-              key={code}
-              onClick={() => {
-                i18n.changeLanguage(code);
-                localStorage.setItem('language', code);
-                setLangOpen(false);
-              }}
-              className={`w-full text-left px-4 py-2.5 text-[13px] transition-colors ${
-                i18n.language === code
-                  ? 'bg-primary/10 text-primary font-semibold'
-                  : 'text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
 
 function LoadingScreen() {
   return <Loading />;
@@ -434,8 +357,6 @@ function SetupStep({
   const [lastName, setLastName] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [fieldError, setFieldError] = useState('');
 
@@ -540,21 +461,14 @@ function SetupStep({
         </h2>
 
         <div className="mb-4">
-          <label className={labelCls}>{t('onboarding.setup.emailLabel')}</label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-              <Mail size={15} />
-            </div>
-            <InputBase
-              type="email"
-              value={invitation.invited_email}
-              disabled
-              className="pl-10"
-            />
-          </div>
-          <p className="text-[12px] text-gray-400 mt-1">
-            {t('onboarding.setup.emailNote')}
-          </p>
+          <Input
+            type="email"
+            label={t('onboarding.setup.emailLabel')}
+            value={invitation.invited_email}
+            disabled
+            leadingIcon={<Mail size={15} />}
+            hint={t('onboarding.setup.emailNote')}
+          />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
@@ -563,7 +477,7 @@ function SetupStep({
               {t('onboarding.setup.firstNameLabel')}
               {req}
             </label>
-            <InputBase
+            <Input
               type="text"
               placeholder={t('onboarding.setup.firstNamePlaceholder')}
               value={firstName}
@@ -576,7 +490,7 @@ function SetupStep({
               {t('onboarding.setup.lastNameLabel')}
               {req}
             </label>
-            <InputBase
+            <Input
               type="text"
               placeholder={t('onboarding.setup.lastNamePlaceholder')}
               value={lastName}
@@ -591,8 +505,13 @@ function SetupStep({
             {t('onboarding.setup.usernameLabel')}
             {req}
           </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+          <Input
+            type="text"
+            placeholder={t('onboarding.setup.usernamePlaceholder')}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoComplete="username"
+            leadingIcon={
               <svg
                 width="15"
                 height="15"
@@ -606,16 +525,8 @@ function SetupStep({
                 <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
                 <circle cx="12" cy="7" r="4" />
               </svg>
-            </div>
-            <InputBase
-              type="text"
-              placeholder={t('onboarding.setup.usernamePlaceholder')}
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              autoComplete="username"
-              className="pl-10"
-            />
-          </div>
+            }
+          />
         </div>
       </div>
 
@@ -630,26 +541,14 @@ function SetupStep({
             {t('onboarding.setup.passwordLabel')}
             {req}
           </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-              <Lock size={15} />
-            </div>
-            <InputBase
-              type={showPassword ? 'text' : 'password'}
-              placeholder={t('onboarding.setup.passwordPlaceholder')}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="new-password"
-              className="pl-10 pr-10"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((v) => !v)}
-              className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
-            >
-              {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-            </button>
-          </div>
+          <Input
+            type="password"
+            placeholder={t('onboarding.setup.passwordPlaceholder')}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="new-password"
+            leadingIcon={<Lock size={15} />}
+          />
         </div>
 
         <div className="mb-4">
@@ -657,31 +556,19 @@ function SetupStep({
             {t('onboarding.setup.confirmLabel')}
             {req}
           </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-              <Lock size={15} />
-            </div>
-            <InputBase
-              type={showConfirm ? 'text' : 'password'}
-              placeholder={t('onboarding.setup.confirmPlaceholder')}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              autoComplete="new-password"
-              className={`pl-10 pr-10 ${confirmPassword && confirmPassword !== password ? 'border-red-300 focus:border-red-400 focus:ring-red-300' : ''}`}
-            />
-            <button
-              type="button"
-              onClick={() => setShowConfirm((v) => !v)}
-              className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
-            >
-              {showConfirm ? <EyeOff size={15} /> : <Eye size={15} />}
-            </button>
-          </div>
-          {confirmPassword && confirmPassword !== password && (
-            <p className="text-[12px] text-red-500 mt-1">
-              {t('register.passwordMismatch')}
-            </p>
-          )}
+          <Input
+            type="password"
+            placeholder={t('onboarding.setup.confirmPlaceholder')}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            autoComplete="new-password"
+            leadingIcon={<Lock size={15} />}
+            error={
+              confirmPassword && confirmPassword !== password
+                ? t('register.passwordMismatch')
+                : undefined
+            }
+          />
         </div>
 
         {/* Strength meter */}

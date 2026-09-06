@@ -28,12 +28,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
 
+from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_contract.models import DataContract as DataContractModel
 from data_product.models import DataProduct as DataProductModel
 from data_product.models import ValidationResult
 from data_product.serializers import ValidationResultSerializer
 from utils.audit_logger import log_data_contract_created, log_data_contract_deleted
-from utils.decorators import team_org_membership_required
+from utils.decorators import object_access_required, team_org_membership_required
 from utils.keycloak_auth import (
     get_current_user_teams,
     get_keycloak_admin,
@@ -77,11 +78,50 @@ def validate_and_format_yaml(yaml_content: str) -> str:
         raise ValueError(f"Invalid YAML format: {str(yaml_error)}") from yaml_error
 
 
+def contract_owner_id(data_contract):
+    """The contract's owner, as the secure mutation paths already define it.
+
+    Ownership lives in the ``team`` property, on the member whose role is
+    ``owner``. Factored out of ``update`` so the rollback gate cannot drift
+    into a second, subtly different notion of who owns a contract.
+
+    Returns ``None`` when the team data is missing or malformed, which callers
+    must treat as "cannot establish ownership", not as "no owner, so anyone".
+    """
+    try:
+        return next(member.get("userID") for member in data_contract.team if member.get("role") == "owner")
+    except (StopIteration, TypeError, AttributeError):
+        return None
+
+
+def may_roll_back_contract(request, pk=None, *args, **kwargs):
+    """Only the owner may roll a contract back to an earlier version.
+
+    Rollback rewrites the current contract from a historical version, so it is
+    a mutation and takes the same rule as ``update``. Reading history stays as
+    permissive as ``retrieve``, which is a separate design question noted on
+    SPEED-885 rather than tightened here.
+    """
+    if not pk:
+        return False
+    try:
+        data_contract = DataContractModel.objects.get(id=pk)
+    except DataContractModel.DoesNotExist:
+        return False
+
+    owner_id = contract_owner_id(data_contract)
+    if not owner_id:
+        return False
+
+    return retrieve_current_user_id(request) == owner_id
+
+
 class DataContractViewSet(ViewSet):
     """
     ViewSet for creating, retrieving, updating, and deleting DataContract objects in the DB.
     """
 
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-contract:read",
         "PUT": "data-contract:update",
@@ -588,6 +628,13 @@ class DataContractViewSet(ViewSet):
         The object name is passed directly as part of the URL.
         """
 
+        # Bind the route value to a contract that actually exists before it is
+        # used as an object-store prefix. Without this the caller picks the
+        # prefix and can enumerate any path in the contracts bucket. The
+        # sibling endpoint get_object_version is already bound this way.
+        if not DataContractModel.objects.filter(name=object_name).exists():
+            return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
+
         prefix = f"{object_name}/"
 
         try:
@@ -720,6 +767,7 @@ class DataContractViewSet(ViewSet):
         },
     )
     @team_org_membership_required
+    @object_access_required(may_roll_back_contract)
     def rollback(self, request, pk=None):
         """Roll back to a previous version of a DataContract"""
         try:

@@ -26,6 +26,7 @@ import {
 import Layout from '@/common/components/layout/Layout';
 import { BackButton } from '@/common/components/ui/BackButton';
 import Tabs, { type TabItem } from '@/common/components/ui/Tabs';
+import { isModuleEnabled } from '@/common/utils/modules';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/modules/data-product/components/DataProductsView/GeneralDataProductsTab';
@@ -70,6 +71,7 @@ import { Unauthorized } from '@/common/components/ui/Unauth';
 import getConfig from 'next/config';
 import { DATA_PRODUCT_TAB_QUERY_VALUES } from '@/common/constants/notificationTargets';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { usePermission } from '@/common/hooks/use-permission';
 import { ErrorState } from '@/common/components/ui/ErrorState';
 
 const { publicRuntimeConfig } = getConfig();
@@ -309,6 +311,8 @@ export default function DataProductDetailsPage() {
     });
   };
 
+  const { hasPermission: hasOrgScopePermission } = usePermission();
+
   const backToList = useCallback(
     () =>
       router.push(
@@ -393,6 +397,14 @@ export default function DataProductDetailsPage() {
   }
 
   if (rolesLoading || permissionLoading) return <Loading />;
+  if (!hasOrgScopePermission('data-product:read')) {
+    return (
+      <Layout>
+        <Unauthorized />
+      </Layout>
+    );
+  }
+
   if (rolesError || permissionError) {
     return (
       <Layout>
@@ -435,7 +447,9 @@ export default function DataProductDetailsPage() {
     ...(isOwner() || isEditor() || isConsumer()
       ? [
           tab('execution', t('dataProductDetails.secondTabExecution')),
-          tab('charts', t('dataProductDetails.secondTabChart')),
+          ...(isModuleEnabled('charts')
+            ? [tab('charts', t('dataProductDetails.secondTabChart'))]
+            : []),
           tab(
             'validation',
             t('dataProductDetails.fourthCardDataContractLabel')
@@ -469,7 +483,7 @@ export default function DataProductDetailsPage() {
           <BackButton label={t('dataProduct.backTitle')} onClick={backToList} />
 
           {/* Title + meta (left) · Action buttons (right) */}
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div className="flex flex-col gap-3 min-w-0">
               <PageHeading title={dataProduct.name} className="mb-0" />
               <div className="flex items-center gap-2 flex-wrap">
@@ -499,7 +513,7 @@ export default function DataProductDetailsPage() {
                     ref={shareButtonRef}
                     data-share-button
                     onClick={handleShareExternally}
-                    className="flex items-center gap-2 h-9 px-3 border border-[#ebe6e8] rounded-md bg-white text-sm font-medium text-[#0b0b0b] shadow-sm hover:bg-gray-50 transition-colors duration-200"
+                    className="flex items-center gap-2 h-9 px-3 border border-[#EBE6E8] rounded-md bg-white text-sm font-medium text-[#0b0b0b] shadow-sm hover:bg-gray-50 transition-colors duration-200"
                   >
                     <Share2 className="h-4 w-4" />
                     {t('dataProduct.share.title')}
@@ -522,7 +536,7 @@ export default function DataProductDetailsPage() {
               {(isOwner() || isEditor()) && (
                 <button
                   onClick={() => setIsEditOpen(true)}
-                  className="flex items-center gap-2 h-9 px-3 border border-[#ebe6e8] rounded-md bg-white text-sm font-medium text-[#0b0b0b] shadow-sm hover:bg-gray-50 transition-colors duration-200"
+                  className="flex items-center gap-2 h-9 px-3 border border-[#EBE6E8] rounded-md bg-white text-sm font-medium text-[#0b0b0b] shadow-sm hover:bg-gray-50 transition-colors duration-200"
                   title={t('dataProductDetails.editButton')}
                 >
                   <Edit3 className="h-4 w-4" />
@@ -540,7 +554,7 @@ export default function DataProductDetailsPage() {
                       dataProduct.name
                     )
                   }
-                  className="flex items-center gap-2 h-9 px-3 border border-[#ebe6e8] rounded-md bg-white text-sm font-medium text-[#e7000b] shadow-sm hover:bg-red-50 transition-colors duration-200"
+                  className="flex items-center gap-2 h-9 px-3 border border-[#EBE6E8] rounded-md bg-white text-sm font-medium text-[#e7000b] shadow-sm hover:bg-red-50 transition-colors duration-200"
                 >
                   <Trash2 className="h-4 w-4" />
                   {t('dataProductDetails.deleteButton')}
@@ -575,7 +589,7 @@ export default function DataProductDetailsPage() {
         {/* Access status banner — color tracks the current request state */}
         {isPublic && !isOwner() && !isEditor() && !isConsumer() && (
           <div
-            className={`flex items-center justify-between gap-4 px-5 py-3.5 rounded-xl border transition-colors duration-300 ${
+            className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-5 py-3.5 rounded-xl border transition-colors duration-300 ${
               existingRequest?.status === 'PENDING'
                 ? 'bg-orange-50 border-orange-200'
                 : existingRequest?.status === 'APPROVED'
@@ -659,7 +673,7 @@ export default function DataProductDetailsPage() {
         )}
 
         {/* Summary stat bar */}
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <StatCard
             variant="hero"
             label={t('dataProductDetails.firstCardOwnerLabel')}
@@ -692,11 +706,11 @@ export default function DataProductDetailsPage() {
 
         {/* Data model cards */}
         {dsInfoLoading ? (
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {[...Array(3)].map((_, i) => (
               <div
                 key={i}
-                className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3 animate-pulse"
+                className="bg-white border border-[#EBE6E8] rounded-xl px-5 py-4 flex flex-col gap-3 animate-pulse"
               >
                 <div className="w-8 h-8 bg-gray-100 rounded-lg" />
                 <div>
@@ -709,7 +723,7 @@ export default function DataProductDetailsPage() {
         ) : dsInfo ? (
           <>
             {/* Segments · Total Size · Created At */}
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <StatCard
                 variant="hero"
                 label={t('analyticsDataModel.segmentCount') || 'Segments'}
@@ -752,7 +766,7 @@ export default function DataProductDetailsPage() {
                     {dsInfo.last_segment.dimensions.map((dim: string) => (
                       <span
                         key={dim}
-                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-medium bg-gray-50 border border-[#ebe6e8] text-[#0b0b0b]"
+                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-medium bg-gray-50 border border-[#EBE6E8] text-[#0b0b0b]"
                       >
                         {dim}
                       </span>
@@ -802,7 +816,7 @@ export default function DataProductDetailsPage() {
               dataTabVisible &&
               (isOwner() || isEditor() || isConsumer() ? (
                 hasDataLoading ? (
-                  <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
+                  <div className="bg-white rounded-lg border border-[#EBE6E8] overflow-hidden min-h-[463px] flex items-center justify-center">
                     <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                   </div>
                 ) : hasDataResp?.has_data ? (
@@ -839,6 +853,7 @@ export default function DataProductDetailsPage() {
                 <ExecutionHistory dagId={dataProduct.name} />
               )}
             {activeTab === 'charts' &&
+              isModuleEnabled('charts') &&
               (isOwner() || isEditor() || isConsumer()) && (
                 <Charts
                   createChartUrl={process?.dataset_url ?? null}

@@ -14,6 +14,8 @@ import {
   SqlEditorError,
   type SqlRules,
 } from '../components/SqlEditor';
+import Input from '@/common/components/ui/Input/Input';
+import Textarea from '@/common/components/ui/Textarea/Textarea';
 
 const BASE_SQL_RULES: SqlRules = {
   dialect: 'PostgreSQL',
@@ -268,48 +270,40 @@ export const QualityCheckForm = ({
       {isAddingQualityCheck && (
         <div className="border border-[#EBE6E8] rounded-[8px] p-5 space-y-4 bg-white">
           {/* Check Name */}
-          <div>
-            <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1">
-              {t('dataContract.addDataContract.qualityCheckNameLabel')}{' '}
-              <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              value={newQualityCheck.name}
-              onChange={(e) =>
-                setNewQualityCheck({ ...newQualityCheck, name: e.target.value })
-              }
-              placeholder={
-                t('dataContract.addDataContract.qualityCheckNameLabel') || ''
-              }
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-            />
-          </div>
+          <Input
+            type="text"
+            label={t('dataContract.addDataContract.qualityCheckNameLabel')}
+            required
+            value={newQualityCheck.name}
+            onChange={(e) =>
+              setNewQualityCheck({ ...newQualityCheck, name: e.target.value })
+            }
+            placeholder={
+              t('dataContract.addDataContract.qualityCheckNameLabel') || ''
+            }
+          />
 
           {/* Description */}
-          <div>
-            <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1">
-              {t('dataContract.addDataContract.qualityCheckDescriptionLabel') ||
-                'Description'}{' '}
-              <span className="text-red-500">*</span>
-            </label>
-            <textarea
-              value={newQualityCheck.description}
-              onChange={(e) =>
-                setNewQualityCheck({
-                  ...newQualityCheck,
-                  description: e.target.value,
-                })
-              }
-              rows={2}
-              placeholder={
-                t(
-                  'dataContract.addDataContract.qualityCheckDescriptionPlaceholder'
-                ) || 'Short explanation of what this SQL check enforces'
-              }
-              className="w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none"
-            />
-          </div>
+          <Textarea
+            label={
+              t('dataContract.addDataContract.qualityCheckDescriptionLabel') ||
+              'Description'
+            }
+            required
+            value={newQualityCheck.description}
+            onChange={(e) =>
+              setNewQualityCheck({
+                ...newQualityCheck,
+                description: e.target.value,
+              })
+            }
+            rows={2}
+            placeholder={
+              t(
+                'dataContract.addDataContract.qualityCheckDescriptionPlaceholder'
+              ) || 'Short explanation of what this SQL check enforces'
+            }
+          />
 
           {/* Level + Type row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -483,8 +477,9 @@ export const QualityCheckForm = ({
                 newConstraint.operator
               ) ? (
                 <>
-                  <input
+                  <Input
                     type="text"
+                    className="w-28"
                     value={newConstraint.valueMin}
                     onChange={(e) =>
                       setNewConstraint({
@@ -495,10 +490,10 @@ export const QualityCheckForm = ({
                     placeholder={t(
                       'dataContract.addDataContract.constraintMinValueLabel'
                     )}
-                    className="h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors w-28"
                   />
-                  <input
+                  <Input
                     type="text"
+                    className="w-28"
                     value={newConstraint.valueMax}
                     onChange={(e) =>
                       setNewConstraint({
@@ -509,12 +504,12 @@ export const QualityCheckForm = ({
                     placeholder={t(
                       'dataContract.addDataContract.constraintMaxValueLabel'
                     )}
-                    className="h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors w-28"
                   />
                 </>
               ) : (
-                <input
+                <Input
                   type="text"
+                  className="w-40"
                   value={newConstraint.value}
                   onChange={(e) =>
                     setNewConstraint({
@@ -525,7 +520,6 @@ export const QualityCheckForm = ({
                   placeholder={t(
                     'dataContract.addDataContract.constraintValueLabel'
                   )}
-                  className="h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors w-40"
                 />
               )}
 

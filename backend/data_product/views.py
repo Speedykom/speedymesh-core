@@ -27,6 +27,7 @@ from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
 from ruamel.yaml import YAML
 
+from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_contract.models import DataContract
 from tag.models import Tag
 from utils import airflow_factory
@@ -166,6 +167,7 @@ class DataProductCatalogView(APIView):
     are serialised; sensitive pipeline/port/consumer data is excluded.
     """
 
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {"GET": "data-product:read"}
 
     def get(self, request):
@@ -238,6 +240,7 @@ class DataProductViewSet(ViewSet):
     ViewSet for managing DataProduct objects in DB.
     """
 
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
         "POST": "data-product:add",
@@ -1724,6 +1727,7 @@ class DataProductAccessViewSet(ViewSet):
     ViewSet for managing DataProduct objects in DB.
     """
 
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
     }
@@ -1791,6 +1795,7 @@ def lists_merge(view, edit):
 
 
 class UsersAccessOnDataProductView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
     }
@@ -1819,6 +1824,7 @@ class UsersAccessOnDataProductView(APIView):
 
 
 class ValidationResultsView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
     }
@@ -1902,6 +1908,7 @@ def _deny_if_not_owner(request, data_product):
 
 
 class DataProductTokenViewSet(ViewSet):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
         "POST": "data-product:add",
@@ -2137,6 +2144,7 @@ class DataProductTokenViewSet(ViewSet):
 
 
 class DataProductExposureViewSet(ViewSet):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
         "POST": "data-product:update",

@@ -20,6 +20,7 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_product.models import DataProduct
 from utils.aead import AeadError, decrypt_text, encrypt_text
 from utils.audit_logger import log_pipeline_created, log_pipeline_deleted
@@ -95,6 +96,7 @@ class EditAccessProcess:
 
 
 class PipelineListView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "POST": "pipeline:add",
         "GET": "pipeline:read",
@@ -448,6 +450,7 @@ class PipelineListView(APIView):
 
 
 class MergePipelineCreateView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "POST": "pipeline:add",
     }
@@ -593,6 +596,7 @@ class MergePipelineCreateView(APIView):
 
 
 class PipelineCheckNameView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {"GET": "pipeline:read"}
 
     def get(self, request):
@@ -605,6 +609,7 @@ class PipelineCheckNameView(APIView):
 
 
 class PipelineDetailView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "pipeline:read",
         "PUT": "pipeline:update",
@@ -823,6 +828,7 @@ class PipelineDetailView(APIView):
 
 
 class PipelineDownloadView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "pipeline:read",
     }
@@ -864,6 +870,7 @@ class PipelineDownloadView(APIView):
 
 
 class PipelineUploadView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     parser_classes = (MultiPartParser,)
     keycloak_scopes = {
         "POST": "pipeline:add",
@@ -978,6 +985,7 @@ class PipelineUploadView(APIView):
 
 
 class PipelineUploadExternalFilesView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     parser_classes = (MultiPartParser,)
     keycloak_scopes = {
         "POST": "pipeline:add",
@@ -1126,6 +1134,7 @@ class PipelineUploadExternalFilesView(APIView):
 
 
 class PipelineDeleteView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "DELETE": "pipeline:delete",
     }
@@ -1316,6 +1325,7 @@ class PipelineDeleteView(APIView):
 
 
 class TemplateView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "GET": "pipeline:read",
         "POST": "pipeline:add",
@@ -1400,6 +1410,7 @@ class TemplateView(APIView):
 
 
 class DHIS2View(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {
         "POST": "pipeline:read",
     }

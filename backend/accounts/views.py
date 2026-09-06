@@ -94,6 +94,63 @@ def may_read_account(request, **kwargs):
     return bool(ACCOUNT_ADMIN_ROLES.intersection(current_user.get("roles") or []))
 
 
+def _organization_scopes(user_id):
+    """The organizations a user belongs to, taken from their group paths.
+
+    Both the direct case (/Organisation) and the nested-only case
+    (/Organisation/Team) count. Provisioning adds people straight to a team
+    without necessarily adding the parent organization, so keying on top-level
+    membership alone would lock out real administrators. The first path
+    segment identifies the organization either way, and anything that is not a
+    string path is ignored rather than trusted.
+    """
+    groups = get_keycloak_admin().get_user_groups(user_id) or []
+    scopes = set()
+    for group in groups:
+        path = group.get("path") if isinstance(group, dict) else None
+        if not isinstance(path, str):
+            continue
+        segments = [segment for segment in path.split("/") if segment]
+        if segments:
+            scopes.add(segments[0])
+    return scopes
+
+
+def _shares_an_organization(caller_id, target_id):
+    """SPEED-814: an administrator may only act inside their own organization.
+
+    Both sides are resolved through the same helper, deliberately. Reading the
+    caller's organizations off the request user does not work: CurrentUserMiddleware
+    publishes organization_names and nothing else, so any "organizations" field is
+    absent on every real request. Depending on it denied every delegated
+    administrator in production.
+
+    Fails closed. An unresolvable scope on either side, or a directory failure,
+    denies rather than falling back to the role check alone, because that check
+    only asks what the target is, never whose user they are.
+    """
+    try:
+        caller_scopes = _organization_scopes(caller_id)
+        target_scopes = _organization_scopes(target_id)
+    except Exception:
+        logger.exception(
+            "may_change_account_state: could not resolve organizations for caller %s or target %s; denying",
+            caller_id,
+            target_id,
+        )
+        return False
+
+    if not caller_scopes or not target_scopes:
+        logger.warning(
+            "may_change_account_state: unresolved organization scope (caller=%s, target=%s); denying",
+            bool(caller_scopes),
+            bool(target_scopes),
+        )
+        return False
+
+    return bool(caller_scopes & target_scopes)
+
+
 def may_change_account_state(request, **kwargs):
     """Changing an account's own data, enabled state, or existence is self
     service; changing another account additionally requires the caller to
@@ -110,9 +167,11 @@ def may_change_account_state(request, **kwargs):
     and via DELETE .../disable, with zero relationship between the two.
 
     super_admin may act on anyone. organization_admin/team_admin may act on
-    non-admin accounts only - never on another admin, regardless of tenant.
-    Scoping the non-admin case to the caller's own tenant is SPEED-814 and is
-    not settled here, matching may_read_account's precedent.
+    non-admin accounts only - never on another admin - and, since SPEED-814,
+    only on a target inside one of the caller's own organizations. Without
+    that second half an organization_admin in one tenant could still disable
+    or delete a plain user in another, because the admin check only asks what
+    the target is, never whose user they are.
     """
     target_id = kwargs.get("id")
     if not target_id:
@@ -133,7 +192,10 @@ def may_change_account_state(request, **kwargs):
     except Exception:
         logger.exception("may_change_account_state: could not resolve target roles for %s; denying", target_id)
         return False
-    return not ACCOUNT_ADMIN_ROLES.intersection(target_roles)
+    if ACCOUNT_ADMIN_ROLES.intersection(target_roles):
+        return False
+
+    return _shares_an_organization(get_current_user_id(request), target_id)
 
 
 def may_write_own_avatar(request, **kwargs):

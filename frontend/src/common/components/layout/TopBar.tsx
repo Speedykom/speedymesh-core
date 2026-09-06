@@ -195,8 +195,10 @@ export default function TopBar({ showSidebarToggle = true }: TopBarProps) {
     'standard_user',
   ];
 
+  // validRoles is ordered most-privileged first — pick the highest-privilege role the
+  // user actually has, not whichever one the API happened to list first.
   const displayRole =
-    roles?.roles.find((r: string) => validRoles.includes(r)) ?? 'unknown';
+    validRoles.find((vr) => roles?.roles.includes(vr)) ?? 'unknown';
 
   const toggleSidebar = () => {
     dispatch(setSidebarExpanded(!isSidebarExpanded));

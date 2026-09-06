@@ -268,7 +268,64 @@ def build_superset_chart_payload(
         "datasource_type": "table",
         "datasource_name": dataset_name,
         "params": params,
+        "query_context": json.dumps(
+            build_query_context(form_data, viz_type, dataset_id), separators=(",", ":")
+        ),
         "query_context_generation": True,
+    }
+
+
+_TIMESERIES_VIZ_TYPES = ("echarts_timeseries_line", "echarts_timeseries_bar", "echarts_timeseries_scatter")
+
+
+def build_query_context(form_data: dict[str, Any], viz_type: str, dataset_id: int) -> dict[str, Any]:
+    """The query_context Explore would have saved with this chart.
+
+    An embedded (guest token) viewer may only run the query saved with a chart:
+    Superset compares the request's metrics, columns and orderby with the
+    stored params and query_context (superset/security/manager.py,
+    query_context_modified) and answers "Guest user cannot modify chart
+    payload" otherwise. The chart API stores params only, so a chart created
+    here without a query_context never renders in the portal (SPEED-1036).
+    Shapes match what the browser sends for Superset 6.1.0.
+    """
+    if viz_type == "big_number_total":
+        query = {"metrics": [form_data["metric"]], "columns": []}
+    elif viz_type == "pie":
+        metric = form_data["metric"]
+        query = {
+            "metrics": [metric],
+            "columns": list(form_data.get("groupby") or []),
+            "orderby": [[metric, False]] if form_data.get("sort_by_metric") else [],
+        }
+    elif viz_type == "table" and form_data.get("query_mode") == "raw":
+        query = {"columns": list(form_data.get("all_columns") or []), "orderby": []}
+    elif viz_type in _TIMESERIES_VIZ_TYPES:
+        # the x axis travels as a BASE_AXIS column object, not as a plain name
+        x_axis = {
+            "columnType": "BASE_AXIS",
+            "expressionType": "SQL",
+            "isColumnReference": True,
+            "label": form_data["x_axis"],
+            "sqlExpression": form_data["x_axis"],
+            "timeGrain": form_data.get("time_grain_sqla"),
+        }
+        metrics = list(form_data["metrics"])
+        query = {
+            "metrics": metrics,
+            "columns": [x_axis, *(form_data.get("groupby") or [])],
+            "orderby": [[metric, not form_data.get("order_desc", True)] for metric in metrics],
+        }
+    else:
+        raise ValueError(f"no query context for viz_type {viz_type!r}")
+    query.update({"filters": [], "extras": {}, "row_limit": form_data.get("row_limit")})
+    return {
+        "datasource": {"id": int(dataset_id), "type": "table"},
+        "force": False,
+        "queries": [query],
+        "form_data": form_data,
+        "result_format": "json",
+        "result_type": "full",
     }
 
 

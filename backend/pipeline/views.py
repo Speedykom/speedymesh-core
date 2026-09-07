@@ -1190,8 +1190,37 @@ class PipelineDeleteView(APIView):
         """
         Endpoint for deleting a pipeline with atomic operations between PostgreSQL and Minio
         """
-        # Disable all dags using the pipeline
+        # The caller names the pipeline in the route and the DAGs in the body,
+        # and neither was checked before Airflow was told to pause them. Any
+        # authenticated caller could therefore pause another tenant's DAGs, and
+        # it worked even for a pipeline name that does not exist, because the
+        # ownership lookup happened further down. Establish both first.
+        user_id = get_current_user_id(request)
         dag_ids = request.data.get("dags", [])
+
+        if dag_ids:
+            if not Pipeline.objects.filter(owner_id=user_id, name=name).exists():
+                # Nothing of this caller's is being deleted, so nothing of
+                # anyone's gets paused.
+                return Response(
+                    {"status": "error", "message": f"Pipeline {name} not found"},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            foreign = [dag_id for dag_id in dag_ids if not self._dag_runs_pipeline(dag_id, name)]
+            if foreign:
+                # A client that names a DAG belonging to something else is
+                # either broken or probing. Refuse the whole call rather than
+                # quietly pausing the subset that happens to match.
+                logger.warning(
+                    "Refusing pipeline delete: %d of %d named processes do not run this pipeline",
+                    len(foreign),
+                    len(dag_ids),
+                )
+                return Response(
+                    {"status": "error", "message": "One or more named processes do not run this pipeline"},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
         result = self._deactivate_processes(dag_ids)
         if result["status"] == "failed":
@@ -1201,7 +1230,6 @@ class PipelineDeleteView(APIView):
             )
 
         # Back up and then delete the pipeline
-        user_id = get_current_user_id(request)
         # Define object paths
         hpl_object_name = f"pipelines-created/{user_id}/{name}/{name}.hpl"
         timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
@@ -1297,6 +1325,35 @@ class PipelineDeleteView(APIView):
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
+    def _dag_runs_pipeline(self, dag_id, pipeline_name):
+        """Whether this Airflow DAG actually runs the named pipeline.
+
+        A DAG runs a pipeline when it carries a HopPipelineOperator task named
+        after the pipeline's file, which is the same signal process.views uses
+        to build the list the portal shows. Anything this cannot confirm counts
+        as "no", so an Airflow that will not answer denies the pause instead of
+        allowing it.
+        """
+        if not isinstance(dag_id, str) or not dag_id:
+            return False
+        try:
+            answer = requests.get(
+                f"{AirflowInstance.url}/dags/{dag_id}/tasks",
+                auth=(AirflowInstance.username, AirflowInstance.password),
+                timeout=30,
+            )
+            if not answer.ok:
+                return False
+            tasks = answer.json().get("tasks") or []
+        except Exception:
+            logger.exception("Could not read the tasks of a process; refusing to pause it")
+            return False
+        return any(
+            task.get("operator_name") == "HopPipelineOperator" and task.get("task_id") == f"{pipeline_name}.hpl"
+            for task in tasks
+            if isinstance(task, dict)
+        )
 
     def _deactivate_processes(self, dag_ids):
         if dag_ids is not None and dag_ids:

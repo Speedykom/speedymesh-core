@@ -1598,6 +1598,19 @@ class DataProductViewSet(ViewSet):
         if current_user is None:
             return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
 
+        # Every other addressed action in this viewset asks Keycloak whether this
+        # caller holds the scope for THIS product: get and preview and has_data
+        # ask for view, update for edit, datalens_launch for consume. Deleting
+        # asked for nothing, so membership in any team was enough to destroy
+        # another tenant's product, its Superset dataset, its Airflow DAG and
+        # its stored objects. Deleting is the most destructive of the set, so it
+        # takes the strongest scope.
+        if not user_has_dp_permission(request, pk, DataProductScope.OWN):
+            return Response(
+                {"message": "Unauthorized: You do not have permission to delete this DataProduct."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         try:
             data_product = DataProduct.objects.get(id=pk)
         except DataProduct.DoesNotExist:
@@ -1610,7 +1623,11 @@ class DataProductViewSet(ViewSet):
             )
 
         original_access = data_product.access_type
-        owner_id = current_user["id"]
+        # The stored objects live under the OWNER's prefix. Reading it from the
+        # caller instead was the same confusion that let a stranger delete this
+        # row: it removed nothing belonging to the product and, when the caller
+        # happened to own a product of the same name, removed theirs.
+        owner_id = data_product.owner_id
         team_id = data_product.team_id
         dag_id = data_product.name
 

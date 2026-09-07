@@ -374,6 +374,21 @@ def caller_owns_contract(user_id, contract_id):
     return str(owner_id) == str(user_id)
 
 
+def _caller_is_recorded_owner(data_product_id, current_user):
+    """Whether this caller is the owner written into the product itself.
+
+    A narrow second answer for the window in which Keycloak has no resource for
+    a product yet. It says nothing about anyone else: a caller who is not the
+    recorded owner gets nothing from it, and a product that cannot be loaded, or
+    whose team records no owner, answers no.
+    """
+    try:
+        product = DataProduct.objects.get(id=data_product_id)
+        return str(product.owner_id) == str(current_user.get("id"))
+    except (DataProduct.DoesNotExist, ValidationError, ValueError, AttributeError):
+        return False
+
+
 class DataProductViewSet(ViewSet):
     """
     ViewSet for managing DataProduct objects in DB.
@@ -1598,6 +1613,31 @@ class DataProductViewSet(ViewSet):
         if current_user is None:
             return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
 
+        # Every other addressed action in this viewset asks Keycloak whether this
+        # caller holds the scope for THIS product: get and preview and has_data
+        # ask for view, update for edit, datalens_launch for consume. Deleting
+        # asked for nothing, so membership in any team was enough to destroy
+        # another tenant's product, its Superset dataset, its Airflow DAG and
+        # its stored objects. Deleting is the most destructive of the set, so it
+        # takes the strongest scope.
+        if not user_has_dp_permission(request, pk, DataProductScope.OWN):
+            # Keycloak may not know about this product yet. The UMA resource
+            # that carries `own` is created by a daemon thread after the create
+            # transaction commits (data_product/tasks.py), failures are only
+            # logged, and the portal offers delete straight away. So a product
+            # can exist for a moment, or permanently if that thread failed,
+            # with nothing to ask about.
+            #
+            # The recorded owner closes exactly that window and no more: it is
+            # written into the product in the same request that created it, and
+            # a stranger is neither the owner nor able to change the team of a
+            # product they cannot edit.
+            if not _caller_is_recorded_owner(pk, current_user):
+                return Response(
+                    {"message": "Unauthorized: You do not have permission to delete this DataProduct."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
         try:
             data_product = DataProduct.objects.get(id=pk)
         except DataProduct.DoesNotExist:
@@ -1610,8 +1650,27 @@ class DataProductViewSet(ViewSet):
             )
 
         original_access = data_product.access_type
-        owner_id = current_user["id"]
-        team_id = data_product.team_id
+        # The stored objects live under the OWNER's prefix. Reading it from the
+        # caller instead was the same confusion that let a stranger delete this
+        # row: it removed nothing belonging to the product and, when the caller
+        # happened to own a product of the same name, removed theirs.
+        #
+        # owner_id and team_id are derived from the team JSON and raise when it
+        # carries no owner or no id. A row like that cannot be cleaned up, since
+        # nothing can say where its objects are, so say that instead of letting
+        # the exception surface as an unexplained 500.
+        try:
+            owner_id = data_product.owner_id
+            team_id = data_product.team_id
+        except ValidationError:
+            logger.error(
+                "Refusing to delete data product %s: its team records no owner or no id",
+                pk,
+            )
+            return Response(
+                {"error": "This data product records no owner and cannot be deleted; repair its team first"},
+                status=status.HTTP_409_CONFLICT,
+            )
         dag_id = data_product.name
 
         try:

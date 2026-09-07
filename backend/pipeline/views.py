@@ -7,7 +7,6 @@ from datetime import datetime
 from io import BytesIO
 from urllib.parse import urljoin
 
-import docker
 import magic
 import requests
 from django.conf import settings
@@ -361,8 +360,10 @@ class PipelineListView(APIView):
                         context=HOP_PASSWORD_CONTEXT,
                     )
                     password = None
-                    dockerClient = docker.from_env()
-                    container = dockerClient.containers.get("hop-server")
+                    dockerClient = hop_manager.get_client()
+                    container = hop_manager.find_hop_server(dockerClient)
+                    if container is None:
+                        raise hop_manager.HopServerNotFound(hop_manager.hop_server_reference())
                     command = [
                         "/opt/hop/hop-encrypt.sh",
                         "-hop",
@@ -374,6 +375,12 @@ class PipelineListView(APIView):
                     result = container.exec_run(command)
                 except AeadError:
                     raise
+                except hop_manager.HopServerNotFound as missing:
+                    pipeline.delete()  # Cleanup on failure
+                    return Response(
+                        {"status": "error", "message": f"Hop server container not found: no {missing}"},
+                        status=500,
+                    )
                 except Exception:
                     pipeline.delete()  # Cleanup on failure
                     return Response(

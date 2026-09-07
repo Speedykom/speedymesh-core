@@ -67,16 +67,20 @@ def _guest_rls_rules(request, dashboard_id, headers):
         return None, refusal
 
     try:
-        datasets = answer.json().get("result")
+        body = answer.json()
     except ValueError:
         log.warning("The datasets of dashboard %s are not JSON; denying", dashboard_id)
         return None, refusal
 
     # A shape this code does not recognise is not an empty dashboard, it is an
     # answer it cannot reason about, so it denies rather than minting a token
-    # with no rules at all.
-    if datasets is None:
-        datasets = []
+    # with no rules at all. An absent or null result is that case too: it says
+    # nothing about which datasets the dashboard carries, and reading it as
+    # "none" issued an unrestricted token (SPEED-1059).
+    if not isinstance(body, dict):
+        log.warning("The datasets of dashboard %s are not an object; denying", dashboard_id)
+        return None, refusal
+    datasets = body.get("result")
     if not isinstance(datasets, list):
         log.warning("The datasets of dashboard %s are not a list; denying", dashboard_id)
         return None, refusal
@@ -87,7 +91,8 @@ def _guest_rls_rules(request, dashboard_id, headers):
             log.warning("Dashboard %s lists a dataset that is not an object; denying", dashboard_id)
             return None, refusal
         dataset_id = dataset.get("id")
-        table_name = (dataset.get("table_name") or "").strip()
+        table_name = dataset.get("table_name")
+        table_name = table_name.strip() if isinstance(table_name, str) else ""
         if isinstance(dataset_id, bool) or not isinstance(dataset_id, int) or not table_name:
             # Without an id there is no rule that could blank it, so the whole
             # token goes rather than leaving one dataset readable.

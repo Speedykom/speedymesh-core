@@ -299,75 +299,78 @@ export default function OrganizationList() {
       />
 
       {/* Toolbar */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
         <SearchInput
           value={search}
           onChange={setSearch}
           placeholder={t('adminsManagement.searchPlaceholder')}
-          className="flex-1"
+          className="w-full sm:flex-1"
         />
-        <button
-          onClick={() => setCreateModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap"
-        >
-          <Plus size={15} />
-          {t('adminsManagement.createOrgBtn')}
-        </button>
-        <FilterPanel
-          activeCount={activeFiltersCount}
-          onClear={() => {
-            setStatusFilter('all');
-            setTeamsFilter('all');
-          }}
-          label={t('teamsPage.filters')}
-          clearLabel={t('adminsManagement.filterClear')}
-          sections={[
-            {
-              type: 'radio-list',
-              label: t('adminsManagement.filterStatus'),
-              value: statusFilter,
-              onChange: (v) => setStatusFilter(v as StatusFilter),
-              options: [
-                {
-                  value: 'all',
-                  label: t('adminsManagement.filter_all'),
-                  count: orgCounts.total,
-                  dot: null,
-                },
-                {
-                  value: 'active',
-                  label: t('adminsManagement.statusActive'),
-                  count: orgCounts.active,
-                  dot: '#059669',
-                },
-                {
-                  value: 'pending',
-                  label: t('adminsManagement.statusAwaitingAdmin'),
-                  count: orgCounts.pending,
-                  dot: '#d97706',
-                },
-                {
-                  value: 'draft',
-                  label: t('adminsManagement.statusNoAdmin'),
-                  count: orgCounts.draft,
-                  dot: '#9ca3af',
-                },
-              ],
-            },
-            {
-              type: 'chip-group',
-              label: t('adminsManagement.filterTeams'),
-              value: teamsFilter,
-              onChange: (v) => setTeamsFilter(v as TeamsFilter),
-              options: [
-                { value: 'all', label: t('adminsManagement.filter_all') },
-                { value: '0', label: '0' },
-                { value: '1-5', label: '1–5' },
-                { value: '6+', label: '6+' },
-              ],
-            },
-          ]}
-        />
+        <div className="flex items-center gap-3 w-full sm:w-auto">
+          <button
+            onClick={() => setCreateModalOpen(true)}
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap"
+          >
+            <Plus size={15} />
+            {t('adminsManagement.createOrgBtn')}
+          </button>
+          <FilterPanel
+            className="flex-1 sm:flex-none"
+            activeCount={activeFiltersCount}
+            onClear={() => {
+              setStatusFilter('all');
+              setTeamsFilter('all');
+            }}
+            label={t('teamsPage.filters')}
+            clearLabel={t('adminsManagement.filterClear')}
+            sections={[
+              {
+                type: 'radio-list',
+                label: t('adminsManagement.filterStatus'),
+                value: statusFilter,
+                onChange: (v) => setStatusFilter(v as StatusFilter),
+                options: [
+                  {
+                    value: 'all',
+                    label: t('adminsManagement.filter_all'),
+                    count: orgCounts.total,
+                    dot: null,
+                  },
+                  {
+                    value: 'active',
+                    label: t('adminsManagement.statusActive'),
+                    count: orgCounts.active,
+                    dot: '#059669',
+                  },
+                  {
+                    value: 'pending',
+                    label: t('adminsManagement.statusAwaitingAdmin'),
+                    count: orgCounts.pending,
+                    dot: '#d97706',
+                  },
+                  {
+                    value: 'draft',
+                    label: t('adminsManagement.statusNoAdmin'),
+                    count: orgCounts.draft,
+                    dot: '#9ca3af',
+                  },
+                ],
+              },
+              {
+                type: 'chip-group',
+                label: t('adminsManagement.filterTeams'),
+                value: teamsFilter,
+                onChange: (v) => setTeamsFilter(v as TeamsFilter),
+                options: [
+                  { value: 'all', label: t('adminsManagement.filter_all') },
+                  { value: '0', label: '0' },
+                  { value: '1-5', label: '1–5' },
+                  { value: '6+', label: '6+' },
+                ],
+              },
+            ]}
+          />
+        </div>
       </div>
 
       {/* Content */}

@@ -90,6 +90,40 @@ function Td({
   );
 }
 
+// ── Mobile request card — table columns don't fit a phone width even
+// with overflow-x-auto scrolling, so below sm: the table is replaced by
+// this stacked layout instead. ──────────────────────────────────
+function MobileRequestCard({
+  primary,
+  createdAt,
+  status,
+  onViewDetails,
+}: {
+  primary: React.ReactNode;
+  createdAt: string;
+  status: 'PENDING' | 'APPROVED' | 'DENIED' | 'REVOKED';
+  onViewDetails: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex items-start justify-between gap-3 p-4 border-b border-[#e5e7eb] last:border-b-0">
+      <div className="min-w-0 flex-1">
+        {primary}
+        <p
+          className="text-[12px] text-[#6b7280] mt-1.5"
+          aria-label={`${t('accessRequestList.table.date')}: ${createdAt}`}
+        >
+          {createdAt}
+        </p>
+      </div>
+      <div className="flex flex-col items-end gap-2 flex-shrink-0">
+        <StatusPill status={status} />
+        <ViewDetailsButton onClick={onViewDetails} />
+      </div>
+    </div>
+  );
+}
+
 // ── View Details button ────────────────────────────────────────
 function ViewDetailsButton({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation();
@@ -858,7 +892,7 @@ export default function AccessRequestList() {
       </div>
 
       {/* Search + Filter row */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
         <SearchInput
           value={search}
           onChange={setSearch}
@@ -869,8 +903,10 @@ export default function AccessRequestList() {
               : t('accessRequestList.searchPlaceholder.sent') ||
                 'Search by data product or owner…'
           }
+          className="w-full sm:flex-1 sm:min-w-[200px]"
         />
         <FilterPanel
+          className="w-full sm:w-auto"
           activeCount={filterActiveCount}
           onClear={() => setStatusFilter('all')}
           label={t('adminsManagement.filtersBtn')}
@@ -956,67 +992,109 @@ export default function AccessRequestList() {
                 )}
               />
             ) : (
-              <TableWrapper>
-                <thead>
-                  <tr>
-                    <Th>{t('accessRequestList.table.requester')}</Th>
-                    <Th>{t('accessRequestList.table.dataProduct')}</Th>
-                    <Th>{t('accessRequestList.table.date')}</Th>
-                    <Th>{t('accessRequestList.table.status')}</Th>
-                    <Th></Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredIncoming.map((req, k) => (
-                    <motion.tr
+              <>
+                {/* Mobile: stacked cards */}
+                <div className="sm:hidden bg-white border border-[#e5e7eb] rounded-[14px] overflow-hidden">
+                  {filteredIncoming.map((req) => (
+                    <MobileRequestCard
                       key={req.id}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ delay: k * 0.04 }}
-                      className="border-b border-[#e5e7eb] last:border-b-0 hover:bg-[#f9fafb] transition-colors group"
-                      style={{ height: '76px' }}
-                    >
-                      <Td>
-                        <div className="flex items-center gap-3">
+                      status={req.status}
+                      createdAt={req.created_at}
+                      onViewDetails={() => setSelectedRequest(req)}
+                      primary={
+                        <div className="flex items-center gap-3 min-w-0">
                           <Avatar
                             firstName={req.user.first_name}
                             lastName={req.user.last_name}
                             size="sm"
                           />
-                          <div>
-                            <p className="text-[14px] font-semibold text-[#111827]">
+                          <div className="min-w-0">
+                            <p className="text-[14px] font-semibold text-[#111827] truncate">
                               {req.user.first_name} {req.user.last_name}
                             </p>
                             {req.user.username && (
-                              <p className="text-[13px] text-[#6b7280]">
+                              <p className="text-[13px] text-[#6b7280] truncate">
                                 @{req.user.username}
                               </p>
                             )}
+                            <Link
+                              href={`/data-products/${req.data_product_id}`}
+                              className="text-[13px] text-primary hover:underline truncate block"
+                            >
+                              {req.data_product}
+                            </Link>
                           </div>
                         </div>
-                      </Td>
-                      <Td>
-                        <Link
-                          href={`/data-products/${req.data_product_id}`}
-                          className="text-[15px] font-medium text-primary hover:underline inline-flex items-center gap-1"
-                        >
-                          {req.data_product}
-                          <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                        </Link>
-                      </Td>
-                      <Td muted>{req.created_at}</Td>
-                      <Td>
-                        <StatusPill status={req.status} />
-                      </Td>
-                      <td className="px-6 py-4">
-                        <ViewDetailsButton
-                          onClick={() => setSelectedRequest(req)}
-                        />
-                      </td>
-                    </motion.tr>
+                      }
+                    />
                   ))}
-                </tbody>
-              </TableWrapper>
+                </div>
+
+                {/* Tablet/desktop: table */}
+                <div className="hidden sm:block">
+                  <TableWrapper>
+                    <thead>
+                      <tr>
+                        <Th>{t('accessRequestList.table.requester')}</Th>
+                        <Th>{t('accessRequestList.table.dataProduct')}</Th>
+                        <Th>{t('accessRequestList.table.date')}</Th>
+                        <Th>{t('accessRequestList.table.status')}</Th>
+                        <Th></Th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredIncoming.map((req, k) => (
+                        <motion.tr
+                          key={req.id}
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          transition={{ delay: k * 0.04 }}
+                          className="border-b border-[#e5e7eb] last:border-b-0 hover:bg-[#f9fafb] transition-colors group"
+                          style={{ height: '76px' }}
+                        >
+                          <Td>
+                            <div className="flex items-center gap-3">
+                              <Avatar
+                                firstName={req.user.first_name}
+                                lastName={req.user.last_name}
+                                size="sm"
+                              />
+                              <div>
+                                <p className="text-[14px] font-semibold text-[#111827]">
+                                  {req.user.first_name} {req.user.last_name}
+                                </p>
+                                {req.user.username && (
+                                  <p className="text-[13px] text-[#6b7280]">
+                                    @{req.user.username}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          </Td>
+                          <Td>
+                            <Link
+                              href={`/data-products/${req.data_product_id}`}
+                              className="text-[15px] font-medium text-primary hover:underline inline-flex items-center gap-1"
+                            >
+                              {req.data_product}
+                              <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                            </Link>
+                          </Td>
+                          <Td muted>{req.created_at}</Td>
+                          <Td>
+                            <StatusPill status={req.status} />
+                          </Td>
+                          <td className="px-6 py-4">
+                            <ViewDetailsButton
+                              onClick={() => setSelectedRequest(req)}
+                            />
+                          </td>
+                        </motion.tr>
+                      ))}
+                    </tbody>
+                  </TableWrapper>
+                </div>
+              </>
             )}
           </motion.div>
         )}
@@ -1040,49 +1118,82 @@ export default function AccessRequestList() {
                 description={t('accessRequestList.emptyState.sentDescription')}
               />
             ) : (
-              <TableWrapper>
-                <thead>
-                  <tr>
-                    <Th>{t('accessRequestList.table.dataProduct')}</Th>
-                    <Th>{t('accessRequestList.table.owner')}</Th>
-                    <Th>{t('accessRequestList.table.date')}</Th>
-                    <Th>{t('accessRequestList.table.status')}</Th>
-                    <Th></Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredMy.map((req, k) => (
-                    <motion.tr
+              <>
+                {/* Mobile: stacked cards */}
+                <div className="sm:hidden bg-white border border-[#e5e7eb] rounded-[14px] overflow-hidden">
+                  {filteredMy.map((req) => (
+                    <MobileRequestCard
                       key={req.id}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ delay: k * 0.04 }}
-                      className="border-b border-[#e5e7eb] last:border-b-0 hover:bg-[#f9fafb] transition-colors group"
-                      style={{ height: '76px' }}
-                    >
-                      <Td>
-                        <Link
-                          href={`/data-products/${req.resource.id}`}
-                          className="text-[15px] font-semibold text-primary hover:underline inline-flex items-center gap-1"
-                        >
-                          {req.resource.name}
-                          <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                        </Link>
-                      </Td>
-                      <Td>{req.owner_name || '—'}</Td>
-                      <Td muted>{req.created_at}</Td>
-                      <Td>
-                        <StatusPill status={req.status} />
-                      </Td>
-                      <td className="px-6 py-4">
-                        <ViewDetailsButton
-                          onClick={() => setSelectedSentRequest(req)}
-                        />
-                      </td>
-                    </motion.tr>
+                      status={req.status}
+                      createdAt={req.created_at}
+                      onViewDetails={() => setSelectedSentRequest(req)}
+                      primary={
+                        <div className="min-w-0">
+                          <Link
+                            href={`/data-products/${req.resource.id}`}
+                            className="text-[14px] font-semibold text-primary hover:underline truncate block"
+                          >
+                            {req.resource.name}
+                          </Link>
+                          <p
+                            className="text-[13px] text-[#6b7280] truncate"
+                            aria-label={`${t('accessRequestList.table.owner')}: ${req.owner_name || '—'}`}
+                          >
+                            {req.owner_name || '—'}
+                          </p>
+                        </div>
+                      }
+                    />
                   ))}
-                </tbody>
-              </TableWrapper>
+                </div>
+
+                {/* Tablet/desktop: table */}
+                <div className="hidden sm:block">
+                  <TableWrapper>
+                    <thead>
+                      <tr>
+                        <Th>{t('accessRequestList.table.dataProduct')}</Th>
+                        <Th>{t('accessRequestList.table.owner')}</Th>
+                        <Th>{t('accessRequestList.table.date')}</Th>
+                        <Th>{t('accessRequestList.table.status')}</Th>
+                        <Th></Th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredMy.map((req, k) => (
+                        <motion.tr
+                          key={req.id}
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          transition={{ delay: k * 0.04 }}
+                          className="border-b border-[#e5e7eb] last:border-b-0 hover:bg-[#f9fafb] transition-colors group"
+                          style={{ height: '76px' }}
+                        >
+                          <Td>
+                            <Link
+                              href={`/data-products/${req.resource.id}`}
+                              className="text-[15px] font-semibold text-primary hover:underline inline-flex items-center gap-1"
+                            >
+                              {req.resource.name}
+                              <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                            </Link>
+                          </Td>
+                          <Td>{req.owner_name || '—'}</Td>
+                          <Td muted>{req.created_at}</Td>
+                          <Td>
+                            <StatusPill status={req.status} />
+                          </Td>
+                          <td className="px-6 py-4">
+                            <ViewDetailsButton
+                              onClick={() => setSelectedSentRequest(req)}
+                            />
+                          </td>
+                        </motion.tr>
+                      ))}
+                    </tbody>
+                  </TableWrapper>
+                </div>
+              </>
             )}
           </motion.div>
         )}

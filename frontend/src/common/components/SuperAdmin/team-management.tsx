@@ -394,32 +394,35 @@ export default function TeamManagement({
       />
 
       {/* Toolbar */}
-      <div className="flex items-center gap-3 mb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
         <SearchInput
           value={search}
           onChange={setSearch}
           placeholder={t('teamsPage.searchPlaceholder')}
-          className="flex-1"
+          className="w-full sm:flex-1"
         />
-        {canCreateTeam && (
-          <button
-            onClick={() => setCreateModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap"
-          >
-            <Plus size={15} />
-            {t('teamsPage.createTeamBtn')}
-          </button>
-        )}
-        <FilterPanel
-          sections={filterSections}
-          activeCount={activeFiltersCount}
-          onClear={() => {
-            setStatusFilter('all');
-            setMemberFilter('all');
-          }}
-          label={t('teamsPage.filters')}
-          clearLabel={t('adminsManagement.filterClear')}
-        />
+        <div className="flex items-center gap-3 w-full sm:w-auto">
+          {canCreateTeam && (
+            <button
+              onClick={() => setCreateModalOpen(true)}
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap"
+            >
+              <Plus size={15} />
+              {t('teamsPage.createTeamBtn')}
+            </button>
+          )}
+          <FilterPanel
+            className="flex-1 sm:flex-none"
+            sections={filterSections}
+            activeCount={activeFiltersCount}
+            onClear={() => {
+              setStatusFilter('all');
+              setMemberFilter('all');
+            }}
+            label={t('teamsPage.filters')}
+            clearLabel={t('adminsManagement.filterClear')}
+          />
+        </div>
       </div>
 
       {filteredTeams.length === 0 && (search || hasActiveFilters) ? (

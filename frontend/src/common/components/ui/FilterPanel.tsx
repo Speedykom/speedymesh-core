@@ -127,7 +127,7 @@ export function FilterPanel({
 
   // The dropdown is anchored to the toggle button via absolute positioning,
   // which overflows off-screen once the button sits close to a screen edge
-  // (common in the stacked mobile toolbar). Clamp it back into the viewport.
+  // (common in a stacked mobile toolbar). Clamp it back into the viewport.
   useLayoutEffect(() => {
     if (!open || !ref.current || !panelRef.current) {
       setPanelStyle({});

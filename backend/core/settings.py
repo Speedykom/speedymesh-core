@@ -369,8 +369,13 @@ KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
     r"^api/auth/password/?$",
     r"^api/superset/csrf/token/?$",
     r"^swagger(/|$)",
-    r"^api/invitations/validate/?$",
-    r"^api/invitations/accept/?$",
+    # These carry the invitation token in the path (invitations/urls.py), and the
+    # person following the link has no account yet, so the pattern has to cover
+    # the token segment. Without it the exemption never matched a real request
+    # and every invited user got 401. One segment only: nothing else under
+    # invitations/ becomes public.
+    r"^api/invitations/validate/[^/]+/?$",
+    r"^api/invitations/accept/[^/]+/?$",
     r"^api/dataproduct/[^/]+/datalens-publish-chart/?$",
     r"^api/datacontract/webhooks/minio/?$",
     r"^api/dataspace/audit/?$",

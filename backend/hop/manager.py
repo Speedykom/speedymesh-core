@@ -72,6 +72,15 @@ WORKSPACE_CHECKPOINT_BUCKET = "pipelines"
 WORKSPACE_CHECKPOINT_PREFIX = "workspace-checkpoints"
 
 
+class HopServerNotFound(RuntimeError):
+    """The shared Hop executor container is not on this daemon.
+
+    Carries the reference that was looked for, because "not found" without the
+    name it searched under sends the reader to the socket proxy instead of the
+    name (SPEED-1057).
+    """
+
+
 class WorkspaceMigrationRequired(RuntimeError):
     """A running legacy workspace must be saved by its owner before upgrade.
 
@@ -153,6 +162,12 @@ def get_jvm_opts():
 
 def get_nb_instances():
     return int(os.getenv("NB_HOP_INSTANCES", "2"))
+
+
+# The Compose service that runs the shared Hop executor, and the variable a
+# deployment uses when it runs that executor under a name Compose did not pick.
+HOP_SERVER_SERVICE = "hop-server"
+HOP_SERVER_CONTAINER_VAR = "HOP_SERVER_CONTAINER"
 
 
 def get_project_name():
@@ -246,6 +261,39 @@ def get_container_by_name(client, name):
         return client.containers.get(name)
     except docker.errors.NotFound:
         return None
+
+
+def find_hop_server(client):
+    """The shared Hop executor container, or None.
+
+    This is the long-lived ``hop-server`` service, not a per-user workspace.
+    Compose names its container ``<project>-hop-server-<index>``, so a lookup by
+    the bare service name only ever resolved on a stack that runs without a
+    project name, and every deployment that sets one failed here (SPEED-1057).
+    Resolve it by the Compose labels instead: the index is not ours to predict,
+    and a deployment that runs the executor under a name of its own states that
+    outright in ``HOP_SERVER_CONTAINER``.
+    """
+    override = os.getenv(HOP_SERVER_CONTAINER_VAR)
+    if override:
+        return get_container_by_name(client, override)
+    matches = client.containers.list(
+        filters={
+            "label": [
+                f"com.docker.compose.project={get_project_name()}",
+                f"com.docker.compose.service={HOP_SERVER_SERVICE}",
+            ]
+        }
+    )
+    return matches[0] if matches else None
+
+
+def hop_server_reference():
+    """How the executor was looked for, for an operator reading a failure."""
+    override = os.getenv(HOP_SERVER_CONTAINER_VAR)
+    if override:
+        return f"container '{override}'"
+    return f"compose service '{HOP_SERVER_SERVICE}' of project '{get_project_name()}'"
 
 
 def workspace_is_current(container):

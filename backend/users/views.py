@@ -5,10 +5,25 @@ from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.views import APIView
 
-from team.views import UserRole
+from core.roles import UserRole
 from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
 
 logger = logging.getLogger(__name__)
+
+
+def _apply_search(users_list, search):
+    """Filter a list of Keycloak user dicts by a case-insensitive match
+    against email, full name, or username."""
+    if not search:
+        return users_list
+    search_lower = search.lower()
+    return [
+        u
+        for u in users_list
+        if search_lower in u.get("email", "").lower()
+        or search_lower in f"{u.get('firstName', '')} {u.get('lastName', '')}".strip().lower()
+        or search_lower in u.get("username", "").lower()
+    ]
 
 
 def _build_user_org_team_map(keycloak_admin):
@@ -31,7 +46,6 @@ def _build_user_org_team_map(keycloak_admin):
 class UsersView(APIView):
     keycloak_scopes = {
         "GET": "user:read",
-        "POST": "team:add",
     }
 
     @swagger_auto_schema(
@@ -69,19 +83,15 @@ class UsersView(APIView):
 
             # ── Super admin ────────────────────────────────────────────────
             if super_admin_exists:
+                # Management list, not a directory — a super admin managing
+                # other users has no reason to see/act on their own account here.
+                users = [u for u in users if u["id"] != current_user_id]
+
                 for user in users:
                     all_realm_roles = keycloak_admin.get_realm_roles_of_user(user["id"])
                     user["realm_role"] = [r["name"] for r in all_realm_roles if r["name"] in valid_roles]
 
-                if search:
-                    search_lower = search.lower()
-                    users = [
-                        u
-                        for u in users
-                        if search_lower in u.get("email", "").lower()
-                        or search_lower in f"{u.get('firstName', '')} {u.get('lastName', '')}".strip().lower()
-                        or search_lower in u.get("username", "").lower()
-                    ]
+                users = _apply_search(users, search)
 
                 if role:
                     users = [u for u in users if role in u.get("realm_role", [])]
@@ -133,6 +143,7 @@ class UsersView(APIView):
                             members.append(m)
 
                 filtered_users = [u for u in members if UserRole.TEAM_ADMIN.value in u["realm_role"]]
+                filtered_users = _apply_search(filtered_users, search)
                 return JsonResponse({"users": filtered_users}, status=200)
 
             # ── Team admin ─────────────────────────────────────────────────
@@ -152,90 +163,10 @@ class UsersView(APIView):
                     m["team"] = {"id": team_group["id"], "name": team_group["name"]}
 
                 users = [m for m in members if UserRole.STANDARD_USER.value in m.get("realm_role", [])]
+                users = _apply_search(users, search)
                 return JsonResponse({"users": users}, status=200)
 
             return JsonResponse({"users": []}, status=200)
 
         except Exception as e:
             return JsonResponse({"error": f"{e}"}, status=500)
-
-    @swagger_auto_schema(
-        operation_summary="Create a user",
-        operation_description="Creates a new Keycloak user and assigns a realm role. Super admins can create any role; organization admins can only create team admins within their organization.",
-        tags=["Users"],
-        request_body=openapi.Schema(
-            type=openapi.TYPE_OBJECT,
-            required=["username", "firstName", "lastName", "email", "password", "realm_role"],
-            properties={
-                "username": openapi.Schema(type=openapi.TYPE_STRING),
-                "firstName": openapi.Schema(type=openapi.TYPE_STRING),
-                "lastName": openapi.Schema(type=openapi.TYPE_STRING),
-                "email": openapi.Schema(type=openapi.TYPE_STRING, format="email"),
-                "password": openapi.Schema(type=openapi.TYPE_STRING, format="password"),
-                "realm_role": openapi.Schema(type=openapi.TYPE_STRING),
-            },
-        ),
-        responses={
-            200: openapi.Response(description="Created user ID"),
-            400: "Missing or invalid fields",
-            403: "Insufficient privileges",
-            500: "Internal server error",
-        },
-    )
-    def post(self, request):
-        keycloak_admin = get_keycloak_admin()
-        try:
-            current_user_id = retrieve_current_user_id(request)
-
-            required_fields = ["username", "firstName", "lastName", "email", "password", "realm_role"]
-            if not all(field in request.data for field in required_fields):
-                return JsonResponse(
-                    {"error": "missing required fields for user creation without group assignment"}, status=400
-                )
-
-            user_payload = {
-                "username": request.data["username"],
-                "firstName": request.data["firstName"],
-                "lastName": request.data["lastName"],
-                "email": request.data["email"],
-                "enabled": True,
-                "credentials": [{"type": "password", "value": request.data["password"], "temporary": False}],
-            }
-
-            realm_roles = {role["name"]: role for role in keycloak_admin.get_realm_roles()}
-            requested_role = request.data["realm_role"]
-
-            if requested_role not in realm_roles:
-                return JsonResponse({"error": "invalid role"}, status=400)
-
-            current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-            super_admin_exists = any(role["name"] == UserRole.SUPER_ADMIN.value for role in current_user_roles)
-            organization_admin_exists = any(
-                role["name"] == UserRole.ORGANIZATION_ADMIN.value for role in current_user_roles
-            )
-
-            if organization_admin_exists:
-                groups = keycloak_admin.get_user_groups(current_user_id)
-                group_id = [group["id"] for group in groups if group["path"].count("/") == 1][0]
-                allowed_roles = [UserRole.TEAM_ADMIN.value]
-                if requested_role not in allowed_roles:
-                    return JsonResponse({"error": "error when creating with organization admin role"}, status=400)
-                user_id = keycloak_admin.create_user(user_payload)
-                role_assignment = [realm_roles[requested_role]]
-                keycloak_admin.assign_realm_roles(user_id, role_assignment)
-                keycloak_admin.update_user(user_id=user_id, payload=user_payload)
-                keycloak_admin.group_user_add(user_id=user_id, group_id=group_id)
-                return JsonResponse({"user_id": user_id})
-
-            if super_admin_exists:
-                user_id = keycloak_admin.create_user(user_payload)
-                role_assignment = [realm_roles[requested_role]]
-                keycloak_admin.assign_realm_roles(user_id, role_assignment)
-                return JsonResponse({"user_id": user_id})
-
-        except Exception as e:
-            logger.exception("Failed to create user")
-            return JsonResponse(
-                {"error": "An unexpected error occurred.", "type": str(e.__class__.__name__), "details": str(e)},
-                status=500,
-            )

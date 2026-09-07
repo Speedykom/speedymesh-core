@@ -1,5 +1,3 @@
-from enum import Enum
-
 from django.http import JsonResponse
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -7,6 +5,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.roles import UserRole
 from invitations.models import UserInvitation
 from utils.audit_logger import audit_logger
 from utils.decorators import DenySuperAdmin, object_access_required
@@ -82,6 +81,24 @@ def may_administer_team(request, *args, **kwargs):
         for organization in (get_current_user_organizations(actor_id) or [])
         if organization.get("path")
     )
+
+
+def may_view_team(request, *args, **kwargs):
+    """Any current member of the team may view its roster, and so may
+    whoever administers it."""
+    team_id = _target_team_id(kwargs, request)
+    if not team_id:
+        return False
+
+    actor_id = retrieve_current_user_id(request)
+    if not actor_id:
+        return False
+
+    admin = get_keycloak_admin()
+    if any(g["id"] == team_id for g in admin.get_user_groups(actor_id) or []):
+        return True
+
+    return may_administer_team(request, *args, **kwargs)
 
 
 def may_create_team_in_org(request, *args, **kwargs):
@@ -475,221 +492,46 @@ class TeamsView(APIView):
             return JsonResponse({"error": str(e)}, status=500)
 
 
-class UserRole(Enum):
-    SUPER_ADMIN = "super_admin"
-    ORGANIZATION_ADMIN = "organization_admin"
-    TEAM_ADMIN = "team_admin"
-    STANDARD_USER = "standard_user"
-
-
-# What a team administrator may hand out when creating a member. The endpoint is
-# reached by administering one team, so anything above team level would let the
-# caller create an account more powerful than their own.
-GRANTABLE_TEAM_ROLES = frozenset(
-    {
-        UserRole.TEAM_ADMIN.value,
-        UserRole.STANDARD_USER.value,
-    }
-)
-
-
 class TeamMemberManagement(APIView):
+    """Look up a team and its members by id."""
+
     permission_classes = [DenySuperAdmin]
-    keycloak_scopes = {"GET": "user:read", "POST": "user:add", "DELETE": "users:delete"}
+    keycloak_scopes = {"GET": "user:read"}
 
     @swagger_auto_schema(
-        operation_summary="Get team members",
-        operation_description="Returns all members of a specific team with their roles, or lists all team groups.",
+        operation_summary="Get a team and its members",
+        operation_description="Returns the given team and its members, each with their realm roles.",
         tags=["Teams"],
         responses={
-            200: openapi.Response(description="Team members or team list"),
+            200: openapi.Response(description="Team and its members"),
             500: "Internal server error",
         },
     )
-    def get(self, request, id=None):
+    @object_access_required(may_view_team)
+    def get(self, request, id):
         try:
             admin = get_keycloak_admin()
 
-            if id:
-                team = admin.get_group(id)
-                allowed_role_names = {role.value for role in UserRole}
-                members = admin.get_group_members(id)
+            team = admin.get_group(id)
+            allowed_role_names = {role.value for role in UserRole}
+            members = admin.get_group_members(id)
 
-                members_with_roles = []
-                for member in members:
-                    user_id = member["id"]
-                    realm_roles = admin.get_realm_roles_of_user(user_id)
+            members_with_roles = []
+            for member in members:
+                user_id = member["id"]
+                realm_roles = admin.get_realm_roles_of_user(user_id)
 
-                    filtered_roles = [
-                        {"name": role["name"]} for role in realm_roles if role["name"] in allowed_role_names
-                    ]
+                filtered_roles = [{"name": role["name"]} for role in realm_roles if role["name"] in allowed_role_names]
 
-                    member_info = {**member, "realm_roles": filtered_roles}
-                    members_with_roles.append(member_info)
+                member_info = {**member, "realm_roles": filtered_roles}
+                members_with_roles.append(member_info)
 
-                return Response({"team": team, "members": members_with_roles})
-
-            else:
-                user_id = retrieve_current_user_id(request)
-                orgs = admin.get_groups()
-
-                # Filter out the Governance Group as it's not a real organization
-                organization_groups = [org for org in orgs if org.get("name") != "Governance Group"]
-
-                teams_ids = []
-                for org in organization_groups:
-                    teams_ids.append(org["id"])
-
-                all_teams = []
-                for org in organization_groups:
-                    if org.get("subGroups"):
-                        for subgroup in org["subGroups"]:
-                            all_teams.append(subgroup)
-
-                true_team = None
-                for team in all_teams:
-                    team_admin = team.get("attributes", {}).get("team_admin", [])
-                    if len(team_admin) > 3 and team_admin[3] == user_id:
-                        true_team = team
-                        break
-
-                if true_team is None:
-                    return Response({"error": "User is not a team admin"}, status=403)
-
-                allowed_role_names = {role.value for role in UserRole}
-                members = admin.get_group_members(true_team["id"])
-                members_with_roles = []
-                for member in members:
-                    user_id = member["id"]
-                    realm_roles = admin.get_realm_roles_of_user(user_id)
-                    filtered_roles = [
-                        {"name": role["name"]} for role in realm_roles if role["name"] in allowed_role_names
-                    ]
-                    member_info = {**member, "realm_roles": filtered_roles}
-                    members_with_roles.append(member_info)
-
-                return Response({"team": true_team, "members": members_with_roles})
+            return Response({"team": team, "members": members_with_roles})
 
         except Exception as e:
             return JsonResponse(
                 {"error": f"internal server error while retreiving users with realm roles, {e}"}, status=500
             )
-
-    @swagger_auto_schema(
-        operation_summary="Add a user to a team",
-        operation_description="Adds the specified user to the specified Keycloak group (team).",
-        tags=["Teams"],
-        request_body=openapi.Schema(
-            type=openapi.TYPE_OBJECT,
-            required=["user_id"],
-            properties={
-                "user_id": openapi.Schema(type=openapi.TYPE_STRING),
-            },
-        ),
-        responses={
-            200: "User added to team",
-            400: "User ID required",
-            500: "Internal server error",
-        },
-    )
-    @object_access_required(may_administer_team)
-    def post(self, request, id):
-        """completely create user with roles and realm roles and assign it to the current team (as a member)"""
-        try:
-            if not id:
-                return JsonResponse({"error": "team id is required"}, status=400)
-
-            required_fields = ["username", "firstName", "lastName", "email", "password", "realm_role"]
-            if not all(field in request.data for field in required_fields):
-                return JsonResponse({"error": "missing required fields"}, status=400)
-
-            requested_role = request.data["realm_role"]
-            if requested_role not in GRANTABLE_TEAM_ROLES:
-                # The caller reached this endpoint by administering one team. A
-                # role above team level is not theirs to hand out, and granting
-                # it here was a way to mint an account more powerful than the
-                # account doing the minting.
-                return JsonResponse(
-                    {"error": "realm_role is not grantable from a team"},
-                    status=403,
-                )
-
-            admin = get_keycloak_admin()
-            realm_roles = {role["name"]: role for role in admin.get_realm_roles()}
-
-            role_to_assign = realm_roles.get(requested_role)
-            if role_to_assign is None:
-                # The realm does not carry the role. Refuse before creating
-                # anything: the old order created the account first and then
-                # skipped the assignment, leaving a roleless user behind and
-                # still answering 200.
-                return JsonResponse({"error": "realm_role does not exist in this realm"}, status=400)
-
-            clients = {client["clientId"]: client["id"] for client in admin.get_clients()}
-            client_roles = {  # noqa: F841
-                cid: {role["name"]: role for role in admin.get_client_roles(client_id=cid)} for cid in clients.values()
-            }
-
-            user_id = admin.create_user(
-                {
-                    "username": request.data["username"],
-                    "firstName": request.data["firstName"],
-                    "lastName": request.data["lastName"],
-                    "email": request.data["email"],
-                    "enabled": True,
-                    "credentials": [{"type": "password", "value": request.data["password"], "temporary": False}],
-                }
-            )
-
-            admin.assign_realm_roles(user_id, [role_to_assign])
-
-            admin.group_user_add(user_id, id)
-
-            return JsonResponse({"user_id": id})
-        except Exception as e:
-            return JsonResponse({"error": f"internal server error while creating user, {e}"}, status=500)
-
-    @swagger_auto_schema(
-        operation_summary="Remove a user from a team",
-        operation_description="Removes the specified user from a Keycloak team group. Respects policy team protection rules.",
-        tags=["Teams"],
-        request_body=openapi.Schema(
-            type=openapi.TYPE_OBJECT,
-            required=["user_id"],
-            properties={
-                "user_id": openapi.Schema(type=openapi.TYPE_STRING),
-            },
-        ),
-        responses={
-            200: "User removed from team",
-            400: "User ID required",
-            403: "Removal not allowed",
-            500: "Internal server error",
-        },
-    )
-    @object_access_required(may_administer_team)
-    def delete(self, request, team_id=None):
-        try:
-            keycloak_admin = get_keycloak_admin()
-
-            user_id = request.data.get("user_id")
-
-            if not user_id:
-                return JsonResponse({"error": "user id is required"}, status=400)
-
-            # Check if removal is allowed (policy team protection)
-            current_user_id = retrieve_current_user_id(request)
-            removal_check = can_remove_from_group(user_id, team_id, current_user_id)
-
-            if not removal_check["allowed"]:
-                return JsonResponse({"error": removal_check["reason"]}, status=403)
-
-            keycloak_admin.group_user_remove(user_id=user_id, group_id=team_id)
-
-            return JsonResponse({"success": f"user {user_id} left the team"}, status=200)
-
-        except Exception as e:
-            return JsonResponse({"error": f"{str(e)}"}, status=500)
 
 
 class TeamUsers(APIView):

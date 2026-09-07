@@ -10,9 +10,7 @@ import {
   CreateTeamRequest,
   TeamResponse,
   TeamMemberResponse,
-  createMemberBody,
   TeamsOfOrganizationAdminResponse,
-  TeamMemberOfTeamAdminResponse,
   UserResponse,
   UserWithNoTeams,
   UserRealmRoleResponse,
@@ -57,41 +55,14 @@ export const adminApi = createApi({
       query: () => '/teams/members',
       providesTags: ['admin'],
     }),
-    getTeamMemberOfTeamAdmin: builder.query<TeamMemberOfTeamAdminResponse, any>(
-      {
-        query: () => `/teams/members/`,
-        providesTags: ['admin'],
-      }
-    ),
     listMember: builder.query<TeamMemberResponse, string>({
       query: (id) => `/teams/members/${id}/`,
       providesTags: ['admin'],
     }),
-    createMember: builder.mutation<any, { id: string; body: createMemberBody }>(
-      {
-        query: ({ id, body }) => ({
-          url: `/teams/members/${id}/`,
-          method: 'POST',
-          body,
-        }),
-        invalidatesTags: ['admin'],
-      }
-    ),
     updateMember: builder.mutation<any, { id: string; body: any }>({
       query: ({ id, body }) => ({
         url: `/team/members/${id}`,
         method: 'PUT',
-        body,
-      }),
-      invalidatesTags: ['admin'],
-    }),
-    deleteMember: builder.mutation<
-      any,
-      { id: string; body: { user_id: string } }
-    >({
-      query: ({ id, body }) => ({
-        url: `/teams/${id}/members`,
-        method: 'DELETE',
         body,
       }),
       invalidatesTags: ['admin'],
@@ -148,14 +119,6 @@ export const adminApi = createApi({
       }),
       invalidatesTags: ['admin'],
     }),
-    createUser: builder.mutation<any, any>({
-      query: (body) => ({
-        url: `/account/users`,
-        method: 'POST',
-        body,
-      }),
-      invalidatesTags: ['admin'],
-    }),
     listOrganization: builder.query<any[], string>({
       query: (id) => `/organizations/${id}`,
       providesTags: ['admin'],
@@ -185,14 +148,6 @@ export const adminApi = createApi({
         return `/users/?${params.toString()}`;
       },
       providesTags: ['admin'],
-    }),
-    createAccount: builder.mutation<void, { body: createMemberBody }>({
-      query: ({ body }) => ({
-        url: '/users/',
-        method: 'POST',
-        body,
-      }),
-      invalidatesTags: ['admin'],
     }),
     getRealmRoleOfUser: builder.query<UserRealmRoleResponse, void>({
       query: () => '/myrealmrole/',
@@ -271,21 +226,16 @@ export const {
   useListMemberQuery,
   useListRequestsQuery,
   useListUsersWithRolesQuery,
-  useCreateMemberMutation,
   useCreateOrganizationMutation,
   useCreateTeamMutation,
-  useDeleteMemberMutation,
   useDeleteOrganizationMutation,
   useDeleteTeamMutation,
   useUpdateMemberMutation,
   useUpdateOrganizationMutation,
   useUpdateTeamMutation,
-  useCreateUserMutation,
   useListUsersWithTeamRolesQuery,
   useGetTeamsOfOrganizationAdminQuery,
-  useGetTeamMemberOfTeamAdminQuery,
   useListAccountsQuery,
-  useCreateAccountMutation,
   useGetRealmRoleOfUserQuery,
   useGetUsersWithNoTeamsMutation,
   useAddUsersToTeamMutation,

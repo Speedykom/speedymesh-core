@@ -395,6 +395,13 @@ class InvitationListView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # Every invitable role is scoped to an org or team.
+        if not target_id:
+            return Response(
+                {"error": "target_id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         keycloak_admin = get_keycloak_admin()
         realm_roles = keycloak_admin.get_realm_roles_of_user(user_id)
         inviter_role = get_primary_role(realm_roles)
@@ -412,7 +419,8 @@ class InvitationListView(APIView):
             allowed_target_ids = set()
             for g in user_groups:
                 if inviter_role == "organization_admin" and g["path"].count("/") == 1:
-                    allowed_target_ids.add(g["id"])
+                    # organization_admin only invites team_admin, which is
+                    # team-scoped — the org root itself is never a valid target.
                     org_detail = keycloak_admin.get_group(g["id"])
                     allowed_target_ids.update(sg["id"] for sg in org_detail.get("subGroups", []))
                 elif inviter_role == "team_admin" and g["path"].count("/") > 1:
@@ -657,6 +665,12 @@ class InvitationAcceptView(APIView):
             if invitation.status != UserInvitation.STATUS_PENDING:
                 return Response(
                     {"error": f"This invitation is {invitation.status}."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if not invitation.target_id:
+                return Response(
+                    {"error": "This invitation is missing a target group and cannot be completed."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 

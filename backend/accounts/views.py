@@ -1,11 +1,6 @@
 import logging
-import os
 import re
-import smtplib
 from datetime import datetime, timezone
-from email.mime.image import MIMEImage
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
 
 from django.conf import settings
 from django.core.cache import cache
@@ -18,7 +13,6 @@ from django.http import (
 )
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
-from jinja2 import Template
 from rest_framework import status
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
@@ -28,7 +22,6 @@ from core.request_id import safe_exception_frames
 from utils.audit_logger import audit_logger
 from utils.clamav import ClamAVScanError, scan_file_for_viruses, virus_scan_unavailable_response
 from utils.decorators import object_access_required
-from utils.generators import get_random_secret
 from utils.keycloak_auth import (
     get_current_user,
     get_current_user_id,
@@ -229,209 +222,6 @@ def may_write_own_avatar(request, **kwargs):
     if not target_id:
         return False
     return get_current_user_id(request) == target_id
-
-
-class UserListView(APIView):
-    """
-    View class for listing all, and creating a new user
-    """
-
-    keycloak_scopes = {"GET": "user:read", "POST": "users:add"}
-
-    @swagger_auto_schema(
-        operation_summary="List all users",
-        operation_description="Returns all users from Keycloak. Requires admin role.",
-        tags=["Users"],
-        responses={
-            200: openapi.Response(description="List of users"),
-            403: "Forbidden — admin role required",
-        },
-    )
-    def get(self, request, *args, **kwargs):
-        """
-        Endpoint for listing all users
-        """
-        if not has_admin_role(request):
-            return Response(
-                {"errorMessage": "You do not have permission to view this resource."}, status=status.HTTP_403_FORBIDDEN
-            )
-
-        try:
-            keycloak_admin = get_keycloak_admin()
-            users = keycloak_admin.get_users({})
-            return Response(users, status=status.HTTP_200_OK)
-        except Exception:
-            return Response({"errorMessage": "Unable to retrieve users."}, status=status.HTTP_400_BAD_REQUEST)
-
-    def send_welcome_email(self, user, current_language):
-        try:
-            subject = {
-                "EN": "Action Required - New account in Speedymesh",
-                "FR": "Action requise - Nouveau compte dans Speedymesh",
-            }.get(current_language.upper(), "Action Required - New account in Speedymesh")
-
-            template_file_name = f"new_account_{current_language.upper()}.jinja.html"
-            frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI")
-
-            # The logo is sent as an inline CID attachment (see below) rather than a
-            # base64 data URI, because Gmail and most webmail clients refuse to render
-            # data: image URIs in email.
-            logo_bytes = b""
-            logo_cid = "speedymesh_logo"
-            logo_path = "email_templates/logo.png"
-            if os.path.exists(logo_path):
-                with open(logo_path, "rb") as lf:
-                    logo_bytes = lf.read()
-
-            with open("email_templates/" + template_file_name) as f:
-                body = Template(f.read()).render(
-                    name=user["firstName"],
-                    username=user["username"],
-                    password=user["password"],
-                    email=user["email"],
-                    frontend_url=frontend_url,
-                    logo_src=f"cid:{logo_cid}" if logo_bytes else "",
-                    accent_color="#3a7a72",
-                )
-
-            sender = os.getenv("MAIL_USER")
-            recipients = [user["email"]]
-            password = os.getenv("MAIL_PASSWORD")
-
-            if logo_bytes:
-                # Embed the logo as a related inline part so `cid:` resolves in the client.
-                msg = MIMEMultipart("related")
-                msg.attach(MIMEText(body, "html"))
-                img = MIMEImage(logo_bytes, "png")
-                img.add_header("Content-ID", f"<{logo_cid}>")
-                img.add_header("Content-Disposition", "inline", filename="logo.png")
-                msg.attach(img)
-            else:
-                msg = MIMEText(body, "html")
-
-            msg["Subject"] = subject
-            msg["From"] = sender
-            msg["To"] = ", ".join(recipients)
-
-            with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp_server:
-                smtp_server.login(sender, password)
-                smtp_server.sendmail(sender, recipients, msg.as_string())
-            return True
-        except Exception as error:
-            logger.error("Failed to send welcome email error_type=%s", type(error).__name__)
-            return False
-
-    @swagger_auto_schema(
-        operation_summary="Create a new user",
-        operation_description="Creates a new user account in Keycloak.",
-        tags=["Users"],
-        request_body=openapi.Schema(
-            type=openapi.TYPE_OBJECT,
-            properties={
-                "firstName": openapi.Schema(type=openapi.TYPE_STRING),
-                "lastName": openapi.Schema(type=openapi.TYPE_STRING),
-                "username": openapi.Schema(type=openapi.TYPE_STRING),
-                "email": openapi.Schema(type=openapi.TYPE_STRING),
-                "enabled": openapi.Schema(type=openapi.TYPE_BOOLEAN),
-                "emailVerified": openapi.Schema(type=openapi.TYPE_BOOLEAN),
-                "currentLanguage": openapi.Schema(type=openapi.TYPE_STRING),
-                "code": openapi.Schema(type=openapi.TYPE_STRING),
-                "phone": openapi.Schema(type=openapi.TYPE_STRING),
-                "gender": openapi.Schema(type=openapi.TYPE_STRING),
-                "country": openapi.Schema(type=openapi.TYPE_STRING),
-                "role": openapi.Schema(
-                    type=openapi.TYPE_OBJECT,
-                    properties={
-                        "id": openapi.Schema(type=openapi.TYPE_STRING),
-                        "name": openapi.Schema(type=openapi.TYPE_STRING),
-                    },
-                ),
-            },
-        ),
-        responses={201: "User created", 400: "Missing required fields"},
-    )
-    def post(self, request, *args, **kwargs):
-        """
-        Endpoint for creating a new user
-        """
-        try:
-            generate_password = get_random_secret(10)
-            current_language = request.data.get("currentLanguage", "EN")
-            required_fields = ["firstName", "lastName", "username", "email"]
-            for field in required_fields:
-                if not request.data["body"].get(field):
-                    return Response({"error": f"missing required field: {field}"}, status=status.HTTP_400_BAD_REQUEST)
-
-            form_data = {
-                "firstName": request.data["body"].get("firstName"),
-                "lastName": request.data["body"].get("lastName"),
-                "username": request.data["body"].get("username"),
-                "email": request.data["body"].get("email"),
-                "enabled": request.data["body"].get("enabled", True),
-                "emailVerified": request.data["body"].get("emailVerified", False),
-                "attributes": {
-                    "code": request.data["body"].get("code", ""),
-                    "phone": request.data["body"].get("phone"),
-                    "gender": request.data["body"].get("gender", ""),
-                    "country": request.data["body"].get("country"),
-                },
-                "credentials": [{"type": "password", "value": generate_password, "temporary": True}],
-            }
-
-            keycloak_admin = get_keycloak_admin()
-
-            try:
-                keycloak_admin.create_user(form_data)
-            except Exception as e:
-                error_msg = str(e).lower()
-                if "username already exists" in error_msg:
-                    return Response({"error": "username duplicate ..."}, status=status.HTTP_409_CONFLICT)
-                if "email already exists" in error_msg:
-                    return Response({"error": "email duplicate .."}, status=status.HTTP_409_CONFLICT)
-                raise
-
-            user_id = keycloak_admin.get_user_id(form_data["username"])
-            role = request.data.get("role")
-
-            if role:
-                try:
-                    keycloak_admin.assign_realm_roles(user_id=user_id, roles=[role])
-                except Exception as error:
-                    logger.error("Failed to assign role user_id=%s error_type=%s", user_id, type(error).__name__)
-
-            user = {
-                "id": user_id,
-                "firstName": form_data["firstName"],
-                "lastName": form_data["lastName"],
-                "username": form_data["username"],
-                "email": form_data["email"],
-                "enabled": form_data["enabled"],
-                "emailVerified": form_data["emailVerified"],
-                "role": role,
-                "password": generate_password,
-            }
-
-            audit_logger.log_event(
-                event_type="USER_INVITED",
-                resource_type="user",
-                resource_id=user_id,
-                request=request,
-                metadata={"email": form_data["email"], "username": form_data["username"]},
-            )
-
-            email_sent = self.send_welcome_email(user, current_language)
-
-            response_message = "user created successfully"
-            if not email_sent:
-                response_message += "but welcome email could not be sent"
-
-            return Response({"message": response_message, "user": user}, status=status.HTTP_201_CREATED)
-
-        except Exception as e:
-            logger.error("Failed to create user error_type=%s", type(e).__name__)
-            return Response(
-                {"error": "user creation failure", "details": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
 
 
 class UserDetailView(APIView):

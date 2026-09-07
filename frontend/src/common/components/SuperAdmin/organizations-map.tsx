@@ -18,14 +18,7 @@ import AgreementEdge from './AgreementEdge';
 import AgreementDialog from './AgreementDialog';
 import { useCallback, useMemo, useState } from 'react';
 import { SearchInput } from '@/common/components/ui/SearchInput';
-import {
-  Building2,
-  Database,
-  FileText,
-  Link2,
-  X,
-  ArrowUpRight,
-} from 'lucide-react';
+import { Building2, Database, FileText, Link2, X } from 'lucide-react';
 
 interface Organization {
   id: string;
@@ -461,14 +454,6 @@ export default function OrganizationsMap() {
                     {selectedOrg.id}
                   </p>
                 </div>
-              </div>
-              <div className="p-3 border-t border-[#e5e7eb]">
-                <a
-                  href={`/organizations/${selectedOrg.id}`}
-                  className="flex items-center justify-center gap-1.5 w-full h-[40px] rounded-[10px] border border-primary text-primary text-[14px] font-medium hover:bg-primary-50 transition-colors"
-                >
-                  {t('OrgMap.viewOrganization')} <ArrowUpRight size={14} />
-                </a>
               </div>
             </div>
           ) : (

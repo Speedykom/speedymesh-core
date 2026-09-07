@@ -34,8 +34,6 @@ urlpatterns = [
     path("auth/email/send-otp", auth_view.EmailOTPSendAPI.as_view()),  # send email verification OTP
     path("auth/email/verify-otp", auth_view.EmailOTPVerifyAPI.as_view()),  # verify email OTP
     # ---------------------- User Management Endpoints --------------------------
-    path("account/user", views.UserListView.as_view()),  # Create User
-    path("account/users", views.UserListView.as_view()),  # get users
     path("account/user/<str:id>/", views.UserDetailView.as_view()),  # get user
     path("account/user/<str:id>/delete", views.UserDetailView.as_view()),  # soft delete user
     path("account/user/<str:id>/delete-permanently", views.UserDetailView.as_view()),  # permanent user delete
@@ -114,11 +112,8 @@ urlpatterns = [
     path("teams/", team_view.TeamsView.as_view()),
     path("teams/users/", team_view.TeamUsers.as_view()),
     path("teams/members/<str:id>/", team_view.TeamMemberManagement.as_view()),
-    path("teams/members/", team_view.TeamMemberManagement.as_view()),
     path("teams/<str:id>/delete", team_view.TeamsView.as_view()),
     path("teams/<str:id>/", team_view.TeamsView.as_view()),
-    path("teams/<str:team_id>/members", team_view.TeamMemberManagement.as_view()),
-    path("teams/<str:team_id>/members/<str:member_id>", team_view.TeamMemberManagement.as_view()),
     path("current-user-teams/", team_view.CurrentUserTeamsView.as_view(), name="current_user_teams"),
     path("users/", users_view.UsersView.as_view()),
     # endpoint for access requests

@@ -3,10 +3,8 @@ import { baseQuery } from '@/common/redux/api';
 import {
   ResetPasswordRequest,
   ResetRequest,
-  SerialUser,
   User,
   UserResponse,
-  Users,
   UserTeamsResponse,
 } from './interface';
 interface DisableResponse {
@@ -32,10 +30,6 @@ export const userApi = createApi({
   baseQuery,
   tagTypes: ['User', 'UserRoles'],
   endpoints: (builder) => ({
-    getUsers: builder.query<Users, void>({
-      query: () => 'account/users',
-      providesTags: ['User'],
-    }),
     getUser: builder.query<User, string>({
       query: (id) => `account/user/${id}`,
       providesTags: (result, error, id) => [{ type: 'User', id }],
@@ -64,14 +58,6 @@ export const userApi = createApi({
         method: 'DELETE',
       }),
       invalidatesTags: (result, error, id) => [{ type: 'User', id }],
-    }),
-    addUser: builder.mutation<UserResponse, SerialUser>({
-      query: (body) => ({
-        url: 'account/user',
-        method: 'POST',
-        body,
-      }),
-      invalidatesTags: ['User'],
     }),
     modifyUser: builder.mutation<UserResponse, { id: string; userData: any }>({
       query: ({ id, userData }) => ({
@@ -186,13 +172,11 @@ export const userApi = createApi({
 });
 
 export const {
-  useGetUsersQuery,
   useGetUserQuery,
   useGetUserRolesQuery,
   useDisableUserMutation,
   useDeleteUserPermanentlyMutation,
   useEnableUserMutation,
-  useAddUserMutation,
   useResetPasswordMutation,
   useVerifyResetTokenMutation,
   useConfirmResetPasswordMutation,

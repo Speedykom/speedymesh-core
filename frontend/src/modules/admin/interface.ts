@@ -161,16 +161,6 @@ export interface TeamMemberResponse {
   } | null;
 }
 
-export interface createMemberBody {
-  username: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  password: string;
-  realm_role: string;
-  team?: string;
-}
-
 export interface TeamsOfOrganizationAdminResponse {
   organization_name: string;
   user: {
@@ -220,43 +210,6 @@ export interface TeamsOfOrganizationAdminResponse {
       manageMembership: boolean;
     };
   };
-}
-
-export interface TeamMemberOfTeamAdminResponse {
-  team: {
-    id: string;
-    name: string;
-    path: string;
-    parentId: string;
-    subGroupCount: number;
-    subGroups: string[];
-    attributes: { [key: string]: string[] };
-    realmRoles: string[];
-    clientRoles: { [key: string]: string[] };
-    access: {
-      view: boolean;
-      viewMembers: boolean;
-      manageMembers: boolean;
-      manage: boolean;
-      manageMembership: boolean;
-    };
-  };
-  members: Array<{
-    id: string;
-    username: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-    emailVerified: boolean;
-    attributes: { [key: string]: string[] };
-    createdTimestamp: number;
-    enabled: boolean;
-    totp: boolean;
-    disableableCredentialTypes: string[];
-    requiredActions: string[];
-    notBefore: number;
-    realm_roles: Array<{ name: string }>;
-  }>;
 }
 
 export interface UserResponse {

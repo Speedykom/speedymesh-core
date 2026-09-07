@@ -1,6 +1,5 @@
 import json
 import logging
-from enum import Enum
 
 from django.http import JsonResponse
 from drf_yasg import openapi
@@ -11,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from access_request.models import AccessRequest
+from core.roles import UserRole
 from data_contract.models import DataContract
 from data_product.models import DataProduct
 from utils.audit_logger import audit_logger
@@ -335,13 +335,6 @@ class OrganizationsView(APIView):
             return JsonResponse({"error": str(e)}, status=500)
 
 
-class UserRole(Enum):
-    ORG_ADMIN = "organization_admin"
-    SUPER_ADMIN = "super_admin"
-    TEAM_ADMIN = "team_admin"
-    STANDARD_USER = "standard_user"
-
-
 class OrganizationUsers(APIView):
     keycloak_scopes = {
         "GET": "organization:read",
@@ -365,7 +358,7 @@ class OrganizationUsers(APIView):
                     continue
                 realm_roles = admin.get_realm_roles_of_user(user_id)
                 roles = [role["name"] for role in realm_roles]
-                if UserRole.ORG_ADMIN.value in roles:
+                if UserRole.ORGANIZATION_ADMIN.value in roles:
                     users_with_org_roles.append(user)
             return JsonResponse({"users": users_with_org_roles})
         except Exception:

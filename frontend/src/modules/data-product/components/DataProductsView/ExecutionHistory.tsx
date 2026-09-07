@@ -106,8 +106,8 @@ const formatScheduleLabel = (interval: any): string => {
 
 // ─── Status config ────────────────────────────────────────────────────────────
 
-const statusLabel = (t: TFunction, state: string) =>
-  t(`dataProduct.status.${state}`, { defaultValue: state });
+const statusLabel = (t: TFunction, state: string | null | undefined) =>
+  state ? t(`dataProduct.status.${state}`, { defaultValue: state }) : undefined;
 
 // ─── TaskLogsPanel ───────────────────────────────────────────────────────────
 

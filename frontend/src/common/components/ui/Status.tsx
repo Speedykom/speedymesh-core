@@ -130,13 +130,15 @@ const VARIANT_STYLES: Record<StatusVariant, VariantStyle> = {
   },
 };
 
-export function getStatusClassName(status: string): string {
-  const variant = STATUS_MAP[status.toLowerCase()]?.variant ?? 'neutral';
+export function getStatusClassName(status: string | null | undefined): string {
+  const variant =
+    (status ? STATUS_MAP[status.toLowerCase()] : undefined)?.variant ??
+    'neutral';
   return VARIANT_STYLES[variant].pill;
 }
 
 interface StatusProps {
-  status: string;
+  status: string | null | undefined;
   label?: string;
   icon?: ReactNode;
   className?: string;
@@ -150,6 +152,18 @@ export function Status({
   className,
   display = 'badge',
 }: StatusProps) {
+  if (!status) {
+    // No status yet (a run just triggered, before Airflow reports its first state)
+    return (
+      <span
+        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border animate-pulse bg-secondary-100 border-secondary-200 ${className ?? ''}`}
+      >
+        <span className="w-[7px] h-[7px] rounded-full bg-secondary-300 flex-shrink-0" />
+        <span className="h-2.5 w-10 rounded-full bg-secondary-200" />
+      </span>
+    );
+  }
+
   const meta = STATUS_MAP[status.toLowerCase()] ?? {
     variant: 'neutral' as StatusVariant,
   };

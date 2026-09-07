@@ -482,6 +482,17 @@ class UserRole(Enum):
     STANDARD_USER = "standard_user"
 
 
+# What a team administrator may hand out when creating a member. The endpoint is
+# reached by administering one team, so anything above team level would let the
+# caller create an account more powerful than their own.
+GRANTABLE_TEAM_ROLES = frozenset(
+    {
+        UserRole.TEAM_ADMIN.value,
+        UserRole.STANDARD_USER.value,
+    }
+)
+
+
 class TeamMemberManagement(APIView):
     permission_classes = [DenySuperAdmin]
     keycloak_scopes = {"GET": "user:read", "POST": "user:add", "DELETE": "users:delete"}
@@ -592,17 +603,27 @@ class TeamMemberManagement(APIView):
             if not all(field in request.data for field in required_fields):
                 return JsonResponse({"error": "missing required fields"}, status=400)
 
+            requested_role = request.data["realm_role"]
+            if requested_role not in GRANTABLE_TEAM_ROLES:
+                # The caller reached this endpoint by administering one team. A
+                # role above team level is not theirs to hand out, and granting
+                # it here was a way to mint an account more powerful than the
+                # account doing the minting.
+                return JsonResponse(
+                    {"error": "realm_role is not grantable from a team"},
+                    status=403,
+                )
+
             admin = get_keycloak_admin()
             realm_roles = {role["name"]: role for role in admin.get_realm_roles()}
-            # NOTE: computed but never checked against request.data["realm_role"] below -- looks like an
-            # incomplete role allow-list validation, left as-is since fixing it changes authz behavior,
-            # which is out of scope for a lint cleanup. Flagged for a follow-up ticket.
-            valid_roles = {  # noqa: F841
-                UserRole.SUPER_ADMIN.value,
-                UserRole.ORGANIZATION_ADMIN.value,
-                UserRole.TEAM_ADMIN.value,
-                UserRole.STANDARD_USER.value,
-            }
+
+            role_to_assign = realm_roles.get(requested_role)
+            if role_to_assign is None:
+                # The realm does not carry the role. Refuse before creating
+                # anything: the old order created the account first and then
+                # skipped the assignment, leaving a roleless user behind and
+                # still answering 200.
+                return JsonResponse({"error": "realm_role does not exist in this realm"}, status=400)
 
             clients = {client["clientId"]: client["id"] for client in admin.get_clients()}
             client_roles = {  # noqa: F841
@@ -620,8 +641,7 @@ class TeamMemberManagement(APIView):
                 }
             )
 
-            if request.data["realm_role"] in realm_roles:
-                admin.assign_realm_roles(user_id, [realm_roles[request.data["realm_role"]]])
+            admin.assign_realm_roles(user_id, [role_to_assign])
 
             admin.group_user_add(user_id, id)
 

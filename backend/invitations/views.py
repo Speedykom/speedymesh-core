@@ -708,7 +708,18 @@ class InvitationAcceptView(APIView):
                 invitation.id,
                 type(error).__name__,
             )
-            cleanup_id = user_id or keycloak_admin.get_user_id(username)
+            # Cleanup is best effort, releasing the claim is not. This lookup used
+            # to sit unguarded, so a Keycloak that was still down threw a second
+            # time and the release below never ran, stranding the invitation as
+            # accepted with no account behind it and no way to retry.
+            try:
+                cleanup_id = user_id or keycloak_admin.get_user_id(username)
+            except Exception as lookup_error:
+                logger.error(
+                    "Could not look up a partially created user error_type=%s",
+                    type(lookup_error).__name__,
+                )
+                cleanup_id = None
             if cleanup_id:
                 try:
                     keycloak_admin.delete_user(cleanup_id)

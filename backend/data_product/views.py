@@ -1627,8 +1627,23 @@ class DataProductViewSet(ViewSet):
         # caller instead was the same confusion that let a stranger delete this
         # row: it removed nothing belonging to the product and, when the caller
         # happened to own a product of the same name, removed theirs.
-        owner_id = data_product.owner_id
-        team_id = data_product.team_id
+        #
+        # owner_id and team_id are derived from the team JSON and raise when it
+        # carries no owner or no id. A row like that cannot be cleaned up, since
+        # nothing can say where its objects are, so say that instead of letting
+        # the exception surface as an unexplained 500.
+        try:
+            owner_id = data_product.owner_id
+            team_id = data_product.team_id
+        except ValidationError:
+            logger.error(
+                "Refusing to delete data product %s: its team records no owner or no id",
+                pk,
+            )
+            return Response(
+                {"error": "This data product records no owner and cannot be deleted; repair its team first"},
+                status=status.HTTP_409_CONFLICT,
+            )
         dag_id = data_product.name
 
         try:

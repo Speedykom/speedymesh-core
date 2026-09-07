@@ -660,8 +660,12 @@ class InvitationAcceptView(APIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-        invitation.status = UserInvitation.STATUS_ACCEPTED
-        invitation.save(update_fields=["status"])
+            # Claim it while the row is still locked. The write used to sit
+            # after the block, so the lock was already gone: two requests
+            # arriving together both read pending, both left the block, and
+            # both provisioned an account from one invitation.
+            invitation.status = UserInvitation.STATUS_ACCEPTED
+            invitation.save(update_fields=["status"])
 
         # provision in Keycloak
         user_id = None

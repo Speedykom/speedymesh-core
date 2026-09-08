@@ -60,6 +60,47 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
     useState<MigrationHandoffState>('editing');
   const migrationDispatchStarted = useRef(false);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const viewportSyncTimers = useRef<number[]>([]);
+
+  const clearViewportSyncTimers = () => {
+    viewportSyncTimers.current.forEach((timer) => window.clearTimeout(timer));
+    viewportSyncTimers.current = [];
+  };
+
+  // RAP creates its SVG canvas asynchronously after the iframe load event.
+  // In an embedded iframe it can therefore receive its first size while the
+  // parent layout is still settling. A real resize is what makes the editor
+  // recover in full-screen mode, so replay that normal code path a bounded
+  // number of times after the initial load. This does not call canvasRender
+  // directly and cannot create a polling loop.
+  const synchronizeIframeViewport = () => {
+    clearViewportSyncTimers();
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+
+    const dispatchResize = () => {
+      if (iframe !== iframeRef.current) return;
+      const { width, height } = iframe.getBoundingClientRect();
+      if (width === 0 || height === 0) return;
+
+      try {
+        const iframeWindow = iframe.contentWindow;
+        if (iframeWindow) {
+          iframeWindow.dispatchEvent(new Event('resize'));
+        }
+      } catch {
+        // The Hop route is same-origin in production. If a deployment embeds
+        // it cross-origin, the normal browser resize handling remains intact.
+      }
+    };
+
+    // The first dispatch follows the committed layout; the second covers
+    // RAP's deferred canvas initialization without repeatedly repainting.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(dispatchResize);
+    });
+    viewportSyncTimers.current.push(window.setTimeout(dispatchResize, 350));
+  };
 
   const {
     data,
@@ -300,6 +341,10 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
       document.body.classList.remove('overflow-hidden');
     };
   }, [isFullscreen]);
+
+  useEffect(() => {
+    return () => clearViewportSyncTimers();
+  }, []);
 
   const navigateToPipelines = () => {
     router.push('/pipelines');
@@ -596,7 +641,10 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
               src={securedIframeUrl}
               className="w-full border-none"
               style={{ height: '640px' }}
-              onLoad={() => setIframeLoading(false)}
+              onLoad={() => {
+                setIframeLoading(false);
+                synchronizeIframeViewport();
+              }}
               title={name}
             />
           </div>
@@ -705,7 +753,10 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
               style={
                 isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }
               }
-              onLoad={() => setIframeLoading(false)}
+              onLoad={() => {
+                setIframeLoading(false);
+                synchronizeIframeViewport();
+              }}
               title={name}
             />
           </>

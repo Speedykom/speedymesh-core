@@ -1,11 +1,11 @@
-FROM speedykom/speedy-hop-custom:2.19.0-dohp@sha256:d6cab47838e4947149a608082917e3e8480321caf09ae1cd02cde832da7fca96
+FROM speedykom/speedy-hop-custom:2.19.0-hotfix@sha256:fa217e532381d9593407cdb9809f641f1bc29cbf0b9435614bb08ac9eceaae58
 
 USER root
 
 ARG HADOOP_SHADED_GUAVA_VERSION=1.4.0
 ARG CANVAS_SVG_ENTRY=org/apache/hop/ui/hopgui/canvas-svg.js
 
-# The -dohp base ships Hop's native MinIO VFS plugin under
+# The -hotfix base ships Hop's native MinIO VFS plugin under
 # /usr/local/tomcat/plugins/tech/minio, including the fork's folder detection
 # for prefixes without a marker object. Do not copy the plugin from the
 # official image over it; that build lacks the fix.

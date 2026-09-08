@@ -136,7 +136,7 @@ def strip_hop_instance_prefix(hop_label):
 # image, and which deployment a workspace belongs to is decided by PROJECT_NAME
 # (see get_project_name). Kept as a named constant so the tag exists exactly
 # once under backend/ so callers can share it instead of repeating it.
-DEFAULT_HOP_INSTANCE_IMAGE = "speedymesh-hop-minio:2.19.0-dohp"
+DEFAULT_HOP_INSTANCE_IMAGE = "speedymesh-hop-minio:2.19.0-hotfix"
 
 
 # --- config seams (config, not code) ---------------------------------------

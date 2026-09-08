@@ -1150,6 +1150,8 @@
     "addDataBtn": "Add Data Pipeline",
     "addPipelineNote": "Note: select a template and press continue",
     "invalidB": "Invalid",
+    "pendingB": "Not yet validated",
+    "validationIssueTitle": "Validation issue",
     "largerPipelineNote": "You can add a Data Pipeline locally or from an external source, You  can also reuse your saved Hop templates",
     "pipelineDownloadFailed": "Failed to download the data pipeline",
     "saveBtn": "Save as Template",

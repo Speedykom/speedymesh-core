@@ -22,7 +22,9 @@ import { BackButton } from '@/common/components/ui/BackButton';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { Status } from '@/common/components/ui/Status';
 import { ErrorState } from '@/common/components/ui/ErrorState';
+import NotificationBanner from '@/common/components/ui/NotificationBanner';
 
 interface HopUIProps {
   name: string;
@@ -411,20 +413,54 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
     }
   };
 
+  // The API has always returned check_status/check_text (set by the same
+  // validation the "Validate" button triggers); the page just never showed
+  // it. check_status ("pending" until the first validation runs, then
+  // "success" or "failed") is also already a recognized Status vocabulary
+  // key, so it drives the badge's icon/color directly; label overrides only
+  // the display text.
+  const validationLabel =
+    data?.check_status === 'success'
+      ? t('dataPipelines.validB')
+      : data?.check_status === 'failed'
+        ? t('dataPipelines.invalidB')
+        : t('dataPipelines.pendingB');
+
   /* ── Shared page header (plain function to avoid inner-component remount) ── */
   const renderPageHeader = () => (
     <div className="flex items-start justify-between">
-      <div className="flex items-center gap-3">
+      <div className="flex items-start gap-3">
         <div className="w-11 h-11 bg-primary-100 rounded-[12px] flex items-center justify-center shrink-0">
           <FileCode2 className="w-6 h-6 text-primary" />
         </div>
         <div>
-          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-            {name}
-          </h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
+              {name}
+            </h1>
+            {data && (
+              <Status
+                status={data.check_status || 'pending'}
+                label={validationLabel}
+              />
+            )}
+          </div>
           <p className="text-[16px] text-[#6b7280] leading-6">
             {data?.description || t('hop.pageSubtitle')}
           </p>
+          {data && data.check_status === 'failed' && data.check_text && (
+            <div className="mt-2 max-w-md">
+              <NotificationBanner
+                variant="danger"
+                icon={AlertCircle}
+                title={t('dataPipelines.validationIssueTitle')}
+                description={t(
+                  `dataPipelines.checkText.${data.check_text}`,
+                  data.check_text
+                )}
+              />
+            </div>
+          )}
         </div>
       </div>
 

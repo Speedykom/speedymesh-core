@@ -8,6 +8,7 @@ import {
   Download,
   Plus,
   Trash2,
+  AlertCircle,
 } from 'lucide-react';
 import EntityCard from '@/common/components/ui/EntityCard';
 import { Status } from '@/common/components/ui/Status';
@@ -53,7 +54,20 @@ export default function PipelineCard({
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const isValid = checkText === 'ValidPipeline';
+  // Mirrors HopUI.tsx's detail-page logic so the card badge and the detail
+  // page never disagree: same check_status vocabulary key drives icon/color,
+  // same three labels.
+  const status = checkStatus || 'pending';
+  const statusLabel =
+    status === 'success'
+      ? t('dataPipelines.validB')
+      : status === 'failed'
+        ? t('dataPipelines.invalidB')
+        : t('dataPipelines.pendingB');
+  const failureMessage =
+    status === 'failed' && checkText
+      ? t(`dataPipelines.checkText.${checkText}`, checkText)
+      : undefined;
 
   const actionMenu = (
     <div className="relative" data-action-menu ref={menuRef}>
@@ -127,14 +141,7 @@ export default function PipelineCard({
       variant={variant}
       className={menuOpen ? 'z-10' : ''}
       title={name}
-      status={
-        <Status
-          status={isValid ? 'success' : 'danger'}
-          label={
-            isValid ? t('dataPipelines.validB') : t('dataPipelines.invalidB')
-          }
-        />
-      }
+      status={<Status status={status} label={statusLabel} />}
       metadata={metadata}
       primaryAction={{
         label: t('dataPipelines.openInHop'),
@@ -143,9 +150,13 @@ export default function PipelineCard({
       }}
       secondaryAction={actionMenu}
     >
-      {!isValid && checkText && (
-        <p className="text-[13px] text-[#991b1b] bg-[#fef2f2] rounded-[6px] px-3 py-2 leading-5">
-          {t(`dataPipelines.checkText.${checkText}`, checkText)}
+      {failureMessage && (
+        <p
+          className="flex items-center gap-1.5 text-[12.5px] text-danger"
+          title={failureMessage}
+        >
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate min-w-0">{failureMessage}</span>
         </p>
       )}
     </EntityCard>

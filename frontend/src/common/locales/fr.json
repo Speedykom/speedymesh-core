@@ -1146,6 +1146,8 @@
     "addDataBtn": "Ajouter un Pipeline de Données",
     "addPipelineNote": "Remarque : sélectionnez un modèle et appuyez sur Continuer",
     "invalidB": "Non Valide",
+    "pendingB": "Pas encore validé",
+    "validationIssueTitle": "Problème de validation",
     "largerPipelineNote": "Vous pouvez ajouter un pipeline de données localement ou à partir d'une source externe.Vous pouvez également réutiliser vos modèles Hop enregistrés.",
     "pipelineDownloadFailed": "Échec du téléchargement du pipeline de données",
     "saveBtn": "Enregistrer comme Modèle",

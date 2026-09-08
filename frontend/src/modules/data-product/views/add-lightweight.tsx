@@ -524,7 +524,6 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
       }
 
       setSupersetRootUrl(creation?.superset_root_url ?? null);
-      toast.success(t('addLightweightProduct.success'));
       if (onCreationSuccess) onCreationSuccess();
       setIsDone(true);
     } catch (error: any) {

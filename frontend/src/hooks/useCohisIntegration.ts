@@ -105,19 +105,19 @@ export const useCohisIntegration = () => {
         );
         setDatasets(fetchedDatasets);
 
-        toast.success('Successfully connected to COHIS system');
+        toast.success(t('cohisIntegration.connectionSuccess'));
         return true;
       } catch (error) {
-        let errorMessage = 'Failed to connect to COHIS system';
+        let errorMessage = t('cohisIntegration.errors.connectionFailed');
         if (error instanceof Error) {
           if (error.message.includes('401')) {
-            errorMessage = 'Authentication failed: Invalid token';
+            errorMessage = t('cohisIntegration.errors.invalidToken');
           } else if (error.message.includes('403')) {
-            errorMessage = 'Access denied: Insufficient permissions';
+            errorMessage = t('cohisIntegration.errors.accessDenied');
           } else if (error.message.includes('404')) {
-            errorMessage = 'COHIS endpoint not found: Please check the URL';
+            errorMessage = t('cohisIntegration.errors.endpointNotFound');
           } else if (error.message.includes('timeout')) {
-            errorMessage = 'Connection timeout: COHIS system is not responding';
+            errorMessage = t('cohisIntegration.errors.timeout');
           } else {
             errorMessage = error.message;
           }
@@ -130,7 +130,7 @@ export const useCohisIntegration = () => {
         setIsConnecting(false);
       }
     },
-    [validateConfig, listCohisDatasets]
+    [validateConfig, listCohisDatasets, t]
   );
 
   const fetchDatasets = useCallback(async (): Promise<CohisDataset[]> => {

@@ -7,6 +7,7 @@ import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { useRequestAccessMutation } from '@/modules/data-product/data-product';
 import { DataProduct } from '@/modules/data-product/interface';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 
 const PURPOSES_EN = [
   'Research',
@@ -109,6 +110,7 @@ export function RequestAccessModal({
   const [selectedTeam, setSelectedTeam] = useState('');
   const [selectedPurpose, setSelectedPurpose] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [requestedProduct, setRequestedProduct] = useState<string | null>(null);
 
   useEffect(() => {
     if (product) {
@@ -116,6 +118,9 @@ export function RequestAccessModal({
       setSelectedTeam('');
       setSelectedPurpose('');
     }
+    // Clear any stale success state from a previous, now-closed or
+    // now-different, request so a late-resolving request can't pop it back up.
+    setRequestedProduct(null);
   }, [product, isStandardUser]);
 
   useEffect(() => {
@@ -163,14 +168,8 @@ export function RequestAccessModal({
             }
           : {}),
       }).unwrap();
-      toast.success(t('dataCatalog.requestAccessModal.successMessage'), {
-        position: 'bottom-right',
-        autoClose: 2000,
-        theme: 'colored',
-        transition: Slide,
-      });
+      setRequestedProduct(product.name);
       onSuccess?.();
-      onClose();
     } catch {
       toast.error(t('dataCatalog.requestAccessModal.errorMessage'), {
         position: 'bottom-right',
@@ -184,6 +183,23 @@ export function RequestAccessModal({
   };
 
   const purposes = i18n.language === 'fr' ? PURPOSES_FR : PURPOSES_EN;
+
+  if (requestedProduct && product) {
+    return (
+      <ConfirmationModal
+        variant="success"
+        solidIcon
+        title={t('dataCatalog.requestAccessModal.successTitle')}
+        message={t('dataCatalog.requestAccessModal.successMessage')}
+        detail={requestedProduct}
+        confirmLabel={t('buttons.close')}
+        onClose={() => {
+          setRequestedProduct(null);
+          onClose();
+        }}
+      />
+    );
+  }
 
   return (
     <AnimatePresence>

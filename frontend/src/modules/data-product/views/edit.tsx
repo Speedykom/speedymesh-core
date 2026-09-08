@@ -22,6 +22,7 @@ import type {
 } from '../interface';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 
 interface EditDataProductProps {
   isOpen: boolean;
@@ -67,6 +68,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   const [tagSearch, setTagSearch] = useState('');
   const [tagDropdownOpen, setTagDropdownOpen] = useState(false);
   const [isCreatingTag, setIsCreatingTag] = useState(false);
+  const [updatedProduct, setUpdatedProduct] = useState<string | null>(null);
   const tagDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -178,7 +180,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
         data: payload,
       });
       if (response.data) {
-        handleClose();
+        setUpdatedProduct(formData.name || formData.id);
         onSuccess?.();
         dispatch(
           dataProductApi.util.updateQueryData(
@@ -204,6 +206,23 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       );
     }
   };
+
+  if (updatedProduct) {
+    return (
+      <ConfirmationModal
+        variant="success"
+        solidIcon
+        title={t('createProduct.editSuccessTitle')}
+        message={t('createProduct.editSuccess')}
+        detail={updatedProduct}
+        confirmLabel={t('buttons.close')}
+        onClose={() => {
+          setUpdatedProduct(null);
+          handleClose();
+        }}
+      />
+    );
+  }
 
   const STEPS: EntityModalStep[] = [
     {

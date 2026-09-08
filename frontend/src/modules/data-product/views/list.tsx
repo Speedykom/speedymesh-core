@@ -23,7 +23,7 @@ import type {
   PaginatedResponse,
   PipelineData,
 } from '@/modules/pipeline/interface';
-import { Plus, Zap, Loader2, CheckCircle, Database } from 'lucide-react';
+import { Plus, Zap, Database } from 'lucide-react';
 import GridListToggle from '@/common/components/ui/GridListToggle';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
@@ -33,7 +33,6 @@ import Tabs from '@/common/components/ui/Tabs';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetTagsQuery } from '../data-product';
 import { useSearch } from '@/common/contexts/SearchContext';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   DataProduct,
   DataProductPermission,
@@ -94,8 +93,7 @@ export default function DataProductList() {
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const { searchQuery, setSearchQuery } = useSearch();
 
-  const [isCreatingProduct, setIsCreatingProduct] = useState(false);
-  const [creationSuccess, setCreationSuccess] = useState(false);
+  const productCreatedRef = useRef(false);
 
   const { data: pipelineList }: { data?: PaginatedResponse<PipelineData> } =
     useGetAllPipelinesQuery({ page: 1, pageSize: '-1' });
@@ -269,10 +267,8 @@ export default function DataProductList() {
   ]);
 
   const handleCreationSuccess = () => {
-    setIsCreatingProduct(true);
-    setCreationSuccess(true);
+    productCreatedRef.current = true;
     setSidebarOpen(false);
-    setTimeout(() => router.reload(), 5000);
   };
 
   const sortedProducts = [...(DataProduct?.resources || [])].sort(
@@ -348,10 +344,22 @@ export default function DataProductList() {
 
   const activeFiltersCount = (filter !== 'all' ? 1 : 0) + selectedTags.length;
 
+  const reloadIfProductCreated = () => {
+    if (!productCreatedRef.current) return;
+    productCreatedRef.current = false;
+    router.reload();
+  };
+
   const openSidebar = () => setSidebarOpen(true);
-  const closeSidebar = () => setSidebarOpen(false);
+  const closeSidebar = () => {
+    setSidebarOpen(false);
+    reloadIfProductCreated();
+  };
   const openLightweightSidebar = () => setLightweightSidebarOpen(true);
-  const closeLightweightSidebar = () => setLightweightSidebarOpen(false);
+  const closeLightweightSidebar = () => {
+    setLightweightSidebarOpen(false);
+    reloadIfProductCreated();
+  };
 
   const openDeleteModal = (product: DataProduct) => {
     showModal({
@@ -400,78 +408,6 @@ export default function DataProductList() {
 
   return (
     <div className="min-h-full">
-      <AnimatePresence>
-        {isCreatingProduct && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[10000] flex items-center justify-center"
-          >
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.8, opacity: 0 }}
-              className="bg-white rounded-2xl p-8 shadow-2xl max-w-md mx-4"
-            >
-              <div className="text-center">
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ delay: 0.2 }}
-                  className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4"
-                >
-                  {creationSuccess ? (
-                    <CheckCircle className="w-8 h-8 text-green-600" />
-                  ) : (
-                    <motion.div
-                      animate={{ rotate: 360 }}
-                      transition={{
-                        duration: 1,
-                        repeat: Infinity,
-                        ease: 'linear',
-                      }}
-                    >
-                      <Loader2 className="w-8 h-8 text-primary" />
-                    </motion.div>
-                  )}
-                </motion.div>
-                <motion.h3
-                  initial={{ y: 20, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.3 }}
-                  className="text-xl font-semibold text-gray-900 mb-2"
-                >
-                  {creationSuccess
-                    ? 'Data Product Created!'
-                    : 'Creating Data Product...'}
-                </motion.h3>
-                <motion.p
-                  initial={{ y: 20, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.4 }}
-                  className="text-gray-600 mb-4"
-                >
-                  {creationSuccess
-                    ? 'Your data product has been successfully created. The page will refresh automatically.'
-                    : 'Please wait while we create your data product...'}
-                </motion.p>
-                {creationSuccess && (
-                  <div className="h-2 bg-green-100 rounded-full overflow-hidden">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: '100%' }}
-                      transition={{ duration: 5, ease: 'linear' }}
-                      className="h-full bg-green-500 rounded-full"
-                    />
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       <PageHeading
         title={t('topbar.dataProducts')}
         subtitle={t('dataProduct.list.description')}
@@ -487,13 +423,11 @@ export default function DataProductList() {
           placeholder={t('dataProduct.list.searchPlaceholder', {
             defaultValue: 'Search for data products by name',
           })}
-          disabled={isCreatingProduct}
         />
 
         {/* Add New */}
         <button
           onClick={openSidebar}
-          disabled={isCreatingProduct}
           data-testid="dp-open-add"
           className="flex items-center gap-2 h-[40px] px-5 bg-primary hover:bg-primary-hover text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
         >
@@ -504,7 +438,6 @@ export default function DataProductList() {
         {/* Lightweight */}
         <button
           onClick={openLightweightSidebar}
-          disabled={isCreatingProduct}
           data-testid="lightweight-open-button"
           className="flex items-center gap-2 h-[40px] px-5 bg-white border border-[#e5e7eb] text-[#1f2937] text-[14px] rounded-[10px] hover:bg-gray-50 transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
         >
@@ -516,7 +449,6 @@ export default function DataProductList() {
         {canShowMergeButton && !isMergeMode && (
           <button
             onClick={toggleMergeMode}
-            disabled={isCreatingProduct}
             className="flex items-center gap-2 h-[40px] px-5 bg-white border border-[#e5e7eb] text-[#1f2937] text-[14px] rounded-[10px] hover:bg-gray-50 transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <svg
@@ -634,14 +566,13 @@ export default function DataProductList() {
             <div className="flex gap-3">
               <Button
                 onClick={toggleMergeMode}
-                disabled={isCreatingProduct}
                 className="bg-gray-500 hover:bg-gray-600 border-0 text-white font-medium px-4 py-2 rounded-[8px] text-sm disabled:opacity-50"
               >
                 {t('dataProduct.list.cancelButton')}
               </Button>
               <Button
                 onClick={() => setModalOpen(true)}
-                disabled={selectedProducts.length < 2 || isCreatingProduct}
+                disabled={selectedProducts.length < 2}
                 className="bg-amber-600 hover:bg-amber-700 text-white border-0 font-medium px-4 py-2 rounded-[8px] text-sm disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {t('dataProduct.list.mergeSelectedButton', {
@@ -670,10 +601,8 @@ export default function DataProductList() {
         ]}
         activeKey={activeTab}
         onChange={(key) => {
-          if (!isCreatingProduct) {
-            setActiveTab(key);
-            setCurrentPage(1);
-          }
+          setActiveTab(key);
+          setCurrentPage(1);
           resetMerge();
         }}
       />
@@ -757,29 +686,17 @@ export default function DataProductList() {
                     team={product.team?.name || 'Unknown'}
                     tags={resolvedTags}
                     productId={product.id}
-                    disabled={
-                      !canView ||
-                      isCreatingProduct ||
-                      (isMergeMode && !isAvailable)
-                    }
+                    disabled={!canView || (isMergeMode && !isAvailable)}
                     dagStatus={dagStatuses[product.name]}
                     onDelete={
                       canDelete ? () => openDeleteModal(product) : undefined
                     }
-                    selectable={
-                      isMergeMode &&
-                      canConsume &&
-                      isAvailable &&
-                      !isCreatingProduct
-                    }
+                    selectable={isMergeMode && canConsume && isAvailable}
                     isSelected={selectedProducts.some(
                       (i) => i.id === product.id
                     )}
                     onSelect={
-                      isMergeMode &&
-                      canConsume &&
-                      isAvailable &&
-                      !isCreatingProduct
+                      isMergeMode && canConsume && isAvailable
                         ? () => toggleProductSelection(product)
                         : undefined
                     }

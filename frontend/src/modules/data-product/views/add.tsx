@@ -45,6 +45,7 @@ import type {
   PipelineData,
 } from '@/modules/pipeline/interface';
 import { useGetCurrentUserTeamsQuery, userApi } from '@modules/user/user';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { useListDataContractsQuery } from '@/modules/data-contract/data-contract';
 import type { DataContract } from '@/modules/data-contract/interface';
 import { SearchInput } from '@/common/components/ui/SearchInput';
@@ -172,6 +173,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
   const [nameError, setNameError] = useState('');
+  const [createdProduct, setCreatedProduct] = useState<string | null>(null);
   const [debouncedName] = useDebounce(formData.name, 400);
 
   const { data: nameCheck, isFetching: isCheckingName } =
@@ -440,12 +442,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         return;
       }
 
-      toast.success(t('dataProduct.add.success'), {
-        position: 'top-right',
-        autoClose: 5000,
-      });
+      setCreatedProduct(formData.name);
       if (onCreationSuccess) onCreationSuccess();
-      handleOnClose();
       dispatch(dataProductApi.endpoints.listDataProducts.initiate({ page: 1 }));
       (dispatch as any)(
         userApi.endpoints.getUserRoles.initiate(undefined, {
@@ -467,6 +465,23 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       }
     }
   };
+
+  if (createdProduct) {
+    return (
+      <ConfirmationModal
+        variant="success"
+        solidIcon
+        title={t('dataProduct.add.successTitle')}
+        message={t('dataProduct.add.success')}
+        detail={createdProduct}
+        confirmLabel={t('buttons.close')}
+        onClose={() => {
+          setCreatedProduct(null);
+          handleOnClose();
+        }}
+      />
+    );
+  }
 
   const domainName = domains?.find(
     (d: Domain) => d.id === formData.domain

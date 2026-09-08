@@ -16,6 +16,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import BackupCard from '../components/BackupCard';
 import { toast } from 'react-toastify';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import Pagination from '@/common/components/ui/Pagination';
 
@@ -24,6 +25,7 @@ export default function BackupList() {
 
   const [searchInput, setSearchInput] = useState<string>('');
   const { data, isLoading, isSuccess } = useGetBackupsQuery(searchInput);
+  const [restoreStarted, setRestoreStarted] = useState(false);
 
   const [currentPageEnabled, setCurrentPageEnabled] = useState(1);
   const [currentPageDisabled, setCurrentPageDisabled] = useState(1);
@@ -58,10 +60,12 @@ export default function BackupList() {
   const handleRunBackup = async (dagId: string, backupDate?: string) => {
     try {
       await createDagRun({ dag_id: dagId, backup_date: backupDate }).unwrap();
-      toast.success(t('Restore started successfully'));
+      setRestoreStarted(true);
     } catch (e: any) {
-      const msg = e?.data?.message || e?.error || 'Failed to start restore';
-      toast.error(`${t('Error')}: ${msg}`);
+      const msg = e?.data?.message || e?.error || '';
+      toast.error(
+        msg ? `${t('backups.restoreError')}: ${msg}` : t('backups.restoreError')
+      );
     }
   };
 
@@ -151,6 +155,16 @@ export default function BackupList() {
           )
         )}
       </div>
+      {restoreStarted && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t('backups.restoreStartedTitle')}
+          message={t('backups.restoreStartedMessage')}
+          confirmLabel={t('buttons.close')}
+          onClose={() => setRestoreStarted(false)}
+        />
+      )}
     </div>
   );
 }

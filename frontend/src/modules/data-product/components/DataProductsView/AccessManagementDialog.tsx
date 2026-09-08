@@ -11,6 +11,7 @@ import { useDispatch } from 'react-redux';
 import { useRouter } from 'next/router';
 import { useGetCurrentUserTeamsQuery } from '@modules/user/user';
 import { motion } from 'framer-motion';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 
 interface AccessManagementDataProductDialogProps {
   isAccessManagementDialogOpen: boolean;
@@ -52,6 +53,7 @@ export default function AccessManagementDataProductDialog({
 }: AccessManagementDataProductDialogProps) {
   const [selectedTeam, setSelectedTeam] = useState<string>('');
   const [selectedPurpose, setSelectedPurpose] = useState<string>('');
+  const [accessRequested, setAccessRequested] = useState(false);
 
   const [requestAccess] = useRequestAccessMutation();
   const dispatch = useDispatch();
@@ -97,13 +99,13 @@ export default function AccessManagementDataProductDialog({
       };
       await requestAccess(requestData).unwrap();
       dispatch(accessRequestApi.util.invalidateTags(['AccessRequest']));
-      showToast('success', t('accessManagement.successNotif'));
+      setAccessRequested(true);
       setIsAccessManagementDialogOpen(false);
     } catch (error: any) {
       if (error?.message === 'Access request already exists.') {
         showToast('warn', t('accessManagement.alreadyExists'));
       } else {
-        showToast('error', 'Failed to request access');
+        showToast('error', t('accessManagement.requestFailed'));
       }
     }
   };
@@ -143,6 +145,19 @@ export default function AccessManagementDataProductDialog({
       sub: t('accessManagement.dataProductDesc'),
     },
   ];
+
+  if (accessRequested) {
+    return (
+      <ConfirmationModal
+        variant="success"
+        solidIcon
+        title={t('accessManagement.successTitle')}
+        message={t('accessManagement.successNotif')}
+        confirmLabel={t('buttons.close')}
+        onClose={() => setAccessRequested(false)}
+      />
+    );
+  }
 
   return (
     <Modal

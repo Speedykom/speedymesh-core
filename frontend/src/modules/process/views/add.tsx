@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import Drawer from '@/common/components/ui/Drawer';
 import { schedule_intervals } from '@/common/utils/process';
 import {
@@ -15,6 +15,7 @@ import { QueryActionCreatorResult } from '@reduxjs/toolkit/dist/query/core/build
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import punycode from 'punycode';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Input from '@/common/components/ui/Input/Input';
 
 interface AddProcessProps {
@@ -38,6 +39,7 @@ export const AddProcess = ({
     formState: { errors },
   } = useForm({ mode: 'onChange' });
   const { t } = useTranslation();
+  const [createdProcess, setCreatedProcess] = useState<string | null>(null);
 
   const [createProcess] = useCreateProcessMutation();
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
@@ -71,7 +73,7 @@ export const AddProcess = ({
               // is because Airflow takes time to rescan the dags directory
               // NEED TO BE CHANGED !!!
               setTimeout(refetch, 1000);
-              toast.success(t('addProcess.successMessage'));
+              setCreatedProcess(values.processName);
               closePanel();
             })
             .catch(() => {
@@ -91,124 +93,139 @@ export const AddProcess = ({
   );
 
   return (
-    <Drawer
-      title={t('addProcess.title')}
-      isOpen={panelState}
-      onClose={closePanel}
-      placement="right"
-      width={350}
-      footer={footer}
-    >
-      <div className="w-96 px-3">
-        <div className="flex flex-col space-y-3">
-          <div>
-            <label>{t('addProcess.title')}</label>
-            <Input
-              {...register('processName', {
-                required: true,
-                pattern: {
-                  value: permittedCharactersRegex,
-                  message: t('addProcess.invalidProcessName'),
-                },
-              })}
-              error={errors?.processName?.message?.toString()}
-              type="text"
-              inputClassName="h-12"
-              placeholder={t('addProcess.processChainLabel')}
-            />
-          </div>
-          <div>
-            <label>{t('addProcess.pipelineTemplateLabel')}</label>
-            <Controller
-              name="pipelineTemplate"
-              control={control}
-              defaultValue={''}
-              render={({ field }) => {
-                return (
-                  <SearchSelect
-                    {...field}
-                    placeholder={t('addProcess.pipelineTemplateLabel')}
-                  >
-                    {pipelineList.data
-                      .filter((pipeline) => pipeline.check_status === 'success')
-                      .map((pipeline) => {
+    <>
+      <Drawer
+        title={t('addProcess.title')}
+        isOpen={panelState}
+        onClose={closePanel}
+        placement="right"
+        width={350}
+        footer={footer}
+      >
+        <div className="w-96 px-3">
+          <div className="flex flex-col space-y-3">
+            <div>
+              <label>{t('addProcess.title')}</label>
+              <Input
+                {...register('processName', {
+                  required: true,
+                  pattern: {
+                    value: permittedCharactersRegex,
+                    message: t('addProcess.invalidProcessName'),
+                  },
+                })}
+                error={errors?.processName?.message?.toString()}
+                type="text"
+                inputClassName="h-12"
+                placeholder={t('addProcess.processChainLabel')}
+              />
+            </div>
+            <div>
+              <label>{t('addProcess.pipelineTemplateLabel')}</label>
+              <Controller
+                name="pipelineTemplate"
+                control={control}
+                defaultValue={''}
+                render={({ field }) => {
+                  return (
+                    <SearchSelect
+                      {...field}
+                      placeholder={t('addProcess.pipelineTemplateLabel')}
+                    >
+                      {pipelineList.data
+                        .filter(
+                          (pipeline) => pipeline.check_status === 'success'
+                        )
+                        .map((pipeline) => {
+                          return (
+                            <SearchSelectItem
+                              key={pipeline.name}
+                              value={pipeline.name}
+                            >
+                              {pipeline.name}
+                            </SearchSelectItem>
+                          );
+                        })}
+                    </SearchSelect>
+                  );
+                }}
+              />
+            </div>
+
+            <div>
+              <label>
+                <div>{t('addProcess.startDateLabel')}</div>
+                <div className="p-1 pb-2">
+                  <p className="text-sm italic">{t('addProcess.note')}</p>
+                </div>
+              </label>
+              <Controller
+                name="date"
+                control={control}
+                render={({ field }) => {
+                  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+                  const { ...rest } = field;
+                  return (
+                    <DatePicker
+                      {...rest}
+                      minDate={new Date()}
+                      onValueChange={(v) => {
+                        // the backend is using python 3.9 and it does not support iso string with milliseconds
+                        setValue('date', v);
+                      }}
+                      placeholder={t('addProcess.selectDate')}
+                    />
+                  );
+                }}
+              />
+            </div>
+
+            <div>
+              <label>{t('addProcess.scheduleIntervalLabel')}</label>
+              <Controller
+                name="scheduleInterval"
+                control={control}
+                defaultValue={''}
+                render={({ field }) => {
+                  return (
+                    <SearchSelect
+                      {...field}
+                      placeholder={t('addProcess.scheduleIntervalPlaceholder')}
+                    >
+                      {schedule_intervals.map((interval) => {
                         return (
-                          <SearchSelectItem
-                            key={pipeline.name}
-                            value={pipeline.name}
-                          >
-                            {pipeline.name}
+                          <SearchSelectItem key={interval} value={interval}>
+                            {interval}
                           </SearchSelectItem>
                         );
                       })}
-                  </SearchSelect>
-                );
-              }}
-            />
-          </div>
+                    </SearchSelect>
+                  );
+                }}
+              />
+            </div>
 
-          <div>
-            <label>
-              <div>{t('addProcess.startDateLabel')}</div>
-              <div className="p-1 pb-2">
-                <p className="text-sm italic">{t('addProcess.note')}</p>
-              </div>
-            </label>
-            <Controller
-              name="date"
-              control={control}
-              render={({ field }) => {
-                // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                const { ...rest } = field;
-                return (
-                  <DatePicker
-                    {...rest}
-                    minDate={new Date()}
-                    onValueChange={(v) => {
-                      // the backend is using python 3.9 and it does not support iso string with milliseconds
-                      setValue('date', v);
-                    }}
-                    placeholder={t('addProcess.selectDate')}
-                  />
-                );
-              }}
-            />
-          </div>
-
-          <div>
-            <label>{t('addProcess.scheduleIntervalLabel')}</label>
-            <Controller
-              name="scheduleInterval"
-              control={control}
-              defaultValue={''}
-              render={({ field }) => {
-                return (
-                  <SearchSelect
-                    {...field}
-                    placeholder={t('addProcess.scheduleIntervalPlaceholder')}
-                  >
-                    {schedule_intervals.map((interval) => {
-                      return (
-                        <SearchSelectItem key={interval} value={interval}>
-                          {interval}
-                        </SearchSelectItem>
-                      );
-                    })}
-                  </SearchSelect>
-                );
-              }}
-            />
-          </div>
-
-          <div>
-            <label>{t('addProcess.descriptionLabel')}</label>
-            <Input
-              {...register('description', { required: true })}
-              placeholder={t('addProcess.descriptionPlaceholder')}
-            />
+            <div>
+              <label>{t('addProcess.descriptionLabel')}</label>
+              <Input
+                {...register('description', { required: true })}
+                placeholder={t('addProcess.descriptionPlaceholder')}
+              />
+            </div>
           </div>
         </div>
-      </div>
-    </Drawer>
+      </Drawer>
+      {createdProcess && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t('addProcess.successTitle')}
+          message={t('addProcess.successMessage')}
+          detail={createdProcess}
+          confirmLabel={t('buttons.close')}
+          onClose={() => setCreatedProcess(null)}
+        />
+      )}
+    </>
   );
 };

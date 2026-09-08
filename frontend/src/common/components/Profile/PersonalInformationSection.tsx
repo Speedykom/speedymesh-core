@@ -9,6 +9,7 @@ import {
   useVerifyEmailOtpMutation,
 } from '@/modules/user/user';
 import { selectCurrentUser, setUserEmail } from '@/modules/auth/auth';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Input from '@/common/components/ui/Input/Input';
 import { cn } from '@/common/utils';
 
@@ -30,6 +31,8 @@ const PersonalInformationSection = () => {
   const [otpTimer, setOtpTimer] = useState(0);
   const [isResending, setIsResending] = useState(false);
   const [verifyError, setVerifyError] = useState('');
+  const [resendNotice, setResendNotice] = useState('');
+  const [emailUpdated, setEmailUpdated] = useState<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const currentUser = useSelector(selectCurrentUser);
@@ -88,7 +91,7 @@ const PersonalInformationSection = () => {
       setOtp('');
       startTimer();
     } catch {
-      toast.error('Failed to send verification code');
+      toast.error(t('user.profile.verify.errors.sendFailed'));
     } finally {
       setIsSavingEmail(false);
     }
@@ -96,6 +99,8 @@ const PersonalInformationSection = () => {
 
   const handleResendOtp = async () => {
     setIsResending(true);
+    setResendNotice('');
+    setVerifyError('');
     try {
       const name =
         `${(currentUser as any)?.given_name ?? ''} ${(currentUser as any)?.family_name ?? ''}`.trim() ||
@@ -106,9 +111,9 @@ const PersonalInformationSection = () => {
         name,
       }).unwrap();
       startTimer();
-      toast.success('Verification code resent');
+      setResendNotice(t('user.profile.verify.codeResent'));
     } catch {
-      toast.error('Failed to resend verification code');
+      setVerifyError(t('user.profile.verify.errors.resendFailed'));
     } finally {
       setIsResending(false);
     }
@@ -122,7 +127,7 @@ const PersonalInformationSection = () => {
     }
     try {
       await verifyEmailOtp({ userId: myId, otp }).unwrap();
-      toast.success('Email updated successfully');
+      setEmailUpdated(pendingEmail);
       // Reflect the new email immediately without requiring a re-login:
       // currentUser is derived from the JWT, which only refreshes on login.
       dispatch(setUserEmail(pendingEmail));
@@ -130,6 +135,7 @@ const PersonalInformationSection = () => {
       setVerifyStep('none');
       setEditEmail(false);
       setOtp('');
+      setResendNotice('');
       if (timerRef.current) clearInterval(timerRef.current);
       refetchUser();
     } catch (err: any) {
@@ -151,6 +157,7 @@ const PersonalInformationSection = () => {
     setEditEmail(false);
     setOtp('');
     setVerifyError('');
+    setResendNotice('');
     if (timerRef.current) clearInterval(timerRef.current);
     // restore original email in the input
     setEmailValue(displayEmail);
@@ -299,6 +306,7 @@ const PersonalInformationSection = () => {
                     onChange={(e) => {
                       setOtp(e.target.value.replace(/\D/g, '').slice(0, 6));
                       if (verifyError) setVerifyError('');
+                      if (resendNotice) setResendNotice('');
                     }}
                     placeholder="000000"
                     aria-invalid={!!verifyError}
@@ -316,6 +324,14 @@ const PersonalInformationSection = () => {
                       className="mt-2 text-sm text-red-600 text-center"
                     >
                       {verifyError}
+                    </p>
+                  )}
+                  {!verifyError && resendNotice && (
+                    <p
+                      role="status"
+                      className="mt-2 text-sm text-[#5ca69e] text-center"
+                    >
+                      {resendNotice}
                     </p>
                   )}
                 </div>
@@ -371,6 +387,18 @@ const PersonalInformationSection = () => {
             )}
           </div>
         </div>
+      )}
+
+      {emailUpdated && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t('user.profile.verify.successTitle')}
+          message={t('user.profile.verify.successMessage')}
+          detail={emailUpdated}
+          confirmLabel={t('buttons.close')}
+          onClose={() => setEmailUpdated(null)}
+        />
       )}
     </>
   );

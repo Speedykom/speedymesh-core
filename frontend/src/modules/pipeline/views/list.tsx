@@ -25,6 +25,13 @@ import { EmptyState } from '@/common/components/ui/EmptyState';
 import Pagination from '@/common/components/ui/Pagination';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 
+const SUCCESS_MESSAGE_KEYS = {
+  create: 'pipeline.add.pipelineCreatedSuccessfully',
+  delete: 'pipeline.delete.successMessage',
+  template: 'pipeline.saveAsTemplate.successMessage',
+  upload: 'pipeline.upload.fileUpload.success',
+} as const;
+
 export const MyPipelines = () => {
   const { hasPermission } = usePermission();
   const { t } = useTranslation();
@@ -38,7 +45,7 @@ export const MyPipelines = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState('');
   const [successAction, setSuccessAction] = useState<
-    'create' | 'delete' | null
+    'create' | 'delete' | 'template' | 'upload' | null
   >(null);
   const [deletePipelineId, setDeletePipelineId] = useState<string | null>(null);
   const defaultPageSize = 6;
@@ -117,9 +124,7 @@ export const MyPipelines = () => {
           position: 'top-right',
         });
       } else {
-        toast.success(t('pipeline.saveAsTemplate.successMessage'), {
-          position: 'top-right',
-        });
+        setSuccessAction('template');
       }
     });
   };
@@ -303,9 +308,7 @@ export const MyPipelines = () => {
       <UploadFilesModal
         isOpen={uploadModal}
         setIsOpen={setUploadModal}
-        uploadSuccess={() =>
-          toast.success(t('pipeline.upload.fileUpload.success'))
-        }
+        uploadSuccess={() => setSuccessAction('upload')}
         uploadFail={() => toast.error(t('pipeline.upload.fileUpload.error'))}
       />
 
@@ -322,11 +325,7 @@ export const MyPipelines = () => {
           variant="success"
           solidIcon
           title={t(`pipeline.actionSuccess.${successAction}`)}
-          message={
-            successAction === 'create'
-              ? t('pipeline.add.pipelineCreatedSuccessfully')
-              : t('pipeline.delete.successMessage')
-          }
+          message={t(SUCCESS_MESSAGE_KEYS[successAction])}
           confirmLabel={t('pipeline.actionSuccess.close')}
           onClose={() => setSuccessAction(null)}
         />

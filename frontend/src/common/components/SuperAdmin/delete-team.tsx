@@ -1,4 +1,5 @@
 import type React from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import {
@@ -22,6 +23,13 @@ export default function DeleteTeamModal({
   const { t } = useTranslation();
   const [deleteOrganization] = useDeleteOrganizationMutation();
   const [deleteTeam] = useDeleteTeamMutation();
+  const [deleted, setDeleted] = useState(false);
+
+  // An undismissed success popup from a previous delete must not linger and
+  // stack on top of the danger confirmation for a newly opened target.
+  useEffect(() => {
+    if (isOpen) setDeleted(false);
+  }, [isOpen, teamId, orgId]);
 
   const confirmWord = t('DeleteTeamSidebar.confirmWord');
 
@@ -29,39 +37,53 @@ export default function DeleteTeamModal({
     try {
       if (orgId !== null) await deleteOrganization({ id: orgId }).unwrap();
       if (teamId !== null) await deleteTeam({ id: teamId }).unwrap();
-      toast.success(t('DeleteTeamSidebar.deleteTeamSuccess'));
+      setDeleted(true);
     } catch {
       toast.error(t('DeleteTeamSidebar.deleteTeamError'));
     }
   }
 
-  if (!isOpen) return null;
-
   return (
-    <ConfirmationModal
-      variant="danger"
-      title={t('DeleteTeamSidebar.confirmDel')}
-      warning={
-        <>
-          {t('DeleteTeamSidebar.textDel')} {t('DeleteTeamSidebar.cannotUndo')}
-        </>
-      }
-      requireConfirmationText={confirmWord}
-      confirmationPrompt={
-        <>
-          {t('DeleteTeamSidebar.typeToConfirm')}{' '}
-          <span className="font-semibold text-gray-700">
-            &quot;{confirmWord}&quot;
-          </span>{' '}
-          {t('DeleteTeamSidebar.toConfirm')}
-        </>
-      }
-      confirmationPlaceholder={confirmWord}
-      confirmationMismatch={t('DeleteTeamSidebar.nameMismatch')}
-      confirmLabel={t('DeleteTeamSidebar.deleteButton')}
-      cancelLabel={t('DeleteTeamSidebar.cancelButton')}
-      onConfirm={handleConfirm}
-      onClose={() => setIsOpen(false)}
-    />
+    <>
+      {isOpen && !deleted && (
+        <ConfirmationModal
+          variant="danger"
+          title={t('DeleteTeamSidebar.confirmDel')}
+          warning={
+            <>
+              {t('DeleteTeamSidebar.textDel')}{' '}
+              {t('DeleteTeamSidebar.cannotUndo')}
+            </>
+          }
+          requireConfirmationText={confirmWord}
+          confirmationPrompt={
+            <>
+              {t('DeleteTeamSidebar.typeToConfirm')}{' '}
+              <span className="font-semibold text-gray-700">
+                &quot;{confirmWord}&quot;
+              </span>{' '}
+              {t('DeleteTeamSidebar.toConfirm')}
+            </>
+          }
+          confirmationPlaceholder={confirmWord}
+          confirmationMismatch={t('DeleteTeamSidebar.nameMismatch')}
+          confirmLabel={t('DeleteTeamSidebar.deleteButton')}
+          cancelLabel={t('DeleteTeamSidebar.cancelButton')}
+          onConfirm={handleConfirm}
+          onClose={() => setIsOpen(false)}
+        />
+      )}
+
+      {deleted && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t('DeleteTeamSidebar.deleteSuccessTitle')}
+          message={t('DeleteTeamSidebar.deleteTeamSuccess')}
+          confirmLabel={t('buttons.close')}
+          onClose={() => setDeleted(false)}
+        />
+      )}
+    </>
   );
 }

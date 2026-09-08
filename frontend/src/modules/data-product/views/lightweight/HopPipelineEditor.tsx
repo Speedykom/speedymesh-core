@@ -13,7 +13,6 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { SearchInput } from '@/common/components/ui/SearchInput';
-import { toast } from 'react-toastify';
 import { HopUI } from '@/modules/pipeline/views/HopUI';
 import { useUploadExternalFilesMutation } from '@/modules/pipeline/pipeline';
 import type {
@@ -192,9 +191,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
           }
         })
       );
-      if (results.every((r) => r.status === 'fulfilled' && r.value === true)) {
-        toast.success(t('pipeline.upload.fileUpload.success'));
-      } else {
+      if (!results.every((r) => r.status === 'fulfilled' && r.value === true)) {
         setUploadError(serverError ?? t('hopUploadModal.uploadError'));
       }
     } finally {

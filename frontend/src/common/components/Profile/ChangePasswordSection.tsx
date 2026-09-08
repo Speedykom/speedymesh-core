@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { Lock } from 'lucide-react';
 import { useChangePasswordMutation } from '@/modules/user/user';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Input from '@/common/components/ui/Input/Input';
 
 /**
@@ -13,6 +14,7 @@ const ChangePasswordSection = () => {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordChanged, setPasswordChanged] = useState(false);
 
   const { t } = useTranslation();
 
@@ -21,7 +23,7 @@ const ChangePasswordSection = () => {
   const handleUpdatePassword = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!currentPassword) {
-      toast.error('Please enter your current password');
+      toast.error(t('user.profile.changePassword.currentPassRequired'));
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -34,7 +36,7 @@ const ChangePasswordSection = () => {
         newPassword,
         confirmPassword,
       }).unwrap();
-      toast.success(t('user.profile.changePassword.passwordChangeSuccess'));
+      setPasswordChanged(true);
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -90,6 +92,17 @@ const ChangePasswordSection = () => {
           {t('user.profile.changePassword.updatePassword')}
         </button>
       </form>
+
+      {passwordChanged && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t('user.profile.changePassword.successTitle')}
+          message={t('user.profile.changePassword.passwordChangeSuccess')}
+          confirmLabel={t('buttons.close')}
+          onClose={() => setPasswordChanged(false)}
+        />
+      )}
     </div>
   );
 };

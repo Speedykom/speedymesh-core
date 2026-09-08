@@ -15,16 +15,20 @@ import { Fragment, useState } from 'react';
 import { Dialog, Transition } from '@headlessui/react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
+import { useTranslation } from 'react-i18next';
 import { Role } from '../interface';
 import { useGetRolesQuery, useUpdateRoleMutation } from '../role';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { Status } from '@/common/components/ui/Status';
 
 export const RoleList = () => {
+  const { t } = useTranslation();
   const { data, refetch } = useGetRolesQuery();
   const [updateRole, { isLoading }] = useUpdateRoleMutation();
   const [open, setOpen] = useState(false);
   const [id, setId] = useState('');
   const [roleData, setRoleData] = useState<any>(null);
+  const [updatedRole, setUpdatedRole] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
@@ -35,19 +39,15 @@ export const RoleList = () => {
   const onSubmit = (role: Role) => {
     role.id = id;
     updateRole(role)
-      .then((res: any) => {
-        toast.success(res?.data?.message, {
-          position: 'top-right',
-        });
-        toast.success(res?.data?.message, {
-          position: 'top-right',
-        });
+      .unwrap()
+      .then(() => {
         setOpen(false);
+        setUpdatedRole(role.name);
         refetch();
         reset();
       })
       .catch((error: any) => {
-        toast.error(error?.response?.data?.message, {
+        toast.error(error?.data?.message ?? t('roles.errorMessage'), {
           position: 'top-right',
         });
       });
@@ -57,10 +57,8 @@ export const RoleList = () => {
     <div>
       <nav className="mb-5 flex justify-between items-center">
         <div>
-          <h2 className="text-3xl">App Roles</h2>
-          <p className="my-2 text-gray-600">
-            View and manage settings related to app roles.
-          </p>
+          <h2 className="text-3xl">{t('roles.title')}</h2>
+          <p className="my-2 text-gray-600">{t('roles.subtitle')}</p>
         </div>
       </nav>
       <div>
@@ -68,15 +66,21 @@ export const RoleList = () => {
           <Table>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Role Name</TableHeaderCell>
+                <TableHeaderCell>{t('roles.colName')}</TableHeaderCell>
                 <MediaQuery minWidth={1090}>
-                  <TableHeaderCell className="">Description</TableHeaderCell>
+                  <TableHeaderCell className="">
+                    {t('roles.colDescription')}
+                  </TableHeaderCell>
                 </MediaQuery>
                 <MediaQuery minWidth={1420}>
-                  <TableHeaderCell className="">Composite</TableHeaderCell>
+                  <TableHeaderCell className="">
+                    {t('roles.colComposite')}
+                  </TableHeaderCell>
                 </MediaQuery>
                 <MediaQuery minWidth={1620}>
-                  <TableHeaderCell className="">Client Role</TableHeaderCell>
+                  <TableHeaderCell className="">
+                    {t('roles.colClientRole')}
+                  </TableHeaderCell>
                 </MediaQuery>
                 <TableHeaderCell />
               </TableRow>
@@ -117,7 +121,7 @@ export const RoleList = () => {
                           setOpen(true);
                         }}
                       >
-                        Edit
+                        {t('roles.edit')}
                       </Button>
                     </div>
                   </TableCell>
@@ -161,7 +165,7 @@ export const RoleList = () => {
                     as="h3"
                     className="text-lg font-medium leading-6 text-gray-900"
                   >
-                    Update Role
+                    {t('roles.updateRole')}
                   </Dialog.Title>
                   <div className="mt-5 flex-auto px-4 py-10 pt-0">
                     <form
@@ -172,33 +176,38 @@ export const RoleList = () => {
                           className="block text-blueGray-600 text-xs font-bold mb-2"
                           htmlFor="name"
                         >
-                          Role Name
+                          {t('roles.colName')}
                         </label>
                         <Input
                           defaultValue={roleData?.name}
                           {...register('name', {
                             required: true,
                           })}
-                          placeholder="John"
+                          placeholder={t('roles.namePlaceholder')}
                           type="text"
                           error={
                             errors.name ? 'role name is required' : undefined
                           }
                         />
+                        {errors.name && (
+                          <span className="text-sm text-red-600">
+                            {t('roles.nameRequired')}
+                          </span>
+                        )}
                       </div>
                       <div className="relative w-full mb-3">
                         <label
                           className="block text-blueGray-600 text-xs font-bold mb-2"
                           htmlFor="descriptiond"
                         >
-                          Description
+                          {t('roles.colDescription')}
                         </label>
                         <Input
                           defaultValue={roleData?.description}
                           {...register('description', {
                             required: true,
                           })}
-                          placeholder="John"
+                          placeholder={t('roles.descriptionPlaceholder')}
                           type="text"
                           error={
                             errors.description
@@ -206,6 +215,11 @@ export const RoleList = () => {
                               : undefined
                           }
                         />
+                        {errors.description && (
+                          <span className="text-sm text-red-600">
+                            {t('roles.descriptionRequired')}
+                          </span>
+                        )}
                       </div>
                       <div className="mt-16 flex justify-end space-x-2">
                         <Button
@@ -216,14 +230,14 @@ export const RoleList = () => {
                             setOpen(false);
                           }}
                         >
-                          Cancel
+                          {t('buttons.cancel')}
                         </Button>
                         <Button
                           loading={isLoading}
                           type="submit"
                           className="inline-flex justify-center rounded-md border border-transparent bg-primary px-4 py-2 text-sm font-medium text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                         >
-                          Save Changes
+                          {t('buttons.saveChanges')}
                         </Button>
                       </div>
                     </form>
@@ -234,6 +248,17 @@ export const RoleList = () => {
           </div>
         </Dialog>
       </Transition>
+      {updatedRole && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t('roles.successTitle')}
+          message={t('roles.successMessage')}
+          detail={updatedRole}
+          confirmLabel={t('buttons.close')}
+          onClose={() => setUpdatedRole(null)}
+        />
+      )}
     </div>
   );
 };

@@ -13,6 +13,7 @@ import { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
 import { QueryActionCreatorResult } from '@reduxjs/toolkit/dist/query/core/buildInitiate';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 
 interface DataSourceSelectionProps {
   dagId: string;
@@ -28,6 +29,7 @@ export default function DataSourceSelection({
   refetch,
 }: DataSourceSelectionProps) {
   const [newPipeline, setNewPipeline] = useState('');
+  const [updatedPipeline, setUpdatedPipeline] = useState<string | null>(null);
 
   const [updateProcessPipelineById] = useUpdateProcessPipelineByIdMutation();
   const { t } = useTranslation();
@@ -86,18 +88,29 @@ export default function DataSourceSelection({
                 // NEED TO BE CHANGED !!!
                 setTimeout(() => {
                   refetch();
-                  toast.success('Pipeline is updated !');
+                  setUpdatedPipeline(newPipeline);
                   setNewPipeline('');
                 }, 3000);
               })
               .catch(() => {
-                toast.error('An error has occured');
+                toast.error(t('dataSourceSelection.errorMessage'));
               });
           }}
         >
           {t('dataSourceSelection.save')}
         </Button>
       </div>
+      {updatedPipeline && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t('dataSourceSelection.successTitle')}
+          message={t('dataSourceSelection.successMessage')}
+          detail={updatedPipeline}
+          confirmLabel={t('buttons.close')}
+          onClose={() => setUpdatedPipeline(null)}
+        />
+      )}
     </div>
   );
 }

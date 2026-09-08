@@ -165,7 +165,9 @@
     "teamDesc": "Demander l'accès pour tout le monde dans votre équipe de domaine",
     "teamHit": "Vous demandez l'accès au nom de votre équipe. Une fois la demande approuvée, tous les membres de votre équipe auront accès à ces données.",
     "teamPlaceholder": "Sélectionnez votre équipe",
-    "user": "Utilisateur"
+    "user": "Utilisateur",
+    "successTitle": "Demande d'accès envoyée",
+    "requestFailed": "Échec de la demande d'accès"
   },
   "accessType": {
     "private": "privé",
@@ -334,7 +336,8 @@
     "success": "Succès",
     "successMessage": "Une nouvelle chaîne de processus a été créée !",
     "title": "Ajouter une chaîne de processus",
-    "unknown": "Inconnu"
+    "unknown": "Inconnu",
+    "successTitle": "Chaîne de traitement créée"
   },
   "addTeamSidebar": {
     "addTeam": "Ajouter une équipe",
@@ -382,7 +385,10 @@
     "username_Required": "Le nom d'utilisateur est requis et longueur minimale est 4 caractères",
     "userRole": "Role utilisateur",
     "validEmail": "Une adresse e-mail valide est requise",
-    "verifyEmails": "Vérifie Emails"
+    "verifyEmails": "Vérifie Emails",
+    "successTitle": "Utilisateur créé",
+    "successMessage": "Le compte utilisateur a été créé avec succès.",
+    "errorMessage": "Échec de la création de l'utilisateur. Veuillez réessayer."
   },
   "adminModalsSidebars": {
     "btnDel": "Supprimer",
@@ -487,7 +493,10 @@
     "backupRestoreList": "Liste des sauvegardes/restaurations",
     "searchForBackups": "Rechercher ...",
     "ShowDisabledBackups": "Afficher les processus désactivés",
-    "viewAndManageBackups": "Voir et gérer vos sauvegardes/restaurations"
+    "viewAndManageBackups": "Voir et gérer vos sauvegardes/restaurations",
+    "restoreStartedTitle": "Restauration lancée",
+    "restoreStartedMessage": "La restauration a été lancée avec succès.",
+    "restoreError": "Échec du lancement de la restauration"
   },
   "buttons": {
     "cancel": "Annuler",
@@ -549,8 +558,10 @@
       "submitButton": "Soumettre la demande",
       "cancelButton": "Annuler",
       "successMessage": "Demande d'accès soumise avec succès.",
-      "errorMessage": "Échec de la soumission. Veuillez réessayer."
-    }
+      "errorMessage": "Échec de la soumission. Veuillez réessayer.",
+      "successTitle": "Demande d'accès envoyée"
+    },
+    "tagsLabel": "Étiquettes"
   },
   "charts": {
     "pageSubtitle": "Parcourez et gérez vos graphiques",
@@ -617,7 +628,15 @@
     "reconnect": "Reconnecter",
     "testConnection": "Tester la connexion",
     "token": "Jeton d'authentification",
-    "tokenHelp": "Jeton Bearer avec permissions de lecture pour les jeux de données"
+    "tokenHelp": "Jeton Bearer avec permissions de lecture pour les jeux de données",
+    "connectionSuccess": "Connexion au système COHIS réussie",
+    "errors": {
+      "connectionFailed": "Échec de la connexion au système COHIS",
+      "invalidToken": "Échec de l'authentification : jeton invalide",
+      "accessDenied": "Accès refusé : autorisations insuffisantes",
+      "endpointNotFound": "Point de terminaison COHIS introuvable : veuillez vérifier l'URL",
+      "timeout": "Délai de connexion dépassé : le système COHIS ne répond pas"
+    }
   },
   "common": {
     "add": "Ajouter",
@@ -635,6 +654,9 @@
     "checking": "vérification...",
     "notSet": "Non défini",
     "lastUpdate": "Dernière mise à jour",
+    "yes": "Oui",
+    "no": "Non",
+    "optional": "facultatif",
     "refresh": "Actualiser",
     "retry": "Réessayer",
     "limitedAccessWarning": "Certains éléments peuvent ne pas être visibles en raison d'un accès limité. Vous n'êtes pas assigné à une organisation ou une équipe !"
@@ -683,7 +705,9 @@
     "searchRedirBtn": "Créer un contrat de données",
     "searchRedirMsg": "Contrat de données non trouvé ?",
     "searchSugg": "Suggestions",
-    "searchTitle": "Rechercher un contrat de données existant"
+    "searchTitle": "Rechercher un contrat de données existant",
+    "editSuccessTitle": "Produit de données mis à jour",
+    "edit": "Modifier"
   },
   "dashboardFeature": {
     "pageSubtitle": "Parcourez et gérez vos tableaux de bord",
@@ -1027,7 +1051,8 @@
       "toConfirmSuffix": "pour confirmer.",
       "inputMismatch": "Veuillez taper 'rollback' pour confirmer.",
       "errorMessage": "Échec de la restauration du contrat",
-      "successMessage": "Retourné avec succès {{contractName}}"
+      "successMessage": "Retourné avec succès {{contractName}}",
+      "successTitle": "Contrat restauré"
     }
   },
   "dataContractDetails": {
@@ -1192,7 +1217,9 @@
       "failedToLoadTeams": "Impossible de charger votre équipe. Veuillez réessayer.",
       "organization": "Organisation",
       "selectDomain": "Sélectionnez un domaine",
-      "failedToLoadDomains": "Impossible de charger les domaines"
+      "failedToLoadDomains": "Impossible de charger les domaines",
+      "successTitle": "Produit de données créé",
+      "error": "Échec de la création du produit de données. Veuillez réessayer."
     },
     "back": "Retour",
     "backTitle": "Retour à la liste des produits de données",
@@ -1253,7 +1280,12 @@
       "team": "Équipe:",
       "teamOnly": "Équipe Seulement",
       "noSearchResultsTitle": "Aucun produit de données ne correspond à « {{query}} ».",
-      "tryDifferentSearch": "Essayez d'ajuster vos critères de recherche ou de filtre."
+      "tryDifferentSearch": "Essayez d'ajuster vos critères de recherche ou de filtre.",
+      "searchPlaceholder": "Rechercher des produits de données par nom",
+      "filtersButton": "Filtres",
+      "clearFilters": "Effacer",
+      "clickToSelect": "Cliquez pour sélectionner",
+      "selectedLabel": "Sélectionné"
     },
     "share": {
       "accessDuration": "Durée d'Accès",
@@ -1309,6 +1341,19 @@
     },
     "edit": {
       "teamOnlyToPrivateNotAllowed": "Vous ne pouvez pas changer un produit de données 'Équipe Seulement' en 'Privé'. Seul le passage à 'Public' est autorisé."
+    },
+    "lightweightWizard": {
+      "pipelineEditor": {
+        "title": "Éditeur de pipeline Apache Hop",
+        "placeholder": "Ceci est un espace réservé pour l'interface de l'éditeur Apache Hop.",
+        "instruction": "Cliquez dans cette zone pour simuler des modifications du pipeline.",
+        "save": "Enregistrer",
+        "unsavedChanges": "Vous avez des modifications non enregistrées",
+        "unsavedWarningTitle": "Modifications non enregistrées",
+        "unsavedWarningMessage": "Votre pipeline contient des modifications non enregistrées. Voulez-vous les enregistrer avant de quitter ?",
+        "continueEditing": "Continuer l'édition",
+        "discardChanges": "Abandonner les modifications"
+      }
     }
   },
   "dataProductAccessHistory": {
@@ -1503,7 +1548,8 @@
       "selectionInfo": "Only data products that contain data and are either created by you or ones you have requested access to can be selected for merging."
     },
     "success": {
-      "pipelineCreated": "pipeline de fusion créé avec succès!"
+      "pipelineCreated": "pipeline de fusion créé avec succès!",
+      "title": "Pipelines de données fusionnés"
     }
   },
   "dataProductsGovernance": {
@@ -1526,12 +1572,17 @@
     "usersTeamsFeature": "Équipes",
     "revokedSuccess": "Accès révoqué avec succès",
     "noUsersTitle": "Aucun utilisateur avec accès",
-    "noUsersDesc": "Aucun utilisateur n'a encore été autorisé à accéder à ce produit de données."
+    "noUsersDesc": "Aucun utilisateur n'a encore été autorisé à accéder à ce produit de données.",
+    "approvedSuccessTitle": "Demande approuvée",
+    "deniedSuccessTitle": "Demande refusée"
   },
   "dataSourceSelection": {
     "pipelineUsed": "Pipeline de données utilisé",
     "piplineTemplate": "Modèle de pipeline de données",
-    "save": "Enregistrer"
+    "save": "Enregistrer",
+    "successTitle": "Pipeline de données mis à jour",
+    "successMessage": "La chaîne de traitement utilise désormais le pipeline de données sélectionné.",
+    "errorMessage": "Échec de la mise à jour du pipeline de données. Veuillez réessayer."
   },
   "days": {
     "0": "Dimanche",
@@ -1590,7 +1641,8 @@
     "invitePending": "Cet e-mail a déjà une invitation en attente.",
     "inviteEmailExists": "L'adresse e-mail est déjà utilisée.",
     "inviteFailed": "L'invitation n'a pas pu être envoyée.",
-    "cancelBtn": "Annuler"
+    "cancelBtn": "Annuler",
+    "successTitle": "Organisation mise à jour"
   },
   "EditTeamSidebar": {
     "editTeam": "Modifier l'équipe",
@@ -1617,7 +1669,8 @@
     "cancelButton": "Annuler",
     "deleteButton": "Supprimer l'équipe",
     "deleteTeamSuccess": "Équipe supprimée avec succès",
-    "deleteTeamError": "Échec de la suppression de l'équipe. Veuillez réessayer."
+    "deleteTeamError": "Échec de la suppression de l'équipe. Veuillez réessayer.",
+    "deleteSuccessTitle": "Équipe supprimée"
   },
   "errors": {
     "accessTypeRequired": "Type d'accès est requis",
@@ -1735,7 +1788,16 @@
       "tipDescription": "Un bon contrat de données définit clairement les données à attendre. Ajoutez tous les champs nécessaires qui décrivent la structure de vos données.",
       "tipTitle": "Conseil Rapide",
       "title": "Contrat de Données Minimal",
-      "version": "Version"
+      "version": "Version",
+      "modeLabel": "Contrat de données",
+      "useExisting": "Utiliser un contrat existant",
+      "useExistingSub": "Sélectionnez parmi vos contrats",
+      "createNew": "Créer un nouveau contrat",
+      "createNewSub": "Définir le schéma en ligne",
+      "selectExisting": "Sélectionner un contrat de données",
+      "searchPlaceholder": "Rechercher des contrats...",
+      "noResults": "Aucun contrat trouvé",
+      "duplicateFieldName": "Un champ portant ce nom existe déjà"
     },
     "pipelineStep": {
       "createNewPipeline": "Créer un Nouveau Pipeline de Données",
@@ -1761,7 +1823,9 @@
       "tipDescription": "Choisissez un pipeline de données qui traite efficacement vos données. Le bon pipeline garantit que vos données sont correctement transformées pour l'analyse.",
       "tipTitle": "Conseil Rapide",
       "title": "Configuration du Pipeline de Données",
-      "useExistingPipeline": "Utiliser un Existant"
+      "useExistingPipeline": "Utiliser un Existant",
+      "searchPlaceholder": "Rechercher des pipelines...",
+      "noResults": "Aucun pipeline trouvé"
     },
     "productStep": {
       "addNewTag": "Nouveau Tag",
@@ -2069,7 +2133,9 @@
     "actionSuccess": {
       "close": "Fermer",
       "create": "Pipeline créé",
-      "delete": "Pipeline supprimé"
+      "delete": "Pipeline supprimé",
+      "template": "Enregistré comme modèle",
+      "upload": "Fichier téléversé"
     },
     "actions": {
       "addPipeline": "Ajouter un Pipeline de Données",
@@ -2138,7 +2204,11 @@
       "noPipelineData": "Aucune donnée de pipeline de données à sauvegarder",
       "pipelineSaved": "Pipeline de données enregistré avec succès",
       "pipelineSaveError": "Erreur lors de l'enregistrement du pipeline de données",
-      "pipelineSaveFailed": "Échec de l'enregistrement du pipeline de données"
+      "pipelineSaveFailed": "Échec de l'enregistrement du pipeline de données",
+      "pipelineValidated": "Pipeline de données validé avec succès",
+      "pipelineValidatedTitle": "Pipeline de données validé",
+      "pipelineValidateFailed": "Échec de la validation du pipeline de données",
+      "pipelineValidateError": "Une erreur est survenue lors de la validation du pipeline de données"
     },
     "upload": {
       "description": "Description",
@@ -2214,7 +2284,9 @@
     "resourceHeader": "Ressource",
     "teamHeader": "Équipe",
     "updateError": "Erreur de mise à jour de la demande",
-    "users": "utilisateurs"
+    "users": "utilisateurs",
+    "approvedSuccessTitle": "Demande approuvée",
+    "deniedSuccessTitle": "Demande refusée"
   },
   "roleLabels": {
     "organization_admin": "Administrateur d'organisation",
@@ -2340,7 +2412,9 @@
         "newPassPlaceholder": "Saisissez votre nouveau mot de passe",
         "confirmNewPass": "Confirmer le nouveau mot de passe",
         "confirmPassPlaceholder": "Confirmez votre nouveau mot de passe",
-        "updatePassword": "Mettre à jour le mot de passe"
+        "updatePassword": "Mettre à jour le mot de passe",
+        "successTitle": "Mot de passe mis à jour",
+        "currentPassRequired": "Veuillez saisir votre mot de passe actuel"
       },
       "title": "Profil",
       "subtitle": "Gérez les paramètres de votre compte, les informations de votre équipe et les détails de votre organisation.",
@@ -2393,8 +2467,13 @@
           "enterCode": "Veuillez saisir le code à 6 chiffres",
           "invalidCode": "Code de vérification invalide ou expiré",
           "emailInUse": "Cette adresse e-mail est déjà utilisée par un autre compte.",
-          "updateFailed": "Échec de la mise à jour de l'e-mail. Veuillez réessayer."
-        }
+          "updateFailed": "Échec de la mise à jour de l'e-mail. Veuillez réessayer.",
+          "sendFailed": "Échec de l'envoi du code de vérification",
+          "resendFailed": "Échec du renvoi du code de vérification"
+        },
+        "codeResent": "Un nouveau code de vérification a été envoyé.",
+        "successTitle": "E-mail mis à jour",
+        "successMessage": "Votre adresse e-mail a été mise à jour avec succès."
       },
       "givenNames": "Prénom ",
       "lastName2": "Nom de famille ",
@@ -2907,7 +2986,8 @@
     "teamNameRequired": "Le nom de l'équipe est requis.",
     "updateBtn": "Mettre à jour",
     "updatingBtn": "Mise à jour...",
-    "adminOf": "Admin · {{team}}"
+    "adminOf": "Admin · {{team}}",
+    "successTitle": "Équipe mise à jour"
   },
   "accessRequestList": {
     "actionSuccess": {
@@ -2989,6 +3069,23 @@
     "description": "Une erreur inattendue s'est produite lors de l'affichage de cette page. Vous pouvez recharger pour réessayer ou revenir à l'accueil.",
     "reload": "Recharger",
     "home": "Aller à l'accueil"
+  },
+  "roles": {
+    "title": "Rôles de l'application",
+    "subtitle": "Consultez et gérez les paramètres liés aux rôles de l'application.",
+    "colName": "Nom du rôle",
+    "colDescription": "Description",
+    "colComposite": "Composite",
+    "colClientRole": "Rôle client",
+    "edit": "Modifier",
+    "updateRole": "Modifier le rôle",
+    "nameRequired": "Le nom du rôle est obligatoire",
+    "descriptionRequired": "Veuillez fournir une description du rôle",
+    "namePlaceholder": "Saisissez le nom du rôle",
+    "descriptionPlaceholder": "Saisissez la description du rôle",
+    "successTitle": "Rôle mis à jour",
+    "successMessage": "Le rôle a été mis à jour avec succès.",
+    "errorMessage": "Échec de la mise à jour du rôle. Veuillez réessayer."
   },
   "apiError": {
     "supportCode": "Une erreur est survenue. Code d'assistance : {{code}}",

@@ -165,7 +165,9 @@
     "teamDesc": "Request access for everybody in your domain team",
     "teamHit": "You are requesting access on behalf of your team. Once approved, all members of your team will gain access to this data.",
     "teamPlaceholder": "Select your team",
-    "user": "User"
+    "user": "User",
+    "successTitle": "Access Requested",
+    "requestFailed": "Failed to request access"
   },
   "accessType": {
     "private": "private",
@@ -334,7 +336,8 @@
     "success": "Success",
     "successMessage": "A new Process Chain is created!",
     "title": "Add Process Chain",
-    "unknown": "Unknown"
+    "unknown": "Unknown",
+    "successTitle": "Process Chain Created"
   },
   "addTeamSidebar": {
     "addTeam": "Add Team",
@@ -386,7 +389,10 @@
     "username_Required": "Username is required, min length 4 chars",
     "userRole": "User role",
     "validEmail": "Valid email is required",
-    "verifyEmails": "Verify Emails"
+    "verifyEmails": "Verify Emails",
+    "successTitle": "User Created",
+    "successMessage": "The user account has been created successfully.",
+    "errorMessage": "Failed to create the user. Please try again."
   },
   "adminModalsSidebars": {
     "btnDel": "Delete",
@@ -491,7 +497,10 @@
     "backupRestoreList": "Backup/Restore List",
     "searchForBackups": "Search ...",
     "ShowDisabledBackups": "Show disabled",
-    "viewAndManageBackups": "View and manage your backup/restore"
+    "viewAndManageBackups": "View and manage your backup/restore",
+    "restoreStartedTitle": "Restore Started",
+    "restoreStartedMessage": "The restore has been started successfully.",
+    "restoreError": "Failed to start the restore"
   },
   "buttons": {
     "cancel": "Cancel",
@@ -553,8 +562,10 @@
       "submitButton": "Submit Request",
       "cancelButton": "Cancel",
       "successMessage": "Access request submitted successfully.",
-      "errorMessage": "Failed to submit request. Please try again."
-    }
+      "errorMessage": "Failed to submit request. Please try again.",
+      "successTitle": "Access Requested"
+    },
+    "tagsLabel": "Tags"
   },
   "charts": {
     "pageSubtitle": "Browse and manage your charts",
@@ -621,7 +632,15 @@
     "reconnect": "Reconnect",
     "testConnection": "Test Connection",
     "token": "Authentication Token",
-    "tokenHelp": "Bearer token with read permissions for datasets"
+    "tokenHelp": "Bearer token with read permissions for datasets",
+    "connectionSuccess": "Successfully connected to the COHIS system",
+    "errors": {
+      "connectionFailed": "Failed to connect to the COHIS system",
+      "invalidToken": "Authentication failed: invalid token",
+      "accessDenied": "Access denied: insufficient permissions",
+      "endpointNotFound": "COHIS endpoint not found: please check the URL",
+      "timeout": "Connection timeout: the COHIS system is not responding"
+    }
   },
   "common": {
     "add": "Add",
@@ -639,6 +658,9 @@
     "checking": "checking...",
     "notSet": "Not Set",
     "lastUpdate": "Last Update",
+    "yes": "Yes",
+    "no": "No",
+    "optional": "optional",
     "refresh": "Refresh",
     "retry": "Retry",
     "limitedAccessWarning": "Some elements may not be visible due to limited access. You are not assigned to any organization or team!"
@@ -687,7 +709,9 @@
     "searchRedirBtn": "Create Data Contract",
     "searchRedirMsg": "Data contract not found?",
     "searchSugg": "Suggestions",
-    "searchTitle": "Search for an existing data contract"
+    "searchTitle": "Search for an existing data contract",
+    "editSuccessTitle": "Data Product Updated",
+    "edit": "Change"
   },
   "dashboardFeature": {
     "pageSubtitle": "Browse and manage your dashboards",
@@ -1031,7 +1055,8 @@
       "toConfirmSuffix": "to confirm.",
       "inputMismatch": "Please type 'rollback' to confirm.",
       "errorMessage": "Failed to rollback contract",
-      "successMessage": "Successfully rolled back {{contractName}}"
+      "successMessage": "Successfully rolled back {{contractName}}",
+      "successTitle": "Contract Rolled Back"
     }
   },
   "dataContractDetails": {
@@ -1196,7 +1221,9 @@
       "failedToLoadTeams": "Failed to load your team. Please try again.",
       "organization": "Organization",
       "selectDomain": "Select Domain",
-      "failedToLoadDomains": "Failed to load domains"
+      "failedToLoadDomains": "Failed to load domains",
+      "successTitle": "Data Product Created",
+      "error": "Failed to create the data product. Please try again."
     },
     "back": "Back",
     "backTitle": "Back to Data Products",
@@ -1257,7 +1284,12 @@
       "team": "Team:",
       "teamOnly": "Team Only",
       "noSearchResultsTitle": "No data products match \"{{query}}\".",
-      "tryDifferentSearch": "Try adjusting your search or filter criteria."
+      "tryDifferentSearch": "Try adjusting your search or filter criteria.",
+      "searchPlaceholder": "Search for data products by name",
+      "filtersButton": "Filters",
+      "clearFilters": "Clear",
+      "clickToSelect": "Click to select",
+      "selectedLabel": "Selected"
     },
     "share": {
       "accessDuration": "Access Duration",
@@ -1313,6 +1345,19 @@
     },
     "edit": {
       "teamOnlyToPrivateNotAllowed": "You cannot change a Team Only data product to Private. Only change to Public is allowed."
+    },
+    "lightweightWizard": {
+      "pipelineEditor": {
+        "title": "Apache Hop Pipeline Editor",
+        "placeholder": "This is a placeholder for the Apache Hop editor interface.",
+        "instruction": "Click anywhere in this area to simulate making changes to the pipeline.",
+        "save": "Save",
+        "unsavedChanges": "You have unsaved changes",
+        "unsavedWarningTitle": "Unsaved Changes",
+        "unsavedWarningMessage": "You have unsaved changes in your pipeline. Do you want to save before exiting?",
+        "continueEditing": "Continue Editing",
+        "discardChanges": "Discard Changes"
+      }
     }
   },
   "dataProductAccessHistory": {
@@ -1503,7 +1548,8 @@
       "selectionInfo": "Only data products that contain data and are either created by you or ones you have requested access to can be selected for merging."
     },
     "success": {
-      "pipelineCreated": "Merge data pipeline created successfully!"
+      "pipelineCreated": "Merge data pipeline created successfully!",
+      "title": "Data Pipelines Merged"
     }
   },
   "dataProductsGovernance": {
@@ -1526,12 +1572,17 @@
     "usersOrganizationsFeature": "Organizations",
     "usersTeamsFeature": "Teams",
     "noUsersTitle": "No Users With Access",
-    "noUsersDesc": "No users have been granted access to this data product yet."
+    "noUsersDesc": "No users have been granted access to this data product yet.",
+    "approvedSuccessTitle": "Request Approved",
+    "deniedSuccessTitle": "Request Denied"
   },
   "dataSourceSelection": {
     "pipelineUsed": "Used Data Pipeline",
     "piplineTemplate": "Data Pipeline Template",
-    "save": "Save"
+    "save": "Save",
+    "successTitle": "Data Pipeline Updated",
+    "successMessage": "The process chain now uses the selected data pipeline.",
+    "errorMessage": "Failed to update the data pipeline. Please try again."
   },
   "days": {
     "0": "Sunday",
@@ -1590,7 +1641,8 @@
     "invitePending": "This email already has a pending invitation.",
     "inviteEmailExists": "The email address is already in use.",
     "inviteFailed": "The invitation could not be sent.",
-    "cancelBtn": "Cancel"
+    "cancelBtn": "Cancel",
+    "successTitle": "Organization Updated"
   },
   "EditTeamSidebar": {
     "editTeam": "Edit Team",
@@ -1617,7 +1669,8 @@
     "cancelButton": "Cancel",
     "deleteButton": "Delete Team",
     "deleteTeamSuccess": "Team deleted successfully",
-    "deleteTeamError": "Failed to delete team. Please try again."
+    "deleteTeamError": "Failed to delete team. Please try again.",
+    "deleteSuccessTitle": "Team Deleted"
   },
   "errors": {
     "accessTypeRequired": "Access type is required",
@@ -1735,7 +1788,16 @@
       "tipDescription": "A good data contract clearly defines what data to expect. Add all necessary fields that describe your data structure.",
       "tipTitle": "Quick Tip",
       "title": "Minimal Data Contract",
-      "version": "Version"
+      "version": "Version",
+      "modeLabel": "Data Contract",
+      "useExisting": "Use existing contract",
+      "useExistingSub": "Select from your contracts",
+      "createNew": "Create new contract",
+      "createNewSub": "Define schema inline",
+      "selectExisting": "Select Data Contract",
+      "searchPlaceholder": "Search contracts...",
+      "noResults": "No contracts found",
+      "duplicateFieldName": "A field with this name already exists"
     },
     "pipelineStep": {
       "createNewPipeline": "Create New Data Pipeline",
@@ -1761,7 +1823,9 @@
       "tipDescription": "Choose a data pipeline that processes your data efficiently. The right data pipeline ensures your data is transformed correctly for analysis.",
       "tipTitle": "Quick Tip",
       "title": "Data Pipeline Configuration",
-      "useExistingPipeline": "Use Existing"
+      "useExistingPipeline": "Use Existing",
+      "searchPlaceholder": "Search pipelines...",
+      "noResults": "No pipelines found"
     },
     "productStep": {
       "addNewTag": "New Tag",
@@ -2144,7 +2208,9 @@
     "actionSuccess": {
       "close": "Close",
       "create": "Pipeline Created",
-      "delete": "Pipeline Deleted"
+      "delete": "Pipeline Deleted",
+      "template": "Saved as Template",
+      "upload": "File Uploaded"
     },
     "actions": {
       "addPipeline": "Add Pipeline",
@@ -2213,7 +2279,11 @@
       "noPipelineData": "No pipeline data to save",
       "pipelineSaved": "Data Pipeline saved successfully",
       "pipelineSaveError": "Error saving data pipeline",
-      "pipelineSaveFailed": "Failed to save data pipeline"
+      "pipelineSaveFailed": "Failed to save data pipeline",
+      "pipelineValidated": "Data pipeline validated successfully",
+      "pipelineValidatedTitle": "Data Pipeline Validated",
+      "pipelineValidateFailed": "Failed to validate the data pipeline",
+      "pipelineValidateError": "An error occurred while validating the data pipeline"
     },
     "upload": {
       "description": "Description",
@@ -2289,7 +2359,9 @@
     "resourceHeader": "Resource",
     "teamHeader": "Team",
     "updateError": "Error updating request",
-    "users": "users"
+    "users": "users",
+    "approvedSuccessTitle": "Request Approved",
+    "deniedSuccessTitle": "Request Denied"
   },
   "roleLabels": {
     "organization_admin": "Organization Admin",
@@ -2415,7 +2487,9 @@
         "newPassPlaceholder": "Enter your new password",
         "confirmNewPass": "Confirm New Password",
         "confirmPassPlaceholder": "Confirm your new password",
-        "updatePassword": "Update Password"
+        "updatePassword": "Update Password",
+        "successTitle": "Password Updated",
+        "currentPassRequired": "Please enter your current password"
       },
       "title": "Profile",
       "subtitle": "Manage your account settings, team information, and organisation details.",
@@ -2468,8 +2542,13 @@
           "enterCode": "Please enter the 6-digit code",
           "invalidCode": "Invalid or expired verification code",
           "emailInUse": "This email address is already in use by another account.",
-          "updateFailed": "Failed to update email. Please try again."
-        }
+          "updateFailed": "Failed to update email. Please try again.",
+          "sendFailed": "Failed to send verification code",
+          "resendFailed": "Failed to resend verification code"
+        },
+        "codeResent": "A new verification code has been sent.",
+        "successTitle": "Email Updated",
+        "successMessage": "Your email address has been updated successfully."
       },
       "givenNames": "Given Names ",
       "lastName2": "Last name ",
@@ -2982,13 +3061,31 @@
     "teamNameRequired": "Team name is required.",
     "updateBtn": "Update",
     "updatingBtn": "Updating...",
-    "adminOf": "Admin · {{team}}"
+    "adminOf": "Admin · {{team}}",
+    "successTitle": "Team Updated"
   },
   "errorBoundary": {
     "title": "Something went wrong",
     "description": "An unexpected error occurred while rendering this page. You can reload to try again or go back to the home page.",
     "reload": "Reload",
     "home": "Go to home"
+  },
+  "roles": {
+    "title": "App Roles",
+    "subtitle": "View and manage settings related to app roles.",
+    "colName": "Role Name",
+    "colDescription": "Description",
+    "colComposite": "Composite",
+    "colClientRole": "Client Role",
+    "edit": "Edit",
+    "updateRole": "Update Role",
+    "nameRequired": "Role name is required",
+    "descriptionRequired": "Please provide a role description",
+    "namePlaceholder": "Enter role name",
+    "descriptionPlaceholder": "Enter role description",
+    "successTitle": "Role Updated",
+    "successMessage": "The role has been updated successfully.",
+    "errorMessage": "Failed to update the role. Please try again."
   },
   "apiError": {
     "supportCode": "Something went wrong. Support code: {{code}}",

@@ -13,6 +13,7 @@ import {
 } from '../shared/AdminSelector';
 import Modal from '@/common/components/ui/Modal';
 import { EMAIL_RE } from '../shared/types';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 
 interface EditOrgModalProps {
   isOpen: boolean;
@@ -53,16 +54,27 @@ export default function EditOrgModal({
   const [adminResult, setAdminResult] =
     useState<AdminSelectorResult>(EMPTY_ADMIN_RESULT);
   const [emailError, setEmailError] = useState('');
+  const [successState, setSuccessState] = useState<{
+    email: string | null;
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     if (data && isOpen) setOrgName(data.organization_name ?? '');
   }, [data, isOpen, orgId]);
+
+  // A leftover success screen from a previous edit must not surface again —
+  // neither while closed nor when reopened for a different (or the same) org.
+  useEffect(() => {
+    if (isOpen) setSuccessState(null);
+  }, [isOpen, orgId]);
 
   const reset = () => {
     setOrgName('');
     setOrgNameError('');
     setAdminResult(EMPTY_ADMIN_RESULT);
     setEmailError('');
+    setSuccessState(null);
   };
 
   const handleClose = () => {
@@ -126,11 +138,13 @@ export default function EditOrgModal({
             ? { message: adminResult.message.trim() }
             : {}),
         }).unwrap();
-        toast.success(
-          nameChanged
+        setSuccessState({
+          email: adminResult.email.trim(),
+          message: nameChanged
             ? t('editOrgSidebar.successNameUpdatedWithInvite')
-            : t('editOrgSidebar.successInviteSent')
-        );
+            : t('editOrgSidebar.successInviteSent'),
+        });
+        return;
       } catch (err: any) {
         const errorMsg: string = err?.data?.error?.toLowerCase() ?? '';
         const reason = errorMsg.includes('pending')
@@ -158,10 +172,13 @@ export default function EditOrgModal({
             organization_admin: adminResult.userId,
           } as any,
         }).unwrap();
-        toast.success(
-          changeMessage(nameChanged, adminResult.userId !== currentAdmin?.id)
-        );
-        handleClose();
+        setSuccessState({
+          email: null,
+          message: changeMessage(
+            nameChanged,
+            adminResult.userId !== currentAdmin?.id
+          ),
+        });
       } catch (err: any) {
         const msg: string = err?.data?.error ?? '';
         toast.error(
@@ -181,8 +198,10 @@ export default function EditOrgModal({
           ...(currentAdmin ? { organization_admin: currentAdmin.id } : {}),
         } as any,
       }).unwrap();
-      toast.success(changeMessage(nameChanged, false));
-      handleClose();
+      setSuccessState({
+        email: null,
+        message: changeMessage(nameChanged, false),
+      });
     } catch {
       toast.error(t('editOrgSidebar.errorMessage'));
     }
@@ -195,6 +214,20 @@ export default function EditOrgModal({
     (adminResult.mode === 'existing' && !adminResult.userId) ||
     (adminResult.mode === 'invite' &&
       (!adminResult.email.trim() || !EMAIL_RE.test(adminResult.email.trim())));
+
+  if (successState && isOpen) {
+    return (
+      <ConfirmationModal
+        variant="success"
+        solidIcon
+        title={t('editOrgSidebar.successTitle')}
+        message={successState.message}
+        detail={successState.email ?? undefined}
+        confirmLabel={t('buttons.close')}
+        onClose={handleClose}
+      />
+    );
+  }
 
   return (
     <Modal

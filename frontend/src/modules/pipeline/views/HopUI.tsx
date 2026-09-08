@@ -19,6 +19,7 @@ import {
 import { useGetPipelineQuery, useUpdatePipelineMutation } from '../pipeline';
 import { toast } from 'react-toastify';
 import { BackButton } from '@/common/components/ui/BackButton';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { ErrorState } from '@/common/components/ui/ErrorState';
@@ -97,6 +98,9 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
 
   const [updatePipeline] = useUpdatePipelineMutation();
   const [isValidating, setIsValidating] = useState(false);
+  const [validatedPipeline, setValidatedPipeline] = useState<string | null>(
+    null
+  );
 
   // RTK Query retains the old workspace response across a route remount. Do
   // not render that cached editor URL until this mount has received a fresh
@@ -347,9 +351,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
       });
 
       if ('data' in response && response.data.status === 'success') {
-        toast.success(t('pipeline.toast.pipelineValidated'), {
-          position: 'top-right',
-        });
+        setValidatedPipeline(data.name ?? '');
       } else {
         toast.error(t('pipeline.toast.pipelineValidateFailed'), {
           position: 'top-right',
@@ -888,6 +890,18 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
             {t('hop.closeFullScreen')}
           </button>
         </div>
+      )}
+
+      {validatedPipeline !== null && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t('pipeline.toast.pipelineValidatedTitle')}
+          message={t('pipeline.toast.pipelineValidated')}
+          detail={validatedPipeline || undefined}
+          confirmLabel={t('buttons.close')}
+          onClose={() => setValidatedPipeline(null)}
+        />
       )}
     </div>
   );

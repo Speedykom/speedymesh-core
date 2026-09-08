@@ -6,6 +6,7 @@ import { toast, Slide } from 'react-toastify';
 import { useMergePipelineMutation } from '@/modules/pipeline/pipeline';
 import getConfig from 'next/config';
 import secureLocalStorage from 'react-secure-storage';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { errorMetadata, logger } from '@/common/utils/logger';
 
 interface MergeDataProductProps {
@@ -31,6 +32,7 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
   const [pipelineNameError, setPipelineNameError] = useState<string | null>(
     null
   );
+  const [mergedPipeline, setMergedPipeline] = useState<string | null>(null);
 
   const validatePipelineName = (name: string) => {
     if (!name.trim()) {
@@ -122,8 +124,7 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
       }
 
       if ('data' in response && response.data.status === 'Success') {
-        showToast('success', t('dataProductMerge.success.pipelineCreated'));
-        window.location.href = `/pipelines/${pipelineName}`;
+        setMergedPipeline(pipelineName);
       } else {
         showToast('error', t('dataProductMerge.errors.mergeFailed'));
       }
@@ -150,6 +151,20 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
         setPipelineName={handlePipelineNameChange}
         isPipelineNameValid={!pipelineNameError}
       />
+      {mergedPipeline && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t('dataProductMerge.success.title')}
+          message={t('dataProductMerge.success.pipelineCreated')}
+          detail={mergedPipeline}
+          confirmLabel={t('buttons.continue')}
+          onConfirm={() => {
+            window.location.href = `/pipelines/${mergedPipeline}`;
+          }}
+          onClose={() => setMergedPipeline(null)}
+        />
+      )}
     </div>
   );
 };

@@ -13,6 +13,7 @@ import {
 } from '../shared/AdminSelector';
 import Modal from '@/common/components/ui/Modal';
 import { EMAIL_RE } from '../shared/types';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 
 export default function EditTeamModal({
   isOpen,
@@ -47,16 +48,27 @@ export default function EditTeamModal({
   const [adminResult, setAdminResult] =
     useState<AdminSelectorResult>(EMPTY_ADMIN_RESULT);
   const [inviteEmailError, setInviteEmailError] = useState('');
+  const [successState, setSuccessState] = useState<{
+    email: string | null;
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     if (teamData?.team && isOpen) setTeamName(teamData.team.name ?? '');
   }, [teamData, isOpen, selectedTeam]);
+
+  // A leftover success screen from a previous edit must not surface again —
+  // neither while closed nor when reopened for a different (or the same) team.
+  useEffect(() => {
+    if (isOpen) setSuccessState(null);
+  }, [isOpen, selectedTeam]);
 
   const reset = () => {
     setTeamName('');
     setTeamNameError('');
     setAdminResult(EMPTY_ADMIN_RESULT);
     setInviteEmailError('');
+    setSuccessState(null);
   };
 
   const handleClose = () => {
@@ -127,11 +139,13 @@ export default function EditTeamModal({
             ? { message: adminResult.message.trim() }
             : {}),
         }).unwrap();
-        toast.success(
-          nameChanged
+        setSuccessState({
+          email: adminResult.email.trim(),
+          message: nameChanged
             ? t('editTeamSidebar.successNameUpdatedWithInvite')
-            : t('editTeamSidebar.successInviteSent')
-        );
+            : t('editTeamSidebar.successInviteSent'),
+        });
+        return;
       } catch (err: any) {
         const errorMsg: string = err?.data?.error?.toLowerCase() ?? '';
         const reason = errorMsg.includes('pending')
@@ -156,10 +170,13 @@ export default function EditTeamModal({
           id: selectedTeam ?? '',
           body: { new_team_name: trimmed, new_admin_id: adminResult.userId },
         }).unwrap();
-        toast.success(
-          changeMessage(nameChanged, adminResult.userId !== currentAdmin?.id)
-        );
-        handleClose();
+        setSuccessState({
+          email: null,
+          message: changeMessage(
+            nameChanged,
+            adminResult.userId !== currentAdmin?.id
+          ),
+        });
       } catch (err: any) {
         const lower: string = (err?.data?.error ?? '').toLowerCase();
         toast.error(
@@ -181,8 +198,10 @@ export default function EditTeamModal({
           ...(currentAdmin ? { new_admin_id: currentAdmin.id } : {}),
         },
       }).unwrap();
-      toast.success(changeMessage(nameChanged, false));
-      handleClose();
+      setSuccessState({
+        email: null,
+        message: changeMessage(nameChanged, false),
+      });
     } catch (err: any) {
       const msg: string = (err?.data?.error ?? '').toLowerCase();
       toast.error(
@@ -200,6 +219,20 @@ export default function EditTeamModal({
     (adminResult.mode === 'existing' && !adminResult.userId) ||
     (adminResult.mode === 'invite' &&
       (!adminResult.email.trim() || !EMAIL_RE.test(adminResult.email.trim())));
+
+  if (successState && isOpen) {
+    return (
+      <ConfirmationModal
+        variant="success"
+        solidIcon
+        title={t('editTeamSidebar.successTitle')}
+        message={successState.message}
+        detail={successState.email ?? undefined}
+        confirmLabel={t('buttons.close')}
+        onClose={handleClose}
+      />
+    );
+  }
 
   return (
     <Modal

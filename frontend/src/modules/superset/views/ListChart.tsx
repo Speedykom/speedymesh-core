@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import getConfig from 'next/config';
 import { useTranslation } from 'react-i18next';
 import {
@@ -14,7 +14,7 @@ import {
   Eye,
 } from 'lucide-react';
 
-import { useGetChartsQuery } from '../superset';
+import { useGetChartsQuery, useLazyGetChartThumbnailQuery } from '../superset';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import EntityCard from '@/common/components/ui/EntityCard';
@@ -132,15 +132,24 @@ const ChartPreview = ({
   category: ChartCategory;
   accent: string;
 }) => {
-  const supersetUrl = process.env.NEXT_PUBLIC_SUPERSET_URL;
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+  const [fetchThumbnail, { data: fetchedThumbnail }] =
+    useLazyGetChartThumbnailQuery();
 
-  if (item.thumbnail_url) {
+  useEffect(() => {
+    fetchThumbnail(String(item.id));
+  }, [item.id, fetchThumbnail]);
+
+  useEffect(() => {
+    if (fetchedThumbnail) setThumbnailUrl(fetchedThumbnail);
+  }, [fetchedThumbnail]);
+
+  if (thumbnailUrl) {
     return (
-      // Superset supplies this remote URL at runtime, so Next image optimization
-      // cannot be safely configured at build time.
+      // The thumbnail is a runtime data URL returned by the authenticated API.
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={`${supersetUrl}${item.thumbnail_url}`}
+        src={thumbnailUrl}
         alt={item.slice_name}
         className="w-full h-full object-cover"
         onError={(e) => {

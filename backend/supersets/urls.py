@@ -4,6 +4,7 @@ from .views import (
     AddFavorite,
     CsrfTokenApi,
     EnableEmbed,
+    GetChartThumbnail,
     GetDashboardChartCount,
     GetEmbeddable,
     GetFavoriteStatus,
@@ -28,6 +29,7 @@ urlpatterns = [
         "dashboard/<str:id>/chart-count", GetDashboardChartCount.as_view(), name="superset-dashboard-chart-count"
     ),  # get dashboard chart count
     path("dashboard/<str:id>/thumbnail", GetThumbnail.as_view(), name="superset-get-thumbnail"),
+    path("chart/<str:id>/thumbnail", GetChartThumbnail.as_view(), name="superset-get-chart-thumbnail"),
     path(
         "dashboard/favorite-status/<str:query>", GetFavoriteStatus.as_view(), name="superset-favorite-status"
     ),  # get dashboard favorite status for current user

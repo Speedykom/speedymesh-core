@@ -478,6 +478,78 @@ class GetThumbnail(SupersetAPI):
         return Response({"errorMessage": "Failed to generate thumbnail"}, status=response.status_code)
 
 
+class GetChartThumbnail(SupersetAPI):
+    keycloak_scopes = {
+        "GET": "chart:read",
+    }
+
+    @swagger_auto_schema(
+        operation_summary="Get chart thumbnail",
+        operation_description="Returns the thumbnail image for a Superset chart. Triggers generation if none exists.",
+        tags=["Superset"],
+        responses={
+            200: openapi.Response(description="Thumbnail image (streaming)"),
+            202: "Thumbnail generation in progress",
+            500: "Internal server error",
+        },
+    )
+    @team_org_membership_required
+    def get(self, request, *args, **kwargs):
+        """
+        Endpoint for getting chart thumbnail. Mirrors GetThumbnail: the frontend
+        cannot fetch Superset's thumbnail_url directly (that requires a Superset
+        session cookie the browser never has), so this proxies it with the same
+        impersonated, team/org-gated authorization dashboards already use.
+        """
+        superset_base_url = os.getenv("SUPERSET_BASE_URL")
+        chart_id = kwargs["id"]
+        chart_meta_url = f"{superset_base_url}/chart/{chart_id}"
+        headers = self.authorize({})
+
+        try:
+            meta_data_response = requests.get(chart_meta_url, headers=headers)
+            if not meta_data_response.ok:
+                logger.error("Failed to fetch chart metadata (status code %d)", meta_data_response.status_code)
+                return Response(
+                    {"errorMessage": "Chart not found or inaccessible"}, status=meta_data_response.status_code
+                )
+
+            chart_data = meta_data_response.json()["result"]
+            thumbnail_url = chart_data.get("thumbnail_url")
+
+            if not thumbnail_url:
+                logger.info(f"No thumbnail exists for chart {chart_id}")
+                return self._trigger_thumbnail_generation(chart_id, headers)
+
+            superset_root_url = re.search(r"^(.*?)(?:/api/v\d+)?$", superset_base_url).group(1)
+            thumbnail_response = requests.get(f"{superset_root_url}{thumbnail_url}", headers=headers, stream=True)
+
+            if thumbnail_response.ok:
+                return StreamingHttpResponse(
+                    thumbnail_response.iter_content(chunk_size=None),
+                    status=thumbnail_response.status_code,
+                    content_type=thumbnail_response.headers.get("Content-Type"),
+                )
+
+            logger.error("Failed to read thumbnail (status code %d)", thumbnail_response.status_code)
+            return Response(
+                {"errorMessage": "Failed to read thumbnail from Superset"}, status=thumbnail_response.status_code
+            )
+
+        except Exception:
+            logger.exception("Unexpected error in thumbnail generation")
+            return Response({"errorMessage": "Internal server error during thumbnail processing"}, status=500)
+
+    def _trigger_thumbnail_generation(self, chart_id, headers):
+        """Explicitly trigger thumbnail generation if none exists"""
+        generate_url = f"{os.getenv('SUPERSET_BASE_URL')}/chart/{chart_id}/thumbnail"
+        response = requests.post(generate_url, headers=headers)
+
+        if response.status_code == 202:
+            return Response({"message": "Thumbnail generation in progress"}, status=202)
+        return Response({"errorMessage": "Failed to generate thumbnail"}, status=response.status_code)
+
+
 class GetFavoriteStatus(SupersetAPI):
     """
     API view to get dashboard favorite status for the current user

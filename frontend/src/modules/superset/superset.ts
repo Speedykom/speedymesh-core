@@ -59,6 +59,16 @@ const staggeredBaseQuery = retry(baseQuery, {
   maxRetries: 3,
 });
 
+const thumbnailResponseHandler = async (response: Response) =>
+  new Promise(async (resolve) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result);
+    reader.readAsDataURL(await response.blob());
+  });
+
+const thumbnailValidateStatus = (response: Response) =>
+  response.ok && response.status !== 202;
+
 export const thumbnailApi = createApi({
   reducerPath: 'thumbnailApi',
   baseQuery: staggeredBaseQuery,
@@ -66,15 +76,16 @@ export const thumbnailApi = createApi({
     getDashboardThumbnail: builder.query<string, string>({
       query: (id) => ({
         url: `/superset/dashboard/${id}/thumbnail`,
-        responseHandler: async (response: Response) =>
-          new Promise(async (resolve) => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve(reader.result);
-            reader.readAsDataURL(await response.blob());
-          }),
-        validateStatus: (response: Response) => {
-          return response.ok && response.status !== 202;
-        },
+        responseHandler: thumbnailResponseHandler,
+        validateStatus: thumbnailValidateStatus,
+      }),
+      keepUnusedDataFor: 300,
+    }),
+    getChartThumbnail: builder.query<string, string>({
+      query: (id) => ({
+        url: `/superset/chart/${id}/thumbnail`,
+        responseHandler: thumbnailResponseHandler,
+        validateStatus: thumbnailValidateStatus,
       }),
       keepUnusedDataFor: 300,
     }),
@@ -106,4 +117,5 @@ export const { useGetChartsQuery } = chartApi;
 export const {
   useGetDashboardThumbnailQuery,
   useLazyGetDashboardThumbnailQuery,
+  useLazyGetChartThumbnailQuery,
 } = thumbnailApi;

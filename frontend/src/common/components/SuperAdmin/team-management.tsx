@@ -14,68 +14,11 @@ import { useState, useEffect } from 'react';
 import CreateTeamModal from './sidebars/add-team';
 import EditTeam from './sidebars/edit-team';
 import { SearchInput } from '@/common/components/ui/SearchInput';
+import { Status } from '@/common/components/ui/Status';
 import Pagination from '@/common/components/ui/Pagination';
 import { usePermission } from '@/common/hooks/use-permission';
 
 type TeamRow = OrganizationResponse['teams'][number];
-
-function StatusBadge({
-  hasAdmin,
-  hasPendingInvite,
-}: {
-  hasAdmin: boolean;
-  hasPendingInvite: boolean;
-}) {
-  const { t } = useTranslation();
-  if (hasAdmin) {
-    return (
-      <span className="inline-flex items-center gap-[6px] px-2.5 py-1 rounded-full text-[12.5px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-        <svg className="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
-          <circle cx="6" cy="6" r="6" fill="#d1fae5" />
-          <path
-            d="M3.5 6l1.8 1.8L8.5 4.5"
-            stroke="#059669"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-        {t('teamsPage.status.active')}
-      </span>
-    );
-  }
-  if (hasPendingInvite) {
-    return (
-      <span className="inline-flex items-center gap-[6px] px-2.5 py-1 rounded-full text-[12.5px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
-        <svg className="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
-          <circle cx="6" cy="6" r="6" fill="#fef3c7" />
-          <path
-            d="M6 3.5v3l1.5 1.5"
-            stroke="#d97706"
-            strokeWidth="1.3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-        {t('teamsPage.status.awaitingAdmin')}
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-[6px] px-2.5 py-1 rounded-full text-[12.5px] font-medium bg-gray-100 text-gray-500 border border-gray-200">
-      <svg className="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
-        <circle cx="6" cy="6" r="6" fill="#e5e7eb" />
-        <path
-          d="M3.5 6h5"
-          stroke="#9ca3af"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-        />
-      </svg>
-      {t('teamsPage.status.noAdmin')}
-    </span>
-  );
-}
 
 export default function TeamManagement({
   teams,
@@ -172,12 +115,28 @@ export default function TeamManagement({
       key: 'status',
       header: t('teamsPage.table.statusColumn'),
       widthClass: 'w-[15%]',
-      render: (item) => (
-        <StatusBadge
-          hasAdmin={!!item.attributes?.team_admin?.[0]}
-          hasPendingInvite={!!item.pending_invitation?.email}
-        />
-      ),
+      render: (item) => {
+        const hasAdmin = !!item.attributes?.team_admin?.[0];
+        const hasPendingInvite = !!item.pending_invitation?.email;
+        return (
+          <Status
+            status={
+              hasAdmin
+                ? 'active'
+                : hasPendingInvite
+                  ? 'awaiting_admin'
+                  : 'no_admin'
+            }
+            label={
+              hasAdmin
+                ? t('teamsPage.status.active')
+                : hasPendingInvite
+                  ? t('teamsPage.status.awaitingAdmin')
+                  : t('teamsPage.status.noAdmin')
+            }
+          />
+        );
+      },
     },
     {
       key: 'administrator',
@@ -297,8 +256,8 @@ export default function TeamManagement({
                   setEditModalOpen(true);
                   setTeamId(item.id);
                 }}
-                title={t('dataContract.editDataContract.editButton')}
-                aria-label={t('dataContract.editDataContract.editButton')}
+                title={t('teamsPage.editBtn')}
+                aria-label={t('teamsPage.editBtn')}
                 className="inline-flex items-center justify-center p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
               >
                 <Edit3 size={16} />
@@ -311,8 +270,8 @@ export default function TeamManagement({
                   setDeleteOpen(true);
                   setTeamId(item.id);
                 }}
-                title={t('organizationDetails.deleteBtn')}
-                aria-label={t('organizationDetails.deleteBtn')}
+                title={t('teamsPage.deleteBtn')}
+                aria-label={t('teamsPage.deleteBtn')}
                 className="inline-flex items-center justify-center p-2 text-red-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
               >
                 <Trash2 size={16} />

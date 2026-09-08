@@ -422,7 +422,7 @@
     "adminsManagementHeader": "Organization Management",
     "createOrgBtn": "Create Organization",
     "deleteBtn": "Delete",
-    "edit": "Edit",
+    "editBtn": "Edit",
     "inactiveLabel": "Inactive",
     "manageOrganizationsDescription": "Manage organizations and their administrators",
     "numberOfTeamsHeader": "Number of teams",
@@ -2932,6 +2932,8 @@
   "teamsPage": {
     "title": "Teams",
     "subtitle": "Manage your organization's teams",
+    "editBtn": "Edit",
+    "deleteBtn": "Delete",
     "table": {
       "statusColumn": "Status",
       "administratorColumn": "Administrator",

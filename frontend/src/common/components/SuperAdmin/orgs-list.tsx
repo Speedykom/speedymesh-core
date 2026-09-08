@@ -133,7 +133,7 @@ export default function OrganizationList() {
     {
       key: 'admin',
       header: t('adminsManagement.adminHeader'),
-      widthClass: 'w-[30%]',
+      widthClass: 'w-[32%]',
       render: (item) => {
         const hasAdmin = !!item.organization_admin;
         const hasPendingInvite = pendingOrgAdminInvites.has(item?.id);
@@ -249,6 +249,8 @@ export default function OrganizationList() {
                 setSelectedOrg(item?.id);
                 setEditSidebar(true);
               }}
+              title={t('adminsManagement.editBtn')}
+              aria-label={t('adminsManagement.editBtn')}
               className="inline-flex items-center justify-center p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
             >
               <Edit3 size={16} />
@@ -260,6 +262,8 @@ export default function OrganizationList() {
                   setIsOpen(true);
                   setSelectedOrg(item?.id);
                 }}
+                title={t('adminsManagement.deleteBtn')}
+                aria-label={t('adminsManagement.deleteBtn')}
                 className="inline-flex items-center justify-center p-2 text-red-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
               >
                 <Trash2 size={16} />

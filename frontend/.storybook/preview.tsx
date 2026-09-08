@@ -10,6 +10,13 @@ const preview: Preview = {
         date: /Date$/i,
       },
     },
+    options: {
+      // Sort component groups (e.g. UI/Avatar, UI/Button) alphabetically
+      storySort: (a, b) =>
+        a.title === b.title
+          ? 0
+          : a.title.localeCompare(b.title, undefined, { numeric: true }),
+    },
   },
   decorators: [
     (Story) => (

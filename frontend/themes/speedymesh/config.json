@@ -6,13 +6,18 @@
     "main": "/speedymesh/speedymesh.png",
     "favicon": "/speedymesh/favicon-speedymesh.png",
     "notification": "/speedymesh/notification.png",
-    "drawer": "/speedykom/speedykom-logo.png"
+    "drawer": "/speedykom/speedykom-logo.png",
+    "loader": "/speedymesh/favicon-speedymesh.png"
   },
   "footer": {
-    "partnerLogo": { "enabled": false, "src": "", "alt": "", "href": null }
+    "partnerLogo": { "enabled": false, "src": "", "alt": "", "href": null },
+    "poweredBySpeedyMesh": false
   },
   "features": {
     "cohis": false
+  },
+  "landing": {
+    "layout": "marketing"
   },
   "i18nOverrides": {
     "en": {},

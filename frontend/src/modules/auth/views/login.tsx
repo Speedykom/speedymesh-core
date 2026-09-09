@@ -12,19 +12,27 @@ export default function LoginForm() {
 
   return (
     <>
-      <div className="font-poppins bg-white hidden md:flex flex-row justify-center items-center h-[80vh] gap-x-40">
-        <div className="space-y-8">
+      <div className="font-poppins bg-white hidden md:flex flex-row justify-center items-center h-[80vh] gap-x-16 lg:gap-x-40 px-8 lg:px-24">
+        <div className="space-y-8 max-w-xl">
           <div className="space-y-4">
             <h1 className="font-bold text-5xl text-gray-900 ">
               {t('login.WelcomeMessage')}
             </h1>
-            <div className="max-w-xl">
-              <p className="text-gray-600 text-lg leading-relaxed whitespace-nowrap">
-                {t('login.WelcomeText')}
-              </p>
-              <p className="text-gray-600 text-lg leading-relaxed whitespace-nowrap">
-                {t('login.WelcomeText2')}
-              </p>
+            <div>
+              {branding.appFullName ? (
+                <p className="text-gray-600 text-lg leading-relaxed">
+                  {branding.appFullName}
+                </p>
+              ) : (
+                <>
+                  <p className="text-gray-600 text-lg leading-relaxed">
+                    {t('login.WelcomeText')}
+                  </p>
+                  <p className="text-gray-600 text-lg leading-relaxed">
+                    {t('login.WelcomeText2')}
+                  </p>
+                </>
+              )}
             </div>
           </div>
           {/* Keep this stable element identifier. */}
@@ -62,12 +70,20 @@ export default function LoginForm() {
               {t('login.WelcomeMessage')}
             </h1>
             <div>
-              <p className="text-gray-600 text-sm leading-relaxed">
-                {t('login.WelcomeText')}
-              </p>
-              <p className="text-gray-600 text-sm leading-relaxed">
-                {t('login.WelcomeText2')}
-              </p>
+              {branding.appFullName ? (
+                <p className="text-gray-600 text-sm leading-relaxed">
+                  {branding.appFullName}
+                </p>
+              ) : (
+                <>
+                  <p className="text-gray-600 text-sm leading-relaxed">
+                    {t('login.WelcomeText')}
+                  </p>
+                  <p className="text-gray-600 text-sm leading-relaxed">
+                    {t('login.WelcomeText2')}
+                  </p>
+                </>
+              )}
             </div>
           </div>
           {/* Keep this stable element identifier. */}

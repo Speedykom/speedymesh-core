@@ -1,10 +1,13 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import { branding } from '@/common/config/branding';
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion, useScroll, useTransform, useInView } from 'framer-motion';
 import { useAuth } from '@/common/hooks/use-auth';
 import { sourceSans } from '@/lib/typography';
 import meshWaveImg from '@/assets/mesh-wave.png';
+import LoginForm from '@/modules/auth/views/login';
 import {
   ArrowRight,
   Network,
@@ -1758,7 +1761,7 @@ function Footer() {
 }
 
 /* ── Page ────────────────────────────────────────────────────── */
-export default function LandingPage() {
+function LandingPage() {
   const { signInWithKeyCloak } = useAuth();
 
   return (
@@ -1779,4 +1782,64 @@ export default function LandingPage() {
       <Footer />
     </div>
   );
+}
+
+// Footer row for the 'welcome' landing layout — mirrors the Keycloak login
+// theme's footer (keycloak/theme/<name>/login/login.ftl): a "Powered by
+// SpeedyMesh" mark, the deployment's partner logo, and Terms/Privacy links.
+function WelcomeFooter() {
+  const { t } = useTranslation();
+
+  return (
+    <footer className="flex items-center justify-center flex-wrap gap-x-10 gap-y-3 px-6 py-6 text-[11px] text-gray-400">
+      {branding.footer.poweredBySpeedyMesh && (
+        <div className="flex items-center gap-1.5">
+          <span>{t('footer.poweredBy')}</span>
+          <Image
+            src="/speedymesh/speedymesh.png"
+            alt="SpeedyMesh"
+            width={80}
+            height={16}
+            className="h-4 w-auto"
+          />
+        </div>
+      )}
+      {branding.footer.partnerLogo.enabled &&
+        branding.footer.partnerLogo.src && (
+          <Image
+            src={branding.footer.partnerLogo.src}
+            alt={branding.footer.partnerLogo.alt}
+            width={170}
+            height={40}
+            className="w-[170px] h-auto opacity-90"
+          />
+        )}
+      <div className="flex gap-3">
+        <Link href="/footer/terms-of-service" className="hover:text-gray-600">
+          {t('footer.termsOfService')}
+        </Link>
+        <Link href="/footer/privacy" className="hover:text-gray-600">
+          {t('footer.privacy')}
+        </Link>
+      </div>
+    </footer>
+  );
+}
+
+// Root route (`/`). Branded welcome screen by default (branding.landing.layout
+// === 'welcome') so any new theme gets a themed pre-login page for free —
+// speedymesh opts into the marketing page above via its config.json.
+export default function Index() {
+  if (branding.landing.layout === 'welcome') {
+    return (
+      <div className="min-h-screen flex flex-col bg-white">
+        <div className="flex-1 flex items-center justify-center">
+          <LoginForm />
+        </div>
+        <WelcomeFooter />
+      </div>
+    );
+  }
+
+  return <LandingPage />;
 }

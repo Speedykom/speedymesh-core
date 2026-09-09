@@ -57,8 +57,22 @@ export interface HomeConfig {
   workspaceCards: WorkspaceCardConfig[];
 }
 
+export interface LandingConfig {
+  // 'marketing' renders the SpeedyMesh public marketing page at `/`.
+  // 'welcome' renders the simple branded welcome screen instead (LoginForm
+  // + the "Powered by SpeedyMesh" / partner-logo footer, mirroring the
+  // Keycloak login theme's footer). Defaults to 'welcome' so any new theme
+  // gets a branded welcome page with no extra config; speedymesh opts back
+  // into the marketing page explicitly.
+  layout: 'marketing' | 'welcome';
+}
+
 export interface BrandingConfig {
   appName: string;
+  // Full descriptive name shown under "Welcome to {appName}" on the welcome
+  // landing page (e.g. appName "AU-DOHP", appFullName "African Union
+  // Digital One Health Platform"). Empty means no second line.
+  appFullName: string;
   appDomain: string;
   // Visual theme key — selects the active color file
   // (public/themes/<theme>-theme.css). This is branding only and is
@@ -70,14 +84,20 @@ export interface BrandingConfig {
     favicon: string;
     notification: string;
     drawer: string;
+    // Icon shown inside the spinning PageLoader/InlineLoader. Kept separate
+    // from `favicon` so a theme can tune it independently (the browser-tab
+    // favicon and the in-loader mark don't always want the same crop/size).
+    loader: string;
   };
   footer: {
     partnerLogo: PartnerLogoConfig;
+    poweredBySpeedyMesh: boolean;
   };
   features: {
     cohis: boolean;
   };
   home: HomeConfig;
+  landing: LandingConfig;
   i18nOverrides: {
     en: Record<string, unknown>;
     fr: Record<string, unknown>;
@@ -86,6 +106,7 @@ export interface BrandingConfig {
 
 const DEFAULTS: BrandingConfig = {
   appName: 'SpeedyMesh',
+  appFullName: '',
   appDomain: 'speedymesh.io',
   theme: 'speedymesh',
   logos: {
@@ -93,6 +114,7 @@ const DEFAULTS: BrandingConfig = {
     favicon: '/speedymesh/favicon-speedymesh.png',
     notification: '/speedymesh/notification.png',
     drawer: '/speedykom/speedykom-logo.png',
+    loader: '/speedymesh/favicon-speedymesh.png',
   },
   footer: {
     partnerLogo: {
@@ -101,6 +123,7 @@ const DEFAULTS: BrandingConfig = {
       alt: '',
       href: null,
     },
+    poweredBySpeedyMesh: true,
   },
   features: {
     cohis: false,
@@ -108,6 +131,9 @@ const DEFAULTS: BrandingConfig = {
   home: {
     layout: 'dashboard',
     workspaceCards: [],
+  },
+  landing: {
+    layout: 'welcome',
   },
   i18nOverrides: {
     en: {},
@@ -120,6 +146,7 @@ const raw = THEME_CONFIGS[SELECTED_THEME] ?? THEME_CONFIGS[DEFAULT_THEME];
 // Shallow-merge each section over defaults so a partial config file still works.
 export const branding: BrandingConfig = {
   appName: raw.appName ?? DEFAULTS.appName,
+  appFullName: raw.appFullName ?? DEFAULTS.appFullName,
   appDomain: raw.appDomain ?? DEFAULTS.appDomain,
   theme: raw.theme ?? DEFAULTS.theme,
   logos: { ...DEFAULTS.logos, ...(raw.logos ?? {}) },
@@ -128,6 +155,8 @@ export const branding: BrandingConfig = {
       ...DEFAULTS.footer.partnerLogo,
       ...(raw.footer?.partnerLogo ?? {}),
     },
+    poweredBySpeedyMesh:
+      raw.footer?.poweredBySpeedyMesh ?? DEFAULTS.footer.poweredBySpeedyMesh,
   },
   features: {
     ...DEFAULTS.features,
@@ -139,6 +168,9 @@ export const branding: BrandingConfig = {
   home: {
     layout: raw.home?.layout ?? DEFAULTS.home.layout,
     workspaceCards: raw.home?.workspaceCards ?? DEFAULTS.home.workspaceCards,
+  },
+  landing: {
+    layout: raw.landing?.layout ?? DEFAULTS.landing.layout,
   },
   i18nOverrides: {
     en: raw.i18nOverrides?.en ?? DEFAULTS.i18nOverrides.en,

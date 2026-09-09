@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { branding } from '@/common/config/branding';
 
 /** Full branded spinner — no background, just the animation. */
 export const PageLoader = () => {
@@ -11,8 +12,8 @@ export const PageLoader = () => {
           style={{
             animationDuration: '2.4s',
             border: '2px solid transparent',
-            borderTopColor: '#275297',
-            borderRightColor: '#56a09a',
+            borderTopColor: 'rgb(var(--color-primary-700))',
+            borderRightColor: 'rgb(var(--color-primary-400))',
           }}
         />
         {/* Fast inner ring — counter-rotating */}
@@ -22,14 +23,14 @@ export const PageLoader = () => {
             animationDuration: '1.2s',
             animationDirection: 'reverse',
             border: '2px solid transparent',
-            borderTopColor: '#56a09a',
-            borderLeftColor: '#275297',
+            borderTopColor: 'rgb(var(--color-primary-400))',
+            borderLeftColor: 'rgb(var(--color-primary-700))',
           }}
         />
-        {/* Mesh icon */}
+        {/* Deployment logo */}
         <Image
-          src="/speedymesh/favicon-speedymesh.png"
-          alt="Loading"
+          src={branding.logos.loader}
+          alt={`${branding.appName} logo`}
           width={28}
           height={28}
           className="relative object-contain"
@@ -52,8 +53,8 @@ export const InlineLoader = ({
       className="w-4 h-4 rounded-full animate-spin flex-shrink-0"
       style={{
         border: '2px solid transparent',
-        borderTopColor: '#275297',
-        borderRightColor: '#56a09a',
+        borderTopColor: 'rgb(var(--color-primary-700))',
+        borderRightColor: 'rgb(var(--color-primary-400))',
       }}
     />
     <span className="text-sm text-gray-400">{label}</span>

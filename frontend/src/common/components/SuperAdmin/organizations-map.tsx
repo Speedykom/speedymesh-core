@@ -16,6 +16,7 @@ import OrganizationNode from './OrganizationNode';
 import { useTranslation } from 'react-i18next';
 import AgreementEdge from './AgreementEdge';
 import AgreementDialog from './AgreementDialog';
+import { StatCard } from '@/common/components/ui/StatCard';
 import { useCallback, useMemo, useState } from 'react';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import { Building2, Database, FileText, Link2, X } from 'lucide-react';
@@ -468,43 +469,35 @@ export default function OrganizationsMap() {
                     icon: Building2,
                     label: t('dataContract.consumers'),
                     value: organizations.length,
-                    iconCls: 'text-primary bg-primary-50',
+                    accent: 'text-primary bg-primary-50',
                   },
                   {
                     icon: Link2,
                     label: t('OrgMap.agreements'),
                     value: totalAgreements,
-                    iconCls: 'text-primary bg-primary-50',
+                    accent: 'text-primary bg-primary-50',
                   },
                   {
                     icon: Database,
                     label: t('menu.dataProducts'),
                     value: data_product_count,
-                    iconCls: 'text-blue-600 bg-blue-50',
+                    accent: 'text-blue-600 bg-blue-50',
                   },
                   {
                     icon: FileText,
                     label: t('menu.dataContracts'),
                     value: data_contract_count,
-                    iconCls: 'text-purple-600 bg-purple-50',
+                    accent: 'text-purple-600 bg-purple-50',
                   },
-                ].map(({ icon: Icon, label, value, iconCls }) => (
-                  <div
+                ].map(({ icon, label, value, accent }) => (
+                  <StatCard
                     key={label}
-                    className="rounded-[12px] border border-[#e5e7eb] bg-[#f9fafb] p-3"
-                  >
-                    <div
-                      className={`w-8 h-8 rounded-[8px] flex items-center justify-center mb-2 ${iconCls}`}
-                    >
-                      <Icon size={15} />
-                    </div>
-                    <p className="text-[20px] font-normal text-[#111827] leading-none">
-                      {value}
-                    </p>
-                    <p className="text-[11px] text-[#6b7280] mt-1 leading-tight">
-                      {label}
-                    </p>
-                  </div>
+                    variant="hero"
+                    icon={icon}
+                    label={label}
+                    value={value}
+                    accent={accent}
+                  />
                 ))}
               </div>
               <div className="mt-auto pt-4">

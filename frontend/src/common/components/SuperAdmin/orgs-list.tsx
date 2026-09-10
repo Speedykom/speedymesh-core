@@ -1,18 +1,30 @@
 import {
   useListOrganizationsQuery,
   useListInvitationsQuery,
+  useGetOrganizationsMapQuery,
 } from '@/modules/admin/admin';
 import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Edit3, Trash2, Building2 } from 'lucide-react';
+import {
+  Plus,
+  Edit3,
+  Trash2,
+  Building2,
+  Mail,
+  User,
+  Clock,
+} from 'lucide-react';
 import DeleteTeamModal from './delete-team';
 import CreateOrgModal from './create-org-modal';
 import EditOrgSidebar from './sidebars/edit-org';
 import { Status } from '@/common/components/ui/Status';
 import { SearchInput } from '@/common/components/ui/SearchInput';
+import { Avatar } from '@/common/components/ui/Avatar';
+import Button from '@/common/components/ui/Button';
 import PageHeading from '@/common/components/ui/PageHeading';
 import OrganizationsMap from './organizations-map';
 import Pagination from '@/common/components/ui/Pagination';
@@ -25,11 +37,17 @@ type TeamsFilter = 'all' | '0' | '1-5' | '6+';
 
 export default function OrganizationList() {
   const { t } = useTranslation();
-  const { data: testData, isFetching } = useListOrganizationsQuery() as {
+  const {
+    data: testData,
+    isLoading: isOrgsLoading,
+    isFetching,
+  } = useListOrganizationsQuery() as {
     data?: { organizations: any[] };
+    isLoading: boolean;
     isFetching: boolean;
   };
   const { data: invitationsData } = useListInvitationsQuery();
+  const { isLoading: isMapLoading } = useGetOrganizationsMapQuery();
 
   const pendingOrgAdminInvites = new Map(
     invitationsData?.invitations
@@ -139,83 +157,63 @@ export default function OrganizationList() {
         const hasPendingInvite = pendingOrgAdminInvites.has(item?.id);
         if (hasAdmin) {
           return (
-            <div>
-              <p className="text-sm font-medium text-gray-800">
-                {item.organization_admin.firstName}{' '}
-                {item.organization_admin.lastName}
-              </p>
-              <p className="text-xs text-gray-400">
-                {item.organization_admin.email}
-              </p>
-              {hasPendingInvite && (
-                <div className="mt-1.5 flex items-start gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 w-fit max-w-[220px]">
-                  <svg
-                    className="w-3.5 h-3.5 text-amber-500 flex-shrink-0 mt-px"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                  >
-                    <path
-                      d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM8 5v3.5l2 2"
-                      stroke="currentColor"
-                      strokeWidth="1.4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                  <div className="min-w-0">
-                    <p className="text-[11.5px] font-semibold text-amber-700 leading-tight">
-                      {t('adminsManagement.adminHandoverLabel')}
-                    </p>
-                    <p className="text-[11px] text-amber-600 truncate leading-tight">
-                      {pendingOrgAdminInvites.get(item.id)?.invited_email}
-                    </p>
+            <div className="flex items-start gap-2">
+              <Avatar
+                firstName={item.organization_admin.firstName}
+                lastName={item.organization_admin.lastName}
+                size="sm"
+              />
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-gray-800 truncate">
+                  {item.organization_admin.firstName}{' '}
+                  {item.organization_admin.lastName}
+                </p>
+                <p className="text-xs text-gray-400 truncate">
+                  {item.organization_admin.email}
+                </p>
+                {hasPendingInvite && (
+                  <div className="mt-1.5 flex items-start gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 w-fit max-w-[220px]">
+                    <Clock className="w-3.5 h-3.5 text-amber-500 flex-shrink-0 mt-px" />
+                    <div className="min-w-0">
+                      <p className="text-[11.5px] font-semibold text-amber-700 leading-tight">
+                        {t('adminsManagement.adminHandoverLabel')}
+                      </p>
+                      <p className="text-[11px] text-amber-600 truncate leading-tight">
+                        {pendingOrgAdminInvites.get(item.id)?.invited_email}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           );
         }
         if (hasPendingInvite) {
           return (
             <div className="flex items-start gap-2">
-              <div className="w-7 h-7 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-                <svg
-                  className="w-3.5 h-3.5 text-amber-600"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                >
-                  <rect
-                    x="1.5"
-                    y="3.5"
-                    width="13"
-                    height="9"
-                    rx="1.5"
-                    stroke="currentColor"
-                    strokeWidth="1.3"
-                  />
-                  <path
-                    d="M1.5 5.5l6.5 4 6.5-4"
-                    stroke="currentColor"
-                    strokeWidth="1.3"
-                    strokeLinecap="round"
-                  />
-                </svg>
+              <div className="w-7 h-7 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
+                <Mail className="w-3.5 h-3.5 text-amber-600" />
               </div>
               <div className="min-w-0">
-                <p className="text-[12px] text-amber-600 leading-tight">
-                  {t('adminsManagement.adminInviteSentLabel')}
-                </p>
-                <p className="text-[13px] font-medium text-[#111827] leading-tight truncate mt-0.5">
+                <p className="text-sm font-medium text-gray-800 truncate">
                   {pendingOrgAdminInvites.get(item.id)?.invited_email}
+                </p>
+                <p className="text-xs text-amber-600 leading-tight">
+                  {t('adminsManagement.adminInviteSentLabel')}
                 </p>
               </div>
             </div>
           );
         }
         return (
-          <span className="text-sm italic text-gray-400">
-            {t('adminsManagement.adminNotAssigned')}
-          </span>
+          <div className="flex items-start gap-2">
+            <div className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
+              <User className="w-3.5 h-3.5 text-gray-400" />
+            </div>
+            <span className="text-sm italic text-gray-400">
+              {t('adminsManagement.adminNotAssigned')}
+            </span>
+          </div>
         );
       },
     },
@@ -243,37 +241,43 @@ export default function OrganizationList() {
           !item.organization_admin && !pendingOrgAdminInviteIds.has(item?.id);
         return (
           <div className="flex items-center gap-1">
-            <button
-              type="button"
+            <Button
+              variant="ghost-round"
+              size="sm"
+              icon={Edit3}
+              aria-label={t('adminsManagement.edit')}
               onClick={() => {
                 setSelectedOrg(item?.id);
                 setEditSidebar(true);
               }}
               title={t('adminsManagement.editBtn')}
-              aria-label={t('adminsManagement.editBtn')}
-              className="inline-flex items-center justify-center p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
-            >
-              <Edit3 size={16} />
-            </button>
+            />
             {isDraft && (
-              <button
-                type="button"
+              <Button
+                variant="ghost-danger"
+                size="sm"
+                icon={Trash2}
+                aria-label={t('adminsManagement.delete')}
                 onClick={() => {
                   setIsOpen(true);
                   setSelectedOrg(item?.id);
                 }}
                 title={t('adminsManagement.deleteBtn')}
-                aria-label={t('adminsManagement.deleteBtn')}
-                className="inline-flex items-center justify-center p-2 text-red-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-              >
-                <Trash2 size={16} />
-              </button>
+              />
             )}
           </div>
         );
       },
     },
   ];
+
+  if (isOrgsLoading || isMapLoading) {
+    return (
+      <div className="flex items-center justify-center py-24">
+        <PageLoader />
+      </div>
+    );
+  }
 
   return (
     <div className="h-full flex flex-col overflow-visible gap-6">
@@ -311,13 +315,14 @@ export default function OrganizationList() {
           className="w-full sm:flex-1"
         />
         <div className="flex items-center gap-3 w-full sm:w-auto">
-          <button
+          <Button
+            variant="primary"
+            icon={Plus}
+            className="flex-1 sm:flex-none whitespace-nowrap"
             onClick={() => setCreateModalOpen(true)}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap"
           >
-            <Plus size={15} />
             {t('adminsManagement.createOrgBtn')}
-          </button>
+          </Button>
           <FilterPanel
             className="flex-1 sm:flex-none"
             activeCount={activeFiltersCount}

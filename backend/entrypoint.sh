@@ -36,4 +36,10 @@ python manage.py create_predefined_domains
 # failure here must not keep the backend down.
 python manage.py backfill_organization_admins || echo "organization_admin backfill failed, team creation stays denied for unrecorded organizations"
 
+# Keycloak only imports realm.json once per realm and silently skips it on
+# every later boot, so the Superset client's stored redirect_uri can drift
+# from SUPERSET_PUBLIC_URL and break Superset login (SPEED-875, SPEED-1003).
+# Idempotent; a failure here must not keep the backend down.
+python manage.py reconcile_keycloak_client_urls || echo "Keycloak Superset client reconciliation failed, redirect_uri may be stale"
+
 exec "$@"

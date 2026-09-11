@@ -50,6 +50,7 @@ from utils.keycloak_auth import (
 )
 from utils.minio import client
 from utils.notification_service import NotificationService
+from utils.superset_urls import compute_superset_urls
 from utils.yaml_generator import DataProductYamlGenerator
 
 from .datalens_superset import (
@@ -413,63 +414,6 @@ class DataProductViewSet(ViewSet):
             return tuple(map(int, (version_str or "1.0.0").split(".")[:3]))
         except (ValueError, AttributeError):
             return (1, 0, 0)
-
-    def _compute_superset_urls(self):
-        """Compute Superset root and API base URLs from env.
-        Priority:
-          1) NGINX_SUPERSET_DOMAIN_NAME + DOMAIN_SUFFIX -> https://<resolved-host>
-          1b) NGINX_SUPERSET_GUEST_DOMAIN_NAME + DOMAIN_SUFFIX (fallback)
-          2) SUPERSET_PUBLIC_URL (supports ${DOMAIN_SUFFIX})
-          3) SUPERSET_BASE_URL (may include /api/v1) -> strip to root and add /api/v1 for API
-        Returns: (superset_root_url, superset_api_base_url)
-        """
-        try:
-            domain_suffix = os.getenv("DOMAIN_SUFFIX", "").strip()
-
-            def resolve_host(value: str) -> str:
-                v = (value or "").strip()
-                if not v:
-                    return ""
-                # Replace ${DOMAIN_SUFFIX}
-                v = re.sub(r"\$\{DOMAIN_SUFFIX\}", domain_suffix, v)
-                v = v.lstrip(".") if v.startswith(".") else v
-                # Ensure scheme
-                if not v.startswith("http://") and not v.startswith("https://"):
-                    v = f"https://{v}"
-                return v
-
-            superset_root_url = ""
-
-            # 1) Primary NGINX external host
-            nginx_superset = os.getenv("NGINX_SUPERSET_DOMAIN_NAME", "").strip()
-            if not superset_root_url and nginx_superset:
-                superset_root_url = resolve_host(nginx_superset)
-
-            # 1b) Guest domain fallback
-            if not superset_root_url:
-                nginx_guest = os.getenv("NGINX_SUPERSET_GUEST_DOMAIN_NAME", "").strip()
-                if nginx_guest:
-                    superset_root_url = resolve_host(nginx_guest)
-
-            # 2) Public URL fallback
-            if not superset_root_url:
-                public_url = os.getenv("SUPERSET_PUBLIC_URL", "").strip()
-                if public_url:
-                    superset_root_url = resolve_host(public_url)
-
-            # 3) Legacy base URL (may include /api/v1); use only for shape, never surface :8088 externally
-            if not superset_root_url:
-                superset_base_url = os.getenv("SUPERSET_BASE_URL", "").strip()
-                if superset_base_url:
-                    root = re.sub(r"/api/v\d+$", "", superset_base_url)
-                    superset_root_url = resolve_host(root)
-
-            if superset_root_url:
-                superset_api_base_url = f"{superset_root_url}/api/v1"
-                return superset_root_url, superset_api_base_url
-        except Exception:
-            pass
-        return "", ""
 
     @swagger_auto_schema(
         operation_summary="List all data products",
@@ -910,7 +854,7 @@ class DataProductViewSet(ViewSet):
                 "status": "success",
                 "data_product": DataProductSerializer(data_product).data,
             }
-            superset_root_url, _api_base = self._compute_superset_urls()
+            superset_root_url, _api_base = compute_superset_urls()
             if superset_root_url:
                 response_data["superset_root_url"] = superset_root_url
 
@@ -1205,7 +1149,7 @@ class DataProductViewSet(ViewSet):
             chart_request = request.data.get("chart") or request.data
             normalize_chart_request(chart_request)
 
-            superset_root_url, fallback_api_base = self._compute_superset_urls()
+            superset_root_url, fallback_api_base = compute_superset_urls()
             superset_api_base = (os.getenv("SUPERSET_BASE_URL") or fallback_api_base or "").strip()
             if not superset_api_base:
                 return Response(

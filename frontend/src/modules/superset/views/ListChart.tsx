@@ -22,6 +22,7 @@ import { useRouter } from 'next/router';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { PageLoader } from '@/common/components/ui/PageLoader';
+import Button from '@/common/components/ui/Button';
 import { ModuleGate } from '@/common/components/ui/ModuleGate';
 
 type ChartItem = {
@@ -567,18 +568,20 @@ const EnabledChartList = ({
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
           {headerAction ??
             (!filterByDagId && (
-              <button
+              <Button
+                variant="primary"
+                size="lg"
+                icon={BarChart2}
                 onClick={() =>
                   window.open(
                     `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/add`,
                     '_blank'
                   )
                 }
-                className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-[40px] px-5 bg-primary hover:bg-primary-hover text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
+                className="flex-1 sm:flex-none"
               >
-                <BarChart2 className="w-[18px] h-[18px]" />
                 {t('charts.createChartBtn')}
-              </button>
+              </Button>
             ))}
 
           <FilterPanel
@@ -591,7 +594,7 @@ const EnabledChartList = ({
               setSortBy('default');
             }}
             label={t('adminsManagement.filtersBtn')}
-            clearLabel={t('adminsManagement.filterClear')}
+            clearLabel={t('buttons.clear')}
             sections={[
               ...(vizCategories.length > 1
                 ? [
@@ -632,12 +635,9 @@ const EnabledChartList = ({
 
         {hasActiveFilters && (
           <div className="sm:ml-auto flex items-center gap-3">
-            <button
-              onClick={clearAll}
-              className="text-[14px] text-primary hover:underline"
-            >
+            <Button variant="link" onClick={clearAll}>
               {t('charts.clearFilters')}
-            </button>
+            </Button>
           </div>
         )}
       </div>

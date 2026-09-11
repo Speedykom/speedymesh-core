@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertCircle } from 'lucide-react';
 import { UploadZone } from '@/common/components/ui/UploadZone';
 import { getUploadErrorMessage } from '@/common/utils/uploadError';
+import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
 
@@ -167,34 +168,28 @@ export const UploadPipeline = ({
 
       {/* Footer */}
       <div className="flex items-center gap-3 pt-4 border-t border-[#e5e7eb]">
-        <button
-          type="button"
+        <Button
+          variant="neutral"
+          size="lg"
           onClick={cancel}
           disabled={isLoading}
-          className="flex-1 h-[42px] rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#1f2937] hover:bg-gray-50 transition-colors disabled:opacity-50"
+          className="flex-1"
         >
           {t('buttons.cancel')}
-        </button>
-        <button
+        </Button>
+        <Button
           type="submit"
+          variant="primary"
+          size="lg"
+          loading={isLoading}
           disabled={
-            !!errors.name ||
-            !!errors.description ||
-            acceptedFiles.length === 0 ||
-            isLoading
+            !!errors.name || !!errors.description || acceptedFiles.length === 0
           }
           onClick={handleSubmit((values: any) => onFinish(values))}
-          className="flex-1 h-[42px] rounded-[10px] bg-primary text-[14px] text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary-hover"
+          className="flex-1"
         >
-          {isLoading ? (
-            <span className="flex items-center justify-center gap-2">
-              <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              {t('pipeline.upload.fileUpload.upload')}
-            </span>
-          ) : (
-            t('pipeline.upload.fileUpload.upload')
-          )}
-        </button>
+          {t('pipeline.upload.fileUpload.upload')}
+        </Button>
       </div>
     </form>
   );

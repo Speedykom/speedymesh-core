@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import {
-  Button,
   Select,
   SelectItem,
   MultiSelect,
@@ -45,6 +44,7 @@ import { branding } from '@/common/config/branding';
 import Tabs from '@/common/components/ui/Tabs';
 import { periods } from '@/common/utils/dhis2';
 import type { Template, Period, Unit } from '../interface';
+import Button from '@/common/components/ui/Button';
 
 type TemplateConfig = {
   Icon: LucideIcon;
@@ -549,7 +549,7 @@ export const CreatePipelineModal = ({
       onPrevious={() => setCurrentStep((p) => Math.max(0, p - 1))}
       onNext={() => setCurrentStep((p) => Math.min(STEPS.length - 1, p + 1))}
       onSubmit={() => handleSubmit(onFinish)()}
-      nextLabel={t('dataProduct.add.nextButton')}
+      nextLabel={t('buttons.next')}
       submitLabel={t('pipeline.actions.createPipeline')}
       cancelLabel={t('buttons.cancel')}
       isSubmitDisabled={
@@ -724,9 +724,8 @@ export const CreatePipelineModal = ({
                   <div className="flex justify-center">
                     <Button
                       type="button"
+                      size="lg"
                       loading={resourcesIsLoading}
-                      disabled={resourcesIsLoading}
-                      className="bg-primary hover:bg-primary/90 border-0 text-white font-medium px-8 py-2.5 rounded-lg transition-colors duration-200 shadow-sm"
                       onClick={onConnexion}
                     >
                       {resourcesIsLoading ? 'Connecting...' : 'Test Connection'}

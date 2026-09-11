@@ -3,6 +3,7 @@ import { Eye, Trash2, Check, MousePointerClick } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
 import EntityCard from '@/common/components/ui/EntityCard';
+import Button from '@/common/components/ui/Button';
 import { Status } from '@/common/components/ui/Status';
 
 interface ProductCardProps {
@@ -144,17 +145,17 @@ export default function ProductCard({
     };
     if (onDelete) {
       secondaryAction = (
-        <button
+        <Button
+          variant="neutral"
+          icon={Trash2}
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
             onDelete();
           }}
-          className="h-9 w-9 flex-shrink-0 flex items-center justify-center border border-[#EBE6E8] rounded-[6px] text-[#717171] hover:text-red-500 hover:border-red-200 hover:bg-red-50 transition-colors"
+          className="flex-shrink-0"
           aria-label="Delete data product"
-        >
-          <Trash2 className="w-[15px] h-[15px]" />
-        </button>
+        />
       );
     }
   } else {

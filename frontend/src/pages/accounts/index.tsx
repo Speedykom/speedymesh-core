@@ -7,6 +7,8 @@ import {
   Plus,
   Search,
   Mail,
+  UserPlus,
+  X as XIcon,
 } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
@@ -48,6 +50,7 @@ import {
 } from '@/common/components/ui/FilterPanel';
 import { EMAIL_RE } from '@/common/components/SuperAdmin/shared/types';
 import PageHeading from '@/common/components/ui/PageHeading';
+import Button from '@/common/components/ui/Button';
 
 const ROLE_INVITE_PERMISSIONS: Record<string, string[]> = {
   super_admin: ['organization_admin'],
@@ -275,6 +278,23 @@ const CircleCheckIcon = () => (
   </svg>
 );
 
+const ResendIcon = () => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+    <path d="M3 3v5h5" />
+  </svg>
+);
+
 const TrashIcon = () => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -397,32 +417,24 @@ const RowActions = ({
   onDelete: () => void;
 }) => (
   <div className="flex items-center gap-2">
-    <button
+    <Button
+      variant="ghost"
+      icon={isEnabled ? BanIcon : CircleCheckIcon}
       onClick={isEnabled ? onDisable : onEnable}
       disabled={isSuperAdmin}
       data-testid={`um-toggle-${username ?? ''}`}
       title={isEnabled ? disableLabel : enableLabel}
       aria-label={isEnabled ? disableLabel : enableLabel}
-      className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
-        isSuperAdmin
-          ? 'text-gray-300 cursor-not-allowed'
-          : isEnabled
-            ? 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'
-            : 'text-[#10b981] hover:bg-emerald-50 hover:text-[#059669]'
-      }`}
-    >
-      {isEnabled ? <BanIcon /> : <CircleCheckIcon />}
-    </button>
-    <button
+    />
+    <Button
+      variant="ghost-danger"
+      icon={TrashIcon}
       onClick={onDelete}
       disabled={isSuperAdmin}
       data-testid={`um-delete-${username ?? ''}`}
       title={deleteLabel}
       aria-label={deleteLabel}
-      className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${isSuperAdmin ? 'text-gray-300 cursor-not-allowed' : 'text-[#ef4444] hover:bg-red-50 hover:text-[#dc2626]'}`}
-    >
-      <TrashIcon />
-    </button>
+    />
   </div>
 );
 
@@ -628,14 +640,17 @@ function InviteUserModal({
       subtitle={t('usersView.inviteModal.subtitle')}
       footer={
         <>
-          <button
+          <Button
+            variant="neutral"
+            size="lg"
             onClick={onClose}
             disabled={isLoading}
-            className="px-5 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
           >
-            {t('usersView.inviteModal.cancel')}
-          </button>
-          <button
+            {t('buttons.cancel')}
+          </Button>
+          <Button
+            variant="primary"
+            size="lg"
             onClick={handleSend}
             disabled={
               isLoading ||
@@ -648,12 +663,11 @@ function InviteUserModal({
               teamMode === 'create' ||
               (showOrgSelector && !targetId)
             }
-            className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading
               ? t('usersView.inviteModal.sending')
               : t('usersView.inviteModal.send')}
-          </button>
+          </Button>
         </>
       }
     >
@@ -696,8 +710,9 @@ function InviteUserModal({
                 <span className="text-red-500">*</span>
               </label>
               {(orgMode !== null || pendingNewOrg) && (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="xs"
                   onClick={() => {
                     setOrgMode(null);
                     setTargetId('');
@@ -705,10 +720,9 @@ function InviteUserModal({
                     setPendingOrgName('');
                     setOrgError('');
                   }}
-                  className="text-[12.5px] text-gray-400 hover:text-gray-600 transition-colors"
                 >
-                  {t('editTeamSidebar.cancelChange')}
-                </button>
+                  {t('buttons.cancel')}
+                </Button>
               )}
             </div>
 
@@ -721,18 +735,18 @@ function InviteUserModal({
                   <span className="text-[11px] text-primary font-semibold uppercase tracking-wide">
                     {t('usersView.inviteModal.newOrg')}
                   </span>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    icon={XIcon}
+                    aria-label={t('buttons.cancel')}
                     onClick={() => {
                       setTargetId('');
                       setPendingNewOrg(false);
                       setPendingOrgName('');
                       setOrgMode(null);
                     }}
-                    className="text-gray-400 hover:text-gray-600 transition-colors text-lg leading-none"
-                  >
-                    ×
-                  </button>
+                  />
                 </div>
               </div>
             ) : orgMode === null ? (
@@ -793,8 +807,9 @@ function InviteUserModal({
                 </span>
               </label>
               {(teamMode !== null || pendingNewTeam) && (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="xs"
                   onClick={() => {
                     setTeamMode(null);
                     setTargetId('');
@@ -802,10 +817,9 @@ function InviteUserModal({
                     setPendingTeamName('');
                     setTeamError('');
                   }}
-                  className="text-[12.5px] text-gray-400 hover:text-gray-600 transition-colors"
                 >
-                  {t('editTeamSidebar.cancelChange')}
-                </button>
+                  {t('buttons.cancel')}
+                </Button>
               )}
             </div>
 
@@ -818,18 +832,18 @@ function InviteUserModal({
                   <span className="text-[11px] text-primary font-semibold uppercase tracking-wide">
                     {t('usersView.inviteModal.newTeam')}
                   </span>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    icon={XIcon}
+                    aria-label={t('buttons.cancel')}
                     onClick={() => {
                       setTargetId('');
                       setPendingTeamName('');
                       setPendingNewTeam(false);
                       setTeamMode(null);
                     }}
-                    className="text-gray-400 hover:text-gray-600 transition-colors text-lg leading-none"
-                  >
-                    ×
-                  </button>
+                  />
                 </div>
               </div>
             ) : teamMode === null ? (
@@ -934,7 +948,7 @@ function DisableUserModal({
       message={t('usersView.disableModal.description', { name: user.name })}
       detail={user.email}
       confirmLabel={t('usersView.disableModal.confirm')}
-      cancelLabel={t('usersView.disableModal.cancel')}
+      cancelLabel={t('buttons.cancel')}
       requireConfirmationText={t('usersView.disableModal.confirmWord')}
       confirmationPrompt={
         <>
@@ -994,7 +1008,7 @@ function EnableUserModal({
       message={t('usersView.enableModal.description', { name: user.name })}
       detail={user.email}
       confirmLabel={t('usersView.enableModal.confirm')}
-      cancelLabel={t('usersView.enableModal.cancel')}
+      cancelLabel={t('buttons.cancel')}
       requireConfirmationText={t('usersView.enableModal.confirmWord')}
       confirmationPrompt={
         <>
@@ -1038,7 +1052,7 @@ function DeleteUserModal({
       message={t('usersView.deleteModal.description', { name: user.name })}
       detail={user.email}
       confirmLabel={t('usersView.deleteModal.confirm')}
-      cancelLabel={t('usersView.deleteModal.cancel')}
+      cancelLabel={t('buttons.cancel')}
       requireConfirmationText={t('usersView.deleteModal.confirmWord')}
       confirmationPrompt={
         <>
@@ -1371,9 +1385,9 @@ function buildUserColumns(
     render: (user) => (
       <RowActions
         isEnabled={user.enabled}
-        enableLabel={t('usersView.actions.enable')}
-        disableLabel={t('usersView.actions.disable')}
-        deleteLabel={t('usersView.actions.delete')}
+        enableLabel={t('buttons.enable')}
+        disableLabel={t('buttons.disable')}
+        deleteLabel={t('buttons.delete')}
         isSuperAdmin={user.realm_role?.includes('super_admin') ?? false}
         username={user.username}
         onEnable={() => onTarget.enable(user)}
@@ -1489,45 +1503,26 @@ function buildInvitationColumns(
       render: (inv) => {
         const isPending = inv.status === 'pending';
         const resendLabel = t('usersView.invitations.resend');
-        const cancelLabel = t('usersView.invitations.cancel');
+        const cancelLabel = t('buttons.cancel');
 
         return (
           <div className="flex items-center gap-2">
-            <button
+            <Button
+              variant="ghost"
+              icon={ResendIcon}
               disabled={!isPending}
               onClick={() => onAction.resend(inv.id)}
               title={resendLabel}
               aria-label={resendLabel}
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
-                isPending
-                  ? 'text-primary hover:bg-primary-50 hover:text-primary-hover'
-                  : 'text-gray-300 cursor-not-allowed'
-              }`}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                <path d="M3 3v5h5" />
-              </svg>
-            </button>
+            />
 
-            <button
+            <Button
+              variant="ghost-danger"
+              icon={TrashIcon}
               onClick={() => onAction.cancel(inv.id)}
               title={cancelLabel}
               aria-label={cancelLabel}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#ef4444] hover:bg-red-50 hover:text-[#dc2626] transition-colors"
-            >
-              <TrashIcon />
-            </button>
+            />
           </div>
         );
       },
@@ -1772,7 +1767,7 @@ export default function AccountsPage() {
           solidIcon
           title={t(`usersView.actionSuccess.${successAction}.title`)}
           message={t(`usersView.actionSuccess.${successAction}.message`)}
-          confirmLabel={t('usersView.actionSuccess.close')}
+          confirmLabel={t('buttons.close')}
           onClose={() => setSuccessAction(null)}
         />
       )}
@@ -1782,8 +1777,8 @@ export default function AccountsPage() {
           subtitle={t('usersView.description')}
         />
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-          <div className="relative w-full sm:flex-1 sm:max-w-[700px]">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-6">
+          <div className="relative w-full sm:flex-1">
             <SearchInput
               data-testid="um-user-search"
               value={searchQuery}
@@ -1799,12 +1794,15 @@ export default function AccountsPage() {
             )}
           </div>
           <div className="flex items-center gap-3 mt-2 sm:mt-0">
-            <button
+            <Button
+              variant="primary"
+              size="lg"
+              icon={UserPlus}
               onClick={() => setShowInviteModal(true)}
-              className="flex-1 sm:flex-none bg-primary hover:bg-primary-hover text-white px-4 py-2.5 rounded-lg text-[14px] font-medium transition-colors shadow-sm whitespace-nowrap"
+              className="flex-1 sm:flex-none"
             >
               {t('usersView.newUserButton')}
-            </button>
+            </Button>
             <FilterPanel
               sections={filterSections}
               activeCount={activeFilterCount}

@@ -31,6 +31,7 @@ import { BasicInfoForm } from '../components/BasicInfoForm';
 import { SchemaForm } from '../components/SchemaForm';
 import { DummyDataTableForm } from '../components/DummyDataTableForm';
 import { QualityCheckForm } from '../components/QualityCheckForm';
+import Button from '@/common/components/ui/Button';
 
 interface AddDataContractProps {
   panelState: boolean;
@@ -526,9 +527,9 @@ export const AddDataContract = ({
       onNext={nextStep}
       onSubmit={() => handleSubmit(handleSave)()}
       previousLabel={t('dataContract.addDataContract.buttons.previous')}
-      nextLabel={t('dataContract.addDataContract.buttons.next')}
+      nextLabel={t('buttons.next')}
       submitLabel={t('dataContract.addDataContract.buttons.createContract')}
-      cancelLabel={t('dataContract.addDataContract.buttons.cancel')}
+      cancelLabel={t('buttons.cancel')}
       isSubmitDisabled={!isFormValid()}
       data-testid="dc-add-panel"
       closeTestId="dc-add-close"
@@ -635,13 +636,14 @@ export default function Component() {
         </p>
       </div>
       <div className="flex justify-center">
-        <button
+        <Button
+          variant="primary"
+          size="lg"
+          icon={Plus}
           onClick={() => setPanelState(true)}
-          className="flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-xl shadow hover:bg-primary/90 transition-colors font-semibold"
         >
-          <Plus className="w-5 h-5" />
           {t('dataContract.addDataContract.buttons.createNewContract')}
-        </button>
+        </Button>
       </div>
       <AddDataContract
         panelState={panelState}

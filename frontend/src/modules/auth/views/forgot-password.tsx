@@ -6,6 +6,7 @@ import i18n from '@/i18n';
 import { CheckCircle2 } from 'lucide-react';
 import { useResetPasswordMutation } from '@/modules/user/user';
 import AuthPanelLayout from '@/common/components/AuthPanelLayout';
+import Button from '@/common/components/ui/Button';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -94,13 +95,15 @@ export default function ForgotPasswordForm() {
           )}
         </div>
 
-        <button
+        <Button
           type="submit"
-          disabled={isLoading}
-          className="auth-submit w-full py-3 rounded-xl font-semibold text-[15px] text-white disabled:opacity-60"
+          variant="primary"
+          size="lg"
+          loading={isLoading}
+          className="w-full"
         >
           {t('forgotPassword.request.submitBtn')}
-        </button>
+        </Button>
       </form>
     </AuthPanelLayout>
   );

@@ -1,4 +1,4 @@
-import { Button, Select, SelectItem } from '@tremor/react';
+import { Select, SelectItem } from '@tremor/react';
 import type React from 'react';
 import { useState, useEffect } from 'react';
 import Modal from 'react-modal';
@@ -12,6 +12,7 @@ import { useRouter } from 'next/router';
 import { useGetCurrentUserTeamsQuery } from '@modules/user/user';
 import { motion } from 'framer-motion';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import Button from '@/common/components/ui/Button';
 
 interface AccessManagementDataProductDialogProps {
   isAccessManagementDialogOpen: boolean;
@@ -310,18 +311,10 @@ export default function AccessManagementDataProductDialog({
           </div>
         </div>
         <div className="py-4 flex justify-end space-x-3">
-          <Button
-            variant="secondary"
-            className="hover:bg-gray-200 text-gray-700 transition-all duration-200 ease-in-out"
-            onClick={closeModal}
-          >
-            {t('accessManagement.cancel')}
+          <Button variant="neutral" onClick={closeModal}>
+            {t('buttons.cancel')}
           </Button>
-          <Button
-            variant="primary"
-            className="bg-primary hover:bg-primary/90 text-white transition-all duration-200 ease-in-out"
-            onClick={handleRequestAccess}
-          >
+          <Button variant="primary" onClick={handleRequestAccess}>
             {t('accessManagement.applyButton')}
           </Button>
         </div>

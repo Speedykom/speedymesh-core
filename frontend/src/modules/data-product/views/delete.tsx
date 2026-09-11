@@ -73,8 +73,8 @@ export const Delete = ({
       requireConfirmationText={t('dataProduct.delete.deleteCommand')}
       confirmationPrompt={t('dataProduct.delete.confirmationMessage')}
       confirmationPlaceholder={t('dataProduct.delete.confirmationPlaceholder')}
-      confirmLabel={t('dataProduct.delete.deleteButton')}
-      cancelLabel={t('dataProduct.delete.cancelButton')}
+      confirmLabel={t('buttons.delete')}
+      cancelLabel={t('buttons.cancel')}
       onConfirm={handleOk}
       onClose={() => {
         handleCancel();

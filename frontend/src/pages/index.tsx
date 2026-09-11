@@ -8,6 +8,7 @@ import { useAuth } from '@/common/hooks/use-auth';
 import { sourceSans } from '@/lib/typography';
 import meshWaveImg from '@/assets/mesh-wave.png';
 import LoginForm from '@/modules/auth/views/login';
+import Button from '@/common/components/ui/Button';
 import {
   ArrowRight,
   Network,
@@ -99,25 +100,14 @@ function TealBtn({
   testId?: string;
 }) {
   return (
-    <button
+    <Button
+      size="lg"
       onClick={onClick}
       data-testid={testId}
-      className={`inline-flex items-center gap-2 rounded-lg font-semibold transition-colors text-white ${
-        size === 'lg'
-          ? 'px-8 py-[14px] text-[15px]'
-          : 'px-5 py-[10px] text-[14px]'
-      }`}
-      style={{ backgroundColor: TEAL }}
-      onMouseEnter={(e) =>
-        ((e.currentTarget as HTMLButtonElement).style.backgroundColor =
-          'rgb(var(--color-primary-hover))')
-      }
-      onMouseLeave={(e) =>
-        ((e.currentTarget as HTMLButtonElement).style.backgroundColor = TEAL)
-      }
+      className={size === 'lg' ? 'px-8 py-3.5 text-[15px]' : undefined}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -306,25 +296,14 @@ function Nav({ onGetStarted }: { onGetStarted: () => void }) {
         />
         <div className="hidden md:flex items-center gap-1 flex-1 justify-center">
           {NAV_LINKS.map((link) => (
-            <button
+            <Button
               key={link.href}
+              variant="ghost"
               onClick={() => scrollTo(link.href)}
               aria-label={`Navigate to ${link.label} section`}
-              className="px-4 py-2 text-[14px] font-medium rounded-lg transition-colors whitespace-nowrap"
-              style={{ color: MUTED }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.color = TEAL;
-                (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                  'rgb(var(--color-primary) / 0.06)';
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.color = MUTED;
-                (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                  'transparent';
-              }}
             >
               {link.label}
-            </button>
+            </Button>
           ))}
         </div>
         <TealBtn onClick={onGetStarted} testId="auth-login-trigger">
@@ -1364,14 +1343,16 @@ function TrackRecord() {
               >
                 {c.body}
               </p>
-              <button
-                className="text-[11px] font-bold tracking-[1.5px] uppercase flex items-center gap-2"
-                style={{ color: TEAL }}
+              <Button
+                variant="link"
+                size="xs"
+                icon={ArrowRight}
+                iconPlacement="end"
                 aria-label={`Read case study: ${c.title}`}
+                className="font-bold tracking-[1.5px] uppercase"
               >
                 Read Case Study
-                <ArrowRight size={12} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
           </motion.div>
         ))}

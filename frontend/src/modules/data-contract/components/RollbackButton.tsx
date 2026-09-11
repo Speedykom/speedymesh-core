@@ -3,6 +3,7 @@ import { RotateCcw } from 'lucide-react';
 import { useRollbackDataContractMutation } from '../data-contract';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
+import Button from '@/common/components/ui/Button';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 
 interface RollbackButtonProps {
@@ -39,14 +40,15 @@ export function RollbackButton({
   return (
     <>
       {/* Trigger button — styled by parent, exposed as a plain button */}
-      <button
+      <Button
+        variant="secondary"
+        size="sm"
+        icon={RotateCcw}
         onClick={() => setShowConfirmation(true)}
-        className="inline-flex items-center gap-1.5 h-8 px-3 border border-[#EBE6E8] rounded-[6px] text-[13px] font-medium text-primary bg-white hover:bg-[#f0fdf4] hover:border-primary transition-colors"
         data-testid="dc-rollback-open"
       >
-        <RotateCcw className="w-3.5 h-3.5" />
         {t('dataContract.rollback.buttonText')}
-      </button>
+      </Button>
 
       {showConfirmation && (
         <ConfirmationModal
@@ -80,7 +82,7 @@ export function RollbackButton({
           confirmationMismatch={t('dataContract.rollback.inputMismatch')}
           confirmationPlaceholder="rollback"
           confirmLabel={t('dataContract.rollback.confirmButton')}
-          cancelLabel={t('dataContract.rollback.cancelButton')}
+          cancelLabel={t('buttons.cancel')}
           onConfirm={handleRollback}
           closeOnConfirm={false}
           onClose={() => setShowConfirmation(false)}

@@ -1,5 +1,6 @@
 import { Lock, ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/router';
+import Button from '@/common/components/ui/Button';
 
 export const Unauthorized = () => {
   const router = useRouter();
@@ -28,13 +29,15 @@ export const Unauthorized = () => {
           administrator if you believe this is an error.
         </p>
 
-        <button
+        <Button
+          variant="primary"
+          size="lg"
+          icon={ArrowLeft}
           onClick={handleGoBack}
-          className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 bg-primary text-white font-medium rounded-lg hover:bg-primary/90 transition-colors duration-200"
+          className="w-full sm:w-auto"
         >
-          <ArrowLeft className="w-4 h-4 mr-2" />
           Go Back
-        </button>
+        </Button>
       </div>
     </div>
   );

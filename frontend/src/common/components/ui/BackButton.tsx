@@ -1,4 +1,5 @@
 import { ArrowLeft } from 'lucide-react';
+import Button from '@/common/components/ui/Button';
 
 interface BackButtonProps {
   label: string;
@@ -6,18 +7,15 @@ interface BackButtonProps {
   className?: string;
 }
 
-export function BackButton({
-  label,
-  onClick,
-  className = '',
-}: BackButtonProps) {
+export function BackButton({ label, onClick, className }: BackButtonProps) {
   return (
-    <button
+    <Button
+      variant="link"
+      icon={ArrowLeft}
       onClick={onClick}
-      className={`inline-flex items-center gap-2 text-[16px] leading-6 text-primary hover:text-primary-hover transition-colors w-fit ${className}`}
+      className={`w-fit ${className ?? ''}`}
     >
-      <ArrowLeft className="w-4 h-4" />
       {label}
-    </button>
+    </Button>
   );
 }

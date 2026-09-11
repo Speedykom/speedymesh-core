@@ -8,7 +8,6 @@ import {
   Clock,
   Share2,
   AlertCircle,
-  Loader2,
   ExternalLink,
 } from 'lucide-react';
 import {
@@ -18,6 +17,7 @@ import {
 } from '@/modules/data-product/data-product';
 import { useTranslation } from 'react-i18next';
 import { PageLoader } from '@/common/components/ui/PageLoader';
+import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 
 interface ShareDataProductModalProps {
@@ -230,12 +230,13 @@ export default function ShareDataProductModal({
                 {t('dataProduct.share.title')}
               </h3>
             </div>
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={X}
+              aria-label={t('buttons.cancel')}
               onClick={onClose}
-              className="p-1 hover:bg-gray-100 rounded transition-colors"
-            >
-              <X className="h-4 w-4 text-gray-400" />
-            </button>
+            />
           </div>
 
           <div className="p-4 space-y-4">
@@ -323,17 +324,15 @@ export default function ShareDataProductModal({
                       <div className="flex-1 text-xs text-gray-600 font-mono truncate">
                         {shareUrl}
                       </div>
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon={copied ? Check : Copy}
+                        aria-label={t('dataProduct.share.tooltips.copyUrl')}
                         onClick={handleCopyUrl}
-                        className="p-1.5 text-gray-500 hover:text-gray-700 hover:bg-gray-200 rounded transition-colors flex-shrink-0"
+                        className="flex-shrink-0"
                         title={t('dataProduct.share.tooltips.copyUrl')}
-                      >
-                        {copied ? (
-                          <Check className="h-4 w-4 text-green-600" />
-                        ) : (
-                          <Copy className="h-4 w-4" />
-                        )}
-                      </button>
+                      />
                       <a
                         href={shareUrl}
                         target="_blank"
@@ -348,16 +347,13 @@ export default function ShareDataProductModal({
                 )}
 
                 <div className="flex justify-end">
-                  <button
+                  <Button
+                    variant="ghost-danger"
+                    loading={isRevokingExposure}
                     onClick={handleRevokeExposure}
-                    disabled={isRevokingExposure}
-                    className="px-3 py-2 text-sm text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                   >
-                    {isRevokingExposure && (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    )}
                     {t('dataProduct.share.buttons.revokeAccess')}
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
@@ -423,23 +419,18 @@ export default function ShareDataProductModal({
           </div>
 
           <div className="flex items-center justify-end gap-3 p-4 border-t border-gray-100 bg-gray-50 rounded-b-xl">
-            <button
-              onClick={onClose}
-              className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 transition-colors"
-            >
-              {t('dataProduct.share.buttons.cancel')}
-            </button>
+            <Button variant="ghost" onClick={onClose}>
+              {t('buttons.cancel')}
+            </Button>
             {!hasExistingExposure && (
-              <button
+              <Button
+                variant="primary"
+                loading={isCreatingExposure}
                 onClick={handleCreateExposure}
-                disabled={isCreatingExposure || !exposureName.trim()}
-                className="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                disabled={!exposureName.trim()}
               >
-                {isCreatingExposure && (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                )}
                 {t('dataProduct.share.buttons.createExposure')}
-              </button>
+              </Button>
             )}
           </div>
         </motion.div>

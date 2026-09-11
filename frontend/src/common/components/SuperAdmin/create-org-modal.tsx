@@ -14,6 +14,7 @@ import {
 } from './shared/AdminSelector';
 import Modal from '@/common/components/ui/Modal';
 import { EMAIL_RE } from './shared/types';
+import Button from '@/common/components/ui/Button';
 
 interface CreateOrgModalProps {
   isOpen: boolean;
@@ -185,24 +186,22 @@ export default function CreateOrgModal({
       subtitle={t('createOrgModal.subtitle')}
       footer={
         <>
-          <button
-            type="button"
+          <Button
+            variant="neutral"
+            size="lg"
             onClick={handleClose}
             disabled={isLoading}
-            className="px-5 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
           >
-            {t('createOrgModal.cancelBtn')}
-          </button>
-          <button
-            type="button"
+            {t('buttons.cancel')}
+          </Button>
+          <Button
+            variant="primary"
+            size="lg"
             onClick={handleSubmit}
             disabled={isLoading || orgName.trim().length < 3 || isInviteInvalid}
-            className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {isLoading
-              ? t('createOrgModal.creatingBtn')
-              : t('createOrgModal.createBtn')}
-          </button>
+            {isLoading ? t('createOrgModal.creatingBtn') : t('buttons.create')}
+          </Button>
         </>
       }
     >

@@ -48,6 +48,7 @@ import { useGetCurrentUserTeamsQuery, userApi } from '@modules/user/user';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { useListDataContractsQuery } from '@/modules/data-contract/data-contract';
 import type { DataContract } from '@/modules/data-contract/interface';
+import Button from '@/common/components/ui/Button';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 
 interface AddDataProductProps {
@@ -507,7 +508,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       onSubmit={handleSubmit}
       isSubmitDisabled={isTeamsBusy || !!teamsError || !formData.teamData.id}
       previousLabel={t('createProduct.prev')}
-      nextLabel={t('dataProduct.add.nextButton')}
+      nextLabel={t('buttons.next')}
       submitLabel={t('dataProduct.list.createDataProductButton')}
       cancelLabel={t('buttons.cancel')}
       data-testid="dp-add-panel"
@@ -763,14 +764,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   terminal for the wizard session — retry re-fetches
                   without resetting anything the user has typed. */}
               {teamsError && !isTeamsBusy && (
-                <button
-                  type="button"
+                <Button
+                  variant="link"
+                  size="sm"
                   onClick={() => refetchTeams()}
                   data-testid="dp-team-retry"
-                  className="text-[13px] font-medium text-primary hover:underline"
                 >
-                  {t('common.retry')}
-                </button>
+                  {t('buttons.retry')}
+                </Button>
               )}
             </div>
             <p className="text-[12px] text-[#717171]">
@@ -900,7 +901,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       <button
                         type="button"
                         onClick={() => handleTagRemove(id)}
-                        className="ml-0.5 hover:text-primary-hover transition-colors"
+                        className="hover:text-red-500 transition-colors ml-0.5"
                       >
                         <X className="w-3 h-3" />
                       </button>

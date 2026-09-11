@@ -2,6 +2,7 @@ import { BarChart2 } from 'lucide-react';
 import { useGetDatasetInfoQuery } from '@/modules/process/process';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import Button from '@/common/components/ui/Button';
 import { ModuleGate } from '@/common/components/ui/ModuleGate';
 
 interface createChartButtonProps {
@@ -43,15 +44,16 @@ function EnabledCreateChartButton({
   }
 
   return (
-    <button
+    <Button
+      variant="primary"
+      size="lg"
+      icon={BarChart2}
       disabled={!state.hasDatasetUrl}
       onClick={() =>
         state.createChartUrl && window.open(state.createChartUrl, '_blank')
       }
-      className="flex items-center gap-2 h-10 px-5 bg-primary hover:bg-primary-hover text-white text-[14px] font-medium rounded-xl transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
     >
-      <BarChart2 className="w-4 h-4" />
       {t('charts.addChart')}
-    </button>
+    </Button>
   );
 }

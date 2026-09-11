@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Button } from '@tremor/react';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useGetProcessQuery } from '../process';
@@ -13,6 +12,7 @@ import { Switch } from '@tremor/react';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import PageHeading from '@/common/components/ui/PageHeading';
 import Pagination from '@/common/components/ui/Pagination';
+import Button from '@/common/components/ui/Button';
 
 export default function ProcessChainList() {
   const { hasPermission } = usePermission();
@@ -93,7 +93,6 @@ export default function ProcessChainList() {
         action={
           hasPermission('process:add') && (
             <Button
-              className="bg-primary border-0"
               onClick={(event) => {
                 event.preventDefault();
                 setAddComponent(true);

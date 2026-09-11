@@ -141,8 +141,7 @@
   },
   "accessManagement": {
     "alreadyExists": "La demande d'accès existe déjà",
-    "applyButton": "Faire une demande d'accès",
-    "cancel": "Annuler",
+    "applyButton": "Demander l'accès",
     "consumer": "Consommateur",
     "dataProductDesc": "Demander l'accès à ce produit de données",
     "missingFields": "Champs manquants",
@@ -268,7 +267,6 @@
     "edit": {
       "teamOnlyToPrivateNotAllowed": "Vous ne pouvez pas changer un produit de données 'Équipe Seulement' en 'Privé'. Seul le passage à 'Public' est autorisé."
     },
-    "cancel": "Annuler",
     "characters": "{{count}}/{{max}} caractères",
     "emailLanguage": "Langue de l'email",
     "english": "Anglais",
@@ -314,8 +312,6 @@
     "cancelButton": "Annuler",
     "descriptionLabel": "Description",
     "descriptionPlaceholder": "Ajouter une description",
-    "disable": "Désactiver",
-    "enable": "Activer",
     "errorMessage": "Une erreur s'est produite.",
     "failed": "Échoué",
     "inactive": "Inactif",
@@ -332,7 +328,6 @@
     "selectDate": "Choisir une date",
     "startDateLabel": "Date de début",
     "status": "Statut",
-    "submitButton": "Soumettre",
     "success": "Succès",
     "successMessage": "Une nouvelle chaîne de processus a été créée !",
     "title": "Ajouter une chaîne de processus",
@@ -377,7 +372,7 @@
     "male": "Homme",
     "phonenumber": "Numero de téléphone",
     "provideContactNumber": "Veuillez fournir un numéro de contact",
-    "saveUser": "Enregistrer l'utilisateur",
+    "saveUser": "Créer un utilisateur",
     "selectCountry": "Sélectionner un pays",
     "selectRole": "Selectionner un role...",
     "selectUserRole": "Sélectionner role utilisateur",
@@ -391,11 +386,8 @@
     "errorMessage": "Échec de la création de l'utilisateur. Veuillez réessayer."
   },
   "adminModalsSidebars": {
-    "btnDel": "Supprimer",
-    "cancelBtn": "Annuler",
     "confirmDel": "Confirmer la suppression",
     "countryLabel": "Pays",
-    "createBtn": "Créer",
     "dropImgText": "Déposez votre image ici",
     "editTeamMember": "Modifier un membre de l’équipe",
     "editTeamMemberContent": "Modifier le nom du membre de l’équipe, son rôle...",
@@ -417,8 +409,6 @@
     "adminHeader": "Administrateur",
     "adminsManagementHeader": "Gestion de l'organisation",
     "createOrgBtn": "Créer une organisation",
-    "deleteBtn": "Supprimer",
-    "editBtn": "Modifier",
     "inactiveLabel": "Inactif",
     "manageOrganizationsDescription": "Gérer les organisations et leurs administrateurs",
     "numberOfTeamsHeader": "Nombre d'équipes",
@@ -431,7 +421,6 @@
     "adminInviteSentLabel": "Invitation envoyée",
     "adminNotAssigned": "Aucun admin assigné",
     "delete": "Supprimer",
-    "filterClear": "Effacer",
     "filterStatus": "Filtrer par statut",
     "filterTeams": "Filtrer par équipes",
     "filter_all": "Tous",
@@ -471,7 +460,6 @@
     "actions": "Actions",
     "activeStatus": "Active",
     "chainText": "Chaîne de sauvegarde/restauration pour",
-    "enable": "Activer",
     "failed": "Échoué",
     "history": "Historique",
     "inactiveStatus": "Inactive",
@@ -506,7 +494,19 @@
     "disable": "Désactiver",
     "enable": "Activer",
     "saveChanges": "Enregistrer les modifications",
-    "submit": "Soumettre"
+    "submit": "Soumettre",
+    "create": "Créer",
+    "clear": "Effacer",
+    "add": "Ajouter",
+    "edit": "Modifier",
+    "save": "Enregistrer",
+    "refresh": "Actualiser",
+    "retry": "Réessayer",
+    "next": "Suivant",
+    "update": "Mettre à Jour",
+    "approve": "Approuver",
+    "deny": "Refuser",
+    "back": "Retour"
   },
   "dataCatalog": {
     "title": "Catalogue de données",
@@ -541,7 +541,7 @@
     "pending": "En attente",
     "requestAccess": "Demander l'accès",
     "requestPending": "Demande en attente",
-    "viewProduct": "Voir le produit",
+    "viewProduct": "Voir le produit de données",
     "viewPreview": "Aperçu",
     "requestAccessModal": {
       "title": "Demande d'accès",
@@ -556,7 +556,6 @@
       "teamLabel": "Équipe",
       "teamPlaceholder": "Sélectionner une équipe...",
       "submitButton": "Soumettre la demande",
-      "cancelButton": "Annuler",
       "successMessage": "Demande d'accès soumise avec succès.",
       "errorMessage": "Échec de la soumission. Veuillez réessayer.",
       "successTitle": "Demande d'accès envoyée"
@@ -575,13 +574,13 @@
     "sortDefault": "Par défaut",
     "sortTitleAsc": "Titre (A–Z)",
     "sortTitleDesc": "Titre (Z–A)",
-    "addChart": "Ajouter un graphique",
+    "addChart": "Créer un graphique",
     "apply": "Appliquer",
     "chartsAvailable": "{{count}} graphique disponible",
     "chartTitle": "Titre du Graphique",
     "clear": "Effacer",
     "clearDateFilter": "Effacer le filtre de date",
-    "createChartBtn": "Créer un nouveau graphique",
+    "createChartBtn": "Créer un graphique",
     "createdBy": "Créé par",
     "createdOn": "Créé le",
     "dataset": "Ensemble de Données",
@@ -639,16 +638,11 @@
     }
   },
   "common": {
-    "add": "Ajouter",
     "at": "À",
-    "cancel": "Annuler",
-    "clear": "Effacer",
-    "close": "Fermer",
     "from": "de",
     "loading": "Chargement...",
     "overview": "Aperçu",
     "published": "Publié",
-    "save": "Enregistrer",
     "saving": "enregistrement",
     "validate": "Valider",
     "validating": "validation...",
@@ -817,17 +811,13 @@
       "columnPlaceholderRequiresProperty": "Utilisation de {column} requiert de choisir Level = Propriété.",
       "columnPlaceholderPickProperty": "Choisissez une propriété pour remplacer {column}",
       "buttons": {
-        "add": "Ajouter",
         "addProperty": "Ajouter une Propriété",
         "addRow": "Ajouter une Ligne",
-        "cancel": "Annuler",
         "createContract": "Créer le Contrat",
-        "createNewContract": "Créer un Nouveau Contrat de Données",
+        "createNewContract": "Créer un contrat de données",
         "downloadTemplate": "Télécharger le Modèle",
         "importFromFile": "Importer depuis un Fichier",
-        "next": "Suivant",
-        "previous": "Précédent",
-        "update": "Mettre à Jour"
+        "previous": "Précédent"
       },
       "constraintMaxValueLabel": "Valeur maximale",
       "constraintMinValueLabel": "Valeur minimale",
@@ -996,7 +986,6 @@
     "creationDate": "Date de création",
     "editDataContract": {
       "actionsLabel": "Actions",
-      "cancelButton": "Annuler",
       "deleteButton": "Supprimer",
       "drawerTitle": "Modifier le contrat de données",
       "editButton": "Modifier",
@@ -1016,11 +1005,9 @@
       "confirmWord": "supprimer",
       "toConfirm": "pour confirmer.",
       "nameMismatch": "Veuillez taper 'supprimer' pour confirmer.",
-      "cancelButton": "Annuler",
       "deleteButton": "Supprimer le contrat de données"
     },
     "actionSuccess": {
-      "close": "Fermer",
       "create": "Contrat de données créé",
       "update": "Contrat de données mis à jour",
       "delete": "Contrat de données supprimé"
@@ -1042,7 +1029,6 @@
     },
     "rollback": {
       "buttonText": "Restaurer",
-      "cancelButton": "Annuler",
       "confirmButton": "Restaurer",
       "confirmMessage": "Cela va restaurer",
       "toVersion": "à la version",
@@ -1069,13 +1055,11 @@
     "dataType": "Type de données",
     "deleteConfirmation": {
       "cancelButton": "Annuler",
-      "deleteButton": "Supprimer",
       "message": "Êtes-vous sûr de vouloir supprimer ce contrat de données ? Cette action ne peut pas être annulée.",
       "title": "Supprimer le contrat de données"
     },
     "description": "Description",
     "descriptionDetails": "Détails de la description",
-    "editButton": "Modifier",
     "errorLoadingContractDetails": "Erreur lors du chargement des détails du contrat",
     "errorLoadingYaml": "Erreur lors du chargement de la version YAML",
     "exampleData": "Données d'exemple",
@@ -1162,7 +1146,6 @@
     "selectedTemplate": "Modèle sélectionné",
     "pipelineNameNote": "Ajoutez un titre et une description pour le pipeline de données.",
     "download": "Télécharger",
-    "delete": "Supprimer",
     "openInHop": "Ouvrir le pipeline",
     "checkText": {
       "ValidationFailed": "Échec de la validation",
@@ -1181,7 +1164,6 @@
   },
   "dataProduct": {
     "actionSuccess": {
-      "close": "Fermer",
       "update": "Produit de données mis à jour",
       "updateMessage": "Le produit de données a été mis à jour avec succès.",
       "delete": "Produit de données supprimé",
@@ -1206,7 +1188,6 @@
       "inputData": "Données d'entrée",
       "labelSpecial": "Créons quelque chose d'incroyable ! ✨",
       "name": "Nom",
-      "nextButton": "Suivant",
       "paginationStep": "Étape {{currentPage}} sur {{totalPages}}",
       "scheduleDate": "Date de planification",
       "scheduleInterval": "Intervalle de planification",
@@ -1234,20 +1215,17 @@
       "unknownSource": "Source inconnue"
     },
     "delete": {
-      "cancelButton": "Annuler",
       "chartsWarningMessage": "Ce produit de données est utilisé dans les graphiques suivants. Sa suppression affectera ces graphiques.",
       "confirmationMessage": "Veuillez taper \"SUPPRIMER\" pour confirmer la suppression du  produit de données:",
       "confirmationPlaceholder": "Tapez...",
-      "deleteButton": "Supprimer",
       "deleteCommand": "SUPPRIMER",
       "deletionErrorMessage": "Impossible de supprimer le produit de données",
       "title": "Supprimer le produit de données: "
     },
     "list": {
       "accessTypeLabel": "Type d'accès",
-      "addNewDataProduct": "Ajouter un nouveau produit de données",
+      "addNewDataProduct": "Créer un produit de données",
       "all": "Tous",
-      "cancelButton": "Annuler",
       "consumers": "Consommateur(s):",
       "createDataProductButton": "Créer un produit de données",
       "createdByMe": "Créé par moi",
@@ -1293,7 +1271,6 @@
     "share": {
       "accessDuration": "Durée d'Accès",
       "buttons": {
-        "cancel": "Annuler",
         "createExposure": "Créer l'Exposition",
         "revokeAccess": "Révoquer l'Accès"
       },
@@ -1369,7 +1346,6 @@
     "requester": "Consommateur",
     "revoke": "Révoquer",
     "revokeConfirmation": {
-      "cancelButton": "Annuler",
       "confirmButton": "Révoquer l'accès",
       "message": "Êtes-vous sûr de vouloir révoquer cet accès ? L'utilisateur/l'équipe ne pourra plus accéder à cette ressource.",
       "title": "Confirmer la révocation"
@@ -1385,11 +1361,9 @@
   "dataProductDetails": {
     "checksModalTitle": "Vérifications de validation",
     "closeModal": "Fermer",
-    "deleteButton": "Supprimer",
     "descriptionPurpose": "But:",
     "descriptionLimitations": "Limitations:",
     "descriptionUsage": "Utilisation:",
-    "editButton": "Modifier",
     "errorLoadingHistory": "Échec du chargement de l’historique de validation",
     "errorLoadingValidationResult": "Échec du chargement du résultat de validation : aucun résultat n'a été sauvegardé",
     "noValidationResultNoData": "Aucun résultat de validation disponible; le produit de données n'a aucune donnée à valider",
@@ -1492,12 +1466,11 @@
     "productNotFoundDescription": "Ce produit de données n'existe pas ou vous n'y avez plus accès.",
     "errorLoadingPermissions": "Erreur lors du chargement des autorisations",
     "errorLoadingPermissionsDescription": "Nous n'avons pas pu déterminer votre accès à ce produit de données. Veuillez réessayer.",
-    "errorLoadingPreview": "Impossible de charger l'aperçu"
+    "errorLoadingPreview": "Impossible de charger l'aperçu",
+    "copyLogs": "Copier les journaux (logs)"
   },
   "dataProductExecution": {
     "controlProcess": "Contrôlez le processus d'exécution:",
-    "disable": "Désactiver",
-    "enable": "Activer",
     "executionDate": "Date d'exécution",
     "executionSummary": "Résumé d'exécution",
     "history": "Historique d'exécution du produit de données",
@@ -1513,7 +1486,6 @@
     "manual": "Manuel",
     "noExecutions": "Aucune exécution trouvée. Lancez le processus pour voir l'historique ici.",
     "noSteps": "Aucun détail de tâche disponible.",
-    "cancel": "Annuler",
     "cancelling": "Annulation...",
     "cancelSuccess": "Exécution annulée avec succès.",
     "rerun": "Relancer",
@@ -1559,11 +1531,9 @@
     "accessManagement": "Gestion des accès",
     "accessManagementAccessRequestsLabel": "Demandes d'accès",
     "accessManagementUsersLabel": "Utilisateurs",
-    "approveBtn": "Approuver",
     "approvedSuccess": "Demander avec succès approuvé",
     "audits": "Audits",
     "deniedSuccess": "Demande refusée avec succès",
-    "denyBtn": "Refuser",
     "rules": "Règles",
     "teamName": "Équipe",
     "type": "Visibilité",
@@ -1624,7 +1594,6 @@
     "adminAlreadyOwnsOrg": "Cet utilisateur est déjà administrateur d'une autre organisation.",
     "assignAdminLabel": "Assigner un administrateur",
     "available": "Disponible",
-    "cancelChange": "Annuler",
     "changeAdminLabel": "Changer l'administrateur",
     "currentAdminLabel": "Administrateur actuel",
     "disabled": "Désactivé",
@@ -1669,7 +1638,6 @@
     "toConfirm": "pour confirmer.",
     "confirmWord": "supprimer",
     "nameMismatch": "Le texte ne correspond pas. Veuillez saisir exactement le mot de confirmation.",
-    "cancelButton": "Annuler",
     "deleteButton": "Supprimer l'équipe",
     "deleteTeamSuccess": "Équipe supprimée avec succès",
     "deleteTeamError": "Échec de la suppression de l'équipe. Veuillez réessayer.",
@@ -1702,7 +1670,6 @@
     "no_fav_dashboards_msg": "Aucun tableau de bord favori n'existe actuellement. Veuillez créer un tableau de bord et l'ajouter à vos favoris."
   },
   "hop": {
-    "closeFullScreen": "Fermer",
     "connectionError": "Impossible de se connecter à l'instance Hop",
     "firstMessage": "Veuillez vous assurer de valider les modifications.",
     "instanceNotAvailable": "Instance Hop indisponible",
@@ -1735,7 +1702,6 @@
   },
   "hopUploadModal": {
     "bytes": "Octets",
-    "cancel": "Annuler",
     "chooseFiles": "Choisir des fichiers",
     "drag": "Relâchez pour déposer les fichiers",
     "dragDescription": "Glissez et déposez les fichiers ici, ou cliquez pour parcourir",
@@ -1832,7 +1798,7 @@
       "noResults": "Aucun pipeline trouvé"
     },
     "productStep": {
-      "addNewTag": "Nouveau Tag",
+      "addNewTag": "Ajouter un tag",
       "description": "Description",
       "descriptionPlaceholder": "Entrez une brève description...",
       "domain": "Domaine",
@@ -1922,7 +1888,6 @@
     "accessRequests": "Demandes d'accès"
   },
   "mergeDataProductModal": {
-    "cancel": "Annuler",
     "description": "Vous allez fusionner les produits de données suivants.",
     "enterPipelineName": "Entrez le nom du pipeline",
     "invalidPipelineName": "Caractères invalides. Le nom du pipeline doit contenir uniquement des caractères alphanumériques, des tirets, des points et des underscores.",
@@ -2016,7 +1981,6 @@
   "organizationDetails": {
     "activeTeamsLabel": "Équipes actives",
     "addTeamBtn": "Ajouter une équipe",
-    "deleteBtn": "Supprimer",
     "orgAdminLabel": "Administrateur de l'organisation",
     "organizationNameAlreadyExists": "Une organisation avec le même nom existe déjà.",
     "orgDetailsHeader": "Détails de l'organisation",
@@ -2044,8 +2008,6 @@
     "clearSearch": "Effacer la recherche",
     "loadingMap": "Chargement de la carte réseau…",
     "loadingError": "Échec du chargement de la carte des organisations",
-    "retry": "Réessayer",
-    "clearSelection": "Effacer",
     "sampleAgreementName": "Exemple d'accord",
     "agreementsSection": "Accords ({{count}})",
     "noAgreementsYet": "Aucun accord pour l'instant",
@@ -2100,7 +2062,6 @@
   "pagination": {
     "back": "Page Précédente",
     "itemsPerPage": "Éléments par page",
-    "next": "Suivant",
     "of": "sur",
     "page": "page",
     "prev": "Précédent",
@@ -2135,7 +2096,6 @@
   },
   "pipeline": {
     "actionSuccess": {
-      "close": "Fermer",
       "create": "Pipeline créé",
       "delete": "Pipeline supprimé",
       "template": "Enregistré comme modèle",
@@ -2175,7 +2135,6 @@
       "cancelButton": "Annuler",
       "confirmationMessage": "Veuillez taper \"SUPPRIMER\" pour confirmer la suppression du pipeline de données:",
       "confirmationPlaceholder": "Tapez...",
-      "deleteButton": "Supprimer",
       "deleteCommand": "SUPPRIMER",
       "deletionErrorMessage": "Impossible de supprimer le pipeline de données",
       "inactive": "Inactif",
@@ -2192,7 +2151,6 @@
       "invalid": "Invalides",
       "valid": "Valides"
     },
-    "refresh": "Rafraîchir",
     "saveAsTemplate": {
       "errorMessage": "Impossible de sauvegarder le pipeline de données en tant que modèle",
       "successMessage": "Pipeline de données enregistré avec succès en tant que modèle"
@@ -2278,10 +2236,8 @@
   },
   "requestList": {
     "addAdmin": "Ajouter un administrateur",
-    "approveBtn": "Approuver",
     "approvedSuccess": "Demande approuvée avec succès",
     "deniedSuccess": "Demande refusée avec succès",
-    "denyBtn": "Refuser",
     "exportCSVBtn": "Exporter en CSV",
     "header": "Liste des demandes",
     "nameHeader": "Nom",
@@ -2325,11 +2281,9 @@
     "yearsago": "il y a quelques années"
   },
   "tagDialog": {
-    "cancel": "Annuler",
     "createNewTag": "Créer un nouveau tag",
     "enterTagName": "Entrez un nom de tag",
-    "failedToCreate": "Échec de la création du nouveau tag",
-    "save": "Enregistrer"
+    "failedToCreate": "Échec de la création du nouveau tag"
   },
   "teamDetails": {
     "activeMembersLabel": "Membres actifs",
@@ -2427,9 +2381,6 @@
       "usernameCannotChange": "(Ne peut pas être modifié)",
       "usernameHelp": "Votre nom d'utilisateur ne peut pas être modifié. Contactez le support si vous avez besoin d'aide.",
       "emailAddress": "Adresse e-mail",
-      "save": "Enregistrer",
-      "cancel": "Annuler",
-      "edit": "Modifier",
       "teamInfo": "Informations sur l'équipe",
       "teamName": "Nom de l'équipe",
       "teamAdmin": "Administrateur d'équipe",
@@ -2444,7 +2395,6 @@
       "colJoined": "Rejoint le",
       "showingResults": "Affichage de {{from}} à {{to}} sur {{total}} résultats",
       "previous": "Précédent",
-      "next": "Suivant",
       "memberStatus": {
         "active": "Actif",
         "pending": "En attente",
@@ -2466,7 +2416,6 @@
         "didntReceive": "Vous n'avez pas reçu de code ?",
         "sendAgain": "Renvoyer",
         "verifyEmail": "Vérifier l'e-mail",
-        "back": "Retour",
         "errors": {
           "enterCode": "Veuillez saisir le code à 6 chiffres",
           "invalidCode": "Code de vérification invalide ou expiré",
@@ -2520,18 +2469,15 @@
   "usersView": {
     "actions": {
       "activeAdminWarning": "L'utilisateur est peut-être un administrateur actif - cliquez pour tenter l'action",
-      "delete": "Supprimer",
       "deleteUserTooltip": "Supprimer l'utilisateur",
-      "disable": "Désactiver",
       "disableUserTooltip": "Désactiver l'utilisateur",
-      "enable": "Activer",
       "enableUserTooltip": "Activer l'utilisateur",
       "cannotDisableSuperAdmin": "Impossible de désactiver le superadmin"
     },
     "clearFiltersButton": "Tout effacer",
     "description": "Affichez et gérez tous les comptes utilisateurs du système.",
     "filtersButton": "Filtres",
-    "newUserButton": "Nouvel utilisateur",
+    "newUserButton": "Créer un utilisateur",
     "searchPlaceholder": "Rechercher des utilisateurs par nom, e-mail ou nom d'utilisateur...",
     "statusBadge": {
       "active": "Actif",
@@ -2561,7 +2507,6 @@
       "sentDate": "Envoyée le",
       "expires": "Expire le",
       "resend": "Renvoyer",
-      "cancel": "Annuler",
       "noInvitations": "Aucune invitation envoyée pour l'instant.",
       "status": {
         "pending": "En attente",
@@ -2606,20 +2551,19 @@
       "orgPlaceholder": "Choisir une organisation...",
       "noOrgsAvailable": "Aucune organisation sans administrateur",
       "searchOrgs": "Rechercher des organisations...",
-      "createNewOrg": "Créer une nouvelle organisation",
+      "createNewOrg": "Créer une organisation",
       "selectOrgDesc": "Choisir parmi les organisations existantes",
       "createOrgDesc": "Configurer une nouvelle organisation",
       "teamLabel": "Sélectionner une équipe",
       "teamPlaceholder": "Choisir une équipe...",
       "noTeamsAvailable": "Aucune équipe sans administrateur",
       "searchTeams": "Rechercher des équipes...",
-      "createNewTeam": "Créer une nouvelle équipe",
+      "createNewTeam": "Créer une équipe",
       "selectTeamDesc": "Choisir parmi les équipes existantes",
       "createTeamDesc": "Configurer une nouvelle équipe",
       "langLabel": "Langue de l'email",
       "langEN": "Anglais",
       "langFR": "Français",
-      "cancel": "Annuler",
       "send": "Envoyer l'invitation",
       "creatingOrg": "Création en cours...",
       "errorOrgExists": "Une organisation portant ce nom existe déjà.",
@@ -2644,7 +2588,6 @@
     "enableModal": {
       "title": "Activer l'utilisateur",
       "description": "Réactiver \"{{name}}\" lui permettra de retrouver l'accès à la plateforme.",
-      "cancel": "Annuler",
       "confirm": "Activer l'utilisateur",
       "typeToConfirm": "Saisissez",
       "confirmWord": "activer",
@@ -2655,7 +2598,6 @@
       "title": "Désactiver l'utilisateur",
       "description": "Désactiver \"{{name}}\" l'empêchera d'accéder à la plateforme. Vous pourrez le réactiver à tout moment.",
       "confirming": "Désactivation en cours — vous pouvez encore annuler...",
-      "cancel": "Annuler",
       "confirm": "Désactiver l'utilisateur",
       "typeToConfirm": "Saisissez",
       "confirmWord": "désactiver",
@@ -2666,7 +2608,6 @@
       "title": "Supprimer l'utilisateur",
       "description": "Cela supprimera définitivement \"{{name}}\" ainsi que toutes les données associées. Cette action est irréversible.",
       "confirming": "Suppression en cours — vous pouvez encore annuler...",
-      "cancel": "Annuler",
       "confirm": "Supprimer l'utilisateur",
       "typeToConfirm": "Saisissez",
       "confirmWord": "supprimer",
@@ -2674,7 +2615,6 @@
       "nameMismatch": "Le texte ne correspond pas. Veuillez saisir exactement le mot de confirmation."
     },
     "actionSuccess": {
-      "close": "Fermer",
       "delete": {
         "title": "Utilisateur supprimé",
         "message": "L'utilisateur a été supprimé définitivement."
@@ -2807,8 +2747,6 @@
     "teamMembers": "Total des membres de l'équipe",
     "inboundTitle": "Demandes d'accès entrantes",
     "inboundSubtitle": "Demandes pour vos produits de données",
-    "approveBtn": "Approuver",
-    "declineBtn": "Refuser",
     "viewAllRequests": "Voir toutes les demandes →",
     "recentActivity": "Activité récente",
     "recentActivitySubtitle": "Les dernières actions de votre équipe",
@@ -2838,7 +2776,7 @@
     "sentRequestsTitle": "Mes demandes d'accès envoyées",
     "sentRequestsSubtitle": "Suivez les demandes envoyées aux produits verrouillés d'autres équipes",
     "viewAllRequests": "Voir toutes mes demandes →",
-    "viewProduct": "Voir le produit",
+    "viewProduct": "Voir le produit de données",
     "noSentRequestsTitle": "Rien d'envoyé pour l'instant",
     "noSentRequests": "Aucune demande d'accès envoyée pour l'instant.",
     "noRecentActivity": "Aucune activité récente à afficher.",
@@ -2861,8 +2799,6 @@
   "teamsPage": {
     "title": "Équipes",
     "subtitle": "Gérez les équipes de votre organisation",
-    "editBtn": "Modifier",
-    "deleteBtn": "Supprimer",
     "table": {
       "statusColumn": "Statut",
       "administratorColumn": "Administrateur",
@@ -2906,8 +2842,6 @@
     }
   },
   "createOrgModal": {
-    "cancelBtn": "Annuler",
-    "createBtn": "Créer",
     "creatingBtn": "Création en cours...",
     "emailAlreadyExists": "Cette adresse email est déjà utilisée.",
     "emailLabel": "Adresse email",
@@ -2936,7 +2870,6 @@
   },
   "createTeamModal": {
     "backToSelection": "Retour à la sélection",
-    "cancelBtn": "Annuler",
     "createBtn": "Créer l'équipe",
     "creating": "Création en cours...",
     "emailLabel": "Adresse email",
@@ -2963,7 +2896,6 @@
     "adminAlreadyOwnsTeam": "Cet utilisateur est déjà administrateur d'une autre équipe.",
     "assignAdminLabel": "Assigner un administrateur",
     "available": "Disponible",
-    "cancelChange": "Annuler",
     "changeAdminLabel": "Changer l'administrateur",
     "currentAdminLabel": "Administrateur actuel",
     "disabled": "Désactivé",
@@ -2990,14 +2922,12 @@
     "teamNameExists": "Une équipe avec ce nom existe déjà.",
     "teamNameMinLength": "Le nom de l'équipe doit comporter au moins 3 caractères.",
     "teamNameRequired": "Le nom de l'équipe est requis.",
-    "updateBtn": "Mettre à jour",
     "updatingBtn": "Mise à jour...",
     "adminOf": "Admin · {{team}}",
     "successTitle": "Équipe mise à jour"
   },
   "accessRequestList": {
     "actionSuccess": {
-      "close": "Fermer",
       "approved": "Demande approuvée",
       "denied": "Demande refusée",
       "revoked": "Accès révoqué"
@@ -3052,9 +2982,6 @@
       "responseNotesOptional": "Notes de réponse (facultatif)",
       "responseNotes": "Notes de réponse",
       "responseDate": "Date de réponse",
-      "decline": "Refuser",
-      "approve": "Approuver",
-      "close": "Fermer",
       "owner": "Propriétaire",
       "cancelRequest": "Annuler la demande",
       "destructiveAction": "Action destructive",

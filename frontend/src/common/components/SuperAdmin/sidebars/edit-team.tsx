@@ -14,6 +14,7 @@ import {
 import Modal from '@/common/components/ui/Modal';
 import { EMAIL_RE } from '../shared/types';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import Button from '@/common/components/ui/Button';
 
 export default function EditTeamModal({
   isOpen,
@@ -242,24 +243,22 @@ export default function EditTeamModal({
       subtitle={t('editTeamSidebar.editTeamText')}
       footer={
         <>
-          <button
-            type="button"
+          <Button
+            variant="neutral"
+            size="lg"
             onClick={handleClose}
             disabled={isLoading}
-            className="px-5 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
           >
-            {t('createTeamModal.cancelBtn')}
-          </button>
-          <button
-            type="button"
+            {t('buttons.cancel')}
+          </Button>
+          <Button
+            variant="primary"
+            size="lg"
             onClick={handleSubmit}
             disabled={submitDisabled}
-            className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isLoading
-              ? t('editTeamSidebar.updatingBtn')
-              : t('editTeamSidebar.updateBtn')}
-          </button>
+            {isLoading ? t('editTeamSidebar.updatingBtn') : t('buttons.update')}
+          </Button>
         </>
       }
     >

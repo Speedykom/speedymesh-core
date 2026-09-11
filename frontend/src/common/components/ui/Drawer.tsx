@@ -1,6 +1,7 @@
 import React, { ReactNode, useRef } from 'react';
 import ReactDom from 'react-dom';
 import { FiX } from 'react-icons/fi';
+import Button from '@/common/components/ui/Button';
 
 interface DrawerProps {
   children: ReactNode;
@@ -83,9 +84,13 @@ const Drawer: React.FC<DrawerProps> = ({
           ) : (
             <div className="flex justify-between items-center p-6">
               <div className="font-semibold text-lg">{title}</div>
-              <button onClick={onClose}>
-                <FiX />
-              </button>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={FiX}
+                aria-label="Close"
+                onClick={onClose}
+              />
             </div>
           )}
 

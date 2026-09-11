@@ -1,6 +1,6 @@
 import type React from 'react';
 
-import { Button, TextInput } from '@tremor/react';
+import { TextInput } from '@tremor/react';
 import 'react-international-phone/style.css';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,7 @@ import {
 } from '@/modules/admin/admin';
 import { toast } from 'react-toastify';
 import { X } from 'lucide-react';
+import Button from '@/common/components/ui/Button';
 
 export default function AddAdminSidebar({
   setSidebar,
@@ -117,12 +118,12 @@ export default function AddAdminSidebar({
             {t('addOrgSidebar.addAdminText')}
           </p>
         </div>
-        <button
+        <Button
+          variant="ghost"
+          icon={X}
+          aria-label={t('buttons.close')}
           onClick={() => setSidebar(false)}
-          className="p-2 hover:bg-gray-200 rounded-lg transition-colors"
-        >
-          <X size={20} className="text-gray-500" />
-        </button>
+        />
       </div>
 
       <div className="flex-1 overflow-y-auto p-6 overscroll-contain">
@@ -235,7 +236,7 @@ export default function AddAdminSidebar({
       <div className="p-6 border-t border-gray-200 bg-gray-50">
         <Button
           onClick={handleSubmit(onSubmit)}
-          className="w-full rounded-lg"
+          className="w-full"
           disabled={
             isLoadingOrg || selectedUser === t('addOrgSidebar.selectUser')
           }

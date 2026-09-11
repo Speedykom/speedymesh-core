@@ -121,7 +121,7 @@ export default function Pagination({
       className={`${btnBase} ${btnIdle}`}
       disabled={disabled || isLastPage}
       onClick={() => goTo(currentPage + 1)}
-      aria-label={t('pagination.next')}
+      aria-label={t('buttons.next')}
       data-testid="pagination-next"
     >
       &rarr;

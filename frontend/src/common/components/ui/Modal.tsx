@@ -7,6 +7,7 @@ import React, {
 } from 'react';
 import ReactDom from 'react-dom';
 import { X } from 'lucide-react';
+import Button from '@/common/components/ui/Button';
 
 interface ModalProps {
   children: ReactNode;
@@ -99,13 +100,14 @@ const Modal: React.FC<ModalProps> = ({
                     </p>
                   )}
                 </div>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={X}
+                  aria-label="Close"
                   onClick={handleClose}
-                  className="text-gray-400 hover:text-gray-600 transition-colors mt-0.5 flex-shrink-0"
-                >
-                  <X size={18} />
-                </button>
+                  className="mt-0.5 flex-shrink-0"
+                />
               </div>
             </div>
           )}

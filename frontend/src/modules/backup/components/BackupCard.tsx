@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { FaPlay } from 'react-icons/fa';
 import { AiOutlineStop } from 'react-icons/ai';
-import { Button, TableCell, TableRow } from '@tremor/react';
+import { TableCell, TableRow } from '@tremor/react';
 import { toast } from 'react-toastify';
 import { BackupFilesResponse, DagDetails, BackupFile } from '../interface';
 import { useGetBackupFilesQuery } from '../backup';
 import BackupDialog from '../views/dialog';
+import Button from '@/common/components/ui/Button';
 
 interface BackupCardProps {
   paginatedBackups: DagDetails[];
@@ -141,7 +142,7 @@ const BackupCard: React.FC<BackupCardProps> = ({
                   </>
                 ) : (
                   <Button
-                    title={t('backupRestoreDialog.enable')}
+                    title={t('buttons.enable')}
                     onClick={() => {
                       handleToggleBackupStatus(e?.dag_id);
                       toast.info(
@@ -157,13 +158,13 @@ const BackupCard: React.FC<BackupCardProps> = ({
                       );
                     }}
                   >
-                    <span>{t('backupRestoreDialog.enable')}</span>
+                    <span>{t('buttons.enable')}</span>
                   </Button>
                 )}
                 <Button
+                  variant="neutral"
                   title={t('backupRestoreDialog.viewReport')}
                   onClick={() => handleOpenDialog(e)}
-                  className="bg-blue-500 text-white hover:bg-blue-700"
                 >
                   {t('backupRestoreDialog.viewReport')}
                 </Button>

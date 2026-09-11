@@ -4,6 +4,7 @@ import { useGetTaskLogQuery } from '@/modules/backup/backup';
 import { useTranslation } from 'react-i18next';
 import { X, Copy, CheckCheck, Terminal } from 'lucide-react';
 import { PageLoader } from '@/common/components/ui/PageLoader';
+import Button from '@/common/components/ui/Button';
 
 interface TaskLogModalProps {
   dag_id: string;
@@ -141,25 +142,21 @@ export default function TaskLogModal({
 
                   <div className="flex items-center gap-2">
                     {data?.log && (
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon={copied ? CheckCheck : Copy}
                         onClick={handleCopy}
-                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-800 bg-gray-100 hover:bg-gray-200 rounded-lg transition-all duration-200"
                       >
-                        {copied ? (
-                          <CheckCheck className="h-3.5 w-3.5 text-emerald-500" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5" />
-                        )}
                         {copied ? 'Copied!' : 'Copy'}
-                      </button>
+                      </Button>
                     )}
-                    <button
+                    <Button
+                      variant="ghost"
+                      icon={X}
                       onClick={onClose}
-                      className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-all duration-200"
                       aria-label="Close"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
+                    />
                   </div>
                 </div>
 
@@ -191,12 +188,9 @@ export default function TaskLogModal({
                 )}
 
                 <div className="flex justify-end px-6 py-4 border-t border-gray-100 bg-white">
-                  <button
-                    onClick={onClose}
-                    className="px-4 py-2 text-sm font-medium text-white bg-primary hover:bg-primary/90 rounded-lg transition-all duration-200"
-                  >
+                  <Button variant="primary" onClick={onClose}>
                     {t('buttons.close')}
-                  </button>
+                  </Button>
                 </div>
               </Dialog.Panel>
             </Transition.Child>

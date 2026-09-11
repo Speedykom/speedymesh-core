@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Button from '@/common/components/ui/Button';
 import i18n from '@/i18n';
 
 const LANGUAGES = [
@@ -25,9 +26,12 @@ export default function LanguageSwitcher() {
 
   return (
     <div ref={langRef} className="relative">
-      <button
+      <Button
+        variant="ghost"
+        size="sm"
         onClick={() => setLangOpen((v) => !v)}
-        className="flex items-center gap-2 text-gray-600 hover:text-gray-800 transition-colors focus:outline-none"
+        aria-haspopup="listbox"
+        aria-expanded={langOpen}
       >
         <span className="text-sm font-medium tracking-wide">{currentLang}</span>
         <span className="text-sm">{currentLabel}</span>
@@ -44,7 +48,7 @@ export default function LanguageSwitcher() {
         >
           <path d="m6 9 6 6 6-6" />
         </svg>
-      </button>
+      </Button>
       {langOpen && (
         <div
           role="listbox"

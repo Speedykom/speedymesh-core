@@ -1,10 +1,10 @@
 'use client';
 
 import { useAuth } from '@/common/hooks/use-auth';
-import { Button } from '@tremor/react';
 import Image from 'next/image';
 import { useTranslation } from 'react-i18next';
 import { branding } from '@/common/config/branding';
+import Button from '@/common/components/ui/Button';
 
 export default function LoginForm() {
   const { signInWithKeyCloak } = useAuth();
@@ -39,7 +39,8 @@ export default function LoginForm() {
           <Button
             data-testid="login-button"
             type="button"
-            className="w-80 bg-primary hover:bg-primary text-white rounded-lg border-0 py-4 text-base font-medium"
+            size="lg"
+            className="w-80"
             onClick={signInWithKeyCloak}
           >
             {t('login.LoginBtn')}
@@ -89,7 +90,8 @@ export default function LoginForm() {
           {/* Keep this stable element identifier. */}
           <Button
             type="button"
-            className="w-full max-w-xs bg-primary hover:bg-primary text-white rounded-lg border-0 py-4 text-base font-medium"
+            size="lg"
+            className="w-full max-w-xs"
             onClick={signInWithKeyCloak}
           >
             {t('login.LoginBtn')}

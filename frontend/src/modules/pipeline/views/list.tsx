@@ -17,7 +17,7 @@ import UploadFilesModal from './upload-modal';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import PageHeading from '@/common/components/ui/PageHeading';
-import { Plus, Upload, Workflow } from 'lucide-react';
+import { Upload, Workflow } from 'lucide-react';
 import PipelineCard from '../components/PipelineCard';
 import GridListToggle from '@/common/components/ui/GridListToggle';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
@@ -31,6 +31,7 @@ const SUCCESS_MESSAGE_KEYS = {
   template: 'pipeline.saveAsTemplate.successMessage',
   upload: 'pipeline.upload.fileUpload.success',
 } as const;
+import Button from '@/common/components/ui/Button';
 
 export const MyPipelines = () => {
   const { hasPermission } = usePermission();
@@ -218,21 +219,23 @@ export const MyPipelines = () => {
         {hasPermission('pipeline:add') && (
           <>
             {/* Keep this stable element identifier. */}
-            <button
+            <Button
+              variant="primary"
+              size="lg"
+              icon={Workflow}
               data-testid="create-pipeline-button"
               onClick={() => setCreateModalOpen(true)}
-              className="flex items-center gap-2 h-[40px] px-5 bg-primary hover:bg-primary-hover text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
             >
-              <Plus className="w-[18px] h-[18px]" />
               {t('pipeline.actions.createPipeline')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="neutral"
+              size="lg"
+              icon={Upload}
               onClick={() => showUploadModal()}
-              className="flex items-center gap-2 h-[40px] px-5 bg-white border border-[#e5e7eb] text-[#1f2937] text-[14px] rounded-[10px] hover:bg-gray-50 transition-colors whitespace-nowrap"
             >
-              <Upload className="w-[18px] h-[18px]" />
               {t('pipeline.actions.uploadPipeline')}
-            </button>
+            </Button>
           </>
         )}
 
@@ -245,7 +248,7 @@ export const MyPipelines = () => {
             setCurrentPage(1);
           }}
           label={t('dataPipelines.filters')}
-          clearLabel={t('adminsManagement.filterClear')}
+          clearLabel={t('buttons.clear')}
           sections={[
             {
               type: 'radio-list',
@@ -326,7 +329,7 @@ export const MyPipelines = () => {
           solidIcon
           title={t(`pipeline.actionSuccess.${successAction}`)}
           message={t(SUCCESS_MESSAGE_KEYS[successAction])}
-          confirmLabel={t('pipeline.actionSuccess.close')}
+          confirmLabel={t('buttons.close')}
           onClose={() => setSuccessAction(null)}
         />
       )}

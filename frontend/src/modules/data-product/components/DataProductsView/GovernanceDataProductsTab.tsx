@@ -9,6 +9,7 @@ import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetDataProductUsersQuery } from '@/modules/data-product/data-product';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, ShieldCheck, History } from 'lucide-react';
+import Button from '@/common/components/ui/Button';
 
 interface GovernanceDataProductsTabProps {
   dpId?: string;
@@ -54,9 +55,10 @@ export default function GovernanceDataProductsTab({
         className="bg-white border border-[#ebe6e8] rounded-lg overflow-hidden"
       >
         {/* Accordion header */}
-        <button
+        <Button
+          variant="ghost"
           onClick={() => setAccordionOpen((v) => !v)}
-          className="w-full flex items-center justify-between px-5 py-4 hover:bg-[#f9fafb] transition-colors duration-150"
+          className="w-full justify-between px-5 py-4 rounded-none whitespace-normal"
         >
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center shrink-0">
@@ -72,7 +74,7 @@ export default function GovernanceDataProductsTab({
           >
             <ChevronDown className="h-4 w-4 text-[#717171]" />
           </motion.div>
-        </button>
+        </Button>
 
         {/* Accordion body */}
         <AnimatePresence initial={false}>
@@ -119,9 +121,10 @@ export default function GovernanceDataProductsTab({
           transition={{ duration: 0.25, delay: 0.05 }}
           className="bg-white border border-[#ebe6e8] rounded-lg overflow-hidden"
         >
-          <button
+          <Button
+            variant="ghost"
             onClick={() => setHistoryOpen((v) => !v)}
-            className="w-full flex items-center justify-between px-5 py-4 hover:bg-[#f9fafb] transition-colors duration-150"
+            className="w-full justify-between px-5 py-4 rounded-none whitespace-normal"
           >
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center shrink-0">
@@ -137,7 +140,7 @@ export default function GovernanceDataProductsTab({
             >
               <ChevronDown className="h-4 w-4 text-[#717171]" />
             </motion.div>
-          </button>
+          </Button>
 
           <AnimatePresence initial={false}>
             {historyOpen && (

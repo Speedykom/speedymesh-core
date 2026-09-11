@@ -15,6 +15,7 @@ import {
 } from '../shared/AdminSelector';
 import Modal from '@/common/components/ui/Modal';
 import { EMAIL_RE } from '../shared/types';
+import Button from '@/common/components/ui/Button';
 
 export default function CreateTeamModal({
   isOpen,
@@ -129,15 +130,17 @@ export default function CreateTeamModal({
           <p className="text-sm text-gray-500 mb-7">
             {t('createTeamModal.successDesc', { name: createdTeam.name })}
           </p>
-          <button
+          <Button
+            variant="primary"
+            size="lg"
             onClick={() => {
               router.push('/organizations/teams');
               onClose();
             }}
-            className="w-full px-4 py-2.5 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors"
+            className="w-full"
           >
             {t('createTeamModal.viewUserBtn')}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -151,16 +154,17 @@ export default function CreateTeamModal({
       subtitle={t('createTeamModal.subtitle')}
       footer={
         <>
-          <button
-            type="button"
+          <Button
+            variant="neutral"
+            size="lg"
             onClick={onClose}
             disabled={isLoading || isSendingInvite}
-            className="px-5 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
           >
-            {t('createTeamModal.cancelBtn')}
-          </button>
-          <button
-            type="button"
+            {t('buttons.cancel')}
+          </Button>
+          <Button
+            variant="primary"
+            size="lg"
             onClick={handleSubmit}
             disabled={
               isLoading ||
@@ -171,12 +175,11 @@ export default function CreateTeamModal({
                 (!adminResult.email.trim() ||
                   !EMAIL_RE.test(adminResult.email.trim())))
             }
-            className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isLoading || isSendingInvite
               ? t('createTeamModal.creating')
               : t('createTeamModal.createBtn')}
-          </button>
+          </Button>
         </>
       }
     >

@@ -11,6 +11,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import EntityCard from '@/common/components/ui/EntityCard';
+import Button from '@/common/components/ui/Button';
 import { Status } from '@/common/components/ui/Status';
 
 interface PipelineCardProps {
@@ -71,13 +72,14 @@ export default function PipelineCard({
 
   const actionMenu = (
     <div className="relative" data-action-menu ref={menuRef}>
-      <button
-        className="h-9 w-9 flex-shrink-0 flex items-center justify-center border border-[#ebe6e8] rounded-[6px] text-[#717171] hover:text-primary hover:border-primary hover:bg-primary-50 transition-colors"
+      <Button
+        variant="neutral"
+        icon={MoreHorizontal}
         onClick={() => setMenuOpen((v) => !v)}
+        className="flex-shrink-0"
         title="Actions"
-      >
-        <MoreHorizontal className="w-[18px] h-[18px]" />
-      </button>
+        aria-label="Actions"
+      />
       {menuOpen && (
         <div className="absolute right-0 bottom-[42px] z-10 bg-white border border-[#e5e7eb] rounded-[10px] shadow-lg py-1">
           <button
@@ -121,7 +123,7 @@ export default function PipelineCard({
             data-testid="delete-button"
           >
             <Trash2 className="w-4 h-4 shrink-0" />
-            {t('dataPipelines.delete')}
+            {t('buttons.delete')}
           </button>
         </div>
       )}

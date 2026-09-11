@@ -55,6 +55,7 @@ import { YamlPreview } from '@/modules/data-contract/components/yamlPreview';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { Unauthorized } from '@/common/components/ui/Unauth';
+import Button from '@/common/components/ui/Button';
 
 const STATUS_BADGE: Record<
   string,
@@ -242,7 +243,7 @@ export default function ContractDetailsPage() {
               'dataContractDetails.errorLoadingContractDescription'
             )}
             onRetry={refetch}
-            retryLabel={t('common.retry')}
+            retryLabel={t('buttons.retry')}
             onHome={() => router.push('/data-contracts')}
             homeLabel={t('dataContractDetails.backTitle')}
           />
@@ -297,24 +298,24 @@ export default function ContractDetailsPage() {
               {/* Right: action buttons */}
               {isOwner && (
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  <button
+                  <Button
+                    variant="neutral"
+                    icon={Edit3}
                     onClick={() => setShowEditForm(true)}
-                    className="flex items-center gap-2 h-9 px-3 bg-white border border-[#EBE6E8] rounded-md text-sm font-medium text-[#0B0B0B] shadow-sm hover:bg-gray-50 transition-colors duration-200"
                   >
-                    <Edit3 className="w-4 h-4" />
                     <span className="hidden sm:inline">
-                      {t('dataContractDetails.editButton')}
+                      {t('buttons.edit')}
                     </span>
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="outline-danger"
+                    icon={Trash2}
                     onClick={openDelete}
-                    className="flex items-center gap-2 h-9 px-3 bg-white border border-[#EBE6E8] rounded-md text-sm font-medium text-[#e7000b] shadow-sm hover:bg-red-50 hover:border-red-200 transition-colors duration-200"
                   >
-                    <Trash2 className="w-4 h-4" />
                     <span className="hidden sm:inline">
-                      {t('dataContractDetails.deleteConfirmation.deleteButton')}
+                      {t('buttons.delete')}
                     </span>
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
@@ -548,6 +549,7 @@ export default function ContractDetailsPage() {
                                                   'nullable',
                                                   'quality',
                                                   'description',
+
                                                   'constraints',
                                                 ].includes(k) &&
                                                 field[k] === true
@@ -884,18 +886,19 @@ export default function ContractDetailsPage() {
                                   <div className="flex items-center gap-2 flex-wrap">
                                     {/* View Diff — available for all but the oldest version */}
                                     {revIdx < versions.length - 1 && (
-                                      <button
+                                      <Button
+                                        variant="neutral"
+                                        size="sm"
+                                        icon={Eye}
                                         onClick={() => {
                                           setSelectedVersionId(
                                             version.version_id
                                           );
                                           setShowDifferenceViewer(true);
                                         }}
-                                        className="inline-flex items-center gap-1.5 h-8 px-3 border border-[#EBE6E8] rounded-[6px] text-[13px] font-medium text-[#717171] bg-white hover:bg-[#f9fafb] hover:text-[#0B0B0B] transition-colors"
                                       >
-                                        <Eye className="w-3.5 h-3.5" />
                                         {t('dataContractDetails.viewDiff')}
-                                      </button>
+                                      </Button>
                                     )}
                                   </div>
 
@@ -1251,7 +1254,7 @@ export default function ContractDetailsPage() {
             'dataContract.deleteDataContract.nameMismatch'
           )}
           confirmLabel={t('dataContract.deleteDataContract.deleteButton')}
-          cancelLabel={t('dataContract.deleteDataContract.cancelButton')}
+          cancelLabel={t('buttons.cancel')}
           onConfirm={handleDelete}
           onClose={closeDelete}
         />
@@ -1263,7 +1266,7 @@ export default function ContractDetailsPage() {
           solidIcon
           title={t('dataContract.actionSuccess.update')}
           message={t('dataContract.editDataContract.successMessage')}
-          confirmLabel={t('dataContract.actionSuccess.close')}
+          confirmLabel={t('buttons.close')}
           onClose={() => setShowUpdateSuccess(false)}
         />
       )}

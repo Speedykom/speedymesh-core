@@ -7,6 +7,7 @@ import {
 } from '@/modules/admin/admin';
 import Input from '@/common/components/ui/Input/Input';
 import { cn } from '@/common/utils';
+import Button from '@/common/components/ui/Button';
 
 interface InlineCreatorProps {
   type: 'org' | 'team';
@@ -52,8 +53,8 @@ export function InlineCreator({
         header: t('usersView.inviteModal.createNewOrg'),
         label: t('createOrgModal.orgNameLabel'),
         placeholder: t('createOrgModal.orgNamePlaceholder'),
-        cancelBtn: t('createOrgModal.cancelBtn'),
-        createBtn: t('createOrgModal.createBtn'),
+        cancelBtn: t('buttons.cancel'),
+        createBtn: t('buttons.create'),
         creatingBtn: t('createOrgModal.creatingBtn'),
       }
     : {
@@ -61,7 +62,7 @@ export function InlineCreator({
         header: t('usersView.inviteModal.createNewTeam'),
         label: t('createTeamModal.teamNameLabel'),
         placeholder: t('createTeamModal.teamNamePlaceholder'),
-        cancelBtn: t('createTeamModal.cancelBtn'),
+        cancelBtn: t('buttons.cancel'),
         createBtn: t('createTeamModal.createBtn'),
         creatingBtn: t('createTeamModal.creating'),
       };
@@ -217,23 +218,22 @@ export function InlineCreator({
         </div>
 
         <div className="flex gap-2 mt-3">
-          <button
-            type="button"
+          <Button
+            variant="neutral"
             onClick={onCancel}
             disabled={isLoading}
-            className="flex-1 py-2 rounded-lg border border-gray-200 text-[13.5px] font-medium text-gray-600 hover:bg-gray-100 transition-colors disabled:opacity-50"
+            className="flex-1"
           >
             {config.cancelBtn}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="primary"
             onClick={handleCreate}
             disabled={isLoading || !trimmed || nameTaken || trimmed.length < 3}
-            className="flex-[2] py-2 rounded-lg text-white text-[13.5px] font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            style={{ background: 'rgb(var(--color-primary))' }}
+            className="flex-[2]"
           >
             {isLoading ? config.creatingBtn : config.createBtn}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

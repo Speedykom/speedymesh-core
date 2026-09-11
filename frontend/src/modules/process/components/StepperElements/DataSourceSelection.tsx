@@ -1,5 +1,4 @@
 import {
-  Button,
   SearchSelect,
   SearchSelectItem,
   Table,
@@ -14,6 +13,7 @@ import { QueryActionCreatorResult } from '@reduxjs/toolkit/dist/query/core/build
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import Button from '@/common/components/ui/Button';
 
 interface DataSourceSelectionProps {
   dagId: string;
@@ -97,7 +97,7 @@ export default function DataSourceSelection({
               });
           }}
         >
-          {t('dataSourceSelection.save')}
+          {t('buttons.save')}
         </Button>
       </div>
       {updatedPipeline && (

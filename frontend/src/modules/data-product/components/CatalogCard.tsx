@@ -3,6 +3,7 @@ import { Lock, Clock, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
 import EntityCard from '@/common/components/ui/EntityCard';
+import Button from '@/common/components/ui/Button';
 import { Status } from '@/common/components/ui/Status';
 
 interface CatalogCardProps {
@@ -114,54 +115,64 @@ export default function CatalogCard({
 
   if (hasFullAccess) {
     secondaryAction = (
-      <button
+      <Button
+        variant="primary"
+        size="lg"
+        icon={Eye}
         onClick={() => router.push(`/data-products/${productId}?from=catalog`)}
-        className="flex-1 flex items-center justify-center gap-2 h-[42px] rounded-[8px] bg-primary text-white text-[14px] font-medium hover:bg-primary-hover transition-colors"
+        className="flex-1"
       >
-        <Eye className="w-4 h-4" />
         {t('dataCatalog.viewProduct')}
-      </button>
+      </Button>
     );
   } else if (isPending) {
     secondaryAction = (
-      <button
+      <Button
+        variant="warning"
+        size="lg"
+        icon={Clock}
         disabled
-        className="flex-1 flex items-center justify-center gap-1.5 h-[42px] rounded-[8px] bg-orange-50 text-orange-600 border border-orange-200 cursor-default text-[14px] font-medium"
+        className="flex-1"
       >
-        <Clock className="w-3.5 h-3.5" />
         {t('dataCatalog.requestPending')}
-      </button>
+      </Button>
     );
   } else if (viewOnly) {
     secondaryAction = (
       <div className="flex-1 flex gap-3">
-        <button
+        <Button
+          variant="neutral"
+          size="lg"
+          icon={Eye}
+          aria-label={t('dataCatalog.viewPreview')}
           onClick={() =>
             router.push(`/data-products/${productId}?from=catalog`)
           }
-          className="flex items-center justify-center w-[42px] h-[42px] rounded-[8px] border border-[#e5e7eb] text-[#6b7280] hover:bg-[#f9fafb] hover:text-[#374151] transition-colors shrink-0"
+          className="shrink-0"
           title={t('dataCatalog.viewPreview')}
-        >
-          <Eye className="w-4 h-4" />
-        </button>
-        <button
+        />
+        <Button
+          variant="secondary"
+          size="lg"
+          icon={Lock}
           onClick={onRequestAccess}
-          className="flex-1 flex items-center justify-center gap-2 h-[42px] px-4 rounded-[8px] border border-primary text-primary bg-transparent text-[14px] font-medium hover:bg-primary-50 transition-colors"
+          className="flex-1"
         >
-          <Lock className="w-3.5 h-3.5" />
           {t('dataCatalog.requestAccess')}
-        </button>
+        </Button>
       </div>
     );
   } else {
     secondaryAction = (
-      <button
+      <Button
+        variant="secondary"
+        size="lg"
+        icon={Lock}
         onClick={onRequestAccess}
-        className="flex-1 flex items-center justify-center gap-2 h-[42px] rounded-[8px] border border-primary text-primary bg-transparent text-[14px] font-medium hover:bg-primary-50 transition-colors"
+        className="flex-1"
       >
-        <Lock className="w-3.5 h-3.5" />
         {t('dataCatalog.requestAccess')}
-      </button>
+      </Button>
     );
   }
 

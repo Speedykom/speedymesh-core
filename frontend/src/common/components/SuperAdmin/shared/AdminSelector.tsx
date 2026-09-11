@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ActionCard } from './ActionCard';
 import { InviteAdminFields } from './InviteAdminFields';
 import AdminUserSelect from '../sidebars/AdminUserSelect';
+import Button from '@/common/components/ui/Button';
 
 export interface AdminSelectorResult {
   mode: 'invite' | 'existing' | null;
@@ -93,14 +94,14 @@ export function AdminSelector({
         selectDesc: t('createOrgModal.selectExistingAdminDesc'),
         invite: t('createOrgModal.inviteNewAdmin'),
         inviteDesc: t('createOrgModal.inviteNewAdminDesc'),
-        cancel: t('editOrgSidebar.cancelChange'),
+        cancel: t('buttons.cancel'),
       }
     : {
         select: t('editTeamSidebar.selectExistingUser'),
         selectDesc: t('createTeamModal.selectExistingUserDesc'),
         invite: t('editTeamSidebar.inviteNewAdmin'),
         inviteDesc: t('createTeamModal.inviteNewAdminDesc'),
-        cancel: t('editTeamSidebar.cancelChange'),
+        cancel: t('buttons.cancel'),
       };
 
   const userSelectLabels = {
@@ -125,13 +126,13 @@ export function AdminSelector({
           {required && <span className="text-red-500 ml-1">*</span>}
         </label>
         {mode !== null && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="xs"
             onClick={() => handleModeChange(null)}
-            className="text-[12.5px] text-gray-400 hover:text-gray-600 transition-colors"
           >
             {labels.cancel}
-          </button>
+          </Button>
         )}
       </div>
 

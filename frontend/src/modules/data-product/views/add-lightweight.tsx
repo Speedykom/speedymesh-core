@@ -39,6 +39,7 @@ import { useCreateProcessMutation } from '@/modules/process/process';
 import HopPipelineEditor from './lightweight/HopPipelineEditor';
 import MinimalContractForm from './lightweight/MinimalContractForm';
 import MinimalProductForm from './lightweight/MinimalProductForm';
+import Button from '@/common/components/ui/Button';
 
 interface AddLightweightProductProps {
   isOpen: boolean;
@@ -552,13 +553,13 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
       onNext={handleNext}
       onSubmit={handleSubmit}
       previousLabel={t('createProduct.prev')}
-      nextLabel={t('dataProduct.add.nextButton')}
+      nextLabel={t('buttons.next')}
       submitLabel={
         isSubmitting
           ? t('addLightweightProduct.publishing')
           : t('addLightweightProduct.publish')
       }
-      cancelLabel={t('common.cancel')}
+      cancelLabel={t('buttons.cancel')}
       isSubmitDisabled={!isStepValid(2) || isSubmitting || isNameChecking}
       isSubmitting={isSubmitting}
       hideFooter={isDone}
@@ -705,13 +706,13 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
             </div>
 
             <div className="flex items-center gap-3">
-              <button
+              <Button
+                variant="neutral"
                 onClick={handleOnClose}
-                className="px-4 py-2 text-[13px] font-medium text-[#717171] bg-white border border-[#EBE6E8] rounded-[8px] hover:border-[#0B0B0B]/20 transition-colors"
                 data-testid="wizard-close"
               >
-                {t('common.close')}
-              </button>
+                {t('buttons.close')}
+              </Button>
               {supersetRootUrl && (
                 <AllModuleGate modules={['dashboards', 'charts']}>
                   <a

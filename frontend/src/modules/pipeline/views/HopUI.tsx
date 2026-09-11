@@ -24,6 +24,7 @@ import { PageLoader } from '@/common/components/ui/PageLoader';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { Status } from '@/common/components/ui/Status';
 import { ErrorState } from '@/common/components/ui/ErrorState';
+import Button from '@/common/components/ui/Button';
 import NotificationBanner from '@/common/components/ui/NotificationBanner';
 
 interface HopUIProps {
@@ -466,31 +467,35 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
 
       {/* Action buttons */}
       <div className="flex items-center gap-2 mt-3">
-        <button
+        <Button
+          variant="primary"
+          size="lg"
+          icon={CheckCircle2}
           onClick={handleValidate}
           disabled={pipelineLoading || isValidating || !data}
-          className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-primary hover:bg-primary-hover text-[14px] text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
         >
-          <CheckCircle2 className="w-4 h-4" />
           {isValidating ? t('common.validating') : t('common.validate')}
-        </button>
+        </Button>
 
-        <button
+        <Button
+          variant="neutral"
+          size="lg"
+          icon={RefreshCw}
           onClick={handleRefresh}
-          className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#374151] hover:bg-gray-50 transition-colors whitespace-nowrap"
         >
-          <RefreshCw className="w-4 h-4" />
-          {t('pipeline.refresh')}
-        </button>
+          {t('buttons.refresh')}
+        </Button>
 
-        <button
+        <Button
+          variant="neutral"
+          size="lg"
+          icon={Maximize2}
           onClick={() => setIsFullscreen(true)}
           disabled={!securedIframeUrl}
           className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#374151] hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
         >
-          <Maximize2 className="w-4 h-4" />
           {t('hop.openFullScreen')}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -599,13 +604,14 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
           <p className="text-[13px] text-[#374151]">
             {t('pipeline.loadError.title')}
           </p>
-          <button
+          <Button
+            variant="primary"
+            size="sm"
+            icon={RefreshCw}
             onClick={() => pipelineQueryRefetch?.()}
-            className="flex items-center gap-2 h-8 px-4 rounded-[8px] bg-primary text-[13px] text-white transition-colors"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
-            {t('common.retry')}
-          </button>
+            {t('buttons.retry')}
+          </Button>
         </div>
       );
     }
@@ -616,7 +622,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
           title={t('pipeline.loadError.title')}
           description={t('pipeline.loadError.description')}
           onRetry={() => pipelineQueryRefetch?.()}
-          retryLabel={t('common.retry')}
+          retryLabel={t('buttons.retry')}
           onHome={navigateToPipelines}
           homeLabel={t('pipeline.backToPipelines')}
         />
@@ -649,14 +655,15 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
         </div>
 
         <div className="flex gap-3">
-          <button
+          <Button
+            variant="primary"
+            size="lg"
+            icon={RefreshCw}
             onClick={handleRefresh}
             disabled={iframeLoading}
-            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-primary hover:bg-primary-hover text-[14px] text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <RefreshCw className="w-4 h-4" />
-            {t('pipeline.refresh')}
-          </button>
+            {t('buttons.refresh')}
+          </Button>
         </div>
       </div>
     );
@@ -690,13 +697,14 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
             <p className="text-[13px] text-[#374151]">
               {t('hop.noContentAvailable')}
             </p>
-            <button
+            <Button
+              variant="primary"
+              size="sm"
+              icon={RefreshCw}
               onClick={handleRefresh}
-              className="flex items-center gap-2 h-8 px-4 rounded-[8px] bg-primary text-[13px] text-white transition-colors"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
-              {t('pipeline.refresh')}
-            </button>
+              {t('buttons.refresh')}
+            </Button>
           </div>
         )}
       </div>
@@ -900,14 +908,16 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
                 {workspace.message}
               </p>
             ) : null}
-            <button
+            <Button
+              variant="primary"
+              size="lg"
+              icon={RefreshCw}
               onClick={handleWorkspaceRetry}
               disabled={isRetryingWorkspace}
               className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-primary hover:bg-primary-hover text-[14px] text-white transition-colors"
             >
-              <RefreshCw className="w-4 h-4" />
               {t('hop.retry')}
-            </button>
+            </Button>
           </div>
         ) : (
           <div
@@ -926,13 +936,14 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
             </p>
             {!isFullscreen && (
               <div className="flex gap-3">
-                <button
+                <Button
+                  variant="primary"
+                  size="lg"
+                  icon={RefreshCw}
                   onClick={handleRefresh}
-                  className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-primary hover:bg-primary-hover text-[14px] text-white transition-colors"
                 >
-                  <RefreshCw className="w-4 h-4" />
-                  {t('pipeline.refresh')}
-                </button>
+                  {t('buttons.refresh')}
+                </Button>
                 <BackButton
                   label={t('pipeline.backToPipelines')}
                   onClick={navigateToPipelines}
@@ -946,22 +957,26 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
       {/* Fullscreen floating toolbar */}
       {isFullscreen && (
         <div className="absolute bottom-6 left-6 flex flex-wrap items-center gap-2 z-[10000]">
-          <button
+          <Button
+            variant="primary"
+            size="lg"
+            icon={CheckCircle2}
             onClick={handleValidate}
             disabled={pipelineLoading || isValidating || !data}
-            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-primary hover:bg-primary-hover text-[14px] text-white shadow-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="shadow-md"
           >
-            <CheckCircle2 className="w-4 h-4" />
             {isValidating ? t('common.validating') : t('common.validate')}
-          </button>
+          </Button>
 
-          <button
+          <Button
+            variant="neutral"
+            size="lg"
+            icon={RefreshCw}
             onClick={handleRefresh}
-            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-white/90 hover:bg-white border border-[#e5e7eb] text-[14px] text-[#374151] shadow-md backdrop-blur-sm transition-colors"
+            className="bg-white/90 shadow-md backdrop-blur-sm"
           >
-            <RefreshCw className="w-4 h-4" />
-            {t('pipeline.refresh')}
-          </button>
+            {t('buttons.refresh')}
+          </Button>
 
           <BackButton
             label={t('pipeline.backToPipelines')}
@@ -969,13 +984,15 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
             className="h-[40px] px-5 rounded-[10px] bg-white/90 hover:!text-primary-hover border border-[#e5e7eb] shadow-md backdrop-blur-sm"
           />
 
-          <button
+          <Button
+            variant="neutral"
+            size="lg"
+            icon={Minimize2}
             onClick={() => setIsFullscreen(false)}
-            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-[#1f2937]/90 hover:bg-[#1f2937] text-[14px] text-white shadow-md backdrop-blur-sm transition-colors"
+            className="bg-secondary-900/90 text-white shadow-md backdrop-blur-sm hover:bg-secondary-900 hover:text-white"
           >
-            <Minimize2 className="w-4 h-4" />
-            {t('hop.closeFullScreen')}
-          </button>
+            {t('buttons.close')}
+          </Button>
         </div>
       )}
 

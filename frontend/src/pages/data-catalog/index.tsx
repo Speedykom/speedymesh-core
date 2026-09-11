@@ -148,7 +148,7 @@ export default function DataCatalogPage() {
 
           <FilterPanel
             label={t('dataCatalog.filtersTitle')}
-            clearLabel={t('common.clear', { defaultValue: 'Clear' })}
+            clearLabel={t('buttons.clear', { defaultValue: 'Clear' })}
             activeCount={activeFiltersCount}
             onClear={() => {
               setDomainFilter('');

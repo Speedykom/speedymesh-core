@@ -20,6 +20,7 @@ import {
 } from '@/modules/data-product/data-product';
 import type { ValidationResult } from '@/modules/data-product/interface';
 import CopyLogsButton from './CopyLogsButton';
+import Button from '@/common/components/ui/Button';
 
 interface ValidationTabProps {
   dataProductId: string;
@@ -148,17 +149,14 @@ function LogsToggleButton({
 }) {
   const { t } = useTranslation();
   return (
-    <button
+    <Button
+      variant={open ? 'primary' : 'neutral'}
+      size="xs"
+      icon={Terminal}
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium border rounded transition-colors ${
-        open
-          ? 'bg-gray-800 text-white border-gray-800'
-          : 'border-[#ebe6e8] text-[#717171] bg-white hover:bg-[#f9fafb]'
-      }`}
     >
-      <Terminal size={12} />
       {t('dataProductDetails.viewLogs')}
-    </button>
+    </Button>
   );
 }
 
@@ -384,9 +382,10 @@ export default function ValidationTab({ dataProductId }: ValidationTabProps) {
         transition={{ duration: 0.25, delay: 0.05 }}
         className="bg-white border border-[#ebe6e8] rounded-lg overflow-hidden"
       >
-        <button
+        <Button
+          variant="ghost"
           onClick={() => setHistoryOpen((v) => !v)}
-          className="w-full flex items-center justify-between px-5 py-4 hover:bg-[#f9fafb] transition-colors duration-150"
+          className="w-full justify-between px-5 py-4 rounded-none whitespace-normal"
         >
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center shrink-0">
@@ -402,7 +401,7 @@ export default function ValidationTab({ dataProductId }: ValidationTabProps) {
           >
             <ChevronDown className="h-4 w-4 text-[#717171]" />
           </motion.div>
-        </button>
+        </Button>
 
         <AnimatePresence initial={false}>
           {historyOpen && (

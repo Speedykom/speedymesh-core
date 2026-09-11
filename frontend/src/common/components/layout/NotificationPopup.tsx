@@ -10,6 +10,7 @@ import {
 } from '../../redux/notificationsApi';
 import { getNotificationTargetHref } from '../../constants/notificationTargets';
 import { errorMetadata, logger } from '@/common/utils/logger';
+import Button from '@/common/components/ui/Button';
 
 interface Notification {
   id: string;
@@ -243,9 +244,10 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
                                     {msg}
                                   </p>
                                   {long && (
-                                    <button
-                                      type="button"
-                                      className="mt-1 text-xs font-medium text-primary hover:text-primary/80"
+                                    <Button
+                                      variant="link"
+                                      size="sm"
+                                      className="mt-1"
                                       onClick={(event) => {
                                         stopInteractiveClick(event);
                                         toggleExpand(notification.id);
@@ -260,7 +262,7 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
                                             'notifications.showMore',
                                             'Show more'
                                           )}
-                                    </button>
+                                    </Button>
                                   )}
                                 </div>
                               );

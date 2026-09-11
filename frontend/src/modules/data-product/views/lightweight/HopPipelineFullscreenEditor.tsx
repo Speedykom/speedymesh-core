@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { X, Save, ArrowLeft } from 'lucide-react';
+import Button from '@/common/components/ui/Button';
 
 interface HopPipelineFullscreenEditorProps {
   isOpen: boolean;
@@ -66,14 +67,15 @@ const HopPipelineFullscreenEditor: React.FC<
           exit={{ opacity: 0 }}
         >
           {/* Header */}
-          <div className="bg-blue-600 text-white px-6 py-4 flex items-center justify-between shadow-md">
+          <div className="bg-primary text-white px-6 py-4 flex items-center justify-between shadow-md">
             <div className="flex items-center">
-              <button
+              <Button
+                variant="ghost-round"
+                icon={ArrowLeft}
+                aria-label={t('buttons.close')}
                 onClick={handleCloseAttempt}
-                className="mr-4 p-1 rounded-full hover:bg-blue-700 transition-colors"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
+                className="mr-4 text-white hover:bg-white/15 hover:text-white"
+              />
               <h2 className="text-xl font-semibold">
                 {t(
                   'dataProduct.lightweightWizard.pipelineEditor.title',
@@ -83,24 +85,21 @@ const HopPipelineFullscreenEditor: React.FC<
               </h2>
             </div>
             <div className="flex items-center space-x-3">
-              <button
+              <Button
+                variant="neutral"
+                icon={Save}
                 onClick={handleSave}
                 disabled={!hasChanges}
-                className={`flex items-center px-3 py-1 rounded ${
-                  hasChanges
-                    ? 'bg-green-500 hover:bg-green-600'
-                    : 'bg-gray-400 cursor-not-allowed'
-                }`}
               >
-                <Save className="w-4 h-4 mr-1" />
                 {t('dataProduct.lightweightWizard.pipelineEditor.save', 'Save')}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost-round"
+                icon={X}
+                aria-label={t('buttons.close')}
                 onClick={handleCloseAttempt}
-                className="p-1 rounded-full hover:bg-blue-700 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
+                className="text-white hover:bg-white/15 hover:text-white"
+              />
             </div>
           </div>
 
@@ -180,33 +179,24 @@ const HopPipelineFullscreenEditor: React.FC<
                     )}
                   </p>
                   <div className="flex justify-end space-x-3">
-                    <button
-                      onClick={handleForceClose}
-                      className="px-4 py-2 border border-gray-300 rounded hover:bg-gray-100"
-                    >
+                    <Button variant="outline-danger" onClick={handleForceClose}>
                       {t(
                         'dataProduct.lightweightWizard.pipelineEditor.discardChanges',
                         'Discard Changes'
                       )}
-                    </button>
-                    <button
-                      onClick={handleSave}
-                      className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-                    >
+                    </Button>
+                    <Button variant="primary" onClick={handleSave}>
                       {t(
                         'dataProduct.lightweightWizard.pipelineEditor.save',
                         'Save'
                       )}
-                    </button>
-                    <button
-                      onClick={handleCancelExit}
-                      className="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600"
-                    >
+                    </Button>
+                    <Button variant="neutral" onClick={handleCancelExit}>
                       {t(
                         'dataProduct.lightweightWizard.pipelineEditor.continueEditing',
                         'Continue Editing'
                       )}
-                    </button>
+                    </Button>
                   </div>
                 </motion.div>
               </motion.div>

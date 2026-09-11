@@ -1,7 +1,8 @@
 import React, { ReactNode } from 'react';
 import ReactDom from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Check, X, Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Check, X } from 'lucide-react';
+import Button from '@/common/components/ui/Button';
 
 export interface EntityModalStep {
   label: string;
@@ -95,13 +96,14 @@ export const EntityModal = ({
               <p className="text-sm text-gray-500 mt-0.5">{subtitle}</p>
             )}
           </div>
-          <button
+          <Button
+            variant="ghost-round"
+            size="sm"
+            icon={X}
+            aria-label="Close"
             onClick={onClose}
-            className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-colors"
             data-testid={closeTestId}
-          >
-            <X className="w-5 h-5" />
-          </button>
+          />
         </div>
 
         {/* ── Stepper ── */}
@@ -205,52 +207,50 @@ export const EntityModal = ({
         {!hideFooter && (
           <div className="flex items-center justify-between px-6 py-4 border-t border-[#EBE6E8] bg-white">
             {totalSteps > 1 ? (
-              <button
+              <Button
+                variant="neutral"
+                icon={ChevronLeft}
                 onClick={onPrevious}
                 disabled={isFirstStep}
-                className="flex items-center gap-1.5 h-[34px] px-4 border border-[#EBE6E8] hover:bg-gray-50 text-[#717171] disabled:opacity-40 disabled:cursor-not-allowed rounded-[6px] text-[13px] font-medium transition-colors"
                 data-testid={prevTestId}
               >
-                <ChevronLeft className="w-4 h-4" />
                 {previousLabel}
-              </button>
+              </Button>
             ) : (
               <div />
             )}
 
             <div className="flex items-center gap-3">
-              <button
+              <Button
+                variant="ghost"
                 onClick={onClose}
-                className="h-[34px] px-4 text-[13px] text-[#717171] hover:text-[#0B0B0B] transition-colors"
                 data-testid={cancelTestId}
               >
                 {cancelLabel}
-              </button>
+              </Button>
 
               {isLastStep ? (
-                <button
+                <Button
+                  variant="primary"
+                  icon={Check}
+                  loading={isSubmitting}
                   onClick={onSubmit}
-                  disabled={isSubmitDisabled || isSubmitting}
-                  className="flex items-center gap-1.5 h-[34px] px-5 bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
+                  disabled={isSubmitDisabled}
                   data-testid={submitTestId}
                 >
-                  {isSubmitting ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Check className="w-4 h-4" />
-                  )}
                   {submitLabel}
-                </button>
+                </Button>
               ) : (
-                <button
+                <Button
+                  variant="primary"
+                  icon={ChevronRight}
+                  iconPlacement="end"
                   onClick={onNext}
                   disabled={!isStepValid(currentStep)}
-                  className="flex items-center gap-1.5 h-[34px] px-5 bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
                   data-testid={nextTestId}
                 >
                   {nextLabel}
-                  <ChevronRight className="w-4 h-4" />
-                </button>
+                </Button>
               )}
             </div>
           </div>

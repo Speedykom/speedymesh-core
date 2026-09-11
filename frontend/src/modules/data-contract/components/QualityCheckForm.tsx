@@ -14,6 +14,7 @@ import {
   SqlEditorError,
   type SqlRules,
 } from '../components/SqlEditor';
+import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
 
@@ -167,14 +168,15 @@ export const QualityCheckForm = ({
           {t('dataContract.addDataContract.qualityChecksLabel')}
         </p>
         {!isAddingQualityCheck && (
-          <button
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={Plus}
             onClick={() => setIsAddingQualityCheck(true)}
-            className="flex items-center gap-1.5 h-[30px] px-3 border border-primary text-primary hover:bg-primary hover:text-white rounded-[6px] text-[13px] font-medium transition-colors"
           >
-            <Plus className="w-3.5 h-3.5" />
             {t('dataContract.addDataContract.addQualityCheckButton') ||
               'Add quality check'}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -216,12 +218,13 @@ export const QualityCheckForm = ({
                     : {formData.schema.name}
                   </td>
                   <td className="px-4 py-3 text-center">
-                    <button
+                    <Button
+                      variant="ghost-danger"
+                      size="sm"
+                      icon={X}
+                      aria-label={t('buttons.delete')}
                       onClick={() => handleRemoveQualityCheck(null, qcIndex)}
-                      className="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
+                    />
                   </td>
                 </tr>
               ))}
@@ -244,14 +247,15 @@ export const QualityCheckForm = ({
                       : {prop.name}
                     </td>
                     <td className="px-4 py-3 text-center">
-                      <button
+                      <Button
+                        variant="ghost-danger"
+                        size="sm"
+                        icon={X}
+                        aria-label={t('buttons.delete')}
                         onClick={() =>
                           handleRemoveQualityCheck(propIndex, qcIndex)
                         }
-                        className="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
+                      />
                     </td>
                   </tr>
                 ))
@@ -523,13 +527,13 @@ export const QualityCheckForm = ({
                 />
               )}
 
-              <button
+              <Button
+                variant="primary"
                 onClick={handleAddConstraint}
                 disabled={!isConstraintValid()}
-                className="h-[34px] px-4 bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
               >
                 {t('dataContract.addDataContract.addConstraintButton') || 'Add'}
-              </button>
+              </Button>
             </div>
 
             <div className="flex flex-wrap gap-2 mt-1">
@@ -558,20 +562,19 @@ export const QualityCheckForm = ({
 
           {/* Form actions */}
           <div className="flex justify-end gap-2 pt-1">
-            <button
-              type="button"
+            <Button
+              variant="neutral"
               onClick={() => setIsAddingQualityCheck(false)}
-              className="h-[34px] px-4 border border-[#EBE6E8] hover:bg-gray-50 text-[#717171] rounded-[6px] text-[13px] font-medium transition-colors"
             >
-              {t('dataContract.editDataContract.cancelButton')}
-            </button>
-            <button
+              {t('buttons.cancel')}
+            </Button>
+            <Button
+              variant="primary"
               onClick={onAddQualityCheck}
               disabled={!canSubmit}
-              className="h-[34px] px-4 bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
             >
               {t('dataContract.addDataContract.addQualityCheckButton')}
-            </button>
+            </Button>
           </div>
         </div>
       )}

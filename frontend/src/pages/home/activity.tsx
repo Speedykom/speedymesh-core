@@ -13,6 +13,7 @@ import { useGetTeamRecentActivityQuery } from '@/modules/team-dashboard/team-das
 import { useGetUserRecentActivityQuery } from '@/modules/user-dashboard/user-dashboard';
 import type { ActivityItem } from '@/modules/superadmin-dashboard/interface';
 import { ActivityFeed } from '@/common/components/ui/ActivityFeed';
+import Button from '@/common/components/ui/Button';
 
 // One page is fetched from the server at a time (server-side limit/offset).
 // Event-type scoping per role is applied server-side, so the client renders
@@ -100,14 +101,13 @@ function PaginatedActivityFeed({
 
           {totalPages > 1 && (
             <div className="flex items-center gap-1">
-              <button
-                className="w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              <Button
+                variant="neutral"
+                icon={ChevronLeft}
                 disabled={page === 1}
                 onClick={() => onPageChange(page - 1)}
                 aria-label={t('pagination.prev')}
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
+              />
 
               {getPageNumbers().map((p, i) =>
                 p === '...' ? (
@@ -132,14 +132,13 @@ function PaginatedActivityFeed({
                 )
               )}
 
-              <button
-                className="w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              <Button
+                variant="neutral"
+                icon={ChevronRight}
                 disabled={page === totalPages}
                 onClick={() => onPageChange(page + 1)}
-                aria-label={t('pagination.next')}
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
+                aria-label={t('buttons.next')}
+              />
             </div>
           )}
         </div>

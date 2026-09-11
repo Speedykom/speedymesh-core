@@ -72,6 +72,7 @@ import { DATA_PRODUCT_TAB_QUERY_VALUES } from '@/common/constants/notificationTa
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { usePermission } from '@/common/hooks/use-permission';
 import { ErrorState } from '@/common/components/ui/ErrorState';
+import Button from '@/common/components/ui/Button';
 
 const { publicRuntimeConfig } = getConfig();
 
@@ -381,7 +382,7 @@ export default function DataProductDetailsPage() {
             title={t('dataProductDetails.errorLoadingProductDetails')}
             description={t('dataProductDetails.errorLoadingProductDescription')}
             onRetry={refetchProduct}
-            retryLabel={t('common.retry')}
+            retryLabel={t('buttons.retry')}
             onHome={backToList}
             homeLabel={t('dataProduct.backTitle')}
           />
@@ -417,7 +418,7 @@ export default function DataProductDetailsPage() {
               refetchRoles();
               refetchPermissions();
             }}
-            retryLabel={t('common.retry')}
+            retryLabel={t('buttons.retry')}
             onHome={backToList}
             homeLabel={t('dataProduct.backTitle')}
           />
@@ -507,15 +508,15 @@ export default function DataProductDetailsPage() {
             <div className="flex items-center gap-2 shrink-0">
               {(isOwner() || isEditor()) && (
                 <div className="relative">
-                  <button
+                  <Button
                     ref={shareButtonRef}
+                    variant="neutral"
+                    icon={Share2}
                     data-share-button
                     onClick={handleShareExternally}
-                    className="flex items-center gap-2 h-9 px-3 border border-[#EBE6E8] rounded-md bg-white text-sm font-medium text-[#0b0b0b] shadow-sm hover:bg-gray-50 transition-colors duration-200"
                   >
-                    <Share2 className="h-4 w-4" />
                     {t('dataProduct.share.title')}
-                  </button>
+                  </Button>
                   <ShareDataProductModal
                     isOpen={isShareUIVisible}
                     onClose={handleHideShareUI}
@@ -532,31 +533,29 @@ export default function DataProductDetailsPage() {
               )}
 
               {(isOwner() || isEditor()) && (
-                <button
+                <Button
+                  variant="neutral"
+                  icon={Edit3}
                   onClick={() => setIsEditOpen(true)}
-                  className="flex items-center gap-2 h-9 px-3 border border-[#EBE6E8] rounded-md bg-white text-sm font-medium text-[#0b0b0b] shadow-sm hover:bg-gray-50 transition-colors duration-200"
-                  title={t('dataProductDetails.editButton')}
+                  title={t('buttons.edit')}
                 >
-                  <Edit3 className="h-4 w-4" />
-                  <span className="hidden sm:inline">
-                    {t('dataProductDetails.editButton')}
-                  </span>
-                </button>
+                  <span className="hidden sm:inline">{t('buttons.edit')}</span>
+                </Button>
               )}
 
               {isOwner() && (
-                <button
+                <Button
+                  variant="outline-danger"
+                  icon={Trash2}
                   onClick={() =>
                     showDataProductDeleteConfirmModal(
                       productId ? productId : '',
                       dataProduct.name
                     )
                   }
-                  className="flex items-center gap-2 h-9 px-3 border border-[#EBE6E8] rounded-md bg-white text-sm font-medium text-[#e7000b] shadow-sm hover:bg-red-50 transition-colors duration-200"
                 >
-                  <Trash2 className="h-4 w-4" />
-                  {t('dataProductDetails.deleteButton')}
-                </button>
+                  {t('buttons.delete')}
+                </Button>
               )}
 
               {(isOwner() || isEditor()) && dataProduct && (
@@ -644,13 +643,13 @@ export default function DataProductDetailsPage() {
                   {t('accessManagement.accessGranted')}
                 </span>
               ) : (
-                <button
+                <Button
+                  variant="primary"
+                  icon={KeyRound}
                   onClick={() => setIsAccessManagementDialogOpen(true)}
-                  className="flex items-center gap-2 h-9 px-4 text-sm font-medium rounded-lg bg-primary text-white hover:bg-primary-hover transition-colors duration-200"
                 >
-                  <KeyRound className="w-4 h-4" />
                   {t('accessManagement.requestAccessBtn')}
-                </button>
+                </Button>
               )}
             </div>
           </div>

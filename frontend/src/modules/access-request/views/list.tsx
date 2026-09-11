@@ -36,6 +36,7 @@ import {
   useDecideAccessRequestMutation,
   useRevokeAccessRequestMutation,
 } from '../access-request';
+import Button from '@/common/components/ui/Button';
 
 // ── Status pill ────────────────────────────────────────────────
 function StatusPill({
@@ -128,14 +129,14 @@ function MobileRequestCard({
 function ViewDetailsButton({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation();
   return (
-    <button
+    <Button
+      variant="ghost"
+      icon={Eye}
       onClick={onClick}
       data-testid="ar-details"
-      className="flex items-center gap-[6px] text-[14px] text-[#6a7282] hover:text-[#374151] transition-colors"
     >
-      <Eye size={15} />
       {t('accessRequestList.details')}
-    </button>
+    </Button>
   );
 }
 
@@ -263,12 +264,13 @@ function RequestDetailModal({
               </div>
               <div className="flex items-center gap-2">
                 {request && !revoking && <StatusPill status={request.status} />}
-                <button
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={X}
+                  aria-label={t('buttons.close')}
                   onClick={handleClose}
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                />
               </div>
             </div>
 
@@ -338,24 +340,26 @@ function RequestDetailModal({
                       />
                     </Field>
                     <div className="grid grid-cols-2 gap-2.5">
-                      <button
+                      <Button
+                        variant="outline-danger"
+                        size="lg"
+                        icon={X}
                         disabled={isDeciding}
                         onClick={() => onDecide(request.id, 'DENIED', notes)}
                         data-testid="ar-deny"
-                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-50 text-red-700 text-sm font-semibold border border-red-200 hover:bg-red-100 disabled:opacity-50 transition-colors"
                       >
-                        <X className="w-4 h-4" />{' '}
-                        {t('accessRequestList.modal.decline')}
-                      </button>
-                      <button
+                        {t('buttons.deny')}
+                      </Button>
+                      <Button
+                        variant="primary"
+                        size="lg"
+                        icon={Check}
                         disabled={isDeciding}
                         onClick={() => onDecide(request.id, 'APPROVED', notes)}
                         data-testid="ar-approve"
-                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary-hover disabled:opacity-50 transition-colors"
                       >
-                        <Check className="w-4 h-4" />{' '}
-                        {t('accessRequestList.modal.approve')}
-                      </button>
+                        {t('buttons.approve')}
+                      </Button>
                     </div>
                   </div>
                 ) : (
@@ -383,20 +387,24 @@ function RequestDetailModal({
                           </Field>
                         )}
                         {request.status === 'APPROVED' && (
-                          <button
+                          <Button
+                            variant="outline-danger"
+                            size="lg"
+                            icon={X}
                             onClick={() => setRevoking(true)}
-                            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 bg-red-50 text-red-700 text-sm font-semibold hover:bg-red-100 transition-colors"
+                            className="w-full"
                           >
-                            <X className="w-4 h-4" />
                             {t('accessRequestList.modal.revokeAccess')}
-                          </button>
+                          </Button>
                         )}
-                        <button
+                        <Button
+                          variant="neutral"
+                          size="lg"
                           onClick={handleClose}
-                          className="w-full py-2.5 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-700 transition-colors"
+                          className="w-full"
                         >
-                          {t('accessRequestList.modal.close')}
-                        </button>
+                          {t('buttons.close')}
+                        </Button>
                       </>
                     )}
 
@@ -441,26 +449,28 @@ function RequestDetailModal({
                           />
                         </div>
                         <div className="grid grid-cols-2 gap-2.5 pt-1">
-                          <button
+                          <Button
+                            variant="neutral"
+                            size="lg"
                             onClick={() => {
                               setRevoking(false);
                               setRevokeConfirmText('');
                             }}
-                            className="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 text-sm font-semibold hover:bg-gray-50 transition-colors"
                           >
                             {t('accessRequestList.modal.goBack')}
-                          </button>
-                          <button
+                          </Button>
+                          <Button
+                            variant="danger"
+                            size="lg"
                             onClick={() =>
                               onRevoke(request.data_product_id, request.id)
                             }
                             disabled={
                               revokeConfirmText !== 'REVOKE' || isRevoking
                             }
-                            className="px-4 py-2.5 rounded-xl bg-red-600 text-white text-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:bg-red-700"
                           >
                             {t('accessRequestList.modal.yesRevokeIt')}
-                          </button>
+                          </Button>
                         </div>
                       </>
                     )}
@@ -567,12 +577,13 @@ function SentRequestDetailModal({
                 {request && !confirming && (
                   <StatusPill status={request.status} />
                 )}
-                <button
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={X}
+                  aria-label={t('buttons.close')}
                   onClick={handleClose}
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                />
               </div>
             </div>
 
@@ -633,20 +644,24 @@ function SentRequestDetailModal({
                         </Field>
                       )}
                       {request.status === 'PENDING' && request.can_cancel && (
-                        <button
+                        <Button
+                          variant="outline-danger"
+                          size="lg"
+                          icon={X}
                           onClick={() => setConfirming(true)}
-                          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 bg-red-50 text-red-700 text-sm font-semibold hover:bg-red-100 transition-colors"
+                          className="w-full"
                         >
-                          <X className="w-4 h-4" />{' '}
                           {t('accessRequestList.modal.cancelRequest')}
-                        </button>
+                        </Button>
                       )}
-                      <button
+                      <Button
+                        variant="neutral"
+                        size="lg"
                         onClick={handleClose}
-                        className="w-full py-2.5 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-700 transition-colors"
+                        className="w-full"
                       >
-                        {t('accessRequestList.modal.close')}
-                      </button>
+                        {t('buttons.close')}
+                      </Button>
                     </div>
                   </>
                 )}
@@ -691,22 +706,24 @@ function SentRequestDetailModal({
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5 pt-1">
-                      <button
+                      <Button
+                        variant="neutral"
+                        size="lg"
                         onClick={() => {
                           setConfirming(false);
                           setConfirmText('');
                         }}
-                        className="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 text-sm font-semibold hover:bg-gray-50 transition-colors"
                       >
                         {t('accessRequestList.modal.goBack')}
-                      </button>
-                      <button
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="lg"
                         onClick={handleConfirmCancel}
                         disabled={confirmText !== 'CANCEL'}
-                        className="px-4 py-2.5 rounded-xl bg-red-600 text-white text-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:bg-red-700"
                       >
                         {t('accessRequestList.modal.yesCancelIt')}
-                      </button>
+                      </Button>
                     </div>
                   </>
                 )}
@@ -910,7 +927,7 @@ export default function AccessRequestList() {
           activeCount={filterActiveCount}
           onClear={() => setStatusFilter('all')}
           label={t('adminsManagement.filtersBtn')}
-          clearLabel={t('adminsManagement.filterClear')}
+          clearLabel={t('buttons.clear')}
           sections={[
             {
               type: 'radio-list',
@@ -1219,7 +1236,7 @@ export default function AccessRequestList() {
           solidIcon
           title={t(`accessRequestList.actionSuccess.${successAction}`)}
           message={t(`dataProductsGovernance.${successAction}Success`)}
-          confirmLabel={t('accessRequestList.actionSuccess.close')}
+          confirmLabel={t('buttons.close')}
           onClose={() => setSuccessAction(null)}
         />
       )}

@@ -21,6 +21,7 @@ import {
 import { getRoleMeta } from '@/modules/public/onboarding-roles';
 import { Loading } from '@/common/components/ui/Loading';
 import { branding } from '@/common/config/branding';
+import Button, { buttonVariants } from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 
 type Step = 'review' | 'setup' | 'complete';
@@ -65,7 +66,7 @@ function ErrorScreen({ message }: { message: string }) {
         <p className="text-[14px] text-gray-500 mb-8">{message}</p>
         <Link
           href="/"
-          className="inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary-hover text-white rounded-lg text-[14px] font-medium transition-colors shadow-sm"
+          className={buttonVariants({ variant: 'primary', size: 'lg' })}
         >
           {t('register.signIn')}
         </Link>
@@ -327,13 +328,16 @@ function ReviewStep({
         </div>
       </div>
 
-      <button
+      <Button
+        variant="primary"
+        size="lg"
+        icon={ArrowRight}
+        iconPlacement="end"
         onClick={onContinue}
-        className="w-full py-3.5 bg-primary hover:bg-primary-hover text-white rounded-xl text-[15px] font-semibold transition-colors shadow-sm flex items-center justify-center gap-2"
+        className="w-full"
       >
         {t('onboarding.continueButton')}
-        <ArrowRight size={18} />
-      </button>
+      </Button>
     </div>
   );
 }
@@ -697,10 +701,13 @@ function SetupStep({
         </label>
       </div>
 
-      <button
+      <Button
         type="submit"
+        variant="primary"
+        size="lg"
+        icon={CheckCircle2}
+        loading={submitting}
         disabled={
-          submitting ||
           !username ||
           !firstName ||
           !lastName ||
@@ -708,36 +715,10 @@ function SetupStep({
           password !== confirmPassword ||
           !agreed
         }
-        className="w-full py-3.5 bg-primary hover:bg-primary-hover text-white rounded-xl text-[15px] font-semibold transition-colors shadow-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full"
       >
-        {submitting ? (
-          <svg
-            className="animate-spin h-5 w-5"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-          >
-            <circle
-              className="opacity-25"
-              cx="12"
-              cy="12"
-              r="10"
-              stroke="currentColor"
-              strokeWidth="4"
-            />
-            <path
-              className="opacity-75"
-              fill="currentColor"
-              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-            />
-          </svg>
-        ) : (
-          <>
-            <CheckCircle2 size={18} />
-            {t('onboarding.setup.submitButton')}
-          </>
-        )}
-      </button>
+        {t('onboarding.setup.submitButton')}
+      </Button>
     </form>
   );
 }
@@ -828,12 +809,14 @@ function CompleteStep({
             </div>
           </div>
 
-          <button
+          <Button
+            variant="primary"
+            size="lg"
             onClick={() => router.push('/')}
-            className="w-full py-3.5 bg-primary hover:bg-primary-hover text-white rounded-xl text-[15px] font-semibold transition-colors shadow-sm"
+            className="w-full"
           >
             {t('onboarding.complete.goToLogin')}
-          </button>
+          </Button>
         </div>
       </main>
     </div>

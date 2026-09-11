@@ -1,4 +1,5 @@
 import React from 'react';
+import Button from '@/common/components/ui/Button';
 
 export interface EntityCardMetaItem {
   label: string;
@@ -102,17 +103,16 @@ export default function EntityCard({
         {hasActions && (
           <div className="flex items-center gap-3 flex-shrink-0 w-full sm:w-auto sm:ml-auto">
             {primaryAction && (
-              <button
+              <Button
                 onClick={(e) => {
                   e.stopPropagation();
                   primaryAction.onClick();
                 }}
                 disabled={disabled}
-                className="flex items-center gap-2 h-9 px-5 bg-primary hover:bg-primary-hover text-white text-[13px] font-medium rounded-[6px] transition-colors disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 {primaryAction.icon}
                 {primaryAction.label}
-              </button>
+              </Button>
             )}
             {secondaryAction}
           </div>
@@ -185,17 +185,17 @@ export default function EntityCard({
       {hasActions && (
         <div className="px-[22px] pb-[22px] pt-4 mt-auto flex items-center gap-3">
           {primaryAction && (
-            <button
+            <Button
               onClick={(e) => {
                 e.stopPropagation();
                 primaryAction.onClick();
               }}
               disabled={disabled}
-              className="flex-1 flex items-center justify-center gap-2 h-9 px-4 bg-primary hover:bg-primary-hover text-white text-[14px] font-medium rounded-[6px] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              className="flex-1"
             >
               {primaryAction.icon}
               {primaryAction.label}
-            </button>
+            </Button>
           )}
           {secondaryAction}
         </div>

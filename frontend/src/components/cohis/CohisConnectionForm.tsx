@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Card, Badge } from '@tremor/react';
+import { Card, Badge } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import {
   type CohisConnectionConfig,
@@ -7,6 +7,7 @@ import {
   type CohisDataset,
 } from '@/hooks/useCohisIntegration';
 import Input from '@/common/components/ui/Input/Input';
+import Button from '@/common/components/ui/Button';
 import { Status } from '@/common/components/ui/Status';
 
 interface CohisConnectionFormProps {
@@ -94,7 +95,6 @@ export const CohisConnectionForm: React.FC<CohisConnectionFormProps> = ({
               onClick={onTestConnection}
               disabled={isConnecting || !config.token}
               loading={isConnecting}
-              className="bg-green-600 hover:bg-green-700"
             >
               {isConnecting
                 ? t('cohisIntegration.connecting', 'Connecting...')

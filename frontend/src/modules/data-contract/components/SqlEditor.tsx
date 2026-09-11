@@ -17,6 +17,7 @@ import {
 } from '@codemirror/autocomplete';
 import { Parser, AST } from 'node-sql-parser';
 import type { ReactCodeMirrorProps } from '@uiw/react-codemirror';
+import Button from '@/common/components/ui/Button';
 const CodeMirror = dynamic<ReactCodeMirrorProps>(
   () => import('@uiw/react-codemirror').then((m) => m.default),
   { ssr: false }
@@ -700,10 +701,10 @@ export const SqlEditor: React.FC<{
           )}
         </div>
         {showHelp && (
-          <button
-            type="button"
+          <Button
+            variant="neutral"
+            size="xs"
             onClick={() => setHelpOpen((o) => !o)}
-            className="text-xs px-2 py-1 rounded border border-gray-300 hover:bg-gray-100"
             aria-expanded={helpOpen}
           >
             {helpOpen
@@ -713,7 +714,7 @@ export const SqlEditor: React.FC<{
               : t(
                   'dataContract.addDataContract.qualityCheckSqlEditorKeyList.showHelp'
                 )}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -848,19 +849,19 @@ export const SqlEditor: React.FC<{
                     <code>mustBe: 0</code>
                   </b>
                 </div>
-                <button
-                  type="button"
+                <Button
+                  variant="neutral"
+                  size="xs"
                   onClick={() =>
                     insertExample(
                       'SELECT COUNT(*) FROM {table} WHERE {column} IS NULL'
                     )
                   }
-                  className="mt-2 text-xs px-2 py-1 rounded border border-gray-300 hover:bg-gray-100"
                 >
                   {t(
                     'dataContract.addDataContract.qualityCheckSqlEditorKeyList.insertBtn'
                   ) || 'Insert'}
-                </button>
+                </Button>
               </div>
 
               <div className="p-2 rounded border border-gray-200">
@@ -885,15 +886,15 @@ export const SqlEditor: React.FC<{
                     <code>mustBeGreaterThan: 0</code>
                   </b>
                 </div>
-                <button
-                  type="button"
+                <Button
+                  variant="neutral"
+                  size="xs"
                   onClick={() => insertExample('SELECT COUNT(*) FROM {table}')}
-                  className="mt-2 text-xs px-2 py-1 rounded border border-gray-300 hover:bg-gray-100"
                 >
                   {t(
                     'dataContract.addDataContract.qualityCheckSqlEditorKeyList.insertBtn'
                   ) || 'Insert'}
-                </button>
+                </Button>
               </div>
               <div className="p-2 rounded border border-gray-200">
                 <div className="font-medium mb-1">
@@ -918,19 +919,19 @@ export const SqlEditor: React.FC<{
                     <code>mustBe: 0</code>.
                   </b>
                 </div>
-                <button
-                  type="button"
+                <Button
+                  variant="neutral"
+                  size="xs"
                   onClick={() =>
                     insertExample(
                       'SELECT COUNT(*) FROM {table} WHERE {column} < 0 OR {column} > 100'
                     )
                   }
-                  className="mt-2 text-xs px-2 py-1 rounded border border-gray-300 hover:bg-gray-100"
                 >
                   {t(
                     'dataContract.addDataContract.qualityCheckSqlEditorKeyList.insertBtn'
                   )}
-                </button>
+                </Button>
               </div>
             </div>
           </div>

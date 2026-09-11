@@ -9,6 +9,7 @@ import { motion } from 'framer-motion';
 import { Status } from '@/common/components/ui/Status';
 import { Users, AlertTriangle } from 'lucide-react';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import Button from '@/common/components/ui/Button';
 
 interface AccessRequestHistoryItem {
   id: string;
@@ -135,12 +136,13 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
                 </div>
                 <div className="px-4 py-3.5 flex items-center">
                   {request.status === 'APPROVED' ? (
-                    <button
+                    <Button
+                      variant="outline-danger"
+                      size="sm"
                       onClick={() => handleRevokeClick(request.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-red-200 text-red-600 bg-white hover:bg-red-50 rounded-lg transition-colors"
                     >
                       {t('dataProductAccessHistory.revoke')}
-                    </button>
+                    </Button>
                   ) : (
                     <span className="text-[#717171] text-sm">—</span>
                   )}
@@ -199,26 +201,21 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
                 </div>
 
                 <div className="flex justify-end gap-2">
-                  <button
+                  <Button
+                    variant="neutral"
                     onClick={() => setShowRevokeConfirmation(false)}
-                    className="px-4 py-2 text-sm font-medium text-[#0b0b0b] bg-white border border-[#ebe6e8] rounded-lg hover:bg-[#f5f3f4] transition-colors"
                   >
-                    {t(
-                      'dataProductAccessHistory.revokeConfirmation.cancelButton'
-                    )}
-                  </button>
-                  <button
+                    {t('buttons.cancel')}
+                  </Button>
+                  <Button
+                    variant="danger"
+                    loading={revoking}
                     onClick={confirmRevoke}
-                    disabled={revoking}
-                    className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    {revoking && (
-                      <span className="w-3.5 h-3.5 border border-white border-t-transparent rounded-full animate-spin" />
-                    )}
                     {t(
                       'dataProductAccessHistory.revokeConfirmation.confirmButton'
                     )}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </Transition.Child>

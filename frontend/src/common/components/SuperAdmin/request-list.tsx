@@ -10,13 +10,13 @@ import {
   TableRow,
   TableCell,
   TableBody,
-  Button,
 } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import React, { useState, useEffect } from 'react';
 import Pagination, { DEFAULT_PAGE_SIZE } from '../ui/Pagination';
+import Button from '@/common/components/ui/Button';
 
 export default function RequestList() {
   const { t } = useTranslation();
@@ -63,12 +63,8 @@ export default function RequestList() {
   return (
     <div>
       <div className="flex flex-row gap-x-2 justify-end my-3">
-        <button className="text-primary font-medium underline">
-          {t('requestList.addAdmin')}
-        </button>
-        <button className="text-primary font-medium underline">
-          {t('requestList.exportCSVBtn')}
-        </button>
+        <Button variant="link">{t('requestList.addAdmin')}</Button>
+        <Button variant="link">{t('requestList.exportCSVBtn')}</Button>
       </div>
       <Card className="px-0 py-6">
         <div className="flex gap-x-2 px-4">
@@ -125,18 +121,19 @@ export default function RequestList() {
                 </TableCell>
                 <TableCell className="space-x-1">
                   <Button
-                    className="px-2 py-1 bg-[#C1FFE2] border-[1px] border-secondary text-secondary hover:bg-[#C1FFE2] hover:text-secondary"
+                    size="xs"
                     disabled={processingId !== null}
                     onClick={() => handleRequestDecision(item.id, 'APPROVED')}
                   >
-                    {t('requestList.approveBtn')}
+                    {t('buttons.approve')}
                   </Button>
                   <Button
-                    className="px-2 py-1 bg-[#ffecee] border-[1px] border-[#E70013] hover:border-[#E70013] text-[#E70013] hover:bg-[#ffecee] hover:text-[#E70013]"
+                    variant="outline-danger"
+                    size="xs"
                     disabled={processingId !== null}
                     onClick={() => handleRequestDecision(item.id, 'DENIED')}
                   >
-                    {t('requestList.denyBtn')}
+                    {t('buttons.deny')}
                   </Button>
                 </TableCell>
               </TableRow>

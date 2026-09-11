@@ -232,24 +232,6 @@ body {
   animation-delay: 0.1s;
 }
 
-.auth-submit {
-  background-color: rgb(var(--color-primary));
-  transition:
-    background-color 0.15s,
-    transform 0.18s,
-    box-shadow 0.18s;
-}
-
-.auth-submit:hover:not(:disabled) {
-  background-color: rgb(var(--color-primary-hover));
-  transform: translateY(-2px);
-  box-shadow: 0 10px 28px rgb(var(--color-primary) / 0.35);
-}
-
-.auth-submit:active:not(:disabled) {
-  transform: translateY(0);
-}
-
 .auth-input {
   transition:
     border-color 0.15s,
@@ -276,8 +258,5 @@ body {
   .auth-scan-line,
   .auth-icon-badge {
     animation: none;
-  }
-  .auth-submit:hover:not(:disabled) {
-    transform: none;
   }
 }

@@ -25,6 +25,7 @@ import {
   type UploadZoneHandle,
 } from '@/common/components/ui/UploadZone';
 import { getUploadErrorMessage } from '@/common/utils/uploadError';
+import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 
 type Mode = 'create' | 'existing';
@@ -293,8 +294,9 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                     }
                     data-testid="pipeline-name-input"
                   />
-                  <button
-                    type="button"
+                  <Button
+                    variant="primary"
+                    icon={Save}
                     onClick={handleConfirmPipeline}
                     disabled={
                       !pipelineName.trim() ||
@@ -302,19 +304,11 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                       !!errors.pipeline ||
                       isPipelineNameChecking
                     }
-                    className={`inline-flex items-center gap-1.5 px-4 h-[38px] text-[13px] font-medium rounded-[8px] flex-shrink-0 transition-colors ${
-                      !pipelineName.trim() ||
-                      !!nameError ||
-                      !!errors.pipeline ||
-                      isPipelineNameChecking
-                        ? 'bg-[#EBE6E8] text-[#717171] cursor-not-allowed'
-                        : 'bg-primary text-white hover:bg-primary-hover'
-                    }`}
+                    className="flex-shrink-0"
                     data-testid="pipeline-save"
                   >
-                    <Save className="w-4 h-4" />
                     {t('lightweightProduct.pipelineStep.savePipelineButton')}
-                  </button>
+                  </Button>
                 </div>
               </div>
             ) : (
@@ -331,14 +325,15 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                     {pipelineName}
                   </p>
                 </div>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={RefreshCw}
                   onClick={handleReset}
-                  className="inline-flex items-center gap-1 text-[12px] text-[#717171] hover:text-[#0B0B0B] transition-colors flex-shrink-0"
+                  className="flex-shrink-0"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" />
                   {t('createProduct.edit', 'Change')}
-                </button>
+                </Button>
               </div>
             )}
           </motion.div>
@@ -520,23 +515,22 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                     )}
 
                     <div className="flex justify-end gap-2">
-                      <button
-                        type="button"
+                      <Button
+                        variant="neutral"
                         onClick={clearFiles}
                         disabled={isUploading}
-                        className="px-4 py-2 text-[13px] font-medium text-[#717171] bg-white border border-[#EBE6E8] rounded-[8px] hover:border-[#0B0B0B]/20 transition-colors disabled:opacity-50"
                       >
-                        {t('hopUploadModal.cancel')}
-                      </button>
-                      <button
+                        {t('buttons.cancel')}
+                      </Button>
+                      <Button
                         type="submit"
+                        variant="primary"
                         disabled={isUploading || files.length === 0}
-                        className={`px-5 py-2 text-[13px] font-medium rounded-[8px] transition-colors ${isUploading || files.length === 0 ? 'bg-[#EBE6E8] text-[#717171] cursor-not-allowed' : 'bg-primary text-white hover:bg-primary-hover'}`}
                       >
                         {isUploading
                           ? t('hopUploadModal.uploading')
                           : t('hopUploadModal.uploadBtn')}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </motion.form>

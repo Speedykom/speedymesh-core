@@ -1,7 +1,8 @@
 import React from 'react';
-import { Button, Card } from '@tremor/react';
+import { Card } from '@tremor/react';
 import Modal from 'react-modal';
 import { useTranslation } from 'react-i18next';
+import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 
 interface MergeDataProductModalProps {
@@ -97,8 +98,8 @@ const MergeDataProductModal: React.FC<MergeDataProductModalProps> = ({
               ? t('mergeDataProductModal.merging')
               : t('mergeDataProductModal.merge')}
           </Button>
-          <Button variant="secondary" onClick={onClose}>
-            {t('mergeDataProductModal.cancel')}
+          <Button variant="neutral" onClick={onClose}>
+            {t('buttons.cancel')}
           </Button>
         </div>
       </div>

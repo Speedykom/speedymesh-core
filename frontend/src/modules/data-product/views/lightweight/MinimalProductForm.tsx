@@ -5,6 +5,7 @@ import { Tag as TagIcon, X, Loader2, Plus } from 'lucide-react';
 import type { Domain } from '../../interface';
 import { useGetTagsQuery, useCreateTagMutation } from '../../data-product';
 import { toast } from 'react-toastify';
+import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
 
@@ -138,14 +139,14 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
                 : teamName || t('addLightweightProduct.errors.teamRequired')}
           </p>
           {teamsError && !isTeamsBusy && onRetryTeam && (
-            <button
-              type="button"
+            <Button
+              variant="link"
+              size="sm"
               onClick={onRetryTeam}
               data-testid="lw-team-retry"
-              className="text-[13px] font-medium text-primary hover:underline"
             >
-              {t('common.retry')}
-            </button>
+              {t('buttons.retry')}
+            </Button>
           )}
         </div>
         <p className="text-[12px] text-[#717171]">

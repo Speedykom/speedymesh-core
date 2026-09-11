@@ -13,6 +13,7 @@ import EntityCard from '@/common/components/ui/EntityCard';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { Status } from '@/common/components/ui/Status';
 import { errorMetadata, logger } from '@/common/utils/logger';
+import Button from '@/common/components/ui/Button';
 
 interface ContractCardProps {
   id: string;
@@ -96,14 +97,14 @@ export default function ContractCard({
         }}
         secondaryAction={
           isOwner ? (
-            <button
+            <Button
+              variant="neutral"
+              icon={Trash2}
               onClick={openDelete}
-              className="h-9 w-9 flex-shrink-0 flex items-center justify-center border border-[#EBE6E8] rounded-[6px] text-[#717171] hover:text-red-500 hover:border-red-200 hover:bg-red-50 transition-colors"
+              className="flex-shrink-0"
               aria-label="Delete contract"
               data-testid="dc-delete-button"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
+            />
           ) : undefined
         }
       />
@@ -140,7 +141,7 @@ export default function ContractCard({
             'dataContract.deleteDataContract.nameMismatch'
           )}
           confirmLabel={t('dataContract.deleteDataContract.deleteButton')}
-          cancelLabel={t('dataContract.deleteDataContract.cancelButton')}
+          cancelLabel={t('buttons.cancel')}
           onConfirm={handleDelete}
           onClose={closeDelete}
         />

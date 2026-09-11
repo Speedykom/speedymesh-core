@@ -15,6 +15,7 @@ import {
 import { useListDataContractsQuery } from '@/modules/data-contract/data-contract';
 import { toast } from 'react-toastify';
 import { InlineLoader } from '@/common/components/ui/PageLoader';
+import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
 
@@ -402,22 +403,22 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                       <p className="text-[11px] text-[#717171]">{field.type}</p>
                     </div>
                     <div className="flex gap-1">
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon={Pencil}
+                        aria-label={t('buttons.edit')}
                         onClick={() => handleEditField(index)}
-                        className="p-1.5 text-[#717171] hover:text-primary transition-colors"
                         data-testid={`schema-edit-${index}`}
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
+                      />
+                      <Button
+                        variant="ghost-danger"
+                        size="sm"
+                        icon={Trash2}
+                        aria-label={t('buttons.delete')}
                         onClick={() => handleDeleteField(index)}
-                        className="p-1.5 text-[#717171] hover:text-red-500 transition-colors"
                         data-testid={`schema-delete-${index}`}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      />
                     </div>
                   </div>
                 ))
@@ -472,36 +473,28 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
               </div>
               <div className="mt-3 flex justify-end gap-2">
                 {editingIndex !== -1 && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="neutral"
+                    size="sm"
+                    icon={X}
                     onClick={handleCancelEdit}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#717171] border border-[#EBE6E8] rounded-[6px] hover:border-[#0B0B0B]/20 transition-colors"
                     data-testid="schema-cancel-edit"
                   >
-                    <X className="w-3.5 h-3.5" />
-                    {t('common.cancel')}
-                  </button>
+                    {t('buttons.cancel')}
+                  </Button>
                 )}
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="sm"
+                  icon={editingIndex === -1 ? Plus : Check}
                   onClick={
                     editingIndex === -1 ? handleAddField : handleSaveEdit
                   }
                   disabled={!newField.name.trim()}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium rounded-[6px] transition-colors ${
-                    newField.name.trim()
-                      ? 'bg-primary text-white hover:bg-primary-hover'
-                      : 'bg-[#EBE6E8] text-[#717171] cursor-not-allowed'
-                  }`}
                   data-testid="schema-add-or-save"
                 >
-                  {editingIndex === -1 ? (
-                    <Plus className="w-3.5 h-3.5" />
-                  ) : (
-                    <Check className="w-3.5 h-3.5" />
-                  )}
-                  {editingIndex === -1 ? t('common.add') : t('common.save')}
-                </button>
+                  {editingIndex === -1 ? t('buttons.add') : t('buttons.save')}
+                </Button>
               </div>
             </div>
           </div>

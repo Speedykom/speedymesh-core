@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertCircle, RefreshCw, Home } from 'lucide-react';
+import Button from '@/common/components/ui/Button';
 
 interface ErrorStateProps {
   title: string;
@@ -53,22 +54,19 @@ export const ErrorState = ({
     {(onRetry || onHome) && (
       <div className="flex gap-3">
         {onRetry ? (
-          <button
+          <Button
+            variant="primary"
+            size="lg"
+            icon={RefreshCw}
             onClick={onRetry}
-            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-primary hover:bg-primary-hover text-[14px] text-white transition-colors"
           >
-            <RefreshCw className="w-4 h-4" />
             {retryLabel}
-          </button>
+          </Button>
         ) : null}
         {onHome ? (
-          <button
-            onClick={onHome}
-            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#374151] hover:bg-gray-50 transition-colors"
-          >
-            <Home className="w-4 h-4" />
+          <Button variant="neutral" size="lg" icon={Home} onClick={onHome}>
             {homeLabel}
-          </button>
+          </Button>
         ) : null}
       </div>
     )}

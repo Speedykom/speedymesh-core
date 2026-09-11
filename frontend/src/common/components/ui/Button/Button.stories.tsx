@@ -25,13 +25,14 @@ const meta = {
         'danger',
         'warning',
         'ghost-danger',
+        'outline-danger',
         'ghost-round',
         'link',
       ],
       table: {
         type: {
           summary:
-            "'primary' | 'secondary' | 'outline' | 'neutral' | 'ghost' | 'danger' | 'warning' | 'ghost-danger' | 'ghost-round' | 'link'",
+            "'primary' | 'secondary' | 'outline' | 'neutral' | 'ghost' | 'danger' | 'warning' | 'ghost-danger' | 'outline-danger' | 'ghost-round' | 'link'",
         },
         defaultValue: { summary: 'primary' },
       },
@@ -122,6 +123,9 @@ export const Variants: Story = {
       </Button>
       <Button variant="ghost-danger" icon={Trash2}>
         Delete (text)
+      </Button>
+      <Button variant="outline-danger" icon={Trash2}>
+        Revoke
       </Button>
       <Button variant="warning">Warning</Button>
     </Section>

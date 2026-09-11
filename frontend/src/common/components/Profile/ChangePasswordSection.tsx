@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { Lock } from 'lucide-react';
 import { useChangePasswordMutation } from '@/modules/user/user';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 
 /**
@@ -85,12 +86,9 @@ const ChangePasswordSection = () => {
           leadingIcon={<Lock className="w-4 h-4" />}
         />
 
-        <button
-          type="submit"
-          className="w-full py-2.5 bg-primary text-white text-sm font-medium rounded-md hover:bg-primary/90 transition-colors"
-        >
+        <Button type="submit" variant="primary" size="lg" className="w-full">
           {t('user.profile.changePassword.updatePassword')}
-        </button>
+        </Button>
       </form>
 
       {passwordChanged && (

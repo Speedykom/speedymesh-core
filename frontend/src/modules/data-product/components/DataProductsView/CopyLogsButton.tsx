@@ -1,8 +1,11 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Copy, Check } from 'lucide-react';
+import Button from '@/common/components/ui/Button';
 
 export default function CopyLogsButton({ logs }: { logs: string }) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -12,9 +15,10 @@ export default function CopyLogsButton({ logs }: { logs: string }) {
   };
 
   return (
-    <button
+    <Button
+      variant="ghost"
       onClick={handleCopy}
-      className="p-2 rounded bg-gray-100 hover:bg-gray-200 flex items-center justify-center"
+      aria-label={t('dataProductDetails.copyLogs')}
     >
       <AnimatePresence mode="wait">
         {!copied ? (
@@ -39,6 +43,6 @@ export default function CopyLogsButton({ logs }: { logs: string }) {
           </motion.div>
         )}
       </AnimatePresence>
-    </button>
+    </Button>
   );
 }

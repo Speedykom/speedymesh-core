@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import Button from '@/common/components/ui/Button';
 import {
   useListUsersWithTeamRolesQuery,
   useListUsersWithRolesQuery,
@@ -93,21 +94,21 @@ export default function AdminUserSelect({
 
   return (
     <div ref={ref}>
-      <button
-        type="button"
+      <Button
+        variant="neutral"
         onClick={() => {
           setOpen((v) => !v);
           setQuery('');
         }}
-        className="w-full flex items-center justify-between px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] shadow-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary hover:border-gray-300 transition-colors"
+        className="w-full justify-between font-normal"
       >
         <span className={selectedUsername ? 'text-gray-900' : 'text-gray-400'}>
           {selectedUsername || labels.placeholder}
         </span>
         <ChevronDown
-          className={`w-4 h-4 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`}
         />
-      </button>
+      </Button>
 
       {open && (
         <div className="mt-1 border border-gray-200 rounded-xl bg-white overflow-hidden shadow-sm">

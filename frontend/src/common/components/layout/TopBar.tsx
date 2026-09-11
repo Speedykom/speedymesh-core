@@ -45,6 +45,7 @@ import {
 import { store } from '@/common/redux/store';
 import { useWebSocket } from '@/common/websocket/WebSocketProvider';
 import { Avatar } from '@/common/components/ui/Avatar';
+import Button from '@/common/components/ui/Button';
 
 interface LanguageOption {
   code: string;
@@ -319,28 +320,29 @@ export default function TopBar({ showSidebarToggle = true }: TopBarProps) {
           </Menu>
 
           <div className="relative" ref={notificationRef}>
-            <button
+            <Button
               ref={notificationButtonRef}
+              variant="ghost"
+              size="lg"
+              icon={Bell}
               onClick={() => setShowNotifications(!showNotifications)}
-              className={`relative inline-flex items-center justify-center w-10 h-10 rounded-lg transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 ${
-                showNotifications
-                  ? 'bg-primary/10 text-primary'
-                  : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100'
-              }`}
+              className={
+                showNotifications ? 'bg-primary/10 text-primary' : undefined
+              }
               aria-label="Notifications"
               aria-expanded={showNotifications}
-            >
-              <Bell className="w-5 h-5" strokeWidth={2} />
-              {unreadCountData?.count > 0 && (
-                <span
-                  className={`absolute top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-semibold leading-none flex items-center justify-center ring-2 ring-white ${
-                    unreadCountData.count > 9 ? 'text-[9px]' : ''
-                  }`}
-                >
-                  {unreadCountData.count > 99 ? '99+' : unreadCountData.count}
-                </span>
-              )}
-            </button>
+              badge={
+                unreadCountData?.count > 0 ? (
+                  <span
+                    className={`min-w-[18px] h-[18px] px-1 rounded-full bg-danger text-white text-[10px] font-semibold leading-none flex items-center justify-center ring-2 ring-white ${
+                      unreadCountData.count > 9 ? 'text-[9px]' : ''
+                    }`}
+                  >
+                    {unreadCountData.count > 99 ? '99+' : unreadCountData.count}
+                  </span>
+                ) : undefined
+              }
+            />
             <NotificationPopup
               isOpen={showNotifications}
               notifications={notifData?.notifications || []}

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import Section from './Section';
+import Button from '@/common/components/ui/Button';
 
 const meta = {
   title: 'UI/Section',
@@ -41,9 +42,9 @@ export const WithAction: Story = {
   args: {
     title: 'Status & Ownership',
     action: (
-      <button className="text-[13px] font-medium text-primary hover:underline">
+      <Button variant="link" size="sm">
         Edit
-      </button>
+      </Button>
     ),
     children: (
       <div className="grid grid-cols-2 gap-4">

@@ -19,6 +19,7 @@ import AgreementDialog from './AgreementDialog';
 import { StatCard } from '@/common/components/ui/StatCard';
 import { useCallback, useMemo, useState } from 'react';
 import { SearchInput } from '@/common/components/ui/SearchInput';
+import Button from '@/common/components/ui/Button';
 import { Building2, Database, FileText, Link2, X } from 'lucide-react';
 
 interface Organization {
@@ -286,12 +287,13 @@ export default function OrganizationsMap() {
           <span className="text-red-500 text-xl font-bold">!</span>
         </div>
         <p className="text-[14px] text-red-600">{t('OrgMap.loadingError')}</p>
-        <button
-          className="flex items-center gap-2 h-[40px] px-5 border border-[#e5e7eb] bg-white text-[14px] text-[#374151] rounded-[10px] hover:bg-[#f9fafb] transition-colors"
+        <Button
+          variant="neutral"
+          size="lg"
           onClick={() => window.location.reload()}
         >
-          {t('OrgMap.retry')}
-        </button>
+          {t('buttons.retry')}
+        </Button>
       </div>
     );
   }
@@ -325,12 +327,14 @@ export default function OrganizationsMap() {
             className="md:w-64 md:flex-none"
           />
           {selectedOrg && (
-            <button
-              className="flex items-center gap-1.5 h-[40px] px-4 border border-[#e5e7eb] bg-white text-[14px] text-[#374151] rounded-[10px] hover:bg-[#f9fafb] transition-colors"
+            <Button
+              variant="neutral"
+              size="lg"
+              icon={X}
               onClick={handleClearSelection}
             >
-              <X className="w-[14px] h-[14px]" /> {t('OrgMap.clearSelection')}
-            </button>
+              {t('buttons.clear')}
+            </Button>
           )}
         </div>
       </div>
@@ -356,12 +360,14 @@ export default function OrganizationsMap() {
                 }
               />
               {searchTerm && (
-                <button
+                <Button
+                  variant="primary"
+                  size="lg"
                   onClick={() => setSearchTerm('')}
-                  className="mt-4 flex items-center gap-2 h-[46px] px-6 bg-primary hover:bg-primary-hover text-white text-[14px] rounded-[10px] transition-colors"
+                  className="mt-4"
                 >
                   {t('OrgMap.clearSearch')}
-                </button>
+                </Button>
               )}
             </div>
           ) : (

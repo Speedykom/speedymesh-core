@@ -1,4 +1,5 @@
 import { Fragment, useRef, useEffect, useLayoutEffect, useState } from 'react';
+import Button from '@/common/components/ui/Button';
 import { SlidersHorizontal, X } from 'lucide-react';
 
 type RadioListItem = {
@@ -187,13 +188,9 @@ export function FilterPanel({
               {label}
             </span>
             {activeCount > 0 && (
-              <button
-                onClick={onClear}
-                className="flex items-center gap-1 text-[12px] text-primary hover:text-primary-hover"
-              >
-                <X className="w-3 h-3" />
+              <Button variant="link" size="xs" icon={X} onClick={onClear}>
                 {clearLabel}
-              </button>
+              </Button>
             )}
           </div>
 

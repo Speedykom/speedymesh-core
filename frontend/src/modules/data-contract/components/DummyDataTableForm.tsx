@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Plus, X, AlertCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Property } from '../interface';
+import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 
 interface DummyDataTableProps {
@@ -33,15 +34,16 @@ export const DummyDataTableForm = ({
         <p className="text-[13px] font-medium text-[#0B0B0B]">
           {t('dataContract.addDataContract.sections.sampleData')}
         </p>
-        <button
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={Plus}
           onClick={addDummyRow}
           disabled={dummyRows.length >= 10}
-          className="flex items-center gap-1.5 h-[30px] px-3 border border-primary text-primary hover:bg-primary hover:text-white disabled:opacity-40 disabled:cursor-not-allowed rounded-[6px] text-[13px] font-medium transition-colors"
           data-testid="dc-sample-add-row"
         >
-          <Plus className="w-3.5 h-3.5" />
           {t('dataContract.addDataContract.buttons.addRow')}
-        </button>
+        </Button>
       </div>
 
       {formData.schema.properties.length > 0 ? (
@@ -102,13 +104,14 @@ export const DummyDataTableForm = ({
                         </td>
                       ))}
                       <td className="px-4 py-2 text-center">
-                        <button
+                        <Button
+                          variant="ghost-danger"
+                          size="sm"
+                          icon={X}
+                          aria-label={t('buttons.delete')}
                           onClick={() => removeDummyRow(rowIndex)}
-                          className="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
                           data-testid={`dc-sample-del-row-${rowIndex}`}
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
+                        />
                       </td>
                     </motion.tr>
                   ))}

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { isValidObjectOrPropertyName } from '@/common/utils/formValidators';
 import { LOGICAL_TYPES, AVAILABLE_CONSTRAINTS } from '../utils/constants';
 import type { Property } from '../interface';
+import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 
 interface PropertyFormProps {
@@ -61,13 +62,14 @@ export const PropertyForm = ({
             ? t('dataContract.addDataContract.sections.editProperty')
             : t('dataContract.addDataContract.sections.addNewProperty')}
         </p>
-        <button
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={X}
+          aria-label={t('buttons.cancel')}
           onClick={cancel}
-          className="p-1 rounded hover:bg-gray-100 text-[#717171] transition-colors"
           data-testid="dc-prop-close"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        />
       </div>
 
       {/* Property Name */}
@@ -167,24 +169,18 @@ export const PropertyForm = ({
 
       {/* Actions */}
       <div className="flex gap-2 pt-1">
-        <button
+        <Button
+          variant="primary"
+          icon={Save}
           onClick={handleAddProperty}
           disabled={!isPropertyValid()}
-          className="flex items-center justify-center gap-1.5 h-[34px] px-4 bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
           data-testid="dc-prop-save"
         >
-          <Save className="w-3.5 h-3.5" />
-          {editingProperty !== null
-            ? t('dataContract.addDataContract.buttons.update')
-            : t('dataContract.addDataContract.buttons.add')}
-        </button>
-        <button
-          onClick={cancel}
-          className="flex items-center justify-center gap-1.5 h-[34px] px-4 border border-[#EBE6E8] hover:bg-gray-50 text-[#717171] rounded-[6px] text-[13px] font-medium transition-colors"
-          data-testid="dc-prop-cancel"
-        >
-          {t('dataContract.addDataContract.buttons.cancel')}
-        </button>
+          {editingProperty !== null ? t('buttons.update') : t('buttons.add')}
+        </Button>
+        <Button variant="neutral" onClick={cancel} data-testid="dc-prop-cancel">
+          {t('buttons.cancel')}
+        </Button>
       </div>
     </motion.div>
   );

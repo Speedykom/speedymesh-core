@@ -1,5 +1,5 @@
 import { Disclosure } from '@headlessui/react';
-import { Badge, Button, Accordion, AccordionBody } from '@tremor/react';
+import { Badge, Accordion, AccordionBody } from '@tremor/react';
 import { DagDetails } from '../interface';
 import {
   useGetProcessPipelineByIdQuery,
@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import punycode from 'punycode';
 
 import { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
+import Button from '@/common/components/ui/Button';
 import { Status } from '@/common/components/ui/Status';
 interface ProcessCardProps {
   process: DagDetails;
@@ -124,8 +125,7 @@ export default function ProcessCard({
                 <div className="flex space-x-3 p-3 mt-4">
                   {!process.status && (
                     <Button
-                      variant="secondary"
-                      color="green"
+                      variant="primary"
                       disabled={
                         !isNaN(dateProcess.getTime()) &&
                         dateProcess > new Date()
@@ -140,19 +140,17 @@ export default function ProcessCard({
 
                   {process.status ? (
                     <Button
-                      variant="secondary"
-                      color="red"
+                      variant="neutral"
                       onClick={handleToggleProcessStatus}
                     >
-                      {t('addProcess.enable')}
+                      {t('buttons.enable')}
                     </Button>
                   ) : (
                     <Button
-                      variant="secondary"
-                      color="red"
+                      variant="neutral"
                       onClick={handleToggleProcessStatus}
                     >
-                      {t('addProcess.disable')}
+                      {t('buttons.disable')}
                     </Button>
                   )}
                 </div>

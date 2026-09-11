@@ -4,6 +4,7 @@ import { Users, Shield } from 'lucide-react';
 import { useProfileTeam } from './useProfileTeam';
 import { Status } from '../ui/Status';
 import { Avatar } from '@/common/components/ui/Avatar';
+import Button from '@/common/components/ui/Button';
 
 const PAGE_SIZE = 5;
 
@@ -148,23 +149,25 @@ const TeamMembersSection = () => {
           })}
         </span>
         <div className="flex items-center gap-2">
-          <button
+          <Button
+            variant="neutral"
+            size="sm"
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page === 1}
-            className="px-3 py-1.5 text-xs text-gray-600 border border-gray-200 rounded hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
             ← {t('user.profile.previous')}
-          </button>
+          </Button>
           <span className="px-3 py-1.5 text-xs bg-primary text-white rounded font-medium">
             {page}
           </span>
-          <button
+          <Button
+            variant="neutral"
+            size="sm"
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page === totalPages}
-            className="px-3 py-1.5 text-xs text-gray-600 border border-gray-200 rounded hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
-            {t('user.profile.next')} →
-          </button>
+            {t('buttons.next')} →
+          </Button>
         </div>
       </div>
     </div>

@@ -8,6 +8,7 @@ import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { useRequestAccessMutation } from '@/modules/data-product/data-product';
 import { DataProduct } from '@/modules/data-product/interface';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import Button from '@/common/components/ui/Button';
 
 const PURPOSES_EN = [
   'Research',
@@ -232,12 +233,13 @@ export function RequestAccessModal({
                   </span>
                 </p>
               </div>
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={X}
+                aria-label={t('buttons.cancel')}
                 onClick={onClose}
-                className="text-[#9ca3af] hover:text-[#374151]"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              />
             </div>
 
             {/* Scope — hidden for standard users */}
@@ -323,21 +325,17 @@ export function RequestAccessModal({
 
             {/* Actions */}
             <div className="flex justify-end gap-3 pt-2">
-              <button
-                onClick={onClose}
-                className="h-[40px] px-5 text-[14px] rounded-[10px] border border-[#e5e7eb] text-[#374151] hover:bg-[#f9fafb] transition-colors"
-              >
-                {t('dataCatalog.requestAccessModal.cancelButton')}
-              </button>
-              <button
+              <Button variant="neutral" size="lg" onClick={onClose}>
+                {t('buttons.cancel')}
+              </Button>
+              <Button
+                variant="primary"
+                size="lg"
+                loading={submitting}
                 onClick={handleSubmit}
-                disabled={submitting}
-                className="h-[40px] px-5 text-[14px] rounded-[10px] bg-primary text-white hover:bg-primary-hover disabled:opacity-60 transition-colors"
               >
-                {submitting
-                  ? '...'
-                  : t('dataCatalog.requestAccessModal.submitButton')}
-              </button>
+                {t('dataCatalog.requestAccessModal.submitButton')}
+              </Button>
             </div>
           </motion.div>
         </motion.div>

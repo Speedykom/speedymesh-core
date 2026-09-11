@@ -9,7 +9,6 @@ import {
 } from '../data-product';
 import ProductCard from '../components/ProductCard';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
-import { Button } from '@tremor/react';
 import AddDataProduct from './add';
 import AddLightweightProduct from './add-lightweight';
 import { Delete as DeleteDataProduct } from './delete';
@@ -23,7 +22,7 @@ import type {
   PaginatedResponse,
   PipelineData,
 } from '@/modules/pipeline/interface';
-import { Plus, Zap, Database } from 'lucide-react';
+import { Zap, Database } from 'lucide-react';
 import GridListToggle from '@/common/components/ui/GridListToggle';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
@@ -42,6 +41,7 @@ import getConfig from 'next/config';
 import secureLocalStorage from 'react-secure-storage';
 import Pagination from '@/common/components/ui/Pagination';
 import { PageLoader } from '@/common/components/ui/PageLoader';
+import Button from '@/common/components/ui/Button';
 
 function GrantedProductCard({
   resourceId,
@@ -426,31 +426,30 @@ export default function DataProductList() {
         />
 
         {/* Add New */}
-        <button
+        <Button
+          variant="primary"
+          size="lg"
+          icon={Database}
           onClick={openSidebar}
           data-testid="dp-open-add"
-          className="flex items-center gap-2 h-[40px] px-5 bg-primary hover:bg-primary-hover text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <Plus className="w-4 h-4" />
           {t('dataProduct.list.addNewDataProduct')}
-        </button>
+        </Button>
 
         {/* Lightweight */}
-        <button
+        <Button
+          variant="neutral"
+          size="lg"
+          icon={Zap}
           onClick={openLightweightSidebar}
           data-testid="lightweight-open-button"
-          className="flex items-center gap-2 h-[40px] px-5 bg-white border border-[#e5e7eb] text-[#1f2937] text-[14px] rounded-[10px] hover:bg-gray-50 transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <Zap className="w-4 h-4" />
           {t('dataProduct.list.lightweightButton')}
-        </button>
+        </Button>
 
         {/* Merge */}
         {canShowMergeButton && !isMergeMode && (
-          <button
-            onClick={toggleMergeMode}
-            className="flex items-center gap-2 h-[40px] px-5 bg-white border border-[#e5e7eb] text-[#1f2937] text-[14px] rounded-[10px] hover:bg-gray-50 transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
-          >
+          <Button variant="neutral" size="lg" onClick={toggleMergeMode}>
             <svg
               className="w-4 h-4"
               fill="none"
@@ -465,7 +464,7 @@ export default function DataProductList() {
               />
             </svg>
             {t('dataProduct.list.mergeButton')}
-          </button>
+          </Button>
         )}
 
         {/* Filters dropdown */}
@@ -564,16 +563,13 @@ export default function DataProductList() {
               </p>
             </div>
             <div className="flex gap-3">
-              <Button
-                onClick={toggleMergeMode}
-                className="bg-gray-500 hover:bg-gray-600 border-0 text-white font-medium px-4 py-2 rounded-[8px] text-sm disabled:opacity-50"
-              >
-                {t('dataProduct.list.cancelButton')}
+              <Button variant="neutral" onClick={toggleMergeMode}>
+                {t('buttons.cancel')}
               </Button>
               <Button
+                variant="warning"
                 onClick={() => setModalOpen(true)}
                 disabled={selectedProducts.length < 2}
-                className="bg-amber-600 hover:bg-amber-700 text-white border-0 font-medium px-4 py-2 rounded-[8px] text-sm disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {t('dataProduct.list.mergeSelectedButton', {
                   count: selectedProducts.length,
@@ -774,7 +770,7 @@ export default function DataProductList() {
           solidIcon
           title={t(`dataProduct.actionSuccess.${successAction}`)}
           message={t(`dataProduct.actionSuccess.${successAction}Message`)}
-          confirmLabel={t('dataProduct.actionSuccess.close')}
+          confirmLabel={t('buttons.close')}
           onClose={() => setSuccessAction(null)}
         />
       )}

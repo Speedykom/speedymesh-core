@@ -9,15 +9,7 @@ import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Plus,
-  Edit3,
-  Trash2,
-  Building2,
-  Mail,
-  User,
-  Clock,
-} from 'lucide-react';
+import { Edit3, Trash2, Building2, Mail, User, Clock } from 'lucide-react';
 import DeleteTeamModal from './delete-team';
 import CreateOrgModal from './create-org-modal';
 import EditOrgSidebar from './sidebars/edit-org';
@@ -245,24 +237,22 @@ export default function OrganizationList() {
               variant="ghost-round"
               size="sm"
               icon={Edit3}
-              aria-label={t('adminsManagement.edit')}
+              aria-label={t('buttons.edit')}
               onClick={() => {
                 setSelectedOrg(item?.id);
                 setEditSidebar(true);
               }}
-              title={t('adminsManagement.editBtn')}
             />
             {isDraft && (
               <Button
                 variant="ghost-danger"
                 size="sm"
                 icon={Trash2}
-                aria-label={t('adminsManagement.delete')}
+                aria-label={t('buttons.delete')}
                 onClick={() => {
                   setIsOpen(true);
                   setSelectedOrg(item?.id);
                 }}
-                title={t('adminsManagement.deleteBtn')}
               />
             )}
           </div>
@@ -317,9 +307,10 @@ export default function OrganizationList() {
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <Button
             variant="primary"
-            icon={Plus}
-            className="flex-1 sm:flex-none whitespace-nowrap"
+            size="lg"
+            icon={Building2}
             onClick={() => setCreateModalOpen(true)}
+            className="flex-1 sm:flex-none"
           >
             {t('adminsManagement.createOrgBtn')}
           </Button>
@@ -331,7 +322,7 @@ export default function OrganizationList() {
               setTeamsFilter('all');
             }}
             label={t('teamsPage.filters')}
-            clearLabel={t('adminsManagement.filterClear')}
+            clearLabel={t('buttons.clear')}
             sections={[
               {
                 type: 'radio-list',

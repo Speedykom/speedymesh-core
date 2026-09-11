@@ -12,6 +12,7 @@ import {
   setSidebarExpanded,
 } from '@/common/redux/SidebarSlice';
 import { branding } from '@/common/config/branding';
+import Button from '@/common/components/ui/Button';
 
 const SIDEBAR_IS_OPEN_KEY = 'sidebar_isOpen';
 
@@ -98,13 +99,12 @@ export default function SideBar() {
               className="h-9 w-auto max-w-full object-contain"
               priority
             />
-            <button
+            <Button
+              variant="ghost"
+              icon={X}
               onClick={closeMobileMenu}
-              className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
               aria-label="Close navigation"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            />
           </div>
           <div className="flex-1 overflow-y-auto">
             <SideNavLinks isOpen={true} onNavigate={closeMobileMenu} />

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { EMAIL_RE } from './types';
 import Input from '@/common/components/ui/Input/Input';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
+import Button from '@/common/components/ui/Button';
 
 const MAX_MESSAGE = 300;
 
@@ -89,21 +90,17 @@ export function InviteAdminFields({
         </label>
         <div className="flex gap-2">
           {(['EN', 'FR'] as const).map((l) => (
-            <button
+            <Button
               key={l}
-              type="button"
+              variant={lang === l ? 'primary' : 'neutral'}
               onClick={() => onLangChange(l)}
               disabled={disabled}
-              className={`flex-1 py-2 rounded-lg border text-[13.5px] font-medium transition-colors disabled:opacity-50 ${
-                lang === l
-                  ? 'bg-primary border-primary text-white shadow-sm'
-                  : 'bg-white border-gray-200 text-gray-600 hover:border-primary hover:text-primary'
-              }`}
+              className="flex-1"
             >
               {l === 'EN'
                 ? t('usersView.inviteModal.langEN')
                 : t('usersView.inviteModal.langFR')}
-            </button>
+            </Button>
           ))}
         </div>
       </div>

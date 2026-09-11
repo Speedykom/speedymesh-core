@@ -25,6 +25,7 @@ import {
 import { Loading } from '@/common/components/ui/Loading';
 import { branding } from '@/common/config/branding';
 import { errorMetadata, logger } from '@/common/utils/logger';
+import Button from '@/common/components/ui/Button';
 
 const formatDate = (dateString: string) => {
   const date = new Date(dateString);
@@ -173,51 +174,6 @@ const Badge = ({
   );
 };
 
-const Button = ({
-  children,
-  onClick,
-  disabled = false,
-  variant = 'default',
-  size = 'default',
-  className = '',
-  ...props
-}: {
-  children: React.ReactNode;
-  onClick?: () => void;
-  disabled?: boolean;
-  variant?: 'default' | 'outline' | 'ghost';
-  size?: 'default' | 'sm' | 'lg';
-  className?: string;
-  [key: string]: any;
-}) => {
-  const baseClasses =
-    'inline-flex items-center justify-center rounded-lg font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none';
-
-  const variantClasses = {
-    default: 'bg-primary text-white hover:bg-primary/90 shadow-sm',
-    outline:
-      'border border-gray-300 bg-white hover:bg-gray-50 text-gray-900 shadow-sm',
-    ghost: 'hover:bg-gray-100 text-gray-900',
-  };
-
-  const sizeClasses = {
-    default: 'px-4 py-2 text-sm',
-    sm: 'px-3 py-1.5 text-xs',
-    lg: 'px-6 py-3 text-base',
-  };
-
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className={`${baseClasses} ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
-      {...props}
-    >
-      {children}
-    </button>
-  );
-};
-
 export default function SharedDataProductPage() {
   const router = useRouter();
   const { id } = router.query;
@@ -272,8 +228,9 @@ export default function SharedDataProductPage() {
               longer accessible.
             </p>
             <Button
-              onClick={() => router.push('/')}
+              variant="primary"
               size="lg"
+              onClick={() => router.push('/')}
               className="w-full"
             >
               Go to Homepage

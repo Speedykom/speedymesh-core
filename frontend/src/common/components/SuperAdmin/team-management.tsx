@@ -6,7 +6,7 @@ import {
   type FilterSection,
 } from '@/common/components/ui/FilterPanel';
 import { useTranslation } from 'react-i18next';
-import { Plus, Edit3, Trash2, Users } from 'lucide-react';
+import { Edit3, Trash2, Users } from 'lucide-react';
 
 const PAGE_SIZE = 10;
 import DeleteTeamModal from './delete-team';
@@ -17,6 +17,7 @@ import { SearchInput } from '@/common/components/ui/SearchInput';
 import { Status } from '@/common/components/ui/Status';
 import Pagination from '@/common/components/ui/Pagination';
 import { usePermission } from '@/common/hooks/use-permission';
+import Button from '@/common/components/ui/Button';
 
 type TeamRow = OrganizationResponse['teams'][number];
 
@@ -250,32 +251,28 @@ export default function TeamManagement({
         return (
           <div className="flex items-center gap-1">
             {canCreateOrEditTeam && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                icon={Edit3}
                 onClick={() => {
                   setEditModalOpen(true);
                   setTeamId(item.id);
                 }}
-                title={t('teamsPage.editBtn')}
-                aria-label={t('teamsPage.editBtn')}
-                className="inline-flex items-center justify-center p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
-              >
-                <Edit3 size={16} />
-              </button>
+                title={t('buttons.edit')}
+                aria-label={t('buttons.edit')}
+              />
             )}
             {canDeleteTeam && !hasAdmin && !hasPendingInvite && (
-              <button
-                type="button"
+              <Button
+                variant="ghost-danger"
+                icon={Trash2}
                 onClick={() => {
                   setDeleteOpen(true);
                   setTeamId(item.id);
                 }}
-                title={t('teamsPage.deleteBtn')}
-                aria-label={t('teamsPage.deleteBtn')}
-                className="inline-flex items-center justify-center p-2 text-red-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-              >
-                <Trash2 size={16} />
-              </button>
+                title={t('buttons.delete')}
+                aria-label={t('buttons.delete')}
+              />
             )}
           </div>
         );
@@ -362,13 +359,15 @@ export default function TeamManagement({
         />
         <div className="flex items-center gap-3 w-full sm:w-auto">
           {canCreateTeam && (
-            <button
+            <Button
+              variant="primary"
+              size="lg"
+              icon={Users}
               onClick={() => setCreateModalOpen(true)}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap"
+              className="flex-1 sm:flex-none"
             >
-              <Plus size={15} />
               {t('teamsPage.createTeamBtn')}
-            </button>
+            </Button>
           )}
           <FilterPanel
             className="flex-1 sm:flex-none"
@@ -379,7 +378,7 @@ export default function TeamManagement({
               setMemberFilter('all');
             }}
             label={t('teamsPage.filters')}
-            clearLabel={t('adminsManagement.filterClear')}
+            clearLabel={t('buttons.clear')}
           />
         </div>
       </div>

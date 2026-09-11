@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { InlineLoader } from '@/common/components/ui/PageLoader';
 import { Edit, History, ChevronDown } from 'lucide-react';
+import Button from '@/common/components/ui/Button';
 import type {
   DataProduct,
   DataProductVersion,
@@ -100,11 +101,12 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
                 transition={{ duration: 0.2, delay: index * 0.05 }}
               >
                 {/* Row */}
-                <button
+                <Button
+                  variant="ghost"
                   onClick={() =>
                     setOpenVersionId(isOpen ? null : version.version_id)
                   }
-                  className="w-full flex items-center gap-4 px-5 py-4 hover:bg-[#f9fafb] transition-colors text-left"
+                  className="w-full justify-start gap-4 px-5 py-4 rounded-none text-left whitespace-normal"
                 >
                   <div className="w-8 h-8 bg-[#f9fafb] border border-[#ebe6e8] rounded-lg flex items-center justify-center shrink-0">
                     <Edit className="w-4 h-4 text-[#717171]" />
@@ -131,7 +133,7 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
                       <ChevronDown className="w-4 h-4 text-[#717171]" />
                     </motion.div>
                   </div>
-                </button>
+                </Button>
 
                 {/* Inline diff */}
                 <AnimatePresence initial={false}>

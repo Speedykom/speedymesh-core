@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import Button from '@/common/components/ui/Button';
 
 interface ActionCardProps {
   icon: React.ReactNode;
@@ -13,21 +13,11 @@ export function ActionCard({
   description,
   onClick,
 }: ActionCardProps) {
-  const [hovered, setHovered] = useState(false);
-
   return (
-    <button
-      type="button"
+    <Button
+      variant="outline"
       onClick={onClick}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      className="flex-1 flex items-center gap-3 p-3 rounded-lg border transition-colors text-left"
-      style={{
-        borderColor: hovered ? 'rgb(var(--color-primary))' : '#e5e7eb',
-        backgroundColor: hovered
-          ? 'rgb(var(--color-primary) / 0.05)'
-          : 'transparent',
-      }}
+      className="flex-1 justify-start gap-3 p-3 text-left whitespace-normal"
     >
       <div
         className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
@@ -43,6 +33,6 @@ export function ActionCard({
           {description}
         </p>
       </div>
-    </button>
+    </Button>
   );
 }

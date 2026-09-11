@@ -1,5 +1,6 @@
 import { forwardRef, useImperativeHandle, type ReactNode } from 'react';
 import { useDropzone, type FileRejection } from 'react-dropzone';
+import Button from '@/common/components/ui/Button';
 import {
   UploadCloud,
   FileText,
@@ -37,6 +38,8 @@ export interface UploadZoneProps {
   // file list — caller owns the actual state, this only renders it
   files?: UploadZoneFile[];
   onRemoveFile?: (file: File) => void;
+  /** Accessible name for the per-file remove control. */
+  removeFileLabel?: string;
   formatFileSize?: (bytes: number) => string;
 
   // copy — every string is caller-supplied, component owns no business text
@@ -76,6 +79,7 @@ export const UploadZone = forwardRef<UploadZoneHandle, UploadZoneProps>(
       onDropRejected,
       files = [],
       onRemoveFile,
+      removeFileLabel = 'Remove file',
       formatFileSize = defaultFormatFileSize,
       idleLabel,
       dragActiveLabel,
@@ -209,13 +213,13 @@ export const UploadZone = forwardRef<UploadZoneHandle, UploadZoneProps>(
                         </span>
                       )}
                       {onRemoveFile && (
-                        <button
-                          type="button"
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={XCircle}
                           onClick={() => onRemoveFile(file)}
-                          className="text-gray-400 hover:text-gray-600"
-                        >
-                          <XCircle className="w-4 h-4" />
-                        </button>
+                          aria-label={removeFileLabel}
+                        />
                       )}
                     </div>
                   </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, FileText } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { useRouter } from 'next/router';
 import GridListToggle from '@/common/components/ui/GridListToggle';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
@@ -17,6 +17,7 @@ import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import PageHeading from '@/common/components/ui/PageHeading';
 import Pagination from '@/common/components/ui/Pagination';
 import Tabs from '@/common/components/ui/Tabs';
+import Button from '@/common/components/ui/Button';
 
 const PAGE_SIZE = 6;
 type Tab = 'mine' | 'shared';
@@ -138,20 +139,21 @@ export default function DataContractsList() {
           }
         />
 
-        <button
+        <Button
+          variant="primary"
+          size="lg"
+          icon={FileText}
           onClick={() => setAddComponent(true)}
-          className="flex items-center gap-2 h-[40px] px-5 bg-primary hover:bg-primary-hover text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
           data-testid="dc-add-button"
         >
-          <Plus className="w-4 h-4" />
           {t('dataContract.addDataContract.createContractButton') ||
             'Create Data Contract'}
-        </button>
+        </Button>
         <FilterPanel
           activeCount={statusFilter !== 'all' ? 1 : 0}
           onClear={() => setStatusFilter('all')}
           label={t('adminsManagement.filtersBtn')}
-          clearLabel={t('adminsManagement.filterClear')}
+          clearLabel={t('buttons.clear')}
           sections={[
             {
               type: 'radio-list',
@@ -285,7 +287,7 @@ export default function DataContractsList() {
               ? t('dataContract.addDataContract.successMessage')
               : t('dataContract.deleteDataContract.deleteDataContractSuccess')
           }
-          confirmLabel={t('dataContract.actionSuccess.close')}
+          confirmLabel={t('buttons.close')}
           onClose={() => setSuccessAction(null)}
         />
       )}

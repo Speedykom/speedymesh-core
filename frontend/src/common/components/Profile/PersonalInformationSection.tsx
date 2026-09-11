@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import { CheckCircle, User, Mail, Clock } from 'lucide-react';
+import { CheckCircle, User, Mail, Clock, X } from 'lucide-react';
 import {
   useGetUserQuery,
   useSendEmailOtpMutation,
@@ -10,6 +10,7 @@ import {
 } from '@/modules/user/user';
 import { selectCurrentUser, setUserEmail } from '@/modules/auth/auth';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 import { cn } from '@/common/utils';
 
@@ -209,30 +210,34 @@ const PersonalInformationSection = () => {
             />
             {editEmail ? (
               <div className="flex gap-2 flex-shrink-0">
-                <button
+                <Button
+                  variant="primary"
+                  size="sm"
+                  loading={isSavingEmail}
                   onClick={handleSaveEmail}
-                  disabled={isSavingEmail}
-                  className="text-xs px-3 py-2 bg-primary text-white rounded-md hover:bg-primary/90 transition-colors disabled:opacity-60"
                 >
-                  {t('user.profile.save')}
-                </button>
-                <button
+                  {t('buttons.save')}
+                </Button>
+                <Button
+                  variant="neutral"
+                  size="sm"
                   onClick={() => {
                     setEditEmail(false);
                     setEmailValue(userData?.email ?? '');
                   }}
-                  className="text-xs px-3 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
                 >
-                  {t('user.profile.cancel')}
-                </button>
+                  {t('buttons.cancel')}
+                </Button>
               </div>
             ) : (
-              <button
+              <Button
+                variant="link"
+                size="sm"
                 onClick={() => setEditEmail(true)}
-                className="text-xs text-primary font-medium hover:text-primary/80 transition-colors flex-shrink-0 px-1"
+                className="flex-shrink-0"
               >
-                {t('user.profile.edit')}
-              </button>
+                {t('buttons.edit')}
+              </Button>
             )}
           </div>
         </div>
@@ -243,12 +248,14 @@ const PersonalInformationSection = () => {
         <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/40 backdrop-blur-sm">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-8 relative">
             {/* Close */}
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={X}
+              aria-label={t('buttons.cancel')}
               onClick={handleCancelVerify}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors text-xl leading-none"
-            >
-              ✕
-            </button>
+              className="absolute top-4 right-4"
+            />
 
             {/* Icon */}
             <div className="flex justify-center mb-5">
@@ -278,18 +285,22 @@ const PersonalInformationSection = () => {
                     <strong>{formatTimer(otpTimer)}</strong>
                   </p>
                 </div>
-                <button
+                <Button
+                  variant="primary"
+                  size="lg"
                   onClick={() => setVerifyStep('code')}
-                  className="w-full py-3 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary/90 transition-colors mb-3"
+                  className="w-full mb-3"
                 >
                   {t('user.profile.verify.iHaveCode')}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="neutral"
+                  size="lg"
                   onClick={handleCancelVerify}
-                  className="w-full py-2.5 text-sm text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                  className="w-full"
                 >
-                  {t('user.profile.cancel')}
-                </button>
+                  {t('buttons.cancel')}
+                </Button>
               </>
             ) : (
               /* Step 2 — code entry */
@@ -337,52 +348,35 @@ const PersonalInformationSection = () => {
                 </div>
                 <p className="text-sm text-gray-500 text-center mb-6">
                   {t('user.profile.verify.didntReceive')}{' '}
-                  <button
+                  <Button
+                    variant="link"
+                    size="sm"
+                    loading={isResending}
                     onClick={handleResendOtp}
-                    disabled={isResending}
-                    className="text-primary font-medium hover:underline disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center gap-1"
                   >
-                    {isResending && (
-                      <svg
-                        className="animate-spin w-3 h-3"
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                      >
-                        <circle
-                          className="opacity-25"
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                        />
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                        />
-                      </svg>
-                    )}
                     {t('user.profile.verify.sendAgain')}
-                  </button>
+                  </Button>
                 </p>
-                <button
+                <Button
+                  variant="primary"
+                  size="lg"
+                  icon={CheckCircle}
                   onClick={handleVerifyOtp}
-                  className="w-full py-3 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary/90 transition-colors mb-3 flex items-center justify-center gap-2"
+                  className="w-full mb-3"
                 >
-                  <CheckCircle className="w-4 h-4" />
                   {t('user.profile.verify.verifyEmail')}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="neutral"
+                  size="lg"
                   onClick={() => {
                     setVerifyError('');
                     setVerifyStep('sent');
                   }}
-                  className="w-full py-2.5 text-sm text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                  className="w-full"
                 >
-                  {t('user.profile.verify.back')}
-                </button>
+                  {t('buttons.back')}
+                </Button>
               </>
             )}
           </div>

@@ -7,6 +7,7 @@ import { DagRunTask } from '@/modules/backup/interface';
 import { ArrowLongRightIcon, ArrowPathIcon } from '@heroicons/react/24/solid';
 import { useTranslation } from 'react-i18next';
 import TaskLogModal from '../../TaskLogModal';
+import ActionButton from '@/common/components/ui/Button';
 
 interface ExecutionGraphProps {
   dagId: string;
@@ -105,9 +106,12 @@ export default function ExecutionGraph({
           <div className="flex flex-col h-full text-center">
             <div className="basis-1/4 flex flex-row-reverse">
               <div>
-                <Button size="sm" onClick={refetch}>
-                  <ArrowPathIcon className="w-5" />
-                </Button>
+                <ActionButton
+                  size="sm"
+                  icon={ArrowPathIcon}
+                  aria-label={t('buttons.refresh')}
+                  onClick={refetch}
+                />
               </div>
             </div>
             <div className="basis-3/4 flex justify-center">

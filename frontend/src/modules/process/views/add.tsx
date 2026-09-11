@@ -1,12 +1,7 @@
 import React, { useState } from 'react';
 import Drawer from '@/common/components/ui/Drawer';
 import { schedule_intervals } from '@/common/utils/process';
-import {
-  Button,
-  DatePicker,
-  SearchSelect,
-  SearchSelectItem,
-} from '@tremor/react';
+import { DatePicker, SearchSelect, SearchSelectItem } from '@tremor/react';
 import { useForm, Controller } from 'react-hook-form';
 import { useCreateProcessMutation } from '../process';
 import { DagForm } from '../interface';
@@ -16,6 +11,7 @@ import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import punycode from 'punycode';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 
 interface AddProcessProps {
@@ -47,7 +43,6 @@ export const AddProcess = ({
   const footer = (
     <div className="space-x-2 p-2">
       <Button
-        className="bg-primary text-white border-0"
         disabled={!!errors.processName}
         onClick={handleSubmit((values) => {
           if (!permittedCharactersRegex.test(values.processName)) {
@@ -81,13 +76,10 @@ export const AddProcess = ({
             });
         })}
       >
-        {t('addProcess.submitButton')}{' '}
+        {t('buttons.submit')}{' '}
       </Button>
-      <Button
-        className="bg-blue-100 px-4 py-2 text-sm text-blue-900 hover:bg-blue-200 border-0"
-        onClick={closePanel}
-      >
-        {t('addProcess.cancelButton')}
+      <Button variant="neutral" onClick={closePanel}>
+        {t('buttons.cancel')}
       </Button>
     </div>
   );

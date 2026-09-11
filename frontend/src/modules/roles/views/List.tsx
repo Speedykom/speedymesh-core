@@ -1,5 +1,4 @@
 import {
-  Button,
   Card,
   Table,
   TableBody,
@@ -19,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { Role } from '../interface';
 import { useGetRolesQuery, useUpdateRoleMutation } from '../role';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import Button from '@/common/components/ui/Button';
 import { Status } from '@/common/components/ui/Status';
 
 export const RoleList = () => {
@@ -224,7 +224,7 @@ export const RoleList = () => {
                       <div className="mt-16 flex justify-end space-x-2">
                         <Button
                           type="button"
-                          className="inline-flex justify-center rounded-md border border-transparent bg-blue-100 px-4 py-2 text-sm font-medium text-blue-900 hover:bg-blue-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                          variant="neutral"
                           onClick={() => {
                             reset(['name', 'description']);
                             setOpen(false);
@@ -232,11 +232,7 @@ export const RoleList = () => {
                         >
                           {t('buttons.cancel')}
                         </Button>
-                        <Button
-                          loading={isLoading}
-                          type="submit"
-                          className="inline-flex justify-center rounded-md border border-transparent bg-primary px-4 py-2 text-sm font-medium text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-                        >
+                        <Button loading={isLoading} type="submit">
                           {t('buttons.saveChanges')}
                         </Button>
                       </div>

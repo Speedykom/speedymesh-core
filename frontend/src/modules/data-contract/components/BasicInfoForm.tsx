@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import Input from '@/common/components/ui/Input/Input';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
+import Button from '@/common/components/ui/Button';
 
 type DescKey = 'purpose' | 'limitations' | 'usage';
 
@@ -116,9 +117,9 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
             {STATUS_PILLS.map((s) => {
               const isSelected = formData.status === s.value;
               return (
-                <button
+                <Button
                   key={s.value}
-                  type="button"
+                  variant="neutral"
                   onClick={() => onChangeStatus(s.value)}
                   data-testid={`dc-status-${s.value}`}
                   style={
@@ -128,16 +129,12 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
                           color: s.activeColor,
                           borderColor: s.activeBorder,
                         }
-                      : {}
+                      : undefined
                   }
-                  className={`flex-1 h-[34px] rounded-[6px] text-[13px] font-medium border transition-colors ${
-                    isSelected
-                      ? ''
-                      : 'border-[#EBE6E8] text-[#717171] bg-white hover:border-primary hover:text-primary'
-                  }`}
+                  className="flex-1"
                 >
                   {s.label}
-                </button>
+                </Button>
               );
             })}
           </div>

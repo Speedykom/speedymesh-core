@@ -11,6 +11,7 @@ import {
 import type { Property } from '../interface';
 import { PropertyForm } from './PropertyForm';
 import Input from '@/common/components/ui/Input/Input';
+import Button from '@/common/components/ui/Button';
 
 interface SchemaFormProps {
   schema: {
@@ -115,14 +116,15 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
           <p className="text-[13px] font-medium text-[#0B0B0B]">
             {t('dataContract.addDataContract.sections.properties')}
           </p>
-          <button
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={Plus}
             onClick={() => setIsAddingProperty(true)}
-            className="flex items-center gap-1.5 h-[30px] px-3 border border-primary text-primary hover:bg-primary hover:text-white rounded-[6px] text-[13px] font-medium transition-colors"
             data-testid="dc-add-property"
           >
-            <Plus className="w-3.5 h-3.5" />
             {t('dataContract.addDataContract.buttons.addProperty')}
-          </button>
+          </Button>
         </div>
 
         {/* Properties table */}
@@ -188,20 +190,22 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-center gap-2">
-                          <button
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            icon={Edit3}
+                            aria-label={t('buttons.edit')}
                             onClick={() => startEditProperty(index)}
-                            className="p-1 text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded transition-colors"
                             data-testid={`dc-prop-edit-${index}`}
-                          >
-                            <Edit3 className="w-4 h-4" />
-                          </button>
-                          <button
+                          />
+                          <Button
+                            variant="ghost-danger"
+                            size="sm"
+                            icon={X}
+                            aria-label={t('buttons.delete')}
                             onClick={() => removeProperty(index)}
-                            className="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
                             data-testid={`dc-prop-del-${index}`}
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
+                          />
                         </div>
                       </td>
                     </tr>

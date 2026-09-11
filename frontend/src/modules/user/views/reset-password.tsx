@@ -11,6 +11,8 @@ import {
 } from '@/modules/user/user';
 import { useAuth } from '@/common/hooks/use-auth';
 import AuthPanelLayout from '@/common/components/AuthPanelLayout';
+import Button, { buttonVariants } from '@/common/components/ui/Button';
+import { cn } from '@/common/utils';
 
 type Status = 'loading' | 'invalid' | 'valid' | 'success';
 
@@ -143,7 +145,10 @@ export default function ResetPasswordForm() {
       >
         <Link
           href="/forgot-password"
-          className="auth-submit block w-full py-3 rounded-xl font-semibold text-[15px] text-white text-center"
+          className={cn(
+            buttonVariants({ variant: 'primary', size: 'lg' }),
+            'w-full'
+          )}
         >
           {t('forgotPassword.reset.requestNewLink')}
         </Link>
@@ -158,13 +163,14 @@ export default function ResetPasswordForm() {
         title={t('forgotPassword.reset.successTitle')}
         subtitle={t('forgotPassword.reset.successText')}
       >
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          size="lg"
           onClick={goToLogin}
-          className="auth-submit w-full py-3 rounded-xl font-semibold text-[15px] text-white"
+          className="w-full"
         >
           {t('forgotPassword.reset.goToLogin')}
-        </button>
+        </Button>
       </AuthPanelLayout>
     );
   }
@@ -271,13 +277,15 @@ export default function ResetPasswordForm() {
           </div>
         )}
 
-        <button
+        <Button
           type="submit"
-          disabled={isLoading}
-          className="auth-submit w-full py-3 rounded-xl font-semibold text-[15px] text-white disabled:opacity-60"
+          variant="primary"
+          size="lg"
+          loading={isLoading}
+          className="w-full"
         >
           {t('forgotPassword.reset.submitBtn')}
-        </button>
+        </Button>
       </form>
     </AuthPanelLayout>
   );

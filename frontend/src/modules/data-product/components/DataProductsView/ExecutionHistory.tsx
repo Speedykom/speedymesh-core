@@ -31,6 +31,7 @@ import Pagination from '@/common/components/ui/Pagination';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import CopyLogsButton from './CopyLogsButton';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import Button from '@/common/components/ui/Button';
 import { Status } from '@/common/components/ui/Status';
 
 const PAGE_SIZE = 5;
@@ -240,36 +241,37 @@ function ExecutionRow({
           )}
         </span>
         {run.state === 'queued' && (
-          <button
-            disabled={isCancellingThis}
+          <Button
+            variant="outline-danger"
+            size="sm"
+            icon={FaTimes}
+            loading={isCancellingThis}
             onClick={(e: React.MouseEvent) => {
               e.stopPropagation();
               onCancel(run.dag_run_id);
             }}
-            className="inline-flex items-center gap-1.5 shrink-0 px-3 py-1.5 text-xs font-medium border border-red-200 text-red-600 bg-white rounded-md hover:bg-red-50 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            className="shrink-0"
           >
-            <FaTimes
-              size={9}
-              className={isCancellingThis ? 'animate-spin' : ''}
-            />
             {isCancellingThis
               ? t('dataProductExecution.cancelling') || 'Cancelling...'
-              : t('dataProductExecution.cancel') || 'Cancel'}
-          </button>
+              : t('buttons.cancel') || 'Cancel'}
+          </Button>
         )}
-        <button
-          disabled={isRerunningThis}
+        <Button
+          variant="primary"
+          size="sm"
+          icon={FaRedo}
+          loading={isRerunningThis}
           onClick={(e: React.MouseEvent) => {
             e.stopPropagation();
             onRerun(run.dag_run_id);
           }}
-          className="inline-flex items-center gap-1.5 shrink-0 px-3 py-1.5 text-xs font-medium bg-primary text-white rounded-md hover:bg-primary-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+          className="shrink-0"
         >
-          <FaRedo size={9} className={isRerunningThis ? 'animate-spin' : ''} />
           {isRerunningThis
             ? t('dataProductExecution.running') || 'Running...'
             : t('dataProductExecution.rerun') || 'Rerun'}
-        </button>
+        </Button>
         <motion.span
           animate={{ rotate: expanded ? 180 : 0 }}
           transition={{ duration: 0.2 }}
@@ -649,39 +651,28 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
                 {feedback.message}
               </span>
             )}
-            <button
+            <Button
+              variant="primary"
+              icon={FaPlay}
+              loading={isRunningNow}
               onClick={handleRunNow}
-              disabled={isRunningNow || isTogglingStatus}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium bg-primary text-white rounded-lg hover:bg-primary-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
+              disabled={isTogglingStatus}
             >
-              {isRunningNow ? (
-                <>
-                  <TfiReload size={11} className="animate-spin" />
-                  {t('dataProductExecution.running') || 'Running...'}
-                </>
-              ) : (
-                <>
-                  <FaPlay size={9} />
-                  {t('dataProductExecution.run') || 'Run Now'}
-                </>
-              )}
-            </button>
-            <button
+              {isRunningNow
+                ? t('dataProductExecution.running') || 'Running...'
+                : t('dataProductExecution.run') || 'Run Now'}
+            </Button>
+            <Button
+              variant="neutral"
+              icon={isActive ? FaPause : FaPlay}
+              loading={isTogglingStatus}
               onClick={handleToggleStatus}
-              disabled={isTogglingStatus || isRunningNow}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium border border-gray-200 text-gray-600 bg-white rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              disabled={isRunningNow}
             >
-              {isTogglingStatus ? (
-                <TfiReload size={11} className="animate-spin" />
-              ) : isActive ? (
-                <FaPause size={9} />
-              ) : (
-                <FaPlay size={9} />
-              )}
               {isActive
                 ? t('dataProductExecution.pause') || 'Pause'
                 : t('dataProductExecution.resume') || 'Resume'}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -793,13 +784,15 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
             ))}
           </div>
 
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={TfiReload}
+            loading={loading}
+            aria-label={t('buttons.refresh')}
             onClick={refetchAll}
-            className="text-gray-400 hover:text-primary transition-colors p-1"
-            title="Refresh"
-          >
-            <TfiReload size={15} className={loading ? 'animate-spin' : ''} />
-          </button>
+            title={t('buttons.refresh')}
+          />
         </div>
       </div>
 
@@ -829,25 +822,27 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
           }
         >
           {isSearching || stateFilter !== 'all' ? (
-            <button
+            <Button
+              variant="primary"
+              size="lg"
               onClick={
                 isSearching
                   ? handleClearSearch
                   : () => handleFilterChange('all')
               }
-              className="flex items-center gap-2 h-10 px-5 bg-primary hover:bg-primary-600 text-white text-[13px] font-medium rounded-xl transition-colors"
             >
               {isSearching ? 'Clear search' : 'Show all runs'}
-            </button>
+            </Button>
           ) : (
-            <button
+            <Button
+              variant="primary"
+              size="lg"
+              icon={FaPlay}
+              loading={isRunningNow}
               onClick={handleRunNow}
-              disabled={isRunningNow}
-              className="flex items-center gap-2 h-10 px-5 bg-primary hover:bg-primary-600 text-white text-[13px] font-medium rounded-xl transition-colors disabled:opacity-60"
             >
-              <FaPlay size={10} />
               {t('dataProductExecution.run') || 'Run Now'}
-            </button>
+            </Button>
           )}
         </EmptyState>
       ) : (

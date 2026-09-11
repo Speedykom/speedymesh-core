@@ -9,6 +9,7 @@ import {
   type UploadZoneHandle,
 } from '@/common/components/ui/UploadZone';
 import { getUploadErrorMessage } from '@/common/utils/uploadError';
+import Button from '@/common/components/ui/Button';
 
 export default function UploadFilesModal({
   isOpen,
@@ -182,13 +183,13 @@ export default function UploadFilesModal({
                   </p>
                 </div>
               </div>
-              <button
+              <Button
+                variant="ghost"
+                icon={LuX}
+                aria-label={t('buttons.cancel')}
                 onClick={handleClose}
                 disabled={isLoading}
-                className="p-2 hover:bg-gray-100 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <LuX className="w-5 h-5 text-gray-400" />
-              </button>
+              />
             </div>
             <form onSubmit={handleSubmit} className="p-6">
               <UploadZone
@@ -287,32 +288,22 @@ export default function UploadFilesModal({
 
               {/* Enhanced Footer */}
               <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-200">
-                <button
-                  type="button"
+                <Button
+                  variant="neutral"
                   onClick={handleClose}
                   disabled={isLoading}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {t('hopUploadModal.cancel')}
-                </button>
-                <button
+                  {t('buttons.cancel')}
+                </Button>
+                <Button
                   type="submit"
+                  variant="primary"
                   disabled={isLoading || files.length === 0}
-                  className={`px-6 py-2 text-sm font-medium text-white rounded-lg transition-all duration-200 ${
-                    isLoading || files.length === 0
-                      ? 'bg-gray-400 cursor-not-allowed'
-                      : 'bg-primary hover:bg-primary/90 shadow-sm hover:shadow-md'
-                  }`}
                 >
-                  {isLoading ? (
-                    <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      {t('hopUploadModal.uploading')}
-                    </div>
-                  ) : (
-                    t('hopUploadModal.uploadBtn')
-                  )}
-                </button>
+                  {isLoading
+                    ? t('hopUploadModal.uploading')
+                    : t('hopUploadModal.uploadBtn')}
+                </Button>
               </div>
             </form>
           </Dialog.Panel>

@@ -17,6 +17,7 @@ import {
   Twitter,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import Button from '@/common/components/ui/Button';
 
 // Allowlist of icons a theme's home.workspaceCards[].icon may reference by
 // name — keeps config.json declarative without letting it import arbitrary
@@ -115,23 +116,22 @@ export default function WorkspaceLandingPage() {
                     {t(`workspaceHome.cards.${card.key}.description`)}
                   </p>
                   {card.href ? (
-                    <button
-                      type="button"
+                    <Button
+                      className="mt-4"
                       onClick={() => router.push(card.href as string)}
-                      className="mt-4 px-5 py-2.5 text-[13px] font-medium text-white bg-primary rounded-md hover:bg-primary-hover transition-colors"
                     >
                       {t('workspaceHome.goToWorkspace')}
-                    </button>
+                    </Button>
                   ) : (
-                    <button
-                      type="button"
+                    <Button
+                      variant="neutral"
                       aria-disabled="true"
                       aria-describedby={comingSoonId}
                       onClick={(e) => e.preventDefault()}
-                      className="mt-4 px-5 py-2.5 text-[13px] font-medium text-gray-400 bg-gray-100 rounded-md cursor-not-allowed"
+                      className="mt-4 text-gray-400 cursor-not-allowed"
                     >
                       {t('workspaceHome.goToWorkspace')}
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>

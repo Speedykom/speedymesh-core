@@ -68,7 +68,7 @@ export default function DeleteTeamModal({
           confirmationPlaceholder={confirmWord}
           confirmationMismatch={t('DeleteTeamSidebar.nameMismatch')}
           confirmLabel={t('DeleteTeamSidebar.deleteButton')}
-          cancelLabel={t('DeleteTeamSidebar.cancelButton')}
+          cancelLabel={t('buttons.cancel')}
           onConfirm={handleConfirm}
           onClose={() => setIsOpen(false)}
         />

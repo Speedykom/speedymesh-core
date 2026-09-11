@@ -8,6 +8,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
+import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 
 /**
@@ -39,6 +40,8 @@ interface VariantTokens {
   solid: string;
   /** Confirm button background. */
   confirmBtn: string;
+  /** Button variant used for the confirm action. */
+  button: 'primary' | 'danger' | 'warning';
   /** Accent text colour (progress label, warning bar). */
   accent: string;
   /** Progress bar fill colour. */
@@ -53,6 +56,7 @@ const VARIANTS: Record<ConfirmationVariant, VariantTokens> = {
     soft: 'bg-primary-50 border border-primary/30 text-primary',
     solid: 'bg-primary text-white shadow-md',
     confirmBtn: 'bg-primary hover:bg-primary-hover',
+    button: 'primary',
     accent: 'text-primary',
     bar: 'bg-primary',
     focus: 'focus:ring-primary focus:border-primary',
@@ -62,6 +66,7 @@ const VARIANTS: Record<ConfirmationVariant, VariantTokens> = {
     soft: 'bg-red-50 border border-red-200 text-red-500',
     solid: 'bg-[#ef4444] text-white shadow-md',
     confirmBtn: 'bg-[#ef4444] hover:bg-[#dc2626]',
+    button: 'danger',
     accent: 'text-red-500',
     bar: 'bg-[#ef4444]',
     focus: 'focus:ring-[#ef4444] focus:border-[#ef4444]',
@@ -71,6 +76,7 @@ const VARIANTS: Record<ConfirmationVariant, VariantTokens> = {
     soft: 'bg-amber-50 border border-amber-200 text-amber-500',
     solid: 'bg-amber-500 text-white shadow-md',
     confirmBtn: 'bg-amber-500 hover:bg-amber-600',
+    button: 'warning',
     accent: 'text-amber-600',
     bar: 'bg-amber-500',
     focus: 'focus:ring-amber-500 focus:border-amber-500',
@@ -80,6 +86,7 @@ const VARIANTS: Record<ConfirmationVariant, VariantTokens> = {
     soft: 'bg-blue-50 border border-blue-200 text-blue-500',
     solid: 'bg-blue-500 text-white shadow-md',
     confirmBtn: 'bg-blue-500 hover:bg-blue-600',
+    button: 'primary',
     accent: 'text-blue-600',
     bar: 'bg-blue-500',
     focus: 'focus:ring-blue-500 focus:border-blue-500',
@@ -313,15 +320,15 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           visible ? 'translate-y-0' : 'translate-y-3'
         }`}
       >
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={X}
           onClick={requestClose}
           disabled={busy}
-          className="absolute top-3.5 right-3.5 w-7 h-7 flex items-center justify-center rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all disabled:opacity-30"
+          className="absolute top-3.5 right-3.5"
           aria-label="Close"
-        >
-          <X className="w-3.5 h-3.5" />
-        </button>
+        />
         <div className="flex flex-col items-center px-8 pt-8 pb-7 text-center">
           <div
             className={`${
@@ -412,36 +419,39 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                   }}
                 />
               </div>
-              <button
-                type="button"
+              <Button
+                variant="neutral"
+                size="lg"
                 onClick={cancelHold}
-                className="w-full mt-1 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                className="w-full mt-1"
               >
                 {cancelLabel ?? 'Cancel'}
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="flex gap-3 w-full mt-7">
               {cancelLabel != null && (
-                <button
-                  type="button"
+                <Button
+                  variant="neutral"
+                  size="lg"
                   data-testid={cancelButtonTestId}
                   onClick={requestClose}
                   disabled={submitting}
-                  className="flex-1 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                  className="flex-1"
                 >
                   {cancelLabel}
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
+              <Button
+                variant={tokens.button}
+                size="lg"
                 data-testid={confirmButtonTestId}
                 onClick={handleConfirmClick}
                 disabled={confirmDisabled}
-                className={`flex-1 py-2.5 rounded-lg text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed ${tokens.confirmBtn}`}
+                className="flex-1"
               >
                 {submitting && loadingLabel ? loadingLabel : confirmLabel}
-              </button>
+              </Button>
             </div>
           )}
         </div>

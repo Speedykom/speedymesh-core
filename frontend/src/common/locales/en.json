@@ -141,8 +141,7 @@
   },
   "accessManagement": {
     "alreadyExists": "Access request already exist",
-    "applyButton": "Apply For Access",
-    "cancel": "Cancel",
+    "applyButton": "Request Access",
     "consumer": "Consumer",
     "dataProductDesc": "Request to one of your data product",
     "missingFields": "Missing Fields",
@@ -268,7 +267,6 @@
     "edit": {
       "teamOnlyToPrivateNotAllowed": "You cannot change a Team Only data product to Private. Only change to Public is allowed."
     },
-    "cancel": "Cancel",
     "characters": "{{count}}/{{max}} characters",
     "emailLanguage": "Email Language",
     "english": "English",
@@ -282,7 +280,7 @@
     "personalMessagePlaceholder": "Add a personal message...",
     "roleBadgeNote": "They will have standard user access with all team features.",
     "roleBadgeTitle": "Standard User",
-    "sendInvite": "Send Invite",
+    "sendInvite": "Send Invitation",
     "sending": "Sending...",
     "successInviteDesc": "Invitation sent to",
     "successInviteTitle": "Invitation Sent",
@@ -314,8 +312,6 @@
     "cancelButton": "Cancel",
     "descriptionLabel": "Description",
     "descriptionPlaceholder": "Add description",
-    "disable": "disable",
-    "enable": "enable",
     "errorMessage": "An error has occurred.",
     "failed": "Failed",
     "inactive": "Inactive",
@@ -332,7 +328,6 @@
     "selectDate": "Select Date",
     "startDateLabel": "Start Date",
     "status": "Status",
-    "submitButton": "Submit",
     "success": "Success",
     "successMessage": "A new Process Chain is created!",
     "title": "Add Process Chain",
@@ -381,7 +376,7 @@
     "male": "Male",
     "phonenumber": "Phone Number",
     "provideContactNumber": "Provide contact number please",
-    "saveUser": "Save User",
+    "saveUser": "Create User",
     "selectCountry": "Select country...",
     "selectRole": "Select a role...",
     "selectUserRole": "Select user role",
@@ -395,11 +390,8 @@
     "errorMessage": "Failed to create the user. Please try again."
   },
   "adminModalsSidebars": {
-    "btnDel": "Delete",
-    "cancelBtn": "Cancel",
     "confirmDel": "Confirm Deletion",
     "countryLabel": "Country",
-    "createBtn": "Create",
     "dropImgText": "Drop your image here",
     "editTeamMember": "Edit Team Member",
     "editTeamMemberContent": "Edit team member's name, role...",
@@ -421,8 +413,6 @@
     "adminHeader": "Admin",
     "adminsManagementHeader": "Organization Management",
     "createOrgBtn": "Create Organization",
-    "deleteBtn": "Delete",
-    "editBtn": "Edit",
     "inactiveLabel": "Inactive",
     "manageOrganizationsDescription": "Manage organizations and their administrators",
     "numberOfTeamsHeader": "Number of teams",
@@ -435,7 +425,6 @@
     "adminInviteSentLabel": "Invitation Sent",
     "adminNotAssigned": "No Admin Assigned",
     "delete": "Delete",
-    "filterClear": "Clear",
     "filterStatus": "Filter by status",
     "filterTeams": "Filter by teams",
     "filter_all": "All",
@@ -475,7 +464,6 @@
     "actions": "Actions",
     "activeStatus": "Active",
     "chainText": "Backup/Restore Chain for",
-    "enable": "Enable",
     "failed": "Failed",
     "history": "History",
     "inactiveStatus": "Inactive",
@@ -510,7 +498,19 @@
     "disable": "Disable",
     "enable": "Enable",
     "saveChanges": "Save Changes",
-    "submit": "Submit"
+    "submit": "Submit",
+    "create": "Create",
+    "clear": "Clear",
+    "add": "Add",
+    "edit": "Edit",
+    "save": "Save",
+    "refresh": "Refresh",
+    "retry": "Retry",
+    "next": "Next",
+    "update": "Update",
+    "approve": "Approve",
+    "deny": "Deny",
+    "back": "Back"
   },
   "dataCatalog": {
     "title": "Data Catalog",
@@ -545,7 +545,7 @@
     "pending": "Pending",
     "requestAccess": "Request Access",
     "requestPending": "Request Pending",
-    "viewProduct": "View Product",
+    "viewProduct": "View Data Product",
     "viewPreview": "View Preview",
     "requestAccessModal": {
       "title": "Request Access",
@@ -560,7 +560,6 @@
       "teamLabel": "Team",
       "teamPlaceholder": "Select a team...",
       "submitButton": "Submit Request",
-      "cancelButton": "Cancel",
       "successMessage": "Access request submitted successfully.",
       "errorMessage": "Failed to submit request. Please try again.",
       "successTitle": "Access Requested"
@@ -571,7 +570,7 @@
     "pageSubtitle": "Browse and manage your charts",
     "searchPlaceholder": "Search charts...",
     "categoryAll": "All",
-    "clearFilters": "Clear filters",
+    "clearFilters": "Clear Filters",
     "resultsCount": "{{count}} results",
     "noSearchResults": "No charts match \"{{query}}\".",
     "noChartsAvailableDescription": "There are no charts to display yet.",
@@ -579,13 +578,13 @@
     "sortDefault": "Default",
     "sortTitleAsc": "Title (A–Z)",
     "sortTitleDesc": "Title (Z–A)",
-    "addChart": "Add a Chart",
+    "addChart": "Create Chart",
     "apply": "Apply",
     "chartsAvailable": "{{count}} chart available",
     "chartTitle": "Chart Title",
     "clear": "Clear",
     "clearDateFilter": "Clear Date Filter",
-    "createChartBtn": "Create New Chart",
+    "createChartBtn": "Create Chart",
     "createdBy": "Created By",
     "createdOn": "Created On",
     "dataset": "Dataset",
@@ -643,16 +642,11 @@
     }
   },
   "common": {
-    "add": "Add",
     "at": "At",
-    "cancel": "Cancel",
-    "clear": "Clear",
-    "close": "Close",
     "from": "from",
     "loading": "Loading...",
     "overview": "Overview",
     "published": "Published",
-    "save": "Save",
     "saving": "saving",
     "validate": "Validate",
     "validating": "Validating...",
@@ -717,7 +711,7 @@
   "dashboardFeature": {
     "pageSubtitle": "Browse and manage your dashboards",
     "searchPlaceholder": "Search dashboards...",
-    "clearFilters": "Clear filters",
+    "clearFilters": "Clear Filters",
     "resultsCount": "{{count}} results",
     "noSearchResults": "No dashboards match \"{{query}}\".",
     "noDashboardsDescription": "There are no dashboards to display yet.",
@@ -779,8 +773,8 @@
       "noQualityChecksAdded": "No quality checks added yet.",
       "qualityCheckSqlEditorKeyList": {
         "toolbarTitle": "SQL quality check",
-        "showHelp": "Show help",
-        "hideHelp": "Hide help",
+        "showHelp": "Show Help",
+        "hideHelp": "Hide Help",
         "emptyQuery": "Query cannot be empty.",
         "useCurlyPlaceholders": "Use curly placeholders like {table} / {column} instead of the actual table and column names. {{expr}} is not supported.",
         "forbiddenKeyword": "Forbidden keyword detected: {{keyword}}. Only read-only checks are allowed.",
@@ -821,17 +815,13 @@
       "columnPlaceholderRequiresProperty": "Using {column} requires selecting Level = Property.",
       "columnPlaceholderPickProperty": "Pick a property to replace {column}",
       "buttons": {
-        "add": "Add",
         "addProperty": "Add Property",
         "addRow": "Add Row",
-        "cancel": "Cancel",
         "createContract": "Create Contract",
-        "createNewContract": "Create New Data Contract",
+        "createNewContract": "Create Data Contract",
         "downloadTemplate": "Download Template",
         "importFromFile": "Import from File",
-        "next": "Next",
-        "previous": "Previous",
-        "update": "Update"
+        "previous": "Previous"
       },
       "constraintMaxValueLabel": "Max Value",
       "constraintMinValueLabel": "Min Value",
@@ -1000,7 +990,6 @@
     "creationDate": "Creation Date",
     "editDataContract": {
       "actionsLabel": "Actions",
-      "cancelButton": "Cancel",
       "deleteButton": "Delete",
       "drawerTitle": "Edit Data Contract",
       "editButton": "Edit",
@@ -1020,11 +1009,9 @@
       "confirmWord": "delete",
       "toConfirm": "to confirm.",
       "nameMismatch": "Please type 'delete' to confirm.",
-      "cancelButton": "Cancel",
       "deleteButton": "Delete Data Contract"
     },
     "actionSuccess": {
-      "close": "Close",
       "create": "Data Contract Created",
       "update": "Data Contract Updated",
       "delete": "Data Contract Deleted"
@@ -1046,7 +1033,6 @@
     },
     "rollback": {
       "buttonText": "Rollback",
-      "cancelButton": "Cancel",
       "confirmButton": "Rollback",
       "confirmMessage": "This will restore",
       "toVersion": "to version",
@@ -1073,13 +1059,11 @@
     "dataType": "Data Type",
     "deleteConfirmation": {
       "cancelButton": "Cancel",
-      "deleteButton": "Delete",
       "message": "Are you sure you want to delete this data contract? This action cannot be undone.",
       "title": "Delete Data Contract"
     },
     "description": "Description",
     "descriptionDetails": "Description Details",
-    "editButton": "Edit",
     "errorLoadingContractDetails": "Error loading contract details",
     "errorLoadingYaml": "Error loading YAML version",
     "exampleData": "Example Data",
@@ -1166,7 +1150,6 @@
     "selectedTemplate": "Selected Template",
     "pipelineNameNote": "Add a title and description for the data pipeline.",
     "download": "Download",
-    "delete": "Delete",
     "openInHop": "Open Pipeline",
     "checkText": {
       "ValidationFailed": "Validation failed",
@@ -1185,7 +1168,6 @@
   },
   "dataProduct": {
     "actionSuccess": {
-      "close": "Close",
       "update": "Data Product Updated",
       "updateMessage": "The data product has been updated successfully.",
       "delete": "Data Product Deleted",
@@ -1210,7 +1192,6 @@
       "inputData": "Input Data",
       "labelSpecial": "Let's Create Something Amazing! ✨",
       "name": "Name",
-      "nextButton": "Next",
       "paginationStep": "Step {{currentPage}} of {{totalPages}}",
       "scheduleDate": "Schedule Date",
       "scheduleInterval": "Schedule Interval",
@@ -1238,20 +1219,17 @@
       "unknownSource": "Unknown Source"
     },
     "delete": {
-      "cancelButton": "Cancel",
       "chartsWarningMessage": "This data product is used in the following charts. Deleting it will affect these charts.",
       "confirmationMessage": "Type \"DELETE\" to confirm the data product deletion:",
       "confirmationPlaceholder": "Type...",
-      "deleteButton": "Delete",
       "deleteCommand": "DELETE",
       "deletionErrorMessage": "Unable to delete data product",
       "title": "Delete Data Product: "
     },
     "list": {
       "accessTypeLabel": "Access Type",
-      "addNewDataProduct": "Add New Data Product",
+      "addNewDataProduct": "Create Data Product",
       "all": "All",
-      "cancelButton": "Cancel",
       "consumers": "Consumer(s):",
       "createDataProductButton": "Create Data Product",
       "createdByMe": "Created By Me",
@@ -1297,7 +1275,6 @@
     "share": {
       "accessDuration": "Access Duration",
       "buttons": {
-        "cancel": "Cancel",
         "createExposure": "Create Exposure",
         "revokeAccess": "Revoke Access"
       },
@@ -1373,7 +1350,6 @@
     "requester": "Requester",
     "revoke": "Revoke",
     "revokeConfirmation": {
-      "cancelButton": "Cancel",
       "confirmButton": "Revoke Access",
       "message": "Are you sure you want to revoke this access? The user/team will no longer be able to access this resource.",
       "title": "Confirm Revocation"
@@ -1385,11 +1361,9 @@
   "dataProductDetails": {
     "checksModalTitle": "Validation Checks",
     "closeModal": "Close",
-    "deleteButton": "Delete",
     "descriptionPurpose": "Purpose:",
     "descriptionLimitations": "Limitations:",
     "descriptionUsage": "Usage:",
-    "editButton": "Edit",
     "errorLoadingHistory": "Failed to load validation history",
     "errorLoadingValidationResult": " Failed to load validation result: no results have been saved",
     "noValidationResultNoData": "No validation results available; the data product has no data to validate",
@@ -1492,12 +1466,11 @@
     "productNotFoundDescription": "This data product does not exist or you no longer have access to it.",
     "errorLoadingPermissions": "Error loading permissions",
     "errorLoadingPermissionsDescription": "We could not determine your access to this data product. Please try again.",
-    "errorLoadingPreview": "Unable to load preview"
+    "errorLoadingPreview": "Unable to load preview",
+    "copyLogs": "Copy Logs"
   },
   "dataProductExecution": {
     "controlProcess": "Control the execution process:",
-    "disable": "Disable",
-    "enable": "Enable",
     "executionDate": "Execution Date",
     "executionSummary": "Execution Summary",
     "history": "History of Data Product Execution",
@@ -1513,7 +1486,6 @@
     "manual": "Manual",
     "noExecutions": "No executions found. Run the process to see history here.",
     "noSteps": "No task details available.",
-    "cancel": "Cancel",
     "cancelling": "Cancelling...",
     "cancelSuccess": "Run cancelled successfully.",
     "rerun": "Rerun",
@@ -1559,12 +1531,10 @@
     "accessManagement": "Access Management",
     "accessManagementAccessRequestsLabel": "Access Requests",
     "accessManagementUsersLabel": "Users",
-    "approveBtn": "Approve",
     "approvedSuccess": "Request approved successfully",
     "audits": "Audits",
     "deniedSuccess": "Request denied successfully",
     "revokedSuccess": "Access revoked successfully",
-    "denyBtn": "Deny",
     "rules": "Rules",
     "teamName": "Team",
     "type": "Visibility",
@@ -1618,13 +1588,12 @@
     "orgNameMinLength": "Organization name must be at least {{minLength}} characters long.",
     "orgNameRequired": "Organization name is required.",
     "searchUsers": "Search users...",
-    "selectUser": "Select a user",
+    "selectUser": "Select a User",
     "updateBtn": "Update Organization",
     "userRequired": "An admin must be selected.",
     "adminAlreadyOwnsOrg": "This user is already an admin of another organization.",
     "assignAdminLabel": "Assign Administrator",
     "available": "Available",
-    "cancelChange": "Cancel",
     "changeAdminLabel": "Change Administrator",
     "currentAdminLabel": "Current Administrator",
     "disabled": "Disabled",
@@ -1669,7 +1638,6 @@
     "toConfirm": "to confirm.",
     "confirmWord": "delete",
     "nameMismatch": "The text does not match. Please type the confirmation word exactly.",
-    "cancelButton": "Cancel",
     "deleteButton": "Delete Team",
     "deleteTeamSuccess": "Team deleted successfully",
     "deleteTeamError": "Failed to delete team. Please try again.",
@@ -1702,7 +1670,6 @@
     "no_fav_dashboards_msg": "No favorite dashboards currently exist. Kindly create a dashboard and add it to your favorites."
   },
   "hop": {
-    "closeFullScreen": "close",
     "connectionError": "Unable to connect to the Hop instance",
     "firstMessage": "Please make sure you validate the changes.",
     "instanceNotAvailable": "Instance loading...",
@@ -1720,7 +1687,7 @@
       "failed": "The workspace upgrade failed. Your previous workspace was restored."
     },
     "queuePosition": "You are #{{position}} in line",
-    "retry": "Try again",
+    "retry": "Try Again",
     "startFailed": "Your workspace could not be started",
     "starting": {
       "title": "Your workspace is starting",
@@ -1735,7 +1702,6 @@
   },
   "hopUploadModal": {
     "bytes": "Bytes",
-    "cancel": "Cancel",
     "chooseFiles": "Choose Files",
     "drag": "Release to drop files",
     "dragDescription": "Drag and drop files here, or click to browse",
@@ -1753,7 +1719,7 @@
     "uploadDescription": "Upload your files to the system",
     "uploaded": "Uploaded",
     "uploadError": "Upload Error",
-    "uploadFiles": "Upload files",
+    "uploadFiles": "Upload Files",
     "uploadHeader": "Upload Files",
     "uploading": "Uploading...",
     "validationEmpty": "Please select at least one file to upload",
@@ -1832,7 +1798,7 @@
       "noResults": "No pipelines found"
     },
     "productStep": {
-      "addNewTag": "New Tag",
+      "addNewTag": "Add Tag",
       "description": "Provide basic information about your lightweight data product.",
       "descriptionPlaceholder": "Enter a brief description...",
       "domain": "Domain",
@@ -1853,7 +1819,7 @@
     }
   },
   "login": {
-    "LoginBtn": "Login",
+    "LoginBtn": "Log In",
     "signInFailed": "Sign-in failed. Please try again.",
     "WelcomeMessage": "Welcome to {{appName}}",
     "WelcomeText": "A secure and scalable platform for decentralized data sharing.",
@@ -1865,7 +1831,7 @@
       "subtitle": "Enter the email address linked to your account and we'll send you a link to reset your password.",
       "emailLabel": "Email address",
       "emailPlaceholder": "hello@speedykom.de",
-      "submitBtn": "Send reset link",
+      "submitBtn": "Send Reset Link",
       "successTitle": "Check your email",
       "successText": "If an account exists for that email address, we've sent a link to reset your password.",
       "backToLogin": "Back to login",
@@ -1879,7 +1845,7 @@
       "newPasswordPlaceholder": "Enter new password",
       "confirmPasswordLabel": "Confirm new password",
       "confirmPasswordPlaceholder": "Re-enter new password",
-      "submitBtn": "Reset password",
+      "submitBtn": "Reset Password",
       "newPasswordRequired": "Enter a new password",
       "confirmPasswordRequired": "Re-enter your new password",
       "tooShort": "Password must be at least 8 characters",
@@ -1890,7 +1856,7 @@
       "requestNewLink": "Request new link",
       "successTitle": "Password updated",
       "successText": "Your password has been reset successfully. You can now log in.",
-      "goToLogin": "Go to login"
+      "goToLogin": "Go to Login"
     }
   },
   "managementSidebarMenu": {
@@ -1922,7 +1888,6 @@
     "teamOnly": "Team Only"
   },
   "mergeDataProductModal": {
-    "cancel": "Cancel",
     "description": "You are about to merge the following data products.",
     "enterPipelineName": "Enter pipeline name",
     "invalidPipelineName": "Invalid characters. Pipeline name must consist exclusively of alphanumeric characters, dashes, dots, and underscores.",
@@ -1948,7 +1913,6 @@
   },
   "accessRequestList": {
     "actionSuccess": {
-      "close": "Close",
       "approved": "Request Approved",
       "denied": "Request Denied",
       "revoked": "Access Revoked"
@@ -2003,9 +1967,6 @@
       "responseNotesOptional": "Response Notes (optional)",
       "responseNotes": "Response Notes",
       "responseDate": "Response Date",
-      "decline": "Decline",
-      "approve": "Approve",
-      "close": "Close",
       "owner": "Owner",
       "cancelRequest": "Cancel Request",
       "destructiveAction": "Destructive action",
@@ -2070,8 +2031,8 @@
     "today": "Today",
     "unread": "{{count}} unread",
     "yesterday": "Yesterday",
-    "showMore": "Show more",
-    "showLess": "Show less",
+    "showMore": "Show More",
+    "showLess": "Show Less",
     "dataContract": {
       "createdAdmin": "New data contract '{{name}}' has been created by {{username}}.",
       "deletedAdmin": "Data contract '{{name}}' has been deleted by {{username}}."
@@ -2091,7 +2052,6 @@
   "organizationDetails": {
     "activeTeamsLabel": "Active Teams",
     "addTeamBtn": "Add Team",
-    "deleteBtn": "Delete",
     "orgAdminLabel": "Organization Admin",
     "organizationNameAlreadyExists": "An organization with the same name already exists.",
     "orgDetailsHeader": "Organization Details",
@@ -2119,8 +2079,6 @@
     "clearSearch": "Clear Search",
     "loadingMap": "Loading network map…",
     "loadingError": "Failed to load organizations map",
-    "retry": "Retry",
-    "clearSelection": "Clear",
     "sampleAgreementName": "Sample Agreement",
     "agreementsSection": "Agreements ({{count}})",
     "noAgreementsYet": "No agreements yet",
@@ -2175,7 +2133,6 @@
   "pagination": {
     "back": "Previous Page",
     "itemsPerPage": "Items per page",
-    "next": "Next",
     "of": "of",
     "page": "page",
     "prev": "Prev",
@@ -2210,7 +2167,6 @@
   },
   "pipeline": {
     "actionSuccess": {
-      "close": "Close",
       "create": "Pipeline Created",
       "delete": "Pipeline Deleted",
       "template": "Saved as Template",
@@ -2250,7 +2206,6 @@
       "cancelButton": "Cancel",
       "confirmationMessage": "Type \"DELETE\" to confirm the data pipeline deletion:",
       "confirmationPlaceholder": "Type...",
-      "deleteButton": "Delete",
       "deleteCommand": "DELETE",
       "deletionErrorMessage": "Unable to delete data pipeline",
       "inactive": "Inactive",
@@ -2267,7 +2222,6 @@
       "invalid": "Invalid",
       "valid": "Valid"
     },
-    "refresh": "Refresh",
     "saveAsTemplate": {
       "errorMessage": "Unable to save data pipeline as template",
       "successMessage": "Data Pipeline saved successfully as template"
@@ -2353,10 +2307,8 @@
   },
   "requestList": {
     "addAdmin": "Add Admin",
-    "approveBtn": "Approve",
     "approvedSuccess": "Request approved successfully",
     "deniedSuccess": "Request denied successfully",
-    "denyBtn": "Deny",
     "exportCSVBtn": "Export to CSV",
     "header": "Request List",
     "nameHeader": "Name",
@@ -2400,11 +2352,9 @@
     "yearsago": "years ago"
   },
   "tagDialog": {
-    "cancel": "Cancel",
     "createNewTag": "Create New Tag",
     "enterTagName": "Enter a tag name",
-    "failedToCreate": "Failed to create new tag",
-    "save": "Save"
+    "failedToCreate": "Failed to create new tag"
   },
   "teamDetails": {
     "activeMembersLabel": "Active Members",
@@ -2463,11 +2413,11 @@
     "changePassword": {},
     "contactNumber": "Contact Number",
     "country": "Country",
-    "disable": "Disable",
+    "disable": "Disabled",
     "disabled": "Disabled",
     "email": "Email",
     "emailStatus": "Email Status",
-    "enable": "Enable",
+    "enable": "Enabled",
     "enterPassword": "Enter Password",
     "enterUserName": "Enter User Name",
     "firstName": "First Name",
@@ -2502,9 +2452,6 @@
       "usernameCannotChange": "(Cannot be changed)",
       "usernameHelp": "Your username cannot be modified. Contact support if you need assistance.",
       "emailAddress": "Email Address",
-      "save": "Save",
-      "cancel": "Cancel",
-      "edit": "Edit",
       "teamInfo": "Team Information",
       "teamName": "Team Name",
       "teamAdmin": "Team Administrator",
@@ -2519,7 +2466,6 @@
       "colJoined": "Joined",
       "showingResults": "Showing {{from}} to {{to}} of {{total}} results",
       "previous": "Previous",
-      "next": "Next",
       "memberStatus": {
         "active": "Active",
         "pending": "Pending",
@@ -2541,7 +2487,6 @@
         "didntReceive": "Didn't receive a code?",
         "sendAgain": "Send Again",
         "verifyEmail": "Verify Email",
-        "back": "Back",
         "errors": {
           "enterCode": "Please enter the 6-digit code",
           "invalidCode": "Invalid or expired verification code",
@@ -2595,18 +2540,15 @@
   "usersView": {
     "actions": {
       "activeAdminWarning": "User may be an active admin - click to attempt action",
-      "delete": "Delete",
       "deleteUserTooltip": "Delete User",
-      "disable": "Disable",
       "disableUserTooltip": "Disable User",
-      "enable": "Enable",
       "enableUserTooltip": "Enable User",
       "cannotDisableSuperAdmin": "Cannot disable superadmin"
     },
     "clearFiltersButton": "Clear All",
     "description": "View and manage all user accounts in the system.",
     "filtersButton": "Filters",
-    "newUserButton": "New User",
+    "newUserButton": "Create User",
     "searchPlaceholder": "Search users by name, email, or username...",
     "statusBadge": {
       "active": "Active",
@@ -2636,7 +2578,6 @@
       "sentDate": "Sent on",
       "expires": "Expires on",
       "resend": "Resend",
-      "cancel": "Cancel",
       "noInvitations": "No invitations sent yet.",
       "status": {
         "pending": "Pending",
@@ -2681,20 +2622,19 @@
       "orgPlaceholder": "Choose an organisation...",
       "noOrgsAvailable": "No organisations without an admin",
       "searchOrgs": "Search organisations...",
-      "createNewOrg": "Create New Organisation",
+      "createNewOrg": "Create Organization",
       "selectOrgDesc": "Choose from existing organisations",
       "createOrgDesc": "Set up a new organisation",
       "teamLabel": "Select Team",
       "teamPlaceholder": "Choose a team...",
       "noTeamsAvailable": "No teams without an admin",
       "searchTeams": "Search teams...",
-      "createNewTeam": "Create New Team",
+      "createNewTeam": "Create Team",
       "selectTeamDesc": "Choose from existing teams",
       "createTeamDesc": "Set up a new team",
       "langLabel": "Email Language",
       "langEN": "English",
       "langFR": "French",
-      "cancel": "Cancel",
       "send": "Send Invitation",
       "creatingOrg": "Creating...",
       "errorOrgExists": "An organisation with this name already exists.",
@@ -2719,7 +2659,6 @@
     "enableModal": {
       "title": "Enable User",
       "description": "Re-enabling \"{{name}}\" will restore their access to the platform.",
-      "cancel": "Cancel",
       "confirm": "Enable User",
       "typeToConfirm": "Type",
       "confirmWord": "enable",
@@ -2730,7 +2669,6 @@
       "title": "Disable User",
       "description": "Disabling \"{{name}}\" will prevent them from accessing the platform. You can re-enable them at any time.",
       "confirming": "Disabling user — you can still cancel...",
-      "cancel": "Cancel",
       "confirm": "Disable User",
       "typeToConfirm": "Type",
       "confirmWord": "disable",
@@ -2741,7 +2679,6 @@
       "title": "Delete User",
       "description": "This will permanently delete \"{{name}}\" and all associated data. This action cannot be undone.",
       "confirming": "Deleting user — you can still cancel...",
-      "cancel": "Cancel",
       "confirm": "Delete User",
       "typeToConfirm": "Type",
       "confirmWord": "delete",
@@ -2749,7 +2686,6 @@
       "nameMismatch": "The text does not match. Please type the confirmation word exactly."
     },
     "actionSuccess": {
-      "close": "Close",
       "delete": {
         "title": "User Deleted",
         "message": "The user has been permanently deleted."
@@ -2882,8 +2818,6 @@
     "teamMembers": "Total Team Members",
     "inboundTitle": "Inbound Access Requests",
     "inboundSubtitle": "Requests to your data products",
-    "approveBtn": "Approve",
-    "declineBtn": "Decline",
     "viewAllRequests": "View All Requests →",
     "recentActivity": "Recent Activity",
     "recentActivitySubtitle": "Your team's latest actions",
@@ -2936,8 +2870,6 @@
   "teamsPage": {
     "title": "Teams",
     "subtitle": "Manage your organization's teams",
-    "editBtn": "Edit",
-    "deleteBtn": "Delete",
     "table": {
       "statusColumn": "Status",
       "administratorColumn": "Administrator",
@@ -2981,8 +2913,6 @@
     }
   },
   "createOrgModal": {
-    "cancelBtn": "Cancel",
-    "createBtn": "Create",
     "creatingBtn": "Creating...",
     "emailAlreadyExists": "This email address is already in use.",
     "emailLabel": "Email Address",
@@ -3011,7 +2941,6 @@
   },
   "createTeamModal": {
     "backToSelection": "Back to Selection",
-    "cancelBtn": "Cancel",
     "createBtn": "Create Team",
     "creating": "Creating...",
     "emailLabel": "Email Address",
@@ -3038,7 +2967,6 @@
     "adminAlreadyOwnsTeam": "This user is already an admin of another team.",
     "assignAdminLabel": "Assign Administrator",
     "available": "Available",
-    "cancelChange": "Cancel",
     "changeAdminLabel": "Change Administrator",
     "currentAdminLabel": "Current Administrator",
     "disabled": "Disabled",
@@ -3065,7 +2993,6 @@
     "teamNameExists": "A team with this name already exists.",
     "teamNameMinLength": "Team name must be at least 3 characters long.",
     "teamNameRequired": "Team name is required.",
-    "updateBtn": "Update",
     "updatingBtn": "Updating...",
     "adminOf": "Admin · {{team}}",
     "successTitle": "Team Updated"

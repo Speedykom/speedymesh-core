@@ -6,7 +6,6 @@ import {
   TableHeaderCell,
   TableRow,
   Badge,
-  Button,
   Card,
 } from '@tremor/react';
 import { GiAerialSignal } from 'react-icons/gi';
@@ -23,6 +22,7 @@ import {
 import { DagDetails } from '@/modules/process/interface';
 import { useState, useEffect } from 'react';
 import TaskLogModal from '@/modules/process/components/TaskLogModal';
+import Button from '@/common/components/ui/Button';
 
 const formatDate = (dateString?: string) => {
   if (!dateString) return 'Pending Execution';
@@ -252,17 +252,15 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
 
             {isProcessEnabled ? (
               <Button
-                size="md"
-                variant="secondary"
-                className="w-full hover:bg-secondary-50 focus:outline-none focus:ring-0 active:bg-secondary-50"
+                variant="neutral"
+                className="w-full"
                 onClick={handleToggleProcessStatus}
               >
-                {t('dataProductExecution.enable')}
+                {t('buttons.enable')}
               </Button>
             ) : (
               <>
                 <Button
-                  size="md"
                   variant="primary"
                   className="mb-2 w-full"
                   onClick={handleRunProcess}
@@ -273,12 +271,11 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
                     : t('dataProductExecution.run')}
                 </Button>
                 <Button
-                  size="md"
-                  variant="secondary"
-                  className="w-full hover:bg-secondary-50 focus:outline-none focus:ring-0 active:bg-secondary-50"
+                  variant="neutral"
+                  className="w-full"
                   onClick={handleToggleProcessStatus}
                 >
-                  {t('dataProductExecution.disable')}
+                  {t('buttons.disable')}
                 </Button>
               </>
             )}

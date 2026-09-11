@@ -3,6 +3,7 @@ import { Fragment } from 'react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { ArrowRightIcon } from '@heroicons/react/20/solid';
 import { useTranslation } from 'react-i18next';
+import Button from '@/common/components/ui/Button';
 
 type AgreementDialogProps = {
   isOpen: boolean;
@@ -62,13 +63,12 @@ export default function AgreementDialog({
                       {agreements.length}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    className="text-gray-400 hover:text-gray-500 transition-colors"
+                  <Button
+                    variant="ghost"
+                    icon={XMarkIcon}
+                    aria-label="Close"
                     onClick={onClose}
-                  >
-                    <XMarkIcon className="h-6 w-6" aria-hidden="true" />
-                  </button>
+                  />
                 </div>
 
                 {/* Body */}

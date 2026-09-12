@@ -24,8 +24,12 @@ until python manage.py check_clamav; do
 done
 echo "ClamAV is reachable"
 
-# Apply database migrations
-python manage.py migrate
+# Apply database migrations. A failed migration must not leave a backend
+# serving an old schema as if nothing happened: stop here, loudly.
+if ! python manage.py migrate; then
+    echo "BACKEND_MIGRATIONS_FAILED: python manage.py migrate exited non-zero; the backend will not start on a half-migrated schema."
+    exit 1
+fi
 
 # Run the custom management commands to add predefined tags
 python manage.py create_predefined_tags

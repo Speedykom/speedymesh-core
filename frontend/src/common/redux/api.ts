@@ -7,9 +7,7 @@ import {
 import getConfig from 'next/config';
 import router from 'next/router';
 import secureLocalStorage from 'react-secure-storage';
-import { toast } from 'react-toastify';
-import i18n from '../../i18n';
-import { logger } from '../utils/logger';
+import { reportApiFailure } from '../utils/apiFailure';
 
 const { publicRuntimeConfig } = getConfig();
 
@@ -159,7 +157,17 @@ export const baseQuery: BaseQueryFn<
 
         if (outcome === 'refreshed') {
           // prepareHeaders will pick up the new token from secureLocalStorage
-          return baseQueryWithAuthHeader(args, api, extraOptions);
+          const retried = await baseQueryWithAuthHeader(
+            args,
+            api,
+            extraOptions
+          );
+          // the retried call is an ordinary call: a failure other than the
+          // session's 401 is reported like any other, it used to vanish here
+          if (retried.error && retried.error.status !== 401) {
+            reportApiFailure(retried);
+          }
+          return retried;
         }
 
         if (outcome === 'unavailable') {
@@ -173,17 +181,7 @@ export const baseQuery: BaseQueryFn<
       router.push('/');
     }
   } else if (result.error) {
-    const supportCode = result.meta?.response?.headers.get('X-Request-ID');
-    const status = result.error.status;
-
-    logger.error('API request failed', {
-      requestId: supportCode || undefined,
-      status,
-    });
-
-    if (supportCode && (typeof status !== 'number' || status >= 500)) {
-      toast.error(i18n.t('apiError.supportCode', { code: supportCode }));
-    }
+    reportApiFailure(result);
   }
   // For non-401 errors, return the error as-is so RTK Query can handle it properly
   // This preserves the backend error response structure

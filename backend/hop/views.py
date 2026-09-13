@@ -467,10 +467,11 @@ def provision_hop_instance(username, user_id):
             except Exception:
                 logger.exception("Failed to remove incomplete Hop instance for user %s", username)
         logger.exception("Hop instance setup failed for user %s", username)
-        return JsonResponse(
-            {"status": "error", "message": str(e), "error_type": type(e).__name__},
-            status=500,
-        )
+        reason, classified = manager.classify_provisioning_error(e)
+        body = {"status": "error", "message": classified or str(e), "error_type": type(e).__name__}
+        if reason:
+            body["reason"] = reason
+        return JsonResponse(body, status=500)
 
     return None
 
@@ -636,8 +637,12 @@ def read_workspace_state(username):
         return None
 
 
-def write_workspace_state(username, state, message=""):
+def write_workspace_state(username, state, message="", reason=None):
     payload = {"state": state, "since": int(time.time()), "message": message}
+    if reason:
+        # a classified cause (hop.manager.classify_provisioning_error) that the
+        # upload endpoints and the status endpoint can act on
+        payload["reason"] = reason
     redis_client_for_hop.set(_ws_state_key(username), json.dumps(payload), ex=WS_STATE_TTL)
     return payload
 
@@ -683,9 +688,12 @@ def _workspace_start_worker(username, user_id):
     try:
         error = provision_hop_instance(username, user_id)
         if error is not None:
+            reason = None
             try:
-                message = json.loads(error.content).get("message", "provisioning failed")
-            except (TypeError, ValueError):
+                body = json.loads(error.content)
+                message = body.get("message", "provisioning failed")
+                reason = body.get("reason")
+            except (TypeError, ValueError, AttributeError):
                 message = "provisioning failed"
             # a 503 only means "queued" when the user is ACTUALLY on the waiting
             # queue. provision also returns 503 without queuing (no free port,
@@ -694,7 +702,7 @@ def _workspace_start_worker(username, user_id):
             if error.status_code == 503 and get_queue_position(username) is not None:
                 clear_workspace_state(username)  # queued state is derived live
             else:
-                write_workspace_state(username, "error", message)
+                write_workspace_state(username, "error", message, reason=reason)
         else:
             # success: "running" is derived from docker + probe, no state needed
             # A running legacy workspace intentionally reports
@@ -704,7 +712,8 @@ def _workspace_start_worker(username, user_id):
                 clear_workspace_state(username)
     except Exception as e:
         logger.exception("workspace start failed for %s", username)
-        write_workspace_state(username, "error", str(e))
+        reason, classified = manager.classify_provisioning_error(e)
+        write_workspace_state(username, "error", classified or str(e), reason=reason)
     finally:
         redis_client_for_hop.delete(_ws_lock_key(username))
 

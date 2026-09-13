@@ -1,6 +1,8 @@
 import os
 # Enable MapBox maps
-MAPBOX_API_KEY = os.getenv('MAPBOX_API_KEY', 'REDACTED')
+# The key is deployment configuration: set MAPBOX_API_KEY in the Superset
+# environment. No default, so no credential lives in the code.
+MAPBOX_API_KEY = os.getenv('MAPBOX_API_KEY', '')
 
 FEATURE_FLAGS = {
     "THUMBNAILS": True,

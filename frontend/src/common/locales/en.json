@@ -3022,6 +3022,9 @@
   },
   "apiError": {
     "supportCode": "Something went wrong. Support code: {{code}}",
-    "supportCodeLabel": "Support code"
+    "supportCodeLabel": "Support code",
+    "network": "The server could not be reached. Check your connection and try again.",
+    "copyCode": "Copy support code",
+    "copied": "Copied"
   }
 }

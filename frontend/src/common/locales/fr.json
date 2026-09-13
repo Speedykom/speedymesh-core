@@ -3022,6 +3022,9 @@
   },
   "apiError": {
     "supportCode": "Une erreur est survenue. Code d'assistance : {{code}}",
-    "supportCodeLabel": "Code d'assistance"
+    "supportCodeLabel": "Code d'assistance",
+    "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
+    "copyCode": "Copier le code d'assistance",
+    "copied": "Copié"
   }
 }

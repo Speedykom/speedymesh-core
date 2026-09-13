@@ -1,4 +1,4 @@
-FROM node:18-alpine AS deps
+FROM node:22-alpine AS deps
 
 # Check https://github.com/nodejs/docker-node/tree/b4117f9333da4138b03a546ec926ef50a31506c3#nodealpine to understand why libc6-compat might be needed.
 RUN apk add --no-cache libc6-compat
@@ -10,7 +10,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 # Production-only node_modules
-FROM node:18-alpine AS prod-deps
+FROM node:22-alpine AS prod-deps
 
 RUN apk add --no-cache libc6-compat
 
@@ -21,7 +21,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
 # Rebuild the source code only when needed
-FROM node:18-alpine AS builder
+FROM node:22-alpine AS builder
 
 WORKDIR /frontend
 
@@ -60,7 +60,7 @@ ENV NEXT_PUBLIC_COHIS=${NEXT_PUBLIC_COHIS}
 RUN npm run build --loglevel verbose
 
 # Production image, copy all the files and run next
-FROM node:18-alpine AS runner
+FROM node:22-alpine AS runner
 
 RUN su root && apk add gettext
 
@@ -83,7 +83,7 @@ EXPOSE 3000
 CMD npm run start
 
 # Dev image, copy all the files and run next
-FROM node:18-alpine AS dev
+FROM node:22-alpine AS dev
 
 RUN su root && apk add gettext
 

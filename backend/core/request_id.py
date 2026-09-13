@@ -69,6 +69,30 @@ def _safe_param_value(name: str, value) -> str:
     return re.sub(r"[^A-Za-z0-9._-]", "_", text[:64])
 
 
+# Credential-shaped text that must not reach the log stream from ANY logger:
+# bearer tokens, JWTs, key=value pairs whose name looks secret-bearing, and long
+# hex blobs (session ids, API keys). The masked prefix keeps the line readable
+# ("Bearer <masked>", "password=<masked>") so the event stays diagnosable.
+_SECRET_IN_TEXT = re.compile(
+    r"(?P<bearer>[Bb]earer\s+)[A-Za-z0-9._~+/=-]{16,}"
+    r"|(?P<jwt>eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*)"
+    r"|(?P<kv>\b(?:token|access_token|refresh_token|id_token|password|passwd|secret|api[_-]?key"
+    r"|client_secret|authorization|signature|credential)s?\b\s*[=:]\s*[\"']?)[^\s\"'&,;]{4,}"
+    r"|(?P<hex>\b[0-9a-fA-F]{32,}\b)",
+    re.IGNORECASE,
+)
+
+
+def scrub_secrets(text: str) -> str:
+    """Mask credential-shaped substrings in free text (messages, tracebacks)."""
+
+    def _mask(match):
+        prefix = match.group("bearer") or match.group("kv")
+        return f"{prefix}<masked>" if prefix else "<masked>"
+
+    return _SECRET_IN_TEXT.sub(_mask, text)
+
+
 def safe_route_params(request) -> str:
     """Resolved route parameters with secret-bearing values masked."""
     resolver_match = getattr(request, "resolver_match", None)
@@ -154,7 +178,42 @@ class RequestIDLogFilter(logging.Filter):
             record.request_id = request_id
         else:
             record.request_id = _request_id.get()
+            self._scrub_record(record)
         return True
+
+    @staticmethod
+    def _scrub_record(record: logging.LogRecord) -> None:
+        """Every logger other than django.request: no credential-shaped text.
+
+        The rendered message is scrubbed in both privacy modes. Exception text
+        is scrubbed in operational mode and dropped in strict mode, where only
+        the exception type and the frame locations remain: a traceback quotes
+        exception messages, which can carry user content and upstream URLs.
+        """
+        try:
+            message = record.getMessage()
+        except Exception:
+            message = str(record.msg)
+        scrubbed = scrub_secrets(message)
+        if scrubbed != message:
+            record.msg = scrubbed
+            record.args = None
+        if not record.exc_info:
+            return
+        exception = record.exc_info[1]
+        if log_privacy_mode() == "strict":
+            record.msg = (
+                f"{record.getMessage()} exception_type={exception.__class__.__name__} "
+                f"frames={safe_exception_frames(exception)}"
+            )
+            record.args = None
+            record.exc_info = None
+            record.exc_text = None
+            record.stack_info = None
+        else:
+            # logging.Formatter caches the rendered traceback in exc_text and
+            # uses it instead of rendering exc_info again
+            record.exc_text = scrub_secrets(logging.Formatter().formatException(record.exc_info))
 
 
 class RequestIDMiddleware:

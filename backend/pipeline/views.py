@@ -23,6 +23,7 @@ from rest_framework.views import APIView
 from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_product.models import DataProduct
 from hop import manager as hop_manager
+from hop.views import read_workspace_state
 from utils.aead import AeadError, decrypt_text, encrypt_text
 from utils.audit_logger import log_pipeline_created, log_pipeline_deleted
 from utils.clamav import ClamAVScanError, scan_file_for_viruses, virus_scan_unavailable_response
@@ -46,6 +47,34 @@ PIPELINES_BUCKET = "pipelines"
 def pipeline_directory_marker(user_id, name):
     """Return the MinIO object that represents a pipeline's parent directory."""
     return f"pipelines-created/{user_id}/{name}/"
+
+
+def workspace_unavailable_response(username):
+    """Answer for an upload when the user has no running Hop workspace.
+
+    A workspace whose start failed for a classified reason (the image is not
+    present on this host, SPEED-912 family) answers 503 with that reason, so the
+    caller learns what to fix instead of a 404 that reads like a wrong URL.
+    Without a recorded failure the historical 404 stays.
+    """
+    try:
+        state = read_workspace_state(username)
+    except Exception:
+        logger.warning("could not read the workspace state for %s", username, exc_info=True)
+        state = None
+    if state and state.get("state") == "error" and state.get("reason"):
+        return Response(
+            {
+                "status": "Fail",
+                "message": f"Hop workspace unavailable: {state.get('message', '')}",
+                "reason": state["reason"],
+            },
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+    return Response(
+        {"status": "Fail", "message": "user's hop instance not found"},
+        status=status.HTTP_404_NOT_FOUND,
+    )
 
 
 class PipelineStorageError(Exception):
@@ -587,10 +616,7 @@ class MergePipelineCreateView(APIView):
                 status=status.HTTP_409_CONFLICT,
             )
         if not hop_instance:
-            return Response(
-                {"status": "Fail", "message": "user's hop instance not found"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+            return workspace_unavailable_response(username)
         if hop_instance.status != "running":
             return Response(
                 {"status": "Fail", "message": "User's hop instance is not running"},
@@ -1066,10 +1092,7 @@ class PipelineUploadExternalFilesView(APIView):
                 status=status.HTTP_409_CONFLICT,
             )
         if not hop_instance:
-            return Response(
-                {"status": "Fail", "message": "user's hop instance not found"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+            return workspace_unavailable_response(username)
         if hop_instance.status != "running":
             return Response(
                 {"status": "Fail", "message": "User's hop instance is not running"},

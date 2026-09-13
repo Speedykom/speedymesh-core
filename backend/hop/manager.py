@@ -156,6 +156,32 @@ def get_mem_limit():
     return os.getenv("HOP_MEM_LIMIT", "3.8g")
 
 
+PROVISIONING_REASON_IMAGE_MISSING = "image_missing"
+
+
+def classify_provisioning_error(error):
+    """Name the cause of a failed workspace start when it is a known one.
+
+    A missing workspace image used to hide behind a generic 500: containers.run
+    raises ImageNotFound, docker-py then tries to pull, and the socket proxy
+    refuses the pull (IMAGES=0, deliberately, SPEED-912) with a 403 on
+    images/create. Both shapes mean the same thing for the operator: the image
+    has to be rebuilt on this host. Anything else is reported unchanged.
+
+    Returns (reason, message), or (None, None) for an unclassified error.
+    """
+    text = str(error)
+    if isinstance(error, docker.errors.ImageNotFound) or (
+        isinstance(error, docker.errors.APIError) and "images/create" in text
+    ):
+        return (
+            PROVISIONING_REASON_IMAGE_MISSING,
+            f"workspace image {get_image()} is not present on this host and pulls are disabled; "
+            "rebuild it with this deployment's make start target",
+        )
+    return None, None
+
+
 def get_jvm_opts():
     return os.getenv("HOP_JVM_OPTS", "-Xms1g -Xmx3g -XX:MaxMetaspaceSize=200m -XX:+UseG1GC")
 

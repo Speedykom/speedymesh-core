@@ -37,7 +37,7 @@ from utils.keycloak_auth import (
 )
 from utils.minio import client
 from utils.ssrf_guard import UnsafeURLError, validate_allowlisted_https_url
-from utils.update_hpl_file import update_cohis_pipeline_template, update_hpl_file_data, update_hpl_file_password
+from utils.update_hpl_file import update_cohis_pipeline_template, update_hpl_file_data
 from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
 
 from .external_files import external_files_prefix
@@ -433,7 +433,6 @@ class PipelineListView(APIView):
 
                 response = client.get_object("pipelines", hpl_file_path)
                 xml_content = response.read()
-                updated_content = update_hpl_file_password(xml_content, encryptedPassword)
                 if dhis2_url:
                     try:
                         validate_allowlisted_https_url(dhis2_url, settings.DHIS2_ALLOWED_HOSTS)
@@ -445,12 +444,13 @@ class PipelineListView(APIView):
                         )
                 try:
                     updated_content = update_hpl_file_data(
-                        updated_content,
+                        xml_content,
                         dataElements,
                         period,
                         orgUnitLevel,
                         base_url=dhis2_url,
                         username=dhis2_user,
+                        encrypted_password=encryptedPassword,
                     )
                 except ValueError as unusable:
                     pipeline.delete()  # Cleanup on failure

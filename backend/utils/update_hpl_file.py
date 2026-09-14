@@ -1,21 +1,14 @@
 import logging
+import re
 import xml.etree.ElementTree as ET
 
 logger = logging.getLogger(__name__)
 
-
-def update_hpl_file_password(xml_content, encryptedPassword):
-    root = ET.fromstring(xml_content)
-    for transform in root.findall("transform"):
-        passwordElement = transform.find("httpPassword")
-        if passwordElement is not None:
-            passwordElement.text = encryptedPassword
-    return ET.tostring(root, encoding="unicode")
-
-
 # The endpoint the template calls. Everything before it is the server, and that
 # is what gets replaced with the one the caller chose.
 ANALYTICS_ENDPOINT = "api/analytics.json"
+
+API_ROOT_IN_URL = re.compile(r"/(api/)")
 
 
 def dhis2_api_root(base_url: str) -> str:
@@ -31,7 +24,66 @@ def dhis2_api_root(base_url: str) -> str:
     return root
 
 
-def update_hpl_file_data(xml_content, dataElements, period, orgUnitLevel, base_url=None, username=None):
+def called_urls(root):
+    """Every URL in the template that the pipeline will actually request.
+
+    Hop keeps them in several shapes - a literal ``<url>`` on a REST transform,
+    a ``<data><line><item>`` of a data grid, a ``<nullif>`` default on a
+    generated field - so this looks for the shape of a URL anywhere under a
+    transform rather than for a fixed set of tags. Anything outside a transform
+    is not called: a ``<notepad>`` is a comment on the canvas, and rewriting a
+    documentation link to the user's own server would only make the note wrong.
+    """
+    for transform in root.findall("transform"):
+        for element in transform.iter():
+            text = (element.text or "").strip()
+            if text.startswith("http://") or text.startswith("https://"):
+                yield transform, element, text
+
+
+def point_every_call_at(root, base_url):
+    """Rewrite every called URL to ``base_url``, or refuse the whole template.
+
+    SPEED-1071: this used to rewrite the single ``api/analytics.json`` call and
+    leave every other transform on whatever host the template shipped with - in
+    the DHIS2 template, a deployment unrelated to this platform. A pipeline
+    built for one server then quietly read part of its data from another, and
+    the wizard's credentials were written into that transform too.
+    """
+    api_root = dhis2_api_root(base_url)
+    for transform, element, url in called_urls(root):
+        at = API_ROOT_IN_URL.search(url)
+        if at is None:
+            raise ValueError(
+                "The transform %r calls %s, which has no /api/ path this wizard "
+                "can point at %s. Creating the pipeline would send your "
+                "credentials to that server." % (transform.findtext("name"), url, base_url)
+            )
+        element.text = api_root + url[at.start() + 1 :]
+
+
+def write_credentials(root, username, encrypted_password):
+    """Write the wizard's login into every transform that carries one."""
+    for transform in root.findall("transform"):
+        if username:
+            login = transform.find("httpLogin")
+            if login is not None:
+                login.text = username
+        if encrypted_password:
+            password = transform.find("httpPassword")
+            if password is not None:
+                password.text = encrypted_password
+
+
+def update_hpl_file_data(
+    xml_content,
+    dataElements,
+    period,
+    orgUnitLevel,
+    base_url=None,
+    username=None,
+    encrypted_password=None,
+):
     """Write the wizard's answers into a copy of the DHIS2 template.
 
     The three parameters were always written. The server and the user were not:
@@ -39,6 +91,12 @@ def update_hpl_file_data(xml_content, dataElements, period, orgUnitLevel, base_u
     pinned to a DHIS2 version that no longer exists, so every pipeline created
     through the wizard read from a host answering 404 and produced one empty row
     (SPEED-1056). The wizard has always sent both; they were simply dropped.
+
+    SPEED-1071: the server is now written to every call the template makes, not
+    only to the analytics one, and the credentials are written only once that
+    has succeeded. A template this wizard cannot fully repoint is refused, so a
+    created pipeline never carries a host the user was not asked about and never
+    posts their password to one.
     """
     root = ET.fromstring(xml_content)
     dataElements_str = ";".join(dataElements)
@@ -53,31 +111,32 @@ def update_hpl_file_data(xml_content, dataElements, period, orgUnitLevel, base_u
                 if item is not None and item.text:
                     logger.debug("Updating HPL data source item")
                     if all(sub in item.text for sub in ["dx", "pe", "ou:LEVEL-"]):
-                        updated_url = (
+                        item.text = (
                             item.text.replace("<data_elements_id>", dataElements_str)
                             .replace("<period_type>", period)
                             .replace("<orgUnitLevel>", orgUnitLevel)
                         )
-                        if base_url:
-                            endpoint_at = updated_url.find(ANALYTICS_ENDPOINT)
-                            if endpoint_at == -1:
-                                raise ValueError(
-                                    "The DHIS2 template does not call %s, so its server "
-                                    "cannot be replaced" % ANALYTICS_ENDPOINT
-                                )
-                            updated_url = dhis2_api_root(base_url) + updated_url[endpoint_at:]
-                        item.text = updated_url
+                        if base_url and ANALYTICS_ENDPOINT not in item.text:
+                            raise ValueError(
+                                "The DHIS2 template does not call %s, so its server "
+                                "cannot be replaced" % ANALYTICS_ENDPOINT
+                            )
                         logger.debug("Updated HPL data source item")
                         found = True
                         break
     if not found:
         raise ValueError("The DHIS2 template carries no analytics request to configure")
 
-    if username:
-        for transform in root.findall("transform"):
-            login = transform.find("httpLogin")
-            if login is not None:
-                login.text = username
+    if base_url:
+        point_every_call_at(root, base_url)
+
+    if username or encrypted_password:
+        if not base_url:
+            raise ValueError(
+                "A DHIS2 server is required before credentials can be written "
+                "into the pipeline: the template's own hosts are not yours."
+            )
+        write_credentials(root, username, encrypted_password)
 
     return ET.tostring(root, encoding="unicode")
 

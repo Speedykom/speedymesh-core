@@ -29,8 +29,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   accounts: 'menu.accounts',
   organizations: 'managementSidebarMenu.orgBtn',
   teams: 'managementSidebarMenu.teamsBtn',
-  users: 'menu.accounts',
-  myprofile: 'topbar.yourProfile',
+  'my-profile': 'topbar.yourProfile',
 };
 
 interface BreadcrumbsContextValue {

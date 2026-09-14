@@ -420,7 +420,7 @@ export default function TopBar({ showSidebarToggle = true }: TopBarProps) {
                       <Menu.Item>
                         {({ active }) => (
                           <Link
-                            href="/users/myprofile"
+                            href="/my-profile"
                             className={`flex items-center gap-3 w-full px-3 py-2 text-sm transition-colors duration-100 ${
                               active
                                 ? 'bg-gray-50 text-gray-900'

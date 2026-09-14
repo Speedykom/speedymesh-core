@@ -419,6 +419,8 @@ EMAIL_PORT = int(os.getenv("MAIL_PORT", 587))
 EMAIL_USE_TLS = os.getenv("MAIL_ENCRYPTION", "tls").lower() == "tls"
 EMAIL_HOST_USER = os.getenv("MAIL_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("MAIL_PASSWORD", "")
+# Django hands this to smtplib
+EMAIL_TIMEOUT = int(os.getenv("MAIL_TIMEOUT", "10"))
 DEFAULT_FROM_EMAIL = f"{os.getenv('MAIL_FROM_NAME', 'Speedymesh')} <{os.getenv('MAIL_USER', '')}>"
 
 AWS_ACCESS_KEY_ID = MINIO_ACCESS_KEY

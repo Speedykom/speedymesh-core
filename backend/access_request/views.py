@@ -5,6 +5,7 @@ from datetime import datetime
 from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from functools import partial
 from socket import error as socket_error
 from uuid import UUID
 
@@ -25,6 +26,7 @@ from access_request.notification_metadata import (
     build_access_request_list_notification_metadata,
     build_access_request_notification_metadata,
 )
+from access_request.tasks import trigger_access_request_email, trigger_decision_email
 from core.request_id import safe_exception_frames
 from data_product.models import DataProduct
 from utils.audit_logger import log_access_request_approved, log_access_request_revoked, log_access_request_submitted
@@ -45,6 +47,19 @@ from utils.notification_service import NotificationService
 from .constants import *
 
 logger = logging.getLogger(__name__)
+
+
+def _send_via_gmail(sender, password, recipients, message):
+    """Hand one already-built message to Gmail.
+
+    SPEED-985: the timeout is the point. Without one the socket falls back to
+    the system default, which in practice is no timeout at all, and an
+    unreachable mail server held a worker for ~46 seconds.
+    """
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=django_settings.EMAIL_TIMEOUT) as smtp_server:
+        smtp_server.login(sender, password)
+        smtp_server.sendmail(sender, recipients, message)
+
 
 _BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _EMAIL_TEMPLATES_DIR = os.path.join(_BACKEND_DIR, "email_templates")
@@ -394,8 +409,10 @@ class AccessRequests(APIView):
                 logger.error("Error fetching the owner's language error_type=%s", type(e).__name__)
                 owner_language = ENGLISH
 
-            try:
-                self.send_access_request_email(
+            # SPEED-985: queued, not sent here
+            trigger_access_request_email(
+                partial(
+                    self.send_access_request_email,
                     data_product,
                     data_product_owner,
                     current_user_profile,
@@ -403,8 +420,7 @@ class AccessRequests(APIView):
                     purpose=purpose,
                     language=owner_language,
                 )
-            except Exception as error:
-                logger.error("Failed to send an access request email error_type=%s", type(error).__name__)
+            )
 
             # Log access request submission event
             log_access_request_submitted(
@@ -618,12 +634,13 @@ class AccessRequests(APIView):
                 msg["From"] = sender
                 msg["To"] = ", ".join(recipients)
 
-                with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp_server:
-                    smtp_server.login(sender, password)
-                    smtp_server.sendmail(sender, recipients, msg.as_string())
-
+                # SPEED-985: queued, not sent here
+                trigger_decision_email(
+                    partial(_send_via_gmail, sender, password, recipients, msg.as_string()),
+                    "decision email",
+                    request_id,
+                )
                 email_sent = True
-                logger.info("Sent the decision email for request %s", request_id)
             except Exception as error:
                 logger.error(
                     "Failed to send the decision email for request %s error_type=%s",
@@ -651,7 +668,7 @@ class AccessRequests(APIView):
                 )
 
             if not email_sent:
-                logger.warning(f"Email notification failed for request {request_id}")
+                logger.warning(f"Decision email could not be prepared for request {request_id}")
 
         except Exception as e:
             # A catch-all that swallows the failure and still answers success, so
@@ -1197,12 +1214,13 @@ class RevokeAccess(APIView):
                 msg["From"] = sender
                 msg["To"] = ", ".join(recipients)
 
-                with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp_server:
-                    smtp_server.login(sender, password)
-                    smtp_server.sendmail(sender, recipients, msg.as_string())
-
+                # SPEED-985: queued, not sent here, as on the decision path.
+                trigger_decision_email(
+                    partial(_send_via_gmail, sender, password, recipients, msg.as_string()),
+                    "revocation email",
+                    request_id,
+                )
                 email_sent = True
-                logger.info("Sent the revocation email for request %s", request_id)
             except Exception as error:
                 logger.error(
                     "Failed to send the revocation email for request %s error_type=%s",
@@ -1229,7 +1247,7 @@ class RevokeAccess(APIView):
                 )
 
             if not email_sent:
-                logger.warning(f"Revocation email failed for request {request_id}")
+                logger.warning(f"Revocation email could not be prepared for request {request_id}")
 
         except Exception as e:
             # Same catch-all shape as the decision path above: swallowed, so the

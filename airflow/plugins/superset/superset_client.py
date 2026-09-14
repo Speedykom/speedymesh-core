@@ -4,10 +4,13 @@ from keycloak import KeycloakOpenID
 import logging
 import os
 import requests
-from typing import Dict, Tuple, Union
+import secrets
+from typing import Dict, Optional, Tuple, Union
 import urllib.parse
 
 logger = logging.getLogger('SupersetClient')
+
+_USER_PAGE_SIZE = 100
 
 class SupersetClient:
     def __init__(self, base_url: str):
@@ -197,29 +200,98 @@ class SupersetClient:
             self.update_dataset(dataset_id, db_name)
             return [dataset_id, explore_url]
 
-    def get_current_user_id(self, owner: str) -> int:
-        """Fetch the current user ID."""
-        query = urllib.parse.urlencode({ "q": JSONEncoder().encode({ "columns": ["user.username", "user_id"] }) })
-        get_users_url = urllib.parse.urljoin(self._base_url, "/api/v1/security/users/?{}".format(query))
+    def find_user_id(self, username: str) -> Optional[int]:
+        """Look up a Superset user's id by username, paging through the full list.
 
-        users_response = requests.get(url=get_users_url, headers=self.authorize({}))
-        if users_response.status_code >= 400:
-            raise RuntimeError(f"Unable to retrieve current user ID from Superset. Status code: {users_response.status_code}, Response: {users_response.text}")
-        
-        users_response_json = users_response.json()
-        users_result = users_response_json["result"]
-        first_user_id = 1
-        for entry in users_result:
-            if entry['username'] == owner:
-                first_user_id = entry['id']
-                break
-        return first_user_id
-    
-    def grant_dataset_access_to_role(self, dataset_id: int):
-        """Grant the canonical consumer role access to a Superset dataset."""
+        The "columns" list must name every field the caller reads back: a
+        column that isn't requested is silently absent from the row instead
+        of raising, so requesting "user.username" (not a real column on this
+        endpoint) meant every row was missing "username" and the lookup
+        never matched -- silently returning the hardcoded admin fallback for
+        every owner, not just ones who had never logged into Superset
+        (SPEED-651). A single unpaginated page also missed any owner past
+        the first page of Superset users.
+        """
+        page = 0
+        while True:
+            query = urllib.parse.urlencode({ "q": JSONEncoder().encode({
+                "columns": ["id", "username"],
+                "page_size": _USER_PAGE_SIZE,
+                "page": page,
+            }) })
+            get_users_url = urllib.parse.urljoin(self._base_url, "/api/v1/security/users/?{}".format(query))
+            users_response = requests.get(url=get_users_url, headers=self.authorize({}))
+            if users_response.status_code >= 400:
+                raise RuntimeError(f"Unable to retrieve Superset users. Status code: {users_response.status_code}, Response: {users_response.text}")
+
+            body = users_response.json()
+            rows = body.get("result", [])
+            for entry in rows:
+                if entry.get("username") == username:
+                    return entry["id"]
+
+            total = body.get("count")
+            page += 1
+            if not rows or (total is not None and page * _USER_PAGE_SIZE >= total):
+                return None
+
+    def find_role_id(self, name: str) -> Optional[int]:
+        query = urllib.parse.urlencode({ "q": JSONEncoder().encode({
+            "columns": ["id", "name"],
+            "filters": [{"col": "name", "opr": "eq", "value": name}],
+        }) })
+        get_roles_url = urllib.parse.urljoin(self._base_url, "/api/v1/security/roles/?{}".format(query))
+        roles_response = requests.get(url=get_roles_url, headers=self.authorize({}))
+        if roles_response.status_code >= 400:
+            raise RuntimeError(f"Unable to retrieve Superset role {name}. Status code: {roles_response.status_code}, Response: {roles_response.text}")
+        result = roles_response.json()
+        return result["result"][0]["id"] if result.get("count") else None
+
+    def ensure_user_id(self, username: str, email: Optional[str] = None) -> int:
+        """Find the platform user in Superset, or provision it so datasets can
+        be owned by them from creation (SPEED-651).
+
+        Platform users were previously only created in Superset by
+        CustomSupersetSecurityManager on their first OAuth login there, so an
+        owner who had never logged into Superset resolved to no user and the
+        dataset silently ended up owned by the admin account instead.
+        """
+        user_id = self.find_user_id(username)
+        if user_id is not None:
+            return user_id
+
+        gamma_role_id = self.find_role_id("Gamma")
+        create_user_body = {
+            "username": username,
+            "first_name": username.split(".")[0].title() or username,
+            "last_name": (username.split(".")[-1].title() if "." in username else "User"),
+            "email": email or f"{username}@users.speedymesh.invalid",
+            "active": True,
+            "roles": [gamma_role_id] if gamma_role_id else [],
+            # Never used to log in: platform users authenticate through
+            # Keycloak OAuth (CustomSupersetSecurityManager), not this
+            # password. A random value avoids provisioning a guessable one.
+            "password": secrets.token_urlsafe(32),
+        }
+        create_user_url = urllib.parse.urljoin(self._base_url, "/api/v1/security/users/")
+        create_response = requests.post(url=create_user_url, headers=self.authorize({}, True), json=create_user_body)
+        if create_response.status_code >= 400:
+            logger.error("Failed to provision Superset user %s with status %d and message: %s", username, create_response.status_code, create_response.text)
+            raise RuntimeError("Failed to provision Superset user {}".format(username))
+        logger.info("Superset user %s provisioned", username)
+        return create_response.json()["id"]
+
+    def grant_dataset_access_to_role(self, dataset_id: int, owner_id: Optional[int] = None):
+        """Grant the canonical consumer role access to a Superset dataset, and
+        add the dataset's owner as a member of that role so their data-access
+        does not wait for a Superset login to sync the role from Keycloak
+        (SPEED-651)."""
+        payload = {"dataset_id": dataset_id}
+        if owner_id is not None:
+            payload["owner_id"] = owner_id
         response = requests.post(
             url=f"{self._base_url}/custom/grant-dataset-access",
-            json={"dataset_id": dataset_id},
+            json=payload,
             headers=self.authorize({}, True),
         )
 

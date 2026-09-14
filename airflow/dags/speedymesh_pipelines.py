@@ -81,6 +81,7 @@ def build_dag(config: dict) -> DAG:
         # follows table_name and not the display name.
         superset = SupersetLinkOperator(
             owner=config["owner"],
+            owner_email=config.get("owner_email"),
             dataset_name=config["table_name"],
         )
 

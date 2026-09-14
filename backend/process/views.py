@@ -86,6 +86,7 @@ class DagDTO:
         date,
         schedule_interval,
         pipeline_name,
+        owner_email=None,
     ):
         self.owner = owner
         self.description = description
@@ -95,6 +96,7 @@ class DagDTO:
         self.date = date
         self.schedule_interval = schedule_interval
         self.pipeline_name = pipeline_name
+        self.owner_email = owner_email
 
 
 class Dag:
@@ -321,6 +323,10 @@ class ProcessView(ViewSet):
                 owner_name = owner_info.get("username")
                 if owner_name is None:
                     return Response({"error": "Owner username not found in Keycloak"}, status=status.HTTP_404_NOT_FOUND)
+                # Threaded through to Superset so the owner can be provisioned
+                # as a Superset user (and made the dataset's owner) at link
+                # time instead of falling back to the admin user (SPEED-651).
+                owner_email = owner_info.get("email")
             except Exception as e:
                 return Response(
                     {"error": f"Failed to fetch user details from Keycloak: {str(e)}"},
@@ -329,6 +335,7 @@ class ProcessView(ViewSet):
 
             new_dag_config = DagDTO(
                 owner=owner_name,
+                owner_email=owner_email,
                 description=fields["description"],
                 user_id=owner_id,
                 dag_display_name=fields["name"],
@@ -357,6 +364,7 @@ class ProcessView(ViewSet):
 
             dag_conf = {
                 "owner": new_dag_config.owner,
+                "owner_email": new_dag_config.owner_email,
                 "description": new_dag_config.description,
                 "user_id": new_dag_config.user_id,
                 "dag_id": new_dag_config.dag_id,

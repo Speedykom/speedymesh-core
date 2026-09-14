@@ -13,6 +13,7 @@ _DAG_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
 # Superset of _DAG_ID so that table_name defaulting to dag_id always matches.
 _TABLE_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]{0,63}$")
 _OWNER = re.compile(r"^[A-Za-z0-9._@-]{1,128}$")
+_OWNER_EMAIL = re.compile(r"^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$")
 _UUID = re.compile(
     r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
     r"[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
@@ -43,7 +44,7 @@ REQUIRED_FIELDS = (
     "pipeline_file",
     "start_date",
 )
-OPTIONAL_FIELDS = ("version", "table_name", "description", "schedule")
+OPTIONAL_FIELDS = ("version", "table_name", "description", "schedule", "owner_email")
 ALLOWED_FIELDS = frozenset(REQUIRED_FIELDS + OPTIONAL_FIELDS)
 
 
@@ -156,6 +157,12 @@ def validate(payload) -> dict:
         "display_name": _free_text(payload, "display_name", _MAX_DISPLAY_NAME, True),
         "description": _free_text(payload, "description", _MAX_DESCRIPTION, False),
         "owner": _text(payload, "owner", _OWNER),
+        # Optional: absent for configs stored before SPEED-651. Lets the
+        # Superset link step provision the owner as a Superset user (so
+        # datasets/charts are owned by them from creation) instead of
+        # falling back to the admin user when they've never logged into
+        # Superset themselves.
+        "owner_email": _text(payload, "owner_email", _OWNER_EMAIL, required=False),
         "user_id": _text(payload, "user_id", _UUID),
         "pipeline_file": _text(payload, "pipeline_file", _PIPELINE_FILE),
         "start_date": _start_date(payload),

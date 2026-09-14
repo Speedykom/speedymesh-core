@@ -98,20 +98,30 @@ def ensure_base_perms(role: Role) -> None:
 @api_bp.route("/grant-dataset-access", methods=["POST"])
 def grant_dataset_access():
     """
-    Grant the canonical consumer role access to an existing Superset dataset.
+    Grant the canonical consumer role access to an existing Superset dataset,
+    and optionally add its owner as a member of that role so their data
+    access does not wait for a Superset login to sync it from Keycloak
+    (SPEED-651).
     """
     identity, auth_error = _get_provisioning_identity()
     if auth_error:
         return auth_error
 
     data = request.get_json(silent=True)
-    if not isinstance(data, dict) or set(data) != {"dataset_id"}:
+    if (
+        not isinstance(data, dict)
+        or "dataset_id" not in data
+        or set(data) - {"dataset_id", "owner_id"}
+    ):
         _audit_grant(
             "denied",
             actor=identity["actor"],
             reason="invalid_payload",
         )
-        return jsonify({"error": "dataset_id is the only accepted field"}), 400
+        return (
+            jsonify({"error": "dataset_id is required; owner_id is the only other accepted field"}),
+            400,
+        )
 
     dataset_id = data["dataset_id"]
     if (
@@ -126,6 +136,18 @@ def grant_dataset_access():
             reason="invalid_dataset_id",
         )
         return jsonify({"error": "dataset_id must be a positive integer"}), 400
+
+    owner_id = data.get("owner_id")
+    if owner_id is not None and (
+        isinstance(owner_id, bool) or not isinstance(owner_id, int) or owner_id < 1
+    ):
+        _audit_grant(
+            "denied",
+            actor=identity["actor"],
+            dataset_id=dataset_id,
+            reason="invalid_owner_id",
+        )
+        return jsonify({"error": "owner_id must be a positive integer"}), 400
 
     try:
         dataset = _find_dataset(dataset_id)
@@ -177,6 +199,20 @@ def grant_dataset_access():
         if perm_view not in role.permissions:
             role.permissions.append(perm_view)
 
+        owner_added = False
+        if owner_id is not None:
+            owner = db.session.get(security_manager.user_model, owner_id)
+            if owner is None:
+                _audit_grant(
+                    "owner_not_found",
+                    actor=identity["actor"],
+                    dataset_id=dataset_id,
+                    reason=f"owner_id={owner_id}",
+                )
+            elif role not in owner.roles:
+                owner.roles.append(role)
+                owner_added = True
+
         db.session.commit()
         _audit_grant(
             "granted",
@@ -193,6 +229,7 @@ def grant_dataset_access():
                     "added": {
                         "base": ["can_samples/Datasource"],
                         "dataset": f"datasource_access/{perm_name}",
+                        "owner_role_membership": owner_added,
                     },
                 }
             ),

@@ -13,23 +13,27 @@ task_logger = logging.getLogger("airflow.task")
 class SupersetLinkOperator(BaseOperator):
     """Creates or updates the Superset dataset and grants access to it."""
 
-    def __init__(self, owner: str, dataset_name: str, **kwargs):
+    def __init__(self, owner: str, dataset_name: str, owner_email: str = None, **kwargs):
         super().__init__(task_id="link_dataset_to_superset", **kwargs)
         self.owner = owner
+        self.owner_email = owner_email
         self.dataset_name = dataset_name
 
     def execute(self, context: Context):
         client = SupersetClient(base_url=Variable.get("superset_base_url"))
         db_id = self.prepare_db(client)
 
-        superset_user_id = client.get_current_user_id(self.owner)
+        # Provisions the owner as a Superset user when they have never
+        # logged into Superset themselves, instead of falling back to the
+        # admin user as the dataset owner (SPEED-651).
+        superset_user_id = client.ensure_user_id(self.owner, self.owner_email)
 
         dataset_id, explore_url = client.create_or_update_dataset(
             name=self.dataset_name,
             db_name=db_id,
             owner_id=superset_user_id,
         )
-        client.grant_dataset_access_to_role(dataset_id)
+        client.grant_dataset_access_to_role(dataset_id, owner_id=superset_user_id)
         self.xcom_push(context, "superset_dataset_id", dataset_id)
         self.xcom_push(context, "superset_dataset_url", explore_url)
 

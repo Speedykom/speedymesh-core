@@ -22,8 +22,37 @@ class SupersetAPI(APIView):
 logger = logging.getLogger(__name__)
 
 
+def _delete_consumer_role(dataset_name, headers, superset_base):
+    """Remove the {dataset}_consumer Superset role left behind once its
+    dataset is gone. Without this, every product deletion —
+    including interrupted pipeline runs — leaked an orphaned role."""
+    role_name = f"{dataset_name}_consumer"
+    try:
+        search_url = f"{superset_base}/security/roles/"
+        search_params = {"q": json.dumps({"filters": [{"col": "name", "opr": "eq", "value": role_name}]})}
+        search_response = requests.get(search_url, headers=headers, params=search_params)
+        if search_response.status_code != 200:
+            log.error("Consumer role search failed for '%s'", role_name)
+            return False
+
+        roles = search_response.json().get("result", [])
+        success = True
+        for role in roles:
+            role_id = role.get("id")
+            if role_id is None:
+                continue
+            delete_response = requests.delete(f"{superset_base}/security/roles/{role_id}", headers=headers)
+            if delete_response.status_code not in (200, 404):
+                log.error("Consumer role deletion failed for '%s'", role_name)
+                success = False
+        return success
+    except (requests.exceptions.RequestException, json.JSONDecodeError):
+        log.error("Consumer role deletion request failed", exc_info=True)
+        return False
+
+
 def delete_superset_dataset(dataset_name):
-    """Delete Superset dataset and related charts/dashboard components"""
+    """Delete Superset dataset and related charts/dashboard/role components"""
     try:
         superset_api = SupersetAPI()
         headers = superset_api.authorize({"Content-Type": "application/json"})
@@ -52,7 +81,7 @@ def delete_superset_dataset(dataset_name):
 
         if not datasets:
             log.info("No datasets found for '%s'", dataset_name)
-            return True
+            return _delete_consumer_role(dataset_name, headers, superset_base)
 
         cleanup_success = True
         for dataset in datasets:
@@ -113,6 +142,12 @@ def delete_superset_dataset(dataset_name):
             except requests.exceptions.RequestException:
                 log.error("Request failed", exc_info=True)
                 cleanup_success = False
+
+        # role_name derives only from dataset_name (the search filter above),
+        # so every matched dataset shares the same {dataset_name}_consumer
+        # role — remove it once, after all of them are gone.
+        if not _delete_consumer_role(dataset_name, headers, superset_base):
+            cleanup_success = False
 
         return cleanup_success
 

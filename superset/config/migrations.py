@@ -50,6 +50,88 @@ def _clickhouse_dataset(product, database_id):
     )
 
 
+def _clickhouse_datasets(database_id):
+    from superset.connectors.sqla.models import SqlaTable
+
+    return db.session.query(SqlaTable).filter_by(database_id=database_id).all()
+
+
+def grant_missing_consumer_access(dry_run=False):
+    """Give every ClickHouse dataset its own ``{dataset}_consumer``
+    role with a ``datasource_access`` grant.
+
+    Repair existing datasets that lack a consumer role or datasource grant,
+    so dashboard visibility follows the product access policy.
+
+    Idempotent, same shape as ``migrate_consumer_roles_to_clickhouse``: one
+    dataset failing is logged and skipped, never aborts the run, and a
+    dataset whose role already holds exactly this grant is left untouched.
+    """
+    summary = {"datasets": 0, "roles_created": 0, "granted": 0, "already_granted": 0, "errors": 0}
+
+    ch_db = _clickhouse_database()
+    if ch_db is None:
+        logger.warning(
+            "SPEED-651 migration skipped: ClickHouse connection %r not found",
+            os.getenv("SUPERSET_SPEEDYMESH_DB_NAME", "SpeedyMesh ClickHouse"),
+        )
+        summary["skipped_no_clickhouse_connection"] = True
+        return summary
+
+    for dataset in _clickhouse_datasets(ch_db.id):
+        summary["datasets"] += 1
+        # Each dataset is committed independently so one transient failure
+        # skips only that dataset — logged loudly — and the rest still repair.
+        try:
+            role_name = f"{dataset.table_name}{CONSUMER_SUFFIX}"
+            role = security_manager.find_role(role_name)
+            if role is None:
+                role = security_manager.add_role(role_name)
+                if role is None:
+                    summary["errors"] += 1
+                    logger.error("SPEED-651: could not create role %s", role_name)
+                    continue
+                summary["roles_created"] += 1
+
+            ensure_base_perms(role)
+            perm_view = security_manager.add_permission_view_menu(
+                "datasource_access", dataset.get_perm()
+            )
+            if perm_view in role.permissions:
+                summary["already_granted"] += 1
+                if dry_run:
+                    db.session.rollback()
+                continue
+            role.permissions.append(perm_view)
+
+            if dry_run:
+                db.session.rollback()
+            else:
+                db.session.commit()
+            summary["granted"] += 1
+            logger.info("SPEED-651: granted %s -> %s", role_name, dataset.get_perm())
+        except Exception:  # noqa: BLE001 — fail loud per dataset, never abort the run
+            db.session.rollback()
+            summary["errors"] += 1
+            logger.exception(
+                "SPEED-651: skipping dataset %s after error",
+                getattr(dataset, "table_name", "?"),
+            )
+            continue
+
+    logger.info(
+        "SPEED-651 consumer-access repair: datasets=%s roles_created=%s granted=%s "
+        "already_granted=%s errors=%s dry_run=%s",
+        summary["datasets"],
+        summary["roles_created"],
+        summary["granted"],
+        summary["already_granted"],
+        summary["errors"],
+        dry_run,
+    )
+    return summary
+
+
 def migrate_consumer_roles_to_clickhouse(dry_run=False):
     """Re-point every ``{product}_consumer`` role from the removed Druid dataset
     to the live ClickHouse dataset. Returns a summary dict.

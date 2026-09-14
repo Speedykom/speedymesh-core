@@ -15,9 +15,12 @@ superset fab create-admin \
 superset db upgrade
 superset init
 
-# Post-init migrations. Both MUST stay after `superset init`:
+# Post-init migrations. All MUST stay after `superset init`:
 #   SPEED-730 re-points {product}_consumer roles from the removed Druid datasets
 #     to the live ClickHouse datasets (idempotent; repairs existing installs).
+#   SPEED-651 creates the {dataset}_consumer role + grant for any ClickHouse
+#     dataset that never got one (idempotent; repairs installs seeded before
+#     access grants were assigned during creation).
 #   SPEED-903 re-grants `can_set_embedded on Dashboard` to the portal roles;
 #     `superset init` assigns role.permissions wholesale and drops it every boot,
 #     so this is a re-apply, not a one-off.
@@ -32,14 +35,16 @@ try:
     from superset.app import create_app
     from config.migrations import (
         grant_dashboard_embed_to_portal_roles,
+        grant_missing_consumer_access,
         migrate_consumer_roles_to_clickhouse,
     )
 
     app = create_app()
     with app.app_context():
-        # One failing migration must not skip the other.
+        # One failing migration must not skip the others.
         for ticket, migration in (
             ("SPEED-730 consumer-role", migrate_consumer_roles_to_clickhouse),
+            ("SPEED-651 missing consumer access", grant_missing_consumer_access),
             ("SPEED-903 dashboard-embed grant", grant_dashboard_embed_to_portal_roles),
         ):
             try:

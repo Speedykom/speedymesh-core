@@ -21,6 +21,8 @@ import {
   EntityModal,
   type EntityModalStep,
 } from '@/common/components/ui/EntityModal';
+import { useFormDraft } from '@/common/hooks/use-form-draft';
+import { DraftBanner } from '@/common/components/ui/DraftBanner';
 import { useTranslation } from 'react-i18next';
 import {
   dataProductApi,
@@ -197,6 +199,52 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     });
   }, [currentStep]);
 
+  type DataProductDraft = {
+    formData: Omit<typeof initialState, 'scheduleDate'> & {
+      scheduleDate?: string;
+    };
+    selectedContractId: string;
+    selectedContractName: string;
+    currentStep: number;
+  };
+
+  const { loadDraft, saveDraft, clearDraft } =
+    useFormDraft<DataProductDraft>('data-product');
+  const [pendingDraft, setPendingDraft] = useState<DataProductDraft | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (!isOpen) {
+      setPendingDraft(null);
+      return;
+    }
+    setPendingDraft(loadDraft());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+
+  const continueDraft = () => {
+    if (!pendingDraft) return;
+    setFormData({
+      ...pendingDraft.formData,
+      scheduleDate: pendingDraft.formData.scheduleDate
+        ? new Date(pendingDraft.formData.scheduleDate)
+        : undefined,
+    });
+    setSelectedContractId(pendingDraft.selectedContractId);
+    setSelectedContractName(pendingDraft.selectedContractName);
+    setCurrentStep(pendingDraft.currentStep);
+    setVisitedSteps(
+      new Set(Array.from({ length: pendingDraft.currentStep + 1 }, (_, i) => i))
+    );
+    setPendingDraft(null);
+  };
+
+  const discardDraft = () => {
+    clearDraft();
+    setPendingDraft(null);
+  };
+
   useEffect(() => {
     if (!formData.name) {
       setNameError('');
@@ -273,7 +321,61 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     setNameError('');
   };
 
+  const hasDraftContent = () =>
+    !!(
+      formData.name ||
+      formData.description.purpose ||
+      formData.description.limitations ||
+      formData.description.usage ||
+      formData.data_pipeline ||
+      formData.scheduleDate ||
+      formData.scheduleInterval ||
+      formData.access_type ||
+      formData.domain ||
+      formData.tags.length ||
+      selectedContractId
+    );
+
+  const persistDraft = () => {
+    // A product was just created — the confirmation screen is showing and
+    // the draft was already cleared; don't resurrect it from stale formData.
+    if (createdProduct) return;
+    if (hasDraftContent()) {
+      saveDraft({
+        formData: {
+          ...formData,
+          scheduleDate: formData.scheduleDate?.toISOString(),
+        },
+        selectedContractId,
+        selectedContractName,
+        currentStep,
+      });
+    } else {
+      clearDraft();
+    }
+  };
+
+  // Autosave the draft while the form is open, so in-progress input survives
+  // a browser refresh/crash rather than only an explicit close. Skipped while
+  // a previous draft is still awaiting the user's continue/discard choice, so
+  // it isn't clobbered by the still-blank form underneath the banner.
+  useEffect(() => {
+    if (!isOpen || pendingDraft || createdProduct) return;
+    const id = setTimeout(persistDraft, 600);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    isOpen,
+    pendingDraft,
+    createdProduct,
+    formData,
+    selectedContractId,
+    selectedContractName,
+    currentStep,
+  ]);
+
   const handleOnClose = () => {
+    if (!pendingDraft) persistDraft();
     handleReset();
     onClose();
   };
@@ -445,6 +547,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 
       setCreatedProduct(formData.name);
       if (onCreationSuccess) onCreationSuccess();
+      clearDraft();
       dispatch(dataProductApi.endpoints.listDataProducts.initiate({ page: 1 }));
       (dispatch as any)(
         userApi.endpoints.getUserRoles.initiate(undefined, {
@@ -518,6 +621,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       cancelTestId="dp-cancel"
       submitTestId="dp-create"
     >
+      {pendingDraft && (
+        <DraftBanner
+          onContinue={continueDraft}
+          onDiscard={discardDraft}
+          testId="dp-draft-banner"
+        />
+      )}
+
       {/* ── Step 0: Basic Information ── */}
       {currentStep === 0 && (
         <div className="space-y-5" data-testid="dp-step-basic">

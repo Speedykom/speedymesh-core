@@ -8,6 +8,8 @@ import {
   EntityModal,
   type EntityModalStep,
 } from '@/common/components/ui/EntityModal';
+import { useFormDraft } from '@/common/hooks/use-form-draft';
+import { DraftBanner } from '@/common/components/ui/DraftBanner';
 
 import {
   useCreateDataContractMutation,
@@ -151,6 +153,44 @@ export const AddDataContract = ({
       return next;
     });
   }, [currentStep]);
+
+  // Sample/example data rows are excluded from the draft: they're free-text
+  // fields where a user could paste a real record, so they're never
+  // persisted to localStorage — only the structural parts of the form are.
+  type DataContractDraft = {
+    formData: typeof formData;
+    currentStep: number;
+  };
+
+  const { loadDraft, saveDraft, clearDraft } =
+    useFormDraft<DataContractDraft>('data-contract');
+  const [pendingDraft, setPendingDraft] = useState<DataContractDraft | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (!panelState) {
+      setPendingDraft(null);
+      return;
+    }
+    setPendingDraft(loadDraft());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panelState]);
+
+  const continueDraft = () => {
+    if (!pendingDraft) return;
+    setFormData(pendingDraft.formData);
+    setCurrentStep(pendingDraft.currentStep);
+    setVisitedSteps(
+      new Set(Array.from({ length: pendingDraft.currentStep + 1 }, (_, i) => i))
+    );
+    setPendingDraft(null);
+  };
+
+  const discardDraft = () => {
+    clearDraft();
+    setPendingDraft(null);
+  };
 
   useEffect(() => {
     if (!shouldCheck) return;
@@ -362,7 +402,40 @@ export const AddDataContract = ({
     setNameError('');
   };
 
+  const hasDraftContent = () =>
+    !!(
+      formData.name ||
+      formData.description.purpose ||
+      formData.description.limitations ||
+      formData.description.usage ||
+      formData.status ||
+      formData.schema.name ||
+      formData.schema.physicalType ||
+      formData.schema.properties.length ||
+      formData.schema.quality.length
+    );
+
+  const persistDraft = () => {
+    if (hasDraftContent()) {
+      saveDraft({ formData, currentStep });
+    } else {
+      clearDraft();
+    }
+  };
+
+  // Autosave the draft while the panel is open, so in-progress input survives
+  // a browser refresh/crash rather than only an explicit close. Skipped while
+  // a previous draft is still awaiting the user's continue/discard choice, so
+  // it isn't clobbered by the still-blank form underneath the banner.
+  useEffect(() => {
+    if (!panelState || pendingDraft) return;
+    const id = setTimeout(persistDraft, 600);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panelState, pendingDraft, formData, currentStep]);
+
   const handleClosePanel = () => {
+    if (!pendingDraft) persistDraft();
     resetForm();
     closePanel();
   };
@@ -494,7 +567,9 @@ export const AddDataContract = ({
       await createDataContract(
         transformedFormData as TransformedDataContract
       ).unwrap();
-      handleClosePanel();
+      clearDraft();
+      resetForm();
+      closePanel();
       onSuccess?.();
     } catch (err: any) {
       if (err?.status === 409) {
@@ -538,6 +613,14 @@ export const AddDataContract = ({
       cancelTestId="dc-cancel"
       submitTestId="dc-create"
     >
+      {pendingDraft && (
+        <DraftBanner
+          onContinue={continueDraft}
+          onDiscard={discardDraft}
+          testId="dc-draft-banner"
+        />
+      )}
+
       {currentStep === 0 && (
         <div data-testid="dc-step-basic">
           <BasicInfoForm

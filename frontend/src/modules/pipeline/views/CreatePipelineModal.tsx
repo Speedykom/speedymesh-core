@@ -33,12 +33,18 @@ import {
 import Input from '@/common/components/ui/Input/Input';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
 import { SearchInput } from '@/common/components/ui/SearchInput';
+import { DraftBanner } from '@/common/components/ui/DraftBanner';
 import {
   useCreatePipelineMutation,
   useGetAllTemplatesQuery,
   useGetRessourcesMutation,
 } from '../pipeline';
 import { useCohisIntegration } from '@/hooks/useCohisIntegration';
+import { useFormDraft } from '@/common/hooks/use-form-draft';
+import {
+  buildPipelineDraftSnapshot,
+  type PipelineDraft,
+} from '../utils/build-pipeline-draft';
 import { CohisConnectionForm } from '@/components/cohis/CohisConnectionForm';
 import { branding } from '@/common/config/branding';
 import Tabs from '@/common/components/ui/Tabs';
@@ -243,6 +249,38 @@ export const CreatePipelineModal = ({
     });
   }, [currentStep]);
 
+  const { loadDraft, saveDraft, clearDraft } =
+    useFormDraft<PipelineDraft>('pipeline');
+  const [pendingDraft, setPendingDraft] = useState<PipelineDraft | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setPendingDraft(null);
+      return;
+    }
+    setPendingDraft(loadDraft());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+
+  const continueDraft = () => {
+    if (!pendingDraft) return;
+    setFormData(pendingDraft.formData);
+    setSelectedTemplate(pendingDraft.selectedTemplate);
+    setSelectedTabIndex(pendingDraft.selectedTabIndex);
+    setCohisConfig(pendingDraft.cohisConfig);
+    setSelectedCohisDatasets(pendingDraft.selectedCohisDatasets);
+    setCurrentStep(pendingDraft.currentStep);
+    setVisitedSteps(
+      new Set(Array.from({ length: pendingDraft.currentStep + 1 }, (_, i) => i))
+    );
+    setPendingDraft(null);
+  };
+
+  const discardDraft = () => {
+    clearDraft();
+    setPendingDraft(null);
+  };
+
   const isDHIS2 =
     false;
   const isCohis =
@@ -435,7 +473,60 @@ export const CreatePipelineModal = ({
     setVisitedSteps(new Set([0]));
   };
 
+  const hasDraftContent = () =>
+    !!(
+      formData.name ||
+      formData.description ||
+      formData.urlName ||
+      formData.userName ||
+      formData.password ||
+      formData.orgUnitLevel ||
+      formData.period ||
+      formData.dataElements.length ||
+      selectedTemplate ||
+      cohisConfig.token ||
+      selectedCohisDatasets.length
+    );
+
+  const persistDraft = () => {
+    if (hasDraftContent()) {
+      saveDraft(
+        buildPipelineDraftSnapshot({
+          formData,
+          selectedTemplate,
+          selectedTabIndex,
+          cohisConfig,
+          selectedCohisDatasets,
+          currentStep,
+        })
+      );
+    } else {
+      clearDraft();
+    }
+  };
+
+  // Autosave the draft while the form is open, so in-progress input survives
+  // a browser refresh/crash rather than only an explicit close. Skipped while
+  // a previous draft is still awaiting the user's continue/discard choice, so
+  // it isn't clobbered by the still-blank form underneath the banner.
+  useEffect(() => {
+    if (!isOpen || pendingDraft) return;
+    const id = setTimeout(persistDraft, 600);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    isOpen,
+    pendingDraft,
+    formData,
+    selectedTemplate,
+    selectedTabIndex,
+    cohisConfig,
+    selectedCohisDatasets,
+    currentStep,
+  ]);
+
   const handleClose = () => {
+    if (!pendingDraft) persistDraft();
     resetAll();
     onClose();
   };
@@ -485,7 +576,9 @@ export const CreatePipelineModal = ({
         }
         return;
       }
-      handleClose();
+      clearDraft();
+      resetAll();
+      onClose();
       refetch();
       onSuccess?.();
     });
@@ -561,6 +654,14 @@ export const CreatePipelineModal = ({
       cancelTestId="cancel-button"
       submitTestId="submit-button"
     >
+      {pendingDraft && (
+        <DraftBanner
+          onContinue={continueDraft}
+          onDiscard={discardDraft}
+          testId="pipeline-draft-banner"
+        />
+      )}
+
       {/* ── Step 0: Template selection ── */}
       {currentStep === 0 && (
         <div

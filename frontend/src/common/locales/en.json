@@ -658,7 +658,10 @@
     "optional": "optional",
     "refresh": "Refresh",
     "retry": "Retry",
-    "limitedAccessWarning": "Some elements may not be visible due to limited access. You are not assigned to any organization or team!"
+    "limitedAccessWarning": "Some elements may not be visible due to limited access. You are not assigned to any organization or team!",
+    "draftFoundMessage": "You have unsaved progress on this form.",
+    "startNew": "Start new",
+    "continueDraft": "Continue draft"
   },
   "contractCard": {
     "typeBadge": "Data Contract",

@@ -439,10 +439,11 @@
   "analyticsDataModel": {
     "createdAt": "Créé à",
     "dataSourceInfo": "Informations sur la source de données",
-    "dimensions": "Dimensions",
+    "datasetId": "ID du jeu de données",
+    "datasetUrl": "URL du jeu de données",
+    "lastUpdated": "Dernière mise à jour",
     "name": "Nom",
-    "nodimensionsavailable": "Aucune dimension disponible",
-    "segmentCount": "Nombre de segments",
+    "records": "Enregistrements",
     "totalSize": "Taille totale"
   },
   "auditTrail": {

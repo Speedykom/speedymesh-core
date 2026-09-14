@@ -235,12 +235,12 @@ export default function DataProductList() {
           toCheck.map(async (p: { id: string; name: string }) => {
             try {
               const resp = await fetch(
-                `${publicRuntimeConfig.NEXT_PUBLIC_BASE_URL}/api/process/datasource/${encodeURIComponent(p.name)}/`,
+                `${publicRuntimeConfig.NEXT_PUBLIC_BASE_URL}/api/dataproduct/${encodeURIComponent(p.id)}/has-data/`,
                 { headers: { Authorization: `Bearer ${tokens.accessToken}` } }
               );
               if (!resp.ok) return null;
               const data = await resp.json();
-              return data?.last_segment ? p.id : null;
+              return data?.has_data ? p.id : null;
             } catch {
               return null;
             }

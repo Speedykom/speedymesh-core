@@ -4,8 +4,6 @@ import { useTranslation } from 'react-i18next';
 import MergeDataProductModal from '../components/DataProductsView/MergeDialog';
 import { toast, Slide } from 'react-toastify';
 import { useMergePipelineMutation } from '@/modules/pipeline/pipeline';
-import getConfig from 'next/config';
-import secureLocalStorage from 'react-secure-storage';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { errorMetadata, logger } from '@/common/utils/logger';
 
@@ -77,37 +75,12 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
     }
 
     try {
-      const { publicRuntimeConfig } = getConfig();
-      const tokens = secureLocalStorage.getItem('tokens') as {
-        accessToken: string;
-      };
-
-      // Fetch schema for each product
-      const productsWithSchema = await Promise.all(
-        selectedProducts.map(async (p) => {
-          try {
-            const resp = await fetch(
-              `${publicRuntimeConfig.NEXT_PUBLIC_BASE_URL}/api/process/datasource/${encodeURIComponent(p.name)}/`,
-              { headers: { Authorization: `Bearer ${tokens.accessToken}` } }
-            );
-            let schema = {};
-            if (resp.ok) {
-              const data = await resp.json();
-              schema = {
-                dimensions: data?.last_segment?.dimensions || [],
-                measures: data?.last_segment?.measures || [],
-              };
-            }
-            return { name: p.name, schema };
-          } catch {
-            return { name: p.name, schema: {} };
-          }
-        })
-      );
-
       const response = await mergePipeline({
         name: pipelineName,
-        dataProducts: productsWithSchema,
+        dataProducts: selectedProducts.map((p) => ({
+          name: p.name,
+          schema: {},
+        })),
       });
 
       if (

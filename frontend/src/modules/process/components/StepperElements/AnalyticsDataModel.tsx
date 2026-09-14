@@ -1,5 +1,5 @@
 import React from 'react';
-import { useGetDatasourceInfoQuery } from '../../process';
+import { useGetDatasetInfoQuery } from '../../process';
 import { useTranslation } from 'react-i18next';
 import { InlineLoader } from '@/common/components/ui/PageLoader';
 
@@ -7,16 +7,19 @@ interface DatasourceInfoProps {
   dataSourceName: string;
 }
 
+/**
+ * SPEED-611 retired the Druid-backed segment metadata (segment count,
+ * dimensions, size) this used to show — that data doesn't exist anywhere in
+ * the ClickHouse/Parquet pipeline. Shows the Airflow dataset identity
+ * (id + URL) the backend actually provides instead of blank/undefined rows.
+ */
 const DatasourceInfo: React.FC<DatasourceInfoProps> = ({ dataSourceName }) => {
-  const { data, error, isLoading } = useGetDatasourceInfoQuery(dataSourceName);
+  const { data, error, isLoading } = useGetDatasetInfoQuery(dataSourceName);
   const { t } = useTranslation();
 
   if (isLoading) return <InlineLoader />;
   if (error) return <div>An error occurred</div>;
   if (!data) return <div>No data available</div>;
-
-  const datasourceData: any = data;
-  const last_segment = datasourceData.last_segment || {};
 
   return (
     <div className="flex flex-col space-y-4 p-4 max-w-4xl mx-auto bg-white rounded-lg shadow">
@@ -26,52 +29,39 @@ const DatasourceInfo: React.FC<DatasourceInfoProps> = ({ dataSourceName }) => {
       <div className="overflow-auto" style={{ maxHeight: '300px' }}>
         <table className="w-full border-collapse">
           <tbody>
-            {/* Name */}
             <tr>
               <td className="p-3 font-bold bg-primary text-white w-1/4 border border-gray-200">
                 {t('analyticsDataModel.name')}
               </td>
               <td className="p-3 bg-gray-100 w-3/4 border border-gray-200">
-                {datasourceData.name}
+                {dataSourceName}
               </td>
             </tr>
-            {/* Created At */}
             <tr>
               <td className="p-3 font-bold bg-primary text-white w-1/4 border border-gray-200">
-                {t('analyticsDataModel.createdAt')}
+                {t('analyticsDataModel.datasetId')}
               </td>
               <td className="p-3 bg-gray-100 w-3/4 border border-gray-200">
-                {datasourceData.properties?.created}
+                {data.dataset?.id ?? '—'}
               </td>
             </tr>
-            {/* Number of Segments */}
             <tr>
               <td className="p-3 font-bold bg-primary text-white w-1/4 border border-gray-200">
-                {t('analyticsDataModel.segmentCount')}
+                {t('analyticsDataModel.datasetUrl')}
               </td>
-              <td className="p-3 bg-gray-100 w-3/4 border border-gray-200">
-                {datasourceData.segments_count}
-              </td>
-            </tr>
-            {/* Dimensions */}
-            <tr>
-              <td className="p-3 font-bold bg-primary text-white w-1/4 border border-gray-200">
-                {t('analyticsDataModel.dimensions')}
-              </td>
-              <td className="p-3 bg-gray-100 w-3/4 border border-gray-200">
-                {Array.isArray(last_segment.dimensions) &&
-                last_segment.dimensions.length > 0
-                  ? last_segment.dimensions.join(', ')
-                  : t('analyticsDataModel.nodimensionsavailable')}
-              </td>
-            </tr>
-            {/* Size (Size * Number of Segments) */}
-            <tr>
-              <td className="p-3 font-bold bg-primary text-white w-1/4 border border-gray-200">
-                {t('analyticsDataModel.totalSize')}
-              </td>
-              <td className="p-3 bg-gray-100 w-3/4 border border-gray-200">
-                {datasourceData.total_size} Kb
+              <td className="p-3 bg-gray-100 w-3/4 border border-gray-200 break-all">
+                {data.dataset?.url ? (
+                  <a
+                    href={data.dataset.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-primary hover:underline"
+                  >
+                    {data.dataset.url}
+                  </a>
+                ) : (
+                  '—'
+                )}
               </td>
             </tr>
           </tbody>

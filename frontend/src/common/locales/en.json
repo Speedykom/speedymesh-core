@@ -443,10 +443,11 @@
   "analyticsDataModel": {
     "createdAt": "Created at",
     "dataSourceInfo": "Data Source Information",
-    "dimensions": "Dimensions",
+    "datasetId": "Dataset ID",
+    "datasetUrl": "Dataset URL",
+    "lastUpdated": "Last Update",
     "name": "Name",
-    "nodimensionsavailable": "No dimensions available",
-    "segmentCount": "Segment Count",
+    "records": "Records",
     "totalSize": "Total Size"
   },
   "auditTrail": {

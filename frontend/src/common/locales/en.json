@@ -2519,7 +2519,7 @@
   "userModal": {
     "delete": {
       "deleteUserConfirmationMessage": "Are you sure you want to permanently delete this user? This action cannot be undone.",
-      "userAdminDeleteError": "This user cannot be deleted or disabled because they are currently assigned as a Team or Organization Admin. Please unassign and replace them before proceeding.",
+      "userAdminDeleteError": "This user cannot be deleted or disabled because they are currently assigned as a Super, Team or Organization Admin. Please unassign and replace them before proceeding.",
       "userDeletedSuccessfully": "User deleted successfully",
       "userDeletionError": "Failed to delete user"
     },

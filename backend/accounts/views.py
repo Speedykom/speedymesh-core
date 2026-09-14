@@ -346,7 +346,7 @@ class UserDetailView(APIView):
             if is_user_active_admin(user_id):
                 return Response(
                     {
-                        "errorMessage": "This user cannot be deleted because they are currently assigned as a Team or Organization Admin. Please unassign and replace them before proceeding."
+                        "errorMessage": "This user cannot be deleted because they are currently assigned as a Super, Team or Organization Admin. Please unassign and replace them before proceeding."
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
@@ -376,7 +376,7 @@ class UserDetailView(APIView):
             if is_user_active_admin(user_id):
                 return Response(
                     {
-                        "errorMessage": "This user cannot be disabled because they are currently assigned as a Team or Organization Admin. Please unassign and replace them before proceeding."
+                        "errorMessage": "This user cannot be disabled because they are currently assigned as a Super, Team or Organization Admin. Please unassign and replace them before proceeding."
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
@@ -436,7 +436,7 @@ class UserDetailView(APIView):
             if is_user_active_admin(user_id):
                 return Response(
                     {
-                        "errorMessage": "This user cannot be deleted because they are currently assigned as a Team or Organization Admin. Please unassign and replace them before proceeding."
+                        "errorMessage": "This user cannot be deleted because they are currently assigned as a Super, Team or Organization Admin. Please unassign and replace them before proceeding."
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )

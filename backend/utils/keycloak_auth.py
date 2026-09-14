@@ -375,8 +375,8 @@ def get_recorded_organization_admin_id(organization):
 
 def is_user_active_admin(user_id):
     """
-    Check if a user is currently an active Team Admin or Organization Admin.
-    Returns True if the user is an admin, False otherwise.
+    Check if a user is currently an active Super Admin, Team Admin, or
+    Organization Admin. Returns True if the user is an admin, False otherwise.
 
     Note: Being a member of the "Governance Group" (Policy Team) alone does not
     count as being an active admin - this is an exception to allow deletion/disable
@@ -389,11 +389,18 @@ def is_user_active_admin(user_id):
         user_realm_roles = keycloak_admin.get_realm_roles_of_user(user_id)
         user_role_names = [role["name"] for role in user_realm_roles]
 
+        is_super_admin = "super_admin" in user_role_names
         is_team_admin = "team_admin" in user_role_names
         is_org_admin = "organization_admin" in user_role_names
 
-        if not (is_team_admin or is_org_admin):
+        if not (is_super_admin or is_team_admin or is_org_admin):
             return False
+
+        # Unlike team_admin/organization_admin, super_admin is not scoped to
+        # any group - there is no "currently assigned" membership to confirm
+        # against, so holding the role is enough.
+        if is_super_admin:
+            return True
 
         # For Team Admins: Check if they are currently assigned to any team
         if is_team_admin:

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -39,11 +40,23 @@ import { useCatalogueAsset, usePolicies, useMyRequestForAsset } from '../hooks';
 // Hardcoded here for now — not shared components.
 const POLICY_CLAUSE_STYLE: Record<
   PolicyClauseType,
-  { icon: typeof Check; cls: string; label: string }
+  { icon: typeof Check; cls: string; labelKey: string }
 > = {
-  permission: { icon: Check, cls: 'text-primary', label: 'May' },
-  prohibition: { icon: Ban, cls: 'text-red-600', label: 'Must not' },
-  duty: { icon: ClipboardCheck, cls: 'text-amber-600', label: 'Must' },
+  permission: {
+    icon: Check,
+    cls: 'text-primary',
+    labelKey: 'dataspace.catalogueAssetDetail.policyClauseMay',
+  },
+  prohibition: {
+    icon: Ban,
+    cls: 'text-red-600',
+    labelKey: 'dataspace.catalogueAssetDetail.policyClauseMustNot',
+  },
+  duty: {
+    icon: ClipboardCheck,
+    cls: 'text-amber-600',
+    labelKey: 'dataspace.catalogueAssetDetail.policyClauseMust',
+  },
 };
 
 function PolicyBlock({
@@ -53,6 +66,7 @@ function PolicyBlock({
   policy: PolicyTemplate;
   compact?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <div
       className={`bg-gray-50 rounded-[12px] border border-[#e5e7eb] ${compact ? 'p-3' : 'p-4'}`}
@@ -67,7 +81,12 @@ function PolicyBlock({
           {!compact && (
             <ul className="mt-3 space-y-1.5">
               {policy.clauses.map((c, i) => {
-                const { icon: Icon, cls, label } = POLICY_CLAUSE_STYLE[c.type];
+                const {
+                  icon: Icon,
+                  cls,
+                  labelKey,
+                } = POLICY_CLAUSE_STYLE[c.type];
+                const label = t(labelKey);
                 return (
                   <li
                     key={i}
@@ -97,52 +116,62 @@ function PolicyBlock({
 // state we want to visually stand out as "ready for you", not generic green.
 const MY_REQUEST_STATUS_KEY: Record<
   Exclude<MyRequestStatus, 'AWAITING_DELIVERY'>,
-  { status: string; label: string; icon?: ReactNode }
+  { status: string; labelKey: string; icon?: ReactNode }
 > = {
-  PENDING_PROVIDER_REVIEW: { status: 'pending', label: 'Provider reviewing' },
-  AGREEMENT_SIGNED: { status: 'approved', label: 'Agreement signed' },
+  PENDING_PROVIDER_REVIEW: {
+    status: 'pending',
+    labelKey:
+      'dataspace.catalogueAssetDetail.requestStatusPendingProviderReview',
+  },
+  AGREEMENT_SIGNED: {
+    status: 'approved',
+    labelKey: 'dataspace.catalogueAssetDetail.requestStatusAgreementSigned',
+  },
   // 'unknown' has no default icon in the shared Status component's map.
   DECLINED: {
     status: 'unknown',
-    label: 'Declined',
+    labelKey: 'dataspace.catalogueAssetDetail.requestStatusDeclined',
     icon: <Ban className="h-3 w-3 flex-shrink-0" />,
   },
-  ERROR: { status: 'error', label: 'Error' },
+  ERROR: {
+    status: 'error',
+    labelKey: 'dataspace.catalogueAssetDetail.requestStatusError',
+  },
 };
 
 const CREDENTIAL_CONFIG: Record<
   ProviderCredentialStatus,
   {
-    label: string;
+    labelKey: string;
     Icon: typeof ShieldCheck;
     iconCls: string;
     badgeCls: string;
-    description: string;
+    descriptionKey: string;
   }
 > = {
   verified: {
-    label: 'Verified member',
+    labelKey: 'dataspace.catalogueAssetDetail.credentialVerifiedLabel',
     Icon: ShieldCheck,
     iconCls: 'text-emerald-600',
     badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    description:
-      'This organization holds a valid dataspace credential issued by the trust anchor.',
+    descriptionKey:
+      'dataspace.catalogueAssetDetail.credentialVerifiedDescription',
   },
   expired: {
-    label: 'Credential expired',
+    labelKey: 'dataspace.catalogueAssetDetail.credentialExpiredLabel',
     Icon: ShieldAlert,
     iconCls: 'text-amber-500',
     badgeCls: 'bg-amber-50 text-amber-700 border-amber-200',
-    description:
-      "The provider's dataspace credential has expired. New agreements may be blocked until it is renewed.",
+    descriptionKey:
+      'dataspace.catalogueAssetDetail.credentialExpiredDescription',
   },
   unverified: {
-    label: 'Not yet verified',
+    labelKey: 'dataspace.catalogueAssetDetail.credentialUnverifiedLabel',
     Icon: ShieldOff,
     iconCls: 'text-gray-400',
     badgeCls: 'bg-gray-50 text-gray-600 border-gray-200',
-    description:
-      "This provider hasn't completed verification with the dataspace trust anchor. Proceed with caution.",
+    descriptionKey:
+      'dataspace.catalogueAssetDetail.credentialUnverifiedDescription',
   },
 };
 
@@ -155,11 +184,14 @@ function ProviderTrustCard({
   domain: string;
   credentialStatus?: ProviderCredentialStatus;
 }) {
+  const { t } = useTranslation();
   const cfg = credentialStatus ? CREDENTIAL_CONFIG[credentialStatus] : null;
   const Icon = cfg?.Icon;
   return (
     <div className="bg-white border border-[#ebe6e8] rounded-lg p-6">
-      <h3 className="text-base font-medium text-[#111827] mb-3">Provider</h3>
+      <h3 className="text-base font-medium text-[#111827] mb-3">
+        {t('dataspace.catalogueAssetDetail.providerHeading')}
+      </h3>
       <div className="flex items-start gap-3 mb-4">
         <div className="w-10 h-10 rounded-lg bg-primary-50 flex items-center justify-center flex-shrink-0">
           <Building2 className="w-5 h-5 text-primary" />
@@ -173,15 +205,19 @@ function ProviderTrustCard({
         <div className={`rounded-[8px] border px-3 py-2.5 ${cfg.badgeCls}`}>
           <div className="flex items-center gap-1.5 mb-1">
             <Icon className={`w-3.5 h-3.5 flex-shrink-0 ${cfg.iconCls}`} />
-            <span className="text-xs font-semibold">{cfg.label}</span>
+            <span className="text-xs font-semibold">{t(cfg.labelKey)}</span>
           </div>
-          <p className="text-xs leading-4 opacity-80">{cfg.description}</p>
+          <p className="text-xs leading-4 opacity-80">
+            {t(cfg.descriptionKey)}
+          </p>
         </div>
       ) : (
         <div className="rounded-[8px] border border-dashed border-[#e5e7eb] px-3 py-2.5">
           <div className="flex items-center gap-1.5">
             <ShieldOff className="w-3.5 h-3.5 text-[#9ca3af]" />
-            <span className="text-xs text-[#9ca3af]">Trust status unknown</span>
+            <span className="text-xs text-[#9ca3af]">
+              {t('dataspace.catalogueAssetDetail.trustStatusUnknown')}
+            </span>
           </div>
         </div>
       )}
@@ -190,6 +226,7 @@ function ProviderTrustCard({
 }
 
 export default function CatalogueAssetDetailView() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { id } = router.query;
   const assetId = typeof id === 'string' ? id : undefined;
@@ -212,7 +249,9 @@ export default function CatalogueAssetDetailView() {
 
   if (!asset) {
     return (
-      <div className="text-center py-16 text-[#6b7280]">Asset not found.</div>
+      <div className="text-center py-16 text-[#6b7280]">
+        {t('dataspace.catalogueAssetDetail.assetNotFound')}
+      </div>
     );
   }
 
@@ -220,7 +259,7 @@ export default function CatalogueAssetDetailView() {
 
   const submit = () => {
     setSubmitted(true);
-    toast.success('Access request submitted. The provider will review it.');
+    toast.success(t('dataspace.catalogueAssetDetail.requestSubmittedToast'));
   };
 
   const closeRequestModal = () => {
@@ -239,7 +278,7 @@ export default function CatalogueAssetDetailView() {
     <div className="flex flex-col gap-6 min-w-0 w-full">
       <div className="flex flex-col gap-4">
         <BackButton
-          label="Back to catalogue"
+          label={t('dataspace.catalogueAssetDetail.backToCatalogue')}
           onClick={() => router.push('/dataspace/catalogue')}
         />
 
@@ -248,11 +287,11 @@ export default function CatalogueAssetDetailView() {
             <PageHeading title={asset.name} className="mb-0" />
             <div className="flex items-center gap-2 flex-wrap">
               <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-                Consuming
+                {t('dataspace.catalogueAssetDetail.consuming')}
               </span>
               {asset.visibleToOrgs && (
                 <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-gray-100 text-gray-600 border border-gray-200">
-                  Restricted
+                  {t('dataspace.catalogueAssetDetail.restricted')}
                 </span>
               )}
             </div>
@@ -265,7 +304,7 @@ export default function CatalogueAssetDetailView() {
                 className="flex items-center gap-2 h-9 px-3 border border-emerald-200 bg-emerald-50 text-emerald-700 rounded-md text-sm font-medium shadow-sm hover:bg-emerald-100 transition-colors duration-200"
               >
                 <CheckCircle2 className="h-4 w-4" />
-                View my request
+                {t('dataspace.catalogueAssetDetail.viewMyRequest')}
               </Link>
             ) : (
               <Button
@@ -274,7 +313,9 @@ export default function CatalogueAssetDetailView() {
                 icon={Send}
                 onClick={() => setRequestOpen(true)}
               >
-                {hasDeclinedRequest ? 'Resubmit request' : 'Request access'}
+                {hasDeclinedRequest
+                  ? t('dataspace.catalogueAssetDetail.resubmitRequest')
+                  : t('dataspace.catalogueAssetDetail.requestAccess')}
               </Button>
             )}
           </div>
@@ -294,9 +335,11 @@ export default function CatalogueAssetDetailView() {
           >
             {hasDeclinedRequest
               ? existingRequest.declinedAutomatically
-                ? 'Your previous request was declined automatically by policy.'
-                : 'Your previous request for this asset was declined.'
-              : 'You already have a request for this asset.'}
+                ? t(
+                    'dataspace.catalogueAssetDetail.declinedAutomaticallyMessage'
+                  )
+                : t('dataspace.catalogueAssetDetail.declinedMessage')
+              : t('dataspace.catalogueAssetDetail.alreadyHaveRequestMessage')}
           </p>
           <div className="mt-1.5 flex items-center gap-2 flex-wrap">
             {existingRequest.status === 'AWAITING_DELIVERY' ? (
@@ -304,12 +347,14 @@ export default function CatalogueAssetDetailView() {
                 <span className="inline-flex items-center justify-center rounded-full p-0.5 bg-primary/15">
                   <Download className="h-3 w-3 flex-shrink-0" />
                 </span>
-                Ready to consume
+                {t('dataspace.catalogueAssetDetail.readyToConsume')}
               </span>
             ) : (
               <Status
                 status={MY_REQUEST_STATUS_KEY[existingRequest.status].status}
-                label={MY_REQUEST_STATUS_KEY[existingRequest.status].label}
+                label={t(
+                  MY_REQUEST_STATUS_KEY[existingRequest.status].labelKey
+                )}
                 icon={MY_REQUEST_STATUS_KEY[existingRequest.status].icon}
               />
             )}
@@ -317,15 +362,15 @@ export default function CatalogueAssetDetailView() {
               href="/dataspace/my-requests"
               className={`text-xs underline ${hasDeclinedRequest ? 'text-gray-700 hover:text-gray-900' : 'text-emerald-800 hover:text-emerald-900'}`}
             >
-              See details
+              {t('dataspace.catalogueAssetDetail.seeDetails')}
             </Link>
           </div>
           {hasDeclinedRequest && existingRequest.declineReason && (
             <p className="text-xs text-gray-600 mt-2 leading-5">
               <span className="font-medium">
                 {existingRequest.declinedAutomatically
-                  ? 'Reason:'
-                  : 'Provider reason:'}
+                  ? t('dataspace.catalogueAssetDetail.reasonLabel')
+                  : t('dataspace.catalogueAssetDetail.providerReasonLabel')}
               </span>{' '}
               {existingRequest.declineReason}
             </p>
@@ -342,14 +387,14 @@ export default function CatalogueAssetDetailView() {
           <div className="grid grid-cols-2 gap-4">
             <StatCard
               variant="hero"
-              label="Volume"
+              label={t('dataspace.catalogueAssetDetail.volumeLabel')}
               value={asset.recordCount || '—'}
               icon={Database}
               accent="bg-emerald-50 text-emerald-600"
             />
             <StatCard
               variant="hero"
-              label="Last updated"
+              label={t('dataspace.catalogueAssetDetail.lastUpdatedLabel')}
               value={formatDateTime(asset.lastUpdatedAt)}
               icon={CalendarDays}
               accent="bg-primary/10 text-primary"
@@ -358,7 +403,7 @@ export default function CatalogueAssetDetailView() {
 
           <div className="bg-white border border-[#ebe6e8] rounded-lg p-6">
             <h3 className="text-base font-medium text-[#111827] mb-3">
-              About this asset
+              {t('dataspace.catalogueAssetDetail.aboutThisAsset')}
             </h3>
             <p className="text-sm text-[#374151] leading-6">
               {asset.description}
@@ -367,7 +412,7 @@ export default function CatalogueAssetDetailView() {
             <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-[#ebe6e8] pt-4">
               <div className="flex items-center justify-between gap-3 min-w-0">
                 <span className="text-xs text-[#6b7280] flex-shrink-0">
-                  Domain
+                  {t('dataspace.catalogueAssetDetail.domainLabel')}
                 </span>
                 <span className="text-sm font-medium text-[#111827] text-right truncate">
                   {asset.domain}
@@ -375,7 +420,7 @@ export default function CatalogueAssetDetailView() {
               </div>
               <div className="flex items-center justify-between gap-3 min-w-0">
                 <span className="text-xs text-[#6b7280] flex-shrink-0">
-                  Format
+                  {t('dataspace.catalogueAssetDetail.formatLabel')}
                 </span>
                 <span className="text-sm font-medium text-[#111827] text-right truncate">
                   {asset.format}
@@ -383,7 +428,7 @@ export default function CatalogueAssetDetailView() {
               </div>
               <div className="flex items-center justify-between gap-3 min-w-0">
                 <span className="text-xs text-[#6b7280] flex-shrink-0">
-                  Update frequency
+                  {t('dataspace.catalogueAssetDetail.updateFrequencyLabel')}
                 </span>
                 <span className="text-sm font-medium text-[#111827] text-right truncate">
                   {asset.updateFrequency}
@@ -391,7 +436,7 @@ export default function CatalogueAssetDetailView() {
               </div>
               <div className="flex items-center justify-between gap-3 min-w-0">
                 <span className="text-xs text-[#6b7280] flex-shrink-0">
-                  Asset ID
+                  {t('dataspace.catalogueAssetDetail.assetIdLabel')}
                 </span>
                 <span className="text-sm font-medium text-[#111827] font-mono text-right truncate">
                   {asset.id}
@@ -401,14 +446,16 @@ export default function CatalogueAssetDetailView() {
 
             {asset.tags.length > 0 && (
               <div className="mt-5">
-                <p className="text-xs text-[#6b7280] mb-2">Tags</p>
+                <p className="text-xs text-[#6b7280] mb-2">
+                  {t('dataspace.catalogueAssetDetail.tagsLabel')}
+                </p>
                 <div className="flex flex-wrap gap-1.5">
-                  {asset.tags.map((t) => (
+                  {asset.tags.map((tag) => (
                     <span
-                      key={t}
+                      key={tag}
                       className="text-xs px-2 py-1 rounded-full bg-gray-100 text-[#374151]"
                     >
-                      #{t}
+                      #{tag}
                     </span>
                   ))}
                 </div>
@@ -418,11 +465,10 @@ export default function CatalogueAssetDetailView() {
 
           <div className="bg-white border border-[#ebe6e8] rounded-lg p-6">
             <h3 className="text-base font-medium text-[#111827] mb-3">
-              Terms of use (policy)
+              {t('dataspace.catalogueAssetDetail.termsOfUsePolicy')}
             </h3>
             <p className="text-sm text-[#6b7280] mb-4 leading-6">
-              By requesting access, you agree to abide by every clause of this
-              policy. The provider may audit or revoke access at any time.
+              {t('dataspace.catalogueAssetDetail.policyDisclaimer')}
             </p>
             {policy && <PolicyBlock policy={policy} />}
           </div>
@@ -438,7 +484,7 @@ export default function CatalogueAssetDetailView() {
 
           <div className="bg-white border border-[#ebe6e8] rounded-lg p-6">
             <h3 className="text-base font-medium text-[#111827] mb-3">
-              Dataspace
+              {t('dataspace.catalogueAssetDetail.dataspaceLabel')}
             </h3>
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-lg bg-primary-50 flex items-center justify-center flex-shrink-0">
@@ -449,7 +495,7 @@ export default function CatalogueAssetDetailView() {
                   {asset.dataspaceName}
                 </p>
                 <p className="text-xs text-[#6b7280] mt-0.5">
-                  Federated dataspace
+                  {t('dataspace.catalogueAssetDetail.federatedDataspace')}
                 </p>
               </div>
             </div>
@@ -460,13 +506,23 @@ export default function CatalogueAssetDetailView() {
       <Modal
         isOpen={requestOpen}
         onClose={closeRequestModal}
-        title={submitted ? 'Request submitted' : 'Request access'}
-        subtitle={submitted ? undefined : `to ${asset.name}`}
+        title={
+          submitted
+            ? t('dataspace.catalogueAssetDetail.requestSubmittedTitle')
+            : t('dataspace.catalogueAssetDetail.requestAccess')
+        }
+        subtitle={
+          submitted
+            ? undefined
+            : t('dataspace.catalogueAssetDetail.requestToAsset', {
+                assetName: asset.name,
+              })
+        }
         footer={
           submitted ? undefined : (
             <>
               <Button variant="neutral" size="md" onClick={closeRequestModal}>
-                Cancel
+                {t('dataspace.catalogueAssetDetail.cancel')}
               </Button>
               <Button
                 variant="primary"
@@ -474,7 +530,7 @@ export default function CatalogueAssetDetailView() {
                 onClick={submit}
                 disabled={!canSubmit}
               >
-                Submit request
+                {t('dataspace.catalogueAssetDetail.submitRequest')}
               </Button>
             </>
           )
@@ -483,19 +539,21 @@ export default function CatalogueAssetDetailView() {
         {!submitted ? (
           <div className="space-y-5">
             <Textarea
-              label="Purpose"
+              label={t('dataspace.catalogueAssetDetail.purposeLabel')}
               required
               value={purpose}
               onChange={(e) => setPurpose(e.target.value)}
               rows={4}
-              placeholder="e.g. Correlating national vaccination coverage with cross-border measles trends…"
-              hint="Describe how you plan to use this data. Providers often use this to decide."
+              placeholder={t(
+                'dataspace.catalogueAssetDetail.purposePlaceholder'
+              )}
+              hint={t('dataspace.catalogueAssetDetail.purposeHint')}
             />
 
             {policy && (
               <div>
                 <p className="text-sm font-medium text-[#374151] mb-2">
-                  You'll be bound by this policy:
+                  {t('dataspace.catalogueAssetDetail.boundByPolicy')}
                 </p>
                 <PolicyBlock policy={policy} compact />
               </div>
@@ -509,9 +567,7 @@ export default function CatalogueAssetDetailView() {
                 className="mt-1 w-4 h-4 rounded cursor-pointer accent-primary flex-shrink-0"
               />
               <span className="text-sm text-[#374151] leading-5">
-                I confirm that my organization will use this data strictly under
-                the terms of the attached policy, and that our identity will be
-                recorded in the provider's audit trail.
+                {t('dataspace.catalogueAssetDetail.acknowledgeText')}
               </span>
             </label>
           </div>
@@ -521,17 +577,17 @@ export default function CatalogueAssetDetailView() {
               <CheckCircle2 className="w-8 h-8 text-emerald-600" />
             </div>
             <p className="text-sm text-[#6b7280] leading-6 mb-6">
-              Your request for{' '}
+              {t('dataspace.catalogueAssetDetail.requestSentPrefix')}{' '}
               <span className="font-medium text-[#374151]">{asset.name}</span>{' '}
-              has been sent to{' '}
+              {t('dataspace.catalogueAssetDetail.requestSentMiddle')}{' '}
               <span className="font-medium text-[#374151]">
                 {asset.providerOrg}
               </span>
-              . You'll be notified when they respond.
+              {t('dataspace.catalogueAssetDetail.requestSentSuffix')}
             </p>
             <div className="flex items-center justify-center gap-3">
               <Button variant="neutral" size="md" onClick={closeRequestModal}>
-                Close
+                {t('dataspace.catalogueAssetDetail.close')}
               </Button>
               <Button
                 variant="primary"
@@ -541,7 +597,7 @@ export default function CatalogueAssetDetailView() {
                   router.push('/dataspace/my-requests');
                 }}
               >
-                View my requests
+                {t('dataspace.catalogueAssetDetail.viewMyRequests')}
               </Button>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/router';
 import {
@@ -33,16 +34,22 @@ import {
 import type { PolicyClauseType, PolicyTemplate } from '../interface';
 
 // Hardcoded here for now — not a shared component.
-const POLICY_CLAUSE_STYLE: Record<
+const POLICY_CLAUSE_ICONS: Record<
   PolicyClauseType,
-  { icon: typeof Check; cls: string; label: string }
+  { icon: typeof Check; cls: string }
 > = {
-  permission: { icon: Check, cls: 'text-primary', label: 'May' },
-  prohibition: { icon: Ban, cls: 'text-red-600', label: 'Must not' },
-  duty: { icon: ClipboardCheck, cls: 'text-amber-600', label: 'Must' },
+  permission: { icon: Check, cls: 'text-primary' },
+  prohibition: { icon: Ban, cls: 'text-red-600' },
+  duty: { icon: ClipboardCheck, cls: 'text-amber-600' },
 };
 
 function PolicySummary({ policy }: { policy: PolicyTemplate }) {
+  const { t } = useTranslation();
+  const policyClauseLabels: Record<PolicyClauseType, string> = {
+    permission: t('dataspace.publishWizard.policyClauseMay'),
+    prohibition: t('dataspace.publishWizard.policyClauseMustNot'),
+    duty: t('dataspace.publishWizard.policyClauseMust'),
+  };
   return (
     <div className="bg-gray-50 rounded-[12px] border border-[#e5e7eb] p-4">
       <div className="flex items-start gap-3">
@@ -54,7 +61,8 @@ function PolicySummary({ policy }: { policy: PolicyTemplate }) {
           <p className="text-xs text-[#6b7280] mt-0.5">{policy.summary}</p>
           <ul className="mt-3 space-y-1.5">
             {policy.clauses.map((c, i) => {
-              const { icon: Icon, cls, label } = POLICY_CLAUSE_STYLE[c.type];
+              const { icon: Icon, cls } = POLICY_CLAUSE_ICONS[c.type];
+              const label = policyClauseLabels[c.type];
               return (
                 <li
                   key={i}
@@ -75,38 +83,8 @@ function PolicySummary({ policy }: { policy: PolicyTemplate }) {
   );
 }
 
-const STEPS: EntityModalStep[] = [
-  {
-    label: 'Product',
-    icon: Package,
-    title: 'Choose what to share',
-    subtitle:
-      'Pick one of your existing data products. External members will see its name, description, and output port.',
-  },
-  {
-    label: 'Dataspace',
-    icon: Globe,
-    title: 'Choose the dataspace',
-    subtitle:
-      'Select which dataspace to publish into. The dataspace determines which member organizations can discover and request your data product.',
-  },
-  {
-    label: 'Rules',
-    icon: Shield,
-    title: 'Choose the rules',
-    subtitle:
-      'Pick a policy template that will govern how recipients may use this asset.',
-  },
-  {
-    label: 'Reach',
-    icon: Users,
-    title: 'Reach & review',
-    subtitle:
-      'Set how visible your publication is and whether you want to personally approve each incoming access request.',
-  },
-];
-
 export default function PublishWizardView() {
+  const { t } = useTranslation();
   const router = useRouter();
   const preselectedDpId =
     typeof router.query.from === 'string' ? router.query.from : undefined;
@@ -141,6 +119,36 @@ export default function PublishWizardView() {
     [dataspaces, dataspaceId]
   );
 
+  const steps: EntityModalStep[] = useMemo(
+    () => [
+      {
+        label: t('dataspace.publishWizard.stepProductLabel'),
+        icon: Package,
+        title: t('dataspace.publishWizard.stepProductTitle'),
+        subtitle: t('dataspace.publishWizard.stepProductSubtitle'),
+      },
+      {
+        label: t('dataspace.publishWizard.stepDataspaceLabel'),
+        icon: Globe,
+        title: t('dataspace.publishWizard.stepDataspaceTitle'),
+        subtitle: t('dataspace.publishWizard.stepDataspaceSubtitle'),
+      },
+      {
+        label: t('dataspace.publishWizard.stepRulesLabel'),
+        icon: Shield,
+        title: t('dataspace.publishWizard.stepRulesTitle'),
+        subtitle: t('dataspace.publishWizard.stepRulesSubtitle'),
+      },
+      {
+        label: t('dataspace.publishWizard.stepReachLabel'),
+        icon: Users,
+        title: t('dataspace.publishWizard.stepReachTitle'),
+        subtitle: t('dataspace.publishWizard.stepReachSubtitle'),
+      },
+    ],
+    [t]
+  );
+
   const isStepValid = (step: number) =>
     (step === 0 && !!dataProductId) ||
     (step === 1 && !!dataspaceId) ||
@@ -153,13 +161,13 @@ export default function PublishWizardView() {
   };
 
   const onPrevious = () => goToStep(Math.max(0, currentStep - 1));
-  const onNext = () => goToStep(Math.min(STEPS.length - 1, currentStep + 1));
+  const onNext = () => goToStep(Math.min(steps.length - 1, currentStep + 1));
 
   const goToMyShares = () => router.push('/dataspace/publications');
 
   const submit = () => {
     setSubmitted(true);
-    toast.success('Publication submitted for approval.');
+    toast.success(t('dataspace.publishWizard.submissionToast'));
   };
 
   const reset = () => {
@@ -183,16 +191,16 @@ export default function PublishWizardView() {
       <div className="flex flex-wrap items-center gap-2 mb-2">
         <span className="inline-flex items-center gap-1.5 rounded-[6px] px-2 py-0.5 text-[11px] font-medium border bg-primary/10 text-primary-700 border-primary/20">
           <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-          Sharing
+          {t('dataspace.publishWizard.sharingBadge')}
         </span>
         <span className="text-[13px] text-[#6b7280]">
-          You're offering one of your data products to a dataspace
+          {t('dataspace.publishWizard.sharingSubtitle')}
         </span>
       </div>
 
       <PageHeading
-        title="Share a data product"
-        subtitle="Offer a data product you own to a dataspace, under governed rules."
+        title={t('dataspace.publishWizard.pageTitle')}
+        subtitle={t('dataspace.publishWizard.pageSubtitle')}
       />
 
       {dsTabs && <Tabs {...dsTabs} />}
@@ -201,7 +209,7 @@ export default function PublishWizardView() {
         <EntityModal
           isOpen
           onClose={goToMyShares}
-          title="Share a data product"
+          title={t('dataspace.publishWizard.pageTitle')}
           steps={[]}
           currentStep={0}
           visitedSteps={new Set()}
@@ -217,26 +225,25 @@ export default function PublishWizardView() {
               <CheckCircle2 className="w-10 h-10 text-emerald-600" />
             </div>
             <h3 className="text-2xl font-semibold text-[#111827] mb-3">
-              Submitted for approval
+              {t('dataspace.publishWizard.submittedTitle')}
             </h3>
             <p className="text-[15px] text-[#6b7280] max-w-md leading-7">
-              Your publication of{' '}
+              {t('dataspace.publishWizard.submittedPublicationOfPrefix')}{' '}
               <span className="font-medium text-[#374151]">
                 {selectedDp?.name}
               </span>{' '}
-              to{' '}
+              {t('dataspace.publishWizard.submittedPublicationOfMiddle')}{' '}
               <span className="font-medium text-[#374151]">
                 {selectedDataspace?.name}
               </span>{' '}
-              is pending review. An approver in your organization will approve
-              it shortly.
+              {t('dataspace.publishWizard.submittedPublicationOfSuffix')}
             </p>
             <div className="flex gap-3 mt-10">
               <Button variant="neutral" size="sm" onClick={goToMyShares}>
-                View my shares
+                {t('dataspace.publishWizard.viewMyShares')}
               </Button>
               <Button variant="primary" size="sm" onClick={reset}>
-                Publish another
+                {t('dataspace.publishWizard.publishAnother')}
               </Button>
             </div>
           </div>
@@ -245,9 +252,9 @@ export default function PublishWizardView() {
         <EntityModal
           isOpen
           onClose={goToMyShares}
-          title="Share a data product"
-          subtitle="Offer a data product you own to a dataspace, under governed rules."
-          steps={STEPS}
+          title={t('dataspace.publishWizard.pageTitle')}
+          subtitle={t('dataspace.publishWizard.pageSubtitle')}
+          steps={steps}
           currentStep={currentStep}
           visitedSteps={visitedSteps}
           isStepValid={isStepValid}
@@ -255,8 +262,8 @@ export default function PublishWizardView() {
           onPrevious={onPrevious}
           onNext={onNext}
           onSubmit={submit}
-          nextLabel="Continue"
-          submitLabel="Submit for approval"
+          nextLabel={t('dataspace.publishWizard.continueLabel')}
+          submitLabel={t('dataspace.publishWizard.submitForApproval')}
           data-testid="publish-wizard-modal"
         >
           {/* STEP 1 — Product */}
@@ -265,7 +272,7 @@ export default function PublishWizardView() {
               <SearchInput
                 value={search}
                 onChange={setSearch}
-                placeholder="Search your data products…"
+                placeholder={t('dataspace.publishWizard.searchPlaceholder')}
                 className="mb-4"
               />
 
@@ -332,7 +339,9 @@ export default function PublishWizardView() {
                           {d.description}
                         </p>
                         <p className="text-xs text-[#9ca3af] mt-1">
-                          {d.memberCount} member orgs
+                          {t('dataspace.publishWizard.memberOrgsCount', {
+                            count: d.memberCount,
+                          })}
                         </p>
                       </div>
                       {selected && (
@@ -382,7 +391,7 @@ export default function PublishWizardView() {
               {selectedPolicy && (
                 <div>
                   <p className="text-xs text-[#6b7280] mb-2">
-                    This policy commits you to:
+                    {t('dataspace.publishWizard.policyCommitsTo')}
                   </p>
                   <PolicySummary policy={selectedPolicy} />
                 </div>
@@ -392,12 +401,12 @@ export default function PublishWizardView() {
                 <button
                   onClick={() =>
                     toast.info(
-                      'A policy request would be sent to your governance team.'
+                      t('dataspace.publishWizard.requestPolicyToastMessage')
                     )
                   }
                   className="text-xs text-primary-700 hover:text-primary-800 underline"
                 >
-                  None of these fit? Request a new policy.
+                  {t('dataspace.publishWizard.requestNewPolicyLink')}
                 </button>
               </div>
             </div>
@@ -407,7 +416,7 @@ export default function PublishWizardView() {
           {currentStep === 3 && (
             <div>
               <label className="block text-sm font-medium text-[#374151] mb-2">
-                Visibility
+                {t('dataspace.publishWizard.visibilityLabel')}
               </label>
               <div className="grid grid-cols-2 gap-3 mb-6">
                 <button
@@ -420,14 +429,15 @@ export default function PublishWizardView() {
                 >
                   <div className="flex items-center gap-2 mb-1">
                     <Eye className="w-4 h-4 text-[#374151]" />
-                    <p className="text-sm font-medium text-[#111827]">Listed</p>
+                    <p className="text-sm font-medium text-[#111827]">
+                      {t('dataspace.publishWizard.listedTitle')}
+                    </p>
                     {visibility === 'LISTED' && (
                       <Check className="w-4 h-4 text-primary ml-auto" />
                     )}
                   </div>
                   <p className="text-xs text-[#6b7280]">
-                    Shown in the catalogue; any member of the dataspace can
-                    discover it.
+                    {t('dataspace.publishWizard.listedDescription')}
                   </p>
                 </button>
                 <button
@@ -441,14 +451,14 @@ export default function PublishWizardView() {
                   <div className="flex items-center gap-2 mb-1">
                     <EyeOff className="w-4 h-4 text-[#374151]" />
                     <p className="text-sm font-medium text-[#111827]">
-                      Unlisted
+                      {t('dataspace.publishWizard.unlistedTitle')}
                     </p>
                     {visibility === 'UNLISTED' && (
                       <Check className="w-4 h-4 text-primary ml-auto" />
                     )}
                   </div>
                   <p className="text-xs text-[#6b7280]">
-                    Hidden from browse — accessible only via direct link.
+                    {t('dataspace.publishWizard.unlistedDescription')}
                   </p>
                 </button>
               </div>
@@ -458,12 +468,12 @@ export default function PublishWizardView() {
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <p className="text-sm font-medium text-[#111827]">
-                      Review each access request myself
+                      {t('dataspace.publishWizard.reviewEachRequestTitle')}
                     </p>
                     <p className="text-xs text-[#6b7280] mt-0.5">
-                      When on, you approve or decline every incoming request
-                      before access is granted. When off, requests are handled
-                      automatically per the policy.
+                      {t(
+                        'dataspace.publishWizard.reviewEachRequestDescription'
+                      )}
                     </p>
                   </div>
                   <button
@@ -471,8 +481,8 @@ export default function PublishWizardView() {
                     className="flex-shrink-0 text-primary hover:text-primary-hover transition-colors"
                     aria-label={
                       manualReview
-                        ? 'Turn off manual review'
-                        : 'Turn on manual review'
+                        ? t('dataspace.publishWizard.turnOffManualReview')
+                        : t('dataspace.publishWizard.turnOnManualReview')
                     }
                   >
                     {manualReview ? (
@@ -489,13 +499,13 @@ export default function PublishWizardView() {
                 <div>
                   <div className="flex items-center gap-2 mb-3">
                     <p className="text-xs font-medium text-[#6b7280] uppercase tracking-wider">
-                      Preview
+                      {t('dataspace.publishWizard.previewLabel')}
                     </p>
                     <span className="text-xs text-[#9ca3af]">
                       —{' '}
                       {visibility === 'LISTED'
-                        ? 'what other orgs will see in the catalogue'
-                        : 'what recipients with the link will see'}
+                        ? t('dataspace.publishWizard.previewListedHint')
+                        : t('dataspace.publishWizard.previewUnlistedHint')}
                     </span>
                   </div>
                   <div className="bg-white rounded-[16px] border-2 border-dashed border-[#e5e7eb] p-5 max-w-md">
@@ -505,7 +515,7 @@ export default function PublishWizardView() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-xs text-[#6b7280] truncate">
-                          Your organization
+                          {t('dataspace.publishWizard.yourOrganization')}
                         </p>
                         <h3 className="text-sm font-medium text-[#111827] leading-snug">
                           {selectedDp.name}
@@ -527,13 +537,17 @@ export default function PublishWizardView() {
                         {visibility === 'LISTED' ? (
                           <>
                             <Eye className="w-3.5 h-3.5" />
-                            <span>Listed — discoverable in the catalogue</span>
+                            <span>
+                              {t('dataspace.publishWizard.listedCatalogueHint')}
+                            </span>
                           </>
                         ) : (
                           <>
                             <EyeOff className="w-3.5 h-3.5" />
                             <span>
-                              Unlisted — accessible by direct link only
+                              {t(
+                                'dataspace.publishWizard.unlistedDirectLinkHint'
+                              )}
                             </span>
                           </>
                         )}
@@ -541,8 +555,7 @@ export default function PublishWizardView() {
                     </div>
                   </div>
                   <p className="text-xs text-[#6b7280] mt-3 leading-5">
-                    Nothing goes live until an approver in your organization
-                    gives approval.
+                    {t('dataspace.publishWizard.nothingGoesLiveNotice')}
                   </p>
                 </div>
               )}

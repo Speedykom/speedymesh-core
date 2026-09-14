@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState, useMemo, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -66,13 +67,17 @@ import {
 // button here) so they stay local instead of living in the shared ui library.
 
 function ModeTag({ mode }: { mode: 'share' | 'consume' }) {
+  const { t } = useTranslation();
   const cfg =
     mode === 'share'
       ? {
-          label: 'Sharing',
+          label: t('dataspace.overview.modeSharing'),
           cls: 'bg-primary/10 text-primary-700 border-primary/20',
         }
-      : { label: 'Consuming', cls: 'bg-blue-50 text-blue-700 border-blue-200' };
+      : {
+          label: t('dataspace.overview.modeConsuming'),
+          cls: 'bg-blue-50 text-blue-700 border-blue-200',
+        };
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-[6px] px-2 py-0.5 text-[11px] font-medium border ${cfg.cls}`}
@@ -121,47 +126,63 @@ function auditEventsToActivityFeedItems(events: AuditEvent[]) {
 
 // Hardcoded here for now — not a shared component. Duplicated in PublicationsListView.tsx
 // and PublicationDetailView.tsx, which also need their own "Share a product" entry point.
-const PUBLISH_STEPS: EntityModalStep[] = [
-  {
-    label: 'Product',
-    icon: Package,
-    title: 'Choose what to share',
-    subtitle:
-      'Pick one of your existing data products. External members will see its name, description, and output port.',
-  },
-  {
-    label: 'Dataspace',
-    icon: Globe,
-    title: 'Choose the dataspace',
-    subtitle:
-      'Select which dataspace to publish into. This determines which member organizations can discover and request your data product.',
-  },
-  {
-    label: 'Rules',
-    icon: Shield,
-    title: 'Choose the rules',
-    subtitle:
-      "You're setting the contract policy — pick one that governs how recipients may use this asset.",
-  },
-  {
-    label: 'Reach',
-    icon: Users,
-    title: 'Reach & review',
-    subtitle:
-      "You're setting the access policy — set visibility and whether you want to personally approve each incoming request.",
-  },
-];
+function getPublishSteps(t: (key: string) => string): EntityModalStep[] {
+  return [
+    {
+      label: t('dataspace.overview.publishStepProductLabel'),
+      icon: Package,
+      title: t('dataspace.overview.publishStepProductTitle'),
+      subtitle: t('dataspace.overview.publishStepProductSubtitle'),
+    },
+    {
+      label: t('dataspace.overview.publishStepDataspaceLabel'),
+      icon: Globe,
+      title: t('dataspace.overview.publishStepDataspaceTitle'),
+      subtitle: t('dataspace.overview.publishStepDataspaceSubtitle'),
+    },
+    {
+      label: t('dataspace.overview.publishStepRulesLabel'),
+      icon: Shield,
+      title: t('dataspace.overview.publishStepRulesTitle'),
+      subtitle: t('dataspace.overview.publishStepRulesSubtitle'),
+    },
+    {
+      label: t('dataspace.overview.publishStepReachLabel'),
+      icon: Users,
+      title: t('dataspace.overview.publishStepReachTitle'),
+      subtitle: t('dataspace.overview.publishStepReachSubtitle'),
+    },
+  ];
+}
 
-const POLICY_CLAUSE_STYLE: Record<
+function getPolicyClauseStyle(
+  t: (key: string) => string
+): Record<
   PolicyClauseType,
   { icon: typeof Check; cls: string; label: string }
-> = {
-  permission: { icon: Check, cls: 'text-primary', label: 'May' },
-  prohibition: { icon: Ban, cls: 'text-red-600', label: 'Must not' },
-  duty: { icon: ClipboardCheck, cls: 'text-amber-600', label: 'Must' },
-};
+> {
+  return {
+    permission: {
+      icon: Check,
+      cls: 'text-primary',
+      label: t('dataspace.overview.policyClauseMay'),
+    },
+    prohibition: {
+      icon: Ban,
+      cls: 'text-red-600',
+      label: t('dataspace.overview.policyClauseMustNot'),
+    },
+    duty: {
+      icon: ClipboardCheck,
+      cls: 'text-amber-600',
+      label: t('dataspace.overview.policyClauseMust'),
+    },
+  };
+}
 
 function PolicyPreview({ policy }: { policy: PolicyTemplate }) {
+  const { t } = useTranslation();
+  const policyClauseStyle = getPolicyClauseStyle(t);
   return (
     <div className="bg-gray-50 rounded-[12px] border border-[#e5e7eb] p-4">
       <div className="flex items-start gap-3">
@@ -173,7 +194,7 @@ function PolicyPreview({ policy }: { policy: PolicyTemplate }) {
           <p className="text-xs text-[#6b7280] mt-0.5">{policy.summary}</p>
           <ul className="mt-3 space-y-1.5">
             {policy.clauses.map((c, i) => {
-              const { icon: Icon, cls, label } = POLICY_CLAUSE_STYLE[c.type];
+              const { icon: Icon, cls, label } = policyClauseStyle[c.type];
               return (
                 <li
                   key={i}
@@ -203,7 +224,9 @@ function PublishModal({
   onClose: () => void;
   preselectedProductId?: string;
 }) {
+  const { t } = useTranslation();
   const router = useRouter();
+  const PUBLISH_STEPS = useMemo(() => getPublishSteps(t), [t]);
 
   const { data: dataProducts } = useTenantDataProducts();
   const { data: policies } = usePolicies();
@@ -264,7 +287,7 @@ function PublishModal({
 
   const submit = () => {
     setSubmitted(true);
-    toast.success('Publication submitted for approval.');
+    toast.success(t('dataspace.overview.publicationSubmittedToast'));
   };
 
   const filteredDps = (dataProducts ?? []).filter(
@@ -278,7 +301,7 @@ function PublishModal({
       <EntityModal
         isOpen
         onClose={handleClose}
-        title="Share a data product"
+        title={t('dataspace.overview.shareDataProductTitle')}
         steps={[]}
         currentStep={0}
         visitedSteps={new Set()}
@@ -294,19 +317,18 @@ function PublishModal({
             <CheckCircle2 className="w-10 h-10 text-emerald-600" />
           </div>
           <h3 className="text-2xl font-semibold text-[#111827] mb-3">
-            Submitted for approval
+            {t('dataspace.overview.submittedForApprovalTitle')}
           </h3>
           <p className="text-[15px] text-[#6b7280] max-w-md leading-7">
-            Your publication of{' '}
+            {t('dataspace.overview.publicationOfPrefix')}{' '}
             <span className="font-medium text-[#374151]">
               {selectedDp?.name}
             </span>{' '}
-            to{' '}
+            {t('dataspace.overview.publicationOfMiddle')}{' '}
             <span className="font-medium text-[#374151]">
               {selectedDataspace?.name}
             </span>{' '}
-            is pending review. An approver in your organization will approve it
-            shortly.
+            {t('dataspace.overview.publicationOfSuffix')}
           </p>
           <div className="flex gap-3 mt-10">
             <Button
@@ -317,7 +339,7 @@ function PublishModal({
                 router.push('/dataspace/publications');
               }}
             >
-              View my shares
+              {t('dataspace.overview.viewMySharesButton')}
             </Button>
             <Button
               variant="primary"
@@ -333,7 +355,7 @@ function PublishModal({
                 setSearch('');
               }}
             >
-              Publish another
+              {t('dataspace.overview.publishAnotherButton')}
             </Button>
           </div>
         </div>
@@ -345,8 +367,8 @@ function PublishModal({
     <EntityModal
       isOpen
       onClose={handleClose}
-      title="Share a data product"
-      subtitle="Offer a data product you own to a dataspace, under governed rules."
+      title={t('dataspace.overview.shareDataProductTitle')}
+      subtitle={t('dataspace.overview.shareDataProductSubtitle')}
       steps={PUBLISH_STEPS}
       currentStep={currentStep}
       visitedSteps={visitedSteps}
@@ -355,8 +377,8 @@ function PublishModal({
       onPrevious={onPrevious}
       onNext={onNext}
       onSubmit={submit}
-      nextLabel="Continue"
-      submitLabel="Submit for approval"
+      nextLabel={t('dataspace.overview.continueButton')}
+      submitLabel={t('dataspace.overview.submitForApprovalButton')}
       data-testid="publish-wizard-modal"
     >
       {/* ── STEP 1 — Product ── */}
@@ -365,7 +387,7 @@ function PublishModal({
           <SearchInput
             value={search}
             onChange={setSearch}
-            placeholder="Search your data products…"
+            placeholder={t('dataspace.overview.searchDataProductsPlaceholder')}
             className="mb-5"
           />
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
@@ -426,7 +448,9 @@ function PublishModal({
                       {d.description}
                     </p>
                     <p className="text-sm text-[#9ca3af] mt-2">
-                      {d.memberCount} member orgs
+                      {t('dataspace.overview.memberOrgsCount', {
+                        count: d.memberCount,
+                      })}
                     </p>
                   </div>
                   {sel && (
@@ -474,13 +498,11 @@ function PublishModal({
             <div className="pt-2">
               <button
                 onClick={() =>
-                  toast.info(
-                    'A policy request would be sent to your governance team.'
-                  )
+                  toast.info(t('dataspace.overview.policyRequestToast'))
                 }
                 className="text-xs text-primary-700 hover:text-primary-800 underline"
               >
-                None of these fit? Request a new policy.
+                {t('dataspace.overview.requestNewPolicyButton')}
               </button>
             </div>
           </div>
@@ -489,7 +511,7 @@ function PublishModal({
             {selectedPolicy ? (
               <div>
                 <p className="text-xs font-medium text-[#6b7280] uppercase tracking-wider mb-3">
-                  Policy obligations
+                  {t('dataspace.overview.policyObligationsLabel')}
                 </p>
                 <PolicyPreview policy={selectedPolicy} />
               </div>
@@ -497,7 +519,7 @@ function PublishModal({
               <div className="h-full min-h-[160px] rounded-[10px] border-2 border-dashed border-[#e5e7eb] flex flex-col items-center justify-center text-center p-6">
                 <Shield className="w-8 h-8 text-[#d1d5db] mb-3" />
                 <p className="text-sm text-[#9ca3af]">
-                  Select a policy to see its obligations
+                  {t('dataspace.overview.selectPolicyPlaceholder')}
                 </p>
               </div>
             )}
@@ -511,21 +533,21 @@ function PublishModal({
           <div className="space-y-5">
             <div>
               <p className="text-sm font-medium text-[#374151] mb-3">
-                Visibility in catalogue
+                {t('dataspace.overview.visibilityInCatalogueLabel')}
               </p>
               <div className="grid grid-cols-2 gap-3">
                 {[
                   {
                     val: 'LISTED' as const,
                     Icon: Eye,
-                    title: 'Listed',
-                    desc: 'Shown in the catalogue — any member can discover it.',
+                    title: t('dataspace.overview.visibilityListedTitle'),
+                    desc: t('dataspace.overview.visibilityListedDesc'),
                   },
                   {
                     val: 'UNLISTED' as const,
                     Icon: EyeOff,
-                    title: 'Unlisted',
-                    desc: 'Hidden from browse — accessible only via direct link.',
+                    title: t('dataspace.overview.visibilityUnlistedTitle'),
+                    desc: t('dataspace.overview.visibilityUnlistedDesc'),
                   },
                 ].map(({ val, Icon, title, desc }) => (
                   <button
@@ -556,12 +578,10 @@ function PublishModal({
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-sm font-medium text-[#111827]">
-                    Review each request myself
+                    {t('dataspace.overview.reviewEachRequestLabel')}
                   </p>
                   <p className="text-xs text-[#6b7280] mt-1.5 leading-5">
-                    When on, you approve or decline every incoming request
-                    before access is granted. When off, requests are handled
-                    automatically per the policy.
+                    {t('dataspace.overview.reviewEachRequestDescription')}
                   </p>
                 </div>
                 <button
@@ -569,8 +589,8 @@ function PublishModal({
                   className="flex-shrink-0 mt-0.5 text-primary hover:text-primary-hover transition-colors"
                   aria-label={
                     manualReview
-                      ? 'Turn off manual review'
-                      : 'Turn on manual review'
+                      ? t('dataspace.overview.turnOffManualReviewAriaLabel')
+                      : t('dataspace.overview.turnOnManualReviewAriaLabel')
                   }
                 >
                   {manualReview ? (
@@ -586,7 +606,7 @@ function PublishModal({
           {/* Preview card */}
           <div>
             <p className="text-xs font-medium text-[#6b7280] uppercase tracking-wider mb-3">
-              What others will see
+              {t('dataspace.overview.whatOthersWillSeeLabel')}
             </p>
             {selectedDp && selectedDataspace ? (
               <div className="bg-gray-50 rounded-[12px] border border-dashed border-[#e5e7eb] p-5">
@@ -595,7 +615,9 @@ function PublishModal({
                     <Database className="w-5 h-5 text-primary" />
                   </div>
                   <div>
-                    <p className="text-xs text-[#9ca3af]">Your organization</p>
+                    <p className="text-xs text-[#9ca3af]">
+                      {t('dataspace.overview.yourOrganizationLabel')}
+                    </p>
                     <p className="text-[15px] font-semibold text-[#111827] mt-0.5">
                       {selectedDp.name}
                     </p>
@@ -614,7 +636,7 @@ function PublishModal({
                     <span>
                       {selectedPolicy?.name ?? (
                         <span className="italic text-[#9ca3af]">
-                          No policy selected
+                          {t('dataspace.overview.noPolicySelected')}
                         </span>
                       )}
                     </span>
@@ -623,26 +645,29 @@ function PublishModal({
                     {visibility === 'LISTED' ? (
                       <>
                         <Eye className="w-4 h-4 flex-shrink-0" />
-                        <span>Listed — discoverable in catalogue</span>
+                        <span>
+                          {t('dataspace.overview.listedDiscoverableText')}
+                        </span>
                       </>
                     ) : (
                       <>
                         <EyeOff className="w-4 h-4 flex-shrink-0" />
-                        <span>Unlisted — direct link only</span>
+                        <span>
+                          {t('dataspace.overview.unlistedDirectLinkText')}
+                        </span>
                       </>
                     )}
                   </div>
                 </div>
                 <p className="text-xs text-[#9ca3af] mt-4 pt-3 border-t border-[#e5e7eb]">
-                  Nothing goes live until an approver in your org gives
-                  approval.
+                  {t('dataspace.overview.pendingApproverFootnote')}
                 </p>
               </div>
             ) : (
               <div className="h-full min-h-[200px] rounded-[12px] border-2 border-dashed border-[#e5e7eb] flex flex-col items-center justify-center text-center p-6">
                 <Database className="w-8 h-8 text-[#d1d5db] mb-3" />
                 <p className="text-sm text-[#9ca3af]">
-                  Complete earlier steps to see the preview
+                  {t('dataspace.overview.completeEarlierStepsPlaceholder')}
                 </p>
               </div>
             )}
@@ -654,6 +679,7 @@ function PublishModal({
 }
 
 export default function OverviewView() {
+  const { t } = useTranslation();
   const router = useRouter();
   const role = useDataspaceRole();
   const isManager = role === 'dataspace_manager';
@@ -707,12 +733,15 @@ export default function OverviewView() {
   if (role === 'no_role') {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeading title="Dataspace" className="mb-0" />
+        <PageHeading
+          title={t('dataspace.overview.pageTitle')}
+          className="mb-0"
+        />
         <EmptyState
           variant="flat"
           icon={Lock}
-          title="You don't have a role in this dataspace"
-          description="Your organization is set up in a dataspace, but you haven't been assigned a role here. Contact your organization admin if you need one."
+          title={t('dataspace.overview.noRoleTitle')}
+          description={t('dataspace.overview.noRoleDescription')}
         />
       </div>
     );
@@ -721,8 +750,8 @@ export default function OverviewView() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeading
-        title="Dataspace"
-        subtitle="Share data with other organizations, discover data offered by them — all under governed rules."
+        title={t('dataspace.overview.pageTitle')}
+        subtitle={t('dataspace.overview.pageSubtitle')}
         className="mb-0"
         action={
           !isLoading && !isNew ? (
@@ -733,7 +762,7 @@ export default function OverviewView() {
                 icon={Search}
                 onClick={() => router.push('/dataspace/catalogue')}
               >
-                Browse catalogue
+                {t('dataspace.overview.browseCatalogueButton')}
               </Button>
               <Button
                 variant="primary"
@@ -741,7 +770,7 @@ export default function OverviewView() {
                 icon={Plus}
                 onClick={() => setPublishOpen(true)}
               >
-                Share a product
+                {t('dataspace.overview.shareAProductButton')}
               </Button>
             </div>
           ) : undefined
@@ -761,12 +790,10 @@ export default function OverviewView() {
         >
           <div className="mb-8 max-w-2xl">
             <h2 className="text-lg font-medium text-[#111827]">
-              Welcome to your dataspace
+              {t('dataspace.overview.welcomeTitle')}
             </h2>
             <p className="text-sm text-[#6b7280] mt-1.5 leading-6">
-              A dataspace is a governed exchange where organizations offer data
-              products to each other under rules they set. There are two things
-              you can do here.
+              {t('dataspace.overview.welcomeDescription')}
             </p>
           </div>
 
@@ -780,15 +807,13 @@ export default function OverviewView() {
                 <ModeTag mode="share" />
               </div>
               <h3 className="text-base font-medium text-[#111827] mb-2">
-                Share one of your data products
+                {t('dataspace.overview.shareYourDataProductsTitle')}
               </h3>
               <p className="text-sm text-[#6b7280] leading-6 mb-4">
-                Publish a data product you already own to a dataspace, under a
-                policy you choose. External organizations can then discover and
-                request it.
+                {t('dataspace.overview.shareYourDataProductsDescription')}
               </p>
               <span className="text-sm font-medium text-primary-700 inline-flex items-center gap-1">
-                Publish a product
+                {t('dataspace.overview.publishAProductLink')}
                 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </span>
             </button>
@@ -802,14 +827,13 @@ export default function OverviewView() {
                 <ModeTag mode="consume" />
               </div>
               <h3 className="text-base font-medium text-[#111827] mb-2">
-                Discover data from other organizations
+                {t('dataspace.overview.discoverDataTitle')}
               </h3>
               <p className="text-sm text-[#6b7280] leading-6 mb-4">
-                Browse the catalogue of data products offered by other members
-                of your dataspaces. Request access to the ones you need.
+                {t('dataspace.overview.discoverDataDescription')}
               </p>
               <span className="text-sm font-medium text-[#374151] inline-flex items-center gap-1">
-                Browse catalogue
+                {t('dataspace.overview.browseCatalogueButton')}
                 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </span>
             </button>
@@ -832,13 +856,20 @@ export default function OverviewView() {
                     <div>
                       <p className="text-sm font-medium text-amber-900">
                         {isManager
-                          ? `${pendingCount} publication${pendingCount > 1 ? 's need' : ' needs'} your review`
-                          : `Your ${pendingCount} publication${pendingCount > 1 ? 's are' : ' is'} awaiting approval`}
+                          ? t(
+                              'dataspace.overview.pendingApprovalManagerMessage',
+                              {
+                                count: pendingCount,
+                              }
+                            )
+                          : t('dataspace.overview.pendingApprovalSelfMessage', {
+                              count: pendingCount,
+                            })}
                       </p>
                       <p className="text-xs text-amber-800/80">
                         {isManager
-                          ? 'Approve or reject them so publishers know where they stand.'
-                          : 'An approver will review before they become discoverable in the catalogue.'}
+                          ? t('dataspace.overview.pendingApprovalManagerHint')
+                          : t('dataspace.overview.pendingApprovalSelfHint')}
                       </p>
                     </div>
                   </div>
@@ -847,7 +878,7 @@ export default function OverviewView() {
                       href="/dataspace/approvals"
                       className="text-sm font-medium text-amber-900 hover:text-amber-950 whitespace-nowrap px-3 py-1.5 rounded-md hover:bg-amber-100"
                     >
-                      Review →
+                      {t('dataspace.overview.reviewLink')}
                     </Link>
                   )}
                 </div>
@@ -860,11 +891,12 @@ export default function OverviewView() {
                     </div>
                     <div>
                       <p className="text-sm font-medium text-red-900">
-                        {rejectedPublications} of your publication
-                        {rejectedPublications > 1 ? 's were' : ' was'} rejected
+                        {t('dataspace.overview.rejectedPublicationsMessage', {
+                          count: rejectedPublications,
+                        })}
                       </p>
                       <p className="text-xs text-red-800/80">
-                        Read the reviewer's reason, then edit and resubmit.
+                        {t('dataspace.overview.rejectedPublicationsHint')}
                       </p>
                     </div>
                   </div>
@@ -872,7 +904,7 @@ export default function OverviewView() {
                     href="/dataspace/publications?status=rejected"
                     className="text-sm font-medium text-red-900 hover:text-red-950 whitespace-nowrap px-3 py-1.5 rounded-md hover:bg-red-100"
                   >
-                    See details →
+                    {t('dataspace.overview.seeDetailsLink')}
                   </Link>
                 </div>
               )}
@@ -884,12 +916,12 @@ export default function OverviewView() {
                     </div>
                     <div>
                       <p className="text-sm font-medium text-red-900">
-                        {declinedRequests} of your data requests{' '}
-                        {declinedRequests === 1 ? 'was' : 'were'} declined
+                        {t('dataspace.overview.declinedRequestsMessage', {
+                          count: declinedRequests,
+                        })}
                       </p>
                       <p className="text-xs text-red-800/80">
-                        Read the provider's reason and resubmit with any missing
-                        info.
+                        {t('dataspace.overview.declinedRequestsHint')}
                       </p>
                     </div>
                   </div>
@@ -897,7 +929,7 @@ export default function OverviewView() {
                     href="/dataspace/my-requests?status=DECLINED"
                     className="text-sm font-medium text-red-900 hover:text-red-950 whitespace-nowrap px-3 py-1.5 rounded-md hover:bg-red-100"
                   >
-                    See details →
+                    {t('dataspace.overview.seeDetailsLink')}
                   </Link>
                 </div>
               )}
@@ -909,7 +941,7 @@ export default function OverviewView() {
             <div className="flex items-center gap-2 mb-3">
               <ModeTag mode="share" />
               <h2 className="text-sm font-medium text-[#111827]">
-                What I share with other orgs
+                {t('dataspace.overview.sharingSectionTitle')}
               </h2>
             </div>
             <div
@@ -918,7 +950,7 @@ export default function OverviewView() {
               <Link href="/dataspace/publications?status=live">
                 <StatCard
                   variant="hero"
-                  label="Live shares"
+                  label={t('dataspace.overview.liveSharesLabel')}
                   value={metrics?.sharedAssets ?? 0}
                   icon={Package}
                   accent="bg-emerald-50 text-emerald-700"
@@ -931,7 +963,7 @@ export default function OverviewView() {
               >
                 <StatCard
                   variant="hero"
-                  label="Pending approval"
+                  label={t('dataspace.overview.pendingApprovalLabel')}
                   value={metrics?.pendingApproval ?? 0}
                   icon={Clock}
                   accent="bg-amber-50 text-amber-600"
@@ -941,7 +973,7 @@ export default function OverviewView() {
                 <Link href="/dataspace/transfers">
                   <StatCard
                     variant="hero"
-                    label="Requests I received"
+                    label={t('dataspace.overview.requestsIReceivedLabel')}
                     value={metrics?.activeRequests ?? 0}
                     icon={Inbox}
                     accent="bg-primary/10 text-primary"
@@ -951,7 +983,7 @@ export default function OverviewView() {
               <Link href="/dataspace/publications?status=revoked">
                 <StatCard
                   variant="hero"
-                  label="Revoked"
+                  label={t('dataspace.overview.revokedLabel')}
                   value={metrics?.revoked ?? 0}
                   icon={Ban}
                   accent="bg-red-50 text-red-600"
@@ -965,14 +997,14 @@ export default function OverviewView() {
             <div className="flex items-center gap-2 mb-3">
               <ModeTag mode="consume" />
               <h2 className="text-sm font-medium text-[#111827]">
-                What I consume from other orgs
+                {t('dataspace.overview.consumingSectionTitle')}
               </h2>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <Link href="/dataspace/catalogue">
                 <StatCard
                   variant="hero"
-                  label="Available in catalogue"
+                  label={t('dataspace.overview.availableInCatalogueLabel')}
                   value={metrics?.availableInCatalogue ?? 0}
                   icon={Globe}
                   accent="bg-primary/10 text-primary"
@@ -981,7 +1013,7 @@ export default function OverviewView() {
               <Link href="/dataspace/my-requests">
                 <StatCard
                   variant="hero"
-                  label="My open requests"
+                  label={t('dataspace.overview.myOpenRequestsLabel')}
                   value={metrics?.myOutboundRequests ?? 0}
                   icon={Send}
                   accent="bg-amber-50 text-amber-600"
@@ -995,15 +1027,15 @@ export default function OverviewView() {
             <div className="lg:col-span-2">
               <div className="bg-white border border-[#ebe6e8] rounded-lg p-6">
                 <h3 className="text-base font-medium text-[#111827] mb-4">
-                  Latest activity
+                  {t('dataspace.overview.latestActivityTitle')}
                 </h3>
                 <ActivityFeed
                   activities={auditEventsToActivityFeedItems(
                     (audit ?? []).slice(0, 6)
                   )}
                   isLoading={auditLoading}
-                  noActivityLabel="No activity yet"
-                  viewAllLabel="See all"
+                  noActivityLabel={t('dataspace.overview.noActivityYetLabel')}
+                  viewAllLabel={t('dataspace.overview.seeAllLabel')}
                   viewAllHref="/dataspace/audit"
                   eventMeta={DATASPACE_EVENT_META}
                 />
@@ -1014,21 +1046,21 @@ export default function OverviewView() {
               <div className="bg-white border border-[#ebe6e8] rounded-lg p-5">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-sm font-medium text-[#111827]">
-                    My top shares
+                    {t('dataspace.overview.myTopSharesTitle')}
                   </h3>
                   <Link
                     href="/dataspace/publications"
                     className="text-xs text-primary-700 hover:text-primary-800"
                   >
-                    All →
+                    {t('dataspace.overview.allLink')}
                   </Link>
                 </div>
                 {topShares.length === 0 ? (
                   <EmptyState
                     variant="flat"
                     icon={Package}
-                    title="No shares yet"
-                    description="Publish a data product to a dataspace to see it here."
+                    title={t('dataspace.overview.noSharesYetTitle')}
+                    description={t('dataspace.overview.noSharesYetDescription')}
                   />
                 ) : (
                   <div className="space-y-2">
@@ -1044,9 +1076,13 @@ export default function OverviewView() {
                         <p className="text-xs text-[#6b7280] mt-0.5 flex items-center gap-1.5 min-w-0">
                           <Users className="w-3 h-3 flex-shrink-0" />
                           <span className="truncate">
-                            {p.requestsCount} request
-                            {p.requestsCount !== 1 ? 's' : ''} ·{' '}
-                            {p.dataspaceName}
+                            {t(
+                              'dataspace.overview.requestsCountWithDataspace',
+                              {
+                                count: p.requestsCount,
+                                dataspaceName: p.dataspaceName,
+                              }
+                            )}
                           </span>
                         </p>
                       </Link>
@@ -1059,21 +1095,23 @@ export default function OverviewView() {
               <div className="bg-white border border-[#ebe6e8] rounded-lg p-5">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-sm font-medium text-[#111827]">
-                    My open requests
+                    {t('dataspace.overview.myOpenRequestsLabel')}
                   </h3>
                   <Link
                     href="/dataspace/my-requests"
                     className="text-xs text-primary-700 hover:text-primary-800"
                   >
-                    All →
+                    {t('dataspace.overview.allLink')}
                   </Link>
                 </div>
                 {openRequests.length === 0 ? (
                   <EmptyState
                     variant="flat"
                     icon={Send}
-                    title="No open requests"
-                    description="Requests you send to other organizations will appear here."
+                    title={t('dataspace.overview.noOpenRequestsTitle')}
+                    description={t(
+                      'dataspace.overview.noOpenRequestsDescription'
+                    )}
                   />
                 ) : (
                   <div className="space-y-2">
@@ -1087,7 +1125,9 @@ export default function OverviewView() {
                           {r.assetName}
                         </p>
                         <p className="text-xs text-[#6b7280] mt-0.5 truncate">
-                          from {r.providerOrg}
+                          {t('dataspace.overview.fromProviderOrg', {
+                            providerOrg: r.providerOrg,
+                          })}
                         </p>
                       </Link>
                     ))}

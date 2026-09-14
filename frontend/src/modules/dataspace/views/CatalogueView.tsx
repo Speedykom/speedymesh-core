@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
+import { useTranslation } from 'react-i18next';
 import { Globe, CheckCircle2, Send, Lock } from 'lucide-react';
 import PageHeading from '@/common/components/ui/PageHeading';
 import EntityCard from '@/common/components/ui/EntityCard';
@@ -19,6 +20,7 @@ import {
 } from '../hooks';
 
 export default function CatalogueView() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { data: assets, isLoading } = useCatalogueAssets();
   const { data: dataspaces } = useDataspaces();
@@ -76,8 +78,8 @@ export default function CatalogueView() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeading
-        title="Catalogue"
-        subtitle="Discover data products offered by other organizations. Request access to what you need."
+        title={t('dataspace.catalogue.title')}
+        subtitle={t('dataspace.catalogue.subtitle')}
         className="mb-0"
       />
       {dsTabs && <Tabs {...dsTabs} className="mb-0" />}
@@ -87,12 +89,12 @@ export default function CatalogueView() {
         <SearchInput
           value={search}
           onChange={setSearch}
-          placeholder="Search by asset, provider, tag…"
+          placeholder={t('dataspace.catalogue.searchPlaceholder')}
           className="flex-1"
         />
         <FilterPanel
-          label="Filters"
-          clearLabel="Clear all"
+          label={t('dataspace.catalogue.filtersLabel')}
+          clearLabel={t('dataspace.catalogue.clearAll')}
           activeCount={activeFiltersCount}
           onClear={() => {
             setDataspaceFilter('all');
@@ -102,11 +104,11 @@ export default function CatalogueView() {
           sections={[
             {
               type: 'radio-list',
-              label: 'Dataspace',
+              label: t('dataspace.catalogue.dataspaceLabel'),
               value: dataspaceFilter,
               onChange: setDataspaceFilter,
               options: [
-                { value: 'all', label: 'All dataspaces' },
+                { value: 'all', label: t('dataspace.catalogue.allDataspaces') },
                 ...(dataspaces ?? []).map((d) => ({
                   value: d.id,
                   label: d.name,
@@ -115,22 +117,25 @@ export default function CatalogueView() {
             },
             {
               type: 'radio-list',
-              label: 'Domain',
+              label: t('dataspace.catalogue.domainLabel'),
               value: domainFilter,
               onChange: setDomainFilter,
               options: [
-                { value: 'all', label: 'All domains' },
+                { value: 'all', label: t('dataspace.catalogue.allDomains') },
                 ...domains.map((d) => ({ value: d, label: d })),
               ],
             },
             {
               type: 'chip-group',
-              label: 'Availability',
+              label: t('dataspace.catalogue.availabilityLabel'),
               value: onlyAvailable ? 'not-requested' : 'all',
               onChange: (v) => setOnlyAvailable(v === 'not-requested'),
               options: [
-                { value: 'all', label: 'All' },
-                { value: 'not-requested', label: 'Not yet requested' },
+                { value: 'all', label: t('dataspace.catalogue.all') },
+                {
+                  value: 'not-requested',
+                  label: t('dataspace.catalogue.notYetRequested'),
+                },
               ],
             },
           ]}
@@ -146,8 +151,8 @@ export default function CatalogueView() {
         // from "nothing has been shared with us at all".
         <EmptyState
           icon={Globe}
-          title={`No assets match "${search}".`}
-          description="Try adjusting your search or filter criteria."
+          title={t('dataspace.catalogue.noAssetsMatchSearch', { search })}
+          description={t('dataspace.catalogue.tryAdjusting')}
         />
       ) : (assets ?? []).length === 0 ? (
         // Nothing to see even with filters cleared — different from "your filters matched
@@ -155,22 +160,22 @@ export default function CatalogueView() {
         // anything visible to this organization yet.
         <EmptyState
           icon={Globe}
-          title="No assets available to your organization yet"
-          description="Providers choose which organizations can see each offer. Nothing has been shared with yours in this dataspace so far — check back later, or ask a provider directly."
+          title={t('dataspace.catalogue.noAssetsYet')}
+          description={t('dataspace.catalogue.noAssetsYetDescription')}
         />
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={Globe}
-          title="No assets match your filters"
-          description="Try adjusting your search or filter criteria."
+          title={t('dataspace.catalogue.noAssetsMatchFilters')}
+          description={t('dataspace.catalogue.tryAdjusting')}
         />
       ) : (
         <div>
           <p className="text-xs text-[#6b7280] mb-3">
-            {filtered.length} asset{filtered.length !== 1 ? 's' : ''} available
-            to your organization across{' '}
-            {new Set(filtered.map((a) => a.dataspaceId)).size} dataspace
-            {new Set(filtered.map((a) => a.dataspaceId)).size !== 1 ? 's' : ''}
+            {t('dataspace.catalogue.assetsAvailableAcross', {
+              count: filtered.length,
+              dataspaceCount: new Set(filtered.map((a) => a.dataspaceId)).size,
+            })}
           </p>
           <div
             className={
@@ -188,11 +193,14 @@ export default function CatalogueView() {
                   title={a.name}
                   status={
                     alreadyRequested ? (
-                      <Status status="accepted" label="Requested" />
+                      <Status
+                        status="accepted"
+                        label={t('dataspace.catalogue.requested')}
+                      />
                     ) : a.visibleToOrgs ? (
                       <Status
                         status="unknown"
-                        label="Restricted"
+                        label={t('dataspace.catalogue.restricted')}
                         icon={<Lock className="h-3 w-3 flex-shrink-0" />}
                       />
                     ) : undefined
@@ -200,20 +208,38 @@ export default function CatalogueView() {
                   metadata={
                     viewMode === 'list'
                       ? [
-                          { label: 'Provider', value: a.providerOrg },
-                          { label: 'Dataspace', value: a.dataspaceName },
-                          { label: 'Domain', value: a.domain },
                           {
-                            label: 'Updated',
+                            label: t('dataspace.catalogue.provider'),
+                            value: a.providerOrg,
+                          },
+                          {
+                            label: t('dataspace.catalogue.dataspaceLabel'),
+                            value: a.dataspaceName,
+                          },
+                          {
+                            label: t('dataspace.catalogue.domainLabel'),
+                            value: a.domain,
+                          },
+                          {
+                            label: t('dataspace.catalogue.updated'),
                             value: formatRelativeTime(a.lastUpdatedAt),
                           },
                         ]
                       : [
-                          { label: 'Provider', value: a.providerOrg },
-                          { label: 'Domain', value: a.domain },
-                          { label: 'Format', value: a.format },
                           {
-                            label: 'Updated',
+                            label: t('dataspace.catalogue.provider'),
+                            value: a.providerOrg,
+                          },
+                          {
+                            label: t('dataspace.catalogue.domainLabel'),
+                            value: a.domain,
+                          },
+                          {
+                            label: t('dataspace.catalogue.format'),
+                            value: a.format,
+                          },
+                          {
+                            label: t('dataspace.catalogue.updated'),
                             value: formatRelativeTime(a.lastUpdatedAt),
                           },
                         ]
@@ -223,7 +249,7 @@ export default function CatalogueView() {
                     alreadyRequested
                       ? undefined
                       : {
-                          label: 'Request access',
+                          label: t('dataspace.catalogue.requestAccess'),
                           icon: <Send className="w-4 h-4" />,
                           onClick: () =>
                             router.push(`/dataspace/catalogue/${a.id}`),
@@ -243,7 +269,7 @@ export default function CatalogueView() {
                         }
                       >
                         <CheckCircle2 className="w-4 h-4" />
-                        View request
+                        {t('dataspace.catalogue.viewRequest')}
                       </button>
                     ) : undefined
                   }

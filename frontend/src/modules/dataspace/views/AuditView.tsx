@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { toast } from 'react-toastify';
+import { useTranslation } from 'react-i18next';
 import {
   Download,
   ScrollText,
@@ -24,16 +25,18 @@ import {
 import { useAudit, useDataspaceTabs } from '../hooks';
 import type { AuditEvent, AuditEventType } from '../interface';
 
-const FILTERS: { key: AuditEventType; label: string }[] = [
-  { key: 'CATALOGUE_VIEWED', label: 'Views' },
-  { key: 'TRANSFER_REQUESTED', label: 'Requests' },
-  { key: 'POLICY_CHECK_PASSED', label: 'Policy pass' },
-  { key: 'POLICY_CHECK_FAILED', label: 'Policy fail' },
-  { key: 'PUBLICATION_APPROVED', label: 'Approvals' },
-  { key: 'PUBLICATION_REJECTED', label: 'Rejections' },
-  { key: 'PUBLICATION_DATASPACE_REFUSED', label: 'Refused by dataspace' },
-  { key: 'PUBLICATION_REVOKED', label: 'Revocations' },
-  { key: 'AGREEMENT_SIGNED', label: 'Agreements signed' },
+// Labels are translation-key suffixes under dataspace.audit.filters — resolved
+// with t() at render time, since this constant lives outside the component.
+const FILTERS: { key: AuditEventType; labelKey: string }[] = [
+  { key: 'CATALOGUE_VIEWED', labelKey: 'views' },
+  { key: 'TRANSFER_REQUESTED', labelKey: 'requests' },
+  { key: 'POLICY_CHECK_PASSED', labelKey: 'policyPass' },
+  { key: 'POLICY_CHECK_FAILED', labelKey: 'policyFail' },
+  { key: 'PUBLICATION_APPROVED', labelKey: 'approvals' },
+  { key: 'PUBLICATION_REJECTED', labelKey: 'rejections' },
+  { key: 'PUBLICATION_DATASPACE_REFUSED', labelKey: 'refusedByDataspace' },
+  { key: 'PUBLICATION_REVOKED', labelKey: 'revocations' },
+  { key: 'AGREEMENT_SIGNED', labelKey: 'agreementsSigned' },
 ];
 
 // Matches the shared ActivityFeed's eventMeta shape (frontend/src/common/components/ui/ActivityFeed.tsx)
@@ -59,16 +62,17 @@ const DATASPACE_EVENT_META: Record<
   AGREEMENT_SIGNED: { color: '#9333ea', icon: <FileSignature size={20} /> },
 };
 
-const AUDIT_EVENT_LABELS: Record<AuditEventType, string> = {
-  CATALOGUE_VIEWED: 'Catalogue asset viewed',
-  TRANSFER_REQUESTED: 'Transfer requested',
-  POLICY_CHECK_PASSED: 'Policy check passed',
-  POLICY_CHECK_FAILED: 'Policy check failed',
-  PUBLICATION_APPROVED: 'Publication approved',
-  PUBLICATION_REJECTED: 'Publication rejected',
-  PUBLICATION_DATASPACE_REFUSED: 'Refused by dataspace',
-  PUBLICATION_REVOKED: 'Publication revoked',
-  AGREEMENT_SIGNED: 'Agreement signed',
+// Translation-key suffixes under dataspace.audit.eventLabels, same reason as FILTERS.
+const AUDIT_EVENT_LABEL_KEYS: Record<AuditEventType, string> = {
+  CATALOGUE_VIEWED: 'catalogueViewed',
+  TRANSFER_REQUESTED: 'transferRequested',
+  POLICY_CHECK_PASSED: 'policyCheckPassed',
+  POLICY_CHECK_FAILED: 'policyCheckFailed',
+  PUBLICATION_APPROVED: 'publicationApproved',
+  PUBLICATION_REJECTED: 'publicationRejected',
+  PUBLICATION_DATASPACE_REFUSED: 'publicationDataspaceRefused',
+  PUBLICATION_REVOKED: 'publicationRevoked',
+  AGREEMENT_SIGNED: 'agreementSigned',
 };
 
 function toActivityFeedItems(events: AuditEvent[]): ActivityFeedItem[] {
@@ -96,6 +100,7 @@ function matchesFilter(e: AuditEvent, types: AuditEventType[]) {
 }
 
 export default function AuditView() {
+  const { t } = useTranslation();
   const { data, isLoading } = useAudit();
   const dsTabs = useDataspaceTabs();
   const [types, setTypes] = useState<AuditEventType[]>([]);
@@ -125,18 +130,16 @@ export default function AuditView() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeading
-        title="Audit"
-        subtitle="Chronological log of every dataspace event across your shared assets and outgoing requests."
+        title={t('dataspace.audit.title')}
+        subtitle={t('dataspace.audit.subtitle')}
         action={
           <Button
             variant="neutral"
             size="md"
             icon={Download}
-            onClick={() =>
-              toast.info('CSV export prepared. Download would start here.')
-            }
+            onClick={() => toast.info(t('dataspace.audit.exportToast'))}
           >
-            Export CSV
+            {t('dataspace.audit.exportCsv')}
           </Button>
         }
         className="mb-0"
@@ -148,23 +151,23 @@ export default function AuditView() {
         <SearchInput
           value={search}
           onChange={setSearch}
-          placeholder="Search events…"
+          placeholder={t('dataspace.audit.searchPlaceholder')}
           className="flex-1"
         />
         <FilterPanel
-          label="Filters"
-          clearLabel="Clear all"
+          label={t('dataspace.audit.filtersLabel')}
+          clearLabel={t('dataspace.audit.clearAll')}
           activeCount={types.length}
           onClear={() => setTypes([])}
           sections={[
             {
               type: 'chip-group-multi',
-              label: 'Event type',
+              label: t('dataspace.audit.eventTypeLabel'),
               value: types,
               onChange: (v) => setTypes(v as AuditEventType[]),
               options: FILTERS.map((f) => ({
                 value: f.key,
-                label: f.label,
+                label: t(`dataspace.audit.filters.${f.labelKey}`),
                 count: filterCounts[f.key],
               })),
             },
@@ -178,14 +181,14 @@ export default function AuditView() {
           title={
             hasActiveQuery
               ? search
-                ? `No events match "${search}".`
-                : 'No events match this filter.'
-              : 'No activity yet'
+                ? t('dataspace.audit.noEventsMatchSearch', { search })
+                : t('dataspace.audit.noEventsMatchFilter')
+              : t('dataspace.audit.noActivity')
           }
           description={
             hasActiveQuery
-              ? 'Try adjusting your search or filter criteria.'
-              : 'Events will appear here as other organizations interact with your shared assets and you send requests of your own.'
+              ? t('dataspace.audit.tryAdjusting')
+              : t('dataspace.audit.emptyDescription')
           }
         />
       ) : (
@@ -193,10 +196,11 @@ export default function AuditView() {
           <ActivityFeed
             activities={toActivityFeedItems(filtered)}
             isLoading={isLoading}
-            noActivityLabel="No activity yet"
+            noActivityLabel={t('dataspace.audit.noActivity')}
             eventLabel={(type) =>
-              AUDIT_EVENT_LABELS[type as AuditEventType] ??
-              type.replace(/_/g, ' ')
+              t(
+                `dataspace.audit.eventLabels.${AUDIT_EVENT_LABEL_KEYS[type as AuditEventType]}`
+              ) ?? type.replace(/_/g, ' ')
             }
             eventMeta={DATASPACE_EVENT_META}
           />

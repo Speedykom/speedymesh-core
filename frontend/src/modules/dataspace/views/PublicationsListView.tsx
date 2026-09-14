@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -62,34 +63,34 @@ type FilterKey =
 // Hardcoded here for now — not a shared component.
 const PUBLICATION_STATUS_STYLE: Record<
   PublicationStatus,
-  { label: string; cls: string; iconBg: string; icon: typeof Clock }
+  { labelKey: string; cls: string; iconBg: string; icon: typeof Clock }
 > = {
   PENDING_APPROVAL: {
-    label: 'Pending approval',
+    labelKey: 'dataspace.publicationsList.statusPendingApproval',
     cls: 'bg-amber-50 text-amber-700 border border-amber-200',
     iconBg: 'bg-amber-100',
     icon: Clock,
   },
   APPROVED: {
-    label: 'Live',
+    labelKey: 'dataspace.publicationsList.statusLive',
     cls: 'bg-primary-50 text-primary-700 border border-primary-200',
     iconBg: 'bg-primary/15',
     icon: CheckCircle2,
   },
   REJECTED: {
-    label: 'Rejected',
+    labelKey: 'dataspace.publicationsList.statusRejected',
     cls: 'bg-red-50 text-red-700 border border-red-200',
     iconBg: 'bg-red-100',
     icon: XCircle,
   },
   DATASPACE_REFUSED: {
-    label: 'Refused by dataspace',
+    labelKey: 'dataspace.publicationsList.statusRefusedByDataspace',
     cls: 'bg-orange-50 text-orange-700 border border-orange-200',
     iconBg: 'bg-orange-100',
     icon: ShieldAlert,
   },
   REVOKED: {
-    label: 'Revoked',
+    labelKey: 'dataspace.publicationsList.statusRevoked',
     cls: 'bg-gray-50 text-gray-600 border border-gray-200',
     iconBg: 'bg-gray-200',
     icon: Ban,
@@ -103,6 +104,7 @@ function PublicationStatusChip({
   status: PublicationStatus;
   visibility?: Visibility;
 }) {
+  const { t } = useTranslation();
   const s = PUBLICATION_STATUS_STYLE[status];
   const Icon = s.icon;
   return (
@@ -115,23 +117,34 @@ function PublicationStatusChip({
         >
           <Icon className="h-3 w-3 flex-shrink-0" />
         </span>
-        {s.label}
+        {t(s.labelKey)}
       </span>
       {status === 'APPROVED' && visibility === 'UNLISTED' && (
-        <span className="text-[11px] text-[#6b7280] italic">unlisted</span>
+        <span className="text-[11px] text-[#6b7280] italic">
+          {t('dataspace.publicationsList.unlistedTag')}
+        </span>
       )}
     </span>
   );
 }
 
-const FILTERS: { key: FilterKey; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'pending', label: 'Pending approval' },
-  { key: 'live', label: 'Live (listed)' },
-  { key: 'unlisted', label: 'Live (unlisted)' },
-  { key: 'rejected', label: 'Rejected' },
-  { key: 'refused', label: 'Refused by dataspace' },
-  { key: 'revoked', label: 'Revoked' },
+const FILTERS: { key: FilterKey; labelKey: string }[] = [
+  { key: 'all', labelKey: 'dataspace.publicationsList.filterAll' },
+  {
+    key: 'pending',
+    labelKey: 'dataspace.publicationsList.filterPendingApproval',
+  },
+  { key: 'live', labelKey: 'dataspace.publicationsList.filterLiveListed' },
+  {
+    key: 'unlisted',
+    labelKey: 'dataspace.publicationsList.filterLiveUnlisted',
+  },
+  { key: 'rejected', labelKey: 'dataspace.publicationsList.filterRejected' },
+  {
+    key: 'refused',
+    labelKey: 'dataspace.publicationsList.filterRefusedByDataspace',
+  },
+  { key: 'revoked', labelKey: 'dataspace.publicationsList.filterRevoked' },
 ];
 
 function matchesSearch(p: Publication, search: string) {
@@ -158,47 +171,58 @@ function matchesFilter(p: Publication, key: FilterKey) {
 
 // Hardcoded here for now — not a shared component. Duplicated in OverviewView.tsx
 // and PublicationDetailView.tsx, which also need their own "Share a product" entry point.
-const PUBLISH_STEPS: EntityModalStep[] = [
-  {
-    label: 'Product',
-    icon: Package,
-    title: 'Choose what to share',
-    subtitle:
-      'Pick one of your existing data products. External members will see its name, description, and output port.',
-  },
-  {
-    label: 'Dataspace',
-    icon: Globe,
-    title: 'Choose the dataspace',
-    subtitle:
-      'Select which dataspace to publish into. This determines which member organizations can discover and request your data product.',
-  },
-  {
-    label: 'Rules',
-    icon: Shield,
-    title: 'Choose the rules',
-    subtitle:
-      "You're setting the contract policy — pick one that governs how recipients may use this asset.",
-  },
-  {
-    label: 'Reach',
-    icon: Users,
-    title: 'Reach & review',
-    subtitle:
-      "You're setting the access policy — set visibility and whether you want to personally approve each incoming request.",
-  },
-];
+function getPublishSteps(t: (key: string) => string): EntityModalStep[] {
+  return [
+    {
+      label: t('dataspace.publicationsList.stepProductLabel'),
+      icon: Package,
+      title: t('dataspace.publicationsList.stepProductTitle'),
+      subtitle: t('dataspace.publicationsList.stepProductSubtitle'),
+    },
+    {
+      label: t('dataspace.publicationsList.stepDataspaceLabel'),
+      icon: Globe,
+      title: t('dataspace.publicationsList.stepDataspaceTitle'),
+      subtitle: t('dataspace.publicationsList.stepDataspaceSubtitle'),
+    },
+    {
+      label: t('dataspace.publicationsList.stepRulesLabel'),
+      icon: Shield,
+      title: t('dataspace.publicationsList.stepRulesTitle'),
+      subtitle: t('dataspace.publicationsList.stepRulesSubtitle'),
+    },
+    {
+      label: t('dataspace.publicationsList.stepReachLabel'),
+      icon: Users,
+      title: t('dataspace.publicationsList.stepReachTitle'),
+      subtitle: t('dataspace.publicationsList.stepReachSubtitle'),
+    },
+  ];
+}
 
 const POLICY_CLAUSE_STYLE: Record<
   PolicyClauseType,
-  { icon: typeof Check; cls: string; label: string }
+  { icon: typeof Check; cls: string; labelKey: string }
 > = {
-  permission: { icon: Check, cls: 'text-primary', label: 'May' },
-  prohibition: { icon: Ban, cls: 'text-red-600', label: 'Must not' },
-  duty: { icon: ClipboardCheck, cls: 'text-amber-600', label: 'Must' },
+  permission: {
+    icon: Check,
+    cls: 'text-primary',
+    labelKey: 'dataspace.publicationsList.policyClauseMay',
+  },
+  prohibition: {
+    icon: Ban,
+    cls: 'text-red-600',
+    labelKey: 'dataspace.publicationsList.policyClauseMustNot',
+  },
+  duty: {
+    icon: ClipboardCheck,
+    cls: 'text-amber-600',
+    labelKey: 'dataspace.publicationsList.policyClauseMust',
+  },
 };
 
 function PolicyPreview({ policy }: { policy: PolicyTemplate }) {
+  const { t } = useTranslation();
   return (
     <div className="bg-gray-50 rounded-[12px] border border-[#e5e7eb] p-4">
       <div className="flex items-start gap-3">
@@ -210,7 +234,7 @@ function PolicyPreview({ policy }: { policy: PolicyTemplate }) {
           <p className="text-xs text-[#6b7280] mt-0.5">{policy.summary}</p>
           <ul className="mt-3 space-y-1.5">
             {policy.clauses.map((c, i) => {
-              const { icon: Icon, cls, label } = POLICY_CLAUSE_STYLE[c.type];
+              const { icon: Icon, cls, labelKey } = POLICY_CLAUSE_STYLE[c.type];
               return (
                 <li
                   key={i}
@@ -218,7 +242,7 @@ function PolicyPreview({ policy }: { policy: PolicyTemplate }) {
                 >
                   <Icon className={`w-3.5 h-3.5 mt-0.5 flex-shrink-0 ${cls}`} />
                   <span>
-                    <span className={`font-medium ${cls}`}>{label}</span>{' '}
+                    <span className={`font-medium ${cls}`}>{t(labelKey)}</span>{' '}
                     {c.text}
                   </span>
                 </li>
@@ -238,6 +262,7 @@ function PublishModal({
   isOpen: boolean;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const router = useRouter();
 
   const { data: dataProducts } = useTenantDataProducts();
@@ -267,6 +292,8 @@ function PublishModal({
     [dataspaces, dataspaceId]
   );
 
+  const publishSteps = useMemo(() => getPublishSteps(t), [t]);
+
   const isStepValid = (step: number) =>
     (step === 0 && !!dataProductId) ||
     (step === 1 && !!dataspaceId) ||
@@ -280,7 +307,7 @@ function PublishModal({
 
   const onPrevious = () => goToStep(Math.max(0, currentStep - 1));
   const onNext = () =>
-    goToStep(Math.min(PUBLISH_STEPS.length - 1, currentStep + 1));
+    goToStep(Math.min(publishSteps.length - 1, currentStep + 1));
 
   const handleClose = () => {
     setCurrentStep(0);
@@ -297,7 +324,7 @@ function PublishModal({
 
   const submit = () => {
     setSubmitted(true);
-    toast.success('Publication submitted for approval.');
+    toast.success(t('dataspace.publicationsList.publicationSubmittedToast'));
   };
 
   const filteredDps = (dataProducts ?? []).filter(
@@ -311,7 +338,7 @@ function PublishModal({
       <EntityModal
         isOpen
         onClose={handleClose}
-        title="Share a data product"
+        title={t('dataspace.publicationsList.shareModalTitle')}
         steps={[]}
         currentStep={0}
         visitedSteps={new Set()}
@@ -327,19 +354,18 @@ function PublishModal({
             <CheckCircle2 className="w-10 h-10 text-emerald-600" />
           </div>
           <h3 className="text-2xl font-semibold text-[#111827] mb-3">
-            Submitted for approval
+            {t('dataspace.publicationsList.submittedForApprovalTitle')}
           </h3>
           <p className="text-[15px] text-[#6b7280] max-w-md leading-7">
-            Your publication of{' '}
+            {t('dataspace.publicationsList.submittedForApprovalPrefix')}{' '}
             <span className="font-medium text-[#374151]">
               {selectedDp?.name}
             </span>{' '}
-            to{' '}
+            {t('dataspace.publicationsList.submittedForApprovalTo')}{' '}
             <span className="font-medium text-[#374151]">
               {selectedDataspace?.name}
             </span>{' '}
-            is pending review. An approver in your organization will approve it
-            shortly.
+            {t('dataspace.publicationsList.submittedForApprovalSuffix')}
           </p>
           <div className="flex gap-3 mt-10">
             <Button
@@ -350,7 +376,7 @@ function PublishModal({
                 router.push('/dataspace/publications');
               }}
             >
-              View my shares
+              {t('dataspace.publicationsList.viewMySharesButton')}
             </Button>
             <Button
               variant="primary"
@@ -366,7 +392,7 @@ function PublishModal({
                 setSearch('');
               }}
             >
-              Publish another
+              {t('dataspace.publicationsList.publishAnotherButton')}
             </Button>
           </div>
         </div>
@@ -378,9 +404,9 @@ function PublishModal({
     <EntityModal
       isOpen
       onClose={handleClose}
-      title="Share a data product"
-      subtitle="Offer a data product you own to a dataspace, under governed rules."
-      steps={PUBLISH_STEPS}
+      title={t('dataspace.publicationsList.shareModalTitle')}
+      subtitle={t('dataspace.publicationsList.shareModalSubtitle')}
+      steps={publishSteps}
       currentStep={currentStep}
       visitedSteps={visitedSteps}
       isStepValid={isStepValid}
@@ -388,8 +414,8 @@ function PublishModal({
       onPrevious={onPrevious}
       onNext={onNext}
       onSubmit={submit}
-      nextLabel="Continue"
-      submitLabel="Submit for approval"
+      nextLabel={t('dataspace.publicationsList.continueButton')}
+      submitLabel={t('dataspace.publicationsList.submitForApprovalButton')}
       data-testid="publish-wizard-modal"
     >
       {/* ── STEP 1 — Product ── */}
@@ -398,7 +424,9 @@ function PublishModal({
           <SearchInput
             value={search}
             onChange={setSearch}
-            placeholder="Search your data products…"
+            placeholder={t(
+              'dataspace.publicationsList.searchDataProductsPlaceholder'
+            )}
             className="mb-5"
           />
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
@@ -459,7 +487,9 @@ function PublishModal({
                       {d.description}
                     </p>
                     <p className="text-sm text-[#9ca3af] mt-2">
-                      {d.memberCount} member orgs
+                      {t('dataspace.publicationsList.memberOrgsCount', {
+                        count: d.memberCount,
+                      })}
                     </p>
                   </div>
                   {sel && (
@@ -507,13 +537,11 @@ function PublishModal({
             <div className="pt-2">
               <button
                 onClick={() =>
-                  toast.info(
-                    'A policy request would be sent to your governance team.'
-                  )
+                  toast.info(t('dataspace.publicationsList.policyRequestToast'))
                 }
                 className="text-xs text-primary-700 hover:text-primary-800 underline"
               >
-                None of these fit? Request a new policy.
+                {t('dataspace.publicationsList.requestNewPolicyButton')}
               </button>
             </div>
           </div>
@@ -522,7 +550,7 @@ function PublishModal({
             {selectedPolicy ? (
               <div>
                 <p className="text-xs font-medium text-[#6b7280] uppercase tracking-wider mb-3">
-                  Policy obligations
+                  {t('dataspace.publicationsList.policyObligationsLabel')}
                 </p>
                 <PolicyPreview policy={selectedPolicy} />
               </div>
@@ -530,7 +558,7 @@ function PublishModal({
               <div className="h-full min-h-[160px] rounded-[10px] border-2 border-dashed border-[#e5e7eb] flex flex-col items-center justify-center text-center p-6">
                 <Shield className="w-8 h-8 text-[#d1d5db] mb-3" />
                 <p className="text-sm text-[#9ca3af]">
-                  Select a policy to see its obligations
+                  {t('dataspace.publicationsList.selectPolicyPlaceholder')}
                 </p>
               </div>
             )}
@@ -544,21 +572,27 @@ function PublishModal({
           <div className="space-y-5">
             <div>
               <p className="text-sm font-medium text-[#374151] mb-3">
-                Visibility in catalogue
+                {t('dataspace.publicationsList.visibilityInCatalogueLabel')}
               </p>
               <div className="grid grid-cols-2 gap-3">
                 {[
                   {
                     val: 'LISTED' as const,
                     Icon: Eye,
-                    title: 'Listed',
-                    desc: 'Shown in the catalogue — any member can discover it.',
+                    title: t(
+                      'dataspace.publicationsList.visibilityListedTitle'
+                    ),
+                    desc: t('dataspace.publicationsList.visibilityListedDesc'),
                   },
                   {
                     val: 'UNLISTED' as const,
                     Icon: EyeOff,
-                    title: 'Unlisted',
-                    desc: 'Hidden from browse — accessible only via direct link.',
+                    title: t(
+                      'dataspace.publicationsList.visibilityUnlistedTitle'
+                    ),
+                    desc: t(
+                      'dataspace.publicationsList.visibilityUnlistedDesc'
+                    ),
                   },
                 ].map(({ val, Icon, title, desc }) => (
                   <button
@@ -589,12 +623,10 @@ function PublishModal({
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-sm font-medium text-[#111827]">
-                    Review each request myself
+                    {t('dataspace.publicationsList.reviewEachRequestLabel')}
                   </p>
                   <p className="text-xs text-[#6b7280] mt-1.5 leading-5">
-                    When on, you approve or decline every incoming request
-                    before access is granted. When off, requests are handled
-                    automatically per the policy.
+                    {t('dataspace.publicationsList.reviewEachRequestDesc')}
                   </p>
                 </div>
                 <button
@@ -602,8 +634,8 @@ function PublishModal({
                   className="flex-shrink-0 mt-0.5 text-primary hover:text-primary-hover transition-colors"
                   aria-label={
                     manualReview
-                      ? 'Turn off manual review'
-                      : 'Turn on manual review'
+                      ? t('dataspace.publicationsList.turnOffManualReviewAria')
+                      : t('dataspace.publicationsList.turnOnManualReviewAria')
                   }
                 >
                   {manualReview ? (
@@ -619,7 +651,7 @@ function PublishModal({
           {/* Preview card */}
           <div>
             <p className="text-xs font-medium text-[#6b7280] uppercase tracking-wider mb-3">
-              What others will see
+              {t('dataspace.publicationsList.whatOthersWillSeeLabel')}
             </p>
             {selectedDp && selectedDataspace ? (
               <div className="bg-gray-50 rounded-[12px] border border-dashed border-[#e5e7eb] p-5">
@@ -628,7 +660,9 @@ function PublishModal({
                     <Database className="w-5 h-5 text-primary" />
                   </div>
                   <div>
-                    <p className="text-xs text-[#9ca3af]">Your organization</p>
+                    <p className="text-xs text-[#9ca3af]">
+                      {t('dataspace.publicationsList.yourOrganizationLabel')}
+                    </p>
                     <p className="text-[15px] font-semibold text-[#111827] mt-0.5">
                       {selectedDp.name}
                     </p>
@@ -647,7 +681,7 @@ function PublishModal({
                     <span>
                       {selectedPolicy?.name ?? (
                         <span className="italic text-[#9ca3af]">
-                          No policy selected
+                          {t('dataspace.publicationsList.noPolicySelected')}
                         </span>
                       )}
                     </span>
@@ -656,26 +690,35 @@ function PublishModal({
                     {visibility === 'LISTED' ? (
                       <>
                         <Eye className="w-4 h-4 flex-shrink-0" />
-                        <span>Listed — discoverable in catalogue</span>
+                        <span>
+                          {t(
+                            'dataspace.publicationsList.visibilityListedPreview'
+                          )}
+                        </span>
                       </>
                     ) : (
                       <>
                         <EyeOff className="w-4 h-4 flex-shrink-0" />
-                        <span>Unlisted — direct link only</span>
+                        <span>
+                          {t(
+                            'dataspace.publicationsList.visibilityUnlistedPreview'
+                          )}
+                        </span>
                       </>
                     )}
                   </div>
                 </div>
                 <p className="text-xs text-[#9ca3af] mt-4 pt-3 border-t border-[#e5e7eb]">
-                  Nothing goes live until an approver in your org gives
-                  approval.
+                  {t('dataspace.publicationsList.nothingGoesLiveNotice')}
                 </p>
               </div>
             ) : (
               <div className="h-full min-h-[200px] rounded-[12px] border-2 border-dashed border-[#e5e7eb] flex flex-col items-center justify-center text-center p-6">
                 <Database className="w-8 h-8 text-[#d1d5db] mb-3" />
                 <p className="text-sm text-[#9ca3af]">
-                  Complete earlier steps to see the preview
+                  {t(
+                    'dataspace.publicationsList.completeEarlierStepsPlaceholder'
+                  )}
                 </p>
               </div>
             )}
@@ -687,6 +730,7 @@ function PublishModal({
 }
 
 export default function PublicationsListView() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { data, isLoading } = usePublications();
   const dsTabs = useDataspaceTabs();
@@ -726,8 +770,8 @@ export default function PublicationsListView() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeading
-        title="My shares"
-        subtitle="Every data product you've offered to a dataspace, in every stage."
+        title={t('dataspace.publicationsList.pageTitle')}
+        subtitle={t('dataspace.publicationsList.pageSubtitle')}
         action={
           <Button
             variant="primary"
@@ -735,7 +779,7 @@ export default function PublicationsListView() {
             icon={Plus}
             onClick={() => setPublishOpen(true)}
           >
-            Share a product
+            {t('dataspace.publicationsList.shareProductButton')}
           </Button>
         }
         className="mb-0"
@@ -747,23 +791,25 @@ export default function PublicationsListView() {
         <SearchInput
           value={search}
           onChange={setSearch}
-          placeholder="Search publications…"
+          placeholder={t(
+            'dataspace.publicationsList.searchPublicationsPlaceholder'
+          )}
           className="flex-1"
         />
         <FilterPanel
-          label="Filters"
-          clearLabel="Clear all"
+          label={t('dataspace.publicationsList.filtersLabel')}
+          clearLabel={t('dataspace.publicationsList.clearAllLabel')}
           activeCount={filter !== 'all' ? 1 : 0}
           onClear={() => setFilter('all')}
           sections={[
             {
               type: 'radio-list',
-              label: 'Status',
+              label: t('dataspace.publicationsList.statusFilterSectionLabel'),
               value: filter,
               onChange: (v) => setFilter(v as FilterKey),
               options: FILTERS.map((f) => ({
                 value: f.key,
-                label: f.label,
+                label: t(f.labelKey),
                 count: filterCounts[f.key],
               })),
             },
@@ -781,15 +827,17 @@ export default function PublicationsListView() {
             icon={Package}
             title={
               search
-                ? `No shares match "${search}".`
+                ? t('dataspace.publicationsList.noSharesMatchSearch', {
+                    search,
+                  })
                 : (data ?? []).length === 0
-                  ? 'No shares yet'
-                  : 'No shares match your filters'
+                  ? t('dataspace.publicationsList.noSharesYet')
+                  : t('dataspace.publicationsList.noSharesMatchFilters')
             }
             description={
               (data ?? []).length === 0 && !search && filter === 'all'
-                ? 'Publish a data product to a dataspace to see it here.'
-                : 'Try adjusting your search or filter criteria.'
+                ? t('dataspace.publicationsList.publishToSeeHereDesc')
+                : t('dataspace.publicationsList.adjustSearchOrFilterDesc')
             }
           />
         }
@@ -797,7 +845,7 @@ export default function PublicationsListView() {
           [
             {
               key: 'asset',
-              header: 'Asset',
+              header: t('dataspace.publicationsList.assetColumnHeader'),
               mobilePrimary: true,
               render: (p) => (
                 <div>
@@ -812,7 +860,7 @@ export default function PublicationsListView() {
             },
             {
               key: 'dataspace',
-              header: 'Dataspace',
+              header: t('dataspace.publicationsList.dataspaceColumnHeader'),
               render: (p) => (
                 <span className="text-sm text-[#374151] truncate block">
                   {p.dataspaceName}
@@ -821,7 +869,7 @@ export default function PublicationsListView() {
             },
             {
               key: 'status',
-              header: 'Status',
+              header: t('dataspace.publicationsList.statusColumnHeader'),
               render: (p) => (
                 <PublicationStatusChip
                   status={p.status}
@@ -831,7 +879,7 @@ export default function PublicationsListView() {
             },
             {
               key: 'requests',
-              header: 'Requests',
+              header: t('dataspace.publicationsList.requestsColumnHeader'),
               render: (p) => (
                 <span className="text-sm text-[#374151]">
                   {p.requestsCount}
@@ -840,7 +888,7 @@ export default function PublicationsListView() {
             },
             {
               key: 'activity',
-              header: 'Last activity',
+              header: t('dataspace.publicationsList.lastActivityColumnHeader'),
               render: (p) => (
                 <span className="text-sm text-[#6b7280]">
                   {formatRelativeTime(p.lastActivityAt)}
@@ -858,7 +906,7 @@ export default function PublicationsListView() {
                     className="inline-flex items-center gap-1.5 text-[12px] font-medium h-[30px] px-3 rounded-[8px] border border-[#e5e7eb] text-[#374151] hover:bg-gray-50 hover:border-primary/40"
                   >
                     <Eye className="w-3.5 h-3.5" />
-                    View
+                    {t('dataspace.publicationsList.viewLink')}
                   </Link>
                 </div>
               ),

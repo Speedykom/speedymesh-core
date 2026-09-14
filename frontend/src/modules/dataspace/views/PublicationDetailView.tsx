@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -62,34 +63,34 @@ type Tab = 'overview' | 'requests' | 'audit';
 // Hardcoded here for now — not shared components.
 const PUBLICATION_STATUS_STYLE: Record<
   PublicationStatus,
-  { label: string; cls: string; iconBg: string; icon: typeof Clock }
+  { labelKey: string; cls: string; iconBg: string; icon: typeof Clock }
 > = {
   PENDING_APPROVAL: {
-    label: 'Pending approval',
+    labelKey: 'dataspace.publicationDetail.statusPendingApproval',
     cls: 'bg-amber-50 text-amber-700 border border-amber-200',
     iconBg: 'bg-amber-100',
     icon: Clock,
   },
   APPROVED: {
-    label: 'Live',
+    labelKey: 'dataspace.publicationDetail.statusLive',
     cls: 'bg-primary-50 text-primary-700 border border-primary-200',
     iconBg: 'bg-primary/15',
     icon: CheckCircle2,
   },
   REJECTED: {
-    label: 'Rejected',
+    labelKey: 'dataspace.publicationDetail.statusRejected',
     cls: 'bg-red-50 text-red-700 border border-red-200',
     iconBg: 'bg-red-100',
     icon: XCircle,
   },
   DATASPACE_REFUSED: {
-    label: 'Refused by dataspace',
+    labelKey: 'dataspace.publicationDetail.statusRefusedByDataspace',
     cls: 'bg-orange-50 text-orange-700 border border-orange-200',
     iconBg: 'bg-orange-100',
     icon: ShieldAlert,
   },
   REVOKED: {
-    label: 'Revoked',
+    labelKey: 'dataspace.publicationDetail.statusRevoked',
     cls: 'bg-gray-50 text-gray-600 border border-gray-200',
     iconBg: 'bg-gray-200',
     icon: Ban,
@@ -103,6 +104,7 @@ function PublicationStatusChip({
   status: PublicationStatus;
   visibility?: Visibility;
 }) {
+  const { t } = useTranslation();
   const s = PUBLICATION_STATUS_STYLE[status];
   const Icon = s.icon;
   return (
@@ -115,10 +117,12 @@ function PublicationStatusChip({
         >
           <Icon className="h-3 w-3 flex-shrink-0" />
         </span>
-        {s.label}
+        {t(s.labelKey)}
       </span>
       {status === 'APPROVED' && visibility === 'UNLISTED' && (
-        <span className="text-[11px] text-[#6b7280] italic">unlisted</span>
+        <span className="text-[11px] text-[#6b7280] italic">
+          {t('dataspace.publicationDetail.unlistedBadge')}
+        </span>
       )}
     </span>
   );
@@ -126,28 +130,28 @@ function PublicationStatusChip({
 
 const TRANSFER_STATUS_STYLE: Record<
   TransferStatus,
-  { label: string; cls: string; iconBg: string; icon: typeof Clock }
+  { labelKey: string; cls: string; iconBg: string; icon: typeof Clock }
 > = {
   REQUESTED: {
-    label: 'Awaiting your review',
+    labelKey: 'dataspace.publicationDetail.transferStatusAwaitingReview',
     cls: 'bg-blue-50 text-blue-700 border border-blue-200',
     iconBg: 'bg-blue-100',
     icon: Clock,
   },
   AWAITING_DELIVERY: {
-    label: 'Approved',
+    labelKey: 'dataspace.publicationDetail.transferStatusApproved',
     cls: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
     iconBg: 'bg-emerald-100',
     icon: CheckCircle2,
   },
   DECLINED: {
-    label: 'Declined',
+    labelKey: 'dataspace.publicationDetail.transferStatusDeclined',
     cls: 'bg-gray-50 text-gray-600 border border-gray-200',
     iconBg: 'bg-gray-200',
     icon: Ban,
   },
   ERROR: {
-    label: 'Error',
+    labelKey: 'dataspace.publicationDetail.transferStatusError',
     cls: 'bg-red-50 text-red-700 border border-red-200',
     iconBg: 'bg-red-100',
     icon: AlertCircle,
@@ -155,6 +159,7 @@ const TRANSFER_STATUS_STYLE: Record<
 };
 
 function TransferStatusChip({ status }: { status: TransferStatus }) {
+  const { t } = useTranslation();
   const s = TRANSFER_STATUS_STYLE[status];
   const Icon = s.icon;
   return (
@@ -166,21 +171,34 @@ function TransferStatusChip({ status }: { status: TransferStatus }) {
       >
         <Icon className="h-3 w-3 flex-shrink-0" />
       </span>
-      {s.label}
+      {t(s.labelKey)}
     </span>
   );
 }
 
 const POLICY_CLAUSE_STYLE: Record<
   PolicyClauseType,
-  { icon: typeof Check; cls: string; label: string }
+  { icon: typeof Check; cls: string; labelKey: string }
 > = {
-  permission: { icon: Check, cls: 'text-primary', label: 'May' },
-  prohibition: { icon: Ban, cls: 'text-red-600', label: 'Must not' },
-  duty: { icon: ClipboardCheck, cls: 'text-amber-600', label: 'Must' },
+  permission: {
+    icon: Check,
+    cls: 'text-primary',
+    labelKey: 'dataspace.publicationDetail.policyClauseMay',
+  },
+  prohibition: {
+    icon: Ban,
+    cls: 'text-red-600',
+    labelKey: 'dataspace.publicationDetail.policyClauseMustNot',
+  },
+  duty: {
+    icon: ClipboardCheck,
+    cls: 'text-amber-600',
+    labelKey: 'dataspace.publicationDetail.policyClauseMust',
+  },
 };
 
 function PolicySummary({ policy }: { policy: PolicyTemplate }) {
+  const { t } = useTranslation();
   return (
     <div className="bg-gray-50 rounded-[12px] border border-[#e5e7eb] p-4">
       <div className="flex items-start gap-3">
@@ -192,7 +210,7 @@ function PolicySummary({ policy }: { policy: PolicyTemplate }) {
           <p className="text-xs text-[#6b7280] mt-0.5">{policy.summary}</p>
           <ul className="mt-3 space-y-1.5">
             {policy.clauses.map((c, i) => {
-              const { icon: Icon, cls, label } = POLICY_CLAUSE_STYLE[c.type];
+              const { icon: Icon, cls, labelKey } = POLICY_CLAUSE_STYLE[c.type];
               return (
                 <li
                   key={i}
@@ -200,7 +218,7 @@ function PolicySummary({ policy }: { policy: PolicyTemplate }) {
                 >
                   <Icon className={`w-3.5 h-3.5 mt-0.5 flex-shrink-0 ${cls}`} />
                   <span>
-                    <span className={`font-medium ${cls}`}>{label}</span>{' '}
+                    <span className={`font-medium ${cls}`}>{t(labelKey)}</span>{' '}
                     {c.text}
                   </span>
                 </li>
@@ -247,40 +265,8 @@ function auditEventsToActivityFeedItems(events: AuditEvent[]) {
   }));
 }
 
-// Hardcoded here for now — not a shared component. Duplicated in OverviewView.tsx
-// and PublicationsListView.tsx, which also need their own "Share a product" entry point.
-const PUBLISH_STEPS: EntityModalStep[] = [
-  {
-    label: 'Product',
-    icon: Package,
-    title: 'Choose what to share',
-    subtitle:
-      'Pick one of your existing data products. External members will see its name, description, and output port.',
-  },
-  {
-    label: 'Dataspace',
-    icon: Globe,
-    title: 'Choose the dataspace',
-    subtitle:
-      'Select which dataspace to publish into. This determines which member organizations can discover and request your data product.',
-  },
-  {
-    label: 'Rules',
-    icon: Shield,
-    title: 'Choose the rules',
-    subtitle:
-      "You're setting the contract policy — pick one that governs how recipients may use this asset.",
-  },
-  {
-    label: 'Reach',
-    icon: Users,
-    title: 'Reach & review',
-    subtitle:
-      "You're setting the access policy — set visibility and whether you want to personally approve each incoming request.",
-  },
-];
-
 function PublishWizardPolicyPreview({ policy }: { policy: PolicyTemplate }) {
+  const { t } = useTranslation();
   return (
     <div className="bg-gray-50 rounded-[12px] border border-[#e5e7eb] p-4">
       <div className="flex items-start gap-3">
@@ -292,7 +278,7 @@ function PublishWizardPolicyPreview({ policy }: { policy: PolicyTemplate }) {
           <p className="text-xs text-[#6b7280] mt-0.5">{policy.summary}</p>
           <ul className="mt-3 space-y-1.5">
             {policy.clauses.map((c, i) => {
-              const { icon: Icon, cls, label } = POLICY_CLAUSE_STYLE[c.type];
+              const { icon: Icon, cls, labelKey } = POLICY_CLAUSE_STYLE[c.type];
               return (
                 <li
                   key={i}
@@ -300,7 +286,7 @@ function PublishWizardPolicyPreview({ policy }: { policy: PolicyTemplate }) {
                 >
                   <Icon className={`w-3.5 h-3.5 mt-0.5 flex-shrink-0 ${cls}`} />
                   <span>
-                    <span className={`font-medium ${cls}`}>{label}</span>{' '}
+                    <span className={`font-medium ${cls}`}>{t(labelKey)}</span>{' '}
                     {c.text}
                   </span>
                 </li>
@@ -322,11 +308,39 @@ function PublishModal({
   onClose: () => void;
   preselectedProductId?: string;
 }) {
+  const { t } = useTranslation();
   const router = useRouter();
 
   const { data: dataProducts } = useTenantDataProducts();
   const { data: policies } = usePolicies();
   const { data: dataspaces } = useDataspaces();
+
+  const publishSteps: EntityModalStep[] = [
+    {
+      label: t('dataspace.publicationDetail.stepProductLabel'),
+      icon: Package,
+      title: t('dataspace.publicationDetail.stepProductTitle'),
+      subtitle: t('dataspace.publicationDetail.stepProductSubtitle'),
+    },
+    {
+      label: t('dataspace.publicationDetail.stepDataspaceLabel'),
+      icon: Globe,
+      title: t('dataspace.publicationDetail.stepDataspaceTitle'),
+      subtitle: t('dataspace.publicationDetail.stepDataspaceSubtitle'),
+    },
+    {
+      label: t('dataspace.publicationDetail.stepRulesLabel'),
+      icon: Shield,
+      title: t('dataspace.publicationDetail.stepRulesTitle'),
+      subtitle: t('dataspace.publicationDetail.stepRulesSubtitle'),
+    },
+    {
+      label: t('dataspace.publicationDetail.stepReachLabel'),
+      icon: Users,
+      title: t('dataspace.publicationDetail.stepReachTitle'),
+      subtitle: t('dataspace.publicationDetail.stepReachSubtitle'),
+    },
+  ];
 
   const [currentStep, setCurrentStep] = useState(0);
   const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([0]));
@@ -366,7 +380,7 @@ function PublishModal({
 
   const onPrevious = () => goToStep(Math.max(0, currentStep - 1));
   const onNext = () =>
-    goToStep(Math.min(PUBLISH_STEPS.length - 1, currentStep + 1));
+    goToStep(Math.min(publishSteps.length - 1, currentStep + 1));
 
   const handleClose = () => {
     setCurrentStep(0);
@@ -383,7 +397,9 @@ function PublishModal({
 
   const submit = () => {
     setSubmitted(true);
-    toast.success('Publication submitted for approval.');
+    toast.success(
+      t('dataspace.publicationDetail.publicationSubmittedForApprovalToast')
+    );
   };
 
   const filteredDps = (dataProducts ?? []).filter(
@@ -397,7 +413,7 @@ function PublishModal({
       <EntityModal
         isOpen
         onClose={handleClose}
-        title="Share a data product"
+        title={t('dataspace.publicationDetail.shareDataProductTitle')}
         steps={[]}
         currentStep={0}
         visitedSteps={new Set()}
@@ -413,19 +429,18 @@ function PublishModal({
             <CheckCircle2 className="w-10 h-10 text-emerald-600" />
           </div>
           <h3 className="text-2xl font-semibold text-[#111827] mb-3">
-            Submitted for approval
+            {t('dataspace.publicationDetail.submittedForApprovalHeading')}
           </h3>
           <p className="text-[15px] text-[#6b7280] max-w-md leading-7">
-            Your publication of{' '}
+            {t('dataspace.publicationDetail.publicationSubmittedIntro')}{' '}
             <span className="font-medium text-[#374151]">
               {selectedDp?.name}
             </span>{' '}
-            to{' '}
+            {t('dataspace.publicationDetail.publicationSubmittedTo')}{' '}
             <span className="font-medium text-[#374151]">
               {selectedDataspace?.name}
             </span>{' '}
-            is pending review. An approver in your organization will approve it
-            shortly.
+            {t('dataspace.publicationDetail.publicationSubmittedPendingReview')}
           </p>
           <div className="flex gap-3 mt-10">
             <Button
@@ -436,7 +451,7 @@ function PublishModal({
                 router.push('/dataspace/publications');
               }}
             >
-              View my shares
+              {t('dataspace.publicationDetail.viewMySharesButton')}
             </Button>
             <Button
               variant="primary"
@@ -452,7 +467,7 @@ function PublishModal({
                 setSearch('');
               }}
             >
-              Publish another
+              {t('dataspace.publicationDetail.publishAnotherButton')}
             </Button>
           </div>
         </div>
@@ -464,9 +479,9 @@ function PublishModal({
     <EntityModal
       isOpen
       onClose={handleClose}
-      title="Share a data product"
-      subtitle="Offer a data product you own to a dataspace, under governed rules."
-      steps={PUBLISH_STEPS}
+      title={t('dataspace.publicationDetail.shareDataProductTitle')}
+      subtitle={t('dataspace.publicationDetail.shareDataProductSubtitle')}
+      steps={publishSteps}
       currentStep={currentStep}
       visitedSteps={visitedSteps}
       isStepValid={isStepValid}
@@ -474,8 +489,8 @@ function PublishModal({
       onPrevious={onPrevious}
       onNext={onNext}
       onSubmit={submit}
-      nextLabel="Continue"
-      submitLabel="Submit for approval"
+      nextLabel={t('dataspace.publicationDetail.continueButton')}
+      submitLabel={t('dataspace.publicationDetail.submitForApprovalButton')}
       data-testid="publish-wizard-modal"
     >
       {/* ── STEP 1 — Product ── */}
@@ -484,7 +499,9 @@ function PublishModal({
           <SearchInput
             value={search}
             onChange={setSearch}
-            placeholder="Search your data products…"
+            placeholder={t(
+              'dataspace.publicationDetail.searchDataProductsPlaceholder'
+            )}
             className="mb-5"
           />
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
@@ -545,7 +562,9 @@ function PublishModal({
                       {d.description}
                     </p>
                     <p className="text-sm text-[#9ca3af] mt-2">
-                      {d.memberCount} member orgs
+                      {t('dataspace.publicationDetail.memberOrgsCount', {
+                        count: d.memberCount,
+                      })}
                     </p>
                   </div>
                   {sel && (
@@ -594,12 +613,12 @@ function PublishModal({
               <button
                 onClick={() =>
                   toast.info(
-                    'A policy request would be sent to your governance team.'
+                    t('dataspace.publicationDetail.policyRequestToast')
                   )
                 }
                 className="text-xs text-primary-700 hover:text-primary-800 underline"
               >
-                None of these fit? Request a new policy.
+                {t('dataspace.publicationDetail.requestNewPolicyLink')}
               </button>
             </div>
           </div>
@@ -608,7 +627,7 @@ function PublishModal({
             {selectedPolicy ? (
               <div>
                 <p className="text-xs font-medium text-[#6b7280] uppercase tracking-wider mb-3">
-                  Policy obligations
+                  {t('dataspace.publicationDetail.policyObligationsLabel')}
                 </p>
                 <PublishWizardPolicyPreview policy={selectedPolicy} />
               </div>
@@ -616,7 +635,7 @@ function PublishModal({
               <div className="h-full min-h-[160px] rounded-[10px] border-2 border-dashed border-[#e5e7eb] flex flex-col items-center justify-center text-center p-6">
                 <Shield className="w-8 h-8 text-[#d1d5db] mb-3" />
                 <p className="text-sm text-[#9ca3af]">
-                  Select a policy to see its obligations
+                  {t('dataspace.publicationDetail.selectPolicyPlaceholder')}
                 </p>
               </div>
             )}
@@ -630,21 +649,29 @@ function PublishModal({
           <div className="space-y-5">
             <div>
               <p className="text-sm font-medium text-[#374151] mb-3">
-                Visibility in catalogue
+                {t('dataspace.publicationDetail.visibilityInCatalogueLabel')}
               </p>
               <div className="grid grid-cols-2 gap-3">
                 {[
                   {
                     val: 'LISTED' as const,
                     Icon: Eye,
-                    title: 'Listed',
-                    desc: 'Shown in the catalogue — any member can discover it.',
+                    title: t(
+                      'dataspace.publicationDetail.visibilityListedTitle'
+                    ),
+                    desc: t(
+                      'dataspace.publicationDetail.visibilityListedDescription'
+                    ),
                   },
                   {
                     val: 'UNLISTED' as const,
                     Icon: EyeOff,
-                    title: 'Unlisted',
-                    desc: 'Hidden from browse — accessible only via direct link.',
+                    title: t(
+                      'dataspace.publicationDetail.visibilityUnlistedTitle'
+                    ),
+                    desc: t(
+                      'dataspace.publicationDetail.visibilityUnlistedDescription'
+                    ),
                   },
                 ].map(({ val, Icon, title, desc }) => (
                   <button
@@ -675,12 +702,10 @@ function PublishModal({
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-sm font-medium text-[#111827]">
-                    Review each request myself
+                    {t('dataspace.publicationDetail.manualReviewLabel')}
                   </p>
                   <p className="text-xs text-[#6b7280] mt-1.5 leading-5">
-                    When on, you approve or decline every incoming request
-                    before access is granted. When off, requests are handled
-                    automatically per the policy.
+                    {t('dataspace.publicationDetail.manualReviewDescription')}
                   </p>
                 </div>
                 <button
@@ -688,8 +713,12 @@ function PublishModal({
                   className="flex-shrink-0 mt-0.5 text-primary hover:text-primary-hover transition-colors"
                   aria-label={
                     manualReview
-                      ? 'Turn off manual review'
-                      : 'Turn on manual review'
+                      ? t(
+                          'dataspace.publicationDetail.turnOffManualReviewAriaLabel'
+                        )
+                      : t(
+                          'dataspace.publicationDetail.turnOnManualReviewAriaLabel'
+                        )
                   }
                 >
                   {manualReview ? (
@@ -705,7 +734,7 @@ function PublishModal({
           {/* Preview card */}
           <div>
             <p className="text-xs font-medium text-[#6b7280] uppercase tracking-wider mb-3">
-              What others will see
+              {t('dataspace.publicationDetail.whatOthersWillSeeLabel')}
             </p>
             {selectedDp && selectedDataspace ? (
               <div className="bg-gray-50 rounded-[12px] border border-dashed border-[#e5e7eb] p-5">
@@ -714,7 +743,9 @@ function PublishModal({
                     <Database className="w-5 h-5 text-primary" />
                   </div>
                   <div>
-                    <p className="text-xs text-[#9ca3af]">Your organization</p>
+                    <p className="text-xs text-[#9ca3af]">
+                      {t('dataspace.publicationDetail.yourOrganizationLabel')}
+                    </p>
                     <p className="text-[15px] font-semibold text-[#111827] mt-0.5">
                       {selectedDp.name}
                     </p>
@@ -733,7 +764,9 @@ function PublishModal({
                     <span>
                       {selectedPolicy?.name ?? (
                         <span className="italic text-[#9ca3af]">
-                          No policy selected
+                          {t(
+                            'dataspace.publicationDetail.noPolicySelectedLabel'
+                          )}
                         </span>
                       )}
                     </span>
@@ -742,26 +775,35 @@ function PublishModal({
                     {visibility === 'LISTED' ? (
                       <>
                         <Eye className="w-4 h-4 flex-shrink-0" />
-                        <span>Listed — discoverable in catalogue</span>
+                        <span>
+                          {t(
+                            'dataspace.publicationDetail.listedDiscoverableLabel'
+                          )}
+                        </span>
                       </>
                     ) : (
                       <>
                         <EyeOff className="w-4 h-4 flex-shrink-0" />
-                        <span>Unlisted — direct link only</span>
+                        <span>
+                          {t(
+                            'dataspace.publicationDetail.unlistedDirectLinkLabel'
+                          )}
+                        </span>
                       </>
                     )}
                   </div>
                 </div>
                 <p className="text-xs text-[#9ca3af] mt-4 pt-3 border-t border-[#e5e7eb]">
-                  Nothing goes live until an approver in your org gives
-                  approval.
+                  {t('dataspace.publicationDetail.nothingGoesLiveNotice')}
                 </p>
               </div>
             ) : (
               <div className="h-full min-h-[200px] rounded-[12px] border-2 border-dashed border-[#e5e7eb] flex flex-col items-center justify-center text-center p-6">
                 <Database className="w-8 h-8 text-[#d1d5db] mb-3" />
                 <p className="text-sm text-[#9ca3af]">
-                  Complete earlier steps to see the preview
+                  {t(
+                    'dataspace.publicationDetail.completeEarlierStepsPlaceholder'
+                  )}
                 </p>
               </div>
             )}
@@ -773,6 +815,7 @@ function PublishModal({
 }
 
 export default function PublicationDetailView() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { id } = router.query;
   const pubId = typeof id === 'string' ? id : undefined;
@@ -801,7 +844,7 @@ export default function PublicationDetailView() {
   if (!publication) {
     return (
       <div className="text-center py-24 text-[#6b7280]">
-        Publication not found.
+        {t('dataspace.publicationDetail.publicationNotFoundMessage')}
       </div>
     );
   }
@@ -815,21 +858,19 @@ export default function PublicationDetailView() {
 
   const handleRevoke = () => {
     setRevokeOpen(false);
-    toast.success(
-      'Publication revoked. Existing agreements and delivered data are unaffected.'
-    );
+    toast.success(t('dataspace.publicationDetail.publicationRevokedToast'));
   };
   const handleVisibility = () => {
     setVisibilityOpen(false);
     toast.success(
       publication.visibility === 'LISTED'
-        ? 'Publication is now unlisted — it will no longer appear in the catalogue.'
-        : 'Publication is now listed — visible in the catalogue.'
+        ? t('dataspace.publicationDetail.publicationUnlistedToast')
+        : t('dataspace.publicationDetail.publicationListedToast')
     );
   };
   const handleCancel = () => {
     setCancelOpen(false);
-    toast.success('Publication submission cancelled.');
+    toast.success(t('dataspace.publicationDetail.cancelSubmissionToast'));
     router.push('/dataspace/publications');
   };
 
@@ -838,10 +879,10 @@ export default function PublicationDetailView() {
       <div className="flex flex-wrap items-center gap-2 mb-2">
         <span className="inline-flex items-center gap-1.5 rounded-[6px] px-2 py-0.5 text-[11px] font-medium border bg-primary/10 text-primary-700 border-primary/20">
           <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-          Sharing
+          {t('dataspace.publicationDetail.sharingBadgeLabel')}
         </span>
         <span className="text-[13px] text-[#6b7280]">
-          A data product you've offered to a dataspace
+          {t('dataspace.publicationDetail.sharingDescription')}
         </span>
       </div>
 
@@ -854,11 +895,13 @@ export default function PublicationDetailView() {
               visibility={publication.visibility}
             />
             <span className="text-[#6b7280]">
-              in{' '}
+              {t('dataspace.publicationDetail.inDataspaceConnector')}{' '}
               <span className="font-medium text-[#374151]">
                 {publication.dataspaceName}
               </span>{' '}
-              · asset {publication.assetId}
+              {t('dataspace.publicationDetail.assetIdLabel', {
+                assetId: publication.assetId,
+              })}
             </span>
           </span>
         }
@@ -870,16 +913,22 @@ export default function PublicationDetailView() {
                   variant="neutral"
                   size="md"
                   icon={Pencil}
-                  onClick={() => toast.info('Edit wizard would open here.')}
+                  onClick={() =>
+                    toast.info(
+                      t(
+                        'dataspace.publicationDetail.editWizardPlaceholderToast'
+                      )
+                    )
+                  }
                 >
-                  Edit
+                  {t('dataspace.publicationDetail.editButton')}
                 </Button>
                 <Button
                   variant="danger"
                   size="md"
                   onClick={() => setCancelOpen(true)}
                 >
-                  Cancel submission
+                  {t('dataspace.publicationDetail.cancelSubmissionButton')}
                 </Button>
               </>
             )}
@@ -892,8 +941,8 @@ export default function PublicationDetailView() {
                   onClick={() => setVisibilityOpen(true)}
                 >
                   {publication.visibility === 'LISTED'
-                    ? 'Make unlisted'
-                    : 'Make listed'}
+                    ? t('dataspace.publicationDetail.makeUnlistedButton')
+                    : t('dataspace.publicationDetail.makeListedButton')}
                 </Button>
                 <Button
                   variant="danger"
@@ -901,7 +950,7 @@ export default function PublicationDetailView() {
                   icon={Ban}
                   onClick={() => setRevokeOpen(true)}
                 >
-                  Revoke
+                  {t('dataspace.publicationDetail.revokeButton')}
                 </Button>
               </>
             )}
@@ -912,7 +961,7 @@ export default function PublicationDetailView() {
                 icon={RefreshCw}
                 onClick={() => setRepublishOpen(true)}
               >
-                Republish
+                {t('dataspace.publicationDetail.republishButton')}
               </Button>
             )}
           </div>
@@ -922,7 +971,7 @@ export default function PublicationDetailView() {
       {publication.status === 'REJECTED' && publication.rejectedReason && (
         <div className="bg-red-50 border border-red-200 rounded-[12px] p-4 mb-6">
           <p className="text-sm font-medium text-red-900 mb-1">
-            Approval rejected
+            {t('dataspace.publicationDetail.approvalRejectedHeading')}
           </p>
           <p className="text-sm text-red-800">{publication.rejectedReason}</p>
         </div>
@@ -932,7 +981,7 @@ export default function PublicationDetailView() {
         publication.dataspaceRefusedReason && (
           <div className="bg-orange-50 border border-orange-200 rounded-[12px] p-4 mb-6">
             <p className="text-sm font-medium text-orange-900 mb-1">
-              Refused by the dataspace after approval
+              {t('dataspace.publicationDetail.refusedByDataspaceHeading')}
             </p>
             <p className="text-sm text-orange-800">
               {publication.dataspaceRefusedReason}
@@ -943,9 +992,16 @@ export default function PublicationDetailView() {
       {/* Sub-tabs (inner) */}
       <Tabs<Tab>
         tabs={[
-          { key: 'overview', label: 'Overview' },
-          { key: 'requests', label: 'Requests', count: transfers?.length },
-          { key: 'audit', label: 'Audit' },
+          {
+            key: 'overview',
+            label: t('dataspace.publicationDetail.overviewTab'),
+          },
+          {
+            key: 'requests',
+            label: t('dataspace.publicationDetail.requestsTab'),
+            count: transfers?.length,
+          },
+          { key: 'audit', label: t('dataspace.publicationDetail.auditTab') },
         ]}
         activeKey={tab}
         onChange={setTab}
@@ -957,12 +1013,12 @@ export default function PublicationDetailView() {
             {/* Asset details */}
             <div className="bg-white border border-[#ebe6e8] rounded-lg p-6">
               <h3 className="text-base font-medium text-[#111827] mb-4">
-                Asset details
+                {t('dataspace.publicationDetail.assetDetailsHeading')}
               </h3>
               <div className="grid grid-cols-2 gap-4">
                 <div className="min-w-0">
                   <p className="text-xs text-[#6b7280] mb-1">
-                    Source data product
+                    {t('dataspace.publicationDetail.sourceDataProductLabel')}
                   </p>
                   <Link
                     href={`/data-products/${publication.dataProductId}`}
@@ -975,25 +1031,33 @@ export default function PublicationDetailView() {
                   </Link>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs text-[#6b7280] mb-1">Domain</p>
+                  <p className="text-xs text-[#6b7280] mb-1">
+                    {t('dataspace.publicationDetail.domainLabel')}
+                  </p>
                   <p className="text-sm text-[#111827] truncate">
                     {publication.dataProductDomain}
                   </p>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs text-[#6b7280] mb-1">Output port</p>
+                  <p className="text-xs text-[#6b7280] mb-1">
+                    {t('dataspace.publicationDetail.outputPortLabel')}
+                  </p>
                   <p className="text-sm text-[#111827] font-mono break-all">
                     {publication.outputPort}
                   </p>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs text-[#6b7280] mb-1">Dataspace</p>
+                  <p className="text-xs text-[#6b7280] mb-1">
+                    {t('dataspace.publicationDetail.dataspaceLabel')}
+                  </p>
                   <p className="text-sm text-[#111827] truncate">
                     {publication.dataspaceName}
                   </p>
                 </div>
                 <div className="col-span-2">
-                  <p className="text-xs text-[#6b7280] mb-1">Description</p>
+                  <p className="text-xs text-[#6b7280] mb-1">
+                    {t('dataspace.publicationDetail.descriptionLabel')}
+                  </p>
                   <p className="text-sm text-[#374151] leading-6">
                     {publication.description}
                   </p>
@@ -1004,7 +1068,7 @@ export default function PublicationDetailView() {
             {/* Policy */}
             <div className="bg-white border border-[#ebe6e8] rounded-lg p-6">
               <h3 className="text-base font-medium text-[#111827] mb-4">
-                Governing policy
+                {t('dataspace.publicationDetail.governingPolicyHeading')}
               </h3>
               {policy && <PolicySummary policy={policy} />}
             </div>
@@ -1014,32 +1078,42 @@ export default function PublicationDetailView() {
           <div className="space-y-6">
             <div className="bg-white border border-[#ebe6e8] rounded-lg p-6">
               <h3 className="text-base font-medium text-[#111827] mb-4">
-                Timeline
+                {t('dataspace.publicationDetail.timelineHeading')}
               </h3>
               <ol className="space-y-4 text-sm">
                 <li>
-                  <p className="text-xs text-[#6b7280]">Submitted</p>
+                  <p className="text-xs text-[#6b7280]">
+                    {t('dataspace.publicationDetail.timelineSubmittedLabel')}
+                  </p>
                   <p className="text-[#111827]">
                     {formatDateTime(publication.submittedAt)}
                   </p>
                   <p className="text-xs text-[#6b7280]">
-                    by {publication.submittedBy}
+                    {t('dataspace.publicationDetail.timelineByLabel', {
+                      name: publication.submittedBy,
+                    })}
                   </p>
                 </li>
                 {publication.approvedAt && (
                   <li>
-                    <p className="text-xs text-[#6b7280]">Approved</p>
+                    <p className="text-xs text-[#6b7280]">
+                      {t('dataspace.publicationDetail.timelineApprovedLabel')}
+                    </p>
                     <p className="text-[#111827]">
                       {formatDateTime(publication.approvedAt)}
                     </p>
                     <p className="text-xs text-[#6b7280]">
-                      by {publication.approvedBy}
+                      {t('dataspace.publicationDetail.timelineByLabel', {
+                        name: publication.approvedBy,
+                      })}
                     </p>
                   </li>
                 )}
                 {publication.revokedAt && (
                   <li>
-                    <p className="text-xs text-[#6b7280]">Revoked</p>
+                    <p className="text-xs text-[#6b7280]">
+                      {t('dataspace.publicationDetail.timelineRevokedLabel')}
+                    </p>
                     <p className="text-[#111827]">
                       {formatDateTime(publication.revokedAt)}
                     </p>
@@ -1050,16 +1124,20 @@ export default function PublicationDetailView() {
 
             <div className="bg-white border border-[#ebe6e8] rounded-lg p-6">
               <h3 className="text-base font-medium text-[#111827] mb-4">
-                Traffic
+                {t('dataspace.publicationDetail.trafficHeading')}
               </h3>
               <div className="flex justify-between mb-3">
-                <span className="text-sm text-[#6b7280]">Catalogue views</span>
+                <span className="text-sm text-[#6b7280]">
+                  {t('dataspace.publicationDetail.catalogueViewsLabel')}
+                </span>
                 <span className="text-sm font-medium text-[#111827]">
                   {publication.viewsCount}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-sm text-[#6b7280]">Requests</span>
+                <span className="text-sm text-[#6b7280]">
+                  {t('dataspace.publicationDetail.trafficRequestsLabel')}
+                </span>
                 <span className="text-sm font-medium text-[#111827]">
                   {publication.requestsCount}
                 </span>
@@ -1077,13 +1155,13 @@ export default function PublicationDetailView() {
             rows={transfers ?? []}
             emptyState={
               <div className="py-16 text-center text-[#6b7280]">
-                No requests yet on this publication.
+                {t('dataspace.publicationDetail.noRequestsEmptyState')}
               </div>
             }
             columns={[
               {
                 key: 'org',
-                header: 'Requesting org',
+                header: t('dataspace.publicationDetail.requestingOrgColumn'),
                 mobilePrimary: true,
                 render: (t) => (
                   <div>
@@ -1098,7 +1176,7 @@ export default function PublicationDetailView() {
               },
               {
                 key: 'agreement',
-                header: 'Agreement',
+                header: t('dataspace.publicationDetail.agreementColumn'),
                 render: (t) => (
                   <span className="text-sm text-[#374151] font-mono truncate block">
                     {t.agreementId}
@@ -1107,7 +1185,7 @@ export default function PublicationDetailView() {
               },
               {
                 key: 'requested',
-                header: 'Requested',
+                header: t('dataspace.publicationDetail.requestedColumn'),
                 render: (t) => (
                   <span className="text-sm text-[#6b7280]">
                     {formatDateTime(t.requestedAt)}
@@ -1116,7 +1194,7 @@ export default function PublicationDetailView() {
               },
               {
                 key: 'status',
-                header: 'Request status',
+                header: t('dataspace.publicationDetail.requestStatusColumn'),
                 render: (t) => <TransferStatusChip status={t.status} />,
               },
             ]}
@@ -1127,12 +1205,14 @@ export default function PublicationDetailView() {
       {tab === 'audit' && (
         <div className="bg-white border border-[#ebe6e8] rounded-lg p-6">
           <h3 className="text-base font-medium text-[#111827] mb-4">
-            Audit trail for this publication
+            {t('dataspace.publicationDetail.auditTrailHeading')}
           </h3>
           <ActivityFeed
             activities={auditEventsToActivityFeedItems(audit ?? [])}
             isLoading={auditLoading}
-            noActivityLabel="No audit events yet for this publication."
+            noActivityLabel={t(
+              'dataspace.publicationDetail.noAuditEventsLabel'
+            )}
             eventMeta={DATASPACE_EVENT_META}
           />
         </div>
@@ -1149,10 +1229,10 @@ export default function PublicationDetailView() {
         <ConfirmationModal
           onClose={() => setRevokeOpen(false)}
           variant="danger"
-          title="Revoke this publication?"
-          message="Revoking withdraws this asset from the dataspace catalogue and stops all future and in-flight transfers. Existing agreements are not deleted — they are immutable — and data already delivered cannot be recalled. You can republish later."
-          confirmLabel="Revoke publication"
-          cancelLabel="Cancel"
+          title={t('dataspace.publicationDetail.revokeConfirmTitle')}
+          message={t('dataspace.publicationDetail.revokeConfirmMessage')}
+          confirmLabel={t('dataspace.publicationDetail.revokeConfirmButton')}
+          cancelLabel={t('dataspace.publicationDetail.cancelButton')}
           onConfirm={handleRevoke}
         />
       )}
@@ -1162,16 +1242,16 @@ export default function PublicationDetailView() {
           variant="warning"
           title={
             publication.visibility === 'LISTED'
-              ? 'Make this publication unlisted?'
-              : 'Make this publication listed?'
+              ? t('dataspace.publicationDetail.makeUnlistedConfirmTitle')
+              : t('dataspace.publicationDetail.makeListedConfirmTitle')
           }
           message={
             publication.visibility === 'LISTED'
-              ? 'Unlisted publications remain accessible via direct link and existing agreements, but stop appearing in the dataspace catalogue.'
-              : 'Listed publications appear in the dataspace catalogue and are discoverable by other organizations.'
+              ? t('dataspace.publicationDetail.makeUnlistedConfirmMessage')
+              : t('dataspace.publicationDetail.makeListedConfirmMessage')
           }
-          confirmLabel="Confirm"
-          cancelLabel="Cancel"
+          confirmLabel={t('dataspace.publicationDetail.confirmButton')}
+          cancelLabel={t('dataspace.publicationDetail.cancelButton')}
           onConfirm={handleVisibility}
         />
       )}
@@ -1179,10 +1259,12 @@ export default function PublicationDetailView() {
         <ConfirmationModal
           onClose={() => setCancelOpen(false)}
           variant="danger"
-          title="Cancel this submission?"
-          message="This publication will be withdrawn from the approval queue. You can start a new submission at any time."
-          confirmLabel="Cancel submission"
-          cancelLabel="Keep it"
+          title={t('dataspace.publicationDetail.cancelSubmissionConfirmTitle')}
+          message={t(
+            'dataspace.publicationDetail.cancelSubmissionConfirmMessage'
+          )}
+          confirmLabel={t('dataspace.publicationDetail.cancelSubmissionButton')}
+          cancelLabel={t('dataspace.publicationDetail.keepItButton')}
           onConfirm={handleCancel}
         />
       )}

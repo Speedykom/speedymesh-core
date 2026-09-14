@@ -10,6 +10,10 @@ from .models import AccessToken, DataProduct, ExposedDataProduct, ValidationResu
 
 class DataProductSerializer(serializers.ModelSerializer):
     tags = serializers.PrimaryKeyRelatedField(queryset=Tag.objects.all(), many=True, required=False)
+    # `domain` stays the raw FK id (existing create/update callers send that
+    # id); this adds the human-readable name for display without touching
+    # the writable field's contract.
+    domain_name = serializers.CharField(source="domain.name", read_only=True, default=None)
 
     class Meta:
         model = DataProduct
@@ -29,6 +33,7 @@ class DataProductSerializer(serializers.ModelSerializer):
             "organization",
             "team",
             "domain",
+            "domain_name",
             "access_type",
             "enable_preview",
             "metadata",

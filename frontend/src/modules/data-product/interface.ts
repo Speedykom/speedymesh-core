@@ -43,6 +43,7 @@ export interface DataProduct {
   organization: string;
   team: Team;
   domain?: string;
+  domain_name?: string | null;
   scheduleDate: Date | undefined;
   scheduleInterval: string;
   nextExecution: Date;
@@ -119,6 +120,7 @@ export interface DataProductCreateUpdateRequest {
   organization: string;
   team: Team;
   domain: string;
+  domain_name?: string | null;
   access_type?: string;
   tags: string[];
   enable_preview?: boolean;

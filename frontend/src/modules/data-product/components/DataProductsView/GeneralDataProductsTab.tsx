@@ -4,6 +4,8 @@ import type { DataProduct, Tag } from '@/modules/data-product/interface';
 import {
   dataProductApi,
   useGetTagsQuery,
+  useGetDataProductHasDataQuery,
+  useGetDataProductPreviewQuery,
 } from '@/modules/data-product/data-product';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '@/modules/auth/auth';
@@ -13,6 +15,13 @@ import Section from '@/common/components/ui/Section';
 
 interface GeneralDataProductsProps {
   dataProduct: DataProduct;
+}
+
+function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
 export default function GeneralDataProducts({
@@ -68,18 +77,69 @@ export default function GeneralDataProducts({
   const formattedLastUpdate = dataProduct.last_update
     ? new Date(dataProduct.last_update).toLocaleDateString('en-GB')
     : '—';
+  const formattedCreatedAt = dataProduct.creation_date
+    ? new Date(dataProduct.creation_date).toLocaleDateString('en-GB')
+    : '—';
+
+  const { data: hasDataResp } = useGetDataProductHasDataQuery(
+    { dataProductId: dataProduct.id },
+    { skip: !dataProduct.id }
+  );
+  const { data: previewStats } = useGetDataProductPreviewQuery(
+    { id: dataProduct.id },
+    { skip: !dataProduct.id || !hasDataResp?.has_data }
+  );
+  const formattedSize =
+    hasDataResp?.size != null ? formatBytes(hasDataResp.size) : '—';
+  const formattedRecords = previewStats?.total_rows ?? '—';
 
   return (
     <section className="flex flex-col gap-4">
-      {/* Row 1: ACCESS TYPE | LAST UPDATE — merged into one Overview section */}
+      {/* Row 1: ACCESS TYPE · DOMAIN · CREATED AT · TOTAL SIZE · RECORDS ·
+          LAST UPDATE — merged into one Overview section, a balanced 2x3
+          grid. Size/records come from the real MinIO/parquet data
+          (SPEED-1096 retired the dead Druid segment info this used to try to
+          read). */}
       <Section title={t('common.overview') || 'Overview'}>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
           <div className="border border-[#EBE6E8] rounded-[8px] p-4 flex flex-col gap-2">
             <span className="text-[12px] font-semibold leading-4 text-[#717171]">
               {t('dataProductDetails.firstCardAccessTypeLabel')}
             </span>
             <span className="text-[14px] font-medium leading-5 text-[#0B0B0B] capitalize">
               {dataProduct.access_type || '—'}
+            </span>
+          </div>
+          <div className="border border-[#EBE6E8] rounded-[8px] p-4 flex flex-col gap-2">
+            <span className="text-[12px] font-semibold leading-4 text-[#717171]">
+              {t('dataProductDetails.domainLabel') || 'Domain'}
+            </span>
+            <span className="text-[14px] font-medium leading-5 text-[#0B0B0B]">
+              {dataProduct.domain_name || '—'}
+            </span>
+          </div>
+          <div className="border border-[#EBE6E8] rounded-[8px] p-4 flex flex-col gap-2">
+            <span className="text-[12px] font-semibold leading-4 text-[#717171]">
+              {t('analyticsDataModel.createdAt') || 'Created at'}
+            </span>
+            <span className="text-[14px] font-medium leading-5 text-[#0B0B0B]">
+              {formattedCreatedAt}
+            </span>
+          </div>
+          <div className="border border-[#EBE6E8] rounded-[8px] p-4 flex flex-col gap-2">
+            <span className="text-[12px] font-semibold leading-4 text-[#717171]">
+              {t('analyticsDataModel.totalSize') || 'Total Size'}
+            </span>
+            <span className="text-[14px] font-medium leading-5 text-[#0B0B0B]">
+              {formattedSize}
+            </span>
+          </div>
+          <div className="border border-[#EBE6E8] rounded-[8px] p-4 flex flex-col gap-2">
+            <span className="text-[12px] font-semibold leading-4 text-[#717171]">
+              {t('analyticsDataModel.records') || 'Records'}
+            </span>
+            <span className="text-[14px] font-medium leading-5 text-[#0B0B0B]">
+              {formattedRecords}
             </span>
           </div>
           <div className="border border-[#EBE6E8] rounded-[8px] p-4 flex flex-col gap-2">

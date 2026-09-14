@@ -12,13 +12,10 @@ import {
   Database,
   Edit3,
   Eye,
-  HardDrive,
   KeyRound,
-  Layers,
   Lock,
   Package,
   Share2,
-  Tag,
   Trash2,
   User,
   Users,
@@ -49,7 +46,6 @@ import {
 import {
   useGetProcessQuery,
   useGetDagByIdQuery,
-  useGetDatasourceInfoQuery,
 } from '@/modules/process/process';
 import { useGetUserRolesQuery } from '@modules/user/user';
 import type { DagDetails } from '@/modules/process/interface';
@@ -76,12 +72,6 @@ import Button from '@/common/components/ui/Button';
 
 const { publicRuntimeConfig } = getConfig();
 
-function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-}
 function DataProductPreviewTab({
   dataProductId,
   hideMeta,
@@ -230,12 +220,6 @@ export default function DataProductDetailsPage() {
     dagData?.next_dagrun === null || dagData?.next_dagrun === undefined
       ? t('dataProductDetails.nextExecutionOnceText')
       : new Date(dagData.next_dagrun).toLocaleDateString();
-
-  const { data: datasourceInfo, isLoading: dsInfoLoading } =
-    useGetDatasourceInfoQuery(dataProduct?.name ?? '', {
-      skip: !dataProduct?.name,
-    });
-  const dsInfo = datasourceInfo as any;
 
   const {
     isLoading: rolesLoading,
@@ -686,82 +670,6 @@ export default function DataProductDetailsPage() {
             accent="bg-primary/10 text-primary"
           />
         </div>
-
-        {/* Data model cards */}
-        {dsInfoLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {[...Array(3)].map((_, i) => (
-              <div
-                key={i}
-                className="bg-white border border-[#EBE6E8] rounded-xl px-5 py-4 flex flex-col gap-3 animate-pulse"
-              >
-                <div className="w-8 h-8 bg-gray-100 rounded-lg" />
-                <div>
-                  <div className="h-2.5 w-16 bg-gray-200 rounded mb-2" />
-                  <div className="h-4 w-24 bg-gray-200 rounded" />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : dsInfo ? (
-          <>
-            {/* Segments · Total Size · Created At */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <StatCard
-                variant="hero"
-                label={t('analyticsDataModel.segmentCount') || 'Segments'}
-                value={dsInfo.segments_count ?? '—'}
-                icon={Layers}
-                accent="bg-indigo-50 text-indigo-500"
-              />
-              <StatCard
-                variant="hero"
-                label={t('analyticsDataModel.totalSize') || 'Total Size'}
-                value={
-                  dsInfo.total_size != null
-                    ? formatBytes(dsInfo.total_size)
-                    : '—'
-                }
-                icon={HardDrive}
-                accent="bg-orange-50 text-orange-500"
-              />
-              <StatCard
-                variant="hero"
-                label={t('analyticsDataModel.createdAt') || 'Created At'}
-                value={dsInfo.properties?.created ?? '—'}
-                icon={Database}
-                accent="bg-green-50 text-green-600"
-              />
-            </div>
-
-            {/* Dimensions — full-width card */}
-            <div className="bg-white border border-[#EBE6E8] rounded-xl px-5 py-4 flex flex-col gap-3 shadow-sm">
-              <div className="w-8 h-8 bg-rose-50 rounded-lg flex items-center justify-center">
-                <Tag className="w-4 h-4 text-rose-500" />
-              </div>
-              <div>
-                <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-2">
-                  {t('analyticsDataModel.dimensions') || 'Dimensions'}
-                </p>
-                {Array.isArray(dsInfo.last_segment?.dimensions) &&
-                dsInfo.last_segment.dimensions.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5">
-                    {dsInfo.last_segment.dimensions.map((dim: string) => (
-                      <span
-                        key={dim}
-                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-medium bg-gray-50 border border-[#EBE6E8] text-[#0b0b0b]"
-                      >
-                        {dim}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-[15px] font-semibold text-[#0b0b0b]">—</p>
-                )}
-              </div>
-            </div>
-          </>
-        ) : null}
 
         {/* Unified tab bar
             Access control matrix:

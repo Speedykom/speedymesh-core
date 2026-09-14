@@ -1367,6 +1367,7 @@
     "errorLoadingHistory": "Failed to load validation history",
     "errorLoadingValidationResult": " Failed to load validation result: no results have been saved",
     "noValidationResultNoData": "No validation results available; the data product has no data to validate",
+    "domainLabel": "Domain",
     "firstCardAccessTypeLabel": "Access Type",
     "firstCardDescriptionLabel": "Description",
     "firstCardNameLabel": "Name",

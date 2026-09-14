@@ -28,7 +28,13 @@ from utils.aead import AeadError, decrypt_text, encrypt_text
 from utils.audit_logger import log_pipeline_created, log_pipeline_deleted
 from utils.clamav import ClamAVScanError, scan_file_for_viruses, virus_scan_unavailable_response
 from utils.hop_pipeline_generator import generate_hop_pipeline
-from utils.keycloak_auth import get_current_user_id, get_user_by_id, retrieve_current_user_id
+from utils.keycloak_auth import (
+    DataProductScope,
+    get_current_user_id,
+    get_user_by_id,
+    retrieve_current_user_id,
+    user_has_dp_permission,
+)
 from utils.minio import client
 from utils.ssrf_guard import UnsafeURLError, validate_allowlisted_https_url
 from utils.update_hpl_file import update_cohis_pipeline_template, update_hpl_file_data, update_hpl_file_password
@@ -631,6 +637,11 @@ class MergePipelineCreateView(APIView):
             schema = data_product.get("schema", {})
             schemas[dag_id] = schema
             data_product_instance = DataProduct.objects.get(name=dag_id)
+            if not user_has_dp_permission(request, str(data_product_instance.id), DataProductScope.CONSUME):
+                return Response(
+                    {"status": "Fail", "message": f"You do not have permission to use data product '{dag_id}'."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
             owner_id = data_product_instance.owner_id
             data_product_path = f"{owner_id}/{dag_display_name}/{dag_id}.parquet"
             pipeline_input_path = f"{external_files_prefix(user_id)}{dag_id}.parquet"

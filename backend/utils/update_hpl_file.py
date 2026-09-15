@@ -127,6 +127,25 @@ def update_hpl_file_data(
     if not found:
         raise ValueError("The DHIS2 template carries no analytics request to configure")
 
+    # The period is read twice. The analytics URL above asks DHIS2 for it, and
+    # the ``Data period`` row generator carries it downstream to the switch that
+    # picks the date conversion for that period type. Only the URL was written,
+    # so a monthly request was converted by the weekly branch and died on the
+    # first row (SPEED-1085).
+    period_written = False
+    for transform in root.findall("transform"):
+        if transform.findtext("type") != "RowGenerator":
+            continue
+        for field in transform.findall("fields/field"):
+            if field.findtext("name") == "period":
+                nullif = field.find("nullif")
+                if nullif is None:
+                    nullif = ET.SubElement(field, "nullif")
+                nullif.text = period
+                period_written = True
+    if not period_written:
+        raise ValueError("The DHIS2 template carries no period row generator to configure")
+
     if base_url:
         point_every_call_at(root, base_url)
 

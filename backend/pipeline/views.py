@@ -47,6 +47,8 @@ from .validator import check_pipeline_validity
 logger = logging.getLogger(__name__)
 DHIS2_PASSWORD_CONTEXT = "password:dhis2"
 HOP_PASSWORD_CONTEXT = "password:hop"
+# What hop-encrypt.sh returns on success, and the only thing worth storing.
+HOP_ENCRYPTED_PASSWORD = re.compile(r"Encrypted [0-9a-zA-Z]+")
 PIPELINES_BUCKET = "pipelines"
 
 
@@ -400,6 +402,23 @@ class PipelineListView(APIView):
                     if container is None:
                         raise hop_manager.HopServerNotFound(hop_manager.hop_server_reference())
                     command = [
+                        # The executor attaches the JMX exporter through
+                        # JAVA_TOOL_OPTIONS (in the runtime environment), and every JVM
+                        # started in that container inherits it. The long lived
+                        # Hop server already holds the agent's port, so a second
+                        # JVM aborts in JNI_CreateJavaVM before it reaches main.
+                        #
+                        # UNSET it, do not blank it. A JVM started with an empty
+                        # JAVA_TOOL_OPTIONS still announces "Picked up
+                        # JAVA_TOOL_OPTIONS:" on stderr, exec_run merges stderr
+                        # into the output unless it is demultiplexed, and this
+                        # output is written straight into the pipeline as the
+                        # encrypted password. Measured in the container:
+                        #   JAVA_TOOL_OPTIONS=       -> "Picked up ..." + "Encrypted ..."
+                        #   env -u JAVA_TOOL_OPTIONS -> "Encrypted ..."
+                        "env",
+                        "-u",
+                        "JAVA_TOOL_OPTIONS",
                         "/opt/hop/hop-encrypt.sh",
                         "-hop",
                         decrypt_text(
@@ -407,7 +426,9 @@ class PipelineListView(APIView):
                             context=HOP_PASSWORD_CONTEXT,
                         ),
                     ]
-                    result = container.exec_run(command)
+                    # demux so a future warning on stderr can never be mistaken
+                    # for ciphertext, whatever the image decides to print.
+                    result = container.exec_run(command, demux=True)
                 except AeadError:
                     raise
                 except hop_manager.HopServerNotFound as missing:
@@ -422,12 +443,30 @@ class PipelineListView(APIView):
                         {"status": "error", "message": "Docker container error"},
                     )
 
+                # demux=True makes docker-py return a (stdout, stderr) pair; either
+                # side may be None but the pair is guaranteed. Unpack it directly so
+                # that losing demux in a later refactor raises here, instead of
+                # quietly handing the merged stream back as the password.
+                stdout, stderr = result.output
                 if result.exit_code == 0:
-                    encryptedPassword = result.output.decode().strip()
+                    encryptedPassword = (stdout or b"").decode().strip()
+                    # Hop returns "Encrypted <hash>" and that whole string is the
+                    # value the pipeline stores. Anything else means the helper
+                    # printed something we would otherwise save as a password.
+                    if not HOP_ENCRYPTED_PASSWORD.fullmatch(encryptedPassword):
+                        logger.error("The password helper returned an unexpected shape; refusing to store it")
+                        pipeline.delete()  # Cleanup on failure
+                        return Response(
+                            {"status": "error", "message": "Password encryption returned an unexpected result"},
+                            status=500,
+                        )
                 else:
                     pipeline.delete()  # Cleanup on failure
                     return Response(
-                        {"status": "error", "message": f"Password encryption failed: {result.output.decode()}"},
+                        {
+                            "status": "error",
+                            "message": f"Password encryption failed: {(stderr or stdout or b'').decode()}",
+                        },
                         status=500,
                     )
 

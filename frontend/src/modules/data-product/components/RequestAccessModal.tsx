@@ -185,6 +185,9 @@ export function RequestAccessModal({
 
   const purposes = i18n.language === 'fr' ? PURPOSES_FR : PURPOSES_EN;
 
+  const canSubmit =
+    !!selectedPurpose && !(consumerChoice === 'TEAM' && !selectedTeam);
+
   if (requestedProduct && product) {
     return (
       <ConfirmationModal
@@ -321,6 +324,11 @@ export function RequestAccessModal({
                 )}
                 options={purposes.map((p) => ({ label: p, value: p }))}
               />
+              {!selectedPurpose && (
+                <p className="text-[12px] text-[#6b7280]">
+                  {t('dataCatalog.requestAccessModal.purposeRequiredHint')}
+                </p>
+              )}
             </div>
 
             {/* Actions */}
@@ -332,6 +340,7 @@ export function RequestAccessModal({
                 variant="primary"
                 size="lg"
                 loading={submitting}
+                disabled={!canSubmit}
                 onClick={handleSubmit}
               >
                 {t('dataCatalog.requestAccessModal.submitButton')}

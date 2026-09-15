@@ -553,6 +553,7 @@
       "subtitle": "Request access to",
       "purposeLabel": "Purpose",
       "purposePlaceholder": "Select a purpose...",
+      "purposeRequiredHint": "Select a purpose to enable the submit button.",
       "scopeLabel": "Access Scope",
       "scopePersonal": "Personal",
       "scopePersonalDesc": "Access will be granted only to you",

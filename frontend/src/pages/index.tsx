@@ -282,7 +282,7 @@ function scrollTo(id: string) {
 
 function Nav({ onGetStarted }: { onGetStarted: () => void }) {
   return (
-    <nav className="sticky top-0 z-50 bg-white border-b border-gray-100 relative overflow-hidden">
+    <nav className="site-nav sticky top-0 z-50 bg-white border-b border-gray-100 relative overflow-hidden">
       <ScrollProgress />
       <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-[64px] h-[76px] flex items-center justify-between gap-8">
         <Image
@@ -1639,7 +1639,7 @@ function CTA({ onGetStarted }: { onGetStarted: () => void }) {
 /* ── Footer ──────────────────────────────────────────────────── */
 function Footer() {
   return (
-    <footer className="bg-[#f5f6f7] border-t border-gray-200">
+    <footer className="site-footer bg-[#f5f6f7] border-t border-gray-200">
       <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-[64px] py-14 grid grid-cols-2 md:grid-cols-4 gap-10">
         <div>
           <Image

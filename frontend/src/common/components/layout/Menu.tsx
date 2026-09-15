@@ -212,7 +212,7 @@ export const SideNavLinks = ({
   const activeAccent = (active: boolean) =>
     active ? (
       <span
-        className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-primary"
+        className="nav-active-accent absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-primary"
         aria-hidden="true"
       />
     ) : null;

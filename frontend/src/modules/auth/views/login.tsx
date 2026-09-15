@@ -46,7 +46,7 @@ export default function LoginForm() {
             {t('login.LoginBtn')}
           </Button>
         </div>
-        <div>
+        <div className="logo-panel flex items-center justify-center">
           <Image
             src={branding.logos.main}
             width={400}

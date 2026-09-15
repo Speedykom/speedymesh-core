@@ -95,6 +95,31 @@ DATA_CONTRACT_WEBHOOK_ARN="arn:minio:sqs::$DATA_CONTRACT_WEBHOOK_IDENTIFIER:webh
 # create an alias to connect to minio container
 mc alias set minio-remote $MINIO_MC_REMOTE_SERVER_URL $MINIO_ROOT_USER $MINIO_ROOT_PASSWORD
 
+# The backend, Airflow and the data-contract S3 config all authenticate to
+# MinIO as BACKEND_MINIO_ACCESS_KEY/SECRET_KEY, but that
+# key was never registered as an actual MinIO IAM user anywhere in the repo —
+# every S3 call from the backend failed with InvalidAccessKeyId. `user add` is
+# idempotent (a rerun just resets the secret to the current env value), so no
+# existence check is needed.
+#
+# This must not block bucket creation below: an operator running with the
+# shipped empty default (or the root-key case just below) still needs the
+# buckets to exist, so a failure here is reported but non-fatal to the rest
+# of the script.
+if [ -z "${BACKEND_MINIO_ACCESS_KEY:-}" ] || [ -z "${BACKEND_MINIO_SECRET_KEY:-}" ]; then
+  echo "BACKEND_MINIO_ACCESS_KEY/BACKEND_MINIO_SECRET_KEY is not set; skipping backend IAM provisioning" >&2
+elif [ "$BACKEND_MINIO_ACCESS_KEY" = "$MINIO_ROOT_USER" ]; then
+  # MinIO refuses to create an IAM user whose access key matches the root
+  # user: `mc admin user add` exits "User is not allowed to be same as admin
+  # access key." On stacks where BACKEND_MINIO_ACCESS_KEY is set to the root
+  # credentials (the root user already has full access), there is nothing to
+  # provision.
+  echo "BACKEND_MINIO_ACCESS_KEY matches MINIO_ROOT_USER; skipping IAM user provisioning (root already has full access)" >&2
+else
+  mc admin user add "minio-remote" "$BACKEND_MINIO_ACCESS_KEY" "$BACKEND_MINIO_SECRET_KEY"
+  mc admin policy attach "minio-remote" readwrite --user "$BACKEND_MINIO_ACCESS_KEY"
+fi
+
 # create minio buckets
 create_bucket "minio-remote" "pipelines"
 create_bucket "minio-remote" "speedymesh"

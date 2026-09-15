@@ -47,3 +47,16 @@ def get_auth_token(requested_subject=None):
     sessions.append(tokens["refresh_token"])
     _thread_locals.keycloak_sessions = sessions
     return tokens
+
+
+def get_service_auth_token():
+    """
+    Obtain a token for the backend's own Keycloak service account, without
+    impersonating any application user.
+    """
+    keycloak = get_keycloak_openid()
+    return keycloak.token(
+        grant_type="client_credentials",
+        client_id=os.getenv("APP_CLIENT_ID") or os.getenv("CLIENT_ID"),
+        client_secret=os.getenv("CLIENT_SECRET"),
+    )

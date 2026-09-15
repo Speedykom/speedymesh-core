@@ -466,11 +466,40 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                       ref={uploadZoneRef}
                       size="sm"
                       disabled={isUploading}
+                      accept={{
+                        'text/csv': ['.csv'],
+                        'application/vnd.ms-excel': ['.xls'],
+                        'application/x-ole-storage': ['.xls'],
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':
+                          ['.xlsx'],
+                        'application/xml': ['.xml'],
+                        'text/xml': ['.xml'],
+                        'application/json': ['.json'],
+                        'application/octet-stream': ['.parquet'],
+                        'text/plain': ['.csv', '.xml', '.json'],
+                      }}
                       validator={(file) => {
                         if (!permittedCharactersRegex.test(file.name)) {
                           return {
                             code: 'invalid-filename',
                             message: t('hopUploadModal.invalidFilenameMessage'),
+                          };
+                        }
+                        const allowedExtensions = [
+                          '.csv',
+                          '.xls',
+                          '.xlsx',
+                          '.xml',
+                          '.json',
+                          '.parquet',
+                        ];
+                        const ext = file.name
+                          .slice(file.name.lastIndexOf('.'))
+                          .toLowerCase();
+                        if (!allowedExtensions.includes(ext)) {
+                          return {
+                            code: 'file-invalid-type',
+                            message: t('hopUploadModal.validationExtenstion'),
                           };
                         }
                         return null;
@@ -494,6 +523,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                       dragActiveLabel={t('hopUploadModal.dropFilesHere')}
                       helperText={t('hopUploadModal.dragDescription')}
                       dragActiveHelperText={t('hopUploadModal.drag')}
+                      footerText={t('hopUploadModal.supportedFormats')}
                       selectedFilesLabel={t('hopUploadModal.selectedFiles')}
                       fileCountLabel={t('hopUploadModal.fileCount')}
                       statusLabels={{

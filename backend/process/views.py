@@ -63,6 +63,10 @@ class AirflowInstance:
 
 SupersetUrl = os.getenv("SUPERSET_PUBLIC_URL")
 
+SUPERSET_LINK_TASK_ID = "link_dataset_to_superset"
+SUPERSET_DATASET_ID_XCOM = "superset_dataset_id"
+SUPERSET_DATASET_URL_XCOM = "superset_dataset_url"
+
 
 def _pipeline_file(name) -> Optional[str]:
     """Return the .hpl file name for a pipeline, or None when the name is not one.
@@ -570,9 +574,25 @@ class ProcessView(ViewSet):
         return airflow_dag_tasks_response, result
 
     def _get_dataset_info_internal(self, dag_id) -> Tuple[bool, Union[Tuple[int, str], None]]:
+        """Locate the Superset dataset the latest successful run linked.
+
+        The boolean reports whether the lookup could be carried out, not
+        whether a dataset was found. ``(True, None)`` is "Airflow answered and
+        this product has no dataset"; ``(False, None)`` is "Airflow could not
+        be reached, so nothing can be said". Only the second is a server error.
+
+        The two used to share a return value, so a DAG that succeeded without
+        ever running ``link_dataset_to_superset`` -- a skipped task, or an xcom
+        that has since expired -- was reported as a 500 and raised the support
+        toast on the data product page (SPEED-1082).
+        """
         route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns"
 
-        get_runs_response = requests.get(route, auth=(AirflowInstance.username, AirflowInstance.password))
+        try:
+            get_runs_response = requests.get(route, auth=(AirflowInstance.username, AirflowInstance.password))
+        except requests.RequestException:
+            logger.exception("Could not reach Airflow for the runs of %s", dag_id)
+            return [False, None]
 
         if not get_runs_response.ok:
             return [False, None]
@@ -585,20 +605,62 @@ class ProcessView(ViewSet):
         if len(successful_runs) == 0:
             return [True, None]
         last_run_id = successful_runs[0]["dag_run_id"]
-        get_dataset_id_route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns/{last_run_id}/taskInstances/link_dataset_to_superset/xcomEntries/superset_dataset_id"
-        get_dataset_id_response = requests.get(
-            get_dataset_id_route, auth=(AirflowInstance.username, AirflowInstance.password)
-        )
-        get_dataset_url_route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns/{last_run_id}/taskInstances/link_dataset_to_superset/xcomEntries/superset_dataset_url"
-        get_dataset_url_response = requests.get(
-            get_dataset_url_route, auth=(AirflowInstance.username, AirflowInstance.password)
-        )
 
-        if not (get_dataset_id_response.ok and get_dataset_url_response.ok):
+        values = {}
+        for key in (SUPERSET_DATASET_ID_XCOM, SUPERSET_DATASET_URL_XCOM):
+            xcom_route = (
+                f"{AirflowInstance.url}/dags/{dag_id}/dagRuns/{last_run_id}"
+                f"/taskInstances/{SUPERSET_LINK_TASK_ID}/xcomEntries/{key}"
+            )
+            try:
+                xcom_response = requests.get(xcom_route, auth=(AirflowInstance.username, AirflowInstance.password))
+            except requests.RequestException:
+                logger.exception("Could not reach Airflow for the %s xcom of %s", key, dag_id)
+                return [False, None]
+
+            if xcom_response.status_code == status.HTTP_404_NOT_FOUND:
+                logger.info(
+                    "Run %s of %s linked no Superset dataset: %s is absent",
+                    last_run_id,
+                    dag_id,
+                    key,
+                )
+                return [True, None]
+
+            if not xcom_response.ok:
+                logger.warning(
+                    "Airflow answered %s for the %s xcom of %s",
+                    xcom_response.status_code,
+                    key,
+                    dag_id,
+                )
+                return [False, None]
+
+            # A 200 whose body is not JSON (an HTML error page from a proxy in
+            # front of Airflow is the usual one) would otherwise raise straight
+            # out of the view. Every other Airflow answer here is handled, so
+            # this one is too: it means Airflow could not be read, not that the
+            # product has no dataset.
+            try:
+                payload = xcom_response.json()
+            except ValueError:
+                logger.warning("Airflow returned a non-JSON body for the %s xcom of %s", key, dag_id)
+                return [False, None]
+            if not isinstance(payload, dict):
+                logger.warning("Airflow returned an unexpected body for the %s xcom of %s", key, dag_id)
+                return [False, None]
+
+            values[key] = payload.get("value")
+
+        try:
+            dataset_id = int(values[SUPERSET_DATASET_ID_XCOM])
+        except (TypeError, ValueError):
+            # Airflow answered, but with something that is not a dataset id.
+            # That is a broken upstream, not an unlinked product.
+            logger.warning("Airflow returned an unusable %s for %s", SUPERSET_DATASET_ID_XCOM, dag_id)
             return [False, None]
 
-        dataset_id = int(get_dataset_id_response.json()["value"])
-        dataset_url = get_dataset_url_response.json()["value"]
+        dataset_url = values[SUPERSET_DATASET_URL_XCOM]
 
         return [True, [dataset_id, f"{SupersetUrl}{dataset_url}"]]
 

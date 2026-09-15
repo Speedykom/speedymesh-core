@@ -35,6 +35,7 @@ class AccessRequestSerializer(serializers.ModelSerializer):
             "requester",
             "requester_team",
             "requester_team_name",
+            "sovereign_tenant",
             # what
             "resource",
             "resource_name",
@@ -59,6 +60,7 @@ class AccessRequestSerializer(serializers.ModelSerializer):
             "requester",
             "requester_team",
             "requester_team_name",
+            "sovereign_tenant",
             "resource_name",
             "resource_team",
             "resource_type",

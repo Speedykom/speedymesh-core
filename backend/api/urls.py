@@ -146,6 +146,8 @@ urlpatterns = [
     path("invitations/", include("invitations.urls")),
     # ---------------------- Dashboard Endpoints --------------------------------
     path("dashboard/", include("dashboard.urls")),
+    # ---------------------- Sovereign Tenant Management Endpoints ---------------
+    path("tenant-mgmt/", include("tenant_mgmt.urls")),
 ]
 # ---------------------- Controlled App Endpoints -----------------
 for enabled_app in settings.ENABLED_APPS:

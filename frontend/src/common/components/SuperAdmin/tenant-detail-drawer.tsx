@@ -1,0 +1,127 @@
+import { type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ShieldCheck, ShieldOff, Clock } from 'lucide-react';
+import Drawer from '@/common/components/ui/Drawer';
+import InfoTooltip from '@/common/components/ui/InfoTooltip';
+import type { SovereignTenant } from '@/modules/tenant-mgmt/interface';
+import TenantDidValue from './tenant-did-value';
+
+interface TenantDetailDrawerProps {
+  tenant: SovereignTenant | null;
+  onClose: () => void;
+}
+
+function Field({
+  label,
+  tooltip,
+  children,
+}: {
+  label: string;
+  tooltip?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="inline-flex items-center gap-1.5 text-[12px] uppercase tracking-wide text-gray-400">
+        {label}
+        {tooltip && <InfoTooltip content={tooltip} />}
+      </span>
+      <div className="text-[14px] text-[#1f2937]">{children}</div>
+    </div>
+  );
+}
+
+export default function TenantDetailDrawer({
+  tenant,
+  onClose,
+}: TenantDetailDrawerProps) {
+  const { t } = useTranslation();
+
+  return (
+    <Drawer
+      isOpen={tenant !== null}
+      onClose={onClose}
+      placement="right"
+      width={480}
+      title={tenant?.org_name ?? ''}
+    >
+      {tenant && (
+        <div className="flex flex-col gap-6">
+          <div
+            className={`flex items-start gap-3 p-4 rounded-[10px] border ${
+              tenant.provisioning_status === 'active'
+                ? 'bg-emerald-50 border-emerald-200'
+                : tenant.provisioning_status === 'suspended'
+                  ? 'bg-gray-50 border-gray-200'
+                  : 'bg-amber-50 border-amber-200'
+            }`}
+          >
+            {tenant.provisioning_status === 'suspended' ? (
+              <ShieldOff className="w-5 h-5 text-gray-500 flex-shrink-0 mt-0.5" />
+            ) : (
+              <ShieldCheck className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+            )}
+            <p className="text-[13px] leading-5 text-gray-700">
+              {t(
+                `sovereignTenants.detailDrawer.explanation.${tenant.provisioning_status}`
+              )}
+            </p>
+          </div>
+
+          <Field
+            label={t('sovereignTenants.detailDrawer.didLabel')}
+            tooltip={t('sovereignTenants.didTooltip')}
+          >
+            {tenant.did ? (
+              <TenantDidValue did={tenant.did} expanded />
+            ) : (
+              <span className="italic text-gray-400">
+                {t('sovereignTenants.noDid')}
+              </span>
+            )}
+          </Field>
+
+          <Field
+            label={t('sovereignTenants.detailDrawer.credentialLabel')}
+            tooltip={t('sovereignTenants.vcStatusHeaderTooltip')}
+          >
+            {t(`sovereignTenants.vcStatus.${tenant.vc_status}`)}
+          </Field>
+
+          <div className="grid grid-cols-2 gap-4">
+            <Field label={t('sovereignTenants.detailDrawer.createdLabel')}>
+              <span className="flex items-center gap-1.5 text-gray-600">
+                <Clock size={13} />
+                {new Date(tenant.created_at).toLocaleString()}
+              </span>
+            </Field>
+            {tenant.provisioned_at && (
+              <Field
+                label={t('sovereignTenants.detailDrawer.provisionedLabel')}
+              >
+                <span className="flex items-center gap-1.5 text-gray-600">
+                  <Clock size={13} />
+                  {new Date(tenant.provisioned_at).toLocaleString()}
+                </span>
+              </Field>
+            )}
+            {tenant.suspended_at && (
+              <Field label={t('sovereignTenants.detailDrawer.suspendedLabel')}>
+                <span className="flex items-center gap-1.5 text-gray-600">
+                  <Clock size={13} />
+                  {new Date(tenant.suspended_at).toLocaleString()}
+                </span>
+              </Field>
+            )}
+          </div>
+
+          <div className="pt-4 border-t border-gray-100">
+            <p className="text-[12.5px] text-gray-500 leading-5">
+              {t('sovereignTenants.detailDrawer.howItWorks')}
+            </p>
+          </div>
+        </div>
+      )}
+    </Drawer>
+  );
+}

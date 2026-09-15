@@ -201,6 +201,14 @@ class DataspacePublication(models.Model):
         ),
     )
     visibility = models.CharField(max_length=10, choices=Visibility.choices, default=Visibility.LISTED)
+    sovereign_tenant = models.ForeignKey(
+        "tenant_mgmt.SovereignTenant",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="publications",
+        help_text="The sovereign tenant (independent DID/VC identity) this publication is attributed to, if any.",
+    )
 
     class Meta:
         db_table = "dataproduct_dataspacepublication"

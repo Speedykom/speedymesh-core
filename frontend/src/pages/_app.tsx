@@ -11,6 +11,7 @@ import { I18nextProvider } from 'react-i18next';
 import i18n from '../i18n';
 import 'react-quill/dist/quill.snow.css';
 import '@xyflow/react/dist/style.css';
+import 'react-tooltip/dist/react-tooltip.css';
 import { inter } from '@/lib/typography';
 import { WebSocketProvider } from '../common/websocket/WebSocketProvider';
 import { useEffect } from 'react';

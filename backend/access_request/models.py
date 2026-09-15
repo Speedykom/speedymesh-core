@@ -50,6 +50,14 @@ class AccessRequest(models.Model):
         default="",
         help_text="Human-readable team name at the time of the request.",
     )
+    sovereign_tenant = models.ForeignKey(
+        "tenant_mgmt.SovereignTenant",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="access_requests",
+        help_text="The requester's sovereign tenant (independent DID/VC identity), if their organization has one.",
+    )
 
     # ── What is being requested ───────────────────────────────────
     resource = models.UUIDField(

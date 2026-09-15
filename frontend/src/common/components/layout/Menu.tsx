@@ -14,6 +14,7 @@ import {
   UsersRound,
   Library,
   Globe,
+  ShieldCheck,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -148,6 +149,13 @@ const ManagementLinks: Array<IManagementLinks> = [
     scope: 'team:read',
     allowedRole: ['organization_admin'],
     icon: UsersRound,
+  },
+  {
+    href: '/admin/tenants',
+    text: 'managementSidebarMenu.tenantsBtn',
+    scope: '',
+    allowedRole: ['super_admin'],
+    icon: ShieldCheck,
   },
 ];
 

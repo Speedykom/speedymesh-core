@@ -1,0 +1,145 @@
+import { useState, Fragment, useEffect } from 'react';
+import { Dialog, Transition } from '@headlessui/react';
+import { Trash2, AlertTriangle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useRemoveSovereignTenantMutation } from '@/modules/tenant-mgmt/tenant-mgmt';
+import type { SovereignTenant } from '@/modules/tenant-mgmt/interface';
+import { toast } from 'react-toastify';
+
+interface RemoveTenantModalProps {
+  tenant: SovereignTenant | null;
+  onClose: () => void;
+}
+
+export default function RemoveTenantModal({
+  tenant,
+  onClose,
+}: RemoveTenantModalProps) {
+  const { t } = useTranslation();
+  const [removeSovereignTenant, { isLoading }] =
+    useRemoveSovereignTenantMutation();
+  const [confirmInput, setConfirmInput] = useState('');
+
+  useEffect(() => {
+    setConfirmInput('');
+  }, [tenant?.id]);
+
+  const isOpen = tenant !== null;
+  const orgName = tenant?.org_name ?? '';
+  const canRemove = confirmInput === orgName;
+
+  function handleClose() {
+    setConfirmInput('');
+    onClose();
+  }
+
+  async function handleConfirm() {
+    if (!tenant || !canRemove) return;
+    try {
+      await removeSovereignTenant(tenant.id).unwrap();
+      toast.success(t('sovereignTenants.removeModal.successMessage'));
+      handleClose();
+    } catch {
+      toast.error(t('sovereignTenants.removeModal.errorMessage'));
+    }
+  }
+
+  return (
+    <Transition show={isOpen} as={Fragment}>
+      <Dialog
+        as="div"
+        className="fixed inset-0 z-[10000] overflow-y-auto"
+        onClose={handleClose}
+      >
+        <div className="min-h-screen px-4 flex items-center justify-center">
+          <Transition.Child
+            as={Fragment}
+            enter="ease-out duration-200"
+            enterFrom="opacity-0"
+            enterTo="opacity-100"
+            leave="ease-in duration-150"
+            leaveFrom="opacity-100"
+            leaveTo="opacity-0"
+          >
+            <Dialog.Overlay className="fixed inset-0 bg-black/40 backdrop-blur-[2px]" />
+          </Transition.Child>
+          <Transition.Child
+            as={Fragment}
+            enter="ease-out duration-200"
+            enterFrom="opacity-0 scale-95"
+            enterTo="opacity-100 scale-100"
+            leave="ease-in duration-150"
+            leaveFrom="opacity-100 scale-100"
+            leaveTo="opacity-0 scale-95"
+          >
+            <div className="relative w-full max-w-[560px] bg-white rounded-[16px] shadow-2xl p-6 flex flex-col gap-4">
+              <div className="flex flex-col gap-1 pb-4 border-b border-[#e5e7eb]">
+                <div className="flex items-center gap-2">
+                  <div className="w-9 h-9 bg-[#fef2f2] rounded-[10px] flex items-center justify-center shrink-0">
+                    <Trash2 className="w-5 h-5 text-[#ef4444]" />
+                  </div>
+                  <Dialog.Title
+                    as="h2"
+                    className="text-[18px] font-semibold text-[#1f2937] leading-6"
+                  >
+                    {t('sovereignTenants.removeModal.title')}
+                  </Dialog.Title>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 px-4 py-3 bg-[#fff7ed] border border-[#fed7aa] rounded-[10px]">
+                <AlertTriangle className="w-4 h-4 text-[#f97316] shrink-0 mt-0.5" />
+                <p className="text-[13px] text-[#9a3412] leading-5">
+                  {t('sovereignTenants.removeModal.warning')}{' '}
+                  {t('sovereignTenants.removeModal.cannotUndo')}
+                </p>
+              </div>
+              <div>
+                <p className="text-[13px] text-[#6b7280] leading-5 mb-2">
+                  {t('sovereignTenants.removeModal.typeToConfirm')}{' '}
+                  <span className="font-semibold text-[#1f2937]">
+                    &quot;{orgName}&quot;
+                  </span>{' '}
+                  {t('sovereignTenants.removeModal.toConfirm')}
+                </p>
+                <input
+                  type="text"
+                  value={confirmInput}
+                  onChange={(e) => setConfirmInput(e.target.value)}
+                  onKeyDown={(e) =>
+                    e.key === 'Enter' && canRemove && handleConfirm()
+                  }
+                  placeholder={orgName}
+                  autoFocus
+                  className="w-full h-[42px] px-3 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#ef4444]/20 focus:border-[#ef4444] transition-colors"
+                />
+                {confirmInput.length > 0 && !canRemove && (
+                  <p className="mt-1.5 text-[12px] text-red-500">
+                    {t('sovereignTenants.removeModal.nameMismatch')}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#e5e7eb]">
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  className="h-[38px] px-5 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#6b7280] hover:bg-gray-50 hover:text-[#1f2937] transition-colors"
+                >
+                  {t('sovereignTenants.removeModal.cancelButton')}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirm}
+                  disabled={!canRemove || isLoading}
+                  className="h-[38px] px-5 rounded-[10px] bg-[#ef4444] hover:bg-[#dc2626] text-[14px] text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  {t('sovereignTenants.removeModal.removeButton')}
+                </button>
+              </div>
+            </div>
+          </Transition.Child>
+        </div>
+      </Dialog>
+    </Transition>
+  );
+}

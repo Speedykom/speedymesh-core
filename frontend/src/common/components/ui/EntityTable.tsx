@@ -13,7 +13,7 @@ export type Column<T> = {
   /** Stable key, also used as the React key for the cell. */
   key: string;
   /** Column header text (already translated by the caller). */
-  header: string;
+  header: React.ReactNode;
   /** Optional width as a Tailwind class fragment, e.g. 'w-[22%]'. */
   widthClass?: string;
   /** Cell renderer. */

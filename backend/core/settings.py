@@ -46,6 +46,13 @@ DHIS2_ALLOWED_HOSTS = [host.strip().lower() for host in os.getenv("DHIS2_ALLOWED
 
 OPERATOR_DID = os.getenv("OPERATOR_DID", "did:web:example.org")
 
+# Sovereign tenant infrastructure (IdentityHub / IssuerService)
+IDENTITYHUB_BASE_URL = os.getenv("IDENTITYHUB_BASE_URL", "http://identityhub:15151/api/identity")
+IDENTITYHUB_ADMIN_API_KEY = os.getenv("IDENTITYHUB_ADMIN_API_KEY", "")
+ISSUERSERVICE_BASE_URL = os.getenv("ISSUERSERVICE_BASE_URL", "http://issuerservice:15152/api/issuer")
+ISSUERSERVICE_ADMIN_API_KEY = os.getenv("ISSUERSERVICE_ADMIN_API_KEY", "")
+ISSUERSERVICE_PLATFORM_PARTICIPANT_ID = os.getenv("ISSUERSERVICE_PLATFORM_PARTICIPANT_ID", "platform")
+
 
 environ.Env.read_env(os.path.join(BASE_DIR, ".env"))
 DATASPACE_SIGNING_KEY_PEM = os.getenv("DATASPACE_SIGNING_KEY_PEM", "")
@@ -132,6 +139,7 @@ INSTALLED_APPS = [
     "audit_log",
     "invitations",
     "dashboard",
+    "tenant_mgmt",
     *ENABLED_APPS,
 ]
 

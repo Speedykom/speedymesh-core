@@ -42,6 +42,10 @@ class AuditLog(models.Model):
         ("POLICY_VIOLATION_OBSERVED", "Dataspace Policy Violation Observed"),
         ("ASSET_CATALOGUE_REGISTERED", "Dataspace Asset Catalogue Registered"),
         ("ASSET_CATALOGUE_WITHDRAWN", "Dataspace Asset Catalogue Withdrawn"),
+        ("SOVEREIGN_TENANT_PROVISIONED", "Sovereign Tenant Provisioned"),
+        ("SOVEREIGN_TENANT_PROVISIONING_FAILED", "Sovereign Tenant Provisioning Failed"),
+        ("SOVEREIGN_TENANT_SUSPENDED", "Sovereign Tenant Suspended"),
+        ("SOVEREIGN_TENANT_REMOVED", "Sovereign Tenant Removed"),
     ]
 
     RESOURCE_TYPES = [
@@ -54,6 +58,7 @@ class AuditLog(models.Model):
         ("user", "User"),
         ("dataspace", "Dataspace"),
         ("team", "Team"),
+        ("sovereign_tenant", "Sovereign Tenant"),
     ]
 
     # Primary fields

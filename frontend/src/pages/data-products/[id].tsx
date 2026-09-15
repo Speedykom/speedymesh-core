@@ -42,6 +42,7 @@ import {
   useGetDataProductQuery,
   useGetDataProductHasDataQuery,
   useGetDataProductPreviewQuery,
+  useGetDataProductUsersQuery,
 } from '@/modules/data-product/data-product';
 import {
   useGetProcessQuery,
@@ -235,6 +236,19 @@ export default function DataProductDetailsPage() {
   } = useGetDataProductPermissionsByIdQuery(productId || '', {
     skip: !productId,
   });
+
+  const { data: usersAccessData } = useGetDataProductUsersQuery(
+    { dp_id: productId },
+    { skip: !productId }
+  );
+
+  const totalConsumers = (
+    usersAccessData as { permissions: string[] }[] | undefined
+  )?.filter((user) =>
+    user.permissions?.some(
+      (permission) => permission.toLowerCase() === DataProductScope.consume
+    )
+  ).length;
 
   const hasPermission = (scope: DataProductScope) => {
     return permissionData?.scopes?.includes(scope);
@@ -651,7 +665,7 @@ export default function DataProductDetailsPage() {
           <StatCard
             variant="hero"
             label={t('dataProductDetails.thirdCardTotalConsumersLabel')}
-            value={dataProduct.consumers}
+            value={totalConsumers ?? '—'}
             icon={Users}
             accent="bg-blue-50 text-blue-500"
           />

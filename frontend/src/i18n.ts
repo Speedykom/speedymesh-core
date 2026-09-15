@@ -43,6 +43,8 @@ i18n.use(initReactI18next).init({
   },
   lng: savedLanguage,
   fallbackLng: 'en',
+  parseMissingKeyHandler: (key: string) =>
+    process.env.NODE_ENV === 'production' ? key : `⟪missing: ${key}⟫`,
   interpolation: {
     escapeValue: false,
     // Brand tokens available to every translation string, e.g. "{{appName}}".

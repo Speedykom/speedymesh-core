@@ -100,7 +100,7 @@ export default function GeneralDataProducts({
           grid. Size/records come from the real MinIO/parquet data
           (SPEED-1096 retired the dead Druid segment info this used to try to
           read). */}
-      <Section title={t('common.overview') || 'Overview'}>
+      <Section title={t('common.overview')}>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
           <div className="border border-[#EBE6E8] rounded-[8px] p-4 flex flex-col gap-2">
             <span className="text-[12px] font-semibold leading-4 text-[#717171]">

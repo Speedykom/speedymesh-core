@@ -415,6 +415,27 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
   const nextRun = dagDetails?.next_dagrun ?? null;
   const scheduleLabel = formatScheduleLabel(dagDetails?.schedule_interval);
 
+  // A DAG scheduled for a future start date cannot be run yet: the backend
+  // refuses the trigger instead of letting Airflow report a false "success"
+  // with zero task instances. Disabling the button up front keeps that
+  // refusal from being the first the user hears of it.
+  const startDate = dagDetails?.start_date
+    ? new Date(dagDetails.start_date)
+    : null;
+  const notYetStarted =
+    !!startDate && !isNaN(startDate.getTime()) && startDate > new Date();
+  const startDateLabel = notYetStarted
+    ? startDate!.toLocaleDateString(undefined, {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      })
+    : null;
+  const notYetStartedMessage = startDateLabel
+    ? t('dataProductExecution.notYetStartedBanner', { date: startDateLabel }) ||
+      `This data product's first run is scheduled for ${startDateLabel}. It can't be run before then.`
+    : '';
+
   // Separate query for stats (latest run + unfiltered total)
   const { data: statsData, refetch: refetchStats } =
     useGetProcessHistoryByIdQuery(
@@ -521,7 +542,10 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
       const errData = (response.error as any)?.data;
       showFeedback(
         'error',
-        errData?.status || errData?.detail || 'Failed to trigger run.',
+        errData?.message ||
+          errData?.status ||
+          errData?.detail ||
+          'Failed to trigger run.',
         false
       );
     } else {
@@ -561,7 +585,8 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
       const errData = (response.error as any)?.data;
       showFeedback(
         'error',
-        errData?.status ||
+        errData?.message ||
+          errData?.status ||
           errData?.detail ||
           t('dataProductExecution.rerunError') ||
           'Failed.',
@@ -656,7 +681,13 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
               icon={FaPlay}
               loading={isRunningNow}
               onClick={handleRunNow}
-              disabled={isTogglingStatus}
+              disabled={isTogglingStatus || notYetStarted}
+              title={
+                notYetStarted
+                  ? t('dataProductExecution.notYetStarted') ||
+                    'This data product cannot run before its scheduled start date.'
+                  : undefined
+              }
             >
               {isRunningNow
                 ? t('dataProductExecution.running') || 'Running...'
@@ -675,6 +706,13 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
             </Button>
           </div>
         </div>
+
+        {notYetStarted && (
+          <div className="flex items-center gap-2 px-5 py-2.5 bg-amber-50 border-b border-amber-100 text-amber-800 text-xs">
+            <FaClock size={12} className="shrink-0" />
+            <span>{notYetStartedMessage}</span>
+          </div>
+        )}
 
         {/* Row 2: stat cards */}
         <div className="grid grid-cols-4 divide-x divide-gray-100">
@@ -817,8 +855,10 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
               ? 'Try a different keyword or clear the search to see all runs.'
               : stateFilter !== 'all'
                 ? `There are no runs with status "${stateFilter}". Try a different filter.`
-                : t('dataProductExecution.noExecutionsDesc') ||
-                  'Click Run Now above to trigger the first execution of this data product.'
+                : notYetStarted
+                  ? notYetStartedMessage
+                  : t('dataProductExecution.noExecutionsDesc') ||
+                    'Click Run Now above to trigger the first execution of this data product.'
           }
         >
           {isSearching || stateFilter !== 'all' ? (
@@ -840,6 +880,13 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
               icon={FaPlay}
               loading={isRunningNow}
               onClick={handleRunNow}
+              disabled={notYetStarted}
+              title={
+                notYetStarted
+                  ? t('dataProductExecution.notYetStarted') ||
+                    'This data product cannot run before its scheduled start date.'
+                  : undefined
+              }
             >
               {t('dataProductExecution.run') || 'Run Now'}
             </Button>

@@ -1,5 +1,6 @@
 import logging
 import os
+from datetime import datetime, timezone
 from typing import Optional, Tuple, Union
 
 import requests
@@ -73,6 +74,53 @@ def _pipeline_file(name) -> Optional[str]:
         return None
     stem = name.removesuffix(".hpl")
     return f"{stem}.hpl" if validation.PIPELINE_NAME_PATTERN.match(stem) else None
+
+
+def _dag_not_yet_started(dag_id) -> Tuple[Optional[bool], Optional[str]]:
+    """Whether ``dag_id``'s scheduled start date is still in the future.
+
+    Triggering a run before a DAG's start_date does not fail: Airflow creates
+    it with zero task instances and closes it as "success" in milliseconds,
+    so this has to be checked up front instead of trusted from the trigger
+    response.
+
+    Returns ``(None, message)`` when the answer cannot be established (the
+    lookup failed, or start_date is missing/unparseable) so the caller fails
+    closed rather than silently letting an unverifiable run through.
+    """
+    try:
+        airflow_response = requests.get(
+            f"{AirflowInstance.url}/dags/{dag_id}/details",
+            auth=(AirflowInstance.username, AirflowInstance.password),
+        )
+    except requests.RequestException:
+        logger.exception("could not reach Airflow to check %s's start date", dag_id)
+        return None, "Could not verify the process chain's start date"
+
+    if not airflow_response.ok:
+        logger.error(
+            "fetching details for %s failed: %s %s", dag_id, airflow_response.status_code, airflow_response.text
+        )
+        return None, "Could not verify the process chain's start date"
+
+    raw_start_date = airflow_response.json().get("start_date")
+    if not isinstance(raw_start_date, str):
+        logger.error("%s's Airflow details have no start_date", dag_id)
+        return None, "Could not verify the process chain's start date"
+
+    try:
+        start_date = datetime.fromisoformat(raw_start_date.replace("Z", "+00:00"))
+    except ValueError:
+        logger.error("%s's start_date %r is not a parseable ISO date", dag_id, raw_start_date)
+        return None, "Could not verify the process chain's start date"
+
+    if start_date.tzinfo is None:
+        start_date = start_date.replace(tzinfo=timezone.utc)
+
+    if datetime.now(timezone.utc) < start_date:
+        return True, f"This process chain cannot run before its scheduled start date of {start_date.date().isoformat()}"
+
+    return False, None
 
 
 class DagDTO:
@@ -673,12 +721,31 @@ class ProcessRunView(ViewSet):
         tags=["Processes"],
         responses={
             201: "DAG run triggered",
+            400: "The DAG has not reached its scheduled start date yet",
             500: "Failed",
         },
     )
     @object_access_required(may_access_dag)
     def create(self, request, dag_id=None):
         """Endpoint to create a dag-run: run the dag"""
+        # A manual trigger posts an empty body, so Airflow defaults the run's
+        # logical date to "now". If that is before the DAG's start_date,
+        # Airflow creates the run with zero task instances and closes it as
+        # "success" in milliseconds instead of erroring -- so that has to be
+        # caught here, before the trigger is sent, rather than trusted from
+        # Airflow's response after the fact.
+        not_yet_started, message = _dag_not_yet_started(dag_id)
+        if not_yet_started is None:
+            return Response(
+                {"status": "failed", "message": message},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        if not_yet_started:
+            return Response(
+                {"status": "failed", "message": message},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns"
         airflow_response = requests.post(
             route,

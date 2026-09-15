@@ -1514,7 +1514,9 @@
     "noExecutionsTitle": "Aucune exécution",
     "noExecutionsDesc": "Cliquez sur Exécuter maintenant pour déclencher la première exécution de ce produit de données.",
     "viewLogs": "Journaux",
-    "noLogs": "Aucune sortie de journal disponible pour cette tâche."
+    "noLogs": "Aucune sortie de journal disponible pour cette tâche.",
+    "notYetStarted": "Ce produit de données ne peut pas être exécuté avant sa date de début planifiée.",
+    "notYetStartedBanner": "La première exécution de ce produit de données est prévue pour le {{date}}. Il ne peut pas être exécuté avant cette date."
   },
   "dataProductHistory": {
     "loading": "Chargement...",

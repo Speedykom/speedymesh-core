@@ -1514,7 +1514,9 @@
     "noExecutionsTitle": "No executions yet",
     "noExecutionsDesc": "Click Run Now above to trigger the first execution of this data product.",
     "viewLogs": "Logs",
-    "noLogs": "No log output available for this task."
+    "noLogs": "No log output available for this task.",
+    "notYetStarted": "This data product cannot run before its scheduled start date.",
+    "notYetStartedBanner": "This data product's first run is scheduled for {{date}}. It can't be run before then."
   },
   "dataProductHistory": {
     "loading": "Loading...",

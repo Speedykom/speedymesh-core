@@ -88,7 +88,7 @@ export function StatCard(props: StatCardProps) {
     return (
       <CardShell
         href={href}
-        className={`flex items-center justify-between gap-3 p-4 rounded-lg border border-[#EBE6E8] ${className}`}
+        className={`flex items-center justify-between gap-3 p-4 rounded-lg border border-[#EBE6E8] ${href ? 'pr-9' : ''} ${className}`}
         style={{
           borderLeftWidth: '4px',
           borderLeftColor: props.borderColor,

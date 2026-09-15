@@ -198,7 +198,54 @@ class SupersetClient:
         else:
             dataset_id, explore_url = found
             self.update_dataset(dataset_id, db_name)
+            # Creation sets owners; the update branch never did, so a dataset
+            # that was first linked while the owner resolved wrongly (e.g. to
+            # the admin, SPEED-990) stayed that way for every later run.
+            self.ensure_dataset_owner(dataset_id, owner_id)
             return [dataset_id, explore_url]
+
+    def get_dataset(self, dataset_id: int) -> Dict:
+        """Read one dataset's detail record."""
+        get_dataset_url = urllib.parse.urljoin(self._base_url, "/api/v1/dataset/{}".format(dataset_id))
+        response = requests.get(url = get_dataset_url, headers = self.authorize({}))
+        if response.status_code >= 400:
+            logger.error("Failed to read Superset dataset %s with status %d and message: %s",
+                         dataset_id, response.status_code, response.text)
+            raise RuntimeError("Failed to read Superset dataset {}".format(dataset_id))
+        return response.json().get("result", {})
+
+    def ensure_dataset_owner(self, dataset_id: int, owner_id: int):
+        """Make sure owner_id owns the dataset, without dropping co-owners.
+
+        Superset's PUT replaces the owner list rather than adding to it, so
+        writing [owner_id] blindly would cut a dataset that has two owners
+        down to one on every DAG run. Read the current owners first, leave
+        them alone when owner_id is already among them, and otherwise write
+        the union.
+
+        The same PUT goes through DatasetPutSchema, which supplies a default
+        for always_filter_main_dttm on any partial payload - so an unrelated
+        flag would silently be reset to False each run. Send the dataset's
+        current value back with the write instead.
+        """
+        detail = self.get_dataset(dataset_id)
+        current = [owner["id"] for owner in detail.get("owners") or [] if "id" in owner]
+        if owner_id in current:
+            logger.debug("Dataset %s is already owned by %s", dataset_id, owner_id)
+            return
+        merged = current + [owner_id]
+
+        payload = {"owners": merged}
+        if "always_filter_main_dttm" in detail:
+            payload["always_filter_main_dttm"] = detail["always_filter_main_dttm"]
+
+        update_url = urllib.parse.urljoin(self._base_url, "/api/v1/dataset/{}".format(dataset_id))
+        response = requests.put(url = update_url, headers = self.authorize({}, True), json = payload)
+        if response.status_code >= 400:
+            logger.error("Failed to set owner %s on dataset %s with status %d and message: %s",
+                         owner_id, dataset_id, response.status_code, response.text)
+            raise RuntimeError("Failed to set owner on Superset dataset {}".format(dataset_id))
+        logger.info("Dataset %s owners set to %s", dataset_id, merged)
 
     def find_user_id(self, username: str) -> Optional[int]:
         """Look up a Superset user's id by username, paging through the full list.

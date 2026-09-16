@@ -129,7 +129,7 @@ export default function DataContractsList() {
       />
 
       {/* ── Search bar + Filter + Create button ── */}
-      <div className="flex items-center gap-3 mb-5">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 mb-5">
         <SearchInput
           value={searchQuery}
           onChange={setSearchQuery}
@@ -139,58 +139,68 @@ export default function DataContractsList() {
           }
         />
 
-        <Button
-          variant="primary"
-          size="lg"
-          icon={FileText}
-          onClick={() => setAddComponent(true)}
-          data-testid="dc-add-button"
-        >
-          {t('dataContract.addDataContract.createContractButton') ||
-            'Create Data Contract'}
-        </Button>
-        <FilterPanel
-          activeCount={statusFilter !== 'all' ? 1 : 0}
-          onClear={() => setStatusFilter('all')}
-          label={t('adminsManagement.filtersBtn')}
-          clearLabel={t('buttons.clear')}
-          sections={[
-            {
-              type: 'radio-list',
-              label: t('adminsManagement.filterStatus'),
-              value: statusFilter,
-              onChange: setStatusFilter,
-              options: [
-                {
-                  value: 'all',
-                  label: t('adminsManagement.filter_all'),
-                  count: statusCounts.all,
-                  dot: null,
-                },
-                {
-                  value: 'active',
-                  label: t('dataContract.addDataContract.status.active'),
-                  count: statusCounts.active,
-                  dot: '#059669',
-                },
-                {
-                  value: 'draft',
-                  label: t('dataContract.addDataContract.status.draft'),
-                  count: statusCounts.draft,
-                  dot: '#9ca3af',
-                },
-                {
-                  value: 'deprecated',
-                  label: t('dataContract.addDataContract.status.deprecated'),
-                  count: statusCounts.deprecated,
-                  dot: '#d97706',
-                },
-              ],
-            },
-          ]}
-        />
+        {/* Every control gets its own full-width row on mobile, same
+            treatment as the data products toolbar — long labels ("Create
+            Data Contract") can't be squeezed into shared/half-width rows
+            without overflowing. Reverts to one natural-width row from sm: up. */}
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 w-full sm:w-auto">
+          <Button
+            variant="primary"
+            size="lg"
+            icon={FileText}
+            onClick={() => setAddComponent(true)}
+            data-testid="dc-add-button"
+            className="w-full sm:w-auto"
+          >
+            {t('dataContract.addDataContract.createContractButton') ||
+              'Create Data Contract'}
+          </Button>
+          <FilterPanel
+            className="w-full sm:w-auto"
+            activeCount={statusFilter !== 'all' ? 1 : 0}
+            onClear={() => setStatusFilter('all')}
+            label={t('adminsManagement.filtersBtn')}
+            clearLabel={t('buttons.clear')}
+            sections={[
+              {
+                type: 'radio-list',
+                label: t('adminsManagement.filterStatus'),
+                value: statusFilter,
+                onChange: setStatusFilter,
+                options: [
+                  {
+                    value: 'all',
+                    label: t('adminsManagement.filter_all'),
+                    count: statusCounts.all,
+                    dot: null,
+                  },
+                  {
+                    value: 'active',
+                    label: t('dataContract.addDataContract.status.active'),
+                    count: statusCounts.active,
+                    dot: '#059669',
+                  },
+                  {
+                    value: 'draft',
+                    label: t('dataContract.addDataContract.status.draft'),
+                    count: statusCounts.draft,
+                    dot: '#9ca3af',
+                  },
+                  {
+                    value: 'deprecated',
+                    label: t('dataContract.addDataContract.status.deprecated'),
+                    count: statusCounts.deprecated,
+                    dot: '#d97706',
+                  },
+                ],
+              },
+            ]}
+          />
 
-        <GridListToggle value={viewMode} onChange={setViewMode} />
+          <div className="w-full sm:w-auto">
+            <GridListToggle value={viewMode} onChange={setViewMode} stretch />
+          </div>
+        </div>
       </div>
 
       {/* ── Tabs ── */}

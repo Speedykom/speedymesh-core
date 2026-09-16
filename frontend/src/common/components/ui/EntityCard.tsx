@@ -75,7 +75,7 @@ export default function EntityCard({
     return (
       <div
         data-testid={dataTestId}
-        className={`${baseClass} flex flex-col sm:flex-row sm:items-center px-4 sm:px-6 py-4 gap-3 sm:gap-6 sm:min-h-[72px] ${isInteractive ? 'cursor-pointer' : ''}`}
+        className={`${baseClass} flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 px-4 sm:px-6 py-4 sm:min-h-[72px] ${isInteractive ? 'cursor-pointer' : ''}`}
         onClick={isInteractive ? onClick : undefined}
       >
         {/* Title + status */}
@@ -89,19 +89,22 @@ export default function EntityCard({
           {status && <div className="flex-shrink-0">{status}</div>}
         </div>
 
-        {/* Metadata inline */}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 flex-1 min-w-0">
-          {metadata.map((item, i) => (
-            <p key={i} className="text-[13px] whitespace-nowrap">
-              <span className="text-[#6b7280]">{item.label}:</span>{' '}
-              <span className="text-[#0b0b0b] font-medium">{item.value}</span>
-            </p>
-          ))}
-        </div>
+        {/* Metadata — wraps instead of being clipped once it can't fit
+            alongside the title/actions columns. */}
+        {metadata.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1 sm:flex-1 min-w-0">
+            {metadata.map((item, i) => (
+              <p key={i} className="text-[13px] whitespace-nowrap">
+                <span className="text-[#6b7280]">{item.label}:</span>{' '}
+                <span className="text-[#0b0b0b] font-medium">{item.value}</span>
+              </p>
+            ))}
+          </div>
+        )}
 
         {/* Actions */}
         {hasActions && (
-          <div className="flex items-center gap-3 flex-shrink-0 w-full sm:w-auto sm:ml-auto">
+          <div className="flex items-center gap-2 flex-shrink-0 w-full sm:w-auto sm:ml-auto">
             {primaryAction && (
               <Button
                 onClick={(e) => {
@@ -109,6 +112,7 @@ export default function EntityCard({
                   primaryAction.onClick();
                 }}
                 disabled={disabled}
+                className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-9 px-4 bg-primary hover:bg-primary-hover text-white text-[13px] font-medium rounded-[6px] transition-colors disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 {primaryAction.icon}
                 {primaryAction.label}

@@ -106,9 +106,11 @@ export const EntityModal = ({
           />
         </div>
 
-        {/* ── Stepper ── */}
+        {/* ── Stepper (tablet/desktop) — a row of step nodes needs too much
+             width to fit without crowding on a phone, so it's hidden below
+             md and replaced by the compact progress bar underneath. ── */}
         {totalSteps > 1 && (
-          <div className="px-8 py-5 border-b border-[#EBE6E8]">
+          <div className="hidden md:block px-8 py-5 border-b border-[#EBE6E8]">
             <div className="flex items-start justify-center mx-auto">
               {steps.map((step, index) => {
                 const isActive = index === currentStep;
@@ -167,6 +169,26 @@ export const EntityModal = ({
                   </React.Fragment>
                 );
               })}
+            </div>
+          </div>
+        )}
+
+        {/* ── Step progress (mobile) ── */}
+        {totalSteps > 1 && (
+          <div className="md:hidden px-6 py-4 border-b border-[#EBE6E8]">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-[12px] font-medium text-[#717171] flex-shrink-0">
+                Step {currentStep + 1} of {totalSteps}
+              </span>
+              <span className="text-[12px] font-semibold text-primary truncate min-w-0">
+                {stepTitle}
+              </span>
+            </div>
+            <div className="h-1.5 rounded-full bg-[#EBE6E8] overflow-hidden">
+              <div
+                className="h-full bg-primary rounded-full transition-all duration-300"
+                style={{ width: `${((currentStep + 1) / totalSteps) * 100}%` }}
+              />
             </div>
           </div>
         )}

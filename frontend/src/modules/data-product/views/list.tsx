@@ -406,6 +406,8 @@ export default function DataProductList() {
     ? ((orgTabCount as any)?.total_count ?? 0)
     : ((teamTabCount as any)?.total_count ?? 0);
 
+  const showMergeButton = canShowMergeButton && !isMergeMode;
+
   return (
     <div className="min-h-full">
       <PageHeading
@@ -415,7 +417,7 @@ export default function DataProductList() {
       />
 
       {/* Search + action buttons */}
-      <div className="flex items-center gap-3 mb-5">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 mb-5">
         {/* Search */}
         <SearchInput
           value={searchQuery}
@@ -425,126 +427,149 @@ export default function DataProductList() {
           })}
         />
 
-        {/* Add New */}
-        <Button
-          variant="primary"
-          size="lg"
-          icon={Database}
-          onClick={openSidebar}
-          data-testid="dp-open-add"
-        >
-          {t('dataProduct.list.addNewDataProduct')}
-        </Button>
-
-        {/* Lightweight */}
-        <Button
-          variant="neutral"
-          size="lg"
-          icon={Zap}
-          onClick={openLightweightSidebar}
-          data-testid="lightweight-open-button"
-        >
-          {t('dataProduct.list.lightweightButton')}
-        </Button>
-
-        {/* Merge */}
-        {canShowMergeButton && !isMergeMode && (
-          <Button variant="neutral" size="lg" onClick={toggleMergeMode}>
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-              />
-            </svg>
-            {t('dataProduct.list.mergeButton')}
+        {/* Toolbar controls: every control gets its own full-width row on
+            mobile, same treatment throughout — Add New, Lightweight, Merge,
+            Filters, and the grid/list toggle. Everything returns to a
+            single natural-width row from sm: up. */}
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 w-full sm:w-auto">
+          {/* Add New */}
+          <Button
+            variant="primary"
+            size="lg"
+            icon={Database}
+            onClick={openSidebar}
+            data-testid="dp-open-add"
+            className="w-full sm:w-auto"
+          >
+            {t('dataProduct.list.addNewDataProduct')}
           </Button>
-        )}
 
-        {/* Filters dropdown */}
-        <FilterPanel
-          label={t('dataProduct.list.filtersButton', {
-            defaultValue: 'Filters',
-          })}
-          clearLabel={t('dataProduct.list.clearFilters', {
-            defaultValue: 'Clear',
-          })}
-          activeCount={activeFiltersCount}
-          onClear={() => {
-            setFilter('all');
-            setSelectedTags([]);
-            setCurrentPage(1);
-          }}
-          sections={[
-            {
-              type: 'radio-list',
-              label: t('dataProduct.list.accessTypeLabel'),
-              value: filter,
-              onChange: (v) => {
-                setFilter(v);
-                setCurrentPage(1);
-              },
-              options: [
-                { value: 'all', label: t('dataProduct.list.all'), dot: null },
-                {
-                  value: 'public',
-                  label: t('dataProduct.list.public'),
-                  dot: '#059669',
+          {/* Lightweight */}
+          <Button
+            variant="neutral"
+            size="lg"
+            icon={Zap}
+            onClick={openLightweightSidebar}
+            data-testid="lightweight-open-button"
+            className="w-full sm:w-auto"
+          >
+            {t('dataProduct.list.lightweightButton')}
+          </Button>
+
+          {/* Merge */}
+          {showMergeButton && (
+            <Button
+              variant="neutral"
+              size="lg"
+              onClick={toggleMergeMode}
+              className="w-full sm:w-auto"
+            >
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                />
+              </svg>
+              {t('dataProduct.list.mergeButton')}
+            </Button>
+          )}
+
+          {/* Filters dropdown */}
+          <FilterPanel
+            className="w-full sm:w-auto"
+            label={t('dataProduct.list.filtersButton', {
+              defaultValue: 'Filters',
+            })}
+            clearLabel={t('dataProduct.list.clearFilters', {
+              defaultValue: 'Clear',
+            })}
+            activeCount={activeFiltersCount}
+            onClear={() => {
+              setFilter('all');
+              setSelectedTags([]);
+              setCurrentPage(1);
+            }}
+            sections={[
+              {
+                type: 'radio-list',
+                label: t('dataProduct.list.accessTypeLabel'),
+                value: filter,
+                onChange: (v) => {
+                  setFilter(v);
+                  setCurrentPage(1);
                 },
-                {
-                  value: 'teamonly',
-                  label: t('dataProduct.list.teamOnly'),
-                  dot: '#3b82f6',
-                },
-                {
-                  value: 'private',
-                  label: t('dataProduct.list.private'),
-                  dot: '#9ca3af',
-                },
-              ],
-            },
-            ...(tags.length > 0
-              ? [
+                options: [
                   {
-                    type: 'custom' as const,
-                    label: t('dataProduct.list.filterByTagsLabel'),
-                    content: (
-                      <div className="flex flex-wrap gap-[6px]">
-                        {tags.map((tag) => (
-                          <button
-                            key={tag.id}
-                            onClick={() => {
-                              setSelectedTags((prev) =>
-                                prev.includes(tag.id)
-                                  ? prev.filter((id) => id !== tag.id)
-                                  : [...prev, tag.id]
-                              );
-                              setCurrentPage(1);
-                            }}
-                            className={`px-3 py-1.5 rounded-[8px] text-[13px] border transition-colors ${
-                              selectedTags.includes(tag.id)
-                                ? 'bg-primary text-white border-primary'
-                                : 'bg-white text-[#374151] border-[#e5e7eb] hover:border-primary hover:text-primary'
-                            }`}
-                          >
-                            {tag.name}
-                          </button>
-                        ))}
-                      </div>
-                    ),
+                    value: 'all',
+                    label: t('dataProduct.list.all'),
+                    dot: null,
                   },
-                ]
-              : []),
-          ]}
-        />
+                  {
+                    value: 'public',
+                    label: t('dataProduct.list.public'),
+                    dot: '#059669',
+                  },
+                  {
+                    value: 'teamonly',
+                    label: t('dataProduct.list.teamOnly'),
+                    dot: '#3b82f6',
+                  },
+                  {
+                    value: 'private',
+                    label: t('dataProduct.list.private'),
+                    dot: '#9ca3af',
+                  },
+                ],
+              },
+              ...(tags.length > 0
+                ? [
+                    {
+                      type: 'custom' as const,
+                      label: t('dataProduct.list.filterByTagsLabel'),
+                      content: (
+                        <div className="flex flex-wrap gap-[6px]">
+                          {tags.map((tag) => (
+                            <button
+                              key={tag.id}
+                              onClick={() => {
+                                setSelectedTags((prev) =>
+                                  prev.includes(tag.id)
+                                    ? prev.filter((id) => id !== tag.id)
+                                    : [...prev, tag.id]
+                                );
+                                setCurrentPage(1);
+                              }}
+                              className={`px-3 py-1.5 rounded-[8px] text-[13px] border transition-colors ${
+                                selectedTags.includes(tag.id)
+                                  ? 'bg-primary text-white border-primary'
+                                  : 'bg-white text-[#374151] border-[#e5e7eb] hover:border-primary hover:text-primary'
+                              }`}
+                            >
+                              {tag.name}
+                            </button>
+                          ))}
+                        </div>
+                      ),
+                    },
+                  ]
+                : []),
+            ]}
+          />
 
-        <GridListToggle value={viewMode} onChange={setViewMode} />
+          {/* Grid/list toggle — stretch fills the row on mobile, matching
+              the other buttons; sm:w-auto + no stretch effect at rest
+              width reverts to its compact natural size on desktop. */}
+          <div className="w-full sm:w-auto">
+            <GridListToggle value={viewMode} onChange={setViewMode} stretch />
+          </div>
+        </div>
       </div>
 
       {/* Merge mode banner */}

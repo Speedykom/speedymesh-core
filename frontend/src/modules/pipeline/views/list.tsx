@@ -206,7 +206,7 @@ export const MyPipelines = () => {
       />
 
       {/* ── Search + Filter + Actions ── */}
-      <div className="flex items-center gap-3 mb-6">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 mb-6">
         <SearchInput
           value={search}
           onChange={setSearch}
@@ -216,79 +216,90 @@ export const MyPipelines = () => {
           isLoading={isFetching}
         />
 
-        {hasPermission('pipeline:add') && (
-          <>
-            {/* Keep this stable element identifier. */}
-            <Button
-              variant="primary"
-              size="lg"
-              icon={Workflow}
-              data-testid="create-pipeline-button"
-              onClick={() => setCreateModalOpen(true)}
-            >
-              {t('pipeline.actions.createPipeline')}
-            </Button>
-            <Button
-              variant="neutral"
-              size="lg"
-              icon={Upload}
-              onClick={() => showUploadModal()}
-            >
-              {t('pipeline.actions.uploadPipeline')}
-            </Button>
-          </>
-        )}
+        {/* Every control gets its own full-width row on mobile, same
+            treatment as the data products toolbar — "Create Pipeline" /
+            "Upload Pipeline" can't be squeezed into shared/half-width rows
+            without overflowing. Reverts to one natural-width row from sm: up. */}
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 w-full sm:w-auto">
+          {hasPermission('pipeline:add') && (
+            <>
+              {/* Keep this stable element identifier. */}
+              <Button
+                variant="primary"
+                size="lg"
+                icon={Workflow}
+                data-testid="create-pipeline-button"
+                onClick={() => setCreateModalOpen(true)}
+                className="w-full sm:w-auto"
+              >
+                {t('pipeline.actions.createPipeline')}
+              </Button>
+              <Button
+                variant="neutral"
+                size="lg"
+                icon={Upload}
+                onClick={() => showUploadModal()}
+                className="w-full sm:w-auto"
+              >
+                {t('pipeline.actions.uploadPipeline')}
+              </Button>
+            </>
+          )}
 
-        <FilterPanel
-          activeCount={selectedFilter ? 1 : 0}
-          onClear={() => {
-            setSelectedFilter('');
-            setFilterField('');
-            setFilterValue('');
-            setCurrentPage(1);
-          }}
-          label={t('dataPipelines.filters')}
-          clearLabel={t('buttons.clear')}
-          sections={[
-            {
-              type: 'radio-list',
-              label: t('dataPipelines.filters'),
-              value: selectedFilter,
-              onChange: (v) => {
-                setSelectedFilter(v);
-                if (v === 'success') {
-                  setFilterField('check_text');
-                  setFilterValue('ValidPipeline');
-                } else if (v === 'failed') {
-                  setFilterField('check_text__ne');
-                  setFilterValue('ValidPipeline');
-                } else {
-                  setFilterField('');
-                  setFilterValue('');
-                }
-                setCurrentPage(1);
+          <FilterPanel
+            className="w-full sm:w-auto"
+            activeCount={selectedFilter ? 1 : 0}
+            onClear={() => {
+              setSelectedFilter('');
+              setFilterField('');
+              setFilterValue('');
+              setCurrentPage(1);
+            }}
+            label={t('dataPipelines.filters')}
+            clearLabel={t('buttons.clear')}
+            sections={[
+              {
+                type: 'radio-list',
+                label: t('dataPipelines.filters'),
+                value: selectedFilter,
+                onChange: (v) => {
+                  setSelectedFilter(v);
+                  if (v === 'success') {
+                    setFilterField('check_text');
+                    setFilterValue('ValidPipeline');
+                  } else if (v === 'failed') {
+                    setFilterField('check_text__ne');
+                    setFilterValue('ValidPipeline');
+                  } else {
+                    setFilterField('');
+                    setFilterValue('');
+                  }
+                  setCurrentPage(1);
+                },
+                options: FILTER_OPTIONS.map((opt) => ({
+                  value: opt.value,
+                  label: opt.label,
+                  count:
+                    opt.value === ''
+                      ? pipelineCounts.all
+                      : opt.value === 'success'
+                        ? pipelineCounts.success
+                        : pipelineCounts.failed,
+                  dot:
+                    opt.value === 'success'
+                      ? '#059669'
+                      : opt.value === 'failed'
+                        ? '#ef4444'
+                        : null,
+                })),
               },
-              options: FILTER_OPTIONS.map((opt) => ({
-                value: opt.value,
-                label: opt.label,
-                count:
-                  opt.value === ''
-                    ? pipelineCounts.all
-                    : opt.value === 'success'
-                      ? pipelineCounts.success
-                      : pipelineCounts.failed,
-                dot:
-                  opt.value === 'success'
-                    ? '#059669'
-                    : opt.value === 'failed'
-                      ? '#ef4444'
-                      : null,
-              })),
-            },
-          ]}
-        />
+            ]}
+          />
 
-        <GridListToggle value={viewMode} onChange={setViewMode} />
+          <div className="w-full sm:w-auto">
+            <GridListToggle value={viewMode} onChange={setViewMode} stretch />
+          </div>
+        </div>
       </div>
 
       {renderCards()}

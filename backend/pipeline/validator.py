@@ -24,8 +24,30 @@ def check_pipeline_validity(name, user_id=None):
         if parquet_output_rule.is_parquet_transform():
             valid_pipeline, check_text = parquet_output_rule.is_valid()
             found_parquet_transform = True
+            # A merged pipeline generates the output transform without wiring it
+            # to anything (the user still has to add + connect the join/merge
+            # step in the Hop editor) — a config-only check can't see that, so
+            # confirm the output actually has an incoming hop too.
+            if valid_pipeline:
+                output_name = transform.findtext("name")
+                if not _has_incoming_hop(root, output_name):
+                    valid_pipeline = False
+                    check_text = "OutputTransformNotConnected"
         # New rules can be added here to check for other types of transforms
         ############################################
     if not found_parquet_transform:
         check_text = "MissingParquetTransform"
     return valid_pipeline, check_text
+
+
+def _has_incoming_hop(root, transform_name):
+    """Whether some enabled hop in <order> points `to` the given transform."""
+    if not transform_name:
+        return False
+    order = root.find("order")
+    if order is None:
+        return False
+    for hop in order.iter("hop"):
+        if hop.findtext("to") == transform_name and hop.findtext("enabled") != "N":
+            return True
+    return False

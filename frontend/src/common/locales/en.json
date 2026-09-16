@@ -644,6 +644,8 @@
     }
   },
   "common": {
+    "cancel": "Cancel",
+    "close": "Close",
     "at": "At",
     "from": "from",
     "loading": "Loading...",
@@ -1166,7 +1168,8 @@
       "InvalidFilenameIncludeDate": "Include date in filename must be disabled",
       "InvalidFilenameIncludeDatetime": "Include datetime in filename must be disabled",
       "InvalidFilenameIncludeSplit": "Include split in filename must be disabled",
-      "InvalidFilenameIncludeTime": "Include time in filename must be disabled"
+      "InvalidFilenameIncludeTime": "Include time in filename must be disabled",
+      "OutputTransformNotConnected": "The output Parquet transform isn't connected yet"
     },
     "tryDifferentSearch": "Try adjusting your search or filter criteria.",
     "noSearchResults": "No pipelines match \"{{query}}\".",
@@ -1198,6 +1201,7 @@
       "inputData": "Input Data",
       "labelSpecial": "Let's Create Something Amazing! ✨",
       "name": "Name",
+      "nextButton": "Next",
       "paginationStep": "Step {{currentPage}} of {{totalPages}}",
       "scheduleDate": "Schedule Date",
       "scheduleInterval": "Schedule Interval",
@@ -1523,6 +1527,7 @@
     "noVersions": "No versions available for comparison."
   },
   "dataProductMerge": {
+    "wizardTitle": "Merge Data Products",
     "errors": {
       "invalidCharacters": "Data pipeline name contains invalid characters",
       "mergeFailed": "Failed to create merge data pipeline.",
@@ -2375,7 +2380,21 @@
     "mergePipelineName": "Merge Pipeline Name",
     "merging": "Merging...",
     "selectedDataProducts": "Selected Data Products",
-    "title": "Merge Data Products"
+    "title": "Merge Data Products",
+    "wire": {
+      "title": "Connect the pipeline output",
+      "description": "The merge only builds the inputs — you still need to add a join/merge transform and connect it to the output Parquet file in the pipeline editor before this pipeline can produce any data.",
+      "step1": "Draw a hop from each input into a join/merge transform (e.g. Append streams), then from that transform to \"Write data to parquet file\".",
+      "step2": "Click inside the canvas, then click the save icon (top-left of the editor toolbar) — Ctrl+S alone can miss if the canvas isn't focused.",
+      "step3": "Click \"Check connection\" below to confirm it's wired before moving on.",
+      "openEditor": "Open pipeline editor",
+      "checkNow": "Check connection",
+      "expand": "Expand editor",
+      "collapse": "Collapse editor",
+      "connected": "The pipeline output is connected.",
+      "notConnected": "The output Parquet transform still isn't connected to anything. Open the editor, wire it up, and check again.",
+      "checkFailed": "Couldn't check the pipeline right now. Try again."
+    }
   },
   "months": {
     "0": "January",

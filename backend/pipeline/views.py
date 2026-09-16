@@ -885,7 +885,14 @@ class PipelineDetailView(APIView):
             pipeline.check_text = check_text
             pipeline.save()
 
-            return Response({"status": "success"}, status=status.HTTP_200_OK)
+            return Response(
+                {
+                    "status": "success",
+                    "check_status": pipeline.check_status,
+                    "check_text": pipeline.check_text,
+                },
+                status=status.HTTP_200_OK,
+            )
 
         except Pipeline.DoesNotExist:
             return Response({"status": "error", "message": "Pipeline not found"}, status=status.HTTP_404_NOT_FOUND)

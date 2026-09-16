@@ -30,6 +30,8 @@ import NotificationBanner from '@/common/components/ui/NotificationBanner';
 interface HopUIProps {
   name: string;
   embedded?: boolean;
+  /** Iframe height in embedded mode — a number of pixels, or any CSS height value. Defaults to 640px. */
+  embeddedHeight?: number | string;
 }
 
 const CENTERED_STATE =
@@ -54,7 +56,11 @@ type MigrationError = {
   };
 };
 
-export const HopUI = ({ name, embedded = false }: HopUIProps) => {
+export const HopUI = ({
+  name,
+  embedded = false,
+  embeddedHeight = 640,
+}: HopUIProps) => {
   const { t } = useTranslation();
   const router = useRouter();
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -683,7 +689,12 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
               ref={iframeRef}
               src={securedIframeUrl}
               className="w-full border-none"
-              style={{ height: '640px' }}
+              style={{
+                height:
+                  typeof embeddedHeight === 'number'
+                    ? `${embeddedHeight}px`
+                    : embeddedHeight,
+              }}
               onLoad={() => {
                 setIframeLoading(false);
                 synchronizeIframeViewport();

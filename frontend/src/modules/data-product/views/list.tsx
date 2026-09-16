@@ -11,9 +11,9 @@ import ProductCard from '../components/ProductCard';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 import AddDataProduct from './add';
 import AddLightweightProduct from './add-lightweight';
+import AddMergedProduct from './add-merged';
 import { Delete as DeleteDataProduct } from './delete';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
-import MergeDataProduct from './merge';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { useSelector } from 'react-redux';
 import { useModal } from '@/common/hooks/use-modal';
@@ -781,12 +781,15 @@ export default function DataProductList() {
         pipelineList={pipelineList}
         onCreationSuccess={handleCreationSuccess}
       />
-      <MergeDataProduct
+      <AddMergedProduct
+        isOpen={isModalOpen}
+        onClose={() => setModalOpen(false)}
         selectedProducts={selectedProducts}
-        isMergeButtonDisabled={selectedProducts.length < 2}
-        handleOpenModal={() => setModalOpen(true)}
-        isModalOpen={isModalOpen}
-        handleCloseModal={() => setModalOpen(false)}
+        onCreationSuccess={() => {
+          handleCreationSuccess();
+          setModalOpen(false);
+          resetMerge();
+        }}
       />
 
       {successAction && (

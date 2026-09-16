@@ -90,8 +90,13 @@ export const pipelineApi = createApi({
       invalidatesTags: ['pipelines'],
     }),
     updatePipeline: builder.mutation<
-      { status: string; message?: string },
-      { name: string; created: string; description: string }
+      {
+        status: string;
+        message?: string;
+        check_status?: 'success' | 'failed' | 'pending';
+        check_text?: string;
+      },
+      { name: string; created?: string; description?: string }
     >({
       query: ({ name, created, description }) => ({
         url: `/pipeline/${name}`,

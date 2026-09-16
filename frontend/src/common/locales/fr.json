@@ -640,6 +640,8 @@
     }
   },
   "common": {
+    "cancel": "Annuler",
+    "close": "Fermer",
     "at": "À",
     "from": "de",
     "loading": "Chargement...",
@@ -1162,7 +1164,8 @@
       "InvalidFilenameIncludeDate": "L'inclusion de la date dans le nom de fichier doit être désactivée",
       "InvalidFilenameIncludeDatetime": "L'inclusion de la date et heure dans le nom de fichier doit être désactivée",
       "InvalidFilenameIncludeSplit": "L'inclusion du fractionnement dans le nom de fichier doit être désactivée",
-      "InvalidFilenameIncludeTime": "L'inclusion de l'heure dans le nom de fichier doit être désactivée"
+      "InvalidFilenameIncludeTime": "L'inclusion de l'heure dans le nom de fichier doit être désactivée",
+      "OutputTransformNotConnected": "La transformation de sortie Parquet n'est pas encore connectée"
     },
     "tryDifferentSearch": "Essayez d'ajuster vos critères de recherche ou de filtre.",
     "noSearchResults": "Aucun pipeline ne correspond à « {{query}} ».",
@@ -1194,6 +1197,7 @@
       "inputData": "Données d'entrée",
       "labelSpecial": "Créons quelque chose d'incroyable ! ✨",
       "name": "Nom",
+      "nextButton": "Suivant",
       "paginationStep": "Étape {{currentPage}} sur {{totalPages}}",
       "scheduleDate": "Date de planification",
       "scheduleInterval": "Intervalle de planification",
@@ -1523,6 +1527,7 @@
     "noVersions": "Pas de versions valables pour la comparaison."
   },
   "dataProductMerge": {
+    "wizardTitle": "Fusionner les Produits de Données",
     "errors": {
       "invalidCharacters": "Le nom du pipeline de données contient des caractères invalides",
       "mergeFailed": "Échec de la création du pipeline de données de fusion",
@@ -2375,7 +2380,21 @@
     "mergePipelineName": "Nom du Pipeline de Fusion",
     "merging": "Fusion en cours...",
     "selectedDataProducts": "Produits de Données Sélectionnés",
-    "title": "Fusionner les Produits de Données"
+    "title": "Fusionner les Produits de Données",
+    "wire": {
+      "title": "Connecter la sortie du pipeline",
+      "description": "La fusion ne construit que les entrées : vous devez encore ajouter une transformation de jointure/fusion et la connecter au fichier Parquet de sortie dans l'éditeur de pipeline avant que ce pipeline puisse produire des données.",
+      "step1": "Tracez un lien de chaque entrée vers une transformation de jointure/fusion (par ex. Append streams), puis de cette transformation vers « Write data to parquet file ».",
+      "step2": "Cliquez dans le canevas, puis sur l'icône de sauvegarde (en haut à gauche de l'éditeur) — Ctrl+S seul peut ne pas fonctionner si le canevas n'a pas le focus.",
+      "step3": "Cliquez sur « Vérifier la connexion » ci-dessous pour confirmer avant de continuer.",
+      "openEditor": "Ouvrir l'éditeur de pipeline",
+      "checkNow": "Vérifier la connexion",
+      "expand": "Agrandir l'éditeur",
+      "collapse": "Réduire l'éditeur",
+      "connected": "La sortie du pipeline est connectée.",
+      "notConnected": "La transformation de sortie Parquet n'est toujours connectée à rien. Ouvrez l'éditeur, connectez-la, puis vérifiez à nouveau.",
+      "checkFailed": "Impossible de vérifier le pipeline pour le moment. Réessayez."
+    }
   },
   "months": {
     "0": "janvier",

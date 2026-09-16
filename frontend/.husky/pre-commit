@@ -19,7 +19,10 @@ if [ -n "$staged_backend_files" ]; then
         echo 'Ruff is not installed. Install it with: pip install ruff==0.16.0'
         exit 1
     fi
-    (echo "$staged_backend_files" | xargs ruff format --check && echo "$staged_backend_files" | xargs ruff check) ||
+    # --force-exclude: explicit file arguments otherwise bypass pyproject.toml's
+    # extend-exclude (e.g. migrations), so a staged migration would get reformatted
+    # here even though `ruff format .` never touches it (SPEED-1118).
+    (echo "$staged_backend_files" | xargs ruff format --check --force-exclude && echo "$staged_backend_files" | xargs ruff check --force-exclude) ||
     (
         echo 'Ruff Check Failed. Run "ruff format backend" to auto-fix, then add changes and try to commit again';
         exit 1;

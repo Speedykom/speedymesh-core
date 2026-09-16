@@ -1,0 +1,346 @@
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { ChevronDown, Search } from 'lucide-react';
+import { cn } from '@/common/utils';
+
+export interface DropdownOption<T extends string = string> {
+  value: T;
+  label: string;
+  /** Small secondary line under the label (e.g. an email address). */
+  description?: string;
+  disabled?: boolean;
+  /** Arbitrary trailing content (e.g. a status pill) rendered right-aligned. */
+  badge?: ReactNode;
+}
+
+export interface DropdownProps<T extends string = string> {
+  options: DropdownOption<T>[];
+  value: T | null;
+  onChange: (value: T) => void;
+  placeholder?: string;
+  /** Shows a search box in the panel and filters options by label/description. */
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  loading?: boolean;
+  loadingMessage?: string;
+  emptyMessage?: string;
+  disabled?: boolean;
+  className?: string;
+  'data-testid'?: string;
+  ariaLabel?: string;
+}
+
+export default function Dropdown<T extends string = string>({
+  options,
+  value,
+  onChange,
+  placeholder = 'Select…',
+  searchable = false,
+  searchPlaceholder = 'Search…',
+  loading = false,
+  loadingMessage = 'Loading…',
+  emptyMessage = 'No options found.',
+  disabled = false,
+  className,
+  'data-testid': dataTestId,
+  ariaLabel,
+}: DropdownProps<T>) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const listboxId = useId();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [placement, setPlacement] = useState<'bottom' | 'top'>('bottom');
+
+  const selected = useMemo(
+    () => options.find((o) => o.value === value) ?? null,
+    [options, value]
+  );
+
+  const filteredOptions = useMemo(() => {
+    if (!searchable || !query) return options;
+    const q = query.toLowerCase();
+    return options.filter(
+      (o) =>
+        o.label.toLowerCase().includes(q) ||
+        o.description?.toLowerCase().includes(q)
+    );
+  }, [options, query, searchable]);
+
+  // Flip the panel above the trigger when there isn't enough room below —
+  // without this, a Dropdown near the bottom of a modal/scroll container
+  // (which typically has no overflow-hidden of its own) renders its panel
+  // poking out past the container's edge instead of staying inside it.
+  useLayoutEffect(() => {
+    if (!open || !rootRef.current || !panelRef.current) return;
+    const buttonRect = rootRef.current.getBoundingClientRect();
+    const panelHeight = panelRef.current.offsetHeight;
+    const spaceBelow = window.innerHeight - buttonRect.bottom;
+    const spaceAbove = buttonRect.top;
+    setPlacement(
+      spaceBelow < panelHeight && spaceAbove > spaceBelow ? 'top' : 'bottom'
+    );
+  }, [open, filteredOptions.length]);
+
+  const close = () => {
+    setOpen(false);
+    setQuery('');
+    setHighlightedIndex(-1);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        close();
+      }
+    };
+    document.addEventListener('mousedown', onDoc);
+    return () => document.removeEventListener('mousedown', onDoc);
+  }, [open]);
+
+  useEffect(() => {
+    if (open && !searchable) {
+      listRef.current?.focus();
+    }
+  }, [open, searchable]);
+
+  useEffect(() => {
+    if (!open) return;
+    // Start the highlight on the selected option, or the first enabled one.
+    const selectedIdx = filteredOptions.findIndex((o) => o.value === value);
+    if (selectedIdx >= 0) {
+      setHighlightedIndex(selectedIdx);
+    } else {
+      const firstEnabled = filteredOptions.findIndex((o) => !o.disabled);
+      setHighlightedIndex(firstEnabled);
+    }
+    // Only on open/filter change — not on every `value` change while closed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, filteredOptions]);
+
+  useEffect(() => {
+    if (highlightedIndex < 0) return;
+    const el = listRef.current?.querySelector(
+      `[data-index="${highlightedIndex}"]`
+    );
+    el?.scrollIntoView({ block: 'nearest' });
+  }, [highlightedIndex]);
+
+  const moveHighlight = (delta: number) => {
+    if (filteredOptions.length === 0) return;
+    setHighlightedIndex((current) => {
+      let next = current;
+      for (let i = 0; i < filteredOptions.length; i++) {
+        next = (next + delta + filteredOptions.length) % filteredOptions.length;
+        if (!filteredOptions[next].disabled) return next;
+      }
+      return current;
+    });
+  };
+
+  const selectAndClose = (v: T) => {
+    onChange(v);
+    close();
+    rootRef.current?.querySelector('button')?.focus();
+  };
+
+  const selectHighlighted = () => {
+    const option = filteredOptions[highlightedIndex];
+    if (option && !option.disabled) {
+      selectAndClose(option.value);
+    }
+  };
+
+  const onTriggerKeyDown = (e: React.KeyboardEvent) => {
+    if (disabled) return;
+    if (
+      !open &&
+      (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter')
+    ) {
+      e.preventDefault();
+      setOpen(true);
+    }
+  };
+
+  const onListKeyDown = (e: React.KeyboardEvent) => {
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        moveHighlight(1);
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        moveHighlight(-1);
+        break;
+      case 'Home':
+        e.preventDefault();
+        setHighlightedIndex(filteredOptions.findIndex((o) => !o.disabled));
+        break;
+      case 'End':
+        e.preventDefault();
+        for (let i = filteredOptions.length - 1; i >= 0; i--) {
+          if (!filteredOptions[i].disabled) {
+            setHighlightedIndex(i);
+            break;
+          }
+        }
+        break;
+      case 'Enter':
+        e.preventDefault();
+        selectHighlighted();
+        break;
+      case 'Escape':
+        e.preventDefault();
+        close();
+        rootRef.current?.querySelector('button')?.focus();
+        break;
+      case 'Tab':
+        close();
+        break;
+    }
+  };
+
+  return (
+    <div
+      ref={rootRef}
+      className={cn('relative', className)}
+      data-testid={dataTestId}
+    >
+      <button
+        type="button"
+        disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listboxId}
+        aria-label={ariaLabel}
+        onClick={() => (open ? close() : setOpen(true))}
+        onKeyDown={onTriggerKeyDown}
+        className={cn(
+          'w-full flex items-center justify-between px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] shadow-sm outline-none transition-colors',
+          disabled
+            ? 'opacity-60 cursor-not-allowed'
+            : 'hover:border-gray-300 focus:border-primary focus:ring-1 focus:ring-primary'
+        )}
+      >
+        <span
+          className={cn(
+            'truncate',
+            selected ? 'text-gray-900' : 'text-gray-400'
+          )}
+        >
+          {selected ? selected.label : placeholder}
+        </span>
+        <ChevronDown
+          className={cn(
+            'w-4 h-4 text-gray-400 shrink-0 transition-transform',
+            open && 'rotate-180'
+          )}
+        />
+      </button>
+
+      {open && (
+        <div
+          ref={panelRef}
+          className={cn(
+            'absolute z-10 w-full border border-gray-200 rounded-xl bg-white overflow-hidden shadow-sm',
+            placement === 'top' ? 'bottom-full mb-1' : 'top-full mt-1'
+          )}
+        >
+          {searchable && (
+            <div className="px-3 py-2 border-b border-gray-100">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  autoFocus
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={onListKeyDown}
+                  placeholder={searchPlaceholder}
+                  className="w-full pl-9 pr-3 py-2 text-[14px] text-gray-900 placeholder-gray-400 border border-gray-200 rounded-lg outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                />
+              </div>
+            </div>
+          )}
+          <ul
+            ref={listRef}
+            id={listboxId}
+            role="listbox"
+            tabIndex={searchable ? undefined : 0}
+            onKeyDown={searchable ? undefined : onListKeyDown}
+            aria-activedescendant={
+              highlightedIndex >= 0
+                ? `${listboxId}-option-${highlightedIndex}`
+                : undefined
+            }
+            className="max-h-52 overflow-y-auto divide-y divide-gray-50 outline-none"
+          >
+            {loading ? (
+              <li className="px-4 py-3 text-[13.5px] text-gray-500">
+                {loadingMessage}
+              </li>
+            ) : filteredOptions.length > 0 ? (
+              filteredOptions.map((option, index) => (
+                <li
+                  key={option.value}
+                  id={`${listboxId}-option-${index}`}
+                  data-index={index}
+                  role="option"
+                  aria-selected={option.value === value}
+                  aria-disabled={option.disabled}
+                  onMouseEnter={() => setHighlightedIndex(index)}
+                  onClick={() => {
+                    if (!option.disabled) {
+                      selectAndClose(option.value);
+                    }
+                  }}
+                  className={cn(
+                    'px-4 py-3 cursor-pointer transition-colors',
+                    option.disabled && 'opacity-50 cursor-not-allowed',
+                    !option.disabled &&
+                      index === highlightedIndex &&
+                      'bg-gray-50',
+                    option.value === value && 'bg-primary-50'
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={cn(
+                        'text-[13.5px] truncate',
+                        option.value === value
+                          ? 'text-primary font-medium'
+                          : 'text-gray-900'
+                      )}
+                    >
+                      {option.label}
+                    </span>
+                    {option.badge}
+                  </div>
+                  {option.description && (
+                    <div className="text-[12px] text-gray-400 mt-0.5">
+                      {option.description}
+                    </div>
+                  )}
+                </li>
+              ))
+            ) : (
+              <li className="px-4 py-3 text-[13.5px] text-gray-500">
+                {emptyMessage}
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

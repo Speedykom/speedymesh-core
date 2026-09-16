@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Building2,
   Users,
-  ChevronDown,
   Plus,
   Search,
   Mail,
@@ -48,6 +47,9 @@ import {
   FilterPanel,
   type FilterSection,
 } from '@/common/components/ui/FilterPanel';
+import Dropdown, {
+  type DropdownOption,
+} from '@/common/components/ui/Dropdown/Dropdown';
 import { EMAIL_RE } from '@/common/components/SuperAdmin/shared/types';
 import PageHeading from '@/common/components/ui/PageHeading';
 import Button from '@/common/components/ui/Button';
@@ -60,167 +62,19 @@ const ROLE_INVITE_PERMISSIONS: Record<string, string[]> = {
 
 type UserTarget = { id: string; name: string; email: string };
 
-type SelectOption = {
-  value: string;
-  label: string;
-  sublabel?: string;
-  icon?: React.ReactNode;
-  badge?: { label: string; color: 'green' | 'amber' | 'blue' };
-};
-
 const BADGE_STYLES = {
   green: 'bg-emerald-50 border border-emerald-200 text-emerald-700',
   amber: 'bg-amber-50 border border-amber-200 text-amber-700',
   blue: 'bg-blue-50 border border-blue-200 text-blue-700',
 };
 
-function CustomSelect({
-  options,
-  value,
-  onChange,
-  placeholder,
-  disabled,
-  empty,
-  searchPlaceholder,
-}: {
-  options: SelectOption[];
-  value: string;
-  onChange: (val: string) => void;
-  placeholder?: string;
-  disabled?: boolean;
-  empty?: string;
-  searchPlaceholder?: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-        setQuery('');
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
-  const selected = options.find((o) => o.value === value);
-
-  const filtered = useMemo(() => {
-    const q = query.toLowerCase();
-    if (!q) return options;
-    return options.filter(
-      (o) =>
-        o.label.toLowerCase().includes(q) ||
-        o.sublabel?.toLowerCase().includes(q)
-    );
-  }, [options, query]);
-
+function selectBadge(label: string, color: keyof typeof BADGE_STYLES) {
   return (
-    <div ref={ref}>
-      <button
-        type="button"
-        onClick={() => {
-          if (!disabled) {
-            setOpen((v) => !v);
-            setQuery('');
-          }
-        }}
-        className={`w-full flex items-center justify-between px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] shadow-sm outline-none hover:border-gray-300 transition-colors ${
-          disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-        }`}
-      >
-        <span
-          className={`flex items-center gap-2 min-w-0 ${selected ? 'text-gray-900' : 'text-gray-400'}`}
-        >
-          {selected?.icon && (
-            <span className="text-gray-500 flex-shrink-0">{selected.icon}</span>
-          )}
-          <span
-            className="truncate"
-            title={selected ? selected.label : undefined}
-          >
-            {selected ? selected.label : placeholder}
-          </span>
-        </span>
-        <ChevronDown
-          size={16}
-          className={`text-gray-400 flex-shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
-        />
-      </button>
-
-      {open && (
-        <div className="mt-1 border border-gray-200 rounded-xl bg-white overflow-hidden shadow-sm">
-          <div className="px-3 py-2 border-b border-gray-100">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input
-                autoFocus
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={searchPlaceholder ?? 'Search...'}
-                className="w-full pl-9 pr-3 py-2 text-[14px] text-gray-900 placeholder-gray-400 border border-gray-200 rounded-lg outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-              />
-            </div>
-          </div>
-          <ul className="max-h-52 overflow-y-auto divide-y divide-gray-50">
-            {filtered.length === 0 ? (
-              <li className="px-4 py-3 text-[13.5px] text-gray-500">{empty}</li>
-            ) : (
-              filtered.map((opt) => (
-                <li
-                  key={opt.value}
-                  onClick={() => {
-                    onChange(opt.value);
-                    setQuery('');
-                    setOpen(false);
-                  }}
-                  className={`px-4 py-3 cursor-pointer hover:bg-gray-50 transition-colors ${
-                    opt.value === value ? 'bg-primary-50' : ''
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      {opt.icon && (
-                        <span
-                          className={`flex-shrink-0 ${opt.value === value ? 'text-primary' : 'text-gray-400'}`}
-                        >
-                          {opt.icon}
-                        </span>
-                      )}
-                      <span
-                        className={`text-[13.5px] truncate ${
-                          opt.value === value
-                            ? 'text-primary font-medium'
-                            : 'text-gray-900'
-                        }`}
-                      >
-                        {opt.label}
-                      </span>
-                    </div>
-                    {opt.badge && (
-                      <span
-                        className={`text-[11px] px-2 py-0.5 rounded-full flex-shrink-0 whitespace-nowrap ${BADGE_STYLES[opt.badge.color]}`}
-                      >
-                        {opt.badge.label}
-                      </span>
-                    )}
-                  </div>
-                  {opt.sublabel && (
-                    <div className="text-[12px] text-gray-400 mt-0.5">
-                      {opt.sublabel}
-                    </div>
-                  )}
-                </li>
-              ))
-            )}
-          </ul>
-        </div>
-      )}
-    </div>
+    <span
+      className={`text-[11px] px-2 py-0.5 rounded-full flex-shrink-0 whitespace-nowrap ${BADGE_STYLES[color]}`}
+    >
+      {label}
+    </span>
   );
 }
 
@@ -491,32 +345,26 @@ function InviteUserModal({
   const { data: currentUserTeamsRaw } = useGetCurrentUserTeamsQuery();
 
   // orgs without any admin — used by super_admin inviting org_admin
-  const orgsWithoutAdmin = useMemo<SelectOption[]>(() => {
+  const orgsWithoutAdmin = useMemo<DropdownOption[]>(() => {
     const all = (orgsRaw as any)?.organizations ?? [];
     return all
       .filter((o: any) => o.organization_admin === null)
       .map((o: any) => ({
         value: o.id,
         label: o.name,
-        badge: {
-          label: t('editTeamSidebar.available'),
-          color: 'green' as const,
-        },
+        badge: selectBadge(t('editTeamSidebar.available'), 'green'),
       }));
   }, [orgsRaw, t]);
 
   // teams for the invite target — /teams/ is already scoped to the current user's org
-  const teamsForInvite = useMemo<SelectOption[]>(() => {
+  const teamsForInvite = useMemo<DropdownOption[]>(() => {
     const all = (teamsRaw as any)?.teams ?? [];
     return all
       .filter((team: any) => !team.attributes?.team_admin?.length)
       .map((team: any) => ({
         value: team.id,
         label: team.name,
-        badge: {
-          label: t('editTeamSidebar.available'),
-          color: 'green' as const,
-        },
+        badge: selectBadge(t('editTeamSidebar.available'), 'green'),
       }));
   }, [teamsRaw, t]);
 
@@ -526,12 +374,12 @@ function InviteUserModal({
   }, [teamsRaw]);
 
   // team admin's own teams — used when they invite a standard_user
-  const myTeams = useMemo<SelectOption[]>(() => {
+  const myTeams = useMemo<DropdownOption[]>(() => {
     const all = (currentUserTeamsRaw as any)?.teams ?? [];
     return all.map((t: any) => ({
       value: t.id,
       label: t.name,
-      sublabel: t.organization ?? '',
+      description: t.organization ?? '',
     }));
   }, [currentUserTeamsRaw]);
 
@@ -765,7 +613,7 @@ function InviteUserModal({
                 />
               </div>
             ) : orgMode === 'select' ? (
-              <CustomSelect
+              <Dropdown
                 options={orgsWithoutAdmin}
                 value={targetId}
                 onChange={(val) => {
@@ -773,7 +621,8 @@ function InviteUserModal({
                   if (val) setOrgError('');
                 }}
                 placeholder={t('usersView.inviteModal.orgPlaceholder')}
-                empty={t('usersView.inviteModal.noOrgsAvailable')}
+                emptyMessage={t('usersView.inviteModal.noOrgsAvailable')}
+                searchable
                 searchPlaceholder={t('usersView.inviteModal.searchOrgs')}
               />
             ) : (
@@ -862,12 +711,13 @@ function InviteUserModal({
                 />
               </div>
             ) : teamMode === 'select' ? (
-              <CustomSelect
+              <Dropdown
                 options={teamsForInvite}
                 value={targetId}
                 onChange={setTargetId}
                 placeholder={t('usersView.inviteModal.teamPlaceholder')}
-                empty={t('usersView.inviteModal.noTeamsAvailable')}
+                emptyMessage={t('usersView.inviteModal.noTeamsAvailable')}
+                searchable
                 searchPlaceholder={t('usersView.inviteModal.searchTeams')}
               />
             ) : (

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import Drawer from '@/common/components/ui/Drawer';
 import { schedule_intervals } from '@/common/utils/process';
-import { DatePicker, SearchSelect, SearchSelectItem } from '@tremor/react';
+import { DatePicker } from '@tremor/react';
 import { useForm, Controller } from 'react-hook-form';
 import { useCreateProcessMutation } from '../process';
 import { DagForm } from '../interface';
@@ -13,6 +13,7 @@ import punycode from 'punycode';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
+import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 
 interface AddProcessProps {
   pipelineList: PaginatedResponse<PipelineData>;
@@ -118,29 +119,20 @@ export const AddProcess = ({
                 name="pipelineTemplate"
                 control={control}
                 defaultValue={''}
-                render={({ field }) => {
-                  return (
-                    <SearchSelect
-                      {...field}
-                      placeholder={t('addProcess.pipelineTemplateLabel')}
-                    >
-                      {pipelineList.data
-                        .filter(
-                          (pipeline) => pipeline.check_status === 'success'
-                        )
-                        .map((pipeline) => {
-                          return (
-                            <SearchSelectItem
-                              key={pipeline.name}
-                              value={pipeline.name}
-                            >
-                              {pipeline.name}
-                            </SearchSelectItem>
-                          );
-                        })}
-                    </SearchSelect>
-                  );
-                }}
+                render={({ field }) => (
+                  <Dropdown
+                    value={field.value || null}
+                    onChange={field.onChange}
+                    placeholder={t('addProcess.pipelineTemplateLabel')}
+                    searchable
+                    options={pipelineList.data
+                      .filter((pipeline) => pipeline.check_status === 'success')
+                      .map((pipeline) => ({
+                        value: pipeline.name,
+                        label: pipeline.name,
+                      }))}
+                  />
+                )}
               />
             </div>
 
@@ -178,22 +170,18 @@ export const AddProcess = ({
                 name="scheduleInterval"
                 control={control}
                 defaultValue={''}
-                render={({ field }) => {
-                  return (
-                    <SearchSelect
-                      {...field}
-                      placeholder={t('addProcess.scheduleIntervalPlaceholder')}
-                    >
-                      {schedule_intervals.map((interval) => {
-                        return (
-                          <SearchSelectItem key={interval} value={interval}>
-                            {interval}
-                          </SearchSelectItem>
-                        );
-                      })}
-                    </SearchSelect>
-                  );
-                }}
+                render={({ field }) => (
+                  <Dropdown
+                    value={field.value || null}
+                    onChange={field.onChange}
+                    placeholder={t('addProcess.scheduleIntervalPlaceholder')}
+                    searchable
+                    options={schedule_intervals.map((interval) => ({
+                      value: interval,
+                      label: interval,
+                    }))}
+                  />
+                )}
               />
             </div>
 

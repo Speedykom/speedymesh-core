@@ -10,6 +10,7 @@ import {
 } from '../utils/constants';
 import type { Property } from '../interface';
 import { PropertyForm } from './PropertyForm';
+import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 import Input from '@/common/components/ui/Input/Input';
 import Button from '@/common/components/ui/Button';
 
@@ -84,29 +85,23 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
             {t('dataContract.addDataContract.labels.physicalType')}{' '}
             <span className="text-red-500">*</span>
           </label>
-          <select
-            value={schema.physicalType}
-            onChange={(e) =>
-              onSchemaChange({ ...schema, physicalType: e.target.value })
+          <Dropdown
+            options={DATA_OBJECT_TYPES.map((type) => ({
+              value: type.value,
+              label: type.label,
+              disabled: type.disabled,
+            }))}
+            value={schema.physicalType || null}
+            onChange={(value) =>
+              onSchemaChange({ ...schema, physicalType: value })
             }
-            className="w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white"
-            data-testid="dc-physical-type-select"
-          >
-            <option value="">
-              {t(
+            placeholder={
+              t(
                 'dataContract.addDataContract.placeholders.selectPhysicalType'
-              ) || 'Select type...'}
-            </option>
-            {DATA_OBJECT_TYPES.map((type) => (
-              <option
-                key={type.value}
-                value={type.value}
-                disabled={type.disabled}
-              >
-                {type.label}
-              </option>
-            ))}
-          </select>
+              ) || 'Select type...'
+            }
+            data-testid="dc-physical-type-select"
+          />
         </div>
       </div>
 

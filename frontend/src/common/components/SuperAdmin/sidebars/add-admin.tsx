@@ -2,7 +2,7 @@ import type React from 'react';
 
 import { TextInput } from '@tremor/react';
 import 'react-international-phone/style.css';
-import { useState, useEffect } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import {
@@ -11,6 +11,9 @@ import {
 } from '@/modules/admin/admin';
 import { toast } from 'react-toastify';
 import { X } from 'lucide-react';
+import Dropdown, {
+  type DropdownOption,
+} from '@/common/components/ui/Dropdown/Dropdown';
 import Button from '@/common/components/ui/Button';
 
 export default function AddAdminSidebar({
@@ -35,33 +38,20 @@ export default function AddAdminSidebar({
   const { data: usersResponse, isLoading: isUsersLoading } =
     useListUsersWithRolesQuery();
 
-  const users = usersResponse?.users || [];
-
-  const [isOpen, setIsOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedUser, setSelectedUser] = useState(
-    t('addOrgSidebar.selectUser')
+  const users = useMemo(
+    () => (usersResponse?.users || []) as any[],
+    [usersResponse]
   );
+
   const [userId, setUserId] = useState('');
 
-  const toggleDropdown = () => setIsOpen(!isOpen);
-
-  const handleUserSelect = (user: { id?: string; username?: string }) => {
-    if (!user.id || !user.username) return;
-    setSelectedUser(user.username ?? t('addOrgSidebar.selectUser'));
-    setUserId(user.id ?? '');
-    setIsOpen(false);
-    setSearchQuery('');
-  };
-
-  const filteredUsers =
-    Array.isArray(users) && !isUsersLoading
-      ? users.filter(
-          (user: any) =>
-            user.username?.toLowerCase().includes(searchQuery.toLowerCase()) &&
-            !orgAdminIds?.includes(user.id)
-        )
-      : [];
+  const userOptions = useMemo<DropdownOption[]>(
+    () =>
+      users
+        .filter((user: any) => user.username && !orgAdminIds?.includes(user.id))
+        .map((user: any) => ({ value: user.id, label: user.username })),
+    [users, orgAdminIds]
+  );
 
   const onSubmit = async (data: any) => {
     try {
@@ -92,20 +82,17 @@ export default function AddAdminSidebar({
         toast.error(t('organizationDetails.organizationNameAlreadyExists'));
       } else {
         reset();
-        setSelectedUser(t('addOrgSidebar.selectUser'));
         setUserId('');
         setSidebar(false);
-        setIsOpen(false);
       }
     } catch (err) {}
   };
   useEffect(() => {
     if (!sidebar) {
       reset();
-      setSelectedUser(t('addOrgSidebar.selectUser'));
       setUserId('');
     }
-  }, [sidebar, reset, t]);
+  }, [sidebar, reset]);
 
   return (
     <div className="flex flex-col h-full z-[1000]">
@@ -164,67 +151,17 @@ export default function AddAdminSidebar({
             >
               {t('addOrgSidebar.orgAdminLabel')}
             </label>
-            <div className="relative">
-              <button
-                type="button"
-                onClick={toggleDropdown}
-                className="flex justify-between items-center w-full px-4 py-3 bg-white border border-gray-300 rounded-lg shadow-sm text-left focus:outline-none focus:ring-2 focus:ring-tremor-brand-primary focus:border-tremor-brand-primary transition-all hover:border-gray-400"
-              >
-                <span className="text-gray-900">
-                  {selectedUser === t('addOrgSidebar.selectUser')
-                    ? t('editOrgSidebar.selectUser')
-                    : selectedUser}
-                </span>
-                <svg
-                  className={`ml-2 h-5 w-5 text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              </button>
-              {isOpen && (
-                <div className="absolute z-20 mt-1 w-full bg-white rounded-lg shadow-lg border border-gray-200 max-h-64">
-                  <div className="p-3 border-b border-gray-200">
-                    <input
-                      type="text"
-                      placeholder={t('editOrgSidebar.searchUsers')}
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-tremor-brand-primary focus:border-tremor-brand-primary"
-                    />
-                  </div>
-                  <ul className="max-h-48 overflow-y-auto">
-                    {filteredUsers.length > 0 ? (
-                      filteredUsers.map((user: any) => (
-                        <li
-                          key={user.id}
-                          onClick={() => handleUserSelect(user)}
-                          className="px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0 transition-colors"
-                        >
-                          <span className="text-gray-900">{user.username}</span>
-                        </li>
-                      ))
-                    ) : searchQuery ? (
-                      <li className="px-4 py-3 text-gray-500">
-                        {t('addOrgSidebar.noUsersFound')}
-                      </li>
-                    ) : (
-                      <li className="px-4 py-3 text-gray-500">
-                        {t('editOrgSidebar.selectUser')}
-                      </li>
-                    )}
-                  </ul>
-                </div>
-              )}
-            </div>
-            {selectedUser === t('editOrgSidebar.selectUser') && (
+            <Dropdown
+              options={userOptions}
+              value={userId || null}
+              onChange={setUserId}
+              placeholder={t('editOrgSidebar.selectUser')}
+              searchable
+              searchPlaceholder={t('editOrgSidebar.searchUsers')}
+              loading={isUsersLoading}
+              emptyMessage={t('addOrgSidebar.noUsersFound')}
+            />
+            {!userId && (
               <span className="text-red-500 text-sm">
                 {t('addOrgSidebar.userRequired')}
               </span>
@@ -236,10 +173,8 @@ export default function AddAdminSidebar({
       <div className="p-6 border-t border-gray-200 bg-gray-50">
         <Button
           onClick={handleSubmit(onSubmit)}
-          className="w-full"
-          disabled={
-            isLoadingOrg || selectedUser === t('addOrgSidebar.selectUser')
-          }
+          className="w-full rounded-lg"
+          disabled={isLoadingOrg || !userId}
         >
           {isLoadingOrg ? 'Creating...' : t('addOrgSidebar.createBtn')}
         </Button>

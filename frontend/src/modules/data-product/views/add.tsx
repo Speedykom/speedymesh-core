@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { DatePicker, Select, SelectItem } from '@tremor/react';
+import { DatePicker } from '@tremor/react';
 import Input from '@/common/components/ui/Input/Input';
+import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
 import {
   Clock,
   Lock,
-  Globe,
   Shield,
   FileText,
   Check,
@@ -720,33 +720,20 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               {t('dataProduct.add.scheduleInterval')}{' '}
               <span className="text-red-500">*</span>
             </label>
-            <Select
+            <Dropdown
               data-testid="dp-interval"
               placeholder="Select how often to run"
-              value={formData.scheduleInterval}
-              onValueChange={(value) =>
-                handleInputChange('scheduleInterval', value)
-              }
-            >
-              <SelectItem value="@once">
-                {t('schedule_intervals.once')}
-              </SelectItem>
-              <SelectItem value="@hourly">
-                {t('schedule_intervals.hourly')}
-              </SelectItem>
-              <SelectItem value="@daily">
-                {t('schedule_intervals.daily')}
-              </SelectItem>
-              <SelectItem value="@weekly">
-                {t('schedule_intervals.weekly')}
-              </SelectItem>
-              <SelectItem value="@monthly">
-                {t('schedule_intervals.monthly')}
-              </SelectItem>
-              <SelectItem value="@yearly">
-                {t('schedule_intervals.yearly')}
-              </SelectItem>
-            </Select>
+              value={formData.scheduleInterval || null}
+              onChange={(value) => handleInputChange('scheduleInterval', value)}
+              options={[
+                { value: '@once', label: t('schedule_intervals.once') },
+                { value: '@hourly', label: t('schedule_intervals.hourly') },
+                { value: '@daily', label: t('schedule_intervals.daily') },
+                { value: '@weekly', label: t('schedule_intervals.weekly') },
+                { value: '@monthly', label: t('schedule_intervals.monthly') },
+                { value: '@yearly', label: t('schedule_intervals.yearly') },
+              ]}
+            />
             <p className="text-[12px] text-[#717171]">
               How frequently should this be updated?
             </p>
@@ -896,35 +883,21 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               {t('dataProduct.add.accessType')}{' '}
               <span className="text-red-500">*</span>
             </label>
-            <Select
+            <Dropdown
               data-testid="dp-access-type"
-              value={formData.access_type}
-              onValueChange={(value) => {
+              value={formData.access_type || null}
+              onChange={(value) => {
                 handleInputChange('access_type', value);
                 if (value !== 'public')
                   handleInputChange('enable_preview', false);
               }}
               placeholder="Select access level"
-            >
-              <SelectItem value="public">
-                <div className="flex items-center gap-2">
-                  <Globe className="w-4 h-4" />
-                  <span>{t('accessType.public')}</span>
-                </div>
-              </SelectItem>
-              <SelectItem value="private">
-                <div className="flex items-center gap-2">
-                  <Lock className="w-4 h-4" />
-                  <span>{t('accessType.private')}</span>
-                </div>
-              </SelectItem>
-              <SelectItem value="teamonly">
-                <div className="flex items-center gap-2">
-                  <Shield className="w-4 h-4" />
-                  <span>{t('accessType.teamOnly')}</span>
-                </div>
-              </SelectItem>
-            </Select>
+              options={[
+                { value: 'public', label: t('accessType.public') },
+                { value: 'private', label: t('accessType.private') },
+                { value: 'teamonly', label: t('accessType.teamOnly') },
+              ]}
+            />
             <p className="text-[12px] text-[#717171]">
               Who should have access to this product?
             </p>
@@ -971,18 +944,16 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 {t('dataProduct.add.failedToLoadDomains')}
               </p>
             ) : (
-              <Select
+              <Dropdown
                 data-testid="dp-domain"
-                value={formData.domain}
-                onValueChange={(value) => handleInputChange('domain', value)}
+                value={formData.domain || null}
+                onChange={(value) => handleInputChange('domain', value)}
                 placeholder="Select domain"
-              >
-                {domains?.map((domain: Domain) => (
-                  <SelectItem key={domain.id} value={domain.id}>
-                    {domain.name}
-                  </SelectItem>
-                ))}
-              </Select>
+                options={(domains ?? []).map((domain: Domain) => ({
+                  value: domain.id,
+                  label: domain.name,
+                }))}
+              />
             )}
             <p className="text-[12px] text-[#717171]">
               Which business domain does this belong to?

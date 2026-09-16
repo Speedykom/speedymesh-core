@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 
 export const DEFAULT_PAGE_SIZE = 10;
 export const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
@@ -87,19 +88,17 @@ export default function Pagination({
   );
 
   const pageSizeSelector = pageSizeOptions && onPageSizeChange && (
-    <select
-      className="h-9 rounded-[8px] border border-gray-200 bg-white text-[13px] text-gray-600 px-2 disabled:opacity-40 disabled:cursor-not-allowed"
-      value={pageSize}
+    <Dropdown
+      className="w-20"
+      options={pageSizeOptions.map((size) => ({
+        value: String(size),
+        label: String(size),
+      }))}
+      value={String(pageSize)}
+      onChange={(v) => onPageSizeChange(Number(v))}
       disabled={disabled}
-      onChange={(e) => onPageSizeChange(Number(e.target.value))}
-      aria-label={t('pagination.itemsPerPage', 'Items per page')}
-    >
-      {pageSizeOptions.map((size) => (
-        <option key={size} value={size}>
-          {size}
-        </option>
-      ))}
-    </select>
+      ariaLabel={t('pagination.itemsPerPage', 'Items per page')}
+    />
   );
 
   const prevButton = (

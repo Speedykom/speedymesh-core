@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Select, SelectItem } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import {
   FileText,
@@ -18,6 +17,7 @@ import { InlineLoader } from '@/common/components/ui/PageLoader';
 import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
+import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 
 interface MinimalContractFormProps {
   contractData: {
@@ -457,19 +457,17 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                   placeholder={t('lightweightProduct.contractStep.fieldName')}
                   data-testid="schema-field-name-input"
                 />
-                <Select
-                  value={newField.type}
-                  onValueChange={(value) =>
+                <Dropdown
+                  value={newField.type || null}
+                  onChange={(value) =>
                     setNewField({ ...newField, type: value })
                   }
                   data-testid="schema-field-type-select"
-                >
-                  {DATA_TYPES.map((type) => (
-                    <SelectItem key={type} value={type}>
-                      {type}
-                    </SelectItem>
-                  ))}
-                </Select>
+                  options={DATA_TYPES.map((type) => ({
+                    value: type,
+                    label: type,
+                  }))}
+                />
               </div>
               <div className="mt-3 flex justify-end gap-2">
                 {editingIndex !== -1 && (

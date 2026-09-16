@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Select, SelectItem } from '@tremor/react';
 import Input from '@/common/components/ui/Input/Input';
+import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
 import { FileText, Tag as TagIcon, Loader2, X } from 'lucide-react';
 import {
@@ -350,17 +350,15 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
               {t('dataProduct.add.failedToLoadDomains')}
             </p>
           ) : (
-            <Select
-              value={formData.domain}
-              onValueChange={(value) => handleInputChange('domain', value)}
+            <Dropdown
+              value={formData.domain || null}
+              onChange={(value) => handleInputChange('domain', value)}
               placeholder={t('dataProduct.add.selectDomain')}
-            >
-              {domains?.map((domain: Domain) => (
-                <SelectItem key={domain.id} value={domain.id}>
-                  {domain.name}
-                </SelectItem>
-              ))}
-            </Select>
+              options={(domains ?? []).map((domain: Domain) => ({
+                value: domain.id,
+                label: domain.name,
+              }))}
+            />
           )}
         </div>
 

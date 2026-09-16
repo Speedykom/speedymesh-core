@@ -1,11 +1,4 @@
-import {
-  SearchSelect,
-  SearchSelectItem,
-  Table,
-  TableCell,
-  TableHeaderCell,
-  TableRow,
-} from '@tremor/react';
+import { Table, TableCell, TableHeaderCell, TableRow } from '@tremor/react';
 import { useState } from 'react';
 import { useUpdateProcessPipelineByIdMutation } from '../../process';
 import { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
@@ -14,6 +7,7 @@ import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Button from '@/common/components/ui/Button';
+import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 
 interface DataSourceSelectionProps {
   dagId: string;
@@ -48,25 +42,18 @@ export default function DataSourceSelection({
             <TableHeaderCell>Pipelines</TableHeaderCell>
             <TableCell className="pb-10">
               <div className="absolute">
-                <SearchSelect
-                  defaultValue=""
-                  value={newPipeline}
-                  onValueChange={setNewPipeline}
+                <Dropdown
+                  value={newPipeline || null}
+                  onChange={setNewPipeline}
                   placeholder={t('dataSourceSelection.piplineTemplate')}
-                >
-                  {pipelineList.data
+                  searchable
+                  options={pipelineList.data
                     .filter((pipeline) => pipeline.check_status === 'success')
-                    .map((pipeline) => {
-                      return (
-                        <SearchSelectItem
-                          key={pipeline.name}
-                          value={pipeline.name}
-                        >
-                          {pipeline.name}
-                        </SearchSelectItem>
-                      );
-                    })}
-                </SearchSelect>
+                    .map((pipeline) => ({
+                      value: pipeline.name,
+                      label: pipeline.name,
+                    }))}
+                />
               </div>
             </TableCell>
           </TableRow>

@@ -2,12 +2,7 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import {
-  Select,
-  SelectItem,
-  MultiSelect,
-  MultiSelectItem,
-} from '@tremor/react';
+import { MultiSelect, MultiSelectItem } from '@tremor/react';
 import {
   FilePlus,
   BarChart3,
@@ -51,6 +46,7 @@ import Tabs from '@/common/components/ui/Tabs';
 import { periods } from '@/common/utils/dhis2';
 import type { Template, Period, Unit } from '../interface';
 import Button from '@/common/components/ui/Button';
+import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 
 type TemplateConfig = {
   Icon: LucideIcon;
@@ -838,23 +834,20 @@ export const CreatePipelineModal = ({
                       {t('pipeline.add.orgUnitLevel')}{' '}
                       <span className="text-red-500">*</span>
                     </label>
-                    <Select
+                    <Dropdown
                       disabled={disabledFields}
                       placeholder={t('pipeline.add.selectOrgUnit')}
-                      value={formData.orgUnitLevel}
-                      onValueChange={(value) =>
+                      value={formData.orgUnitLevel || null}
+                      onChange={(value) =>
                         handleInputChange('orgUnitLevel', value)
                       }
-                      className="rounded-lg"
-                    >
-                      {allResourcesData.organisationUnitLevels.map(
-                        (unit: Unit) => (
-                          <SelectItem key={unit.id} value={unit.id}>
-                            {t(unit.displayName)}
-                          </SelectItem>
-                        )
+                      options={allResourcesData.organisationUnitLevels.map(
+                        (unit: Unit) => ({
+                          value: unit.id,
+                          label: t(unit.displayName),
+                        })
                       )}
-                    </Select>
+                    />
                     {errors.orgUnitLevel && (
                       <p className={errorClass}>{errors.orgUnitLevel}</p>
                     )}
@@ -865,21 +858,16 @@ export const CreatePipelineModal = ({
                       {t('pipeline.add.period')}{' '}
                       <span className="text-red-500">*</span>
                     </label>
-                    <Select
+                    <Dropdown
                       disabled={disabledFields}
                       placeholder={t('pipeline.add.selectPeriod')}
-                      value={formData.period}
-                      onValueChange={(value) =>
-                        handleInputChange('period', value)
-                      }
-                      className="rounded-lg"
-                    >
-                      {periods.map((period: Period) => (
-                        <SelectItem key={period.value} value={period.value}>
-                          {t(period.label)}
-                        </SelectItem>
-                      ))}
-                    </Select>
+                      value={formData.period || null}
+                      onChange={(value) => handleInputChange('period', value)}
+                      options={periods.map((period: Period) => ({
+                        value: period.value,
+                        label: t(period.label),
+                      }))}
+                    />
                     {errors.period && (
                       <p className={errorClass}>{errors.period}</p>
                     )}

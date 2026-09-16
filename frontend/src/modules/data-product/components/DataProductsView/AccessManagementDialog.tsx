@@ -1,4 +1,3 @@
-import { Select, SelectItem } from '@tremor/react';
 import type React from 'react';
 import { useState, useEffect } from 'react';
 import Modal from 'react-modal';
@@ -12,6 +11,7 @@ import { useRouter } from 'next/router';
 import { useGetCurrentUserTeamsQuery } from '@modules/user/user';
 import { motion } from 'framer-motion';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 import Button from '@/common/components/ui/Button';
 
 interface AccessManagementDataProductDialogProps {
@@ -276,33 +276,15 @@ export default function AccessManagementDataProductDialog({
                 </p>
               </div>
               <div>
-                {i18n.language === 'fr' ? (
-                  <Select
-                    defaultValue=""
-                    placeholder={t('accessManagement.purposePlaceholder')}
-                    onValueChange={(value) => setSelectedPurpose(value)} // Ensure purpose is set for FR as well
-                    className="border-gray-300 focus:border-blue-500 focus:ring-blue-500"
-                  >
-                    {PurposesFR.map((e, k) => (
-                      <SelectItem value={e} key={k}>
-                        {e}
-                      </SelectItem>
-                    ))}
-                  </Select>
-                ) : (
-                  <Select
-                    defaultValue=""
-                    placeholder={t('accessManagement.purposePlaceholder')}
-                    onValueChange={(value) => setSelectedPurpose(value)}
-                    className="border-gray-300 focus:border-blue-500 focus:ring-blue-500"
-                  >
-                    {PurposesEN.map((e, k) => (
-                      <SelectItem value={e} key={k}>
-                        {e}
-                      </SelectItem>
-                    ))}
-                  </Select>
-                )}
+                <Dropdown
+                  value={selectedPurpose || null}
+                  onChange={setSelectedPurpose}
+                  placeholder={t('accessManagement.purposePlaceholder')}
+                  options={(i18n.language === 'fr'
+                    ? PurposesFR
+                    : PurposesEN
+                  ).map((purpose) => ({ label: purpose, value: purpose }))}
+                />
                 <p className="text-gray-500 text-xs py-1">
                   {t('accessManagement.purposePlaceholder')}
                 </p>

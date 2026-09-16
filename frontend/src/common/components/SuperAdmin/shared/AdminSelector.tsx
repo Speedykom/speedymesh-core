@@ -156,7 +156,6 @@ export function AdminSelector({
       {mode === 'existing' && (
         <AdminUserSelect
           selectedUserId={userId}
-          selectedUsername={username}
           onSelect={(u) => {
             setUserId(u.id);
             setUsername(u.username ?? '');

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { DatePicker, Select, SelectItem } from '@tremor/react';
+import { DatePicker } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import { Tag as TagIcon, X, Loader2, Plus } from 'lucide-react';
 import type { Domain } from '../../interface';
@@ -8,6 +8,7 @@ import { toast } from 'react-toastify';
 import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
+import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 
 interface MinimalProductFormProps {
   formData: {
@@ -247,35 +248,22 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
             {t('lightweightProduct.productStep.scheduleInterval')}{' '}
             <span className="text-red-500">*</span>
           </label>
-          <Select
-            value={formData.scheduleInterval || ''}
-            onValueChange={(value) =>
-              handleInputChange('scheduleInterval', value)
-            }
+          <Dropdown
+            value={formData.scheduleInterval || null}
+            onChange={(value) => handleInputChange('scheduleInterval', value)}
             placeholder={t(
               'lightweightProduct.productStep.schedulePlaceholder'
             )}
             data-testid="product-schedule-interval"
-          >
-            <SelectItem value="@once">
-              {t('schedule_intervals.once')}
-            </SelectItem>
-            <SelectItem value="@hourly">
-              {t('schedule_intervals.hourly')}
-            </SelectItem>
-            <SelectItem value="@daily">
-              {t('schedule_intervals.daily')}
-            </SelectItem>
-            <SelectItem value="@weekly">
-              {t('schedule_intervals.weekly')}
-            </SelectItem>
-            <SelectItem value="@monthly">
-              {t('schedule_intervals.monthly')}
-            </SelectItem>
-            <SelectItem value="@yearly">
-              {t('schedule_intervals.yearly')}
-            </SelectItem>
-          </Select>
+            options={[
+              { value: '@once', label: t('schedule_intervals.once') },
+              { value: '@hourly', label: t('schedule_intervals.hourly') },
+              { value: '@daily', label: t('schedule_intervals.daily') },
+              { value: '@weekly', label: t('schedule_intervals.weekly') },
+              { value: '@monthly', label: t('schedule_intervals.monthly') },
+              { value: '@yearly', label: t('schedule_intervals.yearly') },
+            ]}
+          />
           {errors.scheduleInterval && (
             <p className="mt-1 text-[12px] text-red-500">
               {errors.scheduleInterval}
@@ -290,18 +278,16 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
           {t('lightweightProduct.productStep.domain')}{' '}
           <span className="text-red-500">*</span>
         </label>
-        <Select
-          value={formData.domain || ''}
-          onValueChange={(value) => handleInputChange('domain', value)}
+        <Dropdown
+          value={formData.domain || null}
+          onChange={(value) => handleInputChange('domain', value)}
           placeholder={t('lightweightProduct.productStep.domainPlaceholder')}
           data-testid="product-domain-select"
-        >
-          {(domains || []).map((d) => (
-            <SelectItem key={d.id} value={d.id}>
-              {d.name}
-            </SelectItem>
-          ))}
-        </Select>
+          options={(domains || []).map((d) => ({
+            value: d.id,
+            label: d.name,
+          }))}
+        />
         {errors.domain && (
           <p className="mt-1 text-[12px] text-red-500">{errors.domain}</p>
         )}

@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
-import Button from '@/common/components/ui/Button';
+import { useMemo } from 'react';
 import {
   useListUsersWithTeamRolesQuery,
   useListUsersWithRolesQuery,
 } from '@/modules/admin/admin';
-import { SearchInput } from '@/common/components/ui/SearchInput';
+import Dropdown, {
+  type DropdownOption,
+} from '@/common/components/ui/Dropdown/Dropdown';
 
 export interface AdminUser {
   id: string;
@@ -27,7 +27,6 @@ export interface AdminUserSelectLabels {
 
 interface AdminUserSelectProps {
   selectedUserId: string | null;
-  selectedUsername?: string;
   onSelect: (user: AdminUser) => void;
   labels: AdminUserSelectLabels;
   /** Exclude a specific user (e.g. the team's current admin in the edit flow). */
@@ -42,7 +41,6 @@ interface AdminUserSelectProps {
 
 export default function AdminUserSelect({
   selectedUserId,
-  selectedUsername,
   onSelect,
   labels,
   excludeUserId,
@@ -50,10 +48,6 @@ export default function AdminUserSelect({
   onlyUnassigned,
   variant = 'team',
 }: AdminUserSelectProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
-
   const { data: teamData, isLoading: isTeamLoading } =
     useListUsersWithTeamRolesQuery(undefined, { skip: variant === 'org' });
   const { data: orgData, isLoading: isOrgLoading } = useListUsersWithRolesQuery(
@@ -65,127 +59,59 @@ export default function AdminUserSelect({
   const isLoading = variant === 'org' ? isOrgLoading : isTeamLoading;
   const users = useMemo(() => (data?.users || []) as AdminUser[], [data]);
 
-  useEffect(() => {
-    const onDoc = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-        setQuery('');
-      }
-    };
-    document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
-  }, []);
-
   const isAssigned = (u: AdminUser) =>
     !!(u.team?.id && u.team.id !== excludeTeamId);
 
-  const filteredUsers = useMemo(() => {
-    const q = query.toLowerCase();
-    return users.filter((u) => {
-      if (excludeUserId && u.id === excludeUserId) return false;
-      if (onlyUnassigned && isAssigned(u)) return false;
-      return (
-        u.username?.toLowerCase().includes(q) ||
-        u.email?.toLowerCase().includes(q)
-      );
-    });
+  const options = useMemo<DropdownOption[]>(() => {
+    return users
+      .filter((u) => {
+        if (excludeUserId && u.id === excludeUserId) return false;
+        if (onlyUnassigned && isAssigned(u)) return false;
+        return true;
+      })
+      .map((u) => {
+        const assignedTeam = isAssigned(u) ? u.team?.name : undefined;
+        return {
+          value: u.id,
+          label: u.username ?? '',
+          description: u.email,
+          badge: (
+            <div className="flex items-center gap-1.5 flex-shrink-0">
+              {u.enabled === false && (
+                <span className="text-[11px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 whitespace-nowrap">
+                  {labels.disabled}
+                </span>
+              )}
+              {assignedTeam ? (
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 whitespace-nowrap">
+                  {labels.adminOf(assignedTeam)}
+                </span>
+              ) : (
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 whitespace-nowrap">
+                  {labels.available}
+                </span>
+              )}
+            </div>
+          ),
+        };
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [users, query, excludeUserId, excludeTeamId, onlyUnassigned]);
+  }, [users, excludeUserId, excludeTeamId, onlyUnassigned, labels]);
 
   return (
-    <div ref={ref}>
-      <Button
-        variant="neutral"
-        onClick={() => {
-          setOpen((v) => !v);
-          setQuery('');
-        }}
-        className="w-full justify-between font-normal"
-      >
-        <span className={selectedUsername ? 'text-gray-900' : 'text-gray-400'}>
-          {selectedUsername || labels.placeholder}
-        </span>
-        <ChevronDown
-          className={`text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`}
-        />
-      </Button>
-
-      {open && (
-        <div className="mt-1 border border-gray-200 rounded-xl bg-white overflow-hidden shadow-sm">
-          <div className="px-3 py-2 border-b border-gray-100">
-            <SearchInput
-              autoFocus
-              value={query}
-              onChange={setQuery}
-              placeholder={labels.search}
-              debounceMs={0}
-            />
-          </div>
-          <ul className="max-h-52 overflow-y-auto divide-y divide-gray-50">
-            {isLoading ? (
-              <li className="px-4 py-3 text-[13.5px] text-gray-500">
-                {labels.loading}
-              </li>
-            ) : filteredUsers.length > 0 ? (
-              filteredUsers.map((user) => {
-                const assignedTeam = isAssigned(user)
-                  ? user.team?.name
-                  : undefined;
-                return (
-                  <li
-                    key={user.id}
-                    onClick={() => {
-                      onSelect(user);
-                      setQuery('');
-                      setOpen(false);
-                    }}
-                    className={`px-4 py-3 cursor-pointer hover:bg-gray-50 transition-colors ${
-                      user.id === selectedUserId ? 'bg-primary-50' : ''
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className={`text-[13.5px] truncate ${
-                            user.id === selectedUserId
-                              ? 'text-primary font-medium'
-                              : 'text-gray-900'
-                          }`}
-                        >
-                          {user.username}
-                        </span>
-                        {user.enabled === false && (
-                          <span className="text-[11px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 flex-shrink-0">
-                            {labels.disabled}
-                          </span>
-                        )}
-                      </div>
-                      {assignedTeam ? (
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 flex-shrink-0 whitespace-nowrap">
-                          {labels.adminOf(assignedTeam)}
-                        </span>
-                      ) : (
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 flex-shrink-0">
-                          {labels.available}
-                        </span>
-                      )}
-                    </div>
-                    {user.email && (
-                      <div className="text-[12px] text-gray-400 mt-0.5">
-                        {user.email}
-                      </div>
-                    )}
-                  </li>
-                );
-              })
-            ) : (
-              <li className="px-4 py-3 text-[13.5px] text-gray-500">
-                {labels.noUsers}
-              </li>
-            )}
-          </ul>
-        </div>
-      )}
-    </div>
+    <Dropdown
+      options={options}
+      value={selectedUserId}
+      onChange={(userId) => {
+        const user = users.find((u) => u.id === userId);
+        if (user) onSelect(user);
+      }}
+      placeholder={labels.placeholder}
+      searchable
+      searchPlaceholder={labels.search}
+      loading={isLoading}
+      loadingMessage={labels.loading}
+      emptyMessage={labels.noUsers}
+    />
   );
 }

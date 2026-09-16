@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { X, ChevronDown, Users, User } from 'lucide-react';
+import { X, Users, User } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Slide, toast } from 'react-toastify';
 import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { useRequestAccessMutation } from '@/modules/data-product/data-product';
 import { DataProduct } from '@/modules/data-product/interface';
+import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Button from '@/common/components/ui/Button';
 
@@ -31,64 +32,6 @@ const PURPOSES_FR = [
   'Utilisation éducative',
   "Projets d'innovation",
 ];
-
-function InlineSelect({
-  value,
-  onChange,
-  placeholder,
-  options,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder: string;
-  options: { label: string; value: string }[];
-}) {
-  const [open, setOpen] = useState(false);
-  const selected = options.find((o) => o.value === value);
-
-  return (
-    <div>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className={`w-full h-[40px] px-3 pr-9 rounded-[10px] border text-[14px] text-left bg-white outline-none transition-colors flex items-center relative ${
-          open ? 'border-primary ring-1 ring-primary' : 'border-[#e5e7eb]'
-        }`}
-      >
-        <span
-          className={`flex-1 truncate ${selected ? 'text-[#111827]' : 'text-[#9ca3af]'}`}
-        >
-          {selected ? selected.label : placeholder}
-        </span>
-        <ChevronDown
-          className={`w-4 h-4 text-[#9ca3af] shrink-0 absolute right-3 top-1/2 -translate-y-1/2 transition-transform ${open ? 'rotate-180' : ''}`}
-        />
-      </button>
-
-      {open && (
-        <div className="mt-1 border border-[#e5e7eb] rounded-[10px] bg-white shadow-sm overflow-y-auto max-h-48">
-          {options.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => {
-                onChange(opt.value);
-                setOpen(false);
-              }}
-              className={`w-full text-left px-3 py-2.5 text-[14px] transition-colors ${
-                value === opt.value
-                  ? 'bg-primary-50 text-primary'
-                  : 'text-[#111827] hover:bg-[#f9fafb]'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
 
 export function RequestAccessModal({
   product,
@@ -316,7 +259,7 @@ export function RequestAccessModal({
               <p className="text-[14px] font-medium text-[#374151]">
                 {t('dataCatalog.requestAccessModal.purposeLabel')}
               </p>
-              <InlineSelect
+              <Dropdown
                 value={selectedPurpose}
                 onChange={setSelectedPurpose}
                 placeholder={t(

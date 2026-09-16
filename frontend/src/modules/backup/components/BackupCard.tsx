@@ -6,6 +6,7 @@ import { toast } from 'react-toastify';
 import { BackupFilesResponse, DagDetails, BackupFile } from '../interface';
 import { useGetBackupFilesQuery } from '../backup';
 import BackupDialog from '../views/dialog';
+import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 import Button from '@/common/components/ui/Button';
 
 interface BackupCardProps {
@@ -223,21 +224,25 @@ function BackupDateSelector({
   const serviceKey = SERVICE_MAP[dagId] || '';
   const files = serviceKey ? data?.files_by_service?.[serviceKey] || [] : [];
 
+  // "Latest" has to be a real, always-present option (not just a
+  // placeholder) so a user who picked a specific date can select their way
+  // back to it — a placeholder alone is only shown while nothing is
+  // selected, and stops being reachable the moment a date is chosen.
+  const LATEST_VALUE = '__latest__';
+
   return (
-    <select
-      className="border rounded-md p-2 mr-2"
-      value={selectedDate || ''}
-      onChange={(e) => onChange(e.target.value || undefined)}
-      title={t('Select backup date')}
-    >
-      <option value="">{t('Latest')}</option>
-      {!isLoading &&
-        !isError &&
-        files.map((f: BackupFile, idx: number) => (
-          <option key={idx} value={f.date}>
-            {f.date}
-          </option>
-        ))}
-    </select>
+    <div className="w-40 mr-2">
+      <Dropdown
+        options={[
+          { value: LATEST_VALUE, label: t('Latest') },
+          ...files.map((f: BackupFile) => ({ value: f.date, label: f.date })),
+        ]}
+        value={selectedDate || LATEST_VALUE}
+        onChange={(date) => onChange(date === LATEST_VALUE ? undefined : date)}
+        loading={isLoading}
+        disabled={isError}
+        emptyMessage={t('Latest')}
+      />
+    </div>
   );
 }

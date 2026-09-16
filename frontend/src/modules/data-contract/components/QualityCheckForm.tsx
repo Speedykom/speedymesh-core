@@ -14,6 +14,7 @@ import {
   SqlEditorError,
   type SqlRules,
 } from '../components/SqlEditor';
+import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
@@ -317,31 +318,26 @@ export const QualityCheckForm = ({
                 {t('dataContract.addDataContract.qualityCheckLevelLabel')}{' '}
                 <span className="text-red-500">*</span>
               </label>
-              <select
-                value={newQualityCheck.level}
-                onChange={(e) =>
+              <Dropdown
+                options={QUALITY_CHECK_LEVELS.map((level) => ({
+                  value: level,
+                  label: level,
+                }))}
+                value={newQualityCheck.level || null}
+                onChange={(level) =>
                   setNewQualityCheck({
                     ...newQualityCheck,
-                    level: e.target.value,
+                    level,
                     property:
-                      e.target.value === 'Object'
-                        ? ''
-                        : newQualityCheck.property,
+                      level === 'Object' ? '' : newQualityCheck.property,
                   })
                 }
-                className="w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white"
-              >
-                <option value="">
-                  {t(
+                placeholder={
+                  t(
                     'dataContract.addDataContract.qualityCheckSelectLevelLabel'
-                  ) || 'Select level...'}
-                </option>
-                {QUALITY_CHECK_LEVELS.map((level) => (
-                  <option key={level} value={level}>
-                    {level}
-                  </option>
-                ))}
-              </select>
+                  ) || 'Select level...'
+                }
+              />
             </div>
 
             {/* Type */}
@@ -351,22 +347,16 @@ export const QualityCheckForm = ({
                   'Type'}{' '}
                 <span className="text-red-500">*</span>
               </label>
-              <select
+              <Dropdown
+                options={QUALITY_CHECK_TYPES.map((type) => ({
+                  value: type.value,
+                  label: type.label,
+                }))}
                 value={newQualityCheck.type}
-                onChange={(e) =>
-                  setNewQualityCheck({
-                    ...newQualityCheck,
-                    type: e.target.value,
-                  })
+                onChange={(type) =>
+                  setNewQualityCheck({ ...newQualityCheck, type })
                 }
-                className="w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white"
-              >
-                {QUALITY_CHECK_TYPES.map((type) => (
-                  <option key={type.value} value={type.value}>
-                    {type.label}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
           </div>
 
@@ -377,27 +367,19 @@ export const QualityCheckForm = ({
                 {t('dataContract.addDataContract.qualityCheckPropertyLabel')}{' '}
                 <span className="text-red-500">*</span>
               </label>
-              <select
-                value={newQualityCheck.property || ''}
-                onChange={(e) =>
-                  setNewQualityCheck({
-                    ...newQualityCheck,
-                    property: e.target.value,
-                  })
+              <Dropdown
+                options={formData.schema.properties.map((prop) => ({
+                  value: prop.name,
+                  label: prop.name,
+                }))}
+                value={newQualityCheck.property || null}
+                onChange={(property) =>
+                  setNewQualityCheck({ ...newQualityCheck, property })
                 }
-                className="w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white"
-              >
-                <option value="">
-                  {t(
-                    'dataContract.addDataContract.qualityCheckSelectPropertyLabel'
-                  )}
-                </option>
-                {formData.schema.properties.map((prop) => (
-                  <option key={prop.name} value={prop.name}>
-                    {prop.name}
-                  </option>
-                ))}
-              </select>
+                placeholder={t(
+                  'dataContract.addDataContract.qualityCheckSelectPropertyLabel'
+                )}
+              />
             </div>
           )}
 
@@ -452,30 +434,25 @@ export const QualityCheckForm = ({
               {t('dataContract.addDataContract.qualityCheckConstraintsLabel')}
             </label>
             <div className="flex flex-wrap gap-2 items-end">
-              <select
-                value={newConstraint.operator}
-                onChange={(e) =>
+              <Dropdown
+                options={QUALITY_CHECK_OPERATORS.map((op) => ({
+                  value: op,
+                  label: op,
+                }))}
+                value={newConstraint.operator || null}
+                onChange={(operator) =>
                   setNewConstraint({
                     ...newConstraint,
-                    operator: e.target.value,
+                    operator,
                     value: '',
                     valueMin: '',
                     valueMax: '',
                   })
                 }
-                className="h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white"
-              >
-                <option value="">
-                  {t(
-                    'dataContract.addDataContract.constraintSelectOperatorLabel'
-                  )}
-                </option>
-                {QUALITY_CHECK_OPERATORS.map((op) => (
-                  <option key={op} value={op}>
-                    {op}
-                  </option>
-                ))}
-              </select>
+                placeholder={t(
+                  'dataContract.addDataContract.constraintSelectOperatorLabel'
+                )}
+              />
 
               {['mustBeBetween', 'mustNotBeBetween'].includes(
                 newConstraint.operator

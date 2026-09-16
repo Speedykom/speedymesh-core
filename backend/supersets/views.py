@@ -13,7 +13,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from core.keycloak_impersonation import get_auth_token, get_service_auth_token
+from core.keycloak_impersonation import get_auth_token
 from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_product.models import DataProduct
 from utils.decorators import team_org_membership_required
@@ -165,20 +165,6 @@ class SupersetAPI(APIView):
             log.exception("Could not fetch a Superset CSRF token")
         return token, cookies
 
-    def authorize_as_service(self, headers):
-        """Authorize as the backend's own Keycloak service account.
-
-        Superset's embed endpoints are admin-only, so a call carrying the
-        caller's impersonated token is refused for every non-admin user
-        (SPEED-684). This token is not impersonating anyone, so it must only
-        ever be used AFTER the caller's own right to the resource has been
-        established - see EnableEmbed.post.
-        """
-        token = get_service_auth_token()
-        headers["Authorization"] = f"Bearer {token['access_token']}"
-        log.debug("Added service authorization header to Superset request")
-        return headers
-
 
 class ListDashboardsAPI(SupersetAPI):
     """
@@ -278,13 +264,6 @@ class EnableEmbed(SupersetAPI):
     API view to enable superset dashboard embed
     """
 
-    # Deliberately a read scope. Every portal viewer opening a dashboard calls
-    # this, so an owner-only write scope would refuse exactly the non-admin
-    # users SPEED-684 is about, and the realm registers no dashboard write
-    # scope today (keycloak/realm/realm.json). The authorization that matters
-    # is the per-uid access check in post(): it is Superset, holding the
-    # caller's own token, that decides whether this caller may touch this
-    # dashboard, and only then is the service account used.
     keycloak_scopes = {
         "POST": "dashboard:read",
     }
@@ -305,8 +284,7 @@ class EnableEmbed(SupersetAPI):
         Endpoint for enabling superset dashboard embed
         """
         uid = request.data.get("uid", None)
-        base_url = os.getenv("SUPERSET_BASE_URL")
-
+        # `/dashboard/None` is not a dashboard, and it must not be asked for.
         if not isinstance(uid, str) or not uid.strip():
             return Response(
                 {"errorMessage": "A dashboard uid is required"},
@@ -314,49 +292,9 @@ class EnableEmbed(SupersetAPI):
             )
         uid = uid.strip()
 
-        # The whole authorization decision for this endpoint.
-        #
-        # The write below runs as the backend's Keycloak service account, which
-        # is an admin in Superset, so Superset stops deciding who may enable
-        # embedding and whatever happens here becomes the only check. `uid`
-        # arrives in the request body and @team_org_membership_required is a
-        # membership test, not an authorization test - so without this, any
-        # authenticated member of any team could have our admin account enable
-        # embedding on any dashboard, another tenant's included.
-        #
-        # Reading the dashboard with the CALLER's own token puts that decision
-        # back where it was before the service account existed: Superset
-        # answers 403/404 for a dashboard this caller may not see, and the
-        # service account is never reached.
-        try:
-            access_check = requests.get(
-                f"{base_url}/dashboard/{uid}",
-                headers=self.authorize({"Content-Type": "application/json"}),
-                timeout=30,
-            )
-        except requests.RequestException:
-            # Fails closed: no answer is not permission.
-            log.exception("Cannot verify access to dashboard %s: Superset unreachable", uid)
-            return Response(
-                {"errorMessage": "Superset is unavailable"},
-                status=status.HTTP_502_BAD_GATEWAY,
-            )
+        url = f"{os.getenv('SUPERSET_BASE_URL')}/dashboard/{uid}/embedded"
 
-        if access_check.status_code != 200:
-            log.info(
-                "Refusing to enable embed for dashboard %s: the caller's own read answered %d",
-                uid,
-                access_check.status_code,
-            )
-            try:
-                detail = access_check.json()
-            except ValueError:
-                detail = "Dashboard not available"
-            return Response({"errorMessage": detail}, status=access_check.status_code)
-
-        url = f"{base_url}/dashboard/{uid}/embedded"
-
-        headers = self.authorize_as_service(
+        headers = self.authorize(
             {
                 "Content-Type": "application/json",
             }

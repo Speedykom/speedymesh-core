@@ -132,7 +132,9 @@ export type DataspaceRole =
   | 'no_role'
   | 'dataspace_user'
   | 'dataspace_manager';
-const MOCK_ROLE: DataspaceRole = 'dataspace_manager';
+// SPEED-1143: use the existing no-role state for this placeholder.
+// A placeholder must not grant manager access to every viewer.
+const MOCK_ROLE: DataspaceRole = 'no_role';
 
 export function useDataspaceRole(): DataspaceRole {
   return MOCK_ROLE;

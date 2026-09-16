@@ -37,7 +37,6 @@ class DataProductSerializer(serializers.ModelSerializer):
             "access_type",
             "enable_preview",
             "metadata",
-            "is_published_to_dataspace",
             "tags",
         ]
 
@@ -48,7 +47,6 @@ class DataProductSerializer(serializers.ModelSerializer):
             "api_version",
             "kind",
             "creation_date",
-            "is_published_to_dataspace",
             "organization",
             "team",
         )
@@ -129,7 +127,6 @@ class LightweightDataProductSerializer(serializers.ModelSerializer):
             "data_pipeline",
             "access_type",
             "enable_preview",
-            "is_published_to_dataspace",
             "creation_date",
             "last_update",
             "output_ports",
@@ -140,7 +137,7 @@ class LightweightDataProductSerializer(serializers.ModelSerializer):
             "metadata",
             "schedule_interval",
         ]
-        read_only_fields = ("id", "api_version", "kind", "creation_date", "is_published_to_dataspace")
+        read_only_fields = ("id", "api_version", "kind", "creation_date")
         extra_kwargs = {
             "access_type": {"required": False, "allow_blank": True},
             "input_ports": {"required": False},

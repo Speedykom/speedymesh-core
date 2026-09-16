@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .dataspace_views import (
+from .views import (
     AssetPolicyView,
     DataspaceAssetDetailView,
     DataspaceAssetsView,

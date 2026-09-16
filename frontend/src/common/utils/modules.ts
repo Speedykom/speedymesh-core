@@ -10,6 +10,7 @@ export const FEATURE_MODULES = [
   'access-requests',
   'backups',
   'datahub',
+  'dataspace',
 ] as const;
 
 export type FeatureModule = (typeof FEATURE_MODULES)[number];

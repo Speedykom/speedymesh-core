@@ -89,6 +89,7 @@ export const MenuData: { name: string; items: MenuItem[] }[] = [
         icon: Globe,
         scope: '',
         requiresMembership: true,
+        module: 'dataspace',
       },
       {
         title: 'dataContracts',

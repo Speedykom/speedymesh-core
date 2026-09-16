@@ -64,7 +64,6 @@ urlpatterns = [
     # ---------------------- Data Product Endpoints ---------------------------------
     path("dataproduct", include("data_product.urls")),
     path("data-product/", include("data_product.urls")),  # alias for older frontend builds
-    path("dataspace/", include("data_product.dataspace_urls")),
     path(
         "external/v1/dataproduct/<uuid:data_product_id>/",
         DataProductTokenViewSet.as_view({"get": "list", "post": "create"}),

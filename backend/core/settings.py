@@ -79,6 +79,7 @@ CONTROLLABLE_APPS = {
     "backup": "BACKUP_ENABLED",
     "supersets": "SUPERSETS_ENABLED",
     "shared_datasets": "SHARED_DATASETS_ENABLED",
+    "dataspace": "DATASPACE_ENABLED",
 }
 
 # URL prefix each controllable app is mounted under, for the apps whose
@@ -90,11 +91,11 @@ CONTROLLABLE_APP_URL_PREFIXES = {
     "shared_datasets": "shared-datasets",
 }
 
-# supersets and shared_datasets were unconditionally installed before they
-# became controllable; default them to enabled so a deployment that never
-# sets the new toggle keeps today's behavior unchanged. datahub/backup/
-# ai_model are opt-in integrations and keep defaulting to disabled.
-_CONTROLLABLE_APPS_DEFAULT_ENABLED = {"supersets", "shared_datasets"}
+# supersets, shared_datasets and dataspace were unconditionally installed
+# before they became controllable; default them to enabled so a deployment
+# that never sets the new toggle keeps today's behavior unchanged. datahub/
+# backup/ai_model are opt-in integrations and keep defaulting to disabled.
+_CONTROLLABLE_APPS_DEFAULT_ENABLED = {"supersets", "shared_datasets", "dataspace"}
 
 ENABLED_APPS = [
     app_name

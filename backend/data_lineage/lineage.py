@@ -3,6 +3,8 @@ from __future__ import annotations
 import logging
 from typing import Optional
 
+from django.conf import settings
+
 from . import urns
 from .datahub_client import (
     DataHubAuthError,
@@ -381,7 +383,7 @@ class LineageService:
             tags = [t.name for t in dp.tags.all()]
         except Exception:
             tags = []
-        return {
+        context = {
             "id": str(dp.id),
             "name": dp.name,
             "version": dp.version,
@@ -395,10 +397,16 @@ class LineageService:
             "data_pipeline": dp.data_pipeline,
             "schedule_interval": metadata.get("schedule_interval"),
             "tags": tags,
-            "is_published_to_dataspace": dp.is_published_to_dataspace,
             "creation_date": dp.creation_date.isoformat() if dp.creation_date else None,
             "last_update": dp.last_update.isoformat() if dp.last_update else None,
         }
+        if "dataspace" in settings.ENABLED_APPS:
+            from dataspace.models import DataspacePublication
+
+            context["is_published_to_dataspace"] = DataspacePublication.objects.filter(
+                data_product=dp, status=DataspacePublication.Status.APPROVED
+            ).exists()
+        return context
 
     @staticmethod
     def _safe_owner_id(dp) -> Optional[str]:

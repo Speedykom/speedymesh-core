@@ -555,20 +555,18 @@ export const CreatePipelineModal = ({
     }
     addPipeline(payload).then((res: any) => {
       if (res.error) {
+        const message = res.error.data?.message || res.error.message;
         if (
-          res.error.message?.startsWith('A pipeline with the name') &&
-          res.error.message?.endsWith('already exists.')
+          message?.startsWith('A pipeline with the name') &&
+          message?.endsWith('already exists.')
         ) {
           toast.error(t('pipeline.validation.pipelineAlreadyExists'), {
             position: 'top-right',
           });
         } else {
-          toast.error(
-            res.error.message || t('addTeamSidebar.errors.unexpectedError'),
-            {
-              position: 'top-right',
-            }
-          );
+          toast.error(message || t('addTeamSidebar.errors.unexpectedError'), {
+            position: 'top-right',
+          });
         }
         return;
       }

@@ -356,6 +356,26 @@ class PipelineListView(APIView):
                 {"status": "Fail", "message": "Template contains unpermitted characters"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        dhis2_parameters = {
+            "urlName": dhis2_url,
+            "userName": dhis2_user,
+            "password": password,
+            "dataElements": dataElements,
+            "period": period,
+            "orgUnitLevel": orgUnitLevel,
+        }
+        if False:  # No DHIS2 template is available in this version.
+            missing = [key for key, value in dhis2_parameters.items() if not value]
+            if missing:
+                return Response(
+                    {
+                        "status": "error",
+                        "code": "DHIS2_PARAMETERS_REQUIRED",
+                        "message": "Missing required DHIS2 parameters: " + ", ".join(missing),
+                        "fields": missing,
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
         pipeline_folder = f"pipelines-created/{user_id}/{name}/"
         hpl_file_path = f"{pipeline_folder}{name}.hpl"
 

@@ -141,7 +141,10 @@ INSTALLED_APPS = [
     "invitations",
     "dashboard",
     "tenant_mgmt",
-    *ENABLED_APPS,
+    # Persistence must remain registered for cascades and protected relations,
+    # even when the module's routes and background work are disabled.
+    "dataspace",
+    *(app for app in ENABLED_APPS if app != "dataspace"),
 ]
 
 MIDDLEWARE = [

@@ -14,6 +14,7 @@ import pandas as pd
 import requests
 from django.core.exceptions import ValidationError
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
+from django.db import transaction
 from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.utils import timezone
@@ -33,9 +34,7 @@ from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_contract.models import DataContract
 from data_contract.views import contract_owner_id
 from tag.models import Tag
-from utils import airflow_factory
 from utils.audit_logger import log_data_product_created, log_data_product_deleted, log_data_product_downloaded
-from utils.dag_cleanup import delete_superset_dataset
 from utils.decorators import team_org_membership_required
 from utils.keycloak_auth import (
     DataProductScope,
@@ -53,6 +52,7 @@ from utils.notification_service import NotificationService
 from utils.superset_urls import compute_superset_urls
 from utils.yaml_generator import DataProductYamlGenerator
 
+from .cleanup import cleanup_data_product
 from .datalens_superset import (
     DataLensPublishError,
     SupersetChartClient,
@@ -63,7 +63,7 @@ from .datalens_superset import (
     normalize_chart_request,
     verify_datalens_publish_token,
 )
-from .models import AccessToken, DataProduct, ExposedDataProduct, ValidationResult
+from .models import AccessToken, DataProduct, DataProductCleanup, ExposedDataProduct, ValidationResult
 from .serializers import (
     AccessTokenListSerializer,
     AccessTokenSerializer,
@@ -1542,10 +1542,12 @@ class DataProductViewSet(ViewSet):
         operation_description="Deletes a data product and cleans up Airflow, Superset, and MinIO resources. Only private or team-only products can be deleted.",
         tags=["Data Products"],
         responses={
+            202: "Deleted; external cleanup pending",
             204: "Deleted successfully",
             401: "Not authenticated",
             403: "Forbidden",
             404: "Data product not found",
+            409: "Database deletion refused; external resources unchanged",
             500: "Deletion failed",
         },
     )
@@ -1615,63 +1617,51 @@ class DataProductViewSet(ViewSet):
                 {"error": "This data product records no owner and cannot be deleted; repair its team first"},
                 status=status.HTTP_409_CONFLICT,
             )
-        dag_id = data_product.name
+        try:
+            # A durable transaction must finish before any irreversible external
+            # request. This also catches deferred foreign keys at commit time.
+            with transaction.atomic(durable=True):
+                data_product = DataProduct.objects.select_for_update().get(id=pk)
+                if (
+                    data_product.access_type != original_access
+                    or data_product.owner_id != owner_id
+                    or data_product.team_id != team_id
+                ):
+                    raise ValidationError("Data product ownership or access changed during deletion; retry")
+                DataProductCleanup.objects.create(
+                    data_product_id=data_product.pk,
+                    name=data_product.name,
+                    owner_id=owner_id,
+                    bucket=os.getenv("DATA_PRODUCTS_BUCKET", "data-products"),
+                )
+                data_product.delete()
+        except Exception:
+            logger.exception("Database deletion failed for data product %s", pk)
+            return Response(
+                {"error": "Database deletion failed; no external resources were removed"},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        log_data_product_deleted(
+            data_product_id=pk,
+            request=request,
+            metadata={
+                "name": data_product.name,
+                "team": data_product.team,
+                "organization": data_product.organization,
+                "access_type": original_access,
+            },
+        )
+        try:
+            cleanup_data_product(pk)
+        except Exception:
+            logger.exception("External cleanup remains pending for data product %s", pk)
+            return Response(
+                {"message": "Data product deleted; resource cleanup is pending", "data_product_id": str(pk)},
+                status=status.HTTP_202_ACCEPTED,
+            )
 
         try:
-            # 1. Delete Superset dataset
-            if not delete_superset_dataset(data_product.name):
-                return Response(
-                    {"error": "Superset dataset deletion failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
-                )
-
-            # 2. Delete Airflow DAG metadata
-            airflow_api_url = f"{AirflowInstance.url}/dags/{dag_id}"
-            metadata_response = requests.delete(
-                airflow_api_url,
-                auth=(AirflowInstance.username, AirflowInstance.password),
-            )
-            if metadata_response.status_code not in [200, 204, 404]:
-                logger.error(f"Airflow metadata deletion failed: {metadata_response.text}")
-                return Response(
-                    {"error": "Airflow DAG metadata cleanup failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
-                )
-
-            # 3. Delete the Airflow pipeline config
-            file_response = airflow_factory.delete_config(dag_id)
-            if file_response.status_code not in [200, 404]:
-                logger.error(f"Airflow file deletion failed: {file_response.text}")
-                return Response(
-                    {"error": "Airflow DAG file cleanup failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
-                )
-
-            # 4. Delete MinIO objects
-            bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
-            base_path = f"{owner_id}/{data_product.name}/"
-            try:
-                objects = client.list_objects(bucket_name, prefix=base_path, recursive=True, include_version=True)
-                for obj in objects:
-                    client.remove_object(bucket_name, obj.object_name, version_id=obj.version_id)
-            except S3Error as e:
-                logger.error(f"MinIO deletion failed: {str(e)}")
-                return Response(
-                    {"error": f"MinIO cleanup failed: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
-                )
-
-            # Log data product deletion event before deleting
-            log_data_product_deleted(
-                data_product_id=data_product.id,
-                request=request,
-                metadata={
-                    "name": data_product.name,
-                    "team": data_product.team,
-                    "organization": data_product.organization,
-                    "access_type": original_access,
-                },
-            )
-
-            # 6. Delete database entry
-            data_product.delete()
-
             # Send notifications for team-only deletions
             if original_access == "teamonly":
                 try:

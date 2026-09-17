@@ -69,6 +69,19 @@ class DataProduct(models.Model):
         raise ValidationError("team.id must be set.")
 
 
+class DataProductCleanup(models.Model):
+    """Durable external cleanup recorded in the same commit as product deletion."""
+
+    data_product_id = models.UUIDField(primary_key=True)
+    name = models.CharField(max_length=255)
+    owner_id = models.CharField(max_length=255)
+    bucket = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+
 class ValidationResult(models.Model):
     id = models.CharField(max_length=100, primary_key=True)
     data_contract = models.ForeignKey("data_contract.DataContract", on_delete=models.CASCADE)

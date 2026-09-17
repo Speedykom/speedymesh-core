@@ -13,7 +13,7 @@
     "lint": "npm run lint:logging && npm run lint:i18n && next lint",
     "lint:logging": "node scripts/check-logging.js",
     "lint:i18n": "node scripts/check-i18n.js",
-    "type-check": "tsc",
+    "type-check": "next typegen && tsc",
     "lint:fix": "next lint --fix",
     "prepare": "cd .. && husky frontend/.husky || true",
     "pre-commit": "npm run lint",

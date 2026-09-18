@@ -200,7 +200,7 @@ export default function ShareDataProductModal({
   }, [isOpen, onClose, buttonRef]);
 
   const getDurationDescription = (duration: string) => {
-    return t(`ShareDataProducts.durationDescriptions.${duration}`, '');
+    return t(`dataProduct.share.durationDescriptions.${duration}`, '');
   };
 
   const getStatusLabel = (isActive: boolean, isExpired: boolean) => {

@@ -1,4 +1,4 @@
-FROM speedykom/speedy-hop-custom:2.19.0-hotfix@sha256:fa217e532381d9593407cdb9809f641f1bc29cbf0b9435614bb08ac9eceaae58
+FROM speedykom/speedy-hop-custom:2.19.0-hotfix@sha256:e279cb259dbd6a77668722c1cc6474565d34a55715a2641632e9c53635f00d39
 
 USER root
 

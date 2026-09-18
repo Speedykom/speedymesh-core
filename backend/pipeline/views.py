@@ -8,6 +8,7 @@ from io import BytesIO
 from urllib.parse import urljoin
 
 import magic
+import pandas as pd
 import requests
 from django.conf import settings
 from django.core.paginator import Paginator
@@ -693,8 +694,6 @@ class MergePipelineCreateView(APIView):
 
         for data_product in data_products:
             dag_id = dag_display_name = data_product["name"]
-            schema = data_product.get("schema", {})
-            schemas[dag_id] = schema
             data_product_instance = DataProduct.objects.get(name=dag_id)
             if not user_has_dp_permission(request, str(data_product_instance.id), DataProductScope.CONSUME):
                 return Response(
@@ -705,6 +704,13 @@ class MergePipelineCreateView(APIView):
             data_product_path = f"{owner_id}/{dag_display_name}/{dag_id}.parquet"
             pipeline_input_path = f"{external_files_prefix(user_id)}{dag_id}.parquet"
             try:
+                # The schema Hop needs for the generated pipeline's input fields is
+                # the file's own columns, not whatever the client claims (SPEED-1080):
+                # read them straight off the Parquet object being merged in.
+                parquet_object = client.get_object("data-products", data_product_path)
+                dataframe = pd.read_parquet(BytesIO(parquet_object.read()))
+                schemas[dag_id] = {"dimensions": dataframe.columns.tolist()}
+
                 copy_source = CopySource("data-products", data_product_path)
                 client.copy_object("pipelines", pipeline_input_path, copy_source)
                 input_paths[dag_id] = f"${{PROJECT_HOME}}/external_files/{dag_id}.parquet"

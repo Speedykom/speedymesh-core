@@ -12,7 +12,6 @@ import { processApi } from '../process/process';
 import { errorMetadata, logger } from '@/common/utils/logger';
 export type MergeProductPayload = {
   name: string;
-  schema: Record<string, string>; // { fieldName: hopTypeString }
 };
 
 export const pipelineApi = createApi({

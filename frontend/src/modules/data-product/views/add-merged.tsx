@@ -471,7 +471,6 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
         name,
         dataProducts: selectedProducts.map((p) => ({
           name: p.name,
-          schema: {},
         })),
       });
       if (

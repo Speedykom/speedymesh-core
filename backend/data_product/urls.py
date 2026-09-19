@@ -46,6 +46,12 @@ urlpatterns = [
     ),
     # Preview a small sample of a specific DataProduct output
     path("/<str:pk>/preview/", DataProductViewSet.as_view({"get": "preview"}), name="data-product-preview"),
+    # Download the (masked, filtered) preview data as CSV
+    path(
+        "/<str:pk>/preview/download/",
+        DataProductViewSet.as_view({"get": "download_preview"}),
+        name="data-product-preview-download",
+    ),
     # Create a fresh SpeedyMesh DataLens launch session
     path(
         "/<str:pk>/datalens-launch/",

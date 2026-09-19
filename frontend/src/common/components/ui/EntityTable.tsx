@@ -12,7 +12,7 @@ import React from 'react';
 export type Column<T> = {
   /** Stable key, also used as the React key for the cell. */
   key: string;
-  /** Column header text (already translated by the caller). */
+  /** Column header content (already translated by the caller). */
   header: React.ReactNode;
   /** Optional width as a Tailwind class fragment, e.g. 'w-[22%]'. */
   widthClass?: string;
@@ -47,6 +47,13 @@ export type EntityTableProps<T> = {
    * Defaults to false — standalone usage gets the card.
    */
   bare?: boolean;
+  /** Pin the header row while the table body scrolls. Requires
+   *  `bodyMaxHeightClass` to actually create a scrollable area. */
+  stickyHeader?: boolean;
+  /** Tailwind max-height class (e.g. 'max-h-[60vh]') applied to the desktop
+   *  table's own scroll wrapper, so a pinned footer (e.g. pagination) stays
+   *  visible below it instead of scrolling away with the rows. */
+  bodyMaxHeightClass?: string;
 };
 
 /**
@@ -66,6 +73,8 @@ export default function EntityTable<T>({
   footer,
   minWidthClass = 'min-w-[820px]',
   bare = false,
+  stickyHeader = false,
+  bodyMaxHeightClass,
 }: EntityTableProps<T>) {
   const primaryCols = columns.filter((c) => c.mobilePrimary);
   const fieldCols = columns.filter((c) => !c.mobilePrimary);
@@ -117,11 +126,15 @@ export default function EntityTable<T>({
         </div>
 
         {/* ── Desktop: table ── */}
-        <div className="hidden md:block overflow-x-auto">
+        <div
+          className={`hidden md:block overflow-x-auto ${bodyMaxHeightClass ? `${bodyMaxHeightClass} overflow-y-auto` : ''}`}
+        >
           <table
             className={`w-full ${minWidthClass} text-left border-collapse table-fixed`}
           >
-            <thead className="bg-[#fafafa] border-b border-gray-200">
+            <thead
+              className={`bg-[#fafafa] border-b border-gray-200 ${stickyHeader ? 'sticky top-0 z-10' : ''}`}
+            >
               <tr>
                 {columns.map((col) => (
                   <th

@@ -96,10 +96,30 @@ export const dataProductApi: any = createApi({
     }),
     getDataProductPreview: builder.query<
       DataProductPreviewResponse,
-      { id: string }
+      {
+        id: string;
+        page?: number;
+        pageSize?: number;
+        search?: string;
+        sortBy?: string;
+        sortDir?: 'asc' | 'desc';
+      }
     >({
-      query: ({ id }) => ({
+      query: ({
+        id,
+        page = 1,
+        pageSize = 10,
+        search = '',
+        sortBy = '',
+        sortDir = 'asc',
+      }) => ({
         url: `/dataproduct/${id}/preview/`,
+        params: {
+          page,
+          page_size: pageSize,
+          ...(search ? { search } : {}),
+          ...(sortBy ? { sort_by: sortBy, sort_dir: sortDir } : {}),
+        },
       }),
       providesTags: ['DataProduct'],
     }),
@@ -500,6 +520,24 @@ export const dataProductApi: any = createApi({
         { type: 'Exposure', id: dataProductId },
       ],
     }),
+    downloadDataProductPreview: builder.query<
+      Blob,
+      {
+        id: string;
+        search?: string;
+        sortBy?: string;
+        sortDir?: 'asc' | 'desc';
+      }
+    >({
+      query: ({ id, search = '', sortBy = '', sortDir = 'asc' }) => ({
+        url: `/dataproduct/${id}/preview/download/`,
+        params: {
+          ...(search ? { search } : {}),
+          ...(sortBy ? { sort_by: sortBy, sort_dir: sortDir } : {}),
+        },
+        responseHandler: (response: Response) => response.blob(),
+      }),
+    }),
   }),
 });
 
@@ -542,6 +580,7 @@ export const {
   useBulkRevokeExposuresMutation,
   useGetExposureTemplatesQuery,
   useCreateExposureFromTemplateMutation,
+  useLazyDownloadDataProductPreviewQuery,
   useCreateDownloadTokenMutation,
   useListDownloadTokensQuery,
   useGenerateDownloadLinkQuery,

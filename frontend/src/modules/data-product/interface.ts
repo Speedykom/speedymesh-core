@@ -135,6 +135,10 @@ export interface DataProductPreviewResponse {
   columns: DataPreviewColumn[];
   rows: Record<string, any>[];
   row_count: number;
+  page?: number;
+  page_size?: number;
+  total_pages?: number;
+  filtered_row_count?: number;
   total_rows?: number;
   total_columns?: number;
   source: string;

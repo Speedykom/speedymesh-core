@@ -1,18 +1,15 @@
 import {
-  Table,
-  TableHead,
-  TableHeaderCell,
-  TableRow,
-  TableBody,
-  TableCell,
-} from '@tremor/react';
-import {
+  ArrowDown,
+  ArrowUp,
   CalendarDays,
+  ChevronsUpDown,
   Clock,
   Database,
+  Download,
   Edit3,
   Eye,
   KeyRound,
+  Loader2,
   Lock,
   Package,
   Share2,
@@ -24,7 +21,7 @@ import Layout from '@/common/components/layout/Layout';
 import { BackButton } from '@/common/components/ui/BackButton';
 import Tabs, { type TabItem } from '@/common/components/ui/Tabs';
 import { isModuleEnabled } from '@/common/utils/modules';
-import { useCallback, useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/modules/data-product/components/DataProductsView/GeneralDataProductsTab';
 import { useTranslation } from 'react-i18next';
@@ -42,6 +39,7 @@ import {
   useGetDataProductQuery,
   useGetDataProductHasDataQuery,
   useGetDataProductPreviewQuery,
+  useLazyDownloadDataProductPreviewQuery,
   useGetDataProductUsersQuery,
 } from '@/modules/data-product/data-product';
 import {
@@ -69,29 +67,244 @@ import { DATA_PRODUCT_TAB_QUERY_VALUES } from '@/common/constants/notificationTa
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { usePermission } from '@/common/hooks/use-permission';
 import { ErrorState } from '@/common/components/ui/ErrorState';
+import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
+import Pagination from '@/common/components/ui/Pagination';
+import { SearchInput } from '@/common/components/ui/SearchInput';
+import { toast } from 'react-toastify';
 import Button from '@/common/components/ui/Button';
 
 const { publicRuntimeConfig } = getConfig();
 
+const PREVIEW_PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
+
+function isNumericDtype(dtype: string): boolean {
+  return /^(int|uint|float)/i.test(dtype);
+}
+
+function dtypeBadgeClass(dtype: string): string {
+  if (isNumericDtype(dtype)) return 'bg-blue-50 text-blue-600';
+  if (/^datetime/i.test(dtype)) return 'bg-purple-50 text-purple-600';
+  if (/^bool/i.test(dtype)) return 'bg-amber-50 text-amber-600';
+  return 'bg-emerald-50 text-emerald-600';
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Wraps every case-insensitive match of `query` in `value` with <mark>. */
+function highlightMatch(value: string, query: string): React.ReactNode {
+  const needle = query.trim();
+  if (!needle) return value;
+  const parts = value.split(new RegExp(`(${escapeRegExp(needle)})`, 'gi'));
+  if (parts.length === 1) return value;
+  return parts.map((part, i) =>
+    part.toLowerCase() === needle.toLowerCase() ? (
+      <mark key={i} className="bg-yellow-200 text-inherit rounded-sm px-0.5">
+        {part}
+      </mark>
+    ) : (
+      <span key={i}>{part}</span>
+    )
+  );
+}
+
 function DataProductPreviewTab({
   dataProductId,
+  dataProductName,
   hideMeta,
 }: {
   dataProductId: string;
+  dataProductName?: string;
   hideMeta?: boolean;
 }) {
-  const { data, isLoading, error } = useGetDataProductPreviewQuery({
-    id: dataProductId,
-  });
   const { t } = useTranslation();
+  const router = useRouter();
 
-  if (isLoading)
+  const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PREVIEW_PAGE_SIZE_OPTIONS[0]);
+  const [sortBy, setSortBy] = useState('');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+
+  // Deep-link support: read once when the router has the real query, then
+  // keep the URL in sync with state so a shared link reopens the same view.
+  const didInitFromUrl = useRef(false);
+  useEffect(() => {
+    if (!router.isReady || didInitFromUrl.current) return;
+    didInitFromUrl.current = true;
+    const q = router.query;
+    if (typeof q.dpSearch === 'string') setSearchQuery(q.dpSearch);
+    if (typeof q.dpPage === 'string') {
+      const n = Number(q.dpPage);
+      if (Number.isFinite(n) && n > 0) setCurrentPage(n);
+    }
+    if (typeof q.dpPageSize === 'string') {
+      const n = Number(q.dpPageSize);
+      if (PREVIEW_PAGE_SIZE_OPTIONS.includes(n)) setPageSize(n);
+    }
+    if (typeof q.dpSortBy === 'string') setSortBy(q.dpSortBy);
+    if (q.dpSortDir === 'desc' || q.dpSortDir === 'asc')
+      setSortDir(q.dpSortDir);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.isReady]);
+
+  useEffect(() => {
+    if (!didInitFromUrl.current) return;
+    const nextQuery: Record<string, any> = { ...router.query };
+    const setOrDelete = (key: string, value: string, isDefault: boolean) => {
+      if (isDefault) delete nextQuery[key];
+      else nextQuery[key] = value;
+    };
+    setOrDelete('dpSearch', searchQuery, !searchQuery);
+    setOrDelete('dpPage', String(currentPage), currentPage <= 1);
+    setOrDelete(
+      'dpPageSize',
+      String(pageSize),
+      pageSize === PREVIEW_PAGE_SIZE_OPTIONS[0]
+    );
+    setOrDelete('dpSortBy', sortBy, !sortBy);
+    setOrDelete('dpSortDir', sortDir, sortDir === 'asc');
+    router.replace({ pathname: router.pathname, query: nextQuery }, undefined, {
+      shallow: true,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery, currentPage, pageSize, sortBy, sortDir]);
+
+  // Reset to page 1 whenever the result set can change shape, but not on the
+  // very first render (that would stomp a deep-linked page number).
+  const skipNextPageReset = useRef(true);
+  useEffect(() => {
+    if (skipNextPageReset.current) {
+      skipNextPageReset.current = false;
+      return;
+    }
+    setCurrentPage(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery, sortBy, sortDir, pageSize]);
+
+  const {
+    data: liveData,
+    isLoading,
+    isFetching,
+    error,
+  } = useGetDataProductPreviewQuery({
+    id: dataProductId,
+    page: currentPage,
+    pageSize,
+    search: searchQuery,
+    sortBy,
+    sortDir,
+  });
+
+  // RTK Query treats every distinct {page, search, sortBy, sortDir} combo as
+  // its own cache entry, so `liveData` goes undefined (and isLoading flips
+  // back to true) on every sort/page/search change — swapping the whole
+  // table for the spinner. Keep the last successful page on screen and use
+  // isFetching's dim-overlay for "still working" instead of unmounting.
+  const [displayData, setDisplayData] = useState(liveData);
+  useEffect(() => {
+    if (liveData) setDisplayData(liveData);
+  }, [liveData]);
+  useEffect(() => {
+    setDisplayData(undefined);
+  }, [dataProductId]);
+  const data = displayData;
+
+  const [triggerDownload, { isFetching: isDownloading }] =
+    useLazyDownloadDataProductPreviewQuery();
+
+  const handleSortClick = (colName: string) => {
+    if (sortBy === colName) {
+      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortBy(colName);
+      setSortDir('asc');
+    }
+  };
+
+  const handleDownload = async () => {
+    try {
+      const blob = await triggerDownload({
+        id: dataProductId,
+        search: searchQuery,
+        sortBy,
+        sortDir,
+      }).unwrap();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${dataProductName || dataProductId}_preview.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      toast.error(
+        t('dataProductDetails.downloadFailed') ||
+          'Failed to download preview data',
+        { position: 'top-right' }
+      );
+    }
+  };
+
+  const rows: any[] = useMemo(() => data?.rows ?? [], [data?.rows]);
+  const columns: any[] = data?.columns ?? [];
+  const filteredRowCount = data?.filtered_row_count ?? rows.length;
+
+  const keyedRows = useMemo(
+    () =>
+      rows.map((row, idx) => ({ ...row, __rowKey: `${currentPage}-${idx}` })),
+    [rows, currentPage]
+  );
+
+  const tableColumns: Column<any>[] = columns.map((col) => {
+    const isSorted = sortBy === col.name;
+    return {
+      key: col.name,
+      header: (
+        <button
+          type="button"
+          onClick={() => handleSortClick(col.name)}
+          className="flex items-center gap-1.5 group w-full justify-start text-left"
+        >
+          <span className="flex flex-col items-start gap-0.5">
+            <span>{col.name}</span>
+            <span
+              className={`text-[10px] font-normal px-1.5 py-0.5 rounded ${dtypeBadgeClass(col.dtype)}`}
+            >
+              {col.dtype}
+            </span>
+          </span>
+          {isSorted ? (
+            sortDir === 'asc' ? (
+              <ArrowUp className="w-3.5 h-3.5 text-gray-500 flex-shrink-0" />
+            ) : (
+              <ArrowDown className="w-3.5 h-3.5 text-gray-500 flex-shrink-0" />
+            )
+          ) : (
+            <ChevronsUpDown className="w-3.5 h-3.5 text-gray-300 group-hover:text-gray-400 flex-shrink-0" />
+          )}
+        </button>
+      ),
+      render: (row) => (
+        <span className="text-xs text-black">
+          {highlightMatch(String(row[col.name]), searchQuery)}
+        </span>
+      ),
+    };
+  });
+
+  // Only take over the whole tab for loading/error state when there's no
+  // previously-loaded page to fall back on — otherwise keep showing it,
+  // dimmed via isFetching below, while a sort/page/search request is in flight.
+  if (isLoading && !data)
     return (
       <div className="flex items-center justify-center py-24">
         <PageLoader />
       </div>
     );
-  if (error) {
+  if (error && !data) {
     const detail = (error as any)?.data?.error ?? (error as any)?.error;
     return (
       <ErrorState
@@ -100,7 +313,9 @@ function DataProductPreviewTab({
       />
     );
   }
-  if (!data || !data.rows || data.rows.length === 0)
+  // total_rows reflects the whole dataset, unaffected by the current search —
+  // only bail out here when there's genuinely nothing to preview.
+  if (!data || (data.total_rows ?? 0) === 0)
     return (
       <EmptyState
         variant="flat"
@@ -110,47 +325,84 @@ function DataProductPreviewTab({
     );
 
   return (
-    <div className="mt-2">
+    <div className="mt-2" data-testid="preview-table">
       {!hideMeta && (
         <p className="text-xs text-gray-600 mb-2">
           {t('dataProductDetails.previewMeta') ||
             'Showing first 10 rows (masked where sensitive).'}
         </p>
       )}
+      <div className="flex items-center gap-3 mb-3">
+        <SearchInput
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder={
+            t('dataProductDetails.searchPreview') || 'Search preview data...'
+          }
+          data-testid="preview-search"
+        />
+        <button
+          type="button"
+          onClick={handleDownload}
+          disabled={isDownloading}
+          data-testid="preview-download"
+          className="flex-shrink-0 flex items-center gap-2 h-10 px-4 rounded-lg border border-gray-200 bg-white text-[13px] font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        >
+          {isDownloading ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <Download className="w-4 h-4" />
+          )}
+          {t('dataProductDetails.downloadCsv') || 'Download CSV'}
+        </button>
+      </div>
       <div
-        className="overflow-auto max-h-[60vh] border rounded-md bg-white text-black"
-        data-testid="preview-table"
+        className={
+          isFetching
+            ? 'opacity-60 pointer-events-none transition-opacity'
+            : 'transition-opacity'
+        }
       >
-        <Table className="bg-white">
-          <TableHead className="bg-gray-100">
-            <TableRow>
-              {data.columns.map((col: any) => (
-                <TableHeaderCell
-                  key={col.name}
-                  className="text-xs font-semibold text-black"
-                >
-                  <div className="flex flex-col">
-                    <span>{col.name}</span>
-                    <span className="text-[10px] text-gray-500">
-                      {col.dtype}
-                    </span>
-                  </div>
-                </TableHeaderCell>
-              ))}
-            </TableRow>
-          </TableHead>
-          <TableBody className="bg-white">
-            {data.rows.map((row: any, idx: any) => (
-              <TableRow key={idx} className="bg-white">
-                {data.columns.map((col: any) => (
-                  <TableCell key={col.name} className="text-xs text-black">
-                    {String(row[col.name])}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <EntityTable
+          columns={tableColumns}
+          rows={keyedRows}
+          rowKey={(row) => row.__rowKey}
+          stickyHeader
+          bodyMaxHeightClass="max-h-[60vh]"
+          emptyState={
+            <div className="py-12 flex flex-col items-center gap-3">
+              <EmptyState
+                variant="flat"
+                icon={Database}
+                title={t('dataProductDetails.noSearchResults', {
+                  query: searchQuery,
+                })}
+                description={t('dataProductDetails.tryDifferentSearch')}
+              />
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="text-[13px] font-medium text-primary hover:underline"
+              >
+                {t('dataProductDetails.clearSearch') || 'Clear search'}
+              </button>
+            </div>
+          }
+          footer={
+            <div className="px-3 lg:px-5 py-3 border-t border-gray-100">
+              <Pagination
+                currentPage={currentPage}
+                totalItems={filteredRowCount}
+                pageSize={pageSize}
+                onPageChange={setCurrentPage}
+                pageSizeOptions={PREVIEW_PAGE_SIZE_OPTIONS}
+                onPageSizeChange={setPageSize}
+                variant="numbered"
+                isLoading={isFetching}
+              />
+            </div>
+          }
+        />
       </div>
     </div>
   );
@@ -734,6 +986,7 @@ export default function DataProductDetailsPage() {
                     </div>
                     <DataProductPreviewTab
                       dataProductId={productId as string}
+                      dataProductName={dataProduct?.name}
                       hideMeta
                     />
                   </div>
@@ -751,7 +1004,10 @@ export default function DataProductDetailsPage() {
                   />
                 )
               ) : (
-                <DataProductPreviewTab dataProductId={productId as string} />
+                <DataProductPreviewTab
+                  dataProductId={productId as string}
+                  dataProductName={dataProduct?.name}
+                />
               ))}
             {activeTab === 'execution' &&
               (isOwner() || isEditor() || isConsumer()) && (

@@ -15,6 +15,42 @@ create_bucket(){
     fi
 }
 
+# A bucket can answer `mc stat` and even list its objects while still being
+# unable to take a write: SPEED-941 found a volume whose metadata a MinIO
+# 2025 binary had rewritten to a v3 header format a 2023 binary could not
+# read *or write*, on a bucket that otherwise looked fine. /minio/health/live
+# only proves the server process is up, not that a specific bucket's storage
+# is usable — so prove it directly: put a real object, read it back, verify
+# its content survived, then clean up. A failure here must stop the deploy
+# instead of coming up with domain buckets silently dead.
+verify_bucket_is_usable(){
+    # $1 for the alias, $2 for the bucket name
+    local probe_object=".minio-startup-probe-$$"
+    local probe_body="minio-startup-probe-$(date +%s)"
+    local probe_path="/tmp/${probe_object}"
+
+    printf '%s' "$probe_body" > "$probe_path"
+
+    if ! mc cp --quiet "$probe_path" "$1/$2/$probe_object" >/dev/null 2>&1
+    then
+        rm -f "$probe_path"
+        echo "STORAGE_HEALTH_ERROR: could not write a probe object to $1/$2 — bucket storage is unusable." >&2
+        return 1
+    fi
+
+    if [ "$(mc cat "$1/$2/$probe_object" 2>/dev/null)" != "$probe_body" ]
+    then
+        rm -f "$probe_path"
+        mc rm --quiet "$1/$2/$probe_object" >/dev/null 2>&1
+        echo "STORAGE_HEALTH_ERROR: probe object read back from $1/$2 did not match what was written — bucket storage is corrupt." >&2
+        return 1
+    fi
+
+    mc rm --quiet "$1/$2/$probe_object" >/dev/null 2>&1
+    rm -f "$probe_path"
+    echo "$1/$2 write/read probe passed."
+}
+
 # Polls until $1 (an mc alias) answers again. `mc admin service restart`
 # below takes MinIO offline for its internal restart; every mc command
 # issued immediately after used to fail with "connect: connection refused"
@@ -128,10 +164,12 @@ create_bucket "minio-remote" "avatars"
 # Create the "data-products" bucket and enable versioning
 create_bucket "minio-remote" "data-products"
 mc version enable "minio-remote/data-products"
+verify_bucket_is_usable "minio-remote" "data-products" || exit 1
 
 # Create the "data-contracts" bucket and enable versioning
 create_bucket "minio-remote" "data-contracts"
 mc version enable "minio-remote/data-contracts"
+verify_bucket_is_usable "minio-remote" "data-contracts" || exit 1
 
 # Seed pipeline templates now, before anything below that restarts MinIO —
 # see wait_for_minio_ready's comment for why that restart makes a mirror

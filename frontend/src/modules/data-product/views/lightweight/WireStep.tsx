@@ -8,13 +8,15 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useUpdatePipelineMutation } from '@/modules/pipeline/pipeline';
 import { HopUI } from '@/modules/pipeline/views/HopUI';
 
 interface WireStepProps {
   pipelineName: string;
   isWired: boolean;
-  onWiredChange: (wired: boolean) => void;
+  isChecking: boolean;
+  hasChecked: boolean;
+  checkText: string | null;
+  onCheck: () => void;
 }
 
 /**
@@ -33,37 +35,34 @@ interface WireStepProps {
  * inside the modal, since framer-motion's transform on the modal would trap
  * a `position: fixed` child within its own bounds) so there's real room to
  * work, without leaving the wizard flow the way a new tab would.
+ *
+ * The actual check call, its result, and the "has this pipeline actually
+ * been re-verified since this step was last entered" state all live in the
+ * parent (add-merged.tsx) rather than here now — a stored `wired` flag that
+ * this component only reset on its own mount could not tell the wizard
+ * whether the pipeline was disconnected and Next clicked without ever
+ * leaving the step. The parent's `onNext` for this step re-runs the same
+ * check this component's own button does, immediately before advancing, so
+ * "wired" always reflects the pipeline's state right now rather than the
+ * result of whichever click happened to run last (SPEED-1147 review,
+ * zbidi/#1220).
  */
 const WireStep: React.FC<WireStepProps> = ({
   pipelineName,
   isWired,
-  onWiredChange,
+  isChecking,
+  hasChecked,
+  checkText,
+  onCheck,
 }) => {
   const { t } = useTranslation();
-  const [updatePipeline, { isLoading: isChecking }] =
-    useUpdatePipelineMutation();
-  const [checkText, setCheckText] = useState<string | null>(null);
-  const [hasChecked, setHasChecked] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
-
-  const handleCheck = async () => {
-    try {
-      const result = await updatePipeline({ name: pipelineName }).unwrap();
-      setHasChecked(true);
-      setCheckText(result.check_text ?? null);
-      onWiredChange(result.check_status === 'success');
-    } catch {
-      setHasChecked(true);
-      setCheckText(null);
-      onWiredChange(false);
-    }
-  };
 
   // Reused in both the compact toolbar and the expanded portal's header.
   const checkButton = (
     <button
       type="button"
-      onClick={handleCheck}
+      onClick={onCheck}
       disabled={isChecking}
       className="inline-flex items-center gap-2 h-9 px-3.5 rounded-md bg-primary hover:bg-primary-hover text-white text-[13px] font-medium transition-colors disabled:opacity-60"
     >

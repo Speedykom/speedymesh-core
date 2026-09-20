@@ -8,6 +8,7 @@ import {
 import {
   useCheckDataProductNameQuery,
   useCreateLightweightDataProductMutation,
+  useUpdateDataProductMutation,
   useListDomainsQuery,
 } from '../data-product';
 import { AllModuleGate } from '@/common/components/ui/ModuleGate';
@@ -19,6 +20,7 @@ import {
 import {
   useMergePipelineMutation,
   useDeletePipelineMutation,
+  useUpdatePipelineMutation,
 } from '@/modules/pipeline/pipeline';
 import type { TransformedDataContract } from '@/modules/data-contract/interface';
 import { toast } from 'react-toastify';
@@ -30,6 +32,11 @@ import MergeStep from './lightweight/MergeStep';
 import WireStep from './lightweight/WireStep';
 import MinimalContractForm from './lightweight/MinimalContractForm';
 import MinimalProductForm from './lightweight/MinimalProductForm';
+import {
+  isAlreadyMergedUnderThisName,
+  resolveOrphanedPipelineName,
+  pipelineReferenceIsStale,
+} from '../utils/merge-wizard';
 
 /** Same glyph as the "Merge" toolbar button on the list page, for continuity. */
 const MergeIcon = ({ className }: { className?: string }) => (
@@ -101,8 +108,17 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
   const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([0]));
   const [createLightweightDataProduct] =
     useCreateLightweightDataProductMutation();
+  const [updateDataProduct] = useUpdateDataProductMutation();
   const [mergePipeline, { isLoading: isMerging }] = useMergePipelineMutation();
   const [deletePipeline] = useDeletePipelineMutation();
+  // Owned here rather than inside WireStep so the exact same check can be
+  // re-run from handleNext immediately before leaving the step, not just
+  // from the step's own button (see runWireCheck / SPEED-1147 review,
+  // zbidi/#1220).
+  const [updatePipeline, { isLoading: isCheckingWire }] =
+    useUpdatePipelineMutation();
+  const [wireCheckText, setWireCheckText] = useState<string | null>(null);
+  const [hasCheckedWire, setHasCheckedWire] = useState(false);
   const {
     data: teamsList,
     isLoading: isTeamsLoading,
@@ -131,6 +147,26 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
   const [createdDataProductId, setCreatedDataProductId] = useState<
     string | null
   >(null);
+  // Which pipeline the created product's own data_pipeline field was last
+  // set to. A retry after createProcess fails can be preceded by a trip
+  // back to the Merge step to rename and re-merge — formData.pipelineData.name
+  // moves on immediately, but the product record created earlier still
+  // references whatever pipeline was current at that first submission. If
+  // the two ever disagree, the product is patched back in sync before
+  // retrying createProcess, or it would end up fed by a different pipeline
+  // than createProcess is about to build a schedule against (SPEED-1147
+  // review, zbidi/#1220 follow-up).
+  const [createdDataProductPipelineName, setCreatedDataProductPipelineName] =
+    useState<string | null>(null);
+  // The name of the pipeline the wizard actually merged and saved — set
+  // only on a successful merge, and never touched by later edits to the
+  // name field (unlike formData.pipelineData.name/saved, which a rename
+  // overwrites immediately). Without this, a rename has already lost the
+  // old pipeline's name by the time handleMergeNext runs, so the orphan
+  // cleanup never had anything to delete (SPEED-1147).
+  const [savedPipelineName, setSavedPipelineName] = useState<string | null>(
+    null
+  );
   const [supersetRootUrl, setSupersetRootUrl] = useState<string | null>(null);
   const [isDone, setIsDone] = useState(false);
 
@@ -254,6 +290,8 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
     setCreatedContractId(null);
     setSelectedExistingContractId(null);
     setCreatedDataProductId(null);
+    setCreatedDataProductPipelineName(null);
+    setSavedPipelineName(null);
     setSupersetRootUrl(null);
     setIsDone(false);
     onClose();
@@ -357,6 +395,19 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
     });
   }, [currentStep]);
 
+  // There used to be a "reset wired on every arrival at the Wire step"
+  // effect here, so a stale success from an earlier visit couldn't be
+  // trusted. That's no longer what makes this safe: both handleNext (when
+  // Next advances off the Wire step) and handleSubmit (right before
+  // Publish, so a step-header jump that skips Next can't skip this too —
+  // zbidi/#1220) now always call runWireCheck live, never the stored flag,
+  // before either one lets the wizard move on. A reset-on-arrival effect
+  // here would actively fight that: handleSubmit sets hasCheckedWire and
+  // wireCheckText to describe a check it just ran, then calls
+  // setCurrentStep(1) to show the failure on the step that failed it — an
+  // effect keyed on arriving at step 1 would immediately wipe that same
+  // result, landing the admin on the Wire step with no explanation at all.
+
   const isStepValid = (step: number): boolean => {
     switch (step) {
       case 0:
@@ -439,6 +490,36 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
     return id;
   };
 
+  // Runs the same check WireStep's own "Check Now" button does, and is the
+  // single source of truth `formData.pipelineData.wired` is ever set from.
+  // Called both from that button (via WireStep's onCheck prop) and from
+  // handleNext below immediately before leaving the step, so leaving always
+  // reflects the pipeline's current state rather than whatever the last
+  // click happened to leave behind (SPEED-1147 review, zbidi/#1220).
+  const runWireCheck = async (): Promise<boolean> => {
+    try {
+      const result = await updatePipeline({
+        name: formData.pipelineData.name,
+      }).unwrap();
+      const wired = result.check_status === 'success';
+      setHasCheckedWire(true);
+      setWireCheckText(result.check_text ?? null);
+      setFormData((prev) => ({
+        ...prev,
+        pipelineData: { ...prev.pipelineData, wired },
+      }));
+      return wired;
+    } catch {
+      setHasCheckedWire(true);
+      setWireCheckText(null);
+      setFormData((prev) => ({
+        ...prev,
+        pipelineData: { ...prev.pipelineData, wired: false },
+      }));
+      return false;
+    }
+  };
+
   const handleMergeNext = async () => {
     const name = formData.pipelineData.name.trim();
     if (!name) {
@@ -453,7 +534,7 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
     // successful merge and hit Merge again) — re-POSTing would 409 for the
     // pipeline it just created. Just move on, same as the Contract step
     // skips re-creating an already-created contract.
-    if (formData.pipelineData.saved && formData.pipelineData.name === name) {
+    if (isAlreadyMergedUnderThisName(savedPipelineName, name)) {
       setErrors({});
       setCurrentStep(1);
       return;
@@ -461,11 +542,21 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
     // If a previous merge under a different name already succeeded, that
     // pipeline is about to become orphaned — nothing else will ever
     // reference it once this one replaces it in formData. Clean it up
-    // instead of leaving it behind (SPEED-1118 review, zbidi/#1184).
-    const orphanedPipelineName =
-      formData.pipelineData.saved && formData.pipelineData.name !== name
-        ? formData.pipelineData.name
-        : null;
+    // instead of leaving it behind (SPEED-1118 review, zbidi/#1184). Reading
+    // savedPipelineName rather than formData.pipelineData.name/saved is
+    // what makes this reachable after a rename — the field itself already
+    // holds the new name by the time this runs (SPEED-1147). Passing
+    // createdDataProductId guards the case a rename reaches after the
+    // product was already created (createProcess failed right after
+    // createLightweightDataProduct succeeded, leaving the wizard unlocked)
+    // — that product's data_pipeline already references savedPipelineName,
+    // so it is never safe to delete once a product actually exists
+    // (SPEED-1147 review, zbidi/#1220).
+    const orphanedPipelineName = resolveOrphanedPipelineName(
+      savedPipelineName,
+      name,
+      createdDataProductId
+    );
     try {
       const response = await mergePipeline({
         name,
@@ -496,6 +587,13 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
             wired: false,
           },
         }));
+        setSavedPipelineName(name);
+        // A rename-and-remerge produces a different pipeline than whatever
+        // hasCheckedWire/wireCheckText last described — clear those too, or
+        // the Wire step could briefly show a check result for a pipeline
+        // that no longer exists under this name.
+        setHasCheckedWire(false);
+        setWireCheckText(null);
         setErrors({});
         setCurrentStep(1);
         if (orphanedPipelineName) {
@@ -524,12 +622,19 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
     }
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (currentStep === 0) {
       handleMergeNext();
     } else if (currentStep === 1) {
-      // Gated by isStepValid(1) (the Next button stays disabled until a
-      // check confirms the pipeline is wired) — nothing to validate here.
+      // isStepValid(1) only keeps this button disabled until SOME check has
+      // passed since the step was entered — it does not prove the pipeline
+      // is still wired at this exact moment (the user may have disconnected
+      // it after that check without ever leaving the step). Re-running the
+      // check live, right here, is what actually closes that gap: a stale
+      // `wired: true` from earlier in this same visit no longer lets the
+      // wizard move on by itself (SPEED-1147 review, zbidi/#1220).
+      const stillWired = await runWireCheck();
+      if (!stillWired) return;
       setCurrentStep(2);
     } else if (currentStep === 2) {
       if (!validateContractStep()) return;
@@ -539,7 +644,28 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
 
   const handleSubmit = async () => {
     if (!validateDetailsStep()) return;
+    // Set before the wire re-check below (not after it), so isSubmitDisabled
+    // (which already includes isSubmitting) closes the Publish button the
+    // instant this click is handled — otherwise a second click landing
+    // during the awaited check, before isSubmitting ever flips true, starts
+    // a second concurrent submission and can create the product twice
+    // (SPEED-1147 review, zbidi/#1220 — the await below is what opened this
+    // gap; it didn't exist when isSubmitting was the very first statement).
     setIsSubmitting(true);
+    // handleNext's live re-check (above) only runs when Next is what moved
+    // the wizard off the Wire step. The step headers can also jump straight
+    // to Details via onStepClick (setCurrentStep directly), which skips
+    // that entirely: check, disconnect and save without leaving the step,
+    // jump to Details through its header instead of Next, publish — the
+    // stored `wired` is still stale true the whole way. Re-verifying live
+    // here too is what actually closes every path to Publish rather than
+    // just the one that goes through Next (SPEED-1147 review, zbidi/#1220).
+    const stillWired = await runWireCheck();
+    if (!stillWired) {
+      setCurrentStep(1);
+      setIsSubmitting(false);
+      return;
+    }
     try {
       const contractIdToUse =
         selectedExistingContractId ?? (await createContractIfNeeded());
@@ -578,7 +704,32 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
         if (!createdId)
           throw new Error('Failed to retrieve created data product id');
         setCreatedDataProductId(createdId);
+        setCreatedDataProductPipelineName(formData.pipelineData.name);
         setSupersetRootUrl(creation?.superset_root_url ?? null);
+      } else if (
+        pipelineReferenceIsStale(
+          createdDataProductPipelineName,
+          formData.pipelineData.name
+        )
+      ) {
+        // This is a retry after createProcess failed on an earlier attempt
+        // (the product itself already exists), and the pipeline has since
+        // been renamed and re-merged back on the Merge step. The product's
+        // own data_pipeline still references the old name — sync it now,
+        // before createProcess below builds a schedule against whatever
+        // pipeline formData currently points at, or the two would disagree
+        // about which pipeline actually feeds this product (SPEED-1147
+        // review, zbidi/#1220 follow-up). Only data_pipeline is sent (the
+        // update endpoint accepts a partial body) — this is pipeline
+        // cleanup, not a general re-submission of every Details field, and
+        // sending the rest would silently re-apply whatever formData
+        // currently holds even where it's untested against this path
+        // (SPEED-1147 review, zbidi/#1220 second follow-up).
+        await updateDataProduct({
+          id: createdId,
+          data: { data_pipeline: formData.pipelineData.name },
+        }).unwrap();
+        setCreatedDataProductPipelineName(formData.pipelineData.name);
       }
 
       try {
@@ -705,12 +856,10 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
           <WireStep
             pipelineName={formData.pipelineData.name}
             isWired={formData.pipelineData.wired}
-            onWiredChange={(wired) =>
-              handleInputChange('pipelineData', {
-                ...formData.pipelineData,
-                wired,
-              })
-            }
+            isChecking={isCheckingWire}
+            hasChecked={hasCheckedWire}
+            checkText={wireCheckText}
+            onCheck={runWireCheck}
           />
         )}
 

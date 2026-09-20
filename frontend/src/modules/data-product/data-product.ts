@@ -183,7 +183,11 @@ export const dataProductApi: any = createApi({
     }),
     updateDataProduct: builder.mutation<
       void,
-      { id: string; data: DataProductCreateUpdateRequest }
+      // The backend applies this with DRF's partial=True, so callers that
+      // only need to change one field (e.g. add-merged.tsx's pipeline
+      // reconciliation) can send just that field instead of the whole
+      // record — Partial reflects what the endpoint actually accepts.
+      { id: string; data: Partial<DataProductCreateUpdateRequest> }
     >({
       query: ({ id, data }) => ({
         url: `/dataproduct/${id}/`,

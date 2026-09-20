@@ -588,7 +588,19 @@ export default function DataProductDetailsPage() {
     }
   }, [router.query.tab, permissionData]);
 
-  if (roleLoading) return null;
+  if (roleLoading || productLoading) {
+    return (
+      <Layout>
+        <TopBar />
+        <div className="flex flex-col gap-6 min-w-0 w-full">
+          <BackButton label={t('dataProduct.backTitle')} onClick={backToList} />
+          <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+            <PageLoader />
+          </div>
+        </div>
+      </Layout>
+    );
+  }
 
   if (isSuperAdmin) {
     return (
@@ -597,10 +609,6 @@ export default function DataProductDetailsPage() {
         <Unauthorized />
       </Layout>
     );
-  }
-
-  if (productLoading) {
-    return <Loading />;
   }
 
   const notFoundState = (
@@ -974,7 +982,7 @@ export default function DataProductDetailsPage() {
               (isOwner() || isEditor() || isConsumer() ? (
                 hasDataLoading ? (
                   <div className="bg-white rounded-lg border border-[#EBE6E8] overflow-hidden min-h-[463px] flex items-center justify-center">
-                    <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                    <PageLoader />
                   </div>
                 ) : hasDataResp?.has_data ? (
                   <div className="flex flex-col gap-3">

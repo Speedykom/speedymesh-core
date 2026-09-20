@@ -8,6 +8,7 @@ import { Unauthorized } from '@/common/components/ui/Unauth';
 import { useTranslation } from 'react-i18next';
 import TopBar from '@/common/components/layout/TopBar';
 import PageHeading from '@/common/components/ui/PageHeading';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 
 export default function OrganizationDetails() {
   const { t } = useTranslation();
@@ -16,9 +17,7 @@ export default function OrganizationDetails() {
     useGetRealmRoleOfUserQuery();
   const isOrganizationAdmin = roleData?.user_data.role === 'organization_admin';
 
-  if (roleLoading) return null;
-
-  if (!isOrganizationAdmin) {
+  if (!roleLoading && !isOrganizationAdmin) {
     return (
       <Layout>
         <Unauthorized />
@@ -35,11 +34,17 @@ export default function OrganizationDetails() {
           subtitle={t('teamsPage.subtitle')}
         />
 
-        <TeamManagement
-          teams={data?.teams || []}
-          organization_name={data?.organization_name || ''}
-          isLoading={isLoading}
-        />
+        {roleLoading ? (
+          <div className="bg-white rounded-[16px] border border-tremor-border min-h-[200px] flex items-center justify-center">
+            <PageLoader />
+          </div>
+        ) : (
+          <TeamManagement
+            teams={data?.teams || []}
+            organization_name={data?.organization_name || ''}
+            isLoading={isLoading}
+          />
+        )}
       </div>
     </Layout>
   );

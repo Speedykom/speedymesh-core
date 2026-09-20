@@ -45,8 +45,7 @@ import {
 import TopBar from '@/common/components/layout/TopBar';
 import PageHeading from '@/common/components/ui/PageHeading';
 import Section from '@/common/components/ui/Section';
-import { InlineLoader } from '@/common/components/ui/PageLoader';
-import { Loading } from '@/common/components/ui/Loading';
+import { InlineLoader, PageLoader } from '@/common/components/ui/PageLoader';
 import { ErrorState } from '@/common/components/ui/ErrorState';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { StatCard } from '@/common/components/ui/StatCard';
@@ -195,7 +194,25 @@ export default function ContractDetailsPage() {
     },
   ];
 
-  if (roleLoading) return null;
+  if (roleLoading || isLoading || isLoadingVersions) {
+    return (
+      <Layout>
+        <TopBar />
+        <div className="min-h-full flex flex-col gap-6">
+          <div className="flex flex-col gap-4">
+            <BackButton
+              label={t('dataContractDetails.backTitle')}
+              onClick={() => router.push('/data-contracts')}
+            />
+            <PageHeading title={contract?.name ?? ''} className="mb-0" />
+          </div>
+          <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+            <PageLoader />
+          </div>
+        </div>
+      </Layout>
+    );
+  }
 
   if (isSuperAdmin) {
     return (
@@ -204,10 +221,6 @@ export default function ContractDetailsPage() {
         <Unauthorized />
       </Layout>
     );
-  }
-
-  if (isLoading || isLoadingVersions) {
-    return <Loading />;
   }
 
   const notFoundState = (

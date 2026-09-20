@@ -106,7 +106,29 @@ export default function DataCatalogPage() {
   const getOwnerName = (p: DataProduct) =>
     p.team?.members?.find((m: any) => m.role === 'owner')?.name || 'Unknown';
 
-  if (userLoading) return <PageLoader />;
+  if (userLoading) {
+    return (
+      <Layout>
+        <TopBar />
+
+        <div className="flex flex-col gap-6">
+          {/* ── Header ── */}
+          <div>
+            <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
+              {t('dataCatalog.title')}
+            </h1>
+            <p className="text-[16px] text-[#6b7280] leading-6">
+              {t('dataCatalog.description')}
+            </p>
+          </div>
+
+          <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+            <PageLoader />
+          </div>
+        </div>
+      </Layout>
+    );
+  }
 
   if (!hasPagePermission('data-product:read') || !isMemberOfTeamOrOrg) {
     return (
@@ -208,37 +230,8 @@ export default function DataCatalogPage() {
 
         {/* ── Grid / Empty state ── */}
         {isLoading || isFetching ? (
-          <div
-            className={
-              viewMode === 'grid'
-                ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'
-                : 'flex flex-col gap-3'
-            }
-          >
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div
-                key={i}
-                className="bg-white border border-[#e5e7eb] rounded-[12px] p-5 flex flex-col gap-4 animate-pulse"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1">
-                    <div className="h-4 bg-[#f3f4f6] rounded w-3/4 mb-2" />
-                    <div className="h-3 bg-[#f3f4f6] rounded w-full" />
-                  </div>
-                </div>
-                <div className="border-t border-[#f3f4f6] pt-4 flex flex-col gap-3">
-                  {[0, 1, 2].map((j) => (
-                    <div key={j} className="flex items-center justify-between">
-                      <div className="h-3 bg-[#f3f4f6] rounded w-1/4" />
-                      <div className="h-3 bg-[#f3f4f6] rounded w-1/3" />
-                    </div>
-                  ))}
-                </div>
-                <div className="border-t border-[#f3f4f6] pt-4 mt-auto">
-                  <div className="h-[42px] bg-[#f3f4f6] rounded-[8px]" />
-                </div>
-              </div>
-            ))}
+          <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+            <PageLoader />
           </div>
         ) : products.length === 0 ? (
           <EmptyState

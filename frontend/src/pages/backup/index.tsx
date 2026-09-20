@@ -3,12 +3,10 @@ import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import BackupDagList from '@/modules/backup/views/list';
 import { useGetUserRolesQuery } from '@modules/user/user';
-import { Loading } from '@/common/components/ui/Loading';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 
 export default function BackupDags() {
   const { data: rolesData, isLoading } = useGetUserRolesQuery();
-
-  if (isLoading) return <Loading />;
 
   // Check if the user is a super-admin
   const isSuperAdmin = rolesData?.roles?.includes('super_admin');
@@ -16,7 +14,11 @@ export default function BackupDags() {
   return (
     <Layout>
       <TopBar />
-      {isSuperAdmin ? (
+      {isLoading ? (
+        <div className="bg-white rounded-[16px] border border-tremor-border min-h-[200px] flex items-center justify-center">
+          <PageLoader />
+        </div>
+      ) : isSuperAdmin ? (
         <BackupDagList />
       ) : (
         <div>

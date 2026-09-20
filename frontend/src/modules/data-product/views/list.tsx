@@ -329,12 +329,6 @@ export default function DataProductList() {
     }
   }, [batchStatusData]);
 
-  if (permissionsLoading)
-    return (
-      <div className="flex items-center justify-center py-24">
-        <PageLoader />
-      </div>
-    );
   if (isError || permissionsError)
     return (
       <p className="p-8 text-red-500">
@@ -572,202 +566,222 @@ export default function DataProductList() {
         </div>
       </div>
 
-      {/* Merge mode banner */}
-      {isMergeMode && (
-        <div className="mb-5 p-4 bg-amber-50 border border-amber-200 rounded-[10px]">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-            <div className="flex-1">
-              <h3 className="font-medium text-amber-900 mb-1">
-                {t('dataProduct.list.mergeModeActive')}
-              </h3>
-              <p className="text-sm text-amber-700">
-                {t('dataProduct.list.selectProductsToMerge', {
-                  count:
-                    selectedProducts.length >= 2 ? selectedProducts.length : 2,
-                })}
-              </p>
-            </div>
-            <div className="flex gap-3">
-              <Button variant="neutral" onClick={toggleMergeMode}>
-                {t('buttons.cancel')}
-              </Button>
-              <Button
-                variant="warning"
-                onClick={() => setModalOpen(true)}
-                disabled={selectedProducts.length < 2}
-              >
-                {t('dataProduct.list.mergeSelectedButton', {
-                  count: selectedProducts.length,
-                })}
-              </Button>
-            </div>
-          </div>
+      {permissionsLoading ? (
+        <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+          <PageLoader />
         </div>
-      )}
-
-      {/* Tabs */}
-      <Tabs
-        tabs={[
-          {
-            key: '2',
-            label: t('dataProduct.list.createdByMe'),
-            count: (myTabCount as any)?.total_count ?? 0,
-          },
-          { key: thirdTabValue, label: thirdTabLabel, count: thirdTabCount },
-          {
-            key: 'granted',
-            label: t('dataProduct.list.grantedAccess'),
-            count: grantedProducts.length,
-          },
-        ]}
-        activeKey={activeTab}
-        onChange={(key) => {
-          setActiveTab(key);
-          setCurrentPage(1);
-          resetMerge();
-        }}
-      />
-
-      {/* Granted access tab */}
-      {activeTab === 'granted' &&
-        (grantedProducts.length > 0 ? (
-          <>
-            <div
-              className={
-                viewMode === 'grid'
-                  ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
-                  : 'flex flex-col gap-3'
-              }
-            >
-              {grantedPageItems.map((req) => (
-                <GrantedProductCard
-                  key={req.id}
-                  resourceId={req.resource.id}
-                  variant={viewMode}
-                />
-              ))}
+      ) : (
+        <>
+          {/* Merge mode banner */}
+          {isMergeMode && (
+            <div className="mb-5 p-4 bg-amber-50 border border-amber-200 rounded-[10px]">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                <div className="flex-1">
+                  <h3 className="font-medium text-amber-900 mb-1">
+                    {t('dataProduct.list.mergeModeActive')}
+                  </h3>
+                  <p className="text-sm text-amber-700">
+                    {t('dataProduct.list.selectProductsToMerge', {
+                      count:
+                        selectedProducts.length >= 2
+                          ? selectedProducts.length
+                          : 2,
+                    })}
+                  </p>
+                </div>
+                <div className="flex gap-3">
+                  <Button variant="neutral" onClick={toggleMergeMode}>
+                    {t('buttons.cancel')}
+                  </Button>
+                  <Button
+                    variant="warning"
+                    onClick={() => setModalOpen(true)}
+                    disabled={selectedProducts.length < 2}
+                  >
+                    {t('dataProduct.list.mergeSelectedButton', {
+                      count: selectedProducts.length,
+                    })}
+                  </Button>
+                </div>
+              </div>
             </div>
-            <Pagination
-              currentPage={currentPage}
-              totalItems={grantedTotalCount}
-              pageSize={PAGE_SIZE}
-              onPageChange={setCurrentPage}
-              className="mt-6"
-            />
-          </>
-        ) : (
-          <EmptyState
-            icon={Database}
-            title={
-              searchQuery
-                ? t('dataProduct.list.noSearchResults', {
-                    query: searchQuery,
-                  })
-                : t('dataProduct.list.noGrantedAccess')
-            }
-            description={
-              searchQuery
-                ? t('dataProduct.list.tryDifferentSearch')
-                : t('dataProduct.list.noGrantedAccessDesc')
-            }
+          )}
+
+          {/* Tabs */}
+          <Tabs
+            tabs={[
+              {
+                key: '2',
+                label: t('dataProduct.list.createdByMe'),
+                count: (myTabCount as any)?.total_count ?? 0,
+              },
+              {
+                key: thirdTabValue,
+                label: thirdTabLabel,
+                count: thirdTabCount,
+              },
+              {
+                key: 'granted',
+                label: t('dataProduct.list.grantedAccess'),
+                count: grantedProducts.length,
+              },
+            ]}
+            activeKey={activeTab}
+            onChange={(key) => {
+              setActiveTab(key);
+              setCurrentPage(1);
+              resetMerge();
+            }}
           />
-        ))}
 
-      {/* Card grid */}
-      {activeTab !== 'granted' &&
-        (currentItems.length > 0 ? (
-          <>
-            <div
-              className={
-                viewMode === 'grid'
-                  ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
-                  : 'flex flex-col gap-3'
-              }
-            >
-              {currentItems.map((product) => {
-                const canView = hasPermission(product, DataProductScope.view);
-                const canConsume = hasPermission(
-                  product,
-                  DataProductScope.consume
-                );
-                const canDelete = hasPermission(product, DataProductScope.own);
-                const isAvailable = availableProducts.includes(product.id);
-                const ownerName = getOwnerName(product);
-                const resolvedTags = (product.tags || []).map(
-                  (tagId: string) => tagNameMap[tagId] || tagId
-                );
-
-                return (
-                  <ProductCard
-                    key={product.id}
-                    title={product.name}
-                    owner={ownerName}
-                    noConsumer={product.consumers || '0'}
-                    update={product.last_update || 'Unknown'}
-                    team={product.team?.name || 'Unknown'}
-                    tags={resolvedTags}
-                    productId={product.id}
-                    disabled={!canView || (isMergeMode && !isAvailable)}
-                    dagStatus={dagStatuses[product.name]}
-                    onDelete={
-                      canDelete ? () => openDeleteModal(product) : undefined
-                    }
-                    selectable={isMergeMode && canConsume && isAvailable}
-                    isSelected={selectedProducts.some(
-                      (i) => i.id === product.id
-                    )}
-                    onSelect={
-                      isMergeMode && canConsume && isAvailable
-                        ? () => toggleProductSelection(product)
-                        : undefined
-                    }
-                    variant={viewMode}
-                  />
-                );
-              })}
-            </div>
-
-            {/* Pagination */}
-            <Pagination
-              currentPage={currentPage}
-              totalItems={serverTotalCount}
-              pageSize={PAGE_SIZE}
-              onPageChange={setCurrentPage}
-              className="mt-6"
-            />
-          </>
-        ) : (
-          /* Empty state — tab-aware */
-          (() => {
-            const isTeamOrOrgTab = activeTab === thirdTabValue;
-            const emptyTitle = searchQuery
-              ? t('dataProduct.list.noSearchResults', {
-                  query: searchQuery,
-                })
-              : isTeamOrOrgTab && isOrgAdmin
-                ? t('dataProduct.list.noProductsCreatedByOrg')
-                : isTeamOrOrgTab
-                  ? t('dataProduct.list.noProductsCreatedByTeam')
-                  : t('dataProduct.list.noProductsCreatedByMe');
-            const emptyDesc = searchQuery
-              ? t('dataProduct.list.tryDifferentSearch', {
-                  defaultValue: 'Try a different search term.',
-                })
-              : isTeamOrOrgTab && isOrgAdmin
-                ? t('dataProduct.list.noProductsCreatedByOrgDesc')
-                : isTeamOrOrgTab
-                  ? t('dataProduct.list.noProductsCreatedByTeamDesc')
-                  : t('dataProduct.list.getStartedCreating');
-
-            return (
+          {/* Granted access tab */}
+          {activeTab === 'granted' &&
+            (grantedProducts.length > 0 ? (
+              <>
+                <div
+                  className={
+                    viewMode === 'grid'
+                      ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+                      : 'flex flex-col gap-3'
+                  }
+                >
+                  {grantedPageItems.map((req) => (
+                    <GrantedProductCard
+                      key={req.id}
+                      resourceId={req.resource.id}
+                      variant={viewMode}
+                    />
+                  ))}
+                </div>
+                <Pagination
+                  currentPage={currentPage}
+                  totalItems={grantedTotalCount}
+                  pageSize={PAGE_SIZE}
+                  onPageChange={setCurrentPage}
+                  className="mt-6"
+                />
+              </>
+            ) : (
               <EmptyState
                 icon={Database}
-                title={emptyTitle}
-                description={emptyDesc}
+                title={
+                  searchQuery
+                    ? t('dataProduct.list.noSearchResults', {
+                        query: searchQuery,
+                      })
+                    : t('dataProduct.list.noGrantedAccess')
+                }
+                description={
+                  searchQuery
+                    ? t('dataProduct.list.tryDifferentSearch')
+                    : t('dataProduct.list.noGrantedAccessDesc')
+                }
               />
-            );
-          })()
-        ))}
+            ))}
+
+          {/* Card grid */}
+          {activeTab !== 'granted' &&
+            (currentItems.length > 0 ? (
+              <>
+                <div
+                  className={
+                    viewMode === 'grid'
+                      ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+                      : 'flex flex-col gap-3'
+                  }
+                >
+                  {currentItems.map((product) => {
+                    const canView = hasPermission(
+                      product,
+                      DataProductScope.view
+                    );
+                    const canConsume = hasPermission(
+                      product,
+                      DataProductScope.consume
+                    );
+                    const canDelete = hasPermission(
+                      product,
+                      DataProductScope.own
+                    );
+                    const isAvailable = availableProducts.includes(product.id);
+                    const ownerName = getOwnerName(product);
+                    const resolvedTags = (product.tags || []).map(
+                      (tagId: string) => tagNameMap[tagId] || tagId
+                    );
+
+                    return (
+                      <ProductCard
+                        key={product.id}
+                        title={product.name}
+                        owner={ownerName}
+                        noConsumer={product.consumers || '0'}
+                        update={product.last_update || 'Unknown'}
+                        team={product.team?.name || 'Unknown'}
+                        tags={resolvedTags}
+                        productId={product.id}
+                        disabled={!canView || (isMergeMode && !isAvailable)}
+                        dagStatus={dagStatuses[product.name]}
+                        onDelete={
+                          canDelete ? () => openDeleteModal(product) : undefined
+                        }
+                        selectable={isMergeMode && canConsume && isAvailable}
+                        isSelected={selectedProducts.some(
+                          (i) => i.id === product.id
+                        )}
+                        onSelect={
+                          isMergeMode && canConsume && isAvailable
+                            ? () => toggleProductSelection(product)
+                            : undefined
+                        }
+                        variant={viewMode}
+                      />
+                    );
+                  })}
+                </div>
+
+                {/* Pagination */}
+                <Pagination
+                  currentPage={currentPage}
+                  totalItems={serverTotalCount}
+                  pageSize={PAGE_SIZE}
+                  onPageChange={setCurrentPage}
+                  className="mt-6"
+                />
+              </>
+            ) : (
+              /* Empty state — tab-aware */
+              (() => {
+                const isTeamOrOrgTab = activeTab === thirdTabValue;
+                const emptyTitle = searchQuery
+                  ? t('dataProduct.list.noSearchResults', {
+                      query: searchQuery,
+                    })
+                  : isTeamOrOrgTab && isOrgAdmin
+                    ? t('dataProduct.list.noProductsCreatedByOrg')
+                    : isTeamOrOrgTab
+                      ? t('dataProduct.list.noProductsCreatedByTeam')
+                      : t('dataProduct.list.noProductsCreatedByMe');
+                const emptyDesc = searchQuery
+                  ? t('dataProduct.list.tryDifferentSearch', {
+                      defaultValue: 'Try a different search term.',
+                    })
+                  : isTeamOrOrgTab && isOrgAdmin
+                    ? t('dataProduct.list.noProductsCreatedByOrgDesc')
+                    : isTeamOrOrgTab
+                      ? t('dataProduct.list.noProductsCreatedByTeamDesc')
+                      : t('dataProduct.list.getStartedCreating');
+
+                return (
+                  <EmptyState
+                    icon={Database}
+                    title={emptyTitle}
+                    description={emptyDesc}
+                  />
+                );
+              })()
+            ))}
+        </>
+      )}
 
       <AddDataProduct
         isOpen={isSidebarOpen}

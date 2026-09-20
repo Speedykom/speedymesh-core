@@ -7,6 +7,7 @@ import {
   useListDataProductYAMLVersionsQuery,
 } from '@/modules/data-product/data-product';
 import { DataProductVersion } from '@/modules/data-product/interface';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 
 interface DifferenceViewerProps {
   dataProductId: string;
@@ -279,7 +280,9 @@ export default function DifferenceViewer({
 
   if (!isReady || isLoadingVersions || isLoadingCurrent || isLoadingPrevious) {
     return (
-      <div className="p-4 text-gray-600">{t('dataProductHistory.loading')}</div>
+      <div className="bg-white rounded-[16px] border border-tremor-border min-h-[200px] flex items-center justify-center">
+        <PageLoader />
+      </div>
     );
   }
 

@@ -52,6 +52,7 @@ import Dropdown, {
 } from '@/common/components/ui/Dropdown/Dropdown';
 import { EMAIL_RE } from '@/common/components/SuperAdmin/shared/types';
 import PageHeading from '@/common/components/ui/PageHeading';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import Button from '@/common/components/ui/Button';
 
 const ROLE_INVITE_PERMISSIONS: Record<string, string[]> = {
@@ -926,166 +927,6 @@ function DeleteUserModal({
   );
 }
 
-const Bone = ({ className }: { className: string }) => (
-  <div className={`bg-gray-200 rounded animate-pulse ${className}`} />
-);
-
-function AllUsersSkeleton() {
-  return (
-    <>
-      <div className="md:hidden divide-y divide-gray-100">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="p-4 space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <Bone className="w-10 h-10 rounded-full flex-shrink-0" />
-                <div className="space-y-1.5">
-                  <Bone className="h-3 w-28" />
-                  <Bone className="h-3 w-16" />
-                </div>
-              </div>
-              <div className="flex gap-3">
-                <Bone className="h-3 w-14" />
-                <Bone className="h-3 w-12" />
-              </div>
-            </div>
-            <div className="pl-[52px] space-y-2">
-              <Bone className="h-3 w-44" />
-              <Bone className="h-3 w-14" />
-              <Bone className="h-6 w-24 rounded-md" />
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="hidden md:block">
-        <div className="grid grid-cols-5 gap-4 px-6 py-4 bg-[#fafafa] border-b border-gray-200">
-          {['w-14', 'w-10', 'w-12', 'w-16', 'w-14'].map((w, i) => (
-            <Bone key={i} className={`h-3 ${w}`} />
-          ))}
-        </div>
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div
-            key={i}
-            className="grid grid-cols-5 gap-4 items-center px-6 py-4 border-b border-gray-100 last:border-0"
-          >
-            <div className="flex items-center gap-3">
-              <Bone className="w-10 h-10 rounded-full flex-shrink-0" />
-              <div className="space-y-1.5">
-                <Bone className="h-3 w-20" />
-                <Bone className="h-3 w-14" />
-              </div>
-            </div>
-            <Bone className="h-3 w-36" />
-            <Bone className="h-3 w-12" />
-            <Bone className="h-6 w-24 rounded-md" />
-            <div className="flex gap-4">
-              <Bone className="h-3 w-14" />
-              <Bone className="h-3 w-12" />
-            </div>
-          </div>
-        ))}
-      </div>
-    </>
-  );
-}
-
-function PendingInvitationsSkeleton() {
-  return (
-    <>
-      <div className="md:hidden divide-y divide-gray-100">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="p-4 space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 min-w-0">
-                <Bone className="w-4 h-4 rounded flex-shrink-0" />
-                <Bone className="h-3 w-40" />
-              </div>
-              <Bone className="h-6 w-20 rounded-md flex-shrink-0" />
-            </div>
-            <div className="pl-5 space-y-2">
-              <Bone className="h-6 w-24 rounded-md" />
-              <Bone className="h-3 w-28" />
-              <Bone className="h-3 w-28" />
-              <div className="flex gap-4 pt-1">
-                <Bone className="h-3 w-16" />
-                <Bone className="h-3 w-14" />
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="hidden md:block">
-        <div className="grid grid-cols-6 gap-4 px-6 py-4 bg-[#fafafa] border-b border-gray-200">
-          {['w-16', 'w-10', 'w-18', 'w-14', 'w-12', 'w-14'].map((w, i) => (
-            <Bone key={i} className={`h-3 ${w}`} />
-          ))}
-        </div>
-        {Array.from({ length: 3 }).map((_, i) => (
-          <div
-            key={i}
-            className="grid grid-cols-6 gap-4 items-center px-6 py-4 border-b border-gray-100 last:border-0"
-          >
-            <div className="flex items-center gap-2">
-              <Bone className="w-4 h-4 rounded flex-shrink-0" />
-              <Bone className="h-3 w-36" />
-            </div>
-            <Bone className="h-6 w-24 rounded-md" />
-            <div className="flex items-center gap-1.5">
-              <Bone className="w-4 h-4 rounded flex-shrink-0" />
-              <Bone className="h-3 w-20" />
-            </div>
-            <Bone className="h-3 w-20" />
-            <Bone className="h-6 w-20 rounded-md" />
-            <div className="flex gap-4">
-              <Bone className="h-3 w-14" />
-              <Bone className="h-3 w-12" />
-            </div>
-          </div>
-        ))}
-      </div>
-    </>
-  );
-}
-
-function AccountsPageSkeleton({
-  activeTab,
-}: {
-  activeTab: 'allUsers' | 'pendingInvitations';
-}) {
-  return (
-    <div>
-      <div className="max-w-[1200px] mx-auto">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-          <Bone className="h-10 w-full sm:max-w-[500px]" />
-          <div className="flex gap-3">
-            <Bone className="h-10 w-28" />
-            <Bone className="h-10 w-24" />
-          </div>
-        </div>
-        <div className="flex gap-8 border-b border-gray-200 mb-6 pb-px">
-          <Bone className="h-4 w-20 mb-3" />
-          <Bone className="h-4 w-36 mb-3" />
-        </div>
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
-          {activeTab === 'allUsers' ? (
-            <AllUsersSkeleton />
-          ) : (
-            <PendingInvitationsSkeleton />
-          )}
-          <div className="px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-gray-100">
-            <Bone className="h-3 w-40 order-2 sm:order-1" />
-            <div className="flex gap-2 order-1 sm:order-2">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Bone key={i} className="w-[34px] h-[34px] rounded-lg" />
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // super_admin sees org_admins  → Organization column
 // org_admin   sees team_admins → Team column
 // team_admin  sees std users   → neither (all in the admin's own team)
@@ -1545,15 +1386,6 @@ export default function AccountsPage() {
     );
   }
 
-  if (isLoading) {
-    return (
-      <Layout>
-        <TopBar />
-        <AccountsPageSkeleton activeTab={activeTab} />
-      </Layout>
-    );
-  }
-
   return (
     <Layout>
       <TopBar />
@@ -1627,139 +1459,155 @@ export default function AccountsPage() {
           subtitle={t('usersView.description')}
         />
 
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-6">
-          <div className="relative w-full sm:flex-1">
-            <SearchInput
-              data-testid="um-user-search"
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder={t('usersView.searchPlaceholder')}
-              debounceMs={300}
-              isLoading={isFetching}
-            />
-            {isFetching && (
-              <p className="absolute left-0 -bottom-5 text-[12px] text-primary">
-                {t('usersView.searching')}
-              </p>
-            )}
+        {isLoading ? (
+          <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+            <PageLoader />
           </div>
-          <div className="flex items-center gap-3 mt-2 sm:mt-0">
-            <Button
-              variant="primary"
-              size="lg"
-              icon={UserPlus}
-              onClick={() => setShowInviteModal(true)}
-              className="flex-1 sm:flex-none"
-            >
-              {t('usersView.newUserButton')}
-            </Button>
-            <FilterPanel
-              sections={filterSections}
-              activeCount={activeFilterCount}
-              onClear={() => setStatusFilter('all')}
-              label={t('usersView.filtersButton')}
-              clearLabel={t('usersView.filters.reset')}
-              align="right"
-              className="flex-1 sm:flex-none"
-            />
-          </div>
-        </div>
-
-        <Tabs
-          tabs={[
-            {
-              key: 'allUsers',
-              label: t('usersView.tabs.allUsers'),
-              count: totalUsers,
-            },
-            {
-              key: 'pendingInvitations',
-              label: t('usersView.tabs.pendingInvitations'),
-              count: pendingInvitations.filter(
-                (inv) => inv.status === 'pending'
-              ).length,
-            },
-          ]}
-          activeKey={activeTab}
-          onChange={setActiveTab}
-        />
-
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
-          {activeTab === 'pendingInvitations' && (
-            <>
-              <EntityTable
-                bare
-                columns={invitationColumns}
-                rows={pagedInvitations as InvitationRow[]}
-                rowKey={(inv) => inv.id}
-                isLoading={invitationsLoading}
-                loadingState={<PendingInvitationsSkeleton />}
-                minWidthClass="min-w-[900px]"
-                emptyState={
-                  <EmptyState
-                    variant="flat"
-                    icon={Mail}
-                    title={t('usersView.invitations.noInvitations')}
-                    description={t(
-                      'usersView.invitations.noInvitationsDescription'
-                    )}
-                  />
-                }
-              />
-
-              {pendingInvitations.length > 0 && (
-                <div className="border-t border-gray-100 px-4 sm:px-6 py-4 bg-white">
-                  <Pagination
-                    currentPage={invCurrentPage}
-                    totalItems={pendingInvitations.length}
-                    pageSize={INV_PAGE_SIZE}
-                    onPageChange={setInvCurrentPage}
-                  />
-                </div>
-              )}
-            </>
-          )}
-
-          {activeTab === 'allUsers' && (
-            <>
-              <EntityTable
-                bare
-                columns={userColumns}
-                rows={pagedUsers as AccountUser[]}
-                rowKey={(u) => u.id}
-                isLoading={isFetching}
-                loadingState={<AllUsersSkeleton />}
-                minWidthClass={
-                  hasContextColumn ? 'min-w-[980px]' : 'min-w-[820px]'
-                }
-                emptyState={
-                  <EmptyState
-                    variant="flat"
-                    icon={searchQuery ? Search : Users}
-                    title={
-                      searchQuery
-                        ? t('usersView.noResults', { query: searchQuery })
-                        : t('usersView.noUsers')
-                    }
-                    description={
-                      searchQuery
-                        ? t('usersView.tryDifferentSearch')
-                        : t('usersView.noUsersDescription')
-                    }
-                  />
-                }
-              />
-              <div className="border-t border-gray-100 px-4 sm:px-6 py-4 bg-white">
-                <Pagination
-                  currentPage={currentPage}
-                  totalItems={totalUsers}
-                  pageSize={PAGE_SIZE}
-                  onPageChange={setCurrentPage}
+        ) : (
+          <>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-6">
+              <div className="relative w-full sm:flex-1">
+                <SearchInput
+                  data-testid="um-user-search"
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  placeholder={t('usersView.searchPlaceholder')}
+                  debounceMs={300}
+                  isLoading={isFetching}
+                />
+                {isFetching && (
+                  <p className="absolute left-0 -bottom-5 text-[12px] text-primary">
+                    {t('usersView.searching')}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center gap-3 mt-2 sm:mt-0">
+                <Button
+                  variant="primary"
+                  size="lg"
+                  icon={UserPlus}
+                  onClick={() => setShowInviteModal(true)}
+                  className="flex-1 sm:flex-none"
+                >
+                  {t('usersView.newUserButton')}
+                </Button>
+                <FilterPanel
+                  sections={filterSections}
+                  activeCount={activeFilterCount}
+                  onClear={() => setStatusFilter('all')}
+                  label={t('usersView.filtersButton')}
+                  clearLabel={t('usersView.filters.reset')}
+                  align="right"
+                  className="flex-1 sm:flex-none"
                 />
               </div>
-            </>
-          )}
-        </div>
+            </div>
+
+            <Tabs
+              tabs={[
+                {
+                  key: 'allUsers',
+                  label: t('usersView.tabs.allUsers'),
+                  count: totalUsers,
+                },
+                {
+                  key: 'pendingInvitations',
+                  label: t('usersView.tabs.pendingInvitations'),
+                  count: pendingInvitations.filter(
+                    (inv) => inv.status === 'pending'
+                  ).length,
+                },
+              ]}
+              activeKey={activeTab}
+              onChange={setActiveTab}
+            />
+
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+              {activeTab === 'pendingInvitations' && (
+                <>
+                  <EntityTable
+                    bare
+                    columns={invitationColumns}
+                    rows={pagedInvitations as InvitationRow[]}
+                    rowKey={(inv) => inv.id}
+                    isLoading={invitationsLoading}
+                    loadingState={
+                      <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+                        <PageLoader />
+                      </div>
+                    }
+                    minWidthClass="min-w-[900px]"
+                    emptyState={
+                      <EmptyState
+                        variant="flat"
+                        icon={Mail}
+                        title={t('usersView.invitations.noInvitations')}
+                        description={t(
+                          'usersView.invitations.noInvitationsDescription'
+                        )}
+                      />
+                    }
+                  />
+
+                  {pendingInvitations.length > 0 && (
+                    <div className="border-t border-gray-100 px-4 sm:px-6 py-4 bg-white">
+                      <Pagination
+                        currentPage={invCurrentPage}
+                        totalItems={pendingInvitations.length}
+                        pageSize={INV_PAGE_SIZE}
+                        onPageChange={setInvCurrentPage}
+                      />
+                    </div>
+                  )}
+                </>
+              )}
+
+              {activeTab === 'allUsers' && (
+                <>
+                  <EntityTable
+                    bare
+                    columns={userColumns}
+                    rows={pagedUsers as AccountUser[]}
+                    rowKey={(u) => u.id}
+                    isLoading={isFetching}
+                    loadingState={
+                      <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+                        <PageLoader />
+                      </div>
+                    }
+                    minWidthClass={
+                      hasContextColumn ? 'min-w-[980px]' : 'min-w-[820px]'
+                    }
+                    emptyState={
+                      <EmptyState
+                        variant="flat"
+                        icon={searchQuery ? Search : Users}
+                        title={
+                          searchQuery
+                            ? t('usersView.noResults', { query: searchQuery })
+                            : t('usersView.noUsers')
+                        }
+                        description={
+                          searchQuery
+                            ? t('usersView.tryDifferentSearch')
+                            : t('usersView.noUsersDescription')
+                        }
+                      />
+                    }
+                  />
+                  <div className="border-t border-gray-100 px-4 sm:px-6 py-4 bg-white">
+                    <Pagination
+                      currentPage={currentPage}
+                      totalItems={totalUsers}
+                      pageSize={PAGE_SIZE}
+                      onPageChange={setCurrentPage}
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </Layout>
   );

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import PageHeading from '@/common/components/ui/PageHeading';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import Tabs from '@/common/components/ui/Tabs';
 import Button from '@/common/components/ui/Button';
 import { SearchInput } from '@/common/components/ui/SearchInput';
@@ -89,9 +90,10 @@ export default function PublishWizardView() {
   const preselectedDpId =
     typeof router.query.from === 'string' ? router.query.from : undefined;
 
-  const { data: dataProducts } = useTenantDataProducts();
-  const { data: policies } = usePolicies();
-  const { data: dataspaces } = useDataspaces();
+  const { data: dataProducts, isLoading: dataProductsLoading } =
+    useTenantDataProducts();
+  const { data: policies, isLoading: policiesLoading } = usePolicies();
+  const { data: dataspaces, isLoading: dataspacesLoading } = useDataspaces();
   const dsTabs = useDataspaceTabs();
 
   const [currentStep, setCurrentStep] = useState(0);
@@ -267,7 +269,12 @@ export default function PublishWizardView() {
           data-testid="publish-wizard-modal"
         >
           {/* STEP 1 — Product */}
-          {currentStep === 0 && (
+          {currentStep === 0 && dataProductsLoading && (
+            <div className="min-h-[200px] flex items-center justify-center">
+              <PageLoader />
+            </div>
+          )}
+          {currentStep === 0 && !dataProductsLoading && (
             <div>
               <SearchInput
                 value={search}
@@ -316,7 +323,12 @@ export default function PublishWizardView() {
           )}
 
           {/* STEP 2 — Dataspace */}
-          {currentStep === 1 && (
+          {currentStep === 1 && dataspacesLoading && (
+            <div className="min-h-[200px] flex items-center justify-center">
+              <PageLoader />
+            </div>
+          )}
+          {currentStep === 1 && !dataspacesLoading && (
             <div className="space-y-3">
               {(dataspaces ?? []).map((d) => {
                 const selected = d.id === dataspaceId;
@@ -355,7 +367,12 @@ export default function PublishWizardView() {
           )}
 
           {/* STEP 3 — Policy / rules */}
-          {currentStep === 2 && (
+          {currentStep === 2 && policiesLoading && (
+            <div className="min-h-[200px] flex items-center justify-center">
+              <PageLoader />
+            </div>
+          )}
+          {currentStep === 2 && !policiesLoading && (
             <div>
               <div className="space-y-3 mb-4">
                 {(policies ?? []).map((p) => {

@@ -13,6 +13,7 @@ import { useGetTeamRecentActivityQuery } from '@/modules/team-dashboard/team-das
 import { useGetUserRecentActivityQuery } from '@/modules/user-dashboard/user-dashboard';
 import type { ActivityItem } from '@/modules/superadmin-dashboard/interface';
 import { ActivityFeed } from '@/common/components/ui/ActivityFeed';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import Button from '@/common/components/ui/Button';
 
 // One page is fetched from the server at a time (server-side limit/offset).
@@ -274,17 +275,15 @@ function StandardUserActivity() {
 }
 
 export default function ActivityPage() {
-  const { t } = useTranslation();
   const { data: rolesData, isLoading: rolesLoading } = useGetUserRolesQuery();
 
   if (rolesLoading) {
     return (
-      <Layout>
-        <TopBar />
-        <div className="flex items-center justify-center h-full py-24">
-          <p className="text-gray-500">{t('common.loading')}</p>
+      <ActivityPageShell>
+        <div className="min-h-[200px] flex items-center justify-center">
+          <PageLoader />
         </div>
-      </Layout>
+      </ActivityPageShell>
     );
   }
 

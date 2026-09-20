@@ -1,7 +1,6 @@
 import {
   useListOrganizationsQuery,
   useListInvitationsQuery,
-  useGetOrganizationsMapQuery,
 } from '@/modules/admin/admin';
 import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
 import { EmptyState } from '@/common/components/ui/EmptyState';
@@ -31,7 +30,7 @@ export default function OrganizationList() {
   const { t } = useTranslation();
   const {
     data: testData,
-    isLoading: isOrgsLoading,
+    isLoading,
     isFetching,
   } = useListOrganizationsQuery() as {
     data?: { organizations: any[] };
@@ -39,7 +38,6 @@ export default function OrganizationList() {
     isFetching: boolean;
   };
   const { data: invitationsData } = useListInvitationsQuery();
-  const { isLoading: isMapLoading } = useGetOrganizationsMapQuery();
 
   const pendingOrgAdminInvites = new Map(
     invitationsData?.invitations
@@ -261,14 +259,6 @@ export default function OrganizationList() {
     },
   ];
 
-  if (isOrgsLoading || isMapLoading) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <PageLoader />
-      </div>
-    );
-  }
-
   return (
     <div className="h-full flex flex-col overflow-visible gap-6">
       <CreateOrgModal
@@ -374,7 +364,11 @@ export default function OrganizationList() {
       </div>
 
       {/* Content */}
-      {filtered.length === 0 && (search || hasActiveFilters) ? (
+      {isLoading ? (
+        <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+          <PageLoader />
+        </div>
+      ) : filtered.length === 0 && (search || hasActiveFilters) ? (
         <EmptyState
           icon={Building2}
           title={

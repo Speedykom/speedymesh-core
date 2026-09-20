@@ -17,6 +17,7 @@ import { SearchInput } from '@/common/components/ui/SearchInput';
 import { Status } from '@/common/components/ui/Status';
 import Pagination from '@/common/components/ui/Pagination';
 import { usePermission } from '@/common/hooks/use-permission';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import Button from '@/common/components/ui/Button';
 
 type TeamRow = OrganizationResponse['teams'][number];
@@ -383,7 +384,11 @@ export default function TeamManagement({
         </div>
       </div>
 
-      {filteredTeams.length === 0 && (search || hasActiveFilters) ? (
+      {isLoading ? (
+        <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+          <PageLoader />
+        </div>
+      ) : filteredTeams.length === 0 && (search || hasActiveFilters) ? (
         <EmptyState
           icon={Users}
           title={

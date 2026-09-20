@@ -3,7 +3,7 @@ import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { useMeQuery } from '@/modules/auth/auth';
 import AccessRequestsList from '@/modules/access-request/views/list';
-import { Loading } from '@/common/components/ui/Loading';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import { useTranslation } from 'react-i18next';
 
 export default function AccessRequests() {
@@ -12,13 +12,15 @@ export default function AccessRequests() {
 
   const isMemberOfTeamOrOrg = userData?.team_org_membership;
 
-  if (isLoading) return <Loading />;
-
   return (
     <>
       <TopBar />
       <Layout>
-        {isMemberOfTeamOrOrg ? (
+        {isLoading ? (
+          <div className="bg-white rounded-[16px] border border-tremor-border min-h-[200px] flex items-center justify-center">
+            <PageLoader />
+          </div>
+        ) : isMemberOfTeamOrOrg ? (
           <AccessRequestsList />
         ) : (
           <div className="w-full min-h-screen">

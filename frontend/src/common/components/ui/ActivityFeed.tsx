@@ -21,6 +21,7 @@ import {
   Users,
   Workflow,
 } from 'lucide-react';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 
 export interface ActivityFeedItem {
   id: string;
@@ -166,17 +167,8 @@ export function ActivityFeed({
   return (
     <>
       {isLoading ? (
-        <div className="flex flex-col gap-4">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="flex gap-4 py-4 animate-pulse">
-              <div className="w-5 h-5 rounded-full bg-gray-200 flex-shrink-0 mt-0.5" />
-              <div className="flex-1 space-y-2">
-                <div className="h-3 bg-gray-200 rounded w-1/4" />
-                <div className="h-3 bg-gray-100 rounded w-1/2" />
-                <div className="h-2 bg-gray-100 rounded w-1/6" />
-              </div>
-            </div>
-          ))}
+        <div className="min-h-[200px] flex items-center justify-center">
+          <PageLoader />
         </div>
       ) : activities.length === 0 ? (
         <p className="text-[14px] text-gray-400 text-center py-8">

@@ -15,6 +15,7 @@ import { SearchInput } from '@/common/components/ui/SearchInput';
 import { selectCurrentUserId } from '@/modules/auth/auth';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import PageHeading from '@/common/components/ui/PageHeading';
+import { PageLoader } from '@/common/components/ui/PageLoader';
 import Pagination from '@/common/components/ui/Pagination';
 import Tabs from '@/common/components/ui/Tabs';
 import Button from '@/common/components/ui/Button';
@@ -93,29 +94,6 @@ export default function DataContractsList() {
     setStatusFilter('all');
     setCurrentPage(1);
   };
-
-  /* ── Skeleton ── */
-  const renderSkeletons = () => (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-      {[0, 1, 2].map((i) => (
-        <div
-          key={i}
-          className="animate-pulse bg-white border border-[#EBE6E8] rounded-[8px] p-[25px]"
-        >
-          <div className="flex justify-between mb-4">
-            <div className="h-7 bg-gray-200 rounded w-2/3" />
-            <div className="h-6 bg-gray-200 rounded-full w-16" />
-          </div>
-          <div className="space-y-4">
-            <div className="h-5 bg-gray-200 rounded w-1/2" />
-            <div className="h-5 bg-gray-200 rounded w-1/3" />
-            <div className="h-5 bg-gray-200 rounded w-2/5" />
-          </div>
-          <div className="mt-4 h-9 bg-gray-200 rounded-[6px]" />
-        </div>
-      ))}
-    </div>
-  );
 
   return (
     <div className="min-h-full">
@@ -223,7 +201,9 @@ export default function DataContractsList() {
 
       {/* ── Content ── */}
       {isLoading ? (
-        renderSkeletons()
+        <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+          <PageLoader />
+        </div>
       ) : contracts.length === 0 ? (
         <EmptyState
           icon={FileText}

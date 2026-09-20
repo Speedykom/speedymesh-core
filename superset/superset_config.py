@@ -1,4 +1,6 @@
 from config.api.api import api_bp as custom_api
+from config.branding import *
+from config.branding import apply_brand_theme, brand_blueprint
 import logging
 from config.auth.auth_config import *
 from config.auth.CustomSupersetSecurityManager import CustomSupersetSecurityManager
@@ -19,6 +21,8 @@ log = logging.getLogger(__name__)
 # Flask App Mutator (for custom REST API)
 def FLASK_APP_MUTATOR(app: Flask):
     app.register_blueprint(custom_api, url_prefix="/custom")
+    apply_brand_theme(app)
+    app.register_blueprint(brand_blueprint)
 
 
 DEBUG = False

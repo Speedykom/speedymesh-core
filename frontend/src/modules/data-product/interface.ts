@@ -257,12 +257,20 @@ export interface DataProductExposureEnhanced {
   is_accessible: boolean;
 }
 
-export type LineageStage =
+export type LineageFlowStage =
   | 'airflow'
+  | 'hop'
   | 'minio'
   | 'clickhouse'
   | 'backend_db'
   | 'superset';
+
+export type LineageInputStage = `hop_input_${number}`;
+
+export type LineageStage = LineageFlowStage | LineageInputStage;
+
+export const isHopInputStage = (stage: string): stage is LineageInputStage =>
+  stage.startsWith('hop_input_');
 
 export type LineageNodeError =
   | 'datahub_unavailable'
@@ -303,6 +311,30 @@ export interface LineageNodeTechnical {
   jobs?: LineageJob[];
   // dataJob (superset anchor)
   anchor_urn?: string;
+  input_datasets?: string[];
+  output_datasets?: string[];
+}
+
+export interface LineageHopInput {
+  transform: string | null;
+  transform_type: string | null;
+  kind: 'file' | 'http' | 'service' | 'database' | 'unknown';
+  reference: string | null;
+}
+
+export interface LineageHopTransform {
+  name: string;
+  type: string;
+  role: 'input' | 'output' | 'processing';
+}
+
+export interface LineageHopDetail {
+  pipeline_name: string | null;
+  transform_count: number;
+  transforms: LineageHopTransform[];
+  inputs: LineageHopInput[];
+  outputs: string[];
+  hop_count: number;
 }
 
 export interface LineageRelationshipRef {
@@ -315,7 +347,7 @@ export interface LineageNode {
   stage: LineageStage;
   layer: string;
   platform: string;
-  entity_type: string;
+  entity_type: string | null;
   title: string;
   urn: string | null;
   exists_in_datahub: boolean;
@@ -326,6 +358,7 @@ export interface LineageNode {
     downstream: LineageRelationshipRef[];
   };
   error: LineageNodeError;
+  hop?: LineageHopDetail;
 }
 
 export interface LineageEdge {

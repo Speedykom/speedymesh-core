@@ -53,6 +53,30 @@ def airflow_job_urn(dag_id: str, task_id: str, cluster: str = DEFAULT_AIRFLOW_CL
     return f"urn:li:dataJob:({airflow_flow_urn(dag_id, cluster)},{task_id})"
 
 
+def hop_job_urn(dag_id: str, pipeline_file: str, cluster: str = DEFAULT_AIRFLOW_CLUSTER) -> str:
+    """DataJob URN for the Apache Hop step of a data product's DAG
+
+    Hop is modelled as a dataJob under the DAG's existing Airflow dataFlow
+    rather than as a platform of its own: the pipeline only ever runs as an
+    Airflow task, and airflow/dags/speedymesh_pipelines.py sets that task's id
+    to the pipeline file name. So this is the entity the DataHub Airflow plugin
+    already publishes -- no new ingestion source is needed for it to resolve.
+    """
+    return airflow_job_urn(dag_id, pipeline_file, cluster)
+
+
+def pipeline_input_urn(object_key: str, bucket: str = "pipelines", env: str = DEFAULT_ENV) -> str:
+    """A file staged in MinIO as an input to a Hop pipeline.
+
+    ``object_key`` is the key relative to the bucket, owner segment included:
+    pipeline/views.py stages these as ``external_files/<user_id>/<file>``. The
+    MinIO ingestion recipe already walks ``s3://pipelines/*`` to four levels, so
+    a key of that exact shape is one DataHub has really seen -- which a key
+    missing the owner segment would not be.
+    """
+    return dataset_urn(PLATFORM_S3, f"{bucket}/{object_key}", env)
+
+
 def entity_type_from_urn(urn: str) -> str:
     """Return the DataHub entity type embedded in a URN (e.g. "dataset")."""
     # urn:li:<entityType>:(...)

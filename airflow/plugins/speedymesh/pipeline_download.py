@@ -15,6 +15,15 @@ PIPELINES_BUCKET = "pipelines"
 HOP_PROJECT_DIR = "/hop/config/projects/default"
 
 
+def pipeline_target_path(user_id: str, pipeline_file: str) -> str:
+    """Where a downloaded pipeline lands on the shared Hop volume.
+
+    Shared with the DAG builder so the lineage extraction reads exactly the file
+    the Hop task runs, rather than rebuilding the path from its own assumptions.
+    """
+    return os.path.join(HOP_PROJECT_DIR, user_id, pipeline_file)
+
+
 def download_pipeline(user_id: str, pipeline_file: str) -> str:
     """Download the pipeline for ``user_id`` and rewrite it for the Hop server."""
     minio_url = Variable.get("minio_url")
@@ -23,8 +32,7 @@ def download_pipeline(user_id: str, pipeline_file: str) -> str:
 
     pipeline_stem = pipeline_file[: -len(".hpl")]
     object_name = f"pipelines-created/{user_id}/{pipeline_stem}/{pipeline_file}"
-    target_dir = os.path.join(HOP_PROJECT_DIR, user_id)
-    target_path = os.path.join(target_dir, pipeline_file)
+    target_path = pipeline_target_path(user_id, pipeline_file)
 
     task_logger.debug("Downloading pipeline %s from MinIO", object_name)
     client = Minio(

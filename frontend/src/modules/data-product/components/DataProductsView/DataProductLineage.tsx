@@ -29,6 +29,7 @@ import type {
   LineageStage,
   DataProductLineageResponse,
 } from '@/modules/data-product/interface';
+import { isHopInputStage } from '@/modules/data-product/interface';
 import Button from '@/common/components/ui/Button';
 
 const SUPERSET_PATH =
@@ -36,8 +37,9 @@ const SUPERSET_PATH =
 
 type StageMeta = { accent: string; img: string | null };
 
-const STAGE_META: Record<LineageStage, StageMeta> = {
+const STAGE_META: Record<string, StageMeta> = {
   airflow: { accent: '#017CEE', img: '/apache-airflow.png' },
+  hop: { accent: '#F26D21', img: null },
   minio: { accent: '#C72E49', img: '/minio-light.png' },
   clickhouse: { accent: '#F5A623', img: '/clickhouse.png' },
   backend_db: { accent: '#336791', img: '/postgre.png' },
@@ -45,9 +47,35 @@ const STAGE_META: Record<LineageStage, StageMeta> = {
 };
 
 const FALLBACK_META: StageMeta = { accent: '#64748b', img: null };
+const INPUT_META: StageMeta = { accent: '#94A3B8', img: null };
+
+const stageMeta = (stage: string): StageMeta =>
+  isHopInputStage(stage) ? INPUT_META : (STAGE_META[stage] ?? FALLBACK_META);
+
+const HOP_INPUT_INDEX_PATTERN = /^hop_input_(\d+)$/;
+
+// `hop_input_${index}` stages are dynamic (one per Hop pipeline input, an
+// unbounded count), so there is no finite set of `hop_input_N` translation
+// keys to add. Instead this falls back to a single generic
+// `dataProductDetails.lineage.stage.hop_input` label with the (1-based)
+// input number appended, mirroring how `humanize` builds a label for any
+// other unknown stage.
+const stageLabel = (
+  stage: LineageStage,
+  t: (key: string) => string
+): string => {
+  const hopInputMatch = stage.match(HOP_INPUT_INDEX_PATTERN);
+  if (hopInputMatch) {
+    const label =
+      t('dataProductDetails.lineage.stage.hop_input') || 'Hop Input';
+    return `${label} ${Number(hopInputMatch[1]) + 1}`;
+  }
+  return t(`dataProductDetails.lineage.stage.${stage}`) || humanize(stage);
+};
 
 const NODE_WIDTH = 256;
 const NODE_GAP = 104;
+const INPUT_ROW_GAP = 132;
 
 const humanize = (value: string): string =>
   (value || '')
@@ -62,7 +90,7 @@ function PlatformLogo({
   stage: LineageStage;
   size?: number;
 }) {
-  const meta = STAGE_META[stage] ?? FALLBACK_META;
+  const meta = stageMeta(stage);
   if (meta.img) {
     return (
       <Image
@@ -136,7 +164,7 @@ type StageNodeData = {
 function StageNode({ data, selected }: NodeProps) {
   const { t } = useTranslation();
   const { node, isActive, onOpen } = data as unknown as StageNodeData;
-  const meta = STAGE_META[node.stage] ?? FALLBACK_META;
+  const meta = stageMeta(node.stage);
   const status = nodeStatus(node);
   const statusMeta = useStatusMeta(status);
   const active = selected || isActive;
@@ -154,6 +182,16 @@ function StageNode({ data, selected }: NodeProps) {
     metaBits.push(
       `${tech.jobs.length} ${t('dataProductDetails.lineage.tasks') || 'tasks'}`
     );
+  }
+  if (node.hop && node.hop.transform_count > 0) {
+    metaBits.push(
+      `${node.hop.transform_count} ${
+        t('dataProductDetails.lineage.transforms') || 'transforms'
+      }`
+    );
+  }
+  if (isHopInputStage(node.stage) && typeof node.context?.kind === 'string') {
+    metaBits.push(humanize(node.context.kind));
   }
 
   return (
@@ -195,8 +233,7 @@ function StageNode({ data, selected }: NodeProps) {
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13px] font-semibold leading-tight text-gray-900">
-              {t(`dataProductDetails.lineage.stage.${node.stage}`) ||
-                humanize(node.stage)}
+              {stageLabel(node.stage, t)}
             </p>
             <p className="mt-0.5 truncate text-[11px] text-gray-400">
               {humanize(node.layer)}
@@ -280,8 +317,7 @@ function NodeDetail({
           </div>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-gray-900">
-              {t(`dataProductDetails.lineage.stage.${node.stage}`) ||
-                humanize(node.stage)}
+              {stageLabel(node.stage, t)}
             </p>
             <span className="inline-flex items-center gap-1.5">
               <span className={`h-1.5 w-1.5 rounded-full ${statusMeta.dot}`} />
@@ -394,6 +430,57 @@ function NodeDetail({
           </section>
         )}
 
+        {node.hop && node.hop.transforms.length > 0 && (
+          <section>
+            <h4 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+              {t('dataProductDetails.lineage.transformsTitle') || 'Transforms'}{' '}
+              ({node.hop.transforms.length})
+            </h4>
+            <ol className="space-y-1">
+              {node.hop.transforms.map((tr, i) => (
+                <li
+                  key={`${tr.name}-${i}`}
+                  className="flex items-center gap-2 rounded-md border border-gray-100 px-2.5 py-1.5"
+                >
+                  <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-gray-100 text-[9px] font-semibold text-gray-500">
+                    {i + 1}
+                  </span>
+                  <span className="truncate text-[11px] text-gray-700">
+                    {tr.name}
+                  </span>
+                  <span className="ml-auto shrink-0 rounded bg-gray-50 px-1.5 py-0.5 font-mono text-[9px] text-gray-500">
+                    {tr.type}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {node.hop && node.hop.inputs.length > 0 && (
+          <section>
+            <h4 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+              {t('dataProductDetails.lineage.inputsTitle') || 'Reads'} (
+              {node.hop.inputs.length})
+            </h4>
+            <ul className="space-y-1">
+              {node.hop.inputs.map((input, i) => (
+                <li
+                  key={`${input.transform}-${i}`}
+                  className="rounded-md border border-gray-100 px-2.5 py-1.5"
+                >
+                  <p className="truncate text-[11px] font-medium text-gray-700">
+                    {input.transform}
+                  </p>
+                  <p className="truncate text-[10px] text-gray-400">
+                    {input.reference || humanize(input.kind)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {tech?.custom_properties &&
           Object.keys(tech.custom_properties).length > 0 && (
             <section>
@@ -456,12 +543,20 @@ function buildNodes(
   onOpen: (stage: LineageStage) => void
 ): Node[] {
   const order = data.lineage.flow;
+  const hopColumn = Math.max(0, order.indexOf('hop') - 1);
+  let inputRow = 0;
+
   return data.lineage.nodes.map((n) => {
-    const idx = Math.max(0, order.indexOf(n.stage));
+    const isInput = isHopInputStage(n.stage);
+    const column = isInput ? hopColumn : Math.max(0, order.indexOf(n.stage));
+    const row = isInput ? ++inputRow : 0;
     return {
       id: n.stage,
       type: 'stageNode',
-      position: { x: idx * (NODE_WIDTH + NODE_GAP), y: 0 },
+      position: {
+        x: column * (NODE_WIDTH + NODE_GAP),
+        y: row * INPUT_ROW_GAP,
+      },
       data: { node: n, isActive: activeStage === n.stage, onOpen },
       draggable: true,
     };
@@ -470,7 +565,7 @@ function buildNodes(
 
 function buildEdges(data: DataProductLineageResponse): Edge[] {
   return data.lineage.edges.map((e) => {
-    const meta = STAGE_META[e.upstream] ?? FALLBACK_META;
+    const meta = stageMeta(e.upstream);
     const confirmed = e.datahub_confirmed;
     const stroke = confirmed ? meta.accent : '#cbd5e1';
     return {
@@ -582,9 +677,7 @@ function LineageFlow({
           <MiniMap
             pannable
             zoomable
-            nodeColor={(n) =>
-              (STAGE_META[n.id as LineageStage] ?? FALLBACK_META).accent
-            }
+            nodeColor={(n) => stageMeta(n.id).accent}
             nodeStrokeWidth={0}
             nodeBorderRadius={3}
             maskColor="rgba(15,23,42,0.05)"

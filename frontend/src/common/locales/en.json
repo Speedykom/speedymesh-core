@@ -1459,6 +1459,9 @@
       "contextTitle": "Context",
       "schemaTitle": "Schema",
       "tasksTitle": "Pipeline tasks",
+      "transforms": "transforms",
+      "transformsTitle": "Transforms",
+      "inputsTitle": "Reads",
       "propertiesTitle": "Properties",
       "colName": "Column",
       "colType": "Type",
@@ -1473,10 +1476,12 @@
       "legendInferred": "Data-flow topology",
       "stage": {
         "airflow": "Airflow DAG",
+        "hop": "Apache Hop",
         "minio": "MinIO",
         "clickhouse": "ClickHouse",
         "backend_db": "Backend DB",
-        "superset": "Superset"
+        "superset": "Superset",
+        "hop_input": "Hop Input"
       }
     },
     "errorLoadingProductDetails": "Error loading data product details",

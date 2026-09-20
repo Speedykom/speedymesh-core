@@ -12,14 +12,67 @@ from datetime import datetime, timedelta
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 from airflow_hop.operators import HopPipelineOperator
+from datahub_airflow_plugin.entities import Urn
 
 import dag_paths
 from dag_factory import schema, store
 from speedymesh.clickhouse_ingest import ClickHouseIngestOperator
-from speedymesh.pipeline_download import download_pipeline
+from speedymesh.hop_lineage import hop_task_lineage
+from speedymesh.pipeline_download import download_pipeline, pipeline_target_path
 from speedymesh.superset_link import SupersetLinkOperator
 
 logger = logging.getLogger(__name__)
+
+
+def _as_lineage_entities(urns):
+    """Wrap dataset URN strings as the entities Airflow's lineage machinery and
+    the DataHub Airflow plugin actually understand.
+
+    ``hop_task_lineage`` returns plain URN strings. Airflow's own
+    ``prepare_lineage`` (run as part of ``pre_execute``, see
+    ``airflow.lineage``) treats any plain ``str`` found in ``inlets`` as an
+    upstream task_id to resolve, not a literal lineage entity, and silently
+    drops it; separately, the DataHub plugin's own extraction
+    (``extract_urns_from_iolets``) only recognizes ``datahub_airflow_plugin.
+    entities.Urn``/``Dataset`` instances, not bare strings, and otherwise
+    drops them too. Either way, a plain string here never reaches DataHub.
+    """
+    return [Urn(urn) for urn in urns]
+
+
+class _LineageRefreshingHopOperator(HopPipelineOperator):
+    """A HopPipelineOperator that recomputes its lineage right before it runs.
+
+    ``build_dag`` (below) also computes ``inlets``/``outlets`` once, at
+    DAG-construction time, by reading the ``.hpl`` file at
+    ``pipeline_target_path(...)``. That file is only fetched onto disk by the
+    upstream ``pipeline_minio`` task (``download_pipeline``), which runs
+    later, at task-execution time. On the very first parse of a brand-new
+    pipeline -- before ``pipeline_minio`` has ever run for it -- the file
+    does not exist yet, so the construction-time inlets/outlets are computed
+    against nothing and that first run's lineage is silently lost.
+
+    ``pre_execute`` runs in the same process as ``execute``, immediately
+    before it, and only after ``pipeline_minio`` has already succeeded (it is
+    upstream of this task in the DAG). Recomputing lineage here -- instead of
+    only at DAG-construction time -- always sees the real file, even on a
+    pipeline's very first run. Airflow's own lineage machinery reads
+    ``self.inlets``/``self.outlets`` off this same operator instance when
+    ``pre_execute``/``post_execute`` run (see ``airflow.lineage.prepare_lineage``
+    and ``apply_lineage``), so refreshing them here is enough to fix what the
+    DataHub lineage backend reports for the run -- no XCom or template
+    plumbing required.
+    """
+
+    def __init__(self, *args, lineage_args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._lineage_args = lineage_args
+
+    def pre_execute(self, context):
+        inlets, outlets = hop_task_lineage(*self._lineage_args)
+        self.inlets = _as_lineage_entities(inlets)
+        self.outlets = _as_lineage_entities(outlets)
+        super().pre_execute(context)
 
 
 def build_dag(config: dict) -> DAG:
@@ -54,15 +107,33 @@ def build_dag(config: dict) -> DAG:
             },
         )
 
+        # What the pipeline reads and writes, taken from the .hpl itself, so the
+        # DataHub Airflow plugin publishes real lineage for this task instead of
+        # a dataJob with no ends. Computed here for the DAG's static picture; a
+        # pipeline's very first run also refreshes it in
+        # _LineageRefreshingHopOperator.pre_execute, once pipeline_minio has
+        # actually fetched the file (see that class's docstring).
+        hop_lineage_args = (
+            pipeline_target_path(config["user_id"], config["pipeline_file"]),
+            config["user_id"],
+            config["display_name"],
+            config["dag_id"],
+        )
+        hop_inlets, hop_outlets = hop_task_lineage(*hop_lineage_args)
+
         # task_id is the pipeline file name: the backend reads it back to show
-        # which pipeline a process chain runs.
-        hop = HopPipelineOperator(
+        # which pipeline a process chain runs and DataHub names the dataJob
+        # after it.
+        hop = _LineageRefreshingHopOperator(
             task_id=config["pipeline_file"],
             task_display_name=config["pipeline_file"],
             pipeline=f"{config['user_id']}/{config['pipeline_file']}",
             pipe_config="remote hop server",
             project_name="default",
             log_level="Basic",
+            inlets=_as_lineage_entities(hop_inlets),
+            outlets=_as_lineage_entities(hop_outlets),
+            lineage_args=hop_lineage_args,
             hop_params={
                 "user_id": config["user_id"],
                 "dag_id": config["dag_id"],

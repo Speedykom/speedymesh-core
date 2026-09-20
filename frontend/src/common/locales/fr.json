@@ -1459,6 +1459,9 @@
       "contextTitle": "Contexte",
       "schemaTitle": "Schéma",
       "tasksTitle": "Tâches du pipeline",
+      "transforms": "transformations",
+      "transformsTitle": "Transformations",
+      "inputsTitle": "Sources lues",
       "propertiesTitle": "Propriétés",
       "colName": "Colonne",
       "colType": "Type",
@@ -1473,10 +1476,12 @@
       "legendInferred": "Topologie du flux de données",
       "stage": {
         "airflow": "DAG Airflow",
+        "hop": "Apache Hop",
         "minio": "MinIO",
         "clickhouse": "ClickHouse",
         "backend_db": "Base backend",
-        "superset": "Superset"
+        "superset": "Superset",
+        "hop_input": "Entrée Hop"
       }
     },
     "errorLoadingProductDetails": "Erreur lors du chargement des détails du produit de données",

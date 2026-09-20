@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Team sign-in</title>
+  <link rel="icon" href="/_gate/favicon.png">
+  <link rel="stylesheet" href="/_gate/gate.css">
+  <style>
+    form { display: grid; gap: 12px; margin-top: 16px; text-align: left; }
+    label { font-size: 14px; color: #4b5563; }
+    input { width: 100%; padding: 10px 12px; font: inherit; border: 1px solid #d1d5db; border-radius: 8px; }
+    input:focus { outline: 2px solid #56a09a; outline-offset: 1px; border-color: #56a09a; }
+    button { padding: 10px 16px; font: inherit; font-weight: 600; color: #fff; background: #56a09a; border: 0; border-radius: 8px; cursor: pointer; }
+    button:hover { background: #3d7972; }
+    .error { color: #b91c1c; font-size: 14px; margin: 0; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img class="logo" src="/_gate/logo.png" alt="SpeedyMesh" width="220">
+    <h1>Team sign-in</h1>
+    <p>This platform is under maintenance. Sign in with the team credentials to continue.</p>
+    <form method="post" action="">
+      <input type="hidden" name="next" value="{{ next }}">
+      <label>Username
+        <input type="text" name="username" autocomplete="username" required autofocus>
+      </label>
+      <label>Password
+        <input type="password" name="password" autocomplete="current-password" required>
+      </label>
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      <button type="submit">Unlock</button>
+    </form>
+  </main>
+  <footer>&copy; 2026 Speedykom Group. All rights reserved.</footer>
+</body>
+</html>

@@ -148,6 +148,7 @@ INSTALLED_APPS = [
     # Persistence must remain registered for cascades and protected relations,
     # even when the module's routes and background work are disabled.
     "dataspace",
+    "platform_gate",
     *(app for app in ENABLED_APPS if app != "dataspace"),
 ]
 
@@ -339,6 +340,7 @@ REST_FRAMEWORK = {
         "auth": env.str("THROTTLE_AUTH", default="10/min"),
         "upload": env.str("THROTTLE_UPLOAD", default="30/min"),
         "hop": env.str("THROTTLE_HOP", default="30/min"),
+        "platform_gate": env.str("THROTTLE_PLATFORM_GATE", default="10/min"),
     },
     # nginx is the one and only reverse proxy in front of the backend
     "NUM_PROXIES": 1,
@@ -395,7 +397,22 @@ KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
     r"^api/dataproduct/[^/]+/datalens-publish-chart/?$",
     r"^api/datacontract/webhooks/minio/?$",
     r"^api/dataspace/audit/?$",
+    # The platform gate's unlock form (SPEED-1144): the visitor has no token
+    # yet, that is the point. The view checks the gate credentials itself.
+    r"^api/platform-gate/unlock/?$",
 ]
+# Platform gate (SPEED-1144): nginx keeps every hostname behind a
+# maintenance page until the browser carries the unlock cookie; the unlock
+# endpoint (platform_gate/views.py) checks these. Closed unless PLATFORM_GATE
+# is exactly "0".
+PLATFORM_GATE = env.str("PLATFORM_GATE", default="1") != "0"
+PLATFORM_GATE_USER = env.str("PLATFORM_GATE_USER", default="Speedykom-Admin")
+PLATFORM_GATE_PASSWORD = env.str("PLATFORM_GATE_PASSWORD", default="")
+PLATFORM_GATE_COOKIE_SECRET = env.str("PLATFORM_GATE_COOKIE_SECRET", default="")
+PLATFORM_GATE_COOKIE_NAME = "platform_gate"
+PLATFORM_GATE_COOKIE_DOMAIN = "." + env.str("DOMAIN_SUFFIX", default="")
+PLATFORM_GATE_COOKIE_MAX_AGE = 30 * 24 * 3600
+
 CONFIG_DIR = os.path.join(os.path.dirname(__file__), os.pardir)
 KEYCLOAK_CONFIG = {
     "KEYCLOAK_REALM": os.getenv("KEYCLOAK_REALM"),

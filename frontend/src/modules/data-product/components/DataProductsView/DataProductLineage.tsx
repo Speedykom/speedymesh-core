@@ -600,11 +600,22 @@ function LineageFlow({
                 }) ||
                   `${summary.stages_resolved_in_datahub}/${summary.total_stages} in DataHub`}
               </span>
-              {!summary.datahub_auth_ok && (
+              {!summary.datahub_auth_ok ? (
                 <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-medium text-rose-600">
                   {t('dataProductDetails.lineage.authWarning') || 'Auth issue'}
                 </span>
-              )}
+              ) : !summary.datahub_available ? (
+                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700">
+                  {t('dataProductDetails.lineage.unreachableWarning') ||
+                    'DataHub unreachable'}
+                </span>
+              ) : (summary.stages_absent_from_datahub ?? 0) > 0 ? (
+                <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600">
+                  {t('dataProductDetails.lineage.absentWarning', {
+                    count: summary.stages_absent_from_datahub,
+                  }) || `${summary.stages_absent_from_datahub} not ingested`}
+                </span>
+              ) : null}
               <Button
                 variant="ghost"
                 size="sm"

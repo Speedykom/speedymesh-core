@@ -83,6 +83,8 @@ class LineageService:
 
         resolved = sum(1 for n in nodes if n["exists_in_datahub"])
         node_errors = {n["error"] for n in nodes if n.get("error")}
+        auth_ok = ERR_AUTH not in node_errors
+        absent = sum(1 for n in nodes if not n["exists_in_datahub"] and not n.get("error"))
         datahub_available = resolved > 0 or not (node_errors & _UNAVAILABLE_ERRORS)
 
         return {
@@ -95,8 +97,9 @@ class LineageService:
                     "total_stages": len(nodes),
                     "stages_resolved_in_datahub": resolved,
                     "complete": True,
+                    "stages_absent_from_datahub": absent,
                     "datahub_available": datahub_available,
-                    "datahub_auth_ok": ERR_AUTH not in node_errors,
+                    "datahub_auth_ok": auth_ok,
                 },
             },
         }
@@ -126,16 +129,20 @@ class LineageService:
                 "description": info.get("description"),
                 "external_url": info.get("externalUrl"),
                 "custom_properties": info.get("customProperties", {}),
-                "jobs": self._airflow_jobs(name, urn),
+                "jobs": self._airflow_jobs(urn, node),
             }
         return node
 
-    def _airflow_jobs(self, dag_id: str, flow_urn: str) -> list:
-        job_urns = self._child_job_urns(flow_urn)
+    def _airflow_jobs(self, flow_urn: str, node: Optional[dict] = None) -> list:
+        job_urns = self._child_job_urns(flow_urn, node)
         jobs = []
         for job_urn in job_urns:
             try:
                 aspects = self.client.get_entity("datajob", job_urn)
+            except DataHubAuthError:
+                if node is not None:
+                    node["error"] = ERR_AUTH
+                break
             except DataHubError:
                 continue
             if not aspects:
@@ -155,9 +162,13 @@ class LineageService:
             )
         return jobs
 
-    def _child_job_urns(self, flow_urn: str) -> list:
+    def _child_job_urns(self, flow_urn: str, node: Optional[dict] = None) -> list:
         try:
             rels = self.client.get_relationships(flow_urn, ["IsPartOf"], direction="INCOMING")
+        except DataHubAuthError:
+            if node is not None:
+                node["error"] = ERR_AUTH
+            return []
         except DataHubError:
             return []
         out = []
@@ -284,7 +295,7 @@ class LineageService:
             "removed": status.get("removed", False),
             "schema": self._extract_schema(schema),
         }
-        node["datahub_relationships"] = self._real_relationships(urn)
+        node["datahub_relationships"] = self._real_relationships(urn, node)
 
     @staticmethod
     def _extract_schema(schema_metadata: dict) -> list:
@@ -308,7 +319,7 @@ class LineageService:
             )
         return fields
 
-    def _real_relationships(self, urn: str) -> dict:
+    def _real_relationships(self, urn: str, node: Optional[dict] = None) -> dict:
         result = {"upstream": [], "downstream": []}
         try:
             for direction, key in (("INCOMING", "upstream"), ("OUTGOING", "downstream")):
@@ -322,6 +333,9 @@ class LineageService:
                             "entity_type": entity.get("type"),
                         }
                     )
+        except DataHubAuthError:
+            if node is not None:
+                node["error"] = ERR_AUTH
         except DataHubError:
             pass
         return result

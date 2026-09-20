@@ -46,4 +46,6 @@ python manage.py backfill_organization_admins || echo "organization_admin backfi
 # Idempotent; a failure here must not keep the backend down.
 python manage.py reconcile_keycloak_client_urls || echo "Keycloak Superset client reconciliation failed, redirect_uri may be stale"
 
+python manage.py check_datahub || echo "DataHub credential check failed, data product lineage will not resolve against DataHub"
+
 exec "$@"

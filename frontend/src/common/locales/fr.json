@@ -1467,6 +1467,8 @@
       "datahubEdges": "Relations DataHub",
       "resolvedOf": "{{resolved}}/{{total}} dans DataHub",
       "authWarning": "Problème d'authentification",
+      "unreachableWarning": "DataHub injoignable",
+      "absentWarning": "{{count}} non ingéré(s)",
       "legendConfirmed": "Lien confirmé",
       "legendInferred": "Topologie du flux de données",
       "stage": {

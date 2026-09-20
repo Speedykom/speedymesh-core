@@ -343,6 +343,7 @@ export interface LineageSummary {
   total_stages: number;
   stages_resolved_in_datahub: number;
   complete: boolean;
+  stages_absent_from_datahub?: number;
   datahub_available: boolean;
   datahub_auth_ok: boolean;
 }

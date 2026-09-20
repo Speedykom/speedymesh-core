@@ -1241,7 +1241,7 @@ class DataProductViewSet(ViewSet):
         return f"{dp.owner_id}/{dp.name}/{dp.name}.parquet"
 
     @swagger_auto_schema(
-        operation_summary="Create a SpeedyMesh DataLens launch session",
+        operation_summary="Create a SpeedyMesh Data Lens launch session",
         tags=["Data Products"],
         responses={200: "Launch payload returned", 403: "Unauthorized", 404: "No data"},
         security=[{"Bearer": []}],

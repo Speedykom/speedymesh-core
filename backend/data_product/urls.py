@@ -52,7 +52,7 @@ urlpatterns = [
         DataProductViewSet.as_view({"get": "download_preview"}),
         name="data-product-preview-download",
     ),
-    # Create a fresh SpeedyMesh DataLens launch session
+    # Create a fresh SpeedyMesh Data Lens launch session
     path(
         "/<str:pk>/datalens-launch/",
         DataProductViewSet.as_view({"post": "datalens_launch"}),

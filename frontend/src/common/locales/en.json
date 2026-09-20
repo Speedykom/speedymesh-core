@@ -3639,5 +3639,21 @@
     "network": "The server could not be reached. Check your connection and try again.",
     "copyCode": "Copy support code",
     "copied": "Copied"
+  },
+  "serverUnavailable": {
+    "title": "We can't reach the server",
+    "description": "The connection to SpeedyMesh was lost. This is usually temporary — try again in a moment.",
+    "retry": "Try again",
+    "back": "Go back",
+    "reconnectingTitle": "Reconnecting…",
+    "reconnectingDescription": "The server is answering again — finishing up."
+  },
+  "errorPage": {
+    "title": "Something went wrong",
+    "description": "We couldn't load this page. You can reload to try again or go back to the home page.",
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "The page you're looking for doesn't exist or may have been moved.",
+    "reload": "Reload",
+    "home": "Go to home"
   }
 }

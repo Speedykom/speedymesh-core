@@ -3639,5 +3639,21 @@
     "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
     "copyCode": "Copier le code d'assistance",
     "copied": "Copié"
+  },
+  "serverUnavailable": {
+    "title": "Impossible de joindre le serveur",
+    "description": "La connexion à SpeedyMesh a été perdue. C'est généralement temporaire — réessayez dans un instant.",
+    "retry": "Réessayer",
+    "back": "Retour",
+    "reconnectingTitle": "Reconnexion…",
+    "reconnectingDescription": "Le serveur répond à nouveau — finalisation en cours."
+  },
+  "errorPage": {
+    "title": "Une erreur est survenue",
+    "description": "Impossible de charger cette page. Vous pouvez recharger pour réessayer ou revenir à l'accueil.",
+    "notFoundTitle": "Page introuvable",
+    "notFoundDescription": "La page que vous recherchez n'existe pas ou a peut-être été déplacée.",
+    "reload": "Recharger",
+    "home": "Aller à l'accueil"
   }
 }

@@ -20,6 +20,7 @@ import { useLazyHopInstancesCheckoutQuery } from '@/modules/pipeline/hop';
 import { getHopCheckoutPollDelay } from '@/modules/pipeline/hop-polling';
 import { SearchProvider } from '@/common/contexts/SearchContext';
 import { ErrorBoundary } from '@/common/components/ErrorBoundary';
+import { ServerUnavailableOverlay } from '@/common/components/ServerUnavailableOverlay';
 import { BreadcrumbsProvider } from '@/common/hooks/use-breadcrumbs';
 import { logger } from '@/common/utils/logger';
 
@@ -102,6 +103,7 @@ function CsrApp({ Component, pageProps }: AppProps) {
           <ModalProvider>
             <AuthProvider>
               <I18nextProvider i18n={i18n}>
+                <ServerUnavailableOverlay />
                 <WebSocketProvider>
                   <BreadcrumbsProvider>
                     <LanguageFromQuery />

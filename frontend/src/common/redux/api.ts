@@ -8,6 +8,10 @@ import getConfig from 'next/config';
 import router from 'next/router';
 import secureLocalStorage from 'react-secure-storage';
 import { reportApiFailure } from '../utils/apiFailure';
+import {
+  serverReachable,
+  serverUnavailableDetected,
+} from './connectivitySlice';
 
 const { publicRuntimeConfig } = getConfig();
 
@@ -39,6 +43,27 @@ const RESET_TOKEN_ENDPOINTS = new Set([
   'verifyResetToken',
   'confirmResetPassword',
 ]);
+
+const GATEWAY_HTTP_STATUSES = [502, 503, 504];
+
+const isGatewayOrNetworkError = (error?: FetchBaseQueryError): boolean => {
+  if (!error) return false;
+  if (error.status === 'FETCH_ERROR' || error.status === 'TIMEOUT_ERROR') {
+    return true;
+  }
+  // nginx serves the branded 50x page as HTML, which is not JSON. fetchBaseQuery
+  // then reports PARSING_ERROR and carries the real HTTP code in originalStatus.
+  // Without this branch nginx's own 502 would look like a success and the
+  // overlay would only ever fire for a JSON 502 from Superset or EDC — the
+  // exact case this feature exists for would be the one it missed.
+  if (error.status === 'PARSING_ERROR') {
+    return GATEWAY_HTTP_STATUSES.includes(error.originalStatus);
+  }
+  return (
+    typeof error.status === 'number' &&
+    GATEWAY_HTTP_STATUSES.includes(error.status)
+  );
+};
 
 // What a refresh attempt tells us about the session:
 //   refreshed   - we hold a new access token, retry the request
@@ -99,6 +124,14 @@ export const baseQuery: BaseQueryFn<
   FetchBaseQueryError
 > = async (args, api, extraOptions) => {
   const result = await baseQueryWithAuthHeader(args, api, extraOptions);
+
+  if (isGatewayOrNetworkError(result.error)) {
+    api.dispatch(serverUnavailableDetected());
+  } else {
+    // Anything else — a success, a JSON 4xx/5xx, a binary download — came from
+    // a server that answered, so clear the failure streak (and the overlay).
+    api.dispatch(serverReachable());
+  }
 
   // Handle non-JSON responses specifically
   if (

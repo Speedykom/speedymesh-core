@@ -133,7 +133,7 @@ export default function EntityTable<T>({
             className={`w-full ${minWidthClass} text-left border-collapse table-fixed`}
           >
             <thead
-              className={`bg-[#fafafa] border-b border-gray-200 ${stickyHeader ? 'sticky top-0 z-10' : ''}`}
+              className={`bg-neutral-50 border-b border-gray-200 ${stickyHeader ? 'sticky top-0 z-10' : ''}`}
             >
               <tr>
                 {columns.map((col) => (

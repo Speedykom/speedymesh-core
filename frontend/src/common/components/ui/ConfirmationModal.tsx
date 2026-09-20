@@ -64,12 +64,12 @@ const VARIANTS: Record<ConfirmationVariant, VariantTokens> = {
   },
   danger: {
     soft: 'bg-red-50 border border-red-200 text-red-500',
-    solid: 'bg-[#ef4444] text-white shadow-md',
-    confirmBtn: 'bg-[#ef4444] hover:bg-[#dc2626]',
+    solid: 'bg-red-500 text-white shadow-md',
+    confirmBtn: 'bg-red-500 hover:bg-red-600',
     button: 'danger',
     accent: 'text-red-500',
-    bar: 'bg-[#ef4444]',
-    focus: 'focus:ring-[#ef4444] focus:border-[#ef4444]',
+    bar: 'bg-red-500',
+    focus: 'focus:ring-red-500 focus:border-red-500',
     defaultIcon: Trash2,
   },
   warning: {
@@ -357,9 +357,9 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           )}
 
           {warning != null && (
-            <div className="w-full mt-4 flex items-start gap-2.5 px-3.5 py-2.5 bg-[#fff7ed] border border-[#fed7aa] rounded-lg text-left">
-              <AlertTriangle className="w-4 h-4 text-[#f97316] shrink-0 mt-0.5" />
-              <p className="text-[12.5px] text-[#9a3412] leading-5">
+            <div className="w-full mt-4 flex items-start gap-2.5 px-3.5 py-2.5 bg-orange-50 border border-orange-200 rounded-lg text-left">
+              <AlertTriangle className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
+              <p className="text-[12.5px] text-orange-800 leading-5">
                 {warning}
               </p>
             </div>

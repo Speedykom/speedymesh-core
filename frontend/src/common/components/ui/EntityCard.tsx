@@ -59,7 +59,7 @@ export default function EntityCard({
     'entity-card group relative bg-white border rounded-[8px] shadow-sm transition-all duration-300',
     isSelected
       ? 'border-primary bg-primary-50 shadow-[0_0_0_4px_rgba(86,160,154,0.15)]'
-      : 'border-[#e5e7eb]',
+      : 'border-tremor-border',
     disabled
       ? 'opacity-60 cursor-not-allowed'
       : !isSelected
@@ -81,7 +81,7 @@ export default function EntityCard({
         {/* Title + status */}
         <div className="flex items-center gap-3 w-full sm:w-[240px] sm:flex-shrink-0 min-w-0">
           <h3
-            className="text-[15px] font-semibold text-[#0b0b0b] truncate"
+            className="text-[15px] font-semibold text-ink truncate"
             title={title}
           >
             {title}
@@ -95,8 +95,8 @@ export default function EntityCard({
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1 sm:flex-1 min-w-0">
             {metadata.map((item, i) => (
               <p key={i} className="text-[13px] whitespace-nowrap">
-                <span className="text-[#6b7280]">{item.label}:</span>{' '}
-                <span className="text-[#0b0b0b] font-medium">{item.value}</span>
+                <span className="text-tremor-content">{item.label}:</span>{' '}
+                <span className="text-ink font-medium">{item.value}</span>
               </p>
             ))}
           </div>
@@ -143,7 +143,7 @@ export default function EntityCard({
         <div className="flex items-start justify-between gap-3 min-w-0">
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <h3
-              className="text-[18px] font-bold leading-7 text-[#0b0b0b] truncate"
+              className="text-[18px] font-bold leading-7 text-ink truncate"
               title={title}
             >
               {title}
@@ -173,10 +173,10 @@ export default function EntityCard({
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
             {metadata.map((item, i) => (
               <React.Fragment key={i}>
-                <dt className="text-[13px] text-[#6b7280] leading-5 whitespace-nowrap">
+                <dt className="text-[13px] text-tremor-content leading-5 whitespace-nowrap">
                   {item.label}
                 </dt>
-                <dd className="text-[14px] text-[#0b0b0b] font-medium leading-5 min-w-0 truncate">
+                <dd className="text-[14px] text-ink font-medium leading-5 min-w-0 truncate">
                   {item.value}
                 </dd>
               </React.Fragment>

@@ -27,11 +27,13 @@ export default function PageHeading({
       className={`flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between ${className}`}
     >
       <div className="space-y-1">
-        <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
+        <h1 className="text-[32px] font-normal leading-[48px] text-tremor-content-strong">
           {title}
         </h1>
         {subtitle && (
-          <p className="text-[16px] text-[#6b7280] leading-6">{subtitle}</p>
+          <p className="text-[16px] text-tremor-content leading-6">
+            {subtitle}
+          </p>
         )}
       </div>
       {action && <div className="flex-shrink-0">{action}</div>}

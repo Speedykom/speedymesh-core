@@ -107,7 +107,7 @@ export const Selectable: Story = {
           secondaryAction={
             <button
               onClick={() => setSelected((v) => !v)}
-              className="flex items-center gap-2 h-9 px-4 border border-[#e5e7eb] rounded-[6px] text-[13px] text-gray-600 hover:border-primary hover:text-primary transition-colors"
+              className="flex items-center gap-2 h-9 px-4 border border-tremor-border rounded-[6px] text-[13px] text-gray-600 hover:border-primary hover:text-primary transition-colors"
             >
               <GitMerge className="w-4 h-4" />
               Select to merge

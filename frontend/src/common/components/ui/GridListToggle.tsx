@@ -17,7 +17,7 @@ export default function GridListToggle({
 }: GridListToggleProps) {
   return (
     <div
-      className={`flex items-center border border-[#e5e7eb] rounded-[8px] overflow-hidden flex-shrink-0 ${stretch ? 'w-full sm:w-auto' : ''}`}
+      className={`flex items-center border border-tremor-border rounded-[8px] overflow-hidden flex-shrink-0 ${stretch ? 'w-full sm:w-auto' : ''}`}
     >
       <button
         type="button"
@@ -25,7 +25,7 @@ export default function GridListToggle({
         className={`h-[40px] ${stretch ? 'flex-1 sm:flex-none sm:w-[40px]' : 'w-[40px]'} flex items-center justify-center transition-colors ${
           value === 'grid'
             ? 'bg-primary text-white'
-            : 'bg-white text-[#717171] hover:bg-gray-50'
+            : 'bg-white text-muted hover:bg-gray-50'
         }`}
         aria-label="Grid view"
       >
@@ -37,7 +37,7 @@ export default function GridListToggle({
         className={`h-[40px] ${stretch ? 'flex-1 sm:flex-none sm:w-[40px]' : 'w-[40px]'} flex items-center justify-center transition-colors ${
           value === 'list'
             ? 'bg-primary text-white'
-            : 'bg-white text-[#717171] hover:bg-gray-50'
+            : 'bg-white text-muted hover:bg-gray-50'
         }`}
         aria-label="List view"
       >

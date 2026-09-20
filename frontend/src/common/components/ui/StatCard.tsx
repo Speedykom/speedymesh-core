@@ -88,7 +88,7 @@ export function StatCard(props: StatCardProps) {
     return (
       <CardShell
         href={href}
-        className={`flex items-center justify-between gap-3 p-4 rounded-lg border border-[#EBE6E8] ${href ? 'pr-9' : ''} ${className}`}
+        className={`flex items-center justify-between gap-3 p-4 rounded-lg border border-hairline ${href ? 'pr-9' : ''} ${className}`}
         style={{
           borderLeftWidth: '4px',
           borderLeftColor: props.borderColor,
@@ -114,7 +114,7 @@ export function StatCard(props: StatCardProps) {
     return (
       <CardShell
         href={href}
-        className={`bg-white rounded-xl border border-[#EBE6E8] shadow-sm px-5 py-4 ${className}`}
+        className={`bg-white rounded-xl border border-hairline shadow-sm px-5 py-4 ${className}`}
       >
         <div
           className={`w-8 h-8 rounded-lg flex items-center justify-center mb-3 ${accent}`}
@@ -136,7 +136,7 @@ export function StatCard(props: StatCardProps) {
   return (
     <CardShell
       href={href}
-      className={`bg-white rounded-xl border border-[#EBE6E8] shadow-sm px-5 py-4 flex items-center gap-4 ${className}`}
+      className={`bg-white rounded-xl border border-hairline shadow-sm px-5 py-4 flex items-center gap-4 ${className}`}
     >
       <div
         className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${accent}`}

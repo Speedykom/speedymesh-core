@@ -340,7 +340,7 @@ const PersonalInformationSection = () => {
                   {!verifyError && resendNotice && (
                     <p
                       role="status"
-                      className="mt-2 text-sm text-[#5ca69e] text-center"
+                      className="mt-2 text-sm text-primary text-center"
                     >
                       {resendNotice}
                     </p>

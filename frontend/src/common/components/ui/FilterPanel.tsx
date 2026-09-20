@@ -65,7 +65,7 @@ function ChipButtonGroup({
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[13px] border transition-colors ${
               active
                 ? 'bg-primary text-white border-primary'
-                : 'bg-white text-[#374151] border-[#e5e7eb] hover:border-primary hover:text-primary'
+                : 'bg-white text-tremor-content-emphasis border-tremor-border hover:border-primary hover:text-primary'
             }`}
           >
             {opt.label}
@@ -76,7 +76,7 @@ function ChipButtonGroup({
                     ? activeBadgeStyle === 'translucent'
                       ? 'bg-white/30 text-white'
                       : 'bg-primary text-white'
-                    : 'bg-[#f3f4f6] text-[#6b7280]'
+                    : 'bg-tremor-background-subtle text-tremor-content'
                 }`}
               >
                 {opt.count}
@@ -165,7 +165,7 @@ export function FilterPanel({
         className={`flex items-center justify-center gap-2 h-[40px] px-4 w-full border rounded-[10px] text-[14px] transition-colors whitespace-nowrap ${
           activeCount > 0
             ? 'bg-primary-50 border-primary text-primary'
-            : 'bg-white border-[#e5e7eb] text-[#374151] hover:bg-[#f9fafb]'
+            : 'bg-white border-tremor-border text-tremor-content-emphasis hover:bg-tremor-background-muted'
         }`}
       >
         <SlidersHorizontal className="w-[16px] h-[16px]" />
@@ -181,10 +181,10 @@ export function FilterPanel({
         <div
           ref={panelRef}
           style={panelStyle}
-          className={`absolute ${align === 'right' ? 'right-0' : 'left-0'} top-full mt-2 ${width} bg-white border border-[#e5e7eb] rounded-[14px] shadow-xl z-[30] overflow-hidden`}
+          className={`absolute ${align === 'right' ? 'right-0' : 'left-0'} top-full mt-2 ${width} bg-white border border-tremor-border rounded-[14px] shadow-xl z-[30] overflow-hidden`}
         >
-          <div className="flex items-center justify-between px-4 py-3 border-b border-[#f3f4f6]">
-            <span className="text-[13px] font-semibold text-[#111827]">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-tremor-background-subtle">
+            <span className="text-[13px] font-semibold text-tremor-content-strong">
               {label}
             </span>
             {activeCount > 0 && (
@@ -197,9 +197,11 @@ export function FilterPanel({
           <div className="p-4 flex flex-col gap-5">
             {sections.map((section, idx) => (
               <Fragment key={idx}>
-                {idx > 0 && <div className="h-px bg-[#f3f4f6]" />}
+                {idx > 0 && (
+                  <div className="h-px bg-tremor-background-subtle" />
+                )}
                 <div>
-                  <p className="text-[11px] font-semibold text-[#9ca3af] uppercase tracking-wide mb-2">
+                  <p className="text-[11px] font-semibold text-tremor-content-subtle uppercase tracking-wide mb-2">
                     {section.label}
                   </p>
                   {section.type === 'radio-list' && (
@@ -211,7 +213,7 @@ export function FilterPanel({
                           className={`flex items-center justify-between w-full px-3 py-2 rounded-[8px] text-[13px] transition-colors ${
                             section.value === opt.value
                               ? 'bg-primary-50 text-primary'
-                              : 'text-[#374151] hover:bg-[#f9fafb]'
+                              : 'text-tremor-content-emphasis hover:bg-tremor-background-muted'
                           }`}
                         >
                           <span className="flex items-center gap-2">
@@ -228,7 +230,7 @@ export function FilterPanel({
                               className={`text-[12px] px-2 py-0.5 rounded-full ${
                                 section.value === opt.value
                                   ? 'bg-primary text-white'
-                                  : 'bg-[#f3f4f6] text-[#6b7280]'
+                                  : 'bg-tremor-background-subtle text-tremor-content'
                               }`}
                             >
                               {opt.count}

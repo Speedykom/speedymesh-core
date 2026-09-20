@@ -31,23 +31,25 @@ export const ErrorState = ({
   homeLabel,
 }: ErrorStateProps) => (
   <div className="flex flex-col items-center justify-center gap-4 p-8 text-center">
-    <div className="w-14 h-14 bg-[#fee2e2] rounded-full flex items-center justify-center">
-      <AlertCircle className="w-7 h-7 text-[#ef4444]" />
+    <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center">
+      <AlertCircle className="w-7 h-7 text-red-500" />
     </div>
     <div className="max-w-md">
-      <h2 className="text-[18px] font-medium text-[#111827] mb-1">{title}</h2>
+      <h2 className="text-[18px] font-medium text-tremor-content-strong mb-1">
+        {title}
+      </h2>
       {description ? (
-        <p className="text-[14px] text-[#6b7280]">{description}</p>
+        <p className="text-[14px] text-tremor-content">{description}</p>
       ) : null}
       {supportCode ? (
-        <p className="mt-2 text-[12px] text-[#6b7280]">
+        <p className="mt-2 text-[12px] text-tremor-content">
           {supportCodeLabel ? `${supportCodeLabel}: ` : null}
           <code>{supportCode}</code>
         </p>
       ) : null}
     </div>
     {detail ? (
-      <pre className="max-w-xl overflow-auto rounded-[8px] bg-[#f9fafb] border border-[#e5e7eb] p-3 text-left text-[12px] text-[#6b7280]">
+      <pre className="max-w-xl overflow-auto rounded-[8px] bg-tremor-background-muted border border-tremor-border p-3 text-left text-[12px] text-tremor-content">
         {detail}
       </pre>
     ) : null}

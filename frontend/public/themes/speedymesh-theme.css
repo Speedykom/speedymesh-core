@@ -58,6 +58,13 @@
   --color-tremor-content-emphasis: 55 65 81; /* #374151 */
   --color-tremor-content-strong: 17 24 39; /* #111827 */
   --color-tremor-content-inverted: 255 255 255; /* #ffffff */
+  --color-ink: 11 11 11; /* #0b0b0b */
+  --color-muted: 113 113 113; /* #717171 */
+  --color-hairline: 235 230 232; /* #ebe6e8 */
+  --color-status-purple-bg: 247 235 244; /* #f7ebf4 */
+  --color-status-purple-border: 235 213 231; /* #ebd5e7 */
+  --color-status-blue-bg: 235 239 254; /* #ebeffe */
+  --color-status-blue-border: 208 218 246; /* #d0daf6 */
   --color-app-bg: 243 244 246; /* #f3f4f6 */
   --color-datepicker-accent: 13 148 136; /* #0d9488 */
   --color-datepicker-accent-strong: 20 184 166; /* #14b8a6 */

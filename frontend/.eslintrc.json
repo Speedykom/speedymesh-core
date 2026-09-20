@@ -20,6 +20,17 @@
         "js": "never",
         "ts": "never"
       }
+    ],
+    "no-restricted-syntax": [
+      "error",
+      {
+        "selector": "Literal[value=/(bg|text|border|ring|from|to|fill|stroke|divide|outline|decoration|shadow|accent|caret|placeholder)-\\[#[0-9a-fA-F]{3,8}\\]/]",
+        "message": "Arbitrary hex color classes are not allowed — map the color to a semantic token in tailwind.config.js instead (SPEED-781)."
+      },
+      {
+        "selector": "TemplateElement[value.raw=/(bg|text|border|ring|from|to|fill|stroke|divide|outline|decoration|shadow|accent|caret|placeholder)-\\[#[0-9a-fA-F]{3,8}\\]/]",
+        "message": "Arbitrary hex color classes are not allowed — map the color to a semantic token in tailwind.config.js instead (SPEED-781)."
+      }
     ]
   },
   "overrides": [
@@ -27,6 +38,84 @@
       "files": ["src/common/utils/logger.ts"],
       "rules": {
         "no-console": "off"
+      }
+    },
+    {
+      "files": [
+        "src/common/components/ErrorBoundary.tsx",
+        "src/common/components/SuperAdmin/organizations-map.tsx",
+        "src/common/components/SuperAdmin/orgs-list.tsx",
+        "src/common/components/SuperAdmin/request-list.tsx",
+        "src/common/components/SuperAdmin/team-management.tsx",
+        "src/common/components/layout/Layout.tsx",
+        "src/modules/access-request/views/list.tsx",
+        "src/modules/backup/components/BackupCard.tsx",
+        "src/modules/backup/views/dialog.tsx",
+        "src/modules/backup/views/list.tsx",
+        "src/modules/data-contract/components/BasicInfoForm.tsx",
+        "src/modules/data-contract/components/ContractCard.tsx",
+        "src/modules/data-contract/components/DummyDataTableForm.tsx",
+        "src/modules/data-contract/components/PropertyForm.tsx",
+        "src/modules/data-contract/components/QualityCheckForm.tsx",
+        "src/modules/data-contract/components/RollbackButton.tsx",
+        "src/modules/data-contract/components/SchemaForm.tsx",
+        "src/modules/data-contract/views/list.tsx",
+        "src/modules/data-product/components/CatalogCard.tsx",
+        "src/modules/data-product/components/DataProductsView/AccessManagementDialog.tsx",
+        "src/modules/data-product/components/DataProductsView/AccessRequestHistoryTab.tsx",
+        "src/modules/data-product/components/DataProductsView/AccessRequestsTable.tsx",
+        "src/modules/data-product/components/DataProductsView/AuditTrail.tsx",
+        "src/modules/data-product/components/DataProductsView/DataProductLineage.tsx",
+        "src/modules/data-product/components/DataProductsView/GeneralDataProductsTab.tsx",
+        "src/modules/data-product/components/DataProductsView/GovernanceDataProductsTab.tsx",
+        "src/modules/data-product/components/DataProductsView/InputPorts.tsx",
+        "src/modules/data-product/components/DataProductsView/MergeDialog.tsx",
+        "src/modules/data-product/components/DataProductsView/OutputPorts.tsx",
+        "src/modules/data-product/components/DataProductsView/UsersTable.tsx",
+        "src/modules/data-product/components/DataProductsView/ValidationTab.tsx",
+        "src/modules/data-product/components/ProductCard.tsx",
+        "src/modules/data-product/components/RequestAccessModal.tsx",
+        "src/modules/data-product/views/add-lightweight.tsx",
+        "src/modules/data-product/views/add-merged.tsx",
+        "src/modules/data-product/views/add.tsx",
+        "src/modules/data-product/views/edit.tsx",
+        "src/modules/data-product/views/lightweight/HopPipelineEditor.tsx",
+        "src/modules/data-product/views/lightweight/MinimalContractForm.tsx",
+        "src/modules/data-product/views/lightweight/MinimalProductForm.tsx",
+        "src/modules/data-product/views/list.tsx",
+        "src/modules/dataspace/views/AuditView.tsx",
+        "src/modules/dataspace/views/OverviewView.tsx",
+        "src/modules/dataspace/views/PublicationDetailView.tsx",
+        "src/modules/dataspace/views/PublicationsListView.tsx",
+        "src/modules/dataspace/views/PublishWizardView.tsx",
+        "src/modules/home/components/WorkspaceLandingPage.tsx",
+        "src/modules/pipeline/components/PipelineCard.tsx",
+        "src/modules/pipeline/views/CreatePipelineModal.tsx",
+        "src/modules/pipeline/views/HopUI.tsx",
+        "src/modules/pipeline/views/delete.tsx",
+        "src/modules/pipeline/views/list.tsx",
+        "src/modules/pipeline/views/upload.tsx",
+        "src/modules/superset/views/List.tsx",
+        "src/modules/superset/views/ListChart.tsx",
+        "src/modules/superset/views/list/ListDashboardCard.tsx",
+        "src/pages/accounts/index.tsx",
+        "src/pages/charts/\\[id\\].tsx",
+        "src/pages/dashboards/\\[id\\].tsx",
+        "src/pages/data-catalog/index.tsx",
+        "src/pages/data-contracts/\\[id\\].tsx",
+        "src/pages/data-products/\\[id\\].tsx",
+        "src/pages/data-products/history/\\[id\\].tsx",
+        "src/pages/home/activity.tsx",
+        "src/pages/home/dashboard.tsx",
+        "src/pages/index.tsx",
+        "src/common/components/SuperAdmin/create-tenant-modal.tsx",
+        "src/common/components/SuperAdmin/remove-tenant-modal.tsx",
+        "src/common/components/SuperAdmin/suspend-tenant-modal.tsx",
+        "src/common/components/SuperAdmin/tenant-detail-drawer.tsx",
+        "src/common/components/ui/DraftBanner.tsx"
+      ],
+      "rules": {
+        "no-restricted-syntax": "off"
       }
     }
   ]

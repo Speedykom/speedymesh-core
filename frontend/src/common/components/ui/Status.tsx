@@ -117,14 +117,14 @@ const VARIANT_STYLES: Record<StatusVariant, VariantStyle> = {
     dotText: 'text-secondary-700',
   },
   purple: {
-    pill: 'bg-[#F7EBF4] text-purple border-[#EBD5E7]',
-    iconBg: 'bg-[#EBD5E7]',
+    pill: 'bg-status-purple-bg text-purple border-status-purple-border',
+    iconBg: 'bg-status-purple-border',
     dot: 'bg-purple',
     dotText: 'text-purple',
   },
   blue: {
-    pill: 'bg-[#EBEFFE] text-info border-[#D0DAF6]',
-    iconBg: 'bg-[#D0DAF6]',
+    pill: 'bg-status-blue-bg text-info border-status-blue-border',
+    iconBg: 'bg-status-blue-border',
     dot: 'bg-info',
     dotText: 'text-info',
   },

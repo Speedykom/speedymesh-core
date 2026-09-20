@@ -31,8 +31,8 @@ export function EmptyState({
       <h3
         className={
           variant === 'flat'
-            ? 'text-[16px] font-medium text-[#1f2937] mb-1'
-            : 'text-[24px] font-normal leading-8 text-[#1f2937] mb-4'
+            ? 'text-[16px] font-medium text-gray-800 mb-1'
+            : 'text-[24px] font-normal leading-8 text-gray-800 mb-4'
         }
         style={variant === 'card' ? { letterSpacing: '-0.6px' } : undefined}
       >
@@ -42,8 +42,8 @@ export function EmptyState({
         <p
           className={
             variant === 'flat'
-              ? 'text-[14px] text-[#6b7280]'
-              : 'text-[15px] text-[#6b7280] leading-6 mb-6'
+              ? 'text-[14px] text-tremor-content'
+              : 'text-[15px] text-tremor-content leading-6 mb-6'
           }
         >
           {description}
@@ -62,7 +62,7 @@ export function EmptyState({
   }
 
   return (
-    <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
+    <div className="bg-white rounded-[16px] border border-tremor-border overflow-hidden min-h-[463px] flex items-center justify-center">
       {content}
     </div>
   );

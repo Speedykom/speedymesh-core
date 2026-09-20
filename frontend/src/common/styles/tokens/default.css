@@ -60,4 +60,12 @@
      green hue territory (not teal) so it doesn't get lost next to the
      primary brand teal (--color-primary, #56a09a). */
   --color-success-muted: 76 175 80; /* #4caf50 */
+
+  --color-ink: 11 11 11; /* #0b0b0b */
+  --color-muted: 113 113 113; /* #717171 */
+  --color-hairline: 235 230 232; /* #ebe6e8 */
+  --color-status-purple-bg: 247 235 244; /* #f7ebf4 */
+  --color-status-purple-border: 235 213 231; /* #ebd5e7 */
+  --color-status-blue-bg: 235 239 254; /* #ebeffe */
+  --color-status-blue-border: 208 218 246; /* #d0daf6 */
 }

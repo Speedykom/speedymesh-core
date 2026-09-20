@@ -122,6 +122,32 @@ module.exports = {
         'success-muted': {
           DEFAULT: c('success-muted'),
         },
+
+        // Neutral text/border tokens with no existing named equivalent
+        // (distinct from the tremor-content/-border scale, which is a
+        // separate cooler-gray scale used by Tremor components).
+        ink: {
+          DEFAULT: c('ink'),
+        },
+        muted: {
+          DEFAULT: c('muted'),
+        },
+        hairline: {
+          DEFAULT: c('hairline'),
+        },
+
+        // Light tint pairs backing the "purple"/"blue" Status pill variants
+        // (see common/components/ui/Status.tsx) — kept as dedicated tokens
+        // rather than opacity modifiers on `purple`/`info` because those
+        // brand colors are too saturated to reproduce the same pastel tint.
+        'status-purple': {
+          bg: c('status-purple-bg'),
+          border: c('status-purple-border'),
+        },
+        'status-blue': {
+          bg: c('status-blue-bg'),
+          border: c('status-blue-border'),
+        },
       },
 
       boxShadow: {

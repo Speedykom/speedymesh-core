@@ -105,7 +105,7 @@ export const CustomSection: Story = {
           content: (
             <input
               type="date"
-              className="w-full h-[36px] px-2 border border-[#e5e7eb] rounded-[8px] text-[13px] text-gray-600"
+              className="w-full h-[36px] px-2 border border-tremor-border rounded-[8px] text-[13px] text-gray-600"
             />
           ),
         },

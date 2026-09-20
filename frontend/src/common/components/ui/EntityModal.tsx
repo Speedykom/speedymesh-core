@@ -110,7 +110,7 @@ export const EntityModal = ({
              width to fit without crowding on a phone, so it's hidden below
              md and replaced by the compact progress bar underneath. ── */}
         {totalSteps > 1 && (
-          <div className="hidden md:block px-8 py-5 border-b border-[#EBE6E8]">
+          <div className="hidden md:block px-8 py-5 border-b border-hairline">
             <div className="flex items-start justify-center mx-auto">
               {steps.map((step, index) => {
                 const isActive = index === currentStep;
@@ -133,7 +133,7 @@ export const EntityModal = ({
                             ? 'bg-primary border-primary text-white shadow-sm'
                             : isActive
                               ? 'bg-white border-primary text-primary shadow-sm'
-                              : 'bg-white border-[#EBE6E8] text-[#717171]'
+                              : 'bg-white border-hairline text-muted'
                         } ${isClickable ? 'cursor-pointer group-hover:shadow-md group-hover:scale-105' : 'cursor-default'}`}
                       >
                         {isCompleted && !isActive ? (
@@ -148,9 +148,9 @@ export const EntityModal = ({
                             ? 'text-primary'
                             : isCompleted
                               ? isClickable
-                                ? 'text-[#0B0B0B] group-hover:text-primary'
-                                : 'text-[#0B0B0B]'
-                              : 'text-[#717171]'
+                                ? 'text-ink group-hover:text-primary'
+                                : 'text-ink'
+                              : 'text-muted'
                         }`}
                       >
                         {step.label}
@@ -161,7 +161,7 @@ export const EntityModal = ({
                       <div className="w-16 flex-shrink-0 mx-2 mt-5">
                         <div
                           className={`h-[2px] rounded-full transition-all duration-300 ${
-                            index < currentStep ? 'bg-primary' : 'bg-[#EBE6E8]'
+                            index < currentStep ? 'bg-primary' : 'bg-hairline'
                           }`}
                         />
                       </div>
@@ -175,16 +175,16 @@ export const EntityModal = ({
 
         {/* ── Step progress (mobile) ── */}
         {totalSteps > 1 && (
-          <div className="md:hidden px-6 py-4 border-b border-[#EBE6E8]">
+          <div className="md:hidden px-6 py-4 border-b border-hairline">
             <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="text-[12px] font-medium text-[#717171] flex-shrink-0">
+              <span className="text-[12px] font-medium text-muted flex-shrink-0">
                 Step {currentStep + 1} of {totalSteps}
               </span>
               <span className="text-[12px] font-semibold text-primary truncate min-w-0">
                 {stepTitle}
               </span>
             </div>
-            <div className="h-1.5 rounded-full bg-[#EBE6E8] overflow-hidden">
+            <div className="h-1.5 rounded-full bg-hairline overflow-hidden">
               <div
                 className="h-full bg-primary rounded-full transition-all duration-300"
                 style={{ width: `${((currentStep + 1) / totalSteps) * 100}%` }}
@@ -205,15 +205,15 @@ export const EntityModal = ({
             >
               {/* Step context header */}
               {currentStepData && StepIcon && (
-                <div className="flex items-center gap-3 mb-5 pb-5 border-b border-[#EBE6E8]">
+                <div className="flex items-center gap-3 mb-5 pb-5 border-b border-hairline">
                   <div className="w-9 h-9 rounded-[8px] bg-primary/10 flex items-center justify-center flex-shrink-0">
                     <StepIcon className="w-[18px] h-[18px] text-primary" />
                   </div>
                   <div>
-                    <p className="text-[14px] font-semibold text-[#0B0B0B] leading-5">
+                    <p className="text-[14px] font-semibold text-ink leading-5">
                       {stepTitle}
                     </p>
-                    <p className="text-[12px] text-[#717171] leading-4 mt-0.5">
+                    <p className="text-[12px] text-muted leading-4 mt-0.5">
                       {stepSubtitle}
                     </p>
                   </div>
@@ -227,7 +227,7 @@ export const EntityModal = ({
 
         {/* ── Footer ── */}
         {!hideFooter && (
-          <div className="flex items-center justify-between px-6 py-4 border-t border-[#EBE6E8] bg-white">
+          <div className="flex items-center justify-between px-6 py-4 border-t border-hairline bg-white">
             {totalSteps > 1 ? (
               <Button
                 variant="neutral"

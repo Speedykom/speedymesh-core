@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import unquote
 
+import magic
 import portalocker
 import yaml
 from asgiref.sync import async_to_sync
@@ -24,6 +25,7 @@ from minio.commonconfig import CopySource
 from minio.error import S3Error
 from portalocker.exceptions import LockException
 from rest_framework import status
+from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
@@ -35,6 +37,8 @@ from data_product.models import DataProduct as DataProductModel
 from data_product.models import ValidationResult
 from data_product.serializers import ValidationResultSerializer
 from utils.audit_logger import log_data_contract_created, log_data_contract_deleted
+from utils.clamav import ClamAVScanError, scan_file_for_viruses, virus_scan_unavailable_response
+from utils.contract_import import ContractImportError, import_contract_file
 from utils.decorators import object_access_required, team_org_membership_required
 from utils.keycloak_auth import (
     get_current_user_teams,
@@ -45,6 +49,7 @@ from utils.keycloak_auth import (
 )
 from utils.minio import client
 from utils.notification_service import NotificationService
+from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
 from utils.yaml_generator import DataContractYamlGenerator
 
 from .serializers import DataContractSerializer
@@ -1097,3 +1102,146 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
         return {"error": "Data contract not found"}
     except Exception as e:
         return {"error": f"Unexpected error: {str(e)}"}
+
+
+# ---------------------------------------------------------------------------
+# Schema import preview: POST /api/datacontract/import-file/
+# ---------------------------------------------------------------------------
+
+# Extension -> MIME allowlists, per declared mode. The mode form field decides
+# which allowlist (and which importer) applies -- the extension is never used
+# to guess the mode. .xlsx lives only in template mode: posting a template as
+# mode=data must fail loudly at the extension gate with an explicit message.
+_IMPORT_MODE_EXTENSIONS = {
+    "template": {
+        ".xlsx": ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
+    },
+    "data": {
+        ".csv": ["text/csv", "text/plain", "application/csv"],
+        ".json": ["application/json", "text/plain", "application/x-ndjson"],
+        ".ndjson": ["application/x-ndjson", "text/plain"],
+        ".parquet": ["application/octet-stream"],
+    },
+}
+
+
+_IMPORT_PATH_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_])[/\\][A-Za-z0-9_./\\-]{1,}")
+
+
+def _redact_paths(text: str) -> str:
+    """Blind absolute filesystem paths in an error message before it reaches a client."""
+    if not text:
+        return text
+    return _IMPORT_PATH_TOKEN_RE.sub("<path>", text)
+
+
+class ImportContractFileView(APIView):
+    """POST /api/datacontract/import-file/ -- schema-import preview.
+
+    Runs the datacontract-cli importers over an uploaded ODCS Excel template
+    (mode=template) or data file (mode=data: CSV, Parquet, JSON) and returns
+    the schema proposal for the frontend wizard to review. Pure preview: it
+    creates no DataContract row and writes nothing to MinIO.
+    """
+
+    parser_classes = (MultiPartParser,)
+    keycloak_scopes = {"POST": "data-contract:add"}
+    throttle_scope = "upload"
+
+    @swagger_auto_schema(
+        operation_summary="Preview a data contract schema import",
+        operation_description=(
+            "Adapts the datacontract-cli importers to produce a schema proposal from an ODCS Excel template "
+            "(mode=template) or a data file (mode=data: CSV, Parquet, JSON). Nothing is persisted; the caller "
+            "reviews the returned proposal (properties, sample rows, warnings) before creating a contract."
+        ),
+        tags=["Data Contracts"],
+        responses={
+            200: "Schema proposal (schema name, physical type, properties, sample rows, warnings)",
+            400: "Invalid mode, unsupported extension, MIME mismatch or unparseable file",
+            403: "Missing data-contract:add scope",
+            413: "Uploaded file exceeds the size limit",
+            503: "Virus scanner unavailable",
+        },
+    )
+    def post(self, request, format=None):
+        mode = (request.data.get("mode") or "").strip().lower()
+        if mode not in _IMPORT_MODE_EXTENSIONS:
+            return Response(
+                {"status": "Fail", "message": 'Invalid mode: use "template" or "data".'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        uploaded_file = request.FILES.get("uploadedFile")
+        if not uploaded_file:
+            return Response(
+                {"status": "Fail", "message": "No file uploaded"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if uploaded_file_is_too_large(uploaded_file):
+            return file_too_large_response()
+
+        name = uploaded_file.name
+        file_extension = os.path.splitext(name)[1].lower()
+        allowed_extensions = _IMPORT_MODE_EXTENSIONS[mode]
+        if file_extension not in allowed_extensions:
+            return Response(
+                {
+                    "status": "Fail",
+                    "message": (
+                        f"Extension {file_extension or '(missing)'} is not valid for mode {mode}. "
+                        "Template mode expects an ODCS .xlsx; data mode expects .csv, .parquet, .json or .ndjson."
+                    ),
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Sniff more than the pipeline's 2048 bytes: libmagic needs the OOXML
+        # zip layout (word/, [Content_Types].xml) before it classifies an .xlsx
+        # as spreadsheetml; under 2KiB it falls back to application/octet-stream
+        # and would reject every legitimate template upload.
+        mime_type = magic.from_buffer(uploaded_file.read(8192), mime=True)
+        uploaded_file.seek(0)
+        if mime_type not in allowed_extensions[file_extension]:
+            return Response(
+                {"status": "Fail", "message": f"MIME type {mime_type} not allowed for {file_extension} in mode {mode}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            scan_result = scan_file_for_viruses(uploaded_file)
+        except ClamAVScanError:
+            return virus_scan_unavailable_response()
+        if scan_result is not None:
+            logger.error(f"Malicious Data Contract import file uploaded : {scan_result}")
+            return Response(
+                {"errorMessage": f"Malicious File Upload: {scan_result}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        # seeking to 0 in the uploaded_file because scan_stream does not release the pointer
+        uploaded_file.seek(0)
+
+        # The importers take a path, not a stream (excel_importer.py calls
+        # os.path.exists), so spool the upload to a temp file and delete it in
+        # a finally -- on the success and the failure path alike.
+        tmp_file_path = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="wb", delete=False, suffix=file_extension or ".bin") as tmp_file:
+                for chunk in uploaded_file.chunks():
+                    tmp_file.write(chunk)
+                tmp_file_path = tmp_file.name
+
+            proposal = import_contract_file(tmp_file_path, mode, filename=name)
+        except ContractImportError as exc:
+            return Response(
+                {"status": "Fail", "message": _redact_paths(str(exc))},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except Exception:  # noqa: BLE001 - never leak a traceback to the client
+            logger.error("Schema import failed unexpectedly", exc_info=True)
+            return Response({"error": "Unexpected error during schema import."}, status=500)
+        finally:
+            if tmp_file_path and os.path.exists(tmp_file_path):
+                os.remove(tmp_file_path)
+
+        return Response(proposal.to_dict(), status=status.HTTP_200_OK)

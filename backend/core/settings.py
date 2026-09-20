@@ -106,6 +106,10 @@ ENABLED_APPS = [
 
 CLAMAV_HOST = os.getenv("CLAMAV_HOST", "clamav")
 CLAMAV_PORT = int(os.getenv("CLAMAV_PORT", "3310"))
+# Socket timeout for ClamAV exchanges: pyclamd's default is None, which lets a
+# hung/truncated scanner block a worker forever. A bounded timeout fails the
+# scan closed (the views return 503 when the scanner does not reply in time).
+CLAMAV_TIMEOUT_SECONDS = int(os.getenv("CLAMAV_TIMEOUT_SECONDS", "10"))
 # Application definition
 
 INSTALLED_APPS = [

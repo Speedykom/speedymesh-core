@@ -1,10 +1,14 @@
 from django.urls import path
 
-from .views import DataContractViewSet, MinioWebhookView
+from .views import DataContractViewSet, ImportContractFileView, MinioWebhookView
 
 urlpatterns = [
     # Check uniqueness of DataContract name
     path("check-name/", DataContractViewSet.as_view({"get": "check_name"}), name="datacontract-check-name"),
+    # Import a schema proposal from an ODCS template or a data file (SPEED-953).
+    # Static routes must sit above "<str:pk>/" — the detail route would
+    # otherwise swallow "import-file" as a pk.
+    path("import-file/", ImportContractFileView.as_view(), name="data-contract-import-file"),
     # Retrieve, update, or delete a specific DataContract by its ID
     path(
         "<str:pk>/",

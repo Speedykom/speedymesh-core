@@ -395,9 +395,9 @@ export interface LineageDataProductContext {
   data_pipeline?: string;
   schedule_interval?: string | null;
   tags?: string[];
-  is_published_to_dataspace?: boolean;
   creation_date?: string | null;
   last_update?: string | null;
+  is_published_to_dataspace?: boolean;
 }
 
 export interface DataProductLineageResponse {

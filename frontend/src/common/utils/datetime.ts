@@ -12,9 +12,9 @@ export function formatRelativeTime(
   return rtf.format(Math.round(diff / 2592000), 'month');
 }
 
-export function formatDateTime(iso?: string): string {
+export function formatDateTime(iso?: string, locale = 'en-GB'): string {
   if (!iso) return '—';
-  return new Date(iso).toLocaleString('en-GB', {
+  return new Date(iso).toLocaleString(locale, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',

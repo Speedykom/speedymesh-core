@@ -970,7 +970,7 @@ export default function OverviewView() {
                 />
               </Link>
               {isManager && (
-                <Link href="/dataspace/transfers">
+                <Link href="/dataspace/requests-received">
                   <StatCard
                     variant="hero"
                     label={t('dataspace.overview.requestsIReceivedLabel')}

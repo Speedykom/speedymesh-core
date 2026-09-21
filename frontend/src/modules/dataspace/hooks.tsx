@@ -163,10 +163,9 @@ const DATASPACE_TAB_DEFS: DataspaceTabDef[] = [
     managerOnly: true,
   },
   {
-    href: '/dataspace/transfers',
+    href: '/dataspace/requests-received',
     label: 'Requests I received',
     icon: Inbox,
-    managerOnly: true,
   },
   { href: '/dataspace/audit', label: 'Audit', icon: ScrollText },
 ];

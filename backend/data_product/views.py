@@ -1243,7 +1243,12 @@ class DataProductViewSet(ViewSet):
     @swagger_auto_schema(
         operation_summary="Create a SpeedyMesh Data Lens launch session",
         tags=["Data Products"],
-        responses={200: "Launch payload returned", 403: "Unauthorized", 404: "No data"},
+        responses={
+            200: "Launch payload returned",
+            403: "Unauthorized",
+            404: "No data",
+            503: "Data Lens disabled for this deployment",
+        },
         security=[{"Bearer": []}],
     )
     @team_org_membership_required
@@ -1256,7 +1261,7 @@ class DataProductViewSet(ViewSet):
                         "code": "DATALENS_DISABLED",
                         "message": "SpeedyMesh Data Lens is disabled for this deployment.",
                     },
-                    status=status.HTTP_404_NOT_FOUND,
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
                 )
 
             current_user = get_current_user(request)

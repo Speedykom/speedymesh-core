@@ -13,9 +13,9 @@ interface ErrorStateProps {
   retryLabel?: string;
   onHome?: () => void;
   homeLabel?: string;
-  /** gently pulse the glyph so the screen looks like it is still working */
+  /** show a radiating ring behind the glyph so the screen looks like it is reaching out to reconnect */
   pulsing?: boolean;
-  /** swap the error glyph for a spinning reconnect one */
+  /** show a calm glow behind the glyph instead of the ring, once the server answers again */
   reconnecting?: boolean;
 }
 
@@ -37,18 +37,26 @@ export const ErrorState = ({
   reconnecting = false,
 }: ErrorStateProps) => {
   const Icon = reconnecting ? RefreshCw : AlertCircle;
-  const iconClassName = [
-    'w-7 h-7 text-red-500',
-    reconnecting ? 'animate-spin' : '',
-    pulsing ? 'animate-pulse' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const iconClassName = 'w-7 h-7 text-red-500';
 
   return (
     <div className="flex flex-col items-center justify-center gap-4 p-8 text-center">
-      <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center">
-        <Icon className={iconClassName} />
+      <div className="relative w-14 h-14">
+        {pulsing ? (
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 rounded-full bg-red-300 opacity-75 animate-ping motion-reduce:hidden"
+          />
+        ) : null}
+        {reconnecting ? (
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 rounded-full error-reconnect-glow"
+          />
+        ) : null}
+        <div className="absolute inset-0 bg-red-100 rounded-full flex items-center justify-center">
+          <Icon className={iconClassName} />
+        </div>
       </div>
       <div className="max-w-md">
         <h2 className="text-[18px] font-medium text-tremor-content-strong mb-1">

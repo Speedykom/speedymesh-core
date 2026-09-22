@@ -47,6 +47,8 @@ HOP_WORKSPACE_IMAGE_LABEL = "speedymesh.hop.workspace-image"
 HOP_WORKSPACE_NETWORK_LABEL = "speedymesh.hop.workspace-network"
 HOP_WORKSPACE_PUBLISH_PORT_LABEL = "speedymesh.hop.workspace-publish-port"
 HOP_WORKSPACE_GENERATION = "minio-vfs-v1"
+# Which deployment's Compose project owns a workspace (SPEED-948).
+PROJECT_LABEL = "project"
 
 # The workspace image runs as the unprivileged "hop" user (hop/Dockerfile).
 # Docker's archive API preserves the uid/gid recorded in the tar and tarfile
@@ -65,6 +67,10 @@ QUEUE_NAME = "hop_waiting_queue"
 QUEUE_PROCESSING_NAME = f"{QUEUE_NAME}:processing"
 ALLOC_LOCK = "hop_alloc_lock"
 PORT_BASE = 61000
+# The HTTP routing configuration proxies /hop/0/../hop/30/ to
+# hop61000..hop61030. Ports are shared by every deployment on the daemon, so a
+# free one is searched across all of these, not just the first NB_HOP_INSTANCES.
+PORT_SLOTS = 31
 HOP_PROJECT_PATH = "/usr/local/tomcat/webapps/ROOT/config/projects/default"
 HOP_EXTERNAL_FILES_PATH = f"{HOP_PROJECT_PATH}/external_files"
 HOP_AUDIT_PATH = "/usr/local/tomcat/webapps/ROOT/audit/default"
@@ -253,9 +259,26 @@ def ensure_network(client, name):
         client.networks.create(name, driver="bridge")
 
 
-def list_hop_containers(client, running_only=False):
-    """Every Hop workspace container (running + stopped unless running_only)."""
-    return client.containers.list(all=not running_only, filters={"label": HOP_INSTANCE_LABEL})
+def container_project(container):
+    """The deployment a workspace belongs to, or None for a container without
+    the label, which no deployment adopts (it still holds its port)."""
+    return (container.labels or {}).get(PROJECT_LABEL)
+
+
+def list_hop_containers(client, running_only=False, all_projects=False):
+    """This deployment's Hop workspace containers (running + stopped unless
+    running_only).
+
+    Several deployments can share one Docker daemon and the same usernames,
+    so ownership and capacity are per project.
+    Only port reservation needs every project's containers (all_projects=True):
+    ``hop<port>`` names and published ports are host-wide.
+    """
+    containers = client.containers.list(all=not running_only, filters={"label": HOP_INSTANCE_LABEL})
+    if all_projects:
+        return containers
+    project = get_project_name()
+    return [c for c in containers if container_project(c) == project]
 
 
 def find_container(client, hop_instance_string):
@@ -431,7 +454,7 @@ def create_container(
             HOP_WORKSPACE_PUBLISH_PORT_LABEL: str(bool(publish_port)).lower(),
             # SPEED-948: label the owning instance explicitly because containers
             # created through the Docker SDK receive no Compose project identity.
-            "project": get_project_name(),
+            PROJECT_LABEL: get_project_name(),
         },
     )
 

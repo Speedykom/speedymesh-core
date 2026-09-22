@@ -292,15 +292,20 @@ def provision_hop_instance(username, user_id):
             existing_container = None
             assigned_port = None
 
-            all_containers = manager.list_hop_containers(client)
+            project = manager.get_project_name()
+            all_containers = manager.list_hop_containers(client, all_projects=True)
 
             for cont in all_containers:
                 cont_labels = cont.labels
 
-                # reserve ports from every container (running or stopped) so a stopped
-                # hop{port} container doesn't get its name reused and trigger a 409 on create
+                # reserve ports from every container (running or stopped), in every
+                # deployment on this daemon: hop{port} names and ports are host-wide
                 if "assigned_port" in cont_labels:
                     hop_instance_used_ports.add(cont_labels["assigned_port"])
+
+                # capacity and ownership are this deployment's own
+                if manager.container_project(cont) != project:
+                    continue
 
                 if cont.status == "running":
                     number_of_running_hop_instances += 1
@@ -353,7 +358,7 @@ def provision_hop_instance(username, user_id):
                     # below), so any failure before that leaves the position intact.
                     claimed_from_queue = True
 
-            for i in range(MAX_RUNNING_INSTANCES + 1):
+            for i in range(manager.PORT_SLOTS):
                 potential_port = str(manager.PORT_BASE + i)
                 if potential_port not in hop_instance_used_ports:
                     assigned_port = potential_port
@@ -1220,13 +1225,13 @@ class HopInstancesCheckout(APIView):
 
                     # reserve ports from all containers (running or stopped) so a
                     # stopped hop{port} name/port is never reused mid-allocation
-                    for container in manager.list_hop_containers(client):
+                    for container in manager.list_hop_containers(client, all_projects=True):
                         assigned_port_label = container.labels.get("assigned_port")
                         if assigned_port_label:
                             hop_instance_used_ports.add(assigned_port_label)
 
                     # Find an available port
-                    for i in range(MAX_RUNNING_INSTANCES + 1):
+                    for i in range(manager.PORT_SLOTS):
                         potential_port = str(manager.PORT_BASE + i)
                         if potential_port not in hop_instance_used_ports:
                             assigned_port = potential_port

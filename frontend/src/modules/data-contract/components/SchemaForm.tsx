@@ -81,7 +81,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
 
         {/* Physical Type */}
         <div>
-          <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
+          <label className="block text-[13px] font-medium text-ink mb-1.5">
             {t('dataContract.addDataContract.labels.physicalType')}{' '}
             <span className="text-red-500">*</span>
           </label>
@@ -108,7 +108,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
       {/* Properties section */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <p className="text-[13px] font-medium text-[#0B0B0B]">
+          <p className="text-[13px] font-medium text-ink">
             {t('dataContract.addDataContract.sections.properties')}
           </p>
           <Button
@@ -125,27 +125,27 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
         {/* Properties table */}
         {schema.properties.length > 0 ? (
           <div
-            className="border border-[#EBE6E8] rounded-[8px] overflow-hidden"
+            className="border border-hairline rounded-[8px] overflow-hidden"
             data-testid="dc-props-list"
           >
             <table className="w-full text-sm">
-              <thead className="bg-[#f9fafb]">
+              <thead className="bg-gray-50">
                 <tr>
-                  <th className="text-left px-4 py-3 text-[12px] font-medium text-[#717171]">
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-muted">
                     {t('dataContract.addDataContract.labels.propertyName')}
                   </th>
-                  <th className="text-left px-4 py-3 text-[12px] font-medium text-[#717171]">
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-muted">
                     {t('dataContract.addDataContract.labels.type')}
                   </th>
-                  <th className="text-left px-4 py-3 text-[12px] font-medium text-[#717171]">
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-muted">
                     {t('dataContract.addDataContract.labels.constraints')}
                   </th>
-                  <th className="px-4 py-3 text-[12px] font-medium text-[#717171] text-center w-20">
+                  <th className="px-4 py-3 text-[12px] font-medium text-muted text-center w-20">
                     {t('dataContract.addDataContract.labels.actions')}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EBE6E8]">
+              <tbody className="divide-y divide-hairline">
                 {schema.properties.map((property, index) => {
                   const typeInfo = LOGICAL_TYPES.find(
                     (lt) => lt.value === property.logicalType
@@ -154,9 +154,9 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
                   return (
                     <tr
                       key={`${property.name}-${index}`}
-                      className="hover:bg-[#f9fafb] transition-colors"
+                      className="hover:bg-gray-50 transition-colors"
                     >
-                      <td className="px-4 py-3 text-[13px] font-medium text-[#0B0B0B]">
+                      <td className="px-4 py-3 text-[13px] font-medium text-ink">
                         {property.name}
                       </td>
                       <td className="px-4 py-3">
@@ -210,7 +210,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
             </table>
           </div>
         ) : (
-          <div className="border border-dashed border-[#EBE6E8] rounded-[8px] p-6 text-center text-[13px] text-[#717171]">
+          <div className="border border-dashed border-hairline rounded-[8px] p-6 text-center text-[13px] text-muted">
             {t('dataContract.addDataContract.noProperties')}
           </div>
         )}

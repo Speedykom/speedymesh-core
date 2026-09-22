@@ -52,14 +52,6 @@
         "src/modules/backup/components/BackupCard.tsx",
         "src/modules/backup/views/dialog.tsx",
         "src/modules/backup/views/list.tsx",
-        "src/modules/data-contract/components/BasicInfoForm.tsx",
-        "src/modules/data-contract/components/ContractCard.tsx",
-        "src/modules/data-contract/components/DummyDataTableForm.tsx",
-        "src/modules/data-contract/components/PropertyForm.tsx",
-        "src/modules/data-contract/components/QualityCheckForm.tsx",
-        "src/modules/data-contract/components/RollbackButton.tsx",
-        "src/modules/data-contract/components/SchemaForm.tsx",
-        "src/modules/data-contract/views/list.tsx",
         "src/modules/data-product/components/CatalogCard.tsx",
         "src/modules/data-product/components/DataProductsView/AccessManagementDialog.tsx",
         "src/modules/data-product/components/DataProductsView/AccessRequestHistoryTab.tsx",
@@ -102,7 +94,6 @@
         "src/pages/charts/\\[id\\].tsx",
         "src/pages/dashboards/\\[id\\].tsx",
         "src/pages/data-catalog/index.tsx",
-        "src/pages/data-contracts/\\[id\\].tsx",
         "src/pages/data-products/\\[id\\].tsx",
         "src/pages/data-products/history/\\[id\\].tsx",
         "src/pages/home/activity.tsx",
@@ -111,8 +102,7 @@
         "src/common/components/SuperAdmin/create-tenant-modal.tsx",
         "src/common/components/SuperAdmin/remove-tenant-modal.tsx",
         "src/common/components/SuperAdmin/suspend-tenant-modal.tsx",
-        "src/common/components/SuperAdmin/tenant-detail-drawer.tsx",
-        "src/common/components/ui/DraftBanner.tsx"
+        "src/common/components/SuperAdmin/tenant-detail-drawer.tsx"
       ],
       "rules": {
         "no-restricted-syntax": "off"

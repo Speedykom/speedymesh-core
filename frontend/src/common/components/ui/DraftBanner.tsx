@@ -21,7 +21,7 @@ export const DraftBanner = ({
     >
       <div className="flex items-center gap-2.5 min-w-0">
         <FileClock className="w-4 h-4 text-primary shrink-0" />
-        <p className="text-[13px] text-[#0B0B0B] leading-5">
+        <p className="text-[13px] text-ink leading-5">
           {t('common.draftFoundMessage')}
         </p>
       </div>
@@ -30,7 +30,7 @@ export const DraftBanner = ({
           type="button"
           onClick={onDiscard}
           data-testid={testId ? `${testId}-discard` : undefined}
-          className="h-[30px] px-3 text-[13px] text-[#717171] hover:text-[#0B0B0B] transition-colors"
+          className="h-[30px] px-3 text-[13px] text-muted hover:text-ink transition-colors"
         >
           {t('common.startNew')}
         </button>

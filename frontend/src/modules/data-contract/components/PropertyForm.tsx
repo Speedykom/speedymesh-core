@@ -48,7 +48,7 @@ export const PropertyForm = ({
 
   return (
     <motion.div
-      className="mt-4 border border-[#EBE6E8] rounded-[8px] bg-white p-5 space-y-5"
+      className="mt-4 border border-hairline rounded-[8px] bg-white p-5 space-y-5"
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}
@@ -56,7 +56,7 @@ export const PropertyForm = ({
     >
       {/* Header */}
       <div className="flex items-center justify-between">
-        <p className="text-[13px] font-semibold text-[#0B0B0B] flex items-center gap-1.5">
+        <p className="text-[13px] font-semibold text-ink flex items-center gap-1.5">
           <Plus className="w-3.5 h-3.5 text-primary" />
           {editingProperty !== null
             ? t('dataContract.addDataContract.sections.editProperty')
@@ -93,7 +93,7 @@ export const PropertyForm = ({
 
       {/* Logical Type */}
       <div>
-        <label className="block text-[13px] font-medium text-[#0B0B0B] mb-2">
+        <label className="block text-[13px] font-medium text-ink mb-2">
           {t('dataContract.addDataContract.labels.logicalType')}
         </label>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
@@ -110,7 +110,7 @@ export const PropertyForm = ({
                 className={`flex items-center gap-1.5 px-2.5 py-2 rounded-[6px] border text-[12px] font-medium transition-colors ${
                   isSelected
                     ? 'border-primary bg-primary/8 text-primary'
-                    : 'border-[#EBE6E8] text-[#717171] hover:border-primary hover:text-primary'
+                    : 'border-hairline text-muted hover:border-primary hover:text-primary'
                 }`}
                 data-testid={`dc-prop-type-${type.value}`}
               >
@@ -131,7 +131,7 @@ export const PropertyForm = ({
 
       {/* Constraints */}
       <div>
-        <label className="block text-[13px] font-medium text-[#0B0B0B] mb-2">
+        <label className="block text-[13px] font-medium text-ink mb-2">
           {t('dataContract.addDataContract.labels.constraints')}
         </label>
         <div className="flex flex-wrap gap-2">
@@ -148,7 +148,7 @@ export const PropertyForm = ({
                 className={`flex items-center gap-1.5 px-3 h-[32px] rounded-[6px] border text-[12px] font-medium transition-colors ${
                   isSelected
                     ? 'border-primary bg-primary/8 text-primary'
-                    : 'border-[#EBE6E8] text-[#717171] hover:border-primary hover:text-primary'
+                    : 'border-hairline text-muted hover:border-primary hover:text-primary'
                 }`}
                 data-testid={`dc-prop-constraint-${constraint.value}`}
               >

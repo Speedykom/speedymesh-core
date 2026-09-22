@@ -103,7 +103,7 @@ const ConstraintPill: React.FC<{ text: string; onRemove: () => void }> = ({
   text,
   onRemove,
 }) => (
-  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-[#EBE6E8] text-[11px] text-[#717171]">
+  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-hairline text-[11px] text-muted">
     {text}
     <button
       type="button"
@@ -165,7 +165,7 @@ export const QualityCheckForm = ({
     <div className="space-y-5">
       {/* Header row */}
       <div className="flex items-center justify-between">
-        <p className="text-[13px] font-medium text-[#0B0B0B]">
+        <p className="text-[13px] font-medium text-ink">
           {t('dataContract.addDataContract.qualityChecksLabel')}
         </p>
         {!isAddingQualityCheck && (
@@ -183,38 +183,36 @@ export const QualityCheckForm = ({
 
       {/* Existing checks list */}
       {hasAnyQuality ? (
-        <div className="border border-[#EBE6E8] rounded-[8px] overflow-hidden">
+        <div className="border border-hairline rounded-[8px] overflow-hidden">
           <table className="w-full text-sm">
-            <thead className="bg-[#f9fafb]">
+            <thead className="bg-gray-50">
               <tr>
-                <th className="text-left px-4 py-3 text-[12px] font-medium text-[#717171]">
+                <th className="text-left px-4 py-3 text-[12px] font-medium text-muted">
                   {t('dataContract.addDataContract.qualityCheckNameLabel') ||
                     'Name'}
                 </th>
-                <th className="text-left px-4 py-3 text-[12px] font-medium text-[#717171] hidden md:table-cell">
+                <th className="text-left px-4 py-3 text-[12px] font-medium text-muted hidden md:table-cell">
                   {t(
                     'dataContract.addDataContract.qualityCheckDescriptionLabel'
                   ) || 'Description'}
                 </th>
-                <th className="text-left px-4 py-3 text-[12px] font-medium text-[#717171]">
+                <th className="text-left px-4 py-3 text-[12px] font-medium text-muted">
                   {t('dataContract.addDataContract.qualityCheckLevelLabel') ||
                     'Level'}
                 </th>
-                <th className="px-4 py-3 text-[12px] font-medium text-[#717171] text-center w-16">
+                <th className="px-4 py-3 text-[12px] font-medium text-muted text-center w-16">
                   {t('dataContract.editDataContract.actionsLabel') || 'Actions'}
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EBE6E8]">
+            <tbody className="divide-y divide-hairline">
               {formData.schema.quality.map((qc, qcIndex) => (
-                <tr key={`object-qc-${qcIndex}`} className="hover:bg-[#f9fafb]">
-                  <td className="px-4 py-3 text-[13px] text-[#0B0B0B]">
-                    {qc.name}
-                  </td>
-                  <td className="px-4 py-3 text-[13px] text-[#717171] hidden md:table-cell">
+                <tr key={`object-qc-${qcIndex}`} className="hover:bg-gray-50">
+                  <td className="px-4 py-3 text-[13px] text-ink">{qc.name}</td>
+                  <td className="px-4 py-3 text-[13px] text-muted hidden md:table-cell">
                     {qc.description || '—'}
                   </td>
-                  <td className="px-4 py-3 text-[13px] text-[#717171]">
+                  <td className="px-4 py-3 text-[13px] text-muted">
                     {t('dataContract.addDataContract.qualityCheckObjectLabel')}{' '}
                     : {formData.schema.name}
                   </td>
@@ -233,15 +231,15 @@ export const QualityCheckForm = ({
                 prop.quality?.map((qc, qcIndex) => (
                   <tr
                     key={`prop-${prop.name}-qc-${qcIndex}`}
-                    className="hover:bg-[#f9fafb]"
+                    className="hover:bg-gray-50"
                   >
-                    <td className="px-4 py-3 text-[13px] text-[#0B0B0B]">
+                    <td className="px-4 py-3 text-[13px] text-ink">
                       {qc.name}
                     </td>
-                    <td className="px-4 py-3 text-[13px] text-[#717171] hidden md:table-cell">
+                    <td className="px-4 py-3 text-[13px] text-muted hidden md:table-cell">
                       {qc.description || '—'}
                     </td>
-                    <td className="px-4 py-3 text-[13px] text-[#717171]">
+                    <td className="px-4 py-3 text-[13px] text-muted">
                       {t(
                         'dataContract.addDataContract.qualityCheckPropertyLabel'
                       )}{' '}
@@ -265,7 +263,7 @@ export const QualityCheckForm = ({
           </table>
         </div>
       ) : (
-        <p className="text-[13px] text-[#717171]">
+        <p className="text-[13px] text-muted">
           {t('dataContract.addDataContract.noQualityChecksAdded') ||
             'No quality checks added yet.'}
         </p>
@@ -273,7 +271,7 @@ export const QualityCheckForm = ({
 
       {/* Add new quality check form */}
       {isAddingQualityCheck && (
-        <div className="border border-[#EBE6E8] rounded-[8px] p-5 space-y-4 bg-white">
+        <div className="border border-hairline rounded-[8px] p-5 space-y-4 bg-white">
           {/* Check Name */}
           <Input
             type="text"
@@ -314,7 +312,7 @@ export const QualityCheckForm = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Level */}
             <div>
-              <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1">
+              <label className="block text-[13px] font-medium text-ink mb-1">
                 {t('dataContract.addDataContract.qualityCheckLevelLabel')}{' '}
                 <span className="text-red-500">*</span>
               </label>
@@ -342,7 +340,7 @@ export const QualityCheckForm = ({
 
             {/* Type */}
             <div>
-              <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1">
+              <label className="block text-[13px] font-medium text-ink mb-1">
                 {t('dataContract.addDataContract.qualityCheckTypeLabel') ||
                   'Type'}{' '}
                 <span className="text-red-500">*</span>
@@ -363,7 +361,7 @@ export const QualityCheckForm = ({
           {/* Property picker (only when level = Property) */}
           {newQualityCheck.level === 'Property' && (
             <div>
-              <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1">
+              <label className="block text-[13px] font-medium text-ink mb-1">
                 {t('dataContract.addDataContract.qualityCheckPropertyLabel')}{' '}
                 <span className="text-red-500">*</span>
               </label>
@@ -385,7 +383,7 @@ export const QualityCheckForm = ({
 
           {/* SQL Query */}
           <div>
-            <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1">
+            <label className="block text-[13px] font-medium text-ink mb-1">
               {t('dataContract.addDataContract.qualityCheckQueryLabel')}{' '}
               <span className="text-red-500">*</span>
             </label>
@@ -430,7 +428,7 @@ export const QualityCheckForm = ({
 
           {/* Constraints */}
           <div className="space-y-2">
-            <label className="block text-[13px] font-medium text-[#0B0B0B]">
+            <label className="block text-[13px] font-medium text-ink">
               {t('dataContract.addDataContract.qualityCheckConstraintsLabel')}
             </label>
             <div className="flex flex-wrap gap-2 items-end">

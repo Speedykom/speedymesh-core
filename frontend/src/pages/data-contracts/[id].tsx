@@ -206,7 +206,7 @@ export default function ContractDetailsPage() {
             />
             <PageHeading title={contract?.name ?? ''} className="mb-0" />
           </div>
-          <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+          <div className="bg-white rounded-[16px] border border-gray-200 min-h-[200px] flex items-center justify-center">
             <PageLoader />
           </div>
         </div>
@@ -347,7 +347,7 @@ export default function ContractDetailsPage() {
                 label: t('dataContractDetails.properties'),
                 value: schemaProperties.length,
                 icon: List,
-                accent: 'bg-[#00426b]/10 text-[#00426b]',
+                accent: 'bg-stat-navy/10 text-stat-navy',
               },
               {
                 label: t('dataContractDetails.versions'),
@@ -361,7 +361,7 @@ export default function ContractDetailsPage() {
                   'Active Consumers',
                 value: consumerProducts.length,
                 icon: Users,
-                accent: 'bg-[#655dfc]/10 text-[#655dfc]',
+                accent: 'bg-stat-violet/10 text-stat-violet',
               },
             ].map((stat) => (
               <StatCard
@@ -424,12 +424,12 @@ export default function ContractDetailsPage() {
                         ].map((field) => (
                           <div
                             key={field.label}
-                            className="border border-[#EBE6E8] rounded-[8px] p-4 flex flex-col gap-1"
+                            className="border border-hairline rounded-[8px] p-4 flex flex-col gap-1"
                           >
-                            <span className="text-[12px] font-semibold leading-4 text-[#717171]">
+                            <span className="text-[12px] font-semibold leading-4 text-muted">
                               {field.label}
                             </span>
-                            <span className="text-[14px] font-medium leading-5 text-[#0B0B0B] break-all">
+                            <span className="text-[14px] font-medium leading-5 text-ink break-all">
                               {field.value}
                             </span>
                           </div>
@@ -445,8 +445,8 @@ export default function ContractDetailsPage() {
                       }
                     >
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="border border-[#EBE6E8] rounded-[8px] p-4 flex flex-col gap-2">
-                          <span className="text-[12px] font-semibold leading-4 text-[#717171]">
+                        <div className="border border-hairline rounded-[8px] p-4 flex flex-col gap-2">
+                          <span className="text-[12px] font-semibold leading-4 text-muted">
                             {t('dataContractDetails.status')}
                           </span>
                           <span
@@ -460,12 +460,12 @@ export default function ContractDetailsPage() {
                             {contract.status}
                           </span>
                         </div>
-                        <div className="border border-[#EBE6E8] rounded-[8px] p-4 flex flex-col gap-2">
-                          <span className="text-[12px] font-semibold leading-4 text-[#717171]">
+                        <div className="border border-hairline rounded-[8px] p-4 flex flex-col gap-2">
+                          <span className="text-[12px] font-semibold leading-4 text-muted">
                             {t('dataContractDetails.contractOwner') ||
                               'Contract Owner'}
                           </span>
-                          <span className="text-[14px] font-medium leading-5 text-[#0B0B0B]">
+                          <span className="text-[14px] font-medium leading-5 text-ink">
                             {owner?.username ?? '—'}
                           </span>
                         </div>
@@ -476,7 +476,7 @@ export default function ContractDetailsPage() {
                     <Section
                       title={t('dataContractDetails.descriptionDetails')}
                     >
-                      <div className="divide-y divide-[#EBE6E8]">
+                      <div className="divide-y divide-hairline">
                         {[
                           {
                             label:
@@ -500,10 +500,10 @@ export default function ContractDetailsPage() {
                             key={label}
                             className="pt-4 pb-4 flex flex-col gap-1.5 last:pb-0 first:pt-0"
                           >
-                            <p className="text-xs font-semibold text-[#717171]">
+                            <p className="text-xs font-semibold text-muted">
                               {label}
                             </p>
-                            <p className="text-[14px] font-medium leading-5 text-[#0B0B0B]">
+                            <p className="text-[14px] font-medium leading-5 text-ink">
                               {value || '—'}
                             </p>
                           </div>
@@ -523,10 +523,10 @@ export default function ContractDetailsPage() {
                       }
                     >
                       {schemaProperties.length > 0 ? (
-                        <div className="border border-[#EBE6E8] rounded-[8px] overflow-hidden">
+                        <div className="border border-hairline rounded-[8px] overflow-hidden">
                           <div className="overflow-x-auto">
-                            <table className="min-w-full divide-y divide-[#EBE6E8]">
-                              <thead className="bg-[#f9fafb]">
+                            <table className="min-w-full divide-y divide-hairline">
+                              <thead className="bg-gray-50">
                                 <tr>
                                   {[
                                     t('dataContractDetails.columnName'),
@@ -536,14 +536,14 @@ export default function ContractDetailsPage() {
                                   ].map((h) => (
                                     <th
                                       key={h}
-                                      className="px-4 py-3 text-left text-[14px] font-medium text-[#0B0B0B] whitespace-nowrap"
+                                      className="px-4 py-3 text-left text-[14px] font-medium text-ink whitespace-nowrap"
                                     >
                                       {h}
                                     </th>
                                   ))}
                                 </tr>
                               </thead>
-                              <tbody className="bg-white divide-y divide-[#EBE6E8]">
+                              <tbody className="bg-white divide-y divide-hairline">
                                 {schemaProperties.map(
                                   (
                                     field: Record<string, any>,
@@ -576,22 +576,22 @@ export default function ContractDetailsPage() {
                                     return (
                                       <tr
                                         key={index}
-                                        className="hover:bg-[#f9fafb] transition-colors"
+                                        className="hover:bg-gray-50 transition-colors"
                                       >
                                         {/* Column Name */}
                                         <td className="px-4 py-3 whitespace-nowrap">
-                                          <span className="text-[14px] font-semibold text-[#0B0B0B]">
+                                          <span className="text-[14px] font-semibold text-ink">
                                             {field.name}
                                           </span>
                                         </td>
                                         {/* Data Type */}
                                         <td className="px-4 py-3 whitespace-nowrap">
                                           {field.logicalType ? (
-                                            <span className="inline-block text-[12px] font-semibold px-2 py-1 rounded-[4px] bg-[#dbeafe] text-[#193cb8] leading-4">
+                                            <span className="inline-block text-[12px] font-semibold px-2 py-1 rounded-[4px] bg-blue-100 text-pill-blue leading-4">
                                               {field.logicalType}
                                             </span>
                                           ) : (
-                                            <span className="text-[14px] text-[#717171]">
+                                            <span className="text-[14px] text-muted">
                                               —
                                             </span>
                                           )}
@@ -603,14 +603,14 @@ export default function ContractDetailsPage() {
                                               {constraintList.map((c, ci) => (
                                                 <span
                                                   key={ci}
-                                                  className="inline-block text-[12px] font-semibold px-2 py-1 rounded-[4px] bg-[#ffedd4] text-[#9f2d00] leading-4 whitespace-nowrap"
+                                                  className="inline-block text-[12px] font-semibold px-2 py-1 rounded-[4px] bg-orange-100 text-pill-orange leading-4 whitespace-nowrap"
                                                 >
                                                   {c}
                                                 </span>
                                               ))}
                                             </div>
                                           ) : (
-                                            <span className="text-[14px] text-[#717171]">
+                                            <span className="text-[14px] text-muted">
                                               —
                                             </span>
                                           )}
@@ -624,7 +624,7 @@ export default function ContractDetailsPage() {
                           </div>
                         </div>
                       ) : (
-                        <div className="border border-[#EBE6E8] rounded-[8px]">
+                        <div className="border border-hairline rounded-[8px]">
                           <EmptyState
                             variant="flat"
                             icon={Database}
@@ -641,22 +641,22 @@ export default function ContractDetailsPage() {
                           t('dataContractDetails.exampleData') || 'Example Data'
                         }
                       >
-                        <div className="border border-[#EBE6E8] rounded-[8px] overflow-hidden">
+                        <div className="border border-hairline rounded-[8px] overflow-hidden">
                           <div className="overflow-x-auto">
-                            <table className="min-w-full divide-y divide-[#EBE6E8]">
-                              <thead className="bg-[#f9fafb]">
+                            <table className="min-w-full divide-y divide-hairline">
+                              <thead className="bg-gray-50">
                                 <tr>
                                   {schemaProperties.map((prop: any) => (
                                     <th
                                       key={prop.name}
-                                      className="px-4 py-3 text-left text-[14px] font-medium text-[#0B0B0B] whitespace-nowrap"
+                                      className="px-4 py-3 text-left text-[14px] font-medium text-ink whitespace-nowrap"
                                     >
                                       {prop.name}
                                     </th>
                                   ))}
                                 </tr>
                               </thead>
-                              <tbody className="bg-white divide-y divide-[#EBE6E8]">
+                              <tbody className="bg-white divide-y divide-hairline">
                                 {contract.schema.example.map(
                                   (
                                     row: Record<string, any>,
@@ -664,12 +664,12 @@ export default function ContractDetailsPage() {
                                   ) => (
                                     <tr
                                       key={rowIdx}
-                                      className="hover:bg-[#f9fafb] transition-colors"
+                                      className="hover:bg-gray-50 transition-colors"
                                     >
                                       {schemaProperties.map((prop: any) => (
                                         <td
                                           key={prop.name}
-                                          className="px-4 py-3 text-[14px] text-[#0B0B0B] whitespace-nowrap"
+                                          className="px-4 py-3 text-[14px] text-ink whitespace-nowrap"
                                         >
                                           {row[prop.name] ?? '—'}
                                         </td>
@@ -703,10 +703,10 @@ export default function ContractDetailsPage() {
                           }
                         >
                           {hasQualityChecks ? (
-                            <div className="border border-[#EBE6E8] rounded-[8px] overflow-hidden">
+                            <div className="border border-hairline rounded-[8px] overflow-hidden">
                               <div className="overflow-x-auto">
-                                <table className="min-w-full divide-y divide-[#EBE6E8]">
-                                  <thead className="bg-[#f9fafb]">
+                                <table className="min-w-full divide-y divide-hairline">
+                                  <thead className="bg-gray-50">
                                     <tr>
                                       {[
                                         'qualityCheckNameLabel',
@@ -716,7 +716,7 @@ export default function ContractDetailsPage() {
                                       ].map((key) => (
                                         <th
                                           key={key}
-                                          className="px-4 py-3 text-left text-[14px] font-medium text-[#0B0B0B]"
+                                          className="px-4 py-3 text-left text-[14px] font-medium text-ink"
                                         >
                                           {t(
                                             `dataContract.addDataContract.${key}`
@@ -725,22 +725,22 @@ export default function ContractDetailsPage() {
                                       ))}
                                     </tr>
                                   </thead>
-                                  <tbody className="bg-white divide-y divide-[#EBE6E8]">
+                                  <tbody className="bg-white divide-y divide-hairline">
                                     {contract.schema?.quality?.map((qc, qi) => (
                                       <tr
                                         key={`obj-qc-${qi}`}
-                                        className="hover:bg-[#f9fafb] transition-colors"
+                                        className="hover:bg-gray-50 transition-colors"
                                       >
-                                        <td className="px-4 py-3 text-[14px] text-[#0B0B0B]">
+                                        <td className="px-4 py-3 text-[14px] text-ink">
                                           {qc.name}
                                         </td>
-                                        <td className="px-4 py-3 text-[14px] text-[#0B0B0B]">
+                                        <td className="px-4 py-3 text-[14px] text-ink">
                                           {contract.schema.name}
                                         </td>
-                                        <td className="px-4 py-3 text-[14px] text-[#0B0B0B]">
+                                        <td className="px-4 py-3 text-[14px] text-ink">
                                           {qc.query}
                                         </td>
-                                        <td className="px-4 py-3 text-[14px] text-[#0B0B0B]">
+                                        <td className="px-4 py-3 text-[14px] text-ink">
                                           {Object.keys(qc)
                                             .filter(
                                               (k) =>
@@ -764,18 +764,18 @@ export default function ContractDetailsPage() {
                                           (qc: any, qi: number) => (
                                             <tr
                                               key={`prop-${pi}-qc-${qi}`}
-                                              className="hover:bg-[#f9fafb] transition-colors"
+                                              className="hover:bg-gray-50 transition-colors"
                                             >
-                                              <td className="px-4 py-3 text-[14px] text-[#0B0B0B]">
+                                              <td className="px-4 py-3 text-[14px] text-ink">
                                                 {qc.name}
                                               </td>
-                                              <td className="px-4 py-3 text-[14px] text-[#0B0B0B]">
+                                              <td className="px-4 py-3 text-[14px] text-ink">
                                                 {prop.name}
                                               </td>
-                                              <td className="px-4 py-3 text-[14px] text-[#0B0B0B]">
+                                              <td className="px-4 py-3 text-[14px] text-ink">
                                                 {qc.query}
                                               </td>
-                                              <td className="px-4 py-3 text-[14px] text-[#0B0B0B]">
+                                              <td className="px-4 py-3 text-[14px] text-ink">
                                                 {Object.keys(qc)
                                                   .filter(
                                                     (k) =>
@@ -800,7 +800,7 @@ export default function ContractDetailsPage() {
                               </div>
                             </div>
                           ) : (
-                            <div className="border border-[#EBE6E8] rounded-[8px]">
+                            <div className="border border-hairline rounded-[8px]">
                               <EmptyState
                                 variant="flat"
                                 icon={Shield}
@@ -864,21 +864,21 @@ export default function ContractDetailsPage() {
                                 <div className="flex items-start justify-between">
                                   <div className="flex flex-col gap-2">
                                     <div className="flex items-center gap-2">
-                                      <span className="text-[16px] font-bold leading-6 text-[#0B0B0B]">
+                                      <span className="text-[16px] font-bold leading-6 text-ink">
                                         {versionLabel}
                                       </span>
                                       {isCurrent ? (
-                                        <span className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 bg-[#dcfce7] text-primary">
+                                        <span className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 bg-green-100 text-primary">
                                           {t('dataContractDetails.current')}
                                         </span>
                                       ) : (
-                                        <span className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 bg-[#f3f4f6] text-[#1e2939]">
+                                        <span className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 bg-gray-100 text-slate-800">
                                           {t('dataContractDetails.previous') ||
                                             'Previous'}
                                         </span>
                                       )}
                                     </div>
-                                    <span className="text-[14px] leading-5 text-[#717171]">
+                                    <span className="text-[14px] leading-5 text-muted">
                                       {t('dataContractDetails.released') ||
                                         'Released'}
                                       :{' '}
@@ -887,7 +887,7 @@ export default function ContractDetailsPage() {
                                       ).toLocaleString('en-GB')}
                                     </span>
                                   </div>
-                                  <span className="text-[14px] font-medium leading-5 text-[#0B0B0B]">
+                                  <span className="text-[14px] font-medium leading-5 text-ink">
                                     {version.size != null
                                       ? `${version.size} bytes`
                                       : '—'}
@@ -895,7 +895,7 @@ export default function ContractDetailsPage() {
                                 </div>
 
                                 {/* Divider + actions row */}
-                                <div className="border-t border-[#EBE6E8] pt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                <div className="border-t border-hairline pt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                                   <div className="flex items-center gap-2 flex-wrap">
                                     {/* View Diff — available for all but the oldest version */}
                                     {revIdx < versions.length - 1 && (
@@ -960,7 +960,7 @@ export default function ContractDetailsPage() {
                                 'Total Versions',
                               value: versions.length,
                               icon: History,
-                              accent: 'bg-[#00426b]/10 text-[#00426b]',
+                              accent: 'bg-stat-navy/10 text-stat-navy',
                             },
                             {
                               label:
@@ -983,7 +983,7 @@ export default function ContractDetailsPage() {
                         </div>
                       </>
                     ) : (
-                      <div className="border border-[#EBE6E8] rounded-[8px]">
+                      <div className="border border-hairline rounded-[8px]">
                         <EmptyState
                           variant="flat"
                           icon={History}
@@ -1030,7 +1030,7 @@ export default function ContractDetailsPage() {
                         }
                       >
                         {/* Subtitle */}
-                        <p className="text-[14px] leading-5 text-[#717171] -mt-2">
+                        <p className="text-[14px] leading-5 text-muted -mt-2">
                           {t(
                             'dataContractDetails.linkedDataProductsSubtitle'
                           ) || 'Data products linked to this data contract.'}
@@ -1076,12 +1076,12 @@ export default function ContractDetailsPage() {
 
                         {/* Table */}
                         {consumerProducts.length > 0 ? (
-                          <div className="border border-[#EBE6E8] rounded-[8px] overflow-hidden">
+                          <div className="border border-hairline rounded-[8px] overflow-hidden">
                             <div className="overflow-x-auto">
                               <table className="min-w-full">
                                 {/* Header */}
                                 <thead>
-                                  <tr className="bg-[#f9fafb] border-b border-[#EBE6E8]">
+                                  <tr className="bg-gray-50 border-b border-hairline">
                                     {[
                                       t('dataContractDetails.dataProduct') ||
                                         'Data Product',
@@ -1095,7 +1095,7 @@ export default function ContractDetailsPage() {
                                     ].map((h) => (
                                       <th
                                         key={h}
-                                        className="px-4 py-3 text-left text-[14px] font-medium text-[#0B0B0B] whitespace-nowrap"
+                                        className="px-4 py-3 text-left text-[14px] font-medium text-ink whitespace-nowrap"
                                       >
                                         {h}
                                       </th>
@@ -1127,7 +1127,7 @@ export default function ContractDetailsPage() {
                                       return (
                                         <tr
                                           key={product.id}
-                                          className="border-b border-[#EBE6E8]"
+                                          className="border-b border-hairline"
                                           style={{
                                             background:
                                               idx % 2 === 0
@@ -1140,10 +1140,10 @@ export default function ContractDetailsPage() {
                                             className="px-4 py-3"
                                             style={{ minWidth: 220 }}
                                           >
-                                            <span className="block text-[13px] font-semibold text-[#0B0B0B] leading-5">
+                                            <span className="block text-[13px] font-semibold text-ink leading-5">
                                               {product.name}
                                             </span>
-                                            <span className="block text-[11px] text-[#717171] leading-4 mt-0.5 whitespace-nowrap">
+                                            <span className="block text-[11px] text-muted leading-4 mt-0.5 whitespace-nowrap">
                                               Owner: {ownerName}
                                             </span>
                                           </td>
@@ -1152,7 +1152,7 @@ export default function ContractDetailsPage() {
                                             className="px-4 py-3"
                                             style={{ minWidth: 160 }}
                                           >
-                                            <span className="text-[12px] text-[#717171] leading-5">
+                                            <span className="text-[12px] text-muted leading-5">
                                               {product.data_pipeline || '—'}
                                             </span>
                                           </td>
@@ -1181,7 +1181,7 @@ export default function ContractDetailsPage() {
                                           </td>
                                           {/* Last Run */}
                                           <td
-                                            className="px-4 py-3 text-[12px] text-[#717171] whitespace-nowrap"
+                                            className="px-4 py-3 text-[12px] text-muted whitespace-nowrap"
                                             style={{ minWidth: 100 }}
                                           >
                                             {product.last_update
@@ -1196,13 +1196,13 @@ export default function ContractDetailsPage() {
                                             style={{ minWidth: 80 }}
                                           >
                                             {product.version ? (
-                                              <span className="inline-flex items-center h-[22px] px-2 rounded-full text-[11px] font-semibold bg-[#f0fdf4] text-primary whitespace-nowrap">
+                                              <span className="inline-flex items-center h-[22px] px-2 rounded-full text-[11px] font-semibold bg-green-50 text-primary whitespace-nowrap">
                                                 {product.version.startsWith('v')
                                                   ? product.version
                                                   : `v${product.version}`}
                                               </span>
                                             ) : (
-                                              <span className="text-[12px] text-[#717171]">
+                                              <span className="text-[12px] text-muted">
                                                 —
                                               </span>
                                             )}
@@ -1216,7 +1216,7 @@ export default function ContractDetailsPage() {
                             </div>
                           </div>
                         ) : (
-                          <div className="border border-[#EBE6E8] rounded-[8px]">
+                          <div className="border border-hairline rounded-[8px]">
                             <EmptyState
                               variant="flat"
                               icon={Package}

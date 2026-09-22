@@ -68,4 +68,9 @@
   --color-status-purple-border: 235 213 231; /* #ebd5e7 */
   --color-status-blue-bg: 235 239 254; /* #ebeffe */
   --color-status-blue-border: 208 218 246; /* #d0daf6 */
+
+  --color-stat-navy: 0 66 107; /* #00426b */
+  --color-stat-violet: 101 93 252; /* #655dfc */
+  --color-pill-blue: 25 60 184; /* #193cb8 */
+  --color-pill-orange: 159 45 0; /* #9f2d00 */
 }

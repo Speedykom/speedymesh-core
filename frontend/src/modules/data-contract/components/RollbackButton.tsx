@@ -58,14 +58,9 @@ export function RollbackButton({
           message={
             <>
               {t('dataContract.rollback.confirmMessage')}{' '}
-              <span className="font-semibold text-[#0B0B0B]">
-                {contractName}
-              </span>{' '}
+              <span className="font-semibold text-ink">{contractName}</span>{' '}
               {t('dataContract.rollback.toVersion')}{' '}
-              <span className="font-semibold text-[#0B0B0B]">
-                {versionLabel}
-              </span>
-              .
+              <span className="font-semibold text-ink">{versionLabel}</span>.
             </>
           }
           warning={t('dataContract.rollback.warningUndo')}
@@ -73,9 +68,7 @@ export function RollbackButton({
           confirmationPrompt={
             <>
               {t('dataContract.rollback.typeToConfirm')}{' '}
-              <span className="font-bold text-[#0B0B0B]">
-                &quot;rollback&quot;
-              </span>{' '}
+              <span className="font-bold text-ink">&quot;rollback&quot;</span>{' '}
               {t('dataContract.rollback.toConfirmSuffix')}
             </>
           }

@@ -31,7 +31,7 @@ export const DummyDataTableForm = ({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-[13px] font-medium text-[#0B0B0B]">
+        <p className="text-[13px] font-medium text-ink">
           {t('dataContract.addDataContract.sections.sampleData')}
         </p>
         <Button
@@ -48,35 +48,35 @@ export const DummyDataTableForm = ({
 
       {formData.schema.properties.length > 0 ? (
         <div
-          className="border border-[#EBE6E8] rounded-[8px] overflow-hidden"
+          className="border border-hairline rounded-[8px] overflow-hidden"
           data-testid="dc-sample-table"
         >
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-[#f9fafb]">
+              <thead className="bg-gray-50">
                 <tr>
                   {formData.schema.properties.map((prop) => (
                     <th
                       key={prop.name}
-                      className="text-left px-4 py-3 text-[12px] font-medium text-[#717171] whitespace-nowrap min-w-[140px]"
+                      className="text-left px-4 py-3 text-[12px] font-medium text-muted whitespace-nowrap min-w-[140px]"
                     >
                       {prop.name}{' '}
-                      <span className="font-normal text-[#717171]/60">
+                      <span className="font-normal text-muted/60">
                         ({prop.logicalType.toUpperCase()})
                       </span>
                     </th>
                   ))}
-                  <th className="px-4 py-3 text-[12px] font-medium text-[#717171] text-center w-16">
+                  <th className="px-4 py-3 text-[12px] font-medium text-muted text-center w-16">
                     {t('dataContract.addDataContract.labels.actions')}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EBE6E8]">
+              <tbody className="divide-y divide-hairline">
                 <AnimatePresence>
                   {dummyRows.map((row, rowIndex) => (
                     <motion.tr
                       key={rowIndex}
-                      className="hover:bg-[#f9fafb] transition-colors"
+                      className="hover:bg-gray-50 transition-colors"
                       initial={{ opacity: 0, y: -8 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 8 }}
@@ -121,7 +121,7 @@ export const DummyDataTableForm = ({
           </div>
         </div>
       ) : (
-        <div className="border border-dashed border-[#EBE6E8] rounded-[8px] p-6 text-center text-[13px] text-[#717171]">
+        <div className="border border-dashed border-hairline rounded-[8px] p-6 text-center text-[13px] text-muted">
           {t('dataContract.addDataContract.defineProperties')}
         </div>
       )}

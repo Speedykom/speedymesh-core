@@ -103,13 +103,13 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
               : undefined
           }
           inputClassName={
-            readOnlyName ? 'bg-gray-100 text-[#717171] cursor-not-allowed' : ''
+            readOnlyName ? 'bg-gray-100 text-muted cursor-not-allowed' : ''
           }
         />
 
         {/* Status pills */}
         <div>
-          <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
+          <label className="block text-[13px] font-medium text-ink mb-1.5">
             {t('dataContract.addDataContract.labels.contractStatus')}{' '}
             <span className="text-red-500">*</span>
           </label>
@@ -143,7 +143,7 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
 
       {/* Description */}
       <div className="space-y-4 pt-1">
-        <p className="text-[13px] font-medium text-[#0B0B0B]">
+        <p className="text-[13px] font-medium text-ink">
           {t('dataContract.addDataContract.sections.description')}{' '}
           <span className="text-red-500">*</span>
         </p>

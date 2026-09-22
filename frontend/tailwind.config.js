@@ -148,6 +148,24 @@ module.exports = {
           bg: c('status-blue-bg'),
           border: c('status-blue-border'),
         },
+
+        // Stat-card accent pair (icon + its 10%-opacity chip background),
+        // reused across the home dashboard and data-contract stat rows.
+        'stat-navy': {
+          DEFAULT: c('stat-navy'),
+        },
+        'stat-violet': {
+          DEFAULT: c('stat-violet'),
+        },
+
+        // Text color paired with default-palette pill backgrounds
+        // (blue-100/orange-100) in the data-contract badges.
+        'pill-blue': {
+          DEFAULT: c('pill-blue'),
+        },
+        'pill-orange': {
+          DEFAULT: c('pill-orange'),
+        },
       },
 
       boxShadow: {

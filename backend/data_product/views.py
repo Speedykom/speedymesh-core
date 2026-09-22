@@ -1359,8 +1359,7 @@ class DataProductViewSet(ViewSet):
             ).strip()
             launch_url = ""
             if data_lens_base_url:
-                separator = "&" if "?" in data_lens_base_url else "?"
-                launch_url = f"{data_lens_base_url}{separator}speedymesh_launch={launch_token}"
+                launch_url = f"{data_lens_base_url}#speedymesh_launch={launch_token}"
 
             return Response(
                 {

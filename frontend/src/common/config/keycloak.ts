@@ -1,7 +1,5 @@
 import Keycloak, { KeycloakInitOptions } from 'keycloak-js';
-import getConfig from 'next/config';
-
-const { publicRuntimeConfig } = getConfig();
+import { getPublicEnv } from '@/common/config/public-env';
 
 let instance: Keycloak | null = null;
 let initialized = false;
@@ -12,17 +10,16 @@ const getKeycloak = (): Keycloak => {
   }
 
   if (!instance) {
-    const url = publicRuntimeConfig.NEXT_PUBLIC_KEYCLOAK_URL;
-    const realm = publicRuntimeConfig.NEXT_PUBLIC_KEYCLOAK_REALM;
-    const clientId = publicRuntimeConfig.NEXT_PUBLIC_KEYCLOAK_CLIENT_ID;
+    const url = getPublicEnv('NEXT_PUBLIC_KEYCLOAK_URL');
+    const realm = getPublicEnv('NEXT_PUBLIC_KEYCLOAK_REALM');
+    const clientId = getPublicEnv('NEXT_PUBLIC_KEYCLOAK_CLIENT_ID');
 
-    const missing = [
-      !url && 'NEXT_PUBLIC_KEYCLOAK_URL',
-      !realm && 'NEXT_PUBLIC_KEYCLOAK_REALM',
-      !clientId && 'NEXT_PUBLIC_KEYCLOAK_CLIENT_ID',
-    ].filter(Boolean);
-
-    if (missing.length > 0) {
+    if (!url || !realm || !clientId) {
+      const missing = [
+        !url && 'NEXT_PUBLIC_KEYCLOAK_URL',
+        !realm && 'NEXT_PUBLIC_KEYCLOAK_REALM',
+        !clientId && 'NEXT_PUBLIC_KEYCLOAK_CLIENT_ID',
+      ].filter(Boolean);
       throw new Error(
         `Keycloak is not configured, missing: ${missing.join(', ')}`
       );

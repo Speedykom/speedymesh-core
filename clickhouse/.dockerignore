@@ -1,0 +1,5 @@
+# Only the configuration goes into the image: data/ and logs/ below
+# <deployment type>/ are a running server's state.
+*
+!Dockerfile
+!config.d

@@ -4,7 +4,7 @@ import {
   fetchBaseQuery,
   FetchBaseQueryError,
 } from '@reduxjs/toolkit/query/react';
-import getConfig from 'next/config';
+import { getPublicEnv } from '@/common/config/public-env';
 import router from 'next/router';
 import secureLocalStorage from 'react-secure-storage';
 import { reportApiFailure } from '../utils/apiFailure';
@@ -13,10 +13,8 @@ import {
   serverUnavailableDetected,
 } from './connectivitySlice';
 
-const { publicRuntimeConfig } = getConfig();
-
 export const baseQueryWithAuthHeader = fetchBaseQuery({
-  baseUrl: `${publicRuntimeConfig.NEXT_PUBLIC_BASE_URL}/api/`,
+  baseUrl: `${getPublicEnv('NEXT_PUBLIC_BASE_URL')}/api/`,
   prepareHeaders: (headers, { endpoint }) => {
     const tokens = secureLocalStorage.getItem('tokens') as {
       accessToken: string;
@@ -86,7 +84,7 @@ async function tryRefreshToken(): Promise<RefreshOutcome> {
   try {
     // Route through the backend — it holds the client_secret Keycloak requires
     const res = await fetch(
-      `${publicRuntimeConfig.NEXT_PUBLIC_BASE_URL}/api/auth/key-auth`,
+      `${getPublicEnv('NEXT_PUBLIC_BASE_URL')}/api/auth/key-auth`,
       {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },

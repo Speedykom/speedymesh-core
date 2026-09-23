@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import getConfig from 'next/config';
+import { getPublicEnv } from '@/common/config/public-env';
 import { useTranslation } from 'react-i18next';
 import {
   BarChart2,
@@ -364,7 +364,7 @@ const ChartCard = ({ item }: { item: ChartItem }) => {
   const { t } = useTranslation();
   const router = useRouter();
 
-  const chartUrl = `${process.env.NEXT_PUBLIC_SUPERSET_URL}${item.slice_url || '#'}`;
+  const chartUrl = `${getPublicEnv('NEXT_PUBLIC_SUPERSET_URL')}${item.slice_url || '#'}`;
   const category = getChartCategory(item.viz_type);
   const { bg, accent, Icon } = CHART_STYLES[category];
   const createdByName = item.created_by
@@ -466,7 +466,6 @@ const EnabledChartList = ({
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const { data, isFetching } = useGetChartsQuery(searchQuery);
-  const { publicRuntimeConfig } = getConfig();
 
   const [vizTypeFilter, setVizTypeFilter] = useState('all');
   const [sortBy, setSortBy] = useState<ChartSortOption>('default');
@@ -574,7 +573,7 @@ const EnabledChartList = ({
                 icon={BarChart2}
                 onClick={() =>
                   window.open(
-                    `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/add`,
+                    `${getPublicEnv('NEXT_PUBLIC_SUPERSET_URL')}/chart/add`,
                     '_blank'
                   )
                 }

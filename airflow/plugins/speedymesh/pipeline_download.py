@@ -12,7 +12,17 @@ from speedymesh.pipeline_rewrite import rewrite_pipeline_content
 task_logger = logging.getLogger("airflow.task")
 
 PIPELINES_BUCKET = "pipelines"
+# The Hop project the airflow-hop plugin resolves pipelines against (its
+# configuration is baked into the image). Downloads go into pipelines/ under
+# it, the airflow_hop_pipelines volume, so they never mix
+# with the project's own configuration files.
 HOP_PROJECT_DIR = "/hop/config/projects/default"
+PIPELINES_DIR = "pipelines"
+
+
+def pipeline_project_path(user_id: str, pipeline_file: str) -> str:
+    """The pipeline's path inside the Hop project, as the Hop task names it."""
+    return f"{PIPELINES_DIR}/{user_id}/{pipeline_file}"
 
 
 def pipeline_target_path(user_id: str, pipeline_file: str) -> str:
@@ -21,7 +31,7 @@ def pipeline_target_path(user_id: str, pipeline_file: str) -> str:
     Shared with the DAG builder so the lineage extraction reads exactly the file
     the Hop task runs, rather than rebuilding the path from its own assumptions.
     """
-    return os.path.join(HOP_PROJECT_DIR, user_id, pipeline_file)
+    return os.path.join(HOP_PROJECT_DIR, pipeline_project_path(user_id, pipeline_file))
 
 
 def download_pipeline(user_id: str, pipeline_file: str) -> str:

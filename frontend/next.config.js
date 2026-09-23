@@ -13,22 +13,8 @@ const nextConfig = {
     contentDispositionType: 'attachment',
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
   },
-  serverRuntimeConfig: {
-    NEXT_PRIVATE_BASE_URL: process.env.NEXT_PRIVATE_BASE_URL,
-  },
-  publicRuntimeConfig: {
-    NEXT_PUBLIC_MINIO_URL: process.env.NEXT_PUBLIC_MINIO_URL,
-    NEXT_PUBLIC_BASE_URL: process.env.NEXT_PUBLIC_BASE_URL,
-    NEXT_PUBLIC_MODULES: process.env.NEXT_PUBLIC_MODULES,
-    NEXT_PUBLIC_SUPERSET_URL: process.env.NEXT_PUBLIC_SUPERSET_URL,
-    NEXT_PUBLIC_SUPERSET_GUEST_URL: process.env.NEXT_PUBLIC_SUPERSET_GUEST_URL,
-    NEXT_PUBLIC_HOP_UI: process.env.NEXT_PUBLIC_HOP_UI,
-    NEXT_PUBLIC_KEYCLOAK_URL: process.env.NEXT_PUBLIC_KEYCLOAK_URL,
-    NEXT_PUBLIC_KEYCLOAK_REALM: process.env.NEXT_PUBLIC_KEYCLOAK_REALM,
-    NEXT_PUBLIC_KEYCLOAK_CLIENT_ID: process.env.NEXT_PUBLIC_KEYCLOAK_CLIENT_ID,
-    NEXT_PUBLIC_NGINX_DATAHUB_DOMAIN_NAME:
-      process.env.NEXT_PUBLIC_NGINX_DATAHUB_DOMAIN_NAME,
-  },
+  // No runtime config here: the browser reads its configuration at runtime
+  // through src/common/config/public-env.ts.
 };
 
 module.exports = nextConfig;

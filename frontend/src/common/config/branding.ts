@@ -1,13 +1,15 @@
+import { getPublicEnv } from './public-env';
+
 // Central accessor for per-deployment branding / white-labelling.
 //
-// The active theme is selected at build time via the NEXT_PUBLIC_FRONTEND_THEME
-// build input (defaults to "speedymesh"). Each theme's branding lives in a
-// tracked source file under `frontend/themes/<name>/config.json`. The registry
-// below discovers every such file at build time (webpack's require.context),
-// so publishing a new theme — including one a deployment manifest compiles in
-// needs no import or registry
-// entry here. Branding is baked into the image at build time (no runtime
-// flash). Theme configuration follows BrandingConfig below.
+// The active theme is selected at runtime by NEXT_PUBLIC_FRONTEND_THEME
+// (defaults to "speedymesh"), read through public-env.ts, so one image serves
+// every deployment. Each theme's branding lives in a tracked source file under
+// `frontend/themes/<name>/config.json`. The registry below bundles every such
+// file at build time (webpack's require.context), so publishing a new theme —
+// needs no import or registry entry here. The server
+// renders the selected theme into the page (_document.tsx), so there is no
+// flash of another brand. Theme configuration follows BrandingConfig below.
 const themeContext = require.context(
   '../../../themes',
   true,
@@ -22,10 +24,10 @@ for (const key of themeContext.keys()) {
 }
 
 const DEFAULT_THEME = 'speedymesh';
-// NEXT_PUBLIC_* is inlined by Next at build time.
-const SELECTED_THEME = process.env.NEXT_PUBLIC_FRONTEND_THEME || DEFAULT_THEME;
+const SELECTED_THEME =
+  getPublicEnv('NEXT_PUBLIC_FRONTEND_THEME') || DEFAULT_THEME;
 
-const COHIS_ENV = process.env.NEXT_PUBLIC_COHIS;
+const COHIS_ENV = getPublicEnv('NEXT_PUBLIC_COHIS');
 const COHIS_DEPLOYMENT_ENABLED =
   COHIS_ENV !== undefined &&
   ['1', 'true', 'yes'].includes(COHIS_ENV.toLowerCase());

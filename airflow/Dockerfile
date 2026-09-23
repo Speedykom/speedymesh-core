@@ -15,4 +15,23 @@ RUN pip install --no-cache-dir \
         --requirement /requirements.txt \
     && pip check
 
+# Application code and configuration, baked into the image. The runtime mounts the
+# same paths from the checkout so a laptop still picks up edits live.
+# dag_configs and logs are state, in volumes; .dockerignore keeps them
+# (and factory-generated DAG files a checkout may still hold) out of the image.
+COPY --chown=airflow:root airflow.cfg webserver_config.py /opt/airflow/
+COPY --chown=airflow:root dags/ /opt/airflow/dags/
+COPY --chown=airflow:root plugins/ /opt/airflow/plugins/
+COPY --chown=airflow:root scripts/ /opt/airflow/scripts/
+
+# The Hop configuration the airflow-hop plugin reads to build each pipeline's
+# XML (hop_home /hop in AIRFLOW_CONN_HOP_DEFAULT): the project list, the
+# default project and its run configurations (Phase 4c; the hop_config
+# context is ./hop/config). Only these files: a
+# checkout's hop/config may still hold pipelines downloaded before 4c. The
+# pipelines themselves are state, the airflow_hop_pipelines volume at
+# projects/default/pipelines.
+COPY --from=hop_config --chown=airflow:root hop-config.json /hop/config/
+COPY --from=hop_config --chown=airflow:root projects/default/project-config.json projects/default/metadata.json /hop/config/projects/default/
+
 CMD ["webserver"]

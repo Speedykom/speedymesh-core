@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useGetDashboardsQuery } from '../superset';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ListDashboardCard } from './list/ListDashboardCard';
-import getConfig from 'next/config';
+import { getPublicEnv } from '@/common/config/public-env';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { StarIcon as StarSolid } from '@heroicons/react/24/solid';
@@ -19,7 +19,6 @@ type SortOption = 'default' | 'title_asc' | 'title_desc';
 
 const EnabledDashboardList = () => {
   const { t } = useTranslation();
-  const { publicRuntimeConfig } = getConfig();
   const [searchQuery, setSearchQuery] = useState('');
   const { data, isFetching } = useGetDashboardsQuery(searchQuery);
 
@@ -135,7 +134,7 @@ const EnabledDashboardList = () => {
             icon={LayoutDashboard}
             onClick={() =>
               window.open(
-                `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/dashboard/new`,
+                `${getPublicEnv('NEXT_PUBLIC_SUPERSET_URL')}/dashboard/new`,
                 '_blank'
               )
             }

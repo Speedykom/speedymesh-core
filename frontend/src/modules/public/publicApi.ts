@@ -1,7 +1,5 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
-import getConfig from 'next/config';
-
-const { publicRuntimeConfig } = getConfig();
+import { getPublicEnv } from '@/common/config/public-env';
 
 export interface InvitationValidateResponse {
   invited_email: string;
@@ -16,7 +14,7 @@ export interface InvitationValidateResponse {
 export const publicApi = createApi({
   reducerPath: 'publicApi',
   baseQuery: fetchBaseQuery({
-    baseUrl: `${publicRuntimeConfig.NEXT_PUBLIC_BASE_URL}/api/`,
+    baseUrl: `${getPublicEnv('NEXT_PUBLIC_BASE_URL')}/api/`,
   }),
   endpoints: (builder) => ({
     validateInvitation: builder.query<InvitationValidateResponse, string>({

@@ -1,4 +1,4 @@
-import getConfig from 'next/config';
+import { getPublicEnv } from '@/common/config/public-env';
 
 // Keep module names consistent with the backend feature-module mapping.
 export const FEATURE_MODULES = [
@@ -17,8 +17,7 @@ export type FeatureModule = (typeof FEATURE_MODULES)[number];
 
 const _enabledModules = (() => {
   try {
-    const { publicRuntimeConfig } = getConfig() ?? {};
-    const raw: string = publicRuntimeConfig?.NEXT_PUBLIC_MODULES ?? '';
+    const raw: string = getPublicEnv('NEXT_PUBLIC_MODULES') ?? '';
     if (!raw.trim()) return new Set<string>(FEATURE_MODULES);
     return new Set<string>(
       raw

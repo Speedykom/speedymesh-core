@@ -1,4 +1,4 @@
-import getConfig from 'next/config';
+import { getPublicEnv } from '@/common/config/public-env';
 
 export type WebSocketEventType =
   | 'HOP_INSTANCE_AVAILABLE'
@@ -54,8 +54,7 @@ class WebSocketClient {
   private dataProductSubscriptions: Set<string> = new Set();
 
   constructor() {
-    const { publicRuntimeConfig } = getConfig();
-    this.baseUrl = publicRuntimeConfig.NEXT_PUBLIC_BASE_URL || '';
+    this.baseUrl = getPublicEnv('NEXT_PUBLIC_BASE_URL') || '';
 
     if (!this.baseUrl) {
     }

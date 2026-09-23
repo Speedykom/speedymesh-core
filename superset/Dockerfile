@@ -16,9 +16,15 @@ RUN apt-get update \
 # Copy config + startup
 COPY superset_config.py /app/pythonpath/
 COPY config/ /app/pythonpath/config/
-COPY import/ /app/import/
 
-RUN chmod -R a+rX /app/pythonpath/superset_config.py /app/pythonpath/config /app/import
+# Every published portal theme (SPEED-1145), so one image serves every
+# deployment: SUPERSET_BRAND_THEME picks one at startup (config/branding.py).
+# The two named contexts are frontend/themes and frontend/public
+# (an additional build context).
+COPY --from=brand_themes . /app/brand/themes/
+COPY --from=brand_public . /app/brand/public/
+
+RUN chmod -R a+rX /app/pythonpath/superset_config.py /app/pythonpath/config /app/brand
 
 COPY speedymesh-superset-startup.sh /usr/bin/speedymesh-superset-startup.sh
 RUN chmod +x /usr/bin/speedymesh-superset-startup.sh
@@ -35,7 +41,5 @@ RUN /app/.venv/bin/python -m pip install --no-cache-dir --upgrade pip \
     clickhouse-connect==0.15.1 \
     psycopg2-binary==2.9.9 \
  && /app/.venv/bin/python -m pip check
-
-VOLUME ["/app/import"]
 
 CMD ["/usr/bin/speedymesh-superset-startup.sh"]

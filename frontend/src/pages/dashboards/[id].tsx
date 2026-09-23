@@ -5,7 +5,7 @@ import {
 } from '@superset-ui/embedded-sdk';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
-import getConfig from 'next/config';
+import { getPublicEnv } from '@/common/config/public-env';
 import { usePermission } from '@/common/hooks/use-permission';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import { useRouter } from 'next/router';
@@ -21,8 +21,6 @@ import {
 } from '@/modules/superset/superset';
 import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
 import { ModuleGate } from '@/common/components/ui/ModuleGate';
-
-const { publicRuntimeConfig } = getConfig();
 
 type EmbedStatus = 'loading' | 'ready' | 'empty' | 'error';
 
@@ -108,7 +106,7 @@ function SupersetDashboardContent({ id }: { id: string }) {
 
       embedded = await embedDashboard({
         id: response.data.result.uuid,
-        supersetDomain: publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_GUEST_URL,
+        supersetDomain: getPublicEnv('NEXT_PUBLIC_SUPERSET_GUEST_URL') ?? '',
         mountPoint,
         iframeTitle: t('dashboardFeature.embeddedDashboardTitle'),
         fetchGuestToken: async () => {
@@ -147,7 +145,7 @@ function SupersetDashboardContent({ id }: { id: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, attempt]);
 
-  const supersetUrl = `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/superset/dashboard/${id}/`;
+  const supersetUrl = `${getPublicEnv('NEXT_PUBLIC_SUPERSET_URL')}/superset/dashboard/${id}/`;
 
   return (
     <Layout>

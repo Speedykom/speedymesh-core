@@ -62,7 +62,7 @@ import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-req
 import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { Unauthorized } from '@/common/components/ui/Unauth';
-import getConfig from 'next/config';
+import { getPublicEnv } from '@/common/config/public-env';
 import { DATA_PRODUCT_TAB_QUERY_VALUES } from '@/common/constants/notificationTargets';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { usePermission } from '@/common/hooks/use-permission';
@@ -72,8 +72,6 @@ import Pagination from '@/common/components/ui/Pagination';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import { toast } from 'react-toastify';
 import Button from '@/common/components/ui/Button';
-
-const { publicRuntimeConfig } = getConfig();
 
 const PREVIEW_PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 

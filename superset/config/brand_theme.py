@@ -3,11 +3,12 @@
 Pure functions read the committed themes without requiring a Superset install.
 The Superset wiring lives in ``config/branding.py``.
 
-Inputs are the portal's published theme files, mounted read only by
-docker-compose and selected by NEXT_PUBLIC_FRONTEND_THEME like the
-Keycloak login brand:
+Inputs are the portal's published theme files, every theme of them, baked
+into the image (superset/Dockerfile; the runtime mounts the
+same layout from the checkout). NEXT_PUBLIC_FRONTEND_THEME selects one, like
+the Keycloak login brand:
 
-    <root>/theme/config.json            frontend/themes/<name>/config.json
+    <root>/themes/<name>/config.json    frontend/themes/<name>/config.json
     <root>/public/themes/<name>-theme.css   and the logo files under
     <root>/public/                       frontend/public/ that config.json names
 """
@@ -98,9 +99,13 @@ def resolve_logo(web_path: Any, key: str, public_dir: Path) -> Path:
     return candidate
 
 
-def load_brand(root: Path) -> dict[str, Any]:
-    """Read config.json and theme.css below ``root`` into one brand mapping."""
-    config_path = root / "theme" / "config.json"
+def load_brand(root: Path, theme: Any) -> dict[str, Any]:
+    """Read theme ``theme``'s config.json and theme.css below ``root`` into one brand mapping."""
+    if not isinstance(theme, str) or not _THEME_NAME.fullmatch(theme):
+        raise BrandError(
+            f"SUPERSET_BRAND_INVALID: theme {theme!r} must be a lowercase identifier"
+        )
+    config_path = root / "themes" / theme / "config.json"
     try:
         config = json.loads(config_path.read_text(encoding="utf-8"))
     except OSError as exc:

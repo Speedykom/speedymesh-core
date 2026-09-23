@@ -1,10 +1,11 @@
 """Superset branding derived from the deployment theme (SPEED-1145).
 
 The portal, Keycloak and Superset must look like one product, so Superset
-carries no colours or logo of its own. docker-compose mounts the portal's
-published theme inputs read only at /app/brand (see brand_theme.py for the
-layout), selected by NEXT_PUBLIC_FRONTEND_THEME like the Keycloak login
-brand. Everything below is derived from those files when Superset imports
+carries no colours or logo of its own. The image carries every published
+portal theme at /app/brand (see brand_theme.py for the layout), and
+SUPERSET_BRAND_THEME (NEXT_PUBLIC_FRONTEND_THEME) picks
+this deployment's, like the Keycloak login brand. Everything below is
+derived from those files when Superset imports
 its configuration; a missing or malformed input raises, so Superset refuses
 to start rather than come up with stock Apache Superset branding.
 """
@@ -55,7 +56,7 @@ def apply_brand_theme(app) -> None:
     app.config["THEME_DARK"] = dark
 
 
-BRAND = load_brand(BRAND_ROOT)
+BRAND = load_brand(BRAND_ROOT, os.environ.get("SUPERSET_BRAND_THEME"))
 EXTRA_CATEGORICAL_COLOR_SCHEMES, EXTRA_SEQUENTIAL_COLOR_SCHEMES = build_color_schemes(BRAND)
 
 APP_NAME = BRAND["app_name"]

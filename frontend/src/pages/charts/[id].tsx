@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
-import getConfig from 'next/config';
+import { getPublicEnv } from '@/common/config/public-env';
 import { usePermission } from '@/common/hooks/use-permission';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import { useRouter } from 'next/router';
@@ -11,8 +11,6 @@ import { EmptyState } from '@/common/components/ui/EmptyState';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import { useGetChartsQuery } from '@/modules/superset/superset';
 import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
-
-const { publicRuntimeConfig } = getConfig();
 
 type EmbedStatus = 'loading' | 'ready' | 'error';
 
@@ -27,7 +25,7 @@ type ChartListItem = {
 // strips Superset's own nav/header, and auth rides the user's Superset SSO
 // session — the same session the "Open in Superset" link already relies on.
 const withStandalone = (sliceUrl: string) =>
-  `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}${sliceUrl}${
+  `${getPublicEnv('NEXT_PUBLIC_SUPERSET_URL')}${sliceUrl}${
     sliceUrl.includes('?') ? '&' : '?'
   }standalone=1`;
 
@@ -64,8 +62,8 @@ export default function SupersetChart() {
   }
 
   const supersetUrl = chart?.slice_url
-    ? `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}${chart.slice_url}`
-    : publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL;
+    ? `${getPublicEnv('NEXT_PUBLIC_SUPERSET_URL')}${chart.slice_url}`
+    : getPublicEnv('NEXT_PUBLIC_SUPERSET_URL');
 
   return (
     <Layout>

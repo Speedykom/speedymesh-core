@@ -8,7 +8,7 @@ import type { FavoriteDashboardResult } from '../../interface';
 import { StarIcon as StarSolid } from '@heroicons/react/24/solid';
 import { StarIcon as StarOutline } from '@heroicons/react/24/outline';
 import { skipToken } from '@reduxjs/toolkit/dist/query';
-import getConfig from 'next/config';
+import { getPublicEnv } from '@/common/config/public-env';
 import { useEffect, useState } from 'react';
 import { Eye, ExternalLink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -41,7 +41,6 @@ const ListDashboardCard = ({
 }) => {
   const { t } = useTranslation();
   const router = useRouter();
-  const { publicRuntimeConfig } = getConfig();
   const [addFavorite] = useAddDashboardToFavoritesMutation();
   const [removeFavorite] = useRemoveDashboardFromFavoritesMutation();
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
@@ -92,7 +91,7 @@ const ListDashboardCard = ({
     t('dashboardFeature.notAvailable');
 
   const viewDashboard = () => router.push(`/dashboards/${data?.id}`);
-  const supersetUrl = `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/superset/dashboard/${data?.id}/`;
+  const supersetUrl = `${getPublicEnv('NEXT_PUBLIC_SUPERSET_URL')}/superset/dashboard/${data?.id}/`;
   const openInSuperset = () =>
     window.open(supersetUrl, '_blank', 'noopener,noreferrer');
 

@@ -18,7 +18,7 @@ import dag_paths
 from dag_factory import schema, store
 from speedymesh.clickhouse_ingest import ClickHouseIngestOperator
 from speedymesh.hop_lineage import hop_task_lineage
-from speedymesh.pipeline_download import download_pipeline, pipeline_target_path
+from speedymesh.pipeline_download import download_pipeline, pipeline_project_path, pipeline_target_path
 from speedymesh.superset_link import SupersetLinkOperator
 
 logger = logging.getLogger(__name__)
@@ -127,7 +127,7 @@ def build_dag(config: dict) -> DAG:
         hop = _LineageRefreshingHopOperator(
             task_id=config["pipeline_file"],
             task_display_name=config["pipeline_file"],
-            pipeline=f"{config['user_id']}/{config['pipeline_file']}",
+            pipeline=pipeline_project_path(config["user_id"], config["pipeline_file"]),
             pipe_config="remote hop server",
             project_name="default",
             log_level="Basic",

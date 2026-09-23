@@ -37,7 +37,7 @@ import {
   DataProductPermission,
   DataProductScope,
 } from '../interface';
-import getConfig from 'next/config';
+import { getPublicEnv } from '@/common/config/public-env';
 import secureLocalStorage from 'react-secure-storage';
 import Pagination from '@/common/components/ui/Pagination';
 import { PageLoader } from '@/common/components/ui/PageLoader';
@@ -214,7 +214,6 @@ export default function DataProductList() {
     if (!isMergeMode || !DataProduct?.resources?.length || !permissionsData)
       return;
 
-    const { publicRuntimeConfig } = getConfig();
     const tokens = secureLocalStorage.getItem('tokens') as {
       accessToken?: string;
     };
@@ -235,7 +234,7 @@ export default function DataProductList() {
           toCheck.map(async (p: { id: string; name: string }) => {
             try {
               const resp = await fetch(
-                `${publicRuntimeConfig.NEXT_PUBLIC_BASE_URL}/api/dataproduct/${encodeURIComponent(p.id)}/has-data/`,
+                `${getPublicEnv('NEXT_PUBLIC_BASE_URL')}/api/dataproduct/${encodeURIComponent(p.id)}/has-data/`,
                 { headers: { Authorization: `Bearer ${tokens.accessToken}` } }
               );
               if (!resp.ok) return null;

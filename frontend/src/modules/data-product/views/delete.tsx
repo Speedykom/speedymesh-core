@@ -16,7 +16,7 @@ import { PageLoader } from '@/common/components/ui/PageLoader';
 import { useGetChartsQuery } from '../../superset/superset';
 import MediaQuery from 'react-responsive';
 import Link from 'next/link';
-import getConfig from 'next/config';
+import { getPublicEnv } from '@/common/config/public-env';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { ModuleGate } from '@/common/components/ui/ModuleGate';
 
@@ -99,7 +99,6 @@ function AssociatedCharts({
   onAssociatedChartsChange: (charts: any[]) => void;
 }) {
   const { t } = useTranslation();
-  const { publicRuntimeConfig } = getConfig();
   const { data: charts, isLoading, isSuccess } = useGetChartsQuery('');
   const associatedCharts = useMemo(
     () =>
@@ -154,7 +153,7 @@ function AssociatedCharts({
               <TableCell>
                 <Link
                   style={{ textDecoration: 'underline' }}
-                  href={`${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}${chart.slice_url || '#'}`}
+                  href={`${getPublicEnv('NEXT_PUBLIC_SUPERSET_URL')}${chart.slice_url || '#'}`}
                   target="_blank"
                 >
                   {chart.slice_name}

@@ -1,0 +1,9 @@
+# State, not code: mounted at runtime.
+logs
+dag_configs
+# Factory-generated DAG files from before the dag_configs store; inert
+# (dags/.airflowignore) and gitignored, so never part of a build.
+dags/*.py
+!dags/speedymesh_pipelines.py
+**/__pycache__
+entrypoint.sh

@@ -1,5 +1,5 @@
 import { ToastContainer } from 'react-toastify';
-import { AppProps } from 'next/app';
+import NextApp, { AppProps } from 'next/app';
 import '@/common/styles/globals.css';
 import 'react-toastify/dist/ReactToastify.css';
 import { Provider } from 'react-redux';
@@ -14,7 +14,7 @@ import '@xyflow/react/dist/style.css';
 import 'react-tooltip/dist/react-tooltip.css';
 import { inter } from '@/lib/typography';
 import { WebSocketProvider } from '../common/websocket/WebSocketProvider';
-import { useEffect } from 'react';
+import { ComponentType, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useLazyHopInstancesCheckoutQuery } from '@/modules/pipeline/hop';
 import { getHopCheckoutPollDelay } from '@/modules/pipeline/hop-polling';
@@ -129,6 +129,17 @@ function CsrApp({ Component, pageProps }: AppProps) {
 // will be different.
 //
 // See more info here: https://nextjs.org/docs/messages/react-hydration-error
-const App = dynamic(async () => CsrApp, { ssr: false });
+const App = dynamic(async () => CsrApp, {
+  ssr: false,
+}) as ComponentType<AppProps> & {
+  getInitialProps?: typeof NextApp.getInitialProps;
+};
+
+// Renders every page per request instead of once at build time (Next's
+// "automatic static optimization"). The build does not know which deployment
+// it is for: _document.tsx writes that deployment's configuration and brand
+// into the page from the server's environment (public-env.ts). The app itself
+// still renders only in the browser, so the server renders just the document.
+App.getInitialProps = NextApp.getInitialProps;
 
 export default App;

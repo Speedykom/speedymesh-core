@@ -500,6 +500,7 @@ export default function RequestsReceivedListView() {
             {
               key: 'action',
               header: '',
+              widthClass: 'w-[260px]',
               mobileHideLabel: true,
               render: (r) => (
                 <div className="flex items-center justify-end gap-2 flex-nowrap whitespace-nowrap">

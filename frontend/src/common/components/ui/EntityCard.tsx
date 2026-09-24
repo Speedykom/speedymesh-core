@@ -94,9 +94,16 @@ export default function EntityCard({
         {metadata.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1 sm:flex-1 min-w-0">
             {metadata.map((item, i) => (
-              <p key={i} className="text-[13px] whitespace-nowrap">
-                <span className="text-tremor-content">{item.label}:</span>{' '}
-                <span className="text-ink font-medium">{item.value}</span>
+              <p
+                key={i}
+                className="text-[13px] flex items-center gap-1 min-w-0 max-w-full sm:max-w-[220px]"
+              >
+                <span className="text-tremor-content flex-shrink-0">
+                  {item.label}:
+                </span>
+                <span className="text-ink font-medium truncate min-w-0">
+                  {item.value}
+                </span>
               </p>
             ))}
           </div>

@@ -102,51 +102,51 @@ export default function GeneralDataProducts({
           read). */}
       <Section title={t('common.overview')}>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-          <div className="border border-[#EBE6E8] rounded-[8px] p-4 flex flex-col gap-2">
-            <span className="text-[12px] font-semibold leading-4 text-[#717171]">
+          <div className="border border-hairline rounded-[8px] p-4 flex flex-col gap-2">
+            <span className="text-[12px] font-semibold leading-4 text-muted">
               {t('dataProductDetails.firstCardAccessTypeLabel')}
             </span>
-            <span className="text-[14px] font-medium leading-5 text-[#0B0B0B] capitalize">
+            <span className="text-[14px] font-medium leading-5 text-ink capitalize">
               {dataProduct.access_type || '—'}
             </span>
           </div>
-          <div className="border border-[#EBE6E8] rounded-[8px] p-4 flex flex-col gap-2">
-            <span className="text-[12px] font-semibold leading-4 text-[#717171]">
+          <div className="border border-hairline rounded-[8px] p-4 flex flex-col gap-2">
+            <span className="text-[12px] font-semibold leading-4 text-muted">
               {t('dataProductDetails.domainLabel') || 'Domain'}
             </span>
-            <span className="text-[14px] font-medium leading-5 text-[#0B0B0B]">
+            <span className="text-[14px] font-medium leading-5 text-ink">
               {dataProduct.domain_name || '—'}
             </span>
           </div>
-          <div className="border border-[#EBE6E8] rounded-[8px] p-4 flex flex-col gap-2">
-            <span className="text-[12px] font-semibold leading-4 text-[#717171]">
+          <div className="border border-hairline rounded-[8px] p-4 flex flex-col gap-2">
+            <span className="text-[12px] font-semibold leading-4 text-muted">
               {t('analyticsDataModel.createdAt') || 'Created at'}
             </span>
-            <span className="text-[14px] font-medium leading-5 text-[#0B0B0B]">
+            <span className="text-[14px] font-medium leading-5 text-ink">
               {formattedCreatedAt}
             </span>
           </div>
-          <div className="border border-[#EBE6E8] rounded-[8px] p-4 flex flex-col gap-2">
-            <span className="text-[12px] font-semibold leading-4 text-[#717171]">
+          <div className="border border-hairline rounded-[8px] p-4 flex flex-col gap-2">
+            <span className="text-[12px] font-semibold leading-4 text-muted">
               {t('analyticsDataModel.totalSize') || 'Total Size'}
             </span>
-            <span className="text-[14px] font-medium leading-5 text-[#0B0B0B]">
+            <span className="text-[14px] font-medium leading-5 text-ink">
               {formattedSize}
             </span>
           </div>
-          <div className="border border-[#EBE6E8] rounded-[8px] p-4 flex flex-col gap-2">
-            <span className="text-[12px] font-semibold leading-4 text-[#717171]">
+          <div className="border border-hairline rounded-[8px] p-4 flex flex-col gap-2">
+            <span className="text-[12px] font-semibold leading-4 text-muted">
               {t('analyticsDataModel.records') || 'Records'}
             </span>
-            <span className="text-[14px] font-medium leading-5 text-[#0B0B0B]">
+            <span className="text-[14px] font-medium leading-5 text-ink">
               {formattedRecords}
             </span>
           </div>
-          <div className="border border-[#EBE6E8] rounded-[8px] p-4 flex flex-col gap-2">
-            <span className="text-[12px] font-semibold leading-4 text-[#717171]">
+          <div className="border border-hairline rounded-[8px] p-4 flex flex-col gap-2">
+            <span className="text-[12px] font-semibold leading-4 text-muted">
               {t('common.lastUpdate')}
             </span>
-            <span className="text-[14px] font-medium leading-5 text-[#0B0B0B]">
+            <span className="text-[14px] font-medium leading-5 text-ink">
               {formattedLastUpdate}
             </span>
           </div>
@@ -156,7 +156,7 @@ export default function GeneralDataProducts({
       {/* Row 2: DESCRIPTION with PURPOSE / LIMITATIONS / USAGE */}
       <Section title={t('dataProductDetails.firstCardDescriptionLabel')}>
         {dataProduct.description ? (
-          <div className="divide-y divide-[#EBE6E8]">
+          <div className="divide-y divide-hairline">
             {[
               {
                 label: t('dataProductDetails.descriptionPurpose'),
@@ -175,15 +175,15 @@ export default function GeneralDataProducts({
                 key={label}
                 className="pt-4 pb-4 flex flex-col gap-1.5 last:pb-0"
               >
-                <p className="text-xs font-semibold text-[#717171]">{label}</p>
-                <p className="text-[14px] font-medium leading-5 text-[#0B0B0B]">
+                <p className="text-xs font-semibold text-muted">{label}</p>
+                <p className="text-[14px] font-medium leading-5 text-ink">
                   {value || '—'}
                 </p>
               </div>
             ))}
           </div>
         ) : (
-          <p className="text-sm text-[#717171] pt-4">—</p>
+          <p className="text-sm text-muted pt-4">—</p>
         )}
       </Section>
 

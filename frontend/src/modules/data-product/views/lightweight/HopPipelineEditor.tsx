@@ -206,7 +206,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
     <div className="space-y-5" data-testid="pipeline-step">
       {/* Mode cards */}
       <div>
-        <label className="block text-[13px] font-medium text-[#0B0B0B] mb-2">
+        <label className="block text-[13px] font-medium text-ink mb-2">
           {t('lightweightProduct.pipelineStep.nameLabel')}
         </label>
         <div className="grid grid-cols-2 gap-3">
@@ -234,21 +234,21 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
               className={`flex items-start gap-3 p-4 rounded-[10px] border-2 text-left transition-all duration-150 ${
                 mode === id
                   ? 'border-primary bg-primary/5'
-                  : 'border-[#EBE6E8] bg-white hover:border-primary/40 hover:bg-[#FAFAFA]'
+                  : 'border-hairline bg-white hover:border-primary/40 hover:bg-neutral-50'
               }`}
             >
               <div
-                className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center ${mode === id ? 'bg-primary/15 text-primary' : 'bg-[#F3F4F6] text-[#717171]'}`}
+                className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center ${mode === id ? 'bg-primary/15 text-primary' : 'bg-gray-100 text-muted'}`}
               >
                 <Icon className="w-4 h-4" />
               </div>
               <div>
                 <p
-                  className={`text-[13px] font-semibold leading-5 ${mode === id ? 'text-primary' : 'text-[#0B0B0B]'}`}
+                  className={`text-[13px] font-semibold leading-5 ${mode === id ? 'text-primary' : 'text-ink'}`}
                 >
                   {label}
                 </p>
-                <p className="text-[11px] text-[#717171] leading-4 mt-0.5 line-clamp-1">
+                <p className="text-[11px] text-muted leading-4 mt-0.5 line-clamp-1">
                   {sub}
                 </p>
               </div>
@@ -270,7 +270,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
           >
             {!isSaved ? (
               <div>
-                <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
+                <label className="block text-[13px] font-medium text-ink mb-1.5">
                   {t('lightweightProduct.pipelineStep.newPipelineName')}{' '}
                   <span className="text-red-500">*</span>
                 </label>
@@ -318,10 +318,10 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                   <Check className="w-4 h-4 text-white" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-semibold text-[#0B0B0B]">
+                  <p className="text-[13px] font-semibold text-ink">
                     {t('lightweightProduct.pipelineStep.savedBadge')}
                   </p>
-                  <p className="text-[12px] text-[#717171] truncate">
+                  <p className="text-[12px] text-muted truncate">
                     {pipelineName}
                   </p>
                 </div>
@@ -348,7 +348,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.15 }}
           >
-            <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
+            <label className="block text-[13px] font-medium text-ink mb-1.5">
               {t('lightweightProduct.pipelineStep.selectPipeline')}{' '}
               <span className="text-red-500">*</span>
             </label>
@@ -375,7 +375,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                 );
                 if (!filtered.length) {
                   return (
-                    <p className="text-[13px] text-[#717171] py-4 text-center">
+                    <p className="text-[13px] text-muted py-4 text-center">
                       {t(
                         'lightweightProduct.pipelineStep.noResults',
                         'No pipelines found'
@@ -396,13 +396,13 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                       className={`w-full text-left px-4 py-3 rounded-[8px] border transition-all ${
                         isSelected
                           ? 'border-primary bg-primary/5'
-                          : 'border-[#EBE6E8] hover:border-gray-300 hover:bg-gray-50'
+                          : 'border-hairline hover:border-gray-300 hover:bg-gray-50'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">
                           <p
-                            className={`text-[13px] font-medium truncate ${isSelected ? 'text-primary' : 'text-[#0B0B0B]'}`}
+                            className={`text-[13px] font-medium truncate ${isSelected ? 'text-primary' : 'text-ink'}`}
                           >
                             {pipeline.name}
                           </p>
@@ -438,16 +438,16 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
             <button
               type="button"
               onClick={() => setUploadOpen((o) => !o)}
-              className="w-full flex items-center justify-between px-4 py-2.5 rounded-[8px] border border-[#EBE6E8] bg-[#FAFAFA] hover:bg-white transition-colors text-left"
+              className="w-full flex items-center justify-between px-4 py-2.5 rounded-[8px] border border-hairline bg-neutral-50 hover:bg-white transition-colors text-left"
             >
-              <span className="text-[13px] font-medium text-[#0B0B0B]">
+              <span className="text-[13px] font-medium text-ink">
                 {t('hopUploadModal.uploadFiles')}{' '}
-                <span className="text-[11px] font-normal text-[#717171] ml-1">
+                <span className="text-[11px] font-normal text-muted ml-1">
                   ({t('common.optional', 'optional')})
                 </span>
               </span>
               <ChevronDown
-                className={`w-4 h-4 text-[#717171] transition-transform duration-200 ${uploadOpen ? 'rotate-180' : ''}`}
+                className={`w-4 h-4 text-muted transition-transform duration-200 ${uploadOpen ? 'rotate-180' : ''}`}
               />
             </button>
 
@@ -579,17 +579,17 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
           >
-            <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
+            <label className="block text-[13px] font-medium text-ink mb-1.5">
               {t('lightweightProduct.pipelineStep.embeddedEditor')}
             </label>
-            <div className="rounded-[8px] border border-[#EBE6E8] overflow-hidden">
+            <div className="rounded-[8px] border border-hairline overflow-hidden">
               {pipelineName ? (
                 <HopUI name={pipelineName} embedded />
               ) : (
-                <div className="h-48 bg-[#FAFAFA] flex items-center justify-center">
+                <div className="h-48 bg-neutral-50 flex items-center justify-center">
                   <div className="text-center">
-                    <Database className="w-10 h-10 text-[#EBE6E8] mx-auto mb-3" />
-                    <p className="text-[13px] text-[#717171]">
+                    <Database className="w-10 h-10 text-hairline mx-auto mb-3" />
+                    <p className="text-[13px] text-muted">
                       {t('lightweightProduct.pipelineStep.emptyMessage')}
                     </p>
                   </div>

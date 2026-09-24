@@ -913,10 +913,10 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
             <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
               <Check className="w-8 h-8 text-primary" />
             </div>
-            <h3 className="text-[18px] font-semibold text-[#0B0B0B] mb-2">
+            <h3 className="text-[18px] font-semibold text-ink mb-2">
               {t('addLightweightProduct.confirmStepTitle')}
             </h3>
-            <p className="text-[13px] text-[#717171] mb-6 max-w-sm">
+            <p className="text-[13px] text-muted mb-6 max-w-sm">
               {t('addLightweightProduct.confirmStepMessage')}
             </p>
 
@@ -943,8 +943,8 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
                   key={label}
                   className="px-3 py-2.5 bg-primary/5 rounded-[8px] border border-primary/10"
                 >
-                  <p className="text-[11px] text-[#717171] mb-0.5">{label}</p>
-                  <p className="text-[13px] font-medium text-[#0B0B0B] truncate">
+                  <p className="text-[11px] text-muted mb-0.5">{label}</p>
+                  <p className="text-[13px] font-medium text-ink truncate">
                     {value || '—'}
                   </p>
                 </div>
@@ -954,7 +954,7 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
             <div className="flex items-center gap-3">
               <button
                 onClick={handleOnClose}
-                className="px-4 py-2 text-[13px] font-medium text-[#717171] bg-white border border-[#EBE6E8] rounded-[8px] hover:border-[#0B0B0B]/20 transition-colors"
+                className="px-4 py-2 text-[13px] font-medium text-muted bg-white border border-hairline rounded-[8px] hover:border-ink/20 transition-colors"
                 data-testid="wizard-close"
               >
                 {t('common.close')}

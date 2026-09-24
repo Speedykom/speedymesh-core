@@ -27,7 +27,7 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[463px] flex items-center justify-center">
+      <div className="bg-white rounded-[16px] border border-gray-200 min-h-[463px] flex items-center justify-center">
         <InlineLoader />
       </div>
     );
@@ -69,24 +69,24 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
       transition={{ duration: 0.25 }}
       className="flex flex-col gap-4"
     >
-      <div className="bg-white border border-[#ebe6e8] rounded-lg overflow-hidden">
+      <div className="bg-white border border-hairline rounded-lg overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#ebe6e8] flex items-center gap-3">
+        <div className="px-5 py-4 border-b border-hairline flex items-center gap-3">
           <div className="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center shrink-0">
             <History className="w-4 h-4 text-primary" />
           </div>
           <div>
-            <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
+            <p className="text-xs font-semibold text-muted uppercase tracking-wide">
               {t('auditTrail.auditTrail')}
             </p>
-            <p className="text-sm font-semibold text-[#0b0b0b]">
+            <p className="text-sm font-semibold text-ink">
               {t('auditTrail.title')}
             </p>
           </div>
         </div>
 
         {/* Timeline entries */}
-        <div className="divide-y divide-[#ebe6e8]">
+        <div className="divide-y divide-hairline">
           {entries.map((version: DataProductVersion, index: number) => {
             const isOpen = openVersionId === version.version_id;
             const lastModifiedDate = new Date(
@@ -108,17 +108,17 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
                   }
                   className="w-full justify-start gap-4 px-5 py-4 rounded-none text-left whitespace-normal"
                 >
-                  <div className="w-8 h-8 bg-[#f9fafb] border border-[#ebe6e8] rounded-lg flex items-center justify-center shrink-0">
-                    <Edit className="w-4 h-4 text-[#717171]" />
+                  <div className="w-8 h-8 bg-gray-50 border border-hairline rounded-lg flex items-center justify-center shrink-0">
+                    <Edit className="w-4 h-4 text-muted" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-[#0b0b0b]">
+                    <p className="text-sm text-ink">
                       <span className="font-semibold">{dataProduct.name}</span>{' '}
-                      <span className="text-[#717171]">
+                      <span className="text-muted">
                         {t('auditTrail.update')}
                       </span>
                     </p>
-                    <p className="text-xs text-[#717171] mt-0.5">
+                    <p className="text-xs text-muted mt-0.5">
                       {t('auditTrail.lastModified')} {lastModifiedDate}
                     </p>
                   </div>
@@ -130,7 +130,7 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
                       animate={{ rotate: isOpen ? 180 : 0 }}
                       transition={{ duration: 0.2 }}
                     >
-                      <ChevronDown className="w-4 h-4 text-[#717171]" />
+                      <ChevronDown className="w-4 h-4 text-muted" />
                     </motion.div>
                   </div>
                 </Button>
@@ -144,9 +144,9 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
                       animate={{ height: 'auto', opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
                       transition={{ duration: 0.25 }}
-                      className="overflow-hidden border-t border-[#ebe6e8]"
+                      className="overflow-hidden border-t border-hairline"
                     >
-                      <div className="px-5 py-5 bg-[#f9fafb]">
+                      <div className="px-5 py-5 bg-gray-50">
                         <DifferenceViewer
                           dataProductId={dataProduct.id}
                           objectName={objectName}

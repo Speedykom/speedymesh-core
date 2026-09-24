@@ -111,7 +111,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
           silently submit an empty team, and never leave a failed lookup
           stuck for the rest of this wizard session). */}
       <div className="space-y-1.5">
-        <label className="block text-[13px] font-medium text-[#0B0B0B]">
+        <label className="block text-[13px] font-medium text-ink">
           {t('dataProduct.add.team')} <span className="text-red-500">*</span>
         </label>
         <div className="flex items-center gap-2">
@@ -130,7 +130,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
             className={`text-[13px] ${
               teamsError || (!isTeamsBusy && !teamName)
                 ? 'text-red-500'
-                : 'text-[#717171]'
+                : 'text-muted'
             }`}
           >
             {isTeamsBusy
@@ -150,7 +150,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
             </Button>
           )}
         </div>
-        <p className="text-[12px] text-[#717171]">
+        <p className="text-[12px] text-muted">
           {t('dataProduct.add.teamInfo')}
         </p>
       </div>
@@ -172,7 +172,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
 
       {/* Description */}
       <div className="space-y-3">
-        <p className="text-[13px] font-medium text-[#0B0B0B]">
+        <p className="text-[13px] font-medium text-ink">
           {t('lightweightProduct.productStep.description')}{' '}
           <span className="text-red-500">*</span>
         </p>
@@ -225,7 +225,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
       {/* Schedule Date + Interval — 2-col */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
+          <label className="block text-[13px] font-medium text-ink mb-1.5">
             {t('lightweightProduct.productStep.scheduleDate')}{' '}
             <span className="text-red-500">*</span>
           </label>
@@ -244,7 +244,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
         </div>
 
         <div>
-          <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
+          <label className="block text-[13px] font-medium text-ink mb-1.5">
             {t('lightweightProduct.productStep.scheduleInterval')}{' '}
             <span className="text-red-500">*</span>
           </label>
@@ -274,7 +274,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
 
       {/* Domain */}
       <div>
-        <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
+        <label className="block text-[13px] font-medium text-ink mb-1.5">
           {t('lightweightProduct.productStep.domain')}{' '}
           <span className="text-red-500">*</span>
         </label>
@@ -295,7 +295,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
 
       {/* Tags combobox */}
       <div>
-        <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
+        <label className="block text-[13px] font-medium text-ink mb-1.5">
           {t('lightweightProduct.productStep.tags')}{' '}
           <span className="text-red-500">*</span>
         </label>
@@ -341,10 +341,10 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
           />
 
           {tagDropdownOpen && (
-            <div className="absolute z-20 w-full mt-1 bg-white border border-[#EBE6E8] rounded-[8px] shadow-lg max-h-44 overflow-y-auto">
+            <div className="absolute z-20 w-full mt-1 bg-white border border-hairline rounded-[8px] shadow-lg max-h-44 overflow-y-auto">
               {isTagsLoading ? (
                 <div className="flex items-center justify-center px-3 py-3">
-                  <Loader2 className="w-4 h-4 animate-spin text-[#56a09a]" />
+                  <Loader2 className="w-4 h-4 animate-spin text-primary" />
                 </div>
               ) : (
                 <>
@@ -356,7 +356,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
                         e.preventDefault();
                         handleTagSelect(tag.id);
                       }}
-                      className="w-full text-left px-3 py-2 text-[13px] text-[#0B0B0B] hover:bg-primary/5 transition-colors flex items-center gap-2"
+                      className="w-full text-left px-3 py-2 text-[13px] text-ink hover:bg-primary/5 transition-colors flex items-center gap-2"
                     >
                       <TagIcon className="w-3.5 h-3.5 text-primary" />
                       {tag.name}
@@ -370,7 +370,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
                         handleTagCreate();
                       }}
                       disabled={isCreatingTag}
-                      className="w-full text-left px-3 py-2 text-[13px] text-primary font-medium hover:bg-primary/5 transition-colors flex items-center gap-2 border-t border-[#EBE6E8]"
+                      className="w-full text-left px-3 py-2 text-[13px] text-primary font-medium hover:bg-primary/5 transition-colors flex items-center gap-2 border-t border-hairline"
                     >
                       {isCreatingTag ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -382,7 +382,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
                     </button>
                   )}
                   {filteredTags.length === 0 && !tagSearch.trim() && (
-                    <p className="px-3 py-2 text-[13px] text-[#717171]">
+                    <p className="px-3 py-2 text-[13px] text-muted">
                       {t('lightweightProduct.productStep.tagsPlaceholder')}
                     </p>
                   )}

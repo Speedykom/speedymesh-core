@@ -258,7 +258,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       <div className="space-y-5">
         {/* Description */}
         <div className="space-y-4">
-          <p className="text-[13px] font-medium text-[#0B0B0B]">
+          <p className="text-[13px] font-medium text-ink">
             {t('dataProduct.add.description')}{' '}
             <span className="text-red-500">*</span>
           </p>
@@ -300,7 +300,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
         {/* Access Type */}
         {dataProductAccessType !== 'public' && (
           <div>
-            <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
+            <label className="block text-[13px] font-medium text-ink mb-1.5">
               {t('dataProduct.add.accessType')}{' '}
               <span className="text-red-500">*</span>
             </label>
@@ -326,7 +326,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                     className={`flex-1 h-[38px] rounded-[8px] text-[13px] font-medium border transition-colors ${
                       isSelected
                         ? 'bg-primary/10 text-primary border-primary'
-                        : 'bg-white text-[#717171] border-[#EBE6E8] hover:border-primary hover:text-primary'
+                        : 'bg-white text-muted border-hairline hover:border-primary hover:text-primary'
                     }`}
                   >
                     {labels[type]}
@@ -339,12 +339,12 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
 
         {/* Domain */}
         <div>
-          <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
+          <label className="block text-[13px] font-medium text-ink mb-1.5">
             {t('dataProduct.add.domain')}{' '}
             <span className="text-red-500">*</span>
           </label>
           {isDomainsLoading ? (
-            <p className="text-[13px] text-[#717171]">{t('common.loading')}</p>
+            <p className="text-[13px] text-muted">{t('common.loading')}</p>
           ) : domainsError ? (
             <p className="text-[13px] text-red-500">
               {t('dataProduct.add.failedToLoadDomains')}
@@ -364,7 +364,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
 
         {/* Tags combobox */}
         <div>
-          <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
+          <label className="block text-[13px] font-medium text-ink mb-1.5">
             {t('dataProduct.add.tags')}
           </label>
           <div ref={tagDropdownRef} className="relative">
@@ -404,9 +404,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
             />
 
             {tagDropdownOpen && (
-              <div className="absolute z-10 w-full mt-1 bg-white border border-[#EBE6E8] rounded-[8px] shadow-lg max-h-44 overflow-y-auto">
+              <div className="absolute z-10 w-full mt-1 bg-white border border-hairline rounded-[8px] shadow-lg max-h-44 overflow-y-auto">
                 {isTagsLoading ? (
-                  <div className="flex items-center gap-2 px-3 py-2 text-[13px] text-[#717171]">
+                  <div className="flex items-center gap-2 px-3 py-2 text-[13px] text-muted">
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     Loading tags...
                   </div>
@@ -420,7 +420,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                           e.preventDefault();
                           handleTagSelect(tag.id);
                         }}
-                        className="w-full text-left px-3 py-2 text-[13px] text-[#0B0B0B] hover:bg-primary/5 transition-colors flex items-center gap-2"
+                        className="w-full text-left px-3 py-2 text-[13px] text-ink hover:bg-primary/5 transition-colors flex items-center gap-2"
                       >
                         <TagIcon className="w-3.5 h-3.5 text-primary" />
                         {tag.name}
@@ -449,7 +449,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                         </button>
                       )}
                     {filteredTags.length === 0 && !tagSearch.trim() && (
-                      <p className="px-3 py-2 text-[13px] text-[#717171]">
+                      <p className="px-3 py-2 text-[13px] text-muted">
                         No tags available
                       </p>
                     )}

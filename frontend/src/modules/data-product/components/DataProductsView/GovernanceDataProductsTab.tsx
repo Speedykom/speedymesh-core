@@ -52,7 +52,7 @@ export default function GovernanceDataProductsTab({
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
-        className="bg-white border border-[#ebe6e8] rounded-lg overflow-hidden"
+        className="bg-white border border-hairline rounded-lg overflow-hidden"
       >
         {/* Accordion header */}
         <Button
@@ -64,7 +64,7 @@ export default function GovernanceDataProductsTab({
             <div className="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center shrink-0">
               <ShieldCheck className="w-4 h-4 text-primary" />
             </div>
-            <span className="text-sm font-semibold text-[#0b0b0b]">
+            <span className="text-sm font-semibold text-ink">
               {t('dataProductsGovernance.accessManagement')}
             </span>
           </div>
@@ -72,7 +72,7 @@ export default function GovernanceDataProductsTab({
             animate={{ rotate: accordionOpen ? 180 : 0 }}
             transition={{ duration: 0.2 }}
           >
-            <ChevronDown className="h-4 w-4 text-[#717171]" />
+            <ChevronDown className="h-4 w-4 text-muted" />
           </motion.div>
         </Button>
 
@@ -87,10 +87,10 @@ export default function GovernanceDataProductsTab({
               transition={{ duration: 0.2 }}
               className="overflow-hidden"
             >
-              <div className="border-t border-[#ebe6e8] px-5 py-5 flex flex-col gap-6">
+              <div className="border-t border-hairline px-5 py-5 flex flex-col gap-6">
                 {/* Users with access */}
                 <div className="flex flex-col gap-3">
-                  <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
+                  <p className="text-xs font-semibold text-muted uppercase tracking-wide">
                     {t('dataProductsGovernance.accessManagementUsersLabel')}
                   </p>
                   <UsersTable data={usersData} isLoading={isUsersLoading} />
@@ -99,7 +99,7 @@ export default function GovernanceDataProductsTab({
                 {/* Pending access requests — owner only */}
                 {!isUsersLoading && canViewAccessRequests && (
                   <div className="flex flex-col gap-3">
-                    <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
+                    <p className="text-xs font-semibold text-muted uppercase tracking-wide">
                       {t(
                         'dataProductsGovernance.accessManagementAccessRequestsLabel'
                       )}
@@ -119,7 +119,7 @@ export default function GovernanceDataProductsTab({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, delay: 0.05 }}
-          className="bg-white border border-[#ebe6e8] rounded-lg overflow-hidden"
+          className="bg-white border border-hairline rounded-lg overflow-hidden"
         >
           <Button
             variant="ghost"
@@ -130,7 +130,7 @@ export default function GovernanceDataProductsTab({
               <div className="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center shrink-0">
                 <History className="w-4 h-4 text-blue-600" />
               </div>
-              <span className="text-sm font-semibold text-[#0b0b0b]">
+              <span className="text-sm font-semibold text-ink">
                 {t('dataProductDetails.firstTabAccessRequestHistory')}
               </span>
             </div>
@@ -138,7 +138,7 @@ export default function GovernanceDataProductsTab({
               animate={{ rotate: historyOpen ? 180 : 0 }}
               transition={{ duration: 0.2 }}
             >
-              <ChevronDown className="h-4 w-4 text-[#717171]" />
+              <ChevronDown className="h-4 w-4 text-muted" />
             </motion.div>
           </Button>
 
@@ -152,7 +152,7 @@ export default function GovernanceDataProductsTab({
                 transition={{ duration: 0.2 }}
                 className="overflow-hidden"
               >
-                <div className="border-t border-[#ebe6e8] px-5 py-5">
+                <div className="border-t border-hairline px-5 py-5">
                   <AccessHistoryTable dpId={dpId} />
                 </div>
               </motion.div>

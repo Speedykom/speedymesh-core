@@ -592,7 +592,7 @@ export default function DataProductDetailsPage() {
         <TopBar />
         <div className="flex flex-col gap-6 min-w-0 w-full">
           <BackButton label={t('dataProduct.backTitle')} onClick={backToList} />
-          <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+          <div className="bg-white rounded-[16px] border border-gray-200 min-h-[200px] flex items-center justify-center">
             <PageLoader />
           </div>
         </div>
@@ -979,7 +979,7 @@ export default function DataProductDetailsPage() {
               dataTabVisible &&
               (isOwner() || isEditor() || isConsumer() ? (
                 hasDataLoading ? (
-                  <div className="bg-white rounded-lg border border-[#EBE6E8] overflow-hidden min-h-[463px] flex items-center justify-center">
+                  <div className="bg-white rounded-lg border border-hairline overflow-hidden min-h-[463px] flex items-center justify-center">
                     <PageLoader />
                   </div>
                 ) : hasDataResp?.has_data ? (

@@ -645,13 +645,13 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             }}
             error={nameError}
           />
-          <p className="text-[12px] text-[#717171] mt-1">
+          <p className="text-[12px] text-muted mt-1">
             This will be the main title for your data product
           </p>
 
           {/* Description */}
           <div className="space-y-4 pt-1">
-            <p className="text-[13px] font-medium text-[#0B0B0B]">
+            <p className="text-[13px] font-medium text-ink">
               {t('dataProduct.add.description')}{' '}
               <span className="text-red-500">*</span>
             </p>
@@ -699,7 +699,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       {currentStep === 1 && (
         <div className="space-y-5" data-testid="dp-step-schedule">
           <div className="space-y-1.5">
-            <label className="block text-[13px] font-medium text-[#0B0B0B]">
+            <label className="block text-[13px] font-medium text-ink">
               {t('dataProduct.add.scheduleDate')}{' '}
               <span className="text-red-500">*</span>
             </label>
@@ -710,13 +710,13 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               onValueChange={(date) => handleInputChange('scheduleDate', date)}
               placeholder={t('createProduct.placeholderAddDate')}
             />
-            <p className="text-[12px] text-[#717171]">
+            <p className="text-[12px] text-muted">
               When should the first execution occur?
             </p>
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-[13px] font-medium text-[#0B0B0B]">
+            <label className="block text-[13px] font-medium text-ink">
               {t('dataProduct.add.scheduleInterval')}{' '}
               <span className="text-red-500">*</span>
             </label>
@@ -734,7 +734,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 { value: '@yearly', label: t('schedule_intervals.yearly') },
               ]}
             />
-            <p className="text-[12px] text-[#717171]">
+            <p className="text-[12px] text-muted">
               How frequently should this be updated?
             </p>
           </div>
@@ -745,7 +745,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       {currentStep === 2 && (
         <div className="space-y-5" data-testid="dp-step-pipeline">
           <div className="space-y-1.5">
-            <label className="block text-[13px] font-medium text-[#0B0B0B]">
+            <label className="block text-[13px] font-medium text-ink">
               {t('dataProduct.add.inputData')}{' '}
               <span className="text-red-500">*</span>
             </label>
@@ -756,13 +756,13 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               debounceMs={0}
               placeholder={t('createProduct.pipelineSearchPlaceholder')}
             />
-            <p className="text-[12px] text-[#717171]">
+            <p className="text-[12px] text-muted">
               Choose the data source for this product
             </p>
           </div>
 
           <div className="space-y-2">
-            <p className="text-[13px] font-medium text-[#0B0B0B]">
+            <p className="text-[13px] font-medium text-ink">
               Available Pipelines
             </p>
             <div className="space-y-2 max-h-72 overflow-y-auto">
@@ -774,7 +774,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 );
                 if (!available.length)
                   return (
-                    <p className="text-[13px] text-[#717171] py-4 text-center">
+                    <p className="text-[13px] text-muted py-4 text-center">
                       No pipelines found
                     </p>
                   );
@@ -792,17 +792,17 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       className={`w-full text-left px-4 py-3 rounded-[8px] border transition-all ${
                         isSelected
                           ? 'border-primary bg-primary/5'
-                          : 'border-[#EBE6E8] hover:border-gray-300 hover:bg-gray-50'
+                          : 'border-hairline hover:border-gray-300 hover:bg-gray-50'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div>
                           <p
-                            className={`text-[13px] font-medium ${isSelected ? 'text-primary' : 'text-[#0B0B0B]'}`}
+                            className={`text-[13px] font-medium ${isSelected ? 'text-primary' : 'text-ink'}`}
                           >
                             {pipeline.name}
                           </p>
-                          <p className="text-[12px] text-[#717171] mt-0.5">
+                          <p className="text-[12px] text-muted mt-0.5">
                             Status:{' '}
                             <span className="text-primary font-medium">
                               Available
@@ -828,7 +828,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           {/* Owning Team — resolved automatically, never picked by
               hand (a standard_user/team_admin only has one team). */}
           <div className="space-y-1.5">
-            <label className="block text-[13px] font-medium text-[#0B0B0B]">
+            <label className="block text-[13px] font-medium text-ink">
               {t('dataProduct.add.team')}{' '}
               <span className="text-red-500">*</span>
             </label>
@@ -849,7 +849,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 className={`text-[13px] ${
                   teamsError || (!isTeamsBusy && !formData.teamData.id)
                     ? 'text-red-500'
-                    : 'text-[#717171]'
+                    : 'text-muted'
                 }`}
               >
                 {isTeamsBusy
@@ -872,14 +872,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 </Button>
               )}
             </div>
-            <p className="text-[12px] text-[#717171]">
+            <p className="text-[12px] text-muted">
               {t('dataProduct.add.teamInfo')}
             </p>
           </div>
 
           {/* Access Type */}
           <div className="space-y-1.5">
-            <label className="block text-[13px] font-medium text-[#0B0B0B]">
+            <label className="block text-[13px] font-medium text-ink">
               {t('dataProduct.add.accessType')}{' '}
               <span className="text-red-500">*</span>
             </label>
@@ -898,7 +898,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 { value: 'teamonly', label: t('accessType.teamOnly') },
               ]}
             />
-            <p className="text-[12px] text-[#717171]">
+            <p className="text-[12px] text-muted">
               Who should have access to this product?
             </p>
           </div>
@@ -909,10 +909,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
             >
-              <label className="flex items-center justify-between p-3 border border-[#EBE6E8] rounded-[8px] cursor-pointer hover:bg-gray-50">
+              <label className="flex items-center justify-between p-3 border border-hairline rounded-[8px] cursor-pointer hover:bg-gray-50">
                 <div className="flex items-center gap-2">
                   <Shield className="w-4 h-4 text-primary" />
-                  <span className="text-[13px] font-medium text-[#0B0B0B]">
+                  <span className="text-[13px] font-medium text-ink">
                     {t('addDataProduct.enablePreview')}
                   </span>
                 </div>
@@ -931,14 +931,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 
           {/* Domain */}
           <div className="space-y-1.5">
-            <label className="block text-[13px] font-medium text-[#0B0B0B]">
+            <label className="block text-[13px] font-medium text-ink">
               {t('dataProduct.add.domain')}{' '}
               <span className="text-red-500">*</span>
             </label>
             {isDomainsLoading ? (
-              <p className="text-[13px] text-[#717171]">
-                {t('common.loading')}
-              </p>
+              <p className="text-[13px] text-muted">{t('common.loading')}</p>
             ) : domainsError ? (
               <p className="text-[13px] text-red-500">
                 {t('dataProduct.add.failedToLoadDomains')}
@@ -955,14 +953,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 }))}
               />
             )}
-            <p className="text-[12px] text-[#717171]">
+            <p className="text-[12px] text-muted">
               Which business domain does this belong to?
             </p>
           </div>
 
           {/* Tags combobox */}
           <div className="space-y-2">
-            <label className="block text-[13px] font-medium text-[#0B0B0B]">
+            <label className="block text-[13px] font-medium text-ink">
               {t('dataProduct.add.tags')}{' '}
               <span className="text-red-500">*</span>
             </label>
@@ -1025,7 +1023,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               />
 
               {tagDropdownOpen && !isTagsLoading && (
-                <div className="absolute z-20 mt-1 w-full bg-white border border-[#EBE6E8] rounded-[8px] shadow-lg overflow-hidden">
+                <div className="absolute z-20 mt-1 w-full bg-white border border-hairline rounded-[8px] shadow-lg overflow-hidden">
                   {(() => {
                     const filtered = tags.filter(
                       (t: Tag) =>
@@ -1050,7 +1048,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                                   type="button"
                                   onMouseDown={(e) => e.preventDefault()}
                                   onClick={() => handleTagSelect(tag.id)}
-                                  className="w-full text-left px-3 py-2 text-[13px] text-[#0B0B0B] hover:bg-primary/5 hover:text-primary transition-colors flex items-center gap-2"
+                                  className="w-full text-left px-3 py-2 text-[13px] text-ink hover:bg-primary/5 hover:text-primary transition-colors flex items-center gap-2"
                                 >
                                   <TagIcon className="w-3.5 h-3.5 text-primary flex-shrink-0" />
                                   {tag.name}
@@ -1060,7 +1058,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                           </ul>
                         ) : (
                           !tagSearch && (
-                            <p className="px-3 py-2 text-[12px] text-[#717171]">
+                            <p className="px-3 py-2 text-[12px] text-muted">
                               Type to search or create a tag
                             </p>
                           )
@@ -1069,7 +1067,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                         {tagSearch.trim() && !hasExactMatch && (
                           <>
                             {filtered.length > 0 && (
-                              <div className="h-px bg-[#EBE6E8]" />
+                              <div className="h-px bg-hairline" />
                             )}
                             <button
                               type="button"
@@ -1093,7 +1091,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 </div>
               )}
             </div>
-            <p className="text-[12px] text-[#717171]">
+            <p className="text-[12px] text-muted">
               Search existing tags or type a new name to create one
             </p>
           </div>
@@ -1104,7 +1102,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       {currentStep === 4 && (
         <div className="space-y-5" data-testid="dp-step-contract">
           <div className="space-y-1.5">
-            <label className="block text-[13px] font-medium text-[#0B0B0B]">
+            <label className="block text-[13px] font-medium text-ink">
               Search or Select Data Contract{' '}
               <span className="text-red-500">*</span>
             </label>
@@ -1117,11 +1115,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           </div>
 
           <div className="space-y-2">
-            <p className="text-[13px] font-medium text-[#0B0B0B]">
+            <p className="text-[13px] font-medium text-ink">
               Available Contracts
             </p>
             {isContractsLoading ? (
-              <div className="flex items-center gap-2 py-4 text-[#717171]">
+              <div className="flex items-center gap-2 py-4 text-muted">
                 <motion.div
                   animate={{ rotate: 360 }}
                   transition={{
@@ -1150,18 +1148,18 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       className={`w-full text-left px-4 py-3 rounded-[8px] border transition-all ${
                         isSelected
                           ? 'border-primary bg-primary/5'
-                          : 'border-[#EBE6E8] hover:border-gray-300 hover:bg-gray-50'
+                          : 'border-hairline hover:border-gray-300 hover:bg-gray-50'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div>
                           <p
-                            className={`text-[13px] font-medium ${isSelected ? 'text-primary' : 'text-[#0B0B0B]'}`}
+                            className={`text-[13px] font-medium ${isSelected ? 'text-primary' : 'text-ink'}`}
                           >
                             {contract.name}
                           </p>
                           {contract.description?.purpose && (
-                            <p className="text-[12px] text-[#717171] mt-0.5">
+                            <p className="text-[12px] text-muted mt-0.5">
                               {contract.description.purpose}
                             </p>
                           )}
@@ -1174,7 +1172,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   );
                 })}
                 {contractsData?.length === 0 && (
-                  <p className="text-[13px] text-[#717171] py-4 text-center">
+                  <p className="text-[13px] text-muted py-4 text-center">
                     No contracts found
                   </p>
                 )}
@@ -1213,12 +1211,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             value ? (
               <div
                 key={label}
-                className="flex gap-4 py-2.5 border-b border-[#EBE6E8] last:border-0"
+                className="flex gap-4 py-2.5 border-b border-hairline last:border-0"
               >
-                <span className="text-[13px] text-[#717171] w-44 flex-shrink-0">
+                <span className="text-[13px] text-muted w-44 flex-shrink-0">
                   {label}
                 </span>
-                <span className="text-[13px] font-medium text-[#0B0B0B]">
+                <span className="text-[13px] font-medium text-ink">
                   {value}
                 </span>
               </div>

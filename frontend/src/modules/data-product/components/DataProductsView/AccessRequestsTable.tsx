@@ -104,23 +104,23 @@ export default function AccessRequestsTable() {
   return (
     <>
       {hasRequests && (
-        <div className="rounded-lg border border-[#e5e7eb] overflow-hidden">
+        <div className="rounded-lg border border-gray-200 overflow-hidden">
           <Table>
             <TableHead>
-              <TableRow className="bg-[#f9fafb]">
-                <TableHeaderCell className="text-xs font-semibold text-[#717171] uppercase tracking-wide py-3 px-4">
+              <TableRow className="bg-gray-50">
+                <TableHeaderCell className="text-xs font-semibold text-muted uppercase tracking-wide py-3 px-4">
                   {t('dataProductsGovernance.usersNameFeature')}
                 </TableHeaderCell>
-                <TableHeaderCell className="text-xs font-semibold text-[#717171] uppercase tracking-wide py-3 px-4">
+                <TableHeaderCell className="text-xs font-semibold text-muted uppercase tracking-wide py-3 px-4">
                   {t('dataProductsGovernance.teamName')}
                 </TableHeaderCell>
-                <TableHeaderCell className="text-xs font-semibold text-[#717171] uppercase tracking-wide py-3 px-4">
+                <TableHeaderCell className="text-xs font-semibold text-muted uppercase tracking-wide py-3 px-4">
                   {t('dataProductsGovernance.purpose')}
                 </TableHeaderCell>
-                <TableHeaderCell className="text-xs font-semibold text-[#717171] uppercase tracking-wide py-3 px-4">
+                <TableHeaderCell className="text-xs font-semibold text-muted uppercase tracking-wide py-3 px-4">
                   {t('dataProductsGovernance.type')}
                 </TableHeaderCell>
-                <TableHeaderCell className="text-xs font-semibold text-[#717171] uppercase tracking-wide py-3 px-4">
+                <TableHeaderCell className="text-xs font-semibold text-muted uppercase tracking-wide py-3 px-4">
                   {t('dataProductAccessHistory.date')}
                 </TableHeaderCell>
                 <TableHeaderCell className="py-3 px-4" />
@@ -136,7 +136,7 @@ export default function AccessRequestsTable() {
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.2, delay: k * 0.05 }}
-                      className="border-t border-[#e5e7eb] hover:bg-[#f9fafb] transition-colors duration-150"
+                      className="border-t border-gray-200 hover:bg-gray-50 transition-colors duration-150"
                     >
                       <TableCell className="py-3 px-4">
                         <div className="flex items-center gap-2.5">
@@ -145,23 +145,23 @@ export default function AccessRequestsTable() {
                             lastName={e.user?.last_name}
                             size="xs"
                           />
-                          <span className="text-sm font-medium text-[#0b0b0b]">
+                          <span className="text-sm font-medium text-ink">
                             {e.user?.first_name} {e.user?.last_name}
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell className="py-3 px-4 text-sm text-[#717171]">
+                      <TableCell className="py-3 px-4 text-sm text-muted">
                         {e.requester_team_name || e.user?.team || '—'}
                       </TableCell>
                       <TableCell className="py-3 px-4 max-w-[260px]">
-                        <p className="text-sm text-[#717171] whitespace-normal break-words leading-relaxed">
+                        <p className="text-sm text-muted whitespace-normal break-words leading-relaxed">
                           {e.purpose || '—'}
                         </p>
                       </TableCell>
                       <TableCell className="py-3 px-4">
                         <VisibilityBadge visibility={e.visibility} />
                       </TableCell>
-                      <TableCell className="py-3 px-4 text-sm text-[#717171] whitespace-nowrap">
+                      <TableCell className="py-3 px-4 text-sm text-muted whitespace-nowrap">
                         {formatDate(e.created_at)}
                       </TableCell>
                       <TableCell className="py-3 px-4">

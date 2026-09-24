@@ -17,7 +17,7 @@ function Row({
 }) {
   return (
     <div className="px-6 py-4 flex flex-col gap-1.5">
-      <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
+      <p className="text-xs font-semibold text-muted uppercase tracking-wide">
         {label}
       </p>
       {children}
@@ -27,7 +27,7 @@ function Row({
 
 function SectionLabel({ label }: { label: string }) {
   return (
-    <h3 className="text-xs font-semibold text-[#717171] uppercase tracking-widest mb-3 px-1">
+    <h3 className="text-xs font-semibold text-muted uppercase tracking-widest mb-3 px-1">
       {label}
     </h3>
   );
@@ -36,11 +36,11 @@ function SectionLabel({ label }: { label: string }) {
 function Skeleton() {
   return (
     <div className="flex flex-col gap-6 animate-pulse">
-      <div className="bg-white border border-[#ebe6e8] rounded-lg divide-y divide-[#ebe6e8]">
+      <div className="bg-white border border-hairline rounded-lg divide-y divide-hairline">
         {[0, 1].map((i) => (
           <div key={i} className="px-6 py-4 flex flex-col gap-2">
-            <div className="h-3 bg-[#f5f3f4] rounded w-20" />
-            <div className="h-4 bg-[#f5f3f4] rounded w-48" />
+            <div className="h-3 bg-skeleton rounded w-20" />
+            <div className="h-4 bg-skeleton rounded w-48" />
           </div>
         ))}
       </div>
@@ -84,14 +84,14 @@ export default function InputPorts({ dataProduct }: InputPortProps) {
           two different things. */}
       <div>
         <SectionLabel label={t('inputPorts.pipelineSection')} />
-        <div className="bg-white border border-[#ebe6e8] rounded-lg divide-y divide-[#ebe6e8]">
+        <div className="bg-white border border-hairline rounded-lg divide-y divide-hairline">
           <Row label={t('inputPorts.name')}>
-            <p className="text-sm font-semibold text-[#0b0b0b]">
+            <p className="text-sm font-semibold text-ink">
               {dataProduct.data_pipeline}
             </p>
           </Row>
           <Row label={t('inputPorts.desc')}>
-            <p className="text-sm text-[#717171] leading-relaxed">
+            <p className="text-sm text-muted leading-relaxed">
               {pipelineData?.description || '—'}
             </p>
           </Row>

@@ -69,6 +69,10 @@
   --color-status-blue-bg: 235 239 254; /* #ebeffe */
   --color-status-blue-border: 208 218 246; /* #d0daf6 */
 
+  /* Loading-skeleton placeholder fill (data-product cards/lists). */
+  --color-skeleton: 245 243 244; /* #f5f3f4 */
+  /* ReactFlow canvas background (data-product lineage graph). */
+  --color-canvas: 251 251 252; /* #fbfbfc */
   --color-stat-navy: 0 66 107; /* #00426b */
   --color-stat-violet: 101 93 252; /* #655dfc */
   --color-pill-blue: 25 60 184; /* #193cb8 */

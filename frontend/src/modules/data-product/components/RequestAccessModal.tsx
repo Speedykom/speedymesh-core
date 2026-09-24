@@ -169,12 +169,12 @@ export function RequestAccessModal({
           >
             <div className="flex items-start justify-between">
               <div>
-                <h2 className="text-xl font-bold text-[#111827]">
+                <h2 className="text-xl font-bold text-gray-900">
                   {t('dataCatalog.requestAccessModal.title')}
                 </h2>
-                <p className="text-[14px] text-[#6b7280] mt-0.5">
+                <p className="text-[14px] text-gray-500 mt-0.5">
                   {t('dataCatalog.requestAccessModal.subtitle')}{' '}
-                  <span className="font-semibold text-[#374151]">
+                  <span className="font-semibold text-gray-700">
                     {product.name}
                   </span>
                 </p>
@@ -191,7 +191,7 @@ export function RequestAccessModal({
             {/* Scope — hidden for standard users */}
             {!isStandardUser && (
               <div className="space-y-2">
-                <p className="text-[14px] font-medium text-[#374151]">
+                <p className="text-[14px] font-medium text-gray-700">
                   {t('dataCatalog.requestAccessModal.scopeLabel')}
                 </p>
                 <div className="grid grid-cols-2 gap-3">
@@ -222,14 +222,14 @@ export function RequestAccessModal({
                       className={`flex items-start gap-3 p-4 rounded-[10px] border-2 text-left transition-all duration-150 ${
                         consumerChoice === value
                           ? 'border-primary bg-primary/5'
-                          : 'border-[#EBE6E8] bg-white hover:border-primary/40 hover:bg-[#FAFAFA]'
+                          : 'border-hairline bg-white hover:border-primary/40 hover:bg-neutral-50'
                       }`}
                     >
                       <div
                         className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center ${
                           consumerChoice === value
                             ? 'bg-primary/15 text-primary'
-                            : 'bg-[#F3F4F6] text-[#717171]'
+                            : 'bg-gray-100 text-muted'
                         }`}
                       >
                         <Icon className="w-4 h-4" />
@@ -239,12 +239,12 @@ export function RequestAccessModal({
                           className={`text-[13px] font-semibold leading-5 ${
                             consumerChoice === value
                               ? 'text-primary'
-                              : 'text-[#0B0B0B]'
+                              : 'text-ink'
                           }`}
                         >
                           {label}
                         </p>
-                        <p className="text-[11px] text-[#717171] leading-4 mt-0.5">
+                        <p className="text-[11px] text-muted leading-4 mt-0.5">
                           {sub}
                         </p>
                       </div>
@@ -256,7 +256,7 @@ export function RequestAccessModal({
 
             {/* Purpose */}
             <div className="space-y-1">
-              <p className="text-[14px] font-medium text-[#374151]">
+              <p className="text-[14px] font-medium text-gray-700">
                 {t('dataCatalog.requestAccessModal.purposeLabel')}
               </p>
               <Dropdown
@@ -268,7 +268,7 @@ export function RequestAccessModal({
                 options={purposes.map((p) => ({ label: p, value: p }))}
               />
               {!selectedPurpose && (
-                <p className="text-[12px] text-[#6b7280]">
+                <p className="text-[12px] text-gray-500">
                   {t('dataCatalog.requestAccessModal.purposeRequiredHint')}
                 </p>
               )}

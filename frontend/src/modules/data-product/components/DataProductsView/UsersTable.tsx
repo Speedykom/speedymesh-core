@@ -92,20 +92,20 @@ export default function UsersTable({ data, isLoading }: UsersTableProps) {
   }
 
   return (
-    <div className="rounded-lg border border-[#e5e7eb] overflow-hidden">
+    <div className="rounded-lg border border-gray-200 overflow-hidden">
       <Table>
         <TableHead>
-          <TableRow className="bg-[#f9fafb]">
-            <TableHeaderCell className="text-xs font-semibold text-[#717171] uppercase tracking-wide py-3 px-4">
+          <TableRow className="bg-gray-50">
+            <TableHeaderCell className="text-xs font-semibold text-muted uppercase tracking-wide py-3 px-4">
               {t('dataProductsGovernance.usersNameFeature')}
             </TableHeaderCell>
-            <TableHeaderCell className="text-xs font-semibold text-[#717171] uppercase tracking-wide py-3 px-4">
+            <TableHeaderCell className="text-xs font-semibold text-muted uppercase tracking-wide py-3 px-4">
               {t('dataProductsGovernance.usersAccessRightFeature')}
             </TableHeaderCell>
-            <TableHeaderCell className="text-xs font-semibold text-[#717171] uppercase tracking-wide py-3 px-4">
+            <TableHeaderCell className="text-xs font-semibold text-muted uppercase tracking-wide py-3 px-4">
               {t('dataProductsGovernance.usersTeamsFeature')}
             </TableHeaderCell>
-            <TableHeaderCell className="text-xs font-semibold text-[#717171] uppercase tracking-wide py-3 px-4">
+            <TableHeaderCell className="text-xs font-semibold text-muted uppercase tracking-wide py-3 px-4">
               {t('dataProductsGovernance.usersOrganizationsFeature')}
             </TableHeaderCell>
           </TableRow>
@@ -115,12 +115,12 @@ export default function UsersTable({ data, isLoading }: UsersTableProps) {
           {rows.map((user: DataProductUserInstance, k: number) => (
             <TableRow
               key={k}
-              className="border-t border-[#e5e7eb] hover:bg-[#f9fafb] transition-colors duration-150"
+              className="border-t border-gray-200 hover:bg-gray-50 transition-colors duration-150"
             >
               <TableCell className="py-3 px-4">
                 <div className="flex items-center gap-2.5">
                   <Avatar name={user.username} size="xs" />
-                  <span className="text-sm font-medium text-[#0b0b0b]">
+                  <span className="text-sm font-medium text-ink">
                     {user.username}
                   </span>
                 </div>
@@ -132,10 +132,10 @@ export default function UsersTable({ data, isLoading }: UsersTableProps) {
                   ))}
                 </div>
               </TableCell>
-              <TableCell className="py-3 px-4 text-sm text-[#717171]">
+              <TableCell className="py-3 px-4 text-sm text-muted">
                 {user.user_teams.length > 0 ? user.user_teams.join(', ') : '—'}
               </TableCell>
-              <TableCell className="py-3 px-4 text-sm text-[#717171]">
+              <TableCell className="py-3 px-4 text-sm text-muted">
                 {user.user_organizations.length > 0
                   ? user.user_organizations.join(', ')
                   : '—'}

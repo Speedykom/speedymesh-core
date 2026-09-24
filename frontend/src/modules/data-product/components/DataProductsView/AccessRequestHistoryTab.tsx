@@ -57,7 +57,7 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[463px] flex items-center justify-center">
+      <div className="bg-white rounded-[16px] border border-gray-200 min-h-[463px] flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -82,9 +82,9 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
 
   return (
     <>
-      <div className="rounded-lg border border-[#ebe6e8] overflow-hidden">
+      <div className="rounded-lg border border-hairline overflow-hidden">
         {/* Table header */}
-        <div className="grid grid-cols-[1fr_1fr_2fr_1fr_1fr_auto] bg-[#f9fafb] border-b border-[#ebe6e8]">
+        <div className="grid grid-cols-[1fr_1fr_2fr_1fr_1fr_auto] bg-gray-50 border-b border-hairline">
           {[
             t('dataProductAccessHistory.requester'),
             t('dataProductAccessHistory.type'),
@@ -95,7 +95,7 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
           ].map((label) => (
             <div
               key={label}
-              className="px-4 py-3 text-[11px] font-semibold text-[#717171] uppercase tracking-wide"
+              className="px-4 py-3 text-[11px] font-semibold text-muted uppercase tracking-wide"
             >
               {label}
             </div>
@@ -103,23 +103,23 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
         </div>
 
         {/* Rows */}
-        <div className="divide-y divide-[#ebe6e8]">
+        <div className="divide-y divide-hairline">
           {historyItems.map(
             (request: AccessRequestHistoryItem, index: number) => (
               <motion.div
                 key={request.id}
-                className="grid grid-cols-[1fr_1fr_2fr_1fr_1fr_auto] hover:bg-[#f9fafb] transition-colors duration-150"
+                className="grid grid-cols-[1fr_1fr_2fr_1fr_1fr_auto] hover:bg-gray-50 transition-colors duration-150"
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2, delay: index * 0.04 }}
               >
-                <div className="px-4 py-3.5 text-sm font-medium text-[#0b0b0b] flex items-center">
+                <div className="px-4 py-3.5 text-sm font-medium text-ink flex items-center">
                   {request.requester_name}
                 </div>
-                <div className="px-4 py-3.5 text-sm text-[#717171] flex items-center capitalize">
+                <div className="px-4 py-3.5 text-sm text-muted flex items-center capitalize">
                   {request.requester_type?.toLowerCase() || '—'}
                 </div>
-                <div className="px-4 py-3.5 text-sm text-[#717171] leading-relaxed flex items-center">
+                <div className="px-4 py-3.5 text-sm text-muted leading-relaxed flex items-center">
                   {request.purpose || '—'}
                 </div>
                 <div className="px-4 py-3.5 flex items-center">
@@ -131,7 +131,7 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
                     }
                   />
                 </div>
-                <div className="px-4 py-3.5 text-sm text-[#717171] whitespace-nowrap flex items-center">
+                <div className="px-4 py-3.5 text-sm text-muted whitespace-nowrap flex items-center">
                   {formatDate(request.created_at)}
                 </div>
                 <div className="px-4 py-3.5 flex items-center">
@@ -144,7 +144,7 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
                       {t('dataProductAccessHistory.revoke')}
                     </Button>
                   ) : (
-                    <span className="text-[#717171] text-sm">—</span>
+                    <span className="text-muted text-sm">—</span>
                   )}
                 </div>
               </motion.div>
@@ -190,11 +190,11 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
                   <div>
                     <Dialog.Title
                       as="h3"
-                      className="text-base font-semibold text-[#0b0b0b] mb-1"
+                      className="text-base font-semibold text-ink mb-1"
                     >
                       {t('dataProductAccessHistory.revokeConfirmation.title')}
                     </Dialog.Title>
-                    <p className="text-sm text-[#717171]">
+                    <p className="text-sm text-muted">
                       {t('dataProductAccessHistory.revokeConfirmation.message')}
                     </p>
                   </div>

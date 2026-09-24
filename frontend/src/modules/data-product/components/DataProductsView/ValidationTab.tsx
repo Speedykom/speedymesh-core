@@ -91,33 +91,33 @@ function ChecksTable({ result }: { result: ValidationResult }) {
 
   if (checks.length === 0) {
     return (
-      <p className="text-sm text-[#717171] pt-4 border-t border-[#ebe6e8]">
+      <p className="text-sm text-muted pt-4 border-t border-hairline">
         {t('dataProductDetails.noValidationResult')}
       </p>
     );
   }
 
   return (
-    <div className="border-t border-[#ebe6e8] mt-4 overflow-hidden">
+    <div className="border-t border-hairline mt-4 overflow-hidden">
       <table className="w-full text-sm">
-        <thead className="bg-[#f9fafb]">
+        <thead className="bg-gray-50">
           <tr>
-            <th className="px-4 py-2.5 text-left text-xs font-semibold text-[#717171] uppercase tracking-wide">
+            <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
               {t('dataProductDetails.historyResult')}
             </th>
-            <th className="px-4 py-2.5 text-left text-xs font-semibold text-[#717171] uppercase tracking-wide">
+            <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
               {t('dataProductDetails.historyChecks')}
             </th>
-            <th className="px-4 py-2.5 text-left text-xs font-semibold text-[#717171] uppercase tracking-wide">
+            <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
               {t('dataProductDetails.reason')}
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#ebe6e8]">
+        <tbody className="divide-y divide-hairline">
           {checks.map((check, i) => {
             const cfg = RESULT_CONFIG[normaliseResult(check.result)];
             return (
-              <tr key={i} className="hover:bg-[#f9fafb] transition-colors">
+              <tr key={i} className="hover:bg-gray-50 transition-colors">
                 <td className="px-4 py-2.5">
                   <span
                     className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full ring-1 ring-inset ${cfg.badge}`}
@@ -125,10 +125,10 @@ function ChecksTable({ result }: { result: ValidationResult }) {
                     {check.result}
                   </span>
                 </td>
-                <td className="px-4 py-2.5 text-sm font-medium text-[#0b0b0b]">
+                <td className="px-4 py-2.5 text-sm font-medium text-ink">
                   {check.name || check.type}
                 </td>
-                <td className="px-4 py-2.5 text-xs text-[#717171] max-w-xs truncate">
+                <td className="px-4 py-2.5 text-xs text-muted max-w-xs truncate">
                   {check.reason || '—'}
                 </td>
               </tr>
@@ -192,19 +192,19 @@ function HistoryRow({ entry }: { entry: ValidationResult }) {
   return (
     <>
       <tr
-        className="cursor-pointer hover:bg-[#f9fafb] transition-colors"
+        className="cursor-pointer hover:bg-gray-50 transition-colors"
         onClick={() => setOpen((v) => !v)}
       >
-        <td className="px-4 py-3 text-[#717171]">
+        <td className="px-4 py-3 text-muted">
           {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
         </td>
-        <td className="px-4 py-3 text-xs text-[#717171] font-mono">
+        <td className="px-4 py-3 text-xs text-muted font-mono">
           {entry.id?.slice(0, 8)}…
         </td>
-        <td className="px-4 py-3 text-xs text-[#717171]">
+        <td className="px-4 py-3 text-xs text-muted">
           {entry.data_contract_version || '—'}
         </td>
-        <td className="px-4 py-3 text-xs text-[#717171]">
+        <td className="px-4 py-3 text-xs text-muted">
           {formatDateTime(entry.timestamp_end || entry.timestamp_start)}
         </td>
         <td className="px-4 py-3">
@@ -215,7 +215,7 @@ function HistoryRow({ entry }: { entry: ValidationResult }) {
             {entry.result}
           </span>
         </td>
-        <td className="px-4 py-3 text-xs text-[#717171]">
+        <td className="px-4 py-3 text-xs text-muted">
           {t('dataProductDetails.viewChecks')}
         </td>
         <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
@@ -227,14 +227,14 @@ function HistoryRow({ entry }: { entry: ValidationResult }) {
       </tr>
       {open && (
         <tr>
-          <td colSpan={7} className="px-6 py-4 bg-[#f9fafb]">
+          <td colSpan={7} className="px-6 py-4 bg-gray-50">
             <ChecksTable result={entry} />
           </td>
         </tr>
       )}
       {logsOpen && (
         <tr>
-          <td colSpan={7} className="bg-[#f9fafb]">
+          <td colSpan={7} className="bg-gray-50">
             <ValidationLogsPanel logs={entry.details?.logs} />
           </td>
         </tr>
@@ -265,7 +265,7 @@ export default function ValidationTab({ dataProductId }: ValidationTabProps) {
 
   if (latestLoading) {
     return (
-      <div className="flex items-center justify-center h-40 gap-2 text-[#717171]">
+      <div className="flex items-center justify-center h-40 gap-2 text-muted">
         <Loader2 size={20} className="animate-spin" />
         <span className="text-sm">
           {t('dataProductDetails.historyLoading')}
@@ -318,9 +318,9 @@ export default function ValidationTab({ dataProductId }: ValidationTabProps) {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
-        className="bg-white border border-[#ebe6e8] rounded-lg overflow-hidden"
+        className="bg-white border border-hairline rounded-lg overflow-hidden"
       >
-        <div className="px-5 py-4 flex items-center justify-between border-b border-[#ebe6e8]">
+        <div className="px-5 py-4 flex items-center justify-between border-b border-hairline">
           <div className="flex items-center gap-3">
             <div
               className={`w-8 h-8 ${cfg.iconBg} rounded-lg flex items-center justify-center shrink-0`}
@@ -328,10 +328,10 @@ export default function ValidationTab({ dataProductId }: ValidationTabProps) {
               {cfg.icon}
             </div>
             <div>
-              <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
+              <p className="text-xs font-semibold text-muted uppercase tracking-wide">
                 {t('dataProductDetails.fourthCardDataContractLabel')}
               </p>
-              <p className="text-sm font-semibold text-[#0b0b0b] leading-snug">
+              <p className="text-sm font-semibold text-ink leading-snug">
                 {resultTitle[key]}
               </p>
             </div>
@@ -343,7 +343,7 @@ export default function ValidationTab({ dataProductId }: ValidationTabProps) {
               <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
               {latest.result}
             </span>
-            <span className="text-xs text-[#717171]">
+            <span className="text-xs text-muted">
               {formatDateTime(latest.timestamp_end || latest.timestamp_start)}
             </span>
             <LogsToggleButton
@@ -354,16 +354,16 @@ export default function ValidationTab({ dataProductId }: ValidationTabProps) {
         </div>
 
         <div className="px-5 py-5 flex flex-col gap-4">
-          <p className="text-sm text-[#717171] leading-relaxed">
+          <p className="text-sm text-muted leading-relaxed">
             {resultMessage[key]}
           </p>
 
           {latest.data_contract_version && (
             <div className="flex items-center gap-2">
-              <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
+              <p className="text-xs font-semibold text-muted uppercase tracking-wide">
                 {t('dataProductDetails.historyDataContractVersion')}
               </p>
-              <span className="font-mono text-xs font-medium text-[#0b0b0b] bg-[#f9fafb] border border-[#ebe6e8] px-2 py-0.5 rounded">
+              <span className="font-mono text-xs font-medium text-ink bg-gray-50 border border-hairline px-2 py-0.5 rounded">
                 {latest.data_contract_version}
               </span>
             </div>
@@ -380,7 +380,7 @@ export default function ValidationTab({ dataProductId }: ValidationTabProps) {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, delay: 0.05 }}
-        className="bg-white border border-[#ebe6e8] rounded-lg overflow-hidden"
+        className="bg-white border border-hairline rounded-lg overflow-hidden"
       >
         <Button
           variant="ghost"
@@ -391,7 +391,7 @@ export default function ValidationTab({ dataProductId }: ValidationTabProps) {
             <div className="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center shrink-0">
               <ShieldCheck className="w-4 h-4 text-primary" />
             </div>
-            <span className="text-sm font-semibold text-[#0b0b0b]">
+            <span className="text-sm font-semibold text-ink">
               {t('dataProductDetails.showHistory')}
             </span>
           </div>
@@ -399,7 +399,7 @@ export default function ValidationTab({ dataProductId }: ValidationTabProps) {
             animate={{ rotate: historyOpen ? 180 : 0 }}
             transition={{ duration: 0.2 }}
           >
-            <ChevronDown className="h-4 w-4 text-[#717171]" />
+            <ChevronDown className="h-4 w-4 text-muted" />
           </motion.div>
         </Button>
 
@@ -413,9 +413,9 @@ export default function ValidationTab({ dataProductId }: ValidationTabProps) {
               transition={{ duration: 0.2 }}
               className="overflow-hidden"
             >
-              <div className="border-t border-[#ebe6e8]">
+              <div className="border-t border-hairline">
                 {historyLoading ? (
-                  <div className="flex items-center justify-center h-20 gap-2 text-[#717171] text-sm">
+                  <div className="flex items-center justify-center h-20 gap-2 text-muted text-sm">
                     <Loader2 size={16} className="animate-spin" />
                     {t('dataProductDetails.historyLoading')}
                   </div>
@@ -425,33 +425,33 @@ export default function ValidationTab({ dataProductId }: ValidationTabProps) {
                     {t('dataProductDetails.errorLoadingHistory')}
                   </div>
                 ) : !history || history.length === 0 ? (
-                  <div className="flex items-center justify-center h-20 text-[#717171] text-sm">
+                  <div className="flex items-center justify-center h-20 text-muted text-sm">
                     {t('dataProductDetails.noValidationHistory')}
                   </div>
                 ) : (
                   <table className="w-full text-sm">
-                    <thead className="bg-[#f9fafb] border-b border-[#ebe6e8]">
+                    <thead className="bg-gray-50 border-b border-hairline">
                       <tr>
                         <th className="w-8" />
-                        <th className="px-4 py-2.5 text-left text-xs font-semibold text-[#717171] uppercase tracking-wide">
+                        <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
                           {t('dataProductDetails.historyId')}
                         </th>
-                        <th className="px-4 py-2.5 text-left text-xs font-semibold text-[#717171] uppercase tracking-wide">
+                        <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
                           {t('dataProductDetails.historyDataContractVersion')}
                         </th>
-                        <th className="px-4 py-2.5 text-left text-xs font-semibold text-[#717171] uppercase tracking-wide">
+                        <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
                           {t('dataProductDetails.historyTimestamp')}
                         </th>
-                        <th className="px-4 py-2.5 text-left text-xs font-semibold text-[#717171] uppercase tracking-wide">
+                        <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
                           {t('dataProductDetails.historyResult')}
                         </th>
-                        <th className="px-4 py-2.5 text-left text-xs font-semibold text-[#717171] uppercase tracking-wide">
+                        <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
                           {t('dataProductDetails.historyChecks')}
                         </th>
                         <th className="w-8" />
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#ebe6e8]">
+                    <tbody className="divide-y divide-hairline">
                       {(history as ValidationResult[]).map((entry) => (
                         <HistoryRow key={entry.id} entry={entry} />
                       ))}

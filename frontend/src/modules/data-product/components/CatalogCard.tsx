@@ -87,7 +87,7 @@ export default function CatalogCard({
                   </span>
                 ))}
                 {tagNames.length > 2 && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[12px] bg-[#f3f4f6] text-[#6b7280] font-medium">
+                  <span className="px-2.5 py-0.5 rounded-full text-[12px] bg-gray-100 text-gray-500 font-medium">
                     +{tagNames.length - 2} more
                   </span>
                 )}
@@ -186,7 +186,7 @@ export default function CatalogCard({
       secondaryAction={secondaryAction}
     >
       {purpose && variant === 'grid' && (
-        <p className="text-[12px] text-[#6b7280] leading-[1.5] line-clamp-2">
+        <p className="text-[12px] text-gray-500 leading-[1.5] line-clamp-2">
           {purpose}
         </p>
       )}

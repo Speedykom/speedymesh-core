@@ -56,12 +56,12 @@ function GrantedProductCard({
 
   if (isLoading) {
     return (
-      <div className="rounded-[8px] bg-white border border-[#EBE6E8] animate-pulse">
+      <div className="rounded-[8px] bg-white border border-hairline animate-pulse">
         <div className="px-[25px] pt-[25px] pb-[25px] flex flex-col gap-4">
-          <div className="h-4 bg-[#f5f3f4] rounded w-24" />
-          <div className="h-6 bg-[#f5f3f4] rounded w-3/4" />
-          <div className="h-4 bg-[#f5f3f4] rounded w-1/2" />
-          <div className="h-4 bg-[#f5f3f4] rounded w-2/3" />
+          <div className="h-4 bg-skeleton rounded w-24" />
+          <div className="h-6 bg-skeleton rounded w-3/4" />
+          <div className="h-4 bg-skeleton rounded w-1/2" />
+          <div className="h-4 bg-skeleton rounded w-2/3" />
         </div>
       </div>
     );
@@ -542,7 +542,7 @@ export default function DataProductList() {
                               className={`px-3 py-1.5 rounded-[8px] text-[13px] border transition-colors ${
                                 selectedTags.includes(tag.id)
                                   ? 'bg-primary text-white border-primary'
-                                  : 'bg-white text-[#374151] border-[#e5e7eb] hover:border-primary hover:text-primary'
+                                  : 'bg-white text-gray-700 border-gray-200 hover:border-primary hover:text-primary'
                               }`}
                             >
                               {tag.name}
@@ -566,7 +566,7 @@ export default function DataProductList() {
       </div>
 
       {permissionsLoading ? (
-        <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+        <div className="bg-white rounded-[16px] border border-gray-200 min-h-[200px] flex items-center justify-center">
           <PageLoader />
         </div>
       ) : (

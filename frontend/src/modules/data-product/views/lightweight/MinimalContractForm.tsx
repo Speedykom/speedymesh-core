@@ -141,7 +141,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
     <div className="space-y-5" data-testid="contract-step">
       {/* Mode toggle */}
       <div>
-        <label className="block text-[13px] font-medium text-[#0B0B0B] mb-2">
+        <label className="block text-[13px] font-medium text-ink mb-2">
           {t('lightweightProduct.contractStep.modeLabel', 'Data Contract')}
         </label>
         <div className="grid grid-cols-2 gap-3">
@@ -178,23 +178,21 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
               className={`flex items-start gap-3 p-4 rounded-[10px] border-2 text-left transition-all duration-150 ${
                 mode === id
                   ? 'border-primary bg-primary/5'
-                  : 'border-[#EBE6E8] bg-white hover:border-primary/40 hover:bg-[#FAFAFA]'
+                  : 'border-hairline bg-white hover:border-primary/40 hover:bg-neutral-50'
               }`}
             >
               <div
-                className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center ${mode === id ? 'bg-primary/15 text-primary' : 'bg-[#F3F4F6] text-[#717171]'}`}
+                className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center ${mode === id ? 'bg-primary/15 text-primary' : 'bg-gray-100 text-muted'}`}
               >
                 <Icon className="w-4 h-4" />
               </div>
               <div>
                 <p
-                  className={`text-[13px] font-semibold leading-5 ${mode === id ? 'text-primary' : 'text-[#0B0B0B]'}`}
+                  className={`text-[13px] font-semibold leading-5 ${mode === id ? 'text-primary' : 'text-ink'}`}
                 >
                   {label}
                 </p>
-                <p className="text-[11px] text-[#717171] leading-4 mt-0.5">
-                  {sub}
-                </p>
+                <p className="text-[11px] text-muted leading-4 mt-0.5">{sub}</p>
               </div>
             </button>
           ))}
@@ -204,7 +202,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
       {/* Select existing */}
       {mode === 'existing' && (
         <div>
-          <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
+          <label className="block text-[13px] font-medium text-ink mb-1.5">
             {t(
               'lightweightProduct.contractStep.selectExisting',
               'Select Data Contract'
@@ -242,7 +240,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                   );
                   if (!filtered.length) {
                     return (
-                      <p className="text-[13px] text-[#717171] py-4 text-center">
+                      <p className="text-[13px] text-muted py-4 text-center">
                         {t(
                           'lightweightProduct.contractStep.noResults',
                           'No contracts found'
@@ -262,18 +260,18 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                         className={`w-full text-left px-4 py-3 rounded-[8px] border transition-all ${
                           isSelected
                             ? 'border-primary bg-primary/5'
-                            : 'border-[#EBE6E8] hover:border-gray-300 hover:bg-gray-50'
+                            : 'border-hairline hover:border-gray-300 hover:bg-gray-50'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-3">
                           <div className="min-w-0">
                             <p
-                              className={`text-[13px] font-medium truncate ${isSelected ? 'text-primary' : 'text-[#0B0B0B]'}`}
+                              className={`text-[13px] font-medium truncate ${isSelected ? 'text-primary' : 'text-ink'}`}
                             >
                               {c.name}
                             </p>
                             {c.description?.purpose && (
-                              <p className="text-[12px] text-[#717171] mt-0.5 line-clamp-1">
+                              <p className="text-[12px] text-muted mt-0.5 line-clamp-1">
                                 {c.description.purpose}
                               </p>
                             )}
@@ -323,7 +321,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
 
           {/* Description */}
           <div className="space-y-3">
-            <p className="text-[13px] font-medium text-[#0B0B0B]">
+            <p className="text-[13px] font-medium text-ink">
               {t('lightweightProduct.productStep.description')}{' '}
               <span className="text-red-500">*</span>
             </p>
@@ -374,7 +372,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
           {/* Schema fields */}
           <div>
             <div className="flex items-center gap-2 mb-1.5">
-              <label className="text-[13px] font-medium text-[#0B0B0B]">
+              <label className="text-[13px] font-medium text-ink">
                 {t('lightweightProduct.contractStep.schema')}{' '}
                 <span className="text-red-500">*</span>
               </label>
@@ -393,14 +391,14 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                     className={`flex items-center justify-between px-3 py-2.5 rounded-[8px] border transition-colors ${
                       editingIndex === index
                         ? 'border-primary bg-primary/5'
-                        : 'border-[#EBE6E8] bg-white'
+                        : 'border-hairline bg-white'
                     }`}
                   >
                     <div>
-                      <p className="text-[13px] font-medium text-[#0B0B0B]">
+                      <p className="text-[13px] font-medium text-ink">
                         {field.name}
                       </p>
-                      <p className="text-[11px] text-[#717171]">{field.type}</p>
+                      <p className="text-[11px] text-muted">{field.type}</p>
                     </div>
                     <div className="flex gap-1">
                       <Button
@@ -423,8 +421,8 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                   </div>
                 ))
               ) : (
-                <div className="text-center py-6 border border-dashed border-[#EBE6E8] rounded-[8px]">
-                  <p className="text-[13px] text-[#717171]">
+                <div className="text-center py-6 border border-dashed border-hairline rounded-[8px]">
+                  <p className="text-[13px] text-muted">
                     {t('lightweightProduct.contractStep.noFields')}
                   </p>
                 </div>
@@ -435,8 +433,8 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
               <p className="mb-2 text-[12px] text-red-500">{errors.schema}</p>
             )}
 
-            <div className="px-4 py-4 bg-[#FAFAFA] border border-[#EBE6E8] rounded-[8px]">
-              <p className="text-[12px] font-medium text-[#717171] mb-3">
+            <div className="px-4 py-4 bg-neutral-50 border border-hairline rounded-[8px]">
+              <p className="text-[12px] font-medium text-muted mb-3">
                 {editingIndex === -1
                   ? t('lightweightProduct.contractStep.addField')
                   : t('lightweightProduct.contractStep.editField')}

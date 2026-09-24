@@ -665,7 +665,7 @@ function LineageFlow({
           maxZoom={1.75}
           nodesConnectable={false}
           proOptions={{ hideAttribution: true }}
-          className="bg-[#fbfbfc]"
+          className="bg-canvas"
         >
           <Background
             variant={BackgroundVariant.Dots}

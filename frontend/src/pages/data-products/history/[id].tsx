@@ -14,7 +14,7 @@ export default function DataProductHistory() {
     return (
       <Layout>
         <div>
-          <p className="text-xl text-[#374151] font-[400] mb-4">{objectName}</p>
+          <p className="text-xl text-gray-700 font-[400] mb-4">{objectName}</p>
           <hr className="mb-4" />
           <DifferenceViewer
             dataProductId={id as string}

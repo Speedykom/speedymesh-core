@@ -149,6 +149,15 @@ module.exports = {
           border: c('status-blue-border'),
         },
 
+        // Loading-skeleton placeholder fill and ReactFlow canvas background
+        // (data-product lists/cards and the lineage graph).
+        skeleton: {
+          DEFAULT: c('skeleton'),
+        },
+        canvas: {
+          DEFAULT: c('canvas'),
+        },
+
         // Stat-card accent pair (icon + its 10%-opacity chip background),
         // reused across the home dashboard and data-contract stat rows.
         'stat-navy': {

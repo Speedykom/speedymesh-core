@@ -1585,6 +1585,87 @@
     "errorMessage": "Failed to update the data pipeline. Please try again."
   },
   "dataspace": {
+    "approvals": {
+      "heading": "Approvals",
+      "subtitle": "Review publications submitted by your org before they become discoverable in the catalogue.",
+      "searchPlaceholder": "Search product, publisher, dataspace…",
+      "actionError": "Something went wrong. Please try again.",
+      "filtersLabel": "Filters",
+      "clearAll": "Clear all",
+      "filters": {
+        "all": "All",
+        "awaitingReview": "Awaiting review",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "table": {
+        "publication": "Publication",
+        "submittedBy": "Submitted by",
+        "dataspace": "Dataspace",
+        "submitted": "Submitted",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "status": {
+        "awaitingReview": "Awaiting review",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "refusedByDataspace": "Refused by dataspace",
+        "revoked": "Revoked"
+      },
+      "actions": {
+        "view": "View",
+        "approve": "Approve",
+        "reject": "Reject"
+      },
+      "emptyState": {
+        "title": "No publications found",
+        "description": "No publications match your current filters."
+      },
+      "successApproved": {
+        "title": "Publication approved",
+        "message": "\"{{name}}\" has been approved and is now discoverable in the catalogue."
+      },
+      "successRejected": {
+        "title": "Publication rejected",
+        "message": "\"{{name}}\" has been rejected."
+      },
+      "closeButton": "Close",
+      "detailModal": {
+        "outputPort": "Output port",
+        "visibility": "Visibility",
+        "description": "Description",
+        "rejectedTitle": "Rejected",
+        "selfSubmittedTitle": "You submitted this publication",
+        "selfSubmittedDescription": "Another approver in your organization needs to review it — you can't approve or reject your own submission.",
+        "approvalRequired": "Approval required — {{policyName}}",
+        "clauseMay": "May",
+        "clauseMustNot": "Must not",
+        "clauseMust": "Must",
+        "rejectButton": "Reject",
+        "approveButton": "Approve publication",
+        "closeButton": "Close"
+      },
+      "rejectModal": {
+        "title": "Reject publication",
+        "message": "Please provide a reason for rejecting \"{{name}}\". The submitter will be notified of your decision.",
+        "reasonLabel": "Reason for rejection",
+        "placeholder": "Enter your reason for rejection…",
+        "reasonRequired": "Please enter a reason for rejection.",
+        "cancel": "Cancel",
+        "submit": "Submit rejection",
+        "submitting": "Submitting…"
+      }
+    },
+    "tabs": {
+      "overview": "Overview",
+      "catalogue": "Catalogue",
+      "requestsSent": "Requests I sent",
+      "myShares": "My shares",
+      "approvals": "Approvals",
+      "requestsReceived": "Requests I received",
+      "audit": "Audit"
+    },
     "audit": {
       "title": "Audit",
       "subtitle": "Chronological log of every dataspace event across your shared assets and outgoing requests.",

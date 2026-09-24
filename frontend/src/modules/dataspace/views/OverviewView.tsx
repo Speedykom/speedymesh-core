@@ -56,6 +56,7 @@ import {
   usePublications,
   useMyRequests,
   useDataspaceRole,
+  useIsDataspaceOrgAdmin,
   useDataspaceTabs,
   useTenantDataProducts,
   usePolicies,
@@ -683,6 +684,11 @@ export default function OverviewView() {
   const router = useRouter();
   const role = useDataspaceRole();
   const isManager = role === 'dataspace_manager';
+  // The Approvals page itself is gated on the real realm role, not the mock
+  // manager role above — link there only when both agree, or a standard user
+  // (isManager true, isOrgAdmin false) lands on the 401 page.
+  const isOrgAdmin = useIsDataspaceOrgAdmin();
+  const canReviewApprovals = isManager && isOrgAdmin;
   const { data: metrics, isLoading: mLoading } = useMetrics();
   const { data: audit, isLoading: auditLoading } = useAudit();
   const { data: publications, isLoading: pLoading } = usePublications();
@@ -873,7 +879,7 @@ export default function OverviewView() {
                       </p>
                     </div>
                   </div>
-                  {isManager && (
+                  {canReviewApprovals && (
                     <Link
                       href="/dataspace/approvals"
                       className="text-sm font-medium text-amber-900 hover:text-amber-950 whitespace-nowrap px-3 py-1.5 rounded-md hover:bg-amber-100"
@@ -958,7 +964,9 @@ export default function OverviewView() {
               </Link>
               <Link
                 href={
-                  isManager ? '/dataspace/approvals' : '/dataspace/publications'
+                  canReviewApprovals
+                    ? '/dataspace/approvals'
+                    : '/dataspace/publications'
                 }
               >
                 <StatCard

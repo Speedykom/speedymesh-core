@@ -80,6 +80,8 @@ const Modal: React.FC<ModalProps> = ({
         />
         <div
           ref={modalRef}
+          role="dialog"
+          aria-modal="true"
           className={`relative bg-white rounded-2xl shadow-xl w-full flex flex-col transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
           style={{
             maxWidth,

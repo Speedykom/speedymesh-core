@@ -1585,6 +1585,87 @@
     "errorMessage": "Échec de la mise à jour du pipeline de données. Veuillez réessayer."
   },
   "dataspace": {
+    "approvals": {
+      "heading": "Approbations",
+      "subtitle": "Examinez les publications soumises par votre organisation avant qu'elles ne deviennent visibles dans le catalogue.",
+      "searchPlaceholder": "Rechercher un produit, un éditeur, un dataspace…",
+      "actionError": "Une erreur est survenue. Veuillez réessayer.",
+      "filtersLabel": "Filtres",
+      "clearAll": "Tout effacer",
+      "filters": {
+        "all": "Toutes",
+        "awaitingReview": "En attente de revue",
+        "approved": "Approuvées",
+        "rejected": "Rejetées"
+      },
+      "table": {
+        "publication": "Publication",
+        "submittedBy": "Soumis par",
+        "dataspace": "Dataspace",
+        "submitted": "Soumis le",
+        "status": "Statut",
+        "actions": "Actions"
+      },
+      "status": {
+        "awaitingReview": "En attente de revue",
+        "approved": "Approuvée",
+        "rejected": "Rejetée",
+        "refusedByDataspace": "Refusée par le dataspace",
+        "revoked": "Révoquée"
+      },
+      "actions": {
+        "view": "Voir",
+        "approve": "Approuver",
+        "reject": "Rejeter"
+      },
+      "emptyState": {
+        "title": "Aucune publication trouvée",
+        "description": "Aucune publication ne correspond à vos filtres actuels."
+      },
+      "successApproved": {
+        "title": "Publication approuvée",
+        "message": "« {{name}} » a été approuvée et est désormais visible dans le catalogue."
+      },
+      "successRejected": {
+        "title": "Publication rejetée",
+        "message": "« {{name}} » a été rejetée."
+      },
+      "closeButton": "Fermer",
+      "detailModal": {
+        "outputPort": "Port de sortie",
+        "visibility": "Visibilité",
+        "description": "Description",
+        "rejectedTitle": "Rejetée",
+        "selfSubmittedTitle": "Vous avez soumis cette publication",
+        "selfSubmittedDescription": "Un autre approbateur de votre organisation doit l'examiner — vous ne pouvez pas approuver ou rejeter votre propre soumission.",
+        "approvalRequired": "Approbation requise — {{policyName}}",
+        "clauseMay": "Peut",
+        "clauseMustNot": "Ne doit pas",
+        "clauseMust": "Doit",
+        "rejectButton": "Rejeter",
+        "approveButton": "Approuver la publication",
+        "closeButton": "Fermer"
+      },
+      "rejectModal": {
+        "title": "Rejeter la publication",
+        "message": "Veuillez indiquer la raison du rejet de « {{name}} ». Le soumissionnaire sera informé de votre décision.",
+        "reasonLabel": "Motif du rejet",
+        "placeholder": "Indiquez la raison du rejet…",
+        "reasonRequired": "Veuillez indiquer une raison de rejet.",
+        "cancel": "Annuler",
+        "submit": "Envoyer le rejet",
+        "submitting": "Envoi en cours…"
+      }
+    },
+    "tabs": {
+      "overview": "Aperçu",
+      "catalogue": "Catalogue",
+      "requestsSent": "Demandes envoyées",
+      "myShares": "Mes partages",
+      "approvals": "Approbations",
+      "requestsReceived": "Demandes reçues",
+      "audit": "Audit"
+    },
     "audit": {
       "title": "Audit",
       "subtitle": "Journal chronologique de chaque événement du dataspace concernant vos ressources partagées et vos demandes sortantes.",

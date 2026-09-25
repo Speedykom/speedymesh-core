@@ -27,6 +27,8 @@ import GridListToggle from '@/common/components/ui/GridListToggle';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import PageHeading from '@/common/components/ui/PageHeading';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
+import { useErrorFlash } from '@/common/hooks/use-error-flash';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import Tabs from '@/common/components/ui/Tabs';
 import { selectCurrentUser } from '@/modules/auth/auth';
@@ -113,8 +115,15 @@ export default function DataProductList() {
   const [isModalOpen, setModalOpen] = useState(false);
   const [availableProducts, setAvailableProducts] = useState<string[]>([]);
   const [successAction, setSuccessAction] = useState<'delete' | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const { flashKey, flashClassName, triggerFlash } = useErrorFlash();
   const { t } = useTranslation();
   const { showModal, hideModal } = useModal();
+
+  const handleDeleteError = (message: string) => {
+    setDeleteError(message);
+    triggerFlash();
+  };
 
   // Show the success popup after a product is deleted from the detail page.
   useEffect(() => {
@@ -363,6 +372,7 @@ export default function DataProductList() {
           dagId={product.name}
           hideModal={hideModal}
           handleCancel={hideModal}
+          onDeleteError={handleDeleteError}
         />
       ),
     });
@@ -408,6 +418,18 @@ export default function DataProductList() {
         subtitle={t('dataProduct.list.description')}
         className="mb-6"
       />
+
+      {deleteError && (
+        <div className="mb-5">
+          <InlineAlert
+            key={flashKey}
+            variant="error"
+            message={deleteError}
+            onDismiss={() => setDeleteError(null)}
+            className={flashClassName}
+          />
+        </div>
+      )}
 
       {/* Search + action buttons */}
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 mb-5">

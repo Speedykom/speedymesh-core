@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, Users, User } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Slide, toast } from 'react-toastify';
 import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { useRequestAccessMutation } from '@/modules/data-product/data-product';
@@ -10,6 +9,7 @@ import { DataProduct } from '@/modules/data-product/interface';
 import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Button from '@/common/components/ui/Button';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 
 const PURPOSES_EN = [
   'Research',
@@ -55,6 +55,7 @@ export function RequestAccessModal({
   const [selectedPurpose, setSelectedPurpose] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [requestedProduct, setRequestedProduct] = useState<string | null>(null);
+  const [formError, setFormError] = useState('');
 
   useEffect(() => {
     if (product) {
@@ -65,6 +66,7 @@ export function RequestAccessModal({
     // Clear any stale success state from a previous, now-closed or
     // now-different, request so a late-resolving request can't pop it back up.
     setRequestedProduct(null);
+    setFormError('');
   }, [product, isStandardUser]);
 
   useEffect(() => {
@@ -78,22 +80,13 @@ export function RequestAccessModal({
   }, [isStandardUser, consumerChoice, teamsData]);
 
   const handleSubmit = async () => {
+    setFormError('');
     if (!product || !selectedPurpose) {
-      toast.error(t('dataCatalog.requestAccessModal.errorMessage'), {
-        position: 'bottom-right',
-        autoClose: 2000,
-        theme: 'colored',
-        transition: Slide,
-      });
+      setFormError(t('dataCatalog.requestAccessModal.errorMessage'));
       return;
     }
     if (consumerChoice === 'TEAM' && !selectedTeam) {
-      toast.error(t('dataCatalog.requestAccessModal.errorMessage'), {
-        position: 'bottom-right',
-        autoClose: 2000,
-        theme: 'colored',
-        transition: Slide,
-      });
+      setFormError(t('dataCatalog.requestAccessModal.errorMessage'));
       return;
     }
     setSubmitting(true);
@@ -115,12 +108,7 @@ export function RequestAccessModal({
       setRequestedProduct(product.name);
       onSuccess?.();
     } catch {
-      toast.error(t('dataCatalog.requestAccessModal.errorMessage'), {
-        position: 'bottom-right',
-        autoClose: 2000,
-        theme: 'colored',
-        transition: Slide,
-      });
+      setFormError(t('dataCatalog.requestAccessModal.errorMessage'));
     } finally {
       setSubmitting(false);
     }
@@ -273,6 +261,15 @@ export function RequestAccessModal({
                 </p>
               )}
             </div>
+
+            {formError && (
+              <InlineAlert
+                variant="error"
+                message={formError}
+                onDismiss={() => setFormError('')}
+                data-testid="request-access-modal-error"
+              />
+            )}
 
             {/* Actions */}
             <div className="flex justify-end gap-3 pt-2">

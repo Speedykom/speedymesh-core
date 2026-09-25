@@ -11,12 +11,13 @@ import {
 } from '../pipeline';
 import { DeletePipeline } from './delete';
 import { CreatePipelineModal } from './CreatePipelineModal';
-import { toast } from 'react-toastify';
 import { skipToken } from '@reduxjs/toolkit/query/react';
 import UploadFilesModal from './upload-modal';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import PageHeading from '@/common/components/ui/PageHeading';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
+import { useErrorFlash } from '@/common/hooks/use-error-flash';
 import { Upload, Workflow } from 'lucide-react';
 import PipelineCard from '../components/PipelineCard';
 import GridListToggle from '@/common/components/ui/GridListToggle';
@@ -49,6 +50,12 @@ export const MyPipelines = () => {
     'create' | 'delete' | 'template' | 'upload' | null
   >(null);
   const [deletePipelineId, setDeletePipelineId] = useState<string | null>(null);
+  const [alertError, setAlertErrorState] = useState<string | null>(null);
+  const { flashKey, flashClassName, triggerFlash } = useErrorFlash();
+  const setAlertError = (message: string) => {
+    setAlertErrorState(message);
+    triggerFlash();
+  };
   const defaultPageSize = 6;
 
   const { data, refetch, isFetching } = useGetAllPipelinesQuery({
@@ -107,9 +114,7 @@ export const MyPipelines = () => {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } else if (downloadError) {
-      toast.error(t('dataPipelines.pipelineDownloadFailed'), {
-        position: 'top-right',
-      });
+      setAlertError(t('dataPipelines.pipelineDownloadFailed'));
     }
   }, [downloadData, downloadError, selectedPipeline]);
 
@@ -121,9 +126,7 @@ export const MyPipelines = () => {
   const saveAsTemplate = (name: string) => {
     savePipelineAsTemplate(name).then((res: any) => {
       if (res.error) {
-        toast.error(t('pipeline.saveAsTemplate.errorMessage'), {
-          position: 'top-right',
-        });
+        setAlertError(t('pipeline.saveAsTemplate.errorMessage'));
       } else {
         setSuccessAction('template');
       }
@@ -204,6 +207,16 @@ export const MyPipelines = () => {
         subtitle={t('dataPipelines.pageSubtitle')}
         className="mb-0"
       />
+
+      {alertError && (
+        <InlineAlert
+          key={flashKey}
+          variant="error"
+          message={alertError}
+          onDismiss={() => setAlertErrorState(null)}
+          className={flashClassName}
+        />
+      )}
 
       {/* ── Search + Filter + Actions ── */}
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 mb-6">
@@ -323,7 +336,7 @@ export const MyPipelines = () => {
         isOpen={uploadModal}
         setIsOpen={setUploadModal}
         uploadSuccess={() => setSuccessAction('upload')}
-        uploadFail={() => toast.error(t('pipeline.upload.fileUpload.error'))}
+        uploadFail={() => setAlertError(t('pipeline.upload.fileUpload.error'))}
       />
 
       {deletePipelineId && (
@@ -331,6 +344,7 @@ export const MyPipelines = () => {
           taskId={deletePipelineId}
           hideModal={() => setDeletePipelineId(null)}
           onDeleteSuccess={() => setSuccessAction('delete')}
+          onDeleteError={(message) => setAlertError(message)}
         />
       )}
 

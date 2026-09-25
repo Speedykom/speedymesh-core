@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'react-toastify';
+import { useDebounce } from 'use-debounce';
 import { MultiSelect, MultiSelectItem } from '@tremor/react';
 import {
   FilePlus,
@@ -29,10 +29,12 @@ import Input from '@/common/components/ui/Input/Input';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import { DraftBanner } from '@/common/components/ui/DraftBanner';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 import {
   useCreatePipelineMutation,
   useGetAllTemplatesQuery,
   useGetRessourcesMutation,
+  useCheckPipelineNameQuery,
 } from '../pipeline';
 import { useCohisIntegration } from '@/hooks/useCohisIntegration';
 import { useFormDraft } from '@/common/hooks/use-form-draft';
@@ -219,6 +221,17 @@ export const CreatePipelineModal = ({
     useGetRessourcesMutation();
   const [addPipeline, { isLoading }] = useCreatePipelineMutation();
 
+  // Submit-time errors (integration validation, create failures) surface through
+  // EntityModal's shared `error` banner prop. The DHIS2 "Test Connection"
+  // result is a separate, non-error-only outcome (it can also succeed) that
+  // stays local to this step, so it gets its own InlineAlert rendered
+  // directly in the connection form instead.
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [connectionAlert, setConnectionAlert] = useState<{
+    variant: 'success' | 'error';
+    message: string;
+  } | null>(null);
+
   // COHIS
   const {
     isConnecting: cohisConnecting,
@@ -316,6 +329,33 @@ export const CreatePipelineModal = ({
 
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
 
+  // Live availability check as the user types the name, same hook and
+  // pattern add-lightweight.tsx already uses for its inline pipeline name.
+  // Catches a duplicate name on step 0 itself instead of only at final
+  // submit (which is the last step — showing the result there would mean
+  // jumping the wizard back just to make the message visible).
+  const [debouncedName] = useDebounce(formData.name, 300);
+  const { data: nameCheck, isFetching: isNameChecking } =
+    useCheckPipelineNameQuery(debouncedName, {
+      skip: !debouncedName || !permittedCharactersRegex.test(debouncedName),
+    });
+  // Guard against stale RTK Query cache: only trust the result once the
+  // debounce has caught up to the current input (avoids a false positive
+  // flashing during the 300ms typing window).
+  const nameHasError =
+    debouncedName === formData.name &&
+    !isNameChecking &&
+    !!(nameCheck && (nameCheck.exists || nameCheck.valid === false));
+
+  useEffect(() => {
+    if (nameHasError) {
+      setErrors((prev) => ({
+        ...prev,
+        name: t('pipeline.validation.pipelineAlreadyExists'),
+      }));
+    }
+  }, [nameHasError, t]);
+
   const validateConnexion = () => {
     let valid = true;
     const newErrors = { userName: '', password: '', urlName: '' };
@@ -353,6 +393,9 @@ export const CreatePipelineModal = ({
       valid = false;
     } else if (!permittedCharactersRegex.test(formData.name)) {
       newErrors.name = t('pipeline.validation.pipelineInvalidName');
+      valid = false;
+    } else if (nameHasError) {
+      newErrors.name = t('pipeline.validation.pipelineAlreadyExists');
       valid = false;
     }
     if (!formData.description) {
@@ -393,22 +436,20 @@ export const CreatePipelineModal = ({
     }
     if (isCohis) {
       if (!cohisConnected) {
-        toast.error(
+        setSubmitError(
           t(
             'cohisIntegration.connectionRequired',
             'Please establish COHIS connection first'
-          ),
-          { position: 'top-right' }
+          )
         );
         valid = false;
       }
       if (selectedCohisDatasets.length === 0) {
-        toast.error(
+        setSubmitError(
           t(
             'cohisIntegration.datasetRequired',
             'Please select at least one dataset'
-          ),
-          { position: 'top-right' }
+          )
         );
         valid = false;
       }
@@ -419,6 +460,7 @@ export const CreatePipelineModal = ({
 
   const onConnexion = async () => {
     if (!validateConnexion()) return;
+    setConnectionAlert(null);
     try {
       const [responseOrgUnits, responseDataElements] = await Promise.all([
         getRessources({
@@ -435,8 +477,9 @@ export const CreatePipelineModal = ({
         }).unwrap(),
       ]);
       if (responseOrgUnits && responseDataElements) {
-        toast.success(t('pipeline.add.pipelineCreatedSuccessfully'), {
-          position: 'top-right',
+        setConnectionAlert({
+          variant: 'success',
+          message: t('pipeline.add.pipelineCreatedSuccessfully'),
         });
         setAllResourcesData({
           organisationUnitLevels: responseOrgUnits.organisationUnitLevels,
@@ -446,8 +489,9 @@ export const CreatePipelineModal = ({
         setConnexionErrors({ userName: '', password: '', urlName: '' });
       }
     } catch {
-      toast.error(t('pipeline.toast.pipelineSaveError'), {
-        position: 'top-right',
+      setConnectionAlert({
+        variant: 'error',
+        message: t('pipeline.toast.pipelineSaveError'),
       });
       setDisabledFields(true);
     }
@@ -467,6 +511,8 @@ export const CreatePipelineModal = ({
     reset();
     setCurrentStep(0);
     setVisitedSteps(new Set([0]));
+    setSubmitError(null);
+    setConnectionAlert(null);
   };
 
   const hasDraftContent = () =>
@@ -528,6 +574,7 @@ export const CreatePipelineModal = ({
   };
 
   const onFinish = () => {
+    setSubmitError(null);
     if (!validateForm()) return;
     const payload: any = {
       name: formData.name,
@@ -555,19 +602,14 @@ export const CreatePipelineModal = ({
     }
     addPipeline(payload).then((res: any) => {
       if (res.error) {
+        // The live check above (nameHasError, gated in validateForm) is
+        // what normally catches a duplicate name, right under the field as
+        // the user types it on step 0 — this is only reached if the name
+        // became taken in the moment between that check and submit, so a
+        // plain banner is fine for this rare race rather than jumping the
+        // wizard back to a field the user already filled in correctly.
         const message = res.error.data?.message || res.error.message;
-        if (
-          message?.startsWith('A pipeline with the name') &&
-          message?.endsWith('already exists.')
-        ) {
-          toast.error(t('pipeline.validation.pipelineAlreadyExists'), {
-            position: 'top-right',
-          });
-        } else {
-          toast.error(message || t('addTeamSidebar.errors.unexpectedError'), {
-            position: 'top-right',
-          });
-        }
+        setSubmitError(message || t('addTeamSidebar.errors.unexpectedError'));
         return;
       }
       clearDraft();
@@ -632,15 +674,26 @@ export const CreatePipelineModal = ({
       currentStep={currentStep}
       visitedSteps={visitedSteps}
       isStepValid={isStepValid}
-      onStepClick={setCurrentStep}
-      onPrevious={() => setCurrentStep((p) => Math.max(0, p - 1))}
-      onNext={() => setCurrentStep((p) => Math.min(STEPS.length - 1, p + 1))}
+      onStepClick={(step) => {
+        setSubmitError(null);
+        setCurrentStep(step);
+      }}
+      onPrevious={() => {
+        setSubmitError(null);
+        setCurrentStep((p) => Math.max(0, p - 1));
+      }}
+      onNext={() => {
+        setSubmitError(null);
+        setCurrentStep((p) => Math.min(STEPS.length - 1, p + 1));
+      }}
       onSubmit={() => handleSubmit(onFinish)()}
+      error={submitError}
       nextLabel={t('buttons.next')}
       submitLabel={t('pipeline.actions.createPipeline')}
       cancelLabel={t('buttons.cancel')}
       isSubmitDisabled={
-        isCohis && (!cohisConnected || selectedCohisDatasets.length === 0)
+        nameHasError ||
+        (isCohis && (!cohisConnected || selectedCohisDatasets.length === 0))
       }
       isSubmitting={isLoading}
       closeTestId="pipeline-close"
@@ -826,6 +879,14 @@ export const CreatePipelineModal = ({
                       {resourcesIsLoading ? 'Connecting...' : 'Test Connection'}
                     </Button>
                   </div>
+
+                  {connectionAlert && (
+                    <InlineAlert
+                      variant={connectionAlert.variant}
+                      message={connectionAlert.message}
+                      onDismiss={() => setConnectionAlert(null)}
+                    />
+                  )}
 
                   <div>
                     <label className={labelClass}>

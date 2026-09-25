@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'react-toastify';
 import { Lock } from 'lucide-react';
 import { useChangePasswordMutation } from '@/modules/user/user';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 
 /**
  * Reusable "Change Password" card. Self-contained and owns its own form state,
@@ -16,6 +16,7 @@ const ChangePasswordSection = () => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordChanged, setPasswordChanged] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const { t } = useTranslation();
 
@@ -23,12 +24,13 @@ const ChangePasswordSection = () => {
 
   const handleUpdatePassword = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setError(null);
     if (!currentPassword) {
-      toast.error(t('user.profile.changePassword.currentPassRequired'));
+      setError(t('user.profile.changePassword.currentPassRequired'));
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast.error(t('user.profile.changePassword.passwordsDoNotMatch'));
+      setError(t('user.profile.changePassword.passwordsDoNotMatch'));
       return;
     }
     try {
@@ -42,7 +44,7 @@ const ChangePasswordSection = () => {
       setNewPassword('');
       setConfirmPassword('');
     } catch (err: any) {
-      toast.error(
+      setError(
         err?.data?.errorMessage ??
           t('user.profile.changePassword.passwordChangeError')
       );
@@ -57,6 +59,15 @@ const ChangePasswordSection = () => {
       <p className="text-sm text-gray-400 mb-4">
         {t('user.profile.changePassword.subtitle')}
       </p>
+
+      {error && (
+        <InlineAlert
+          variant="error"
+          message={error}
+          onDismiss={() => setError(null)}
+          className="mb-4"
+        />
+      )}
 
       <form onSubmit={handleUpdatePassword} className="space-y-4">
         <Input

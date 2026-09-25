@@ -24,7 +24,6 @@ import type {
   PolicyClauseType,
   PolicyTemplate,
 } from '../interface';
-import { toast } from 'react-toastify';
 import PageHeading from '@/common/components/ui/PageHeading';
 import Button from '@/common/components/ui/Button';
 import Modal from '@/common/components/ui/Modal';
@@ -247,7 +246,6 @@ export default function CatalogueAssetDetailView() {
 
   const submit = () => {
     setSubmitted(true);
-    toast.success(t('dataspace.catalogueAssetDetail.requestSubmittedToast'));
   };
 
   const closeRequestModal = () => {

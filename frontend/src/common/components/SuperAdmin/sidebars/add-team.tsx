@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react';
-import { toast } from 'react-toastify';
 import { useRouter } from 'next/router';
 import {
   useCreateTeamMutation,
@@ -16,6 +15,7 @@ import {
 import Modal from '@/common/components/ui/Modal';
 import { EMAIL_RE } from '../shared/types';
 import Button from '@/common/components/ui/Button';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 
 export default function CreateTeamModal({
   isOpen,
@@ -42,6 +42,7 @@ export default function CreateTeamModal({
   const [adminResult, setAdminResult] =
     useState<AdminSelectorResult>(EMPTY_ADMIN_RESULT);
   const [inviteEmailError, setInviteEmailError] = useState('');
+  const [formError, setFormError] = useState('');
 
   useEffect(() => {
     if (!isOpen) {
@@ -50,6 +51,7 @@ export default function CreateTeamModal({
       setAdminResult(EMPTY_ADMIN_RESULT);
       setInviteEmailError('');
       setCreatedTeam(null);
+      setFormError('');
     }
   }, [isOpen]);
 
@@ -64,9 +66,10 @@ export default function CreateTeamModal({
       return;
     }
     setTeamNameError('');
+    setFormError('');
 
     if (!organization_name) {
-      toast.error(t('addTeamSidebar.errors.unexpectedError'));
+      setFormError(t('addTeamSidebar.errors.unexpectedError'));
       return;
     }
 
@@ -81,7 +84,7 @@ export default function CreateTeamModal({
       newTeamId = result?.created_group?.id ?? '';
     } catch (err: any) {
       const msg = err?.data?.error || '';
-      toast.error(
+      setFormError(
         msg.includes('Sibling group named') || msg.includes('already exists')
           ? t('addTeamSidebar.errors.teamNameAlreadyExists')
           : t('addTeamSidebar.errors.unexpectedError')
@@ -105,7 +108,7 @@ export default function CreateTeamModal({
         try {
           await deleteTeam({ id: newTeamId }).unwrap();
         } catch {}
-        toast.error(
+        setFormError(
           err?.data?.error || t('addTeamSidebar.errors.unexpectedError')
         );
         return;
@@ -183,6 +186,14 @@ export default function CreateTeamModal({
         </>
       }
     >
+      {formError && (
+        <InlineAlert
+          variant="error"
+          message={formError}
+          className="mb-4"
+          data-testid="add-team-modal-error"
+        />
+      )}
       <TeamFormFields
         teamName={teamName}
         onTeamNameChange={(v) => {

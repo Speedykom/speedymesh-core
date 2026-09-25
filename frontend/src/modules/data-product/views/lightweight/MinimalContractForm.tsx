@@ -12,7 +12,6 @@ import {
   Search,
 } from 'lucide-react';
 import { useListDataContractsQuery } from '@/modules/data-contract/data-contract';
-import { toast } from 'react-toastify';
 import { InlineLoader } from '@/common/components/ui/PageLoader';
 import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
@@ -61,6 +60,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
   const [newField, setNewField] = useState({ name: '', type: 'String' });
   const [editingIndex, setEditingIndex] = useState(-1);
   const [contractSearch, setContractSearch] = useState('');
+  const [fieldError, setFieldError] = useState('');
 
   const { data: contractsList, isLoading: isContractsLoading } =
     useListDataContractsQuery(
@@ -84,7 +84,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
   const handleAddField = () => {
     if (!newField.name.trim()) return;
     if (contractData.schema.some((f) => f.name === newField.name.trim())) {
-      toast.error(
+      setFieldError(
         t(
           'lightweightProduct.contractStep.duplicateFieldName',
           'A field with this name already exists'
@@ -92,6 +92,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
       );
       return;
     }
+    setFieldError('');
     handleContractChange('schema', [
       ...contractData.schema,
       { name: newField.name.trim(), type: newField.type },
@@ -110,7 +111,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
       (f, i) => i !== editingIndex && f.name === newField.name.trim()
     );
     if (isDuplicate) {
-      toast.error(
+      setFieldError(
         t(
           'lightweightProduct.contractStep.duplicateFieldName',
           'A field with this name already exists'
@@ -118,6 +119,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
       );
       return;
     }
+    setFieldError('');
     const updated = [...contractData.schema];
     updated[editingIndex] = { name: newField.name.trim(), type: newField.type };
     handleContractChange('schema', updated);
@@ -443,9 +445,10 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                 <Input
                   type="text"
                   value={newField.name}
-                  onChange={(e) =>
-                    setNewField({ ...newField, name: e.target.value })
-                  }
+                  onChange={(e) => {
+                    setNewField({ ...newField, name: e.target.value });
+                    if (fieldError) setFieldError('');
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && newField.name.trim()) {
                       e.preventDefault();
@@ -453,6 +456,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                     }
                   }}
                   placeholder={t('lightweightProduct.contractStep.fieldName')}
+                  error={fieldError}
                   data-testid="schema-field-name-input"
                 />
                 <Dropdown

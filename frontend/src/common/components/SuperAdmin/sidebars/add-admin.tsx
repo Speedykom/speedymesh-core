@@ -9,12 +9,12 @@ import {
   useCreateOrganizationMutation,
   useListUsersWithRolesQuery,
 } from '@/modules/admin/admin';
-import { toast } from 'react-toastify';
 import { X } from 'lucide-react';
 import Dropdown, {
   type DropdownOption,
 } from '@/common/components/ui/Dropdown/Dropdown';
 import Button from '@/common/components/ui/Button';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 
 export default function AddAdminSidebar({
   setSidebar,
@@ -44,6 +44,7 @@ export default function AddAdminSidebar({
   );
 
   const [userId, setUserId] = useState('');
+  const [submitError, setSubmitError] = useState('');
 
   const userOptions = useMemo<DropdownOption[]>(
     () =>
@@ -54,6 +55,7 @@ export default function AddAdminSidebar({
   );
 
   const onSubmit = async (data: any) => {
+    setSubmitError('');
     try {
       if (!userId) {
         alert(t('addOrgSidebar.userRequired'));
@@ -72,14 +74,14 @@ export default function AddAdminSidebar({
         response.validation === 'user already owns an organization'
       ) {
         reset();
-        toast.error(t('organizationDetails.userAlreadyOwnsAnOrganization'));
+        setSubmitError(t('organizationDetails.userAlreadyOwnsAnOrganization'));
       } else if (
         response.error &&
         response.error.includes('organization') &&
         response.error.includes('already exists')
       ) {
         reset();
-        toast.error(t('organizationDetails.organizationNameAlreadyExists'));
+        setSubmitError(t('organizationDetails.organizationNameAlreadyExists'));
       } else {
         reset();
         setUserId('');
@@ -91,6 +93,7 @@ export default function AddAdminSidebar({
     if (!sidebar) {
       reset();
       setUserId('');
+      setSubmitError('');
     }
   }, [sidebar, reset]);
 
@@ -118,6 +121,13 @@ export default function AddAdminSidebar({
           className="flex flex-col gap-y-6"
           onSubmit={handleSubmit(onSubmit)}
         >
+          {submitError && (
+            <InlineAlert
+              variant="error"
+              message={submitError}
+              data-testid="add-admin-sidebar-error"
+            />
+          )}
           <div className="space-y-2">
             <label
               htmlFor="org"

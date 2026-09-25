@@ -1,7 +1,5 @@
-import { ToastContainer } from 'react-toastify';
 import NextApp, { AppProps } from 'next/app';
 import '@/common/styles/globals.css';
-import 'react-toastify/dist/ReactToastify.css';
 import { Provider } from 'react-redux';
 import { store } from '@/common/redux/store';
 import { ModalProvider } from '@/common/hooks/use-modal';
@@ -23,6 +21,7 @@ import { ErrorBoundary } from '@/common/components/ErrorBoundary';
 import { ServerUnavailableOverlay } from '@/common/components/ServerUnavailableOverlay';
 import { BreadcrumbsProvider } from '@/common/hooks/use-breadcrumbs';
 import { logger } from '@/common/utils/logger';
+import GlobalNotificationBanner from '@/common/components/layout/GlobalNotificationBanner';
 
 function HopInstancesPoller() {
   // please note that this polling does not affect the system or perform any harmful actions
@@ -91,11 +90,11 @@ function LanguageFromQuery() {
 }
 
 function CsrApp({ Component, pageProps }: AppProps) {
-  // ErrorBoundary wraps the whole tree — providers, the Hop poller and the
-  // toast container included — so a render failure anywhere (e.g. a malformed
-  // poll response or a provider throwing) shows the fallback instead of a blank
-  // page. The fallback reads the shared i18n instance directly, so it does not
-  // need to sit under I18nextProvider.
+  // ErrorBoundary wraps the whole tree — providers and the Hop poller
+  // included — so a render failure anywhere (e.g. a malformed poll response
+  // or a provider throwing) shows the fallback instead of a blank page. The
+  // fallback reads the shared i18n instance directly, so it does not need to
+  // sit under I18nextProvider.
   return (
     <ErrorBoundary>
       <Provider store={store}>
@@ -108,13 +107,13 @@ function CsrApp({ Component, pageProps }: AppProps) {
                   <BreadcrumbsProvider>
                     <LanguageFromQuery />
                     <HopInstancesPoller />
+                    <GlobalNotificationBanner />
                     <div className={inter.className}>
                       <Component {...pageProps} />
                     </div>
                   </BreadcrumbsProvider>
                 </WebSocketProvider>
               </I18nextProvider>
-              <ToastContainer />
             </AuthProvider>
           </ModalProvider>
         </SearchProvider>

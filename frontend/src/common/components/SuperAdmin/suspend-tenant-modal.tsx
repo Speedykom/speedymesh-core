@@ -4,7 +4,8 @@ import { ShieldOff, AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSuspendSovereignTenantMutation } from '@/modules/tenant-mgmt/tenant-mgmt';
 import type { SovereignTenant } from '@/modules/tenant-mgmt/interface';
-import { toast } from 'react-toastify';
+import { reportGlobalSuccess } from '@/common/utils/globalNotificationStore';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 
 interface SuspendTenantModalProps {
   tenant: SovereignTenant | null;
@@ -19,9 +20,11 @@ export default function SuspendTenantModal({
   const [suspendSovereignTenant, { isLoading }] =
     useSuspendSovereignTenantMutation();
   const [confirmInput, setConfirmInput] = useState('');
+  const [error, setError] = useState('');
 
   useEffect(() => {
     setConfirmInput('');
+    setError('');
   }, [tenant?.id]);
 
   const isOpen = tenant !== null;
@@ -37,10 +40,13 @@ export default function SuspendTenantModal({
     if (!tenant || !canSuspend) return;
     try {
       await suspendSovereignTenant(tenant.id).unwrap();
-      toast.success(t('sovereignTenants.suspendModal.successMessage'));
+      reportGlobalSuccess(
+        'sovereign-tenant-suspended',
+        t('sovereignTenants.suspendModal.successMessage')
+      );
       handleClose();
     } catch {
-      toast.error(t('sovereignTenants.suspendModal.errorMessage'));
+      setError(t('sovereignTenants.suspendModal.errorMessage'));
     }
   }
 
@@ -118,6 +124,13 @@ export default function SuspendTenantModal({
                   </p>
                 )}
               </div>
+              {error && (
+                <InlineAlert
+                  variant="error"
+                  message={error}
+                  data-testid="suspend-tenant-modal-error"
+                />
+              )}
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#e5e7eb]">
                 <button
                   type="button"

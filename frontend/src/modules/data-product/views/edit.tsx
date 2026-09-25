@@ -20,7 +20,6 @@ import type {
   Description,
   Domain,
 } from '../interface';
-import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 
@@ -69,6 +68,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   const [tagDropdownOpen, setTagDropdownOpen] = useState(false);
   const [isCreatingTag, setIsCreatingTag] = useState(false);
   const [updatedProduct, setUpdatedProduct] = useState<string | null>(null);
+  const [formError, setFormError] = useState('');
   const tagDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -138,7 +138,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       setTagSearch('');
       setTagDropdownOpen(false);
     } catch {
-      toast.error(t('tagDialog.failedToCreate'));
+      setFormError(t('tagDialog.failedToCreate'));
     } finally {
       setIsCreatingTag(false);
     }
@@ -160,10 +160,12 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   const handleClose = () => {
     setTagSearch('');
     setTagDropdownOpen(false);
+    setFormError('');
     onClose();
   };
 
   const handleSubmit = async () => {
+    setFormError('');
     try {
       const payload: Partial<DataProductCreateUpdateRequest> = {
         access_type:
@@ -192,17 +194,15 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
           )
         );
       } else {
-        toast.error(
+        setFormError(
           response.error?.data?.message ||
             response.error?.message ||
-            t('createProduct.editFailed'),
-          { position: 'top-right' }
+            t('createProduct.editFailed')
         );
       }
     } catch (error: any) {
-      toast.error(
-        error?.data?.message || error?.message || t('createProduct.editFailed'),
-        { position: 'top-right' }
+      setFormError(
+        error?.data?.message || error?.message || t('createProduct.editFailed')
       );
     }
   };
@@ -250,6 +250,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       submitLabel={t('buttons.saveChanges')}
       cancelLabel={t('buttons.cancel')}
       isSubmitDisabled={!isFormValid}
+      error={formError}
       data-testid="dp-edit-panel"
       closeTestId="dp-edit-close"
       submitTestId="dp-edit-save"

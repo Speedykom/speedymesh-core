@@ -3,7 +3,6 @@ import { useRouter } from 'next/router';
 import React, { useEffect, useRef } from 'react';
 import i18n from '@/i18n';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'react-toastify';
 import {
   loginWithKeycloak,
   promptLoginWithKeycloak,
@@ -19,6 +18,10 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Loading } from '../components/ui/Loading';
 import { errorMetadata, logger } from '../utils/logger';
 import { parseQuery } from '../utils/misc';
+import {
+  reportGlobalError,
+  clearGlobalNotification,
+} from '../utils/globalNotificationStore';
 
 export interface AuthContextValue {
   signInWithKeyCloak: () => void;
@@ -77,14 +80,16 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   }, [isAuthenticated, router]);
 
   const signInWithKeyCloak = () => {
+    clearGlobalNotification();
     // Must match backend KEYCLOAK_REDIRECT_URI exactly; Keycloak rejects mismatched redirect_uri
     loginWithKeycloak(`${window.location.origin}/`).catch(() => {
       logger.error('Keycloak sign-in failed');
-      toast.error(t('login.signInFailed'), { position: 'top-right' });
+      reportGlobalError('auth-sign-in-error', t('login.signInFailed'));
     });
   };
 
   const goToLogin = () => {
+    clearGlobalNotification();
     // prompt=login so a user who just reset their password lands on the form
     // rather than being waved through by the SSO session they arrived with.
     promptLoginWithKeycloak(
@@ -92,7 +97,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
       (i18n.language || 'en').slice(0, 2)
     ).catch((error) => {
       logger.error('Keycloak sign-in failed', errorMetadata(error));
-      toast.error(t('login.signInFailed'), { position: 'top-right' });
+      reportGlobalError('auth-sign-in-error', t('login.signInFailed'));
     });
   };
 

@@ -25,7 +25,7 @@ import {
   Clock,
   AlertCircle,
 } from 'lucide-react';
-import { toast } from 'react-toastify';
+import { reportGlobalInfo } from '@/common/utils/globalNotificationStore';
 import PageHeading from '@/common/components/ui/PageHeading';
 import EntityTable from '@/common/components/ui/EntityTable';
 import Button from '@/common/components/ui/Button';
@@ -397,9 +397,6 @@ function PublishModal({
 
   const submit = () => {
     setSubmitted(true);
-    toast.success(
-      t('dataspace.publicationDetail.publicationSubmittedForApprovalToast')
-    );
   };
 
   const filteredDps = (dataProducts ?? []).filter(
@@ -612,7 +609,8 @@ function PublishModal({
             <div className="pt-2">
               <button
                 onClick={() =>
-                  toast.info(
+                  reportGlobalInfo(
+                    'dataspace-policy-request',
                     t('dataspace.publicationDetail.policyRequestToast')
                   )
                 }
@@ -830,6 +828,10 @@ export default function PublicationDetailView() {
   const [visibilityOpen, setVisibilityOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [republishOpen, setRepublishOpen] = useState(false);
+  const [successAction, setSuccessAction] = useState<{
+    title: string;
+    message: string;
+  } | null>(null);
 
   const policy = useMemo(
     () => policies?.find((p) => p.id === publication?.policyId),
@@ -862,20 +864,24 @@ export default function PublicationDetailView() {
 
   const handleRevoke = () => {
     setRevokeOpen(false);
-    toast.success(t('dataspace.publicationDetail.publicationRevokedToast'));
+    setSuccessAction({
+      title: t('dataspace.publicationDetail.revokedSuccessTitle'),
+      message: t('dataspace.publicationDetail.publicationRevokedToast'),
+    });
   };
   const handleVisibility = () => {
     setVisibilityOpen(false);
-    toast.success(
-      publication.visibility === 'LISTED'
-        ? t('dataspace.publicationDetail.publicationUnlistedToast')
-        : t('dataspace.publicationDetail.publicationListedToast')
-    );
+    setSuccessAction({
+      title: t('dataspace.publicationDetail.visibilitySuccessTitle'),
+      message:
+        publication.visibility === 'LISTED'
+          ? t('dataspace.publicationDetail.publicationUnlistedToast')
+          : t('dataspace.publicationDetail.publicationListedToast'),
+    });
   };
   const handleCancel = () => {
     setCancelOpen(false);
-    toast.success(t('dataspace.publicationDetail.cancelSubmissionToast'));
-    router.push('/dataspace/publications');
+    router.push('/dataspace/publications?cancelled=1');
   };
 
   return (
@@ -918,7 +924,8 @@ export default function PublicationDetailView() {
                   size="md"
                   icon={Pencil}
                   onClick={() =>
-                    toast.info(
+                    reportGlobalInfo(
+                      'dataspace-edit-wizard-placeholder',
                       t(
                         'dataspace.publicationDetail.editWizardPlaceholderToast'
                       )
@@ -1270,6 +1277,16 @@ export default function PublicationDetailView() {
           confirmLabel={t('dataspace.publicationDetail.cancelSubmissionButton')}
           cancelLabel={t('dataspace.publicationDetail.keepItButton')}
           onConfirm={handleCancel}
+        />
+      )}
+      {successAction && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={successAction.title}
+          message={successAction.message}
+          confirmLabel={t('buttons.close')}
+          onClose={() => setSuccessAction(null)}
         />
       )}
     </div>

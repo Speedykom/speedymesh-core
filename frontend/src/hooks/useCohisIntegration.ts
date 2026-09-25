@@ -1,5 +1,4 @@
 import { useState, useCallback } from 'react';
-import { toast } from 'react-toastify';
 import { useLazyListCohisDatasetsQuery } from '@/modules/pipeline/pipeline';
 import { validateCohisToken } from '@/common/utils/formValidators';
 import { useTranslation } from 'react-i18next';
@@ -105,7 +104,6 @@ export const useCohisIntegration = () => {
         );
         setDatasets(fetchedDatasets);
 
-        toast.success(t('cohisIntegration.connectionSuccess'));
         return true;
       } catch (error) {
         let errorMessage = t('cohisIntegration.errors.connectionFailed');
@@ -124,7 +122,6 @@ export const useCohisIntegration = () => {
         }
 
         setValidationErrors((prev) => ({ ...prev, connection: errorMessage }));
-        toast.error(errorMessage);
         return false;
       } finally {
         setIsConnecting(false);

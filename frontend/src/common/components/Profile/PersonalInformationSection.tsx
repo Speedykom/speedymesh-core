@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'react-toastify';
 import { CheckCircle, User, Mail, Clock, X } from 'lucide-react';
 import {
   useGetUserQuery,
@@ -12,6 +11,7 @@ import { selectCurrentUser, setUserEmail } from '@/modules/auth/auth';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 import { cn } from '@/common/utils';
 
 /**
@@ -34,6 +34,7 @@ const PersonalInformationSection = () => {
   const [verifyError, setVerifyError] = useState('');
   const [resendNotice, setResendNotice] = useState('');
   const [emailUpdated, setEmailUpdated] = useState<string | null>(null);
+  const [saveEmailError, setSaveEmailError] = useState<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const currentUser = useSelector(selectCurrentUser);
@@ -77,6 +78,7 @@ const PersonalInformationSection = () => {
     `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
   const handleSaveEmail = async () => {
+    setSaveEmailError(null);
     if (!emailValue || emailValue === displayEmail) {
       setEditEmail(false);
       return;
@@ -92,7 +94,7 @@ const PersonalInformationSection = () => {
       setOtp('');
       startTimer();
     } catch {
-      toast.error(t('user.profile.verify.errors.sendFailed'));
+      setSaveEmailError(t('user.profile.verify.errors.sendFailed'));
     } finally {
       setIsSavingEmail(false);
     }
@@ -224,6 +226,7 @@ const PersonalInformationSection = () => {
                   onClick={() => {
                     setEditEmail(false);
                     setEmailValue(userData?.email ?? '');
+                    setSaveEmailError(null);
                   }}
                 >
                   {t('buttons.cancel')}
@@ -233,13 +236,24 @@ const PersonalInformationSection = () => {
               <Button
                 variant="link"
                 size="sm"
-                onClick={() => setEditEmail(true)}
+                onClick={() => {
+                  setEditEmail(true);
+                  setSaveEmailError(null);
+                }}
                 className="flex-shrink-0"
               >
                 {t('buttons.edit')}
               </Button>
             )}
           </div>
+          {saveEmailError && (
+            <InlineAlert
+              variant="error"
+              message={saveEmailError}
+              onDismiss={() => setSaveEmailError(null)}
+              className="mt-3"
+            />
+          )}
         </div>
       </div>
 

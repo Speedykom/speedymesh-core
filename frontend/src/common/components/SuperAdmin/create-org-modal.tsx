@@ -5,7 +5,6 @@ import {
   useSendInvitationMutation,
   useCheckEmailAvailabilityMutation,
 } from '@/modules/admin/admin';
-import { toast } from 'react-toastify';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { OrgFormFields } from './shared/OrgFormFields';
 import {
@@ -15,6 +14,8 @@ import {
 import Modal from '@/common/components/ui/Modal';
 import { EMAIL_RE } from './shared/types';
 import Button from '@/common/components/ui/Button';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
+import { reportGlobalWarning } from '@/common/utils/globalNotificationStore';
 
 interface CreateOrgModalProps {
   isOpen: boolean;
@@ -32,6 +33,7 @@ export default function CreateOrgModal({
   const [adminResult, setAdminResult] =
     useState<AdminSelectorResult>(EMPTY_ADMIN_RESULT);
   const [emailError, setEmailError] = useState('');
+  const [submitError, setSubmitError] = useState('');
 
   const [successState, setSuccessState] = useState<{
     email: string | null;
@@ -55,6 +57,7 @@ export default function CreateOrgModal({
     setAdminResult(EMPTY_ADMIN_RESULT);
     setEmailError('');
     setSuccessState(null);
+    setSubmitError('');
   };
 
   const handleClose = () => {
@@ -73,6 +76,7 @@ export default function CreateOrgModal({
       return;
     }
     setOrgNameError('');
+    setSubmitError('');
 
     if (adminResult.mode === 'invite' && !adminResult.email.trim()) {
       setEmailError(t('createOrgModal.emailRequired'));
@@ -117,7 +121,7 @@ export default function CreateOrgModal({
       }
       orgId = response.id;
     } catch {
-      toast.error(t('createOrgModal.errorMessage'));
+      setSubmitError(t('createOrgModal.errorMessage'));
       return;
     }
 
@@ -139,7 +143,8 @@ export default function CreateOrgModal({
         const hasPendingInvite = errorMsg.includes('pending invitation');
         const userExists = err?.status === 409 && !hasPendingInvite;
         // Org was already created — inform the user clearly (partial success)
-        toast.warning(
+        reportGlobalWarning(
+          'org-create-invite-warning',
           hasPendingInvite
             ? t('createOrgModal.orgCreatedInvitePending')
             : userExists
@@ -152,8 +157,7 @@ export default function CreateOrgModal({
       }
     }
 
-    // Clean success (org created, no invite needed) — show a confirmation popup
-    // instead of a toast, so org creation gives the same feedback as other actions.
+    // Clean success (org created, no invite needed) — show a confirmation popup.
     setSuccessState({ email: null });
   };
 
@@ -205,6 +209,14 @@ export default function CreateOrgModal({
         </>
       }
     >
+      {submitError && (
+        <InlineAlert
+          variant="error"
+          message={submitError}
+          className="mb-4"
+          data-testid="create-org-modal-error"
+        />
+      )}
       <OrgFormFields
         orgName={orgName}
         onOrgNameChange={(v) => {

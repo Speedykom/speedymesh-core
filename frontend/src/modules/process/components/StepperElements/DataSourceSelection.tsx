@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { useUpdateProcessPipelineByIdMutation } from '../../process';
 import { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
 import { QueryActionCreatorResult } from '@reduxjs/toolkit/dist/query/core/buildInitiate';
-import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 import Button from '@/common/components/ui/Button';
 import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 
@@ -24,12 +24,20 @@ export default function DataSourceSelection({
 }: DataSourceSelectionProps) {
   const [newPipeline, setNewPipeline] = useState('');
   const [updatedPipeline, setUpdatedPipeline] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const [updateProcessPipelineById] = useUpdateProcessPipelineByIdMutation();
   const { t } = useTranslation();
 
   return (
     <div className="flex flex-col space-y-3">
+      {error && (
+        <InlineAlert
+          variant="error"
+          message={error}
+          onDismiss={() => setError(null)}
+        />
+      )}
       <div className="flex justify-center">
         <Table className="flex justify-center overflow-visible w-1/2">
           <TableRow className="">
@@ -63,6 +71,7 @@ export default function DataSourceSelection({
         <Button
           disabled={newPipeline === ''}
           onClick={() => {
+            setError(null);
             updateProcessPipelineById({
               old_pipeline: pipeline,
               new_pipeline: newPipeline,
@@ -80,7 +89,7 @@ export default function DataSourceSelection({
                 }, 3000);
               })
               .catch(() => {
-                toast.error(t('dataSourceSelection.errorMessage'));
+                setError(t('dataSourceSelection.errorMessage'));
               });
           }}
         >

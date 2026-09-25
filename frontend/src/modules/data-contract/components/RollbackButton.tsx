@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { useRollbackDataContractMutation } from '../data-contract';
-import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import Button from '@/common/components/ui/Button';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 
 interface RollbackButtonProps {
   contractId: string;
@@ -23,6 +23,7 @@ export function RollbackButton({
 }: RollbackButtonProps) {
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [rolledBack, setRolledBack] = useState(false);
+  const [rollbackError, setRollbackError] = useState<string | null>(null);
   const [rollbackContract] = useRollbackDataContractMutation();
   const { t } = useTranslation();
 
@@ -33,7 +34,7 @@ export function RollbackButton({
       setRolledBack(true);
       onSuccess?.();
     } catch {
-      toast.error(t('dataContract.rollback.errorMessage'));
+      setRollbackError(t('dataContract.rollback.errorMessage'));
     }
   };
 
@@ -44,7 +45,10 @@ export function RollbackButton({
         variant="secondary"
         size="sm"
         icon={RotateCcw}
-        onClick={() => setShowConfirmation(true)}
+        onClick={() => {
+          setRollbackError(null);
+          setShowConfirmation(true);
+        }}
         data-testid="dc-rollback-open"
       >
         {t('dataContract.rollback.buttonText')}
@@ -83,7 +87,16 @@ export function RollbackButton({
           confirmInputTestId="dc-rollback-input"
           confirmButtonTestId="dc-rollback-confirm"
           cancelButtonTestId="dc-rollback-cancel"
-        />
+        >
+          {rollbackError && (
+            <InlineAlert
+              variant="error"
+              message={rollbackError}
+              onDismiss={() => setRollbackError(null)}
+              data-testid="dc-rollback-error"
+            />
+          )}
+        </ConfirmationModal>
       )}
 
       {rolledBack && (

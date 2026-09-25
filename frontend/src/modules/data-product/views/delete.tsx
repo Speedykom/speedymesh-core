@@ -10,7 +10,6 @@ import {
 } from '@tremor/react';
 import { useEffect, useMemo, useState } from 'react';
 import { useDeleteDataProductMutation } from '../data-product';
-import { toast } from 'react-toastify';
 import router from 'next/router';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import { useGetChartsQuery } from '../../superset/superset';
@@ -25,6 +24,16 @@ interface ModalProps {
   hideModal: () => void;
   productId: string;
   dagId: string;
+  /**
+   * ConfirmationModal closes itself right after onConfirm settles, so an
+   * inline alert rendered inside it would vanish before it could be read.
+   * The error is surfaced through this callback instead, so the caller can
+   * show it somewhere that outlives the modal — e.g. a banner above the
+   * grid on the list page, or the global notification banner on a page
+   * with no natural spot for one. Required rather than optional so a new
+   * caller can't forget it and silently swallow a failed delete.
+   */
+  onDeleteError: (message: string) => void;
 }
 
 const translateTimeDelta = (timeDelta: string, t: any): string => {
@@ -43,6 +52,7 @@ export const Delete = ({
   hideModal,
   productId,
   dagId,
+  onDeleteError,
 }: ModalProps) => {
   const { t } = useTranslation();
   const [deleteDataProduct] = useDeleteDataProductMutation();
@@ -51,9 +61,7 @@ export const Delete = ({
   const handleOk = async () => {
     const res: any = await deleteDataProduct(productId);
     if (res.error) {
-      toast.error(`${t('dataProduct.delete.deletionErrorMessage')}`, {
-        position: 'top-right',
-      });
+      onDeleteError(t('dataProduct.delete.deletionErrorMessage'));
     } else {
       router.push('/data-products?deleted=1');
     }

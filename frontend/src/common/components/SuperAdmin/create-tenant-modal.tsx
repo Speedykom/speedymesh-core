@@ -6,7 +6,8 @@ import {
   useListSovereignTenantsQuery,
 } from '@/modules/tenant-mgmt/tenant-mgmt';
 import { useListOrganizationsQuery } from '@/modules/admin/admin';
-import { toast } from 'react-toastify';
+import { reportGlobalSuccess } from '@/common/utils/globalNotificationStore';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 
 interface CreateTenantModalProps {
   isOpen: boolean;
@@ -25,6 +26,7 @@ export default function CreateTenantModal({
   const [selectedOrgName, setSelectedOrgName] = useState('');
   const [newOrgName, setNewOrgName] = useState('');
   const [orgNameError, setOrgNameError] = useState('');
+  const [submitError, setSubmitError] = useState('');
 
   const [createSovereignTenant, { isLoading }] =
     useCreateSovereignTenantMutation();
@@ -53,6 +55,7 @@ export default function CreateTenantModal({
     setSelectedOrgName('');
     setNewOrgName('');
     setOrgNameError('');
+    setSubmitError('');
   };
 
   const handleClose = () => {
@@ -70,10 +73,14 @@ export default function CreateTenantModal({
       return;
     }
     setOrgNameError('');
+    setSubmitError('');
 
     try {
       await createSovereignTenant({ org_name: orgName }).unwrap();
-      toast.success(t('sovereignTenants.createModal.successMessage'));
+      reportGlobalSuccess(
+        'sovereign-tenant-created',
+        t('sovereignTenants.createModal.successMessage')
+      );
       reset();
       onClose();
     } catch (err: any) {
@@ -81,7 +88,7 @@ export default function CreateTenantModal({
         setOrgNameError(t('sovereignTenants.createModal.orgNameAlreadyExists'));
         return;
       }
-      toast.error(t('sovereignTenants.createModal.errorMessage'));
+      setSubmitError(t('sovereignTenants.createModal.errorMessage'));
     }
   };
 
@@ -209,6 +216,14 @@ export default function CreateTenantModal({
             <span className="text-[13px] text-[#ef4444] -mt-4">
               {orgNameError}
             </span>
+          )}
+
+          {submitError && (
+            <InlineAlert
+              variant="error"
+              message={submitError}
+              data-testid="create-tenant-modal-error"
+            />
           )}
 
           <div className="flex gap-3 pt-4">

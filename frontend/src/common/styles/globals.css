@@ -272,6 +272,140 @@ body {
   animation: error-reconnect-glow 2.4s ease-in-out infinite;
 }
 
+/* GlobalNotificationBanner: a stack of cards in the bottom-right corner
+   instead of one full-width strip. --gn-i (0 = front/newest) drives the
+   depth offset so older items sit dimmer and smaller behind the current
+   one; --gn-glow is the per-variant tint for the ambient shadow. */
+.global-notification-card {
+  --gn-i: 0;
+  transform: translateY(calc(var(--gn-i) * -10px))
+    scale(calc(1 - var(--gn-i) * 0.045));
+  opacity: calc(1 - var(--gn-i) * 0.4);
+  filter: blur(4px);
+  box-shadow:
+    0 12px 32px -8px rgb(16 21 26 / 0.16),
+    0 2px 8px rgb(16 21 26 / 0.08),
+    0 0 0 1px rgb(255 255 255 / 0.4) inset,
+    0 16px 40px -12px var(--gn-glow, transparent);
+  transition:
+    transform 0.36s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.3s ease,
+    filter 0.3s ease,
+    box-shadow 0.25s ease;
+}
+.global-notification-card:not(.global-notification-card--settled) {
+  transform: translateY(calc(var(--gn-i) * -10px + 14px)) scale(0.96);
+  opacity: 0;
+}
+.global-notification-card--settled {
+  filter: blur(0);
+}
+.global-notification-card--leaving {
+  opacity: 0 !important;
+  transform: translateY(calc(var(--gn-i) * -10px - 10px)) scale(0.97) !important;
+  filter: blur(3px);
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    filter 0.2s ease;
+}
+/* Only the front card has pointer-events: auto (set inline), so this can
+   only ever match it — background cards structurally can't receive :hover. */
+.global-notification-card:hover {
+  transform: translateY(-3px) scale(1) !important;
+}
+
+.global-notification-check path {
+  stroke-dasharray: 10;
+  stroke-dashoffset: 10;
+  animation: global-notification-check-draw 0.35s 0.15s
+    cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+@keyframes global-notification-check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* InlineAlert: a light fade-in since it appears in the normal page/modal
+   flow (not floating), so it doesn't need the banner's slide/blur — that
+   would fight with the layout shift of the element appearing at all. */
+.inline-alert {
+  animation: inline-alert-in 0.2s ease forwards;
+}
+@keyframes inline-alert-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.inline-alert-dismiss {
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease;
+}
+.inline-alert-dismiss:hover {
+  transform: rotate(90deg);
+}
+
+/* Brief highlight on an error banner itself (e.g. a page-level delete-failure
+   InlineAlert) so a new failure draws the eye, even if the message text is
+   unchanged from the previous one. Same traveling-stroke technique as
+   .pipeline-card's hover effect (a rotating conic-gradient masked to just the
+   border), played once instead of on hover. Driven by the useErrorFlash hook. */
+@property --card-flash-angle {
+  syntax: '<angle>';
+  initial-value: 135deg;
+  inherits: false;
+}
+.card-flash-error {
+  position: relative;
+}
+.card-flash-error::after {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 9px;
+  padding: 1.5px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--card-flash-angle),
+    transparent 0%,
+    rgb(252 165 165) 6%,
+    rgb(220 38 38) 11%,
+    rgb(252 165 165) 17%,
+    transparent 26%,
+    transparent 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: card-flash-stroke-spin 1.6s linear 1 forwards;
+}
+@keyframes card-flash-stroke-spin {
+  0% {
+    --card-flash-angle: 135deg;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    --card-flash-angle: 495deg;
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .auth-panel,
   .auth-scan-line,
@@ -282,5 +416,26 @@ body {
   .error-reconnect-glow {
     animation: none;
     opacity: 0;
+  }
+
+  .global-notification-card {
+    transition: opacity 0.15s ease;
+    transform: none !important;
+    filter: none !important;
+  }
+  .global-notification-check path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .inline-alert {
+    animation: none;
+  }
+  .inline-alert-dismiss:hover {
+    transform: none;
+  }
+  .card-flash-error::after {
+    animation: none;
+    background: none;
+    box-shadow: 0 0 0 2px rgb(220 38 38 / 0.5);
   }
 }

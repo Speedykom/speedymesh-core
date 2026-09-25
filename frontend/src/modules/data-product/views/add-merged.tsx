@@ -23,7 +23,6 @@ import {
   useUpdatePipelineMutation,
 } from '@/modules/pipeline/pipeline';
 import type { TransformedDataContract } from '@/modules/data-contract/interface';
-import { toast } from 'react-toastify';
 import { useDebounce } from 'use-debounce';
 import { useGetCurrentUserTeamsQuery } from '@modules/user/user';
 import { useCreateProcessMutation } from '@/modules/process/process';
@@ -135,6 +134,7 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
   const [createProcess] = useCreateProcessMutation();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState('');
   const [createdContractId, setCreatedContractId] = useState<string | null>(
     null
   );
@@ -287,6 +287,7 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
     setFormData(initialState);
     setCurrentStep(0);
     setErrors({});
+    setFormError('');
     setCreatedContractId(null);
     setSelectedExistingContractId(null);
     setCreatedDataProductId(null);
@@ -521,6 +522,7 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
   };
 
   const handleMergeNext = async () => {
+    setFormError('');
     const name = formData.pipelineData.name.trim();
     if (!name) {
       setErrors({ pipeline: t('dataProductMerge.errors.pipelineRequired') });
@@ -573,7 +575,6 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
           defaultValue: `Pipeline "${name}" already exists`,
         });
         setErrors({ pipeline: message });
-        toast.error(message);
         return;
       }
       if ('data' in response && response.data.status === 'Success') {
@@ -611,10 +612,9 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
       } else {
         const message = t('dataProductMerge.errors.mergeFailed');
         setErrors({ pipeline: message });
-        toast.error(message);
       }
     } catch (error: any) {
-      toast.error(
+      setFormError(
         error?.data?.message ||
           error?.message ||
           t('dataProductMerge.errors.mergeFailed')
@@ -643,6 +643,7 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
   };
 
   const handleSubmit = async () => {
+    setFormError('');
     if (!validateDetailsStep()) return;
     // Set before the wire re-check below (not after it), so isSubmitDisabled
     // (which already includes isSubmitting) closes the Publish button the
@@ -747,7 +748,7 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
             payloadBody.schedule_date ?? new Date().toISOString().split('T')[0],
         }).unwrap();
       } catch (procErr: any) {
-        toast.error(
+        setFormError(
           procErr?.data?.message ||
             procErr?.data?.detail ||
             procErr?.message ||
@@ -759,7 +760,7 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
       if (onCreationSuccess) onCreationSuccess();
       setIsDone(true);
     } catch (error: any) {
-      toast.error(
+      setFormError(
         error?.data?.message ||
           error?.data?.detail ||
           error?.message ||
@@ -802,6 +803,7 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
       }
       isSubmitting={isSubmitting}
       hideFooter={isDone}
+      error={formError}
       data-testid="merged-add-panel"
       closeTestId="merged-add-close"
       prevTestId="wizard-prev"

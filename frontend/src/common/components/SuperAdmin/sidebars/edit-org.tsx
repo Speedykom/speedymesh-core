@@ -5,7 +5,6 @@ import {
 } from '@/modules/admin/admin';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'react-toastify';
 import { OrgFormFields, type CurrentOrgAdmin } from '../shared/OrgFormFields';
 import {
   type AdminSelectorResult,
@@ -15,6 +14,8 @@ import Modal from '@/common/components/ui/Modal';
 import { EMAIL_RE } from '../shared/types';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Button from '@/common/components/ui/Button';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
+import { reportGlobalWarning } from '@/common/utils/globalNotificationStore';
 
 interface EditOrgModalProps {
   isOpen: boolean;
@@ -59,6 +60,7 @@ export default function EditOrgModal({
     email: string | null;
     message: string;
   } | null>(null);
+  const [submitError, setSubmitError] = useState('');
 
   useEffect(() => {
     if (data && isOpen) setOrgName(data.organization_name ?? '');
@@ -67,7 +69,10 @@ export default function EditOrgModal({
   // A leftover success screen from a previous edit must not surface again —
   // neither while closed nor when reopened for a different (or the same) org.
   useEffect(() => {
-    if (isOpen) setSuccessState(null);
+    if (isOpen) {
+      setSuccessState(null);
+      setSubmitError('');
+    }
   }, [isOpen, orgId]);
 
   const reset = () => {
@@ -76,6 +81,7 @@ export default function EditOrgModal({
     setAdminResult(EMPTY_ADMIN_RESULT);
     setEmailError('');
     setSuccessState(null);
+    setSubmitError('');
   };
 
   const handleClose = () => {
@@ -102,6 +108,7 @@ export default function EditOrgModal({
       return;
     }
     setOrgNameError('');
+    setSubmitError('');
 
     const nameChanged = trimmed !== (data?.organization_name ?? '').trim();
 
@@ -125,7 +132,7 @@ export default function EditOrgModal({
           } as any,
         }).unwrap();
       } catch {
-        toast.error(t('editOrgSidebar.errorMessage'));
+        setSubmitError(t('editOrgSidebar.errorMessage'));
         return;
       }
 
@@ -153,7 +160,8 @@ export default function EditOrgModal({
           : err?.status === 409
             ? t('editOrgSidebar.inviteEmailExists')
             : t('editOrgSidebar.inviteFailed');
-        toast.warning(
+        reportGlobalWarning(
+          'org-edit-invite-warning',
           nameChanged
             ? `${t('editOrgSidebar.successNameUpdated')} ${reason}`
             : reason
@@ -182,7 +190,7 @@ export default function EditOrgModal({
         });
       } catch (err: any) {
         const msg: string = err?.data?.error ?? '';
-        toast.error(
+        setSubmitError(
           msg.includes('already owns')
             ? t('editOrgSidebar.adminAlreadyOwnsOrg')
             : t('editOrgSidebar.errorMessage')
@@ -204,7 +212,7 @@ export default function EditOrgModal({
         message: changeMessage(nameChanged, false),
       });
     } catch {
-      toast.error(t('editOrgSidebar.errorMessage'));
+      setSubmitError(t('editOrgSidebar.errorMessage'));
     }
   };
 
@@ -259,6 +267,14 @@ export default function EditOrgModal({
         </>
       }
     >
+      {submitError && (
+        <InlineAlert
+          variant="error"
+          message={submitError}
+          className="mb-4"
+          data-testid="edit-org-modal-error"
+        />
+      )}
       <OrgFormFields
         orgName={orgName}
         onOrgNameChange={(v) => {

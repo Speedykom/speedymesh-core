@@ -8,7 +8,6 @@ import { selectCurrentUserId } from '@/modules/auth/auth';
 import { useListDataProductsQuery } from '@/modules/data-product/data-product';
 import { Eye, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'react-toastify';
 import EntityCard from '@/common/components/ui/EntityCard';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { Status } from '@/common/components/ui/Status';
@@ -24,6 +23,15 @@ interface ContractCardProps {
   team: TeamMember[];
   variant?: 'grid' | 'list';
   onDeleted?: () => void;
+  /**
+   * ConfirmationModal closes itself right after onConfirm settles (whether
+   * it succeeded or not, since this handler never rethrows) — so an inline
+   * alert rendered inside it would vanish before it could be read. The
+   * error is surfaced through this callback instead, so the parent list
+   * page (which stays mounted, and already shows other per-row errors the
+   * same way — see request-list.tsx) can show one banner above the grid.
+   */
+  onDeleteError: (message: string) => void;
 }
 
 export default function ContractCard({
@@ -34,6 +42,7 @@ export default function ContractCard({
   team,
   variant = 'grid',
   onDeleted,
+  onDeleteError,
 }: ContractCardProps) {
   const { t } = useTranslation();
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
@@ -52,7 +61,9 @@ export default function ContractCard({
       onDeleted?.();
     } catch (error) {
       logger.error('Data contract deletion failed', errorMetadata(error));
-      toast.error(t('dataContract.deleteDataContract.deleteDataContractError'));
+      onDeleteError(
+        t('dataContract.deleteDataContract.deleteDataContractError')
+      );
     }
   };
 

@@ -16,7 +16,7 @@ import {
   Ban,
   ClipboardCheck,
 } from 'lucide-react';
-import { toast } from 'react-toastify';
+import { reportGlobalInfo } from '@/common/utils/globalNotificationStore';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import Tabs from '@/common/components/ui/Tabs';
@@ -169,7 +169,6 @@ export default function PublishWizardView() {
 
   const submit = () => {
     setSubmitted(true);
-    toast.success(t('dataspace.publishWizard.submissionToast'));
   };
 
   const reset = () => {
@@ -417,7 +416,8 @@ export default function PublishWizardView() {
               <div className="mt-4 pt-4 border-t border-[#e5e7eb]">
                 <button
                   onClick={() =>
-                    toast.info(
+                    reportGlobalInfo(
+                      'dataspace-policy-request',
                       t('dataspace.publishWizard.requestPolicyToastMessage')
                     )
                   }

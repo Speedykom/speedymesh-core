@@ -4,7 +4,8 @@ import { Trash2, AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useRemoveSovereignTenantMutation } from '@/modules/tenant-mgmt/tenant-mgmt';
 import type { SovereignTenant } from '@/modules/tenant-mgmt/interface';
-import { toast } from 'react-toastify';
+import { reportGlobalSuccess } from '@/common/utils/globalNotificationStore';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 
 interface RemoveTenantModalProps {
   tenant: SovereignTenant | null;
@@ -19,9 +20,11 @@ export default function RemoveTenantModal({
   const [removeSovereignTenant, { isLoading }] =
     useRemoveSovereignTenantMutation();
   const [confirmInput, setConfirmInput] = useState('');
+  const [error, setError] = useState('');
 
   useEffect(() => {
     setConfirmInput('');
+    setError('');
   }, [tenant?.id]);
 
   const isOpen = tenant !== null;
@@ -37,10 +40,13 @@ export default function RemoveTenantModal({
     if (!tenant || !canRemove) return;
     try {
       await removeSovereignTenant(tenant.id).unwrap();
-      toast.success(t('sovereignTenants.removeModal.successMessage'));
+      reportGlobalSuccess(
+        'sovereign-tenant-removed',
+        t('sovereignTenants.removeModal.successMessage')
+      );
       handleClose();
     } catch {
-      toast.error(t('sovereignTenants.removeModal.errorMessage'));
+      setError(t('sovereignTenants.removeModal.errorMessage'));
     }
   }
 
@@ -118,6 +124,13 @@ export default function RemoveTenantModal({
                   </p>
                 )}
               </div>
+              {error && (
+                <InlineAlert
+                  variant="error"
+                  message={error}
+                  data-testid="remove-tenant-modal-error"
+                />
+              )}
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#e5e7eb]">
                 <button
                   type="button"

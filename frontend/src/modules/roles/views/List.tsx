@@ -13,11 +13,11 @@ import MediaQuery from 'react-responsive';
 import { Fragment, useState } from 'react';
 import { Dialog, Transition } from '@headlessui/react';
 import { useForm } from 'react-hook-form';
-import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { Role } from '../interface';
 import { useGetRolesQuery, useUpdateRoleMutation } from '../role';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 import Button from '@/common/components/ui/Button';
 import { Status } from '@/common/components/ui/Status';
 
@@ -29,6 +29,7 @@ export const RoleList = () => {
   const [id, setId] = useState('');
   const [roleData, setRoleData] = useState<any>(null);
   const [updatedRole, setUpdatedRole] = useState<string | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
@@ -38,6 +39,7 @@ export const RoleList = () => {
 
   const onSubmit = (role: Role) => {
     role.id = id;
+    setUpdateError(null);
     updateRole(role)
       .unwrap()
       .then(() => {
@@ -47,9 +49,7 @@ export const RoleList = () => {
         reset();
       })
       .catch((error: any) => {
-        toast.error(error?.data?.message ?? t('roles.errorMessage'), {
-          position: 'top-right',
-        });
+        setUpdateError(error?.data?.message ?? t('roles.errorMessage'));
       });
   };
 
@@ -118,6 +118,7 @@ export const RoleList = () => {
                         onClick={() => {
                           setId(item.name);
                           setRoleData(item);
+                          setUpdateError(null);
                           setOpen(true);
                         }}
                       >
@@ -135,7 +136,10 @@ export const RoleList = () => {
         <Dialog
           as="div"
           className="relative z-[10000]"
-          onClose={() => setOpen(false)}
+          onClose={() => {
+            setOpen(false);
+            setUpdateError(null);
+          }}
         >
           <Transition.Child
             as={Fragment}
@@ -171,6 +175,14 @@ export const RoleList = () => {
                     <form
                       onSubmit={handleSubmit((data: any) => onSubmit(data))}
                     >
+                      {updateError && (
+                        <InlineAlert
+                          variant="error"
+                          message={updateError}
+                          onDismiss={() => setUpdateError(null)}
+                          className="mb-3"
+                        />
+                      )}
                       <div className="relative w-full mb-3">
                         <label
                           className="block text-blueGray-600 text-xs font-bold mb-2"
@@ -227,6 +239,7 @@ export const RoleList = () => {
                           variant="neutral"
                           onClick={() => {
                             reset(['name', 'description']);
+                            setUpdateError(null);
                             setOpen(false);
                           }}
                         >

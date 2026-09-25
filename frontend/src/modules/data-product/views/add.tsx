@@ -39,7 +39,6 @@ import type {
   Domain,
   Team,
 } from '../interface';
-import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
 import { useDebounce } from 'use-debounce';
 import type {
@@ -176,6 +175,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
   const [nameError, setNameError] = useState('');
+  const [formError, setFormError] = useState('');
   const [createdProduct, setCreatedProduct] = useState<string | null>(null);
   const [debouncedName] = useDebounce(formData.name, 400);
 
@@ -319,6 +319,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     setTagSearch('');
     setTagDropdownOpen(false);
     setNameError('');
+    setFormError('');
   };
 
   const hasDraftContent = () =>
@@ -427,7 +428,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       setTagSearch('');
       setTagDropdownOpen(false);
     } catch {
-      toast.error(t('tagDialog.failedToCreate'));
+      setFormError(t('tagDialog.failedToCreate'));
     } finally {
       setIsCreatingTag(false);
     }
@@ -475,26 +476,27 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     setCurrentStep((prev) => Math.min(TOTAL_STEPS - 1, prev + 1));
 
   const handleSubmit = async () => {
+    setFormError('');
     if (
       !permittedCharactersRegex.test(formData.name) ||
       (nameCheck && !nameCheck.valid)
     ) {
-      toast.error(t('errors.invalidDataProductName'));
+      setFormError(t('errors.invalidDataProductName'));
       return;
     }
     if (nameCheck?.exists) {
-      toast.error(t('errors.nameExists'));
+      setFormError(t('errors.nameExists'));
       return;
     }
     // SPEED-821: never submit while the team lookup is unresolved — the
     // server re-verifies this anyway, but failing loudly here is what turns
     // a mysterious "Team is required" into an actionable error.
     if (teamsError) {
-      toast.error(t('dataProduct.add.failedToLoadTeams'));
+      setFormError(t('dataProduct.add.failedToLoadTeams'));
       return;
     }
     if (isTeamsBusy || !formData.teamData.id) {
-      toast.error(t('errors.teamRequired'));
+      setFormError(t('errors.teamRequired'));
       return;
     }
 
@@ -535,12 +537,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             new Date().toISOString().split('T')[0],
         }).unwrap();
       } catch (procErr: any) {
-        toast.error(
+        setFormError(
           procErr?.data?.message ||
             procErr?.data?.detail ||
             procErr?.message ||
-            t('addLightweightProduct.errors.processError'),
-          { position: 'top-right', autoClose: 5000 }
+            t('addLightweightProduct.errors.processError')
         );
         return;
       }
@@ -556,15 +557,17 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       );
     } catch (error: any) {
       if (error.status === 409) {
-        setNameError(t('errors.nameExists'));
-        toast.error(t('errors.nameExists'));
+        // Only the banner here, not the Name field's error: by final submit
+        // the wizard is several steps past the Name field, so a field-level
+        // error would be invisible without a step-jump back — the live
+        // check on step 0 already catches the common case.
+        setFormError(t('errors.nameExists'));
       } else {
-        toast.error(
+        setFormError(
           error?.data?.message ||
             error?.data?.detail ||
             error?.message ||
-            t('dataProduct.add.error'),
-          { position: 'top-right', autoClose: 5000 }
+            t('dataProduct.add.error')
         );
       }
     }
@@ -610,6 +613,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       onNext={nextStep}
       onSubmit={handleSubmit}
       isSubmitDisabled={isTeamsBusy || !!teamsError || !formData.teamData.id}
+      error={formError}
       previousLabel={t('createProduct.prev')}
       nextLabel={t('buttons.next')}
       submitLabel={t('dataProduct.list.createDataProductButton')}

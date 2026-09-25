@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { toast } from 'react-toastify';
+import { reportGlobalInfo } from '@/common/utils/globalNotificationStore';
 import { useTranslation } from 'react-i18next';
 import {
   Download,
@@ -137,7 +137,12 @@ export default function AuditView() {
             variant="neutral"
             size="md"
             icon={Download}
-            onClick={() => toast.info(t('dataspace.audit.exportToast'))}
+            onClick={() =>
+              reportGlobalInfo(
+                'dataspace-audit-export',
+                t('dataspace.audit.exportToast')
+              )
+            }
           >
             {t('dataspace.audit.exportCsv')}
           </Button>

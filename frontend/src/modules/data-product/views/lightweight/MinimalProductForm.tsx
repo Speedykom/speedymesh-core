@@ -4,11 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { Tag as TagIcon, X, Loader2, Plus } from 'lucide-react';
 import type { Domain } from '../../interface';
 import { useGetTagsQuery, useCreateTagMutation } from '../../data-product';
-import { toast } from 'react-toastify';
 import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
 import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 
 interface MinimalProductFormProps {
   formData: {
@@ -50,6 +50,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
   const [tagSearch, setTagSearch] = useState('');
   const [tagDropdownOpen, setTagDropdownOpen] = useState(false);
   const [isCreatingTag, setIsCreatingTag] = useState(false);
+  const [tagError, setTagError] = useState('');
   const tagDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -83,13 +84,14 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
   const handleTagCreate = async () => {
     if (!tagSearch.trim()) return;
     setIsCreatingTag(true);
+    setTagError('');
     try {
       const newTag = await createTag({ name: tagSearch.trim() }).unwrap();
       if (newTag) handleInputChange('tags', [...formData.tags, newTag.id]);
       setTagSearch('');
       setTagDropdownOpen(false);
     } catch {
-      toast.error(t('tagDialog.failedToCreate'));
+      setTagError(t('tagDialog.failedToCreate'));
     } finally {
       setIsCreatingTag(false);
     }
@@ -395,6 +397,15 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
           <p id="tags-error" className="mt-1 text-[12px] text-red-500">
             {errors.tags}
           </p>
+        )}
+        {tagError && (
+          <InlineAlert
+            variant="error"
+            message={tagError}
+            onDismiss={() => setTagError('')}
+            className="mt-2"
+            data-testid="product-tag-create-error"
+          />
         )}
       </div>
     </div>

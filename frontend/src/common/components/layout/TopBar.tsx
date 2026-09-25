@@ -31,7 +31,7 @@ import {
   toggleMobileNav,
 } from '@/common/redux/SidebarSlice';
 import Breadcrumbs from '@/common/components/ui/Breadcrumbs';
-import { toast } from 'react-toastify';
+import { reportGlobalError } from '@/common/utils/globalNotificationStore';
 import NotificationPopup from './NotificationPopup';
 import { errorMetadata, logger } from '@/common/utils/logger';
 import {
@@ -119,9 +119,10 @@ export default function TopBar({ showSidebarToggle = true }: TopBarProps) {
         router.push('/');
       })
       .catch(() => {
-        toast.error(t('user.profile.somethingWentWrong'), {
-          position: 'top-right',
-        });
+        reportGlobalError(
+          'logout-failed',
+          t('user.profile.somethingWentWrong')
+        );
       });
   };
 

@@ -5,7 +5,6 @@ import {
 } from '@/modules/admin/admin';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'react-toastify';
 import { TeamFormFields, type CurrentAdmin } from '../shared/TeamFormFields';
 import {
   type AdminSelectorResult,
@@ -15,6 +14,8 @@ import Modal from '@/common/components/ui/Modal';
 import { EMAIL_RE } from '../shared/types';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Button from '@/common/components/ui/Button';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
+import { reportGlobalWarning } from '@/common/utils/globalNotificationStore';
 
 export default function EditTeamModal({
   isOpen,
@@ -53,6 +54,7 @@ export default function EditTeamModal({
     email: string | null;
     message: string;
   } | null>(null);
+  const [submitError, setSubmitError] = useState('');
 
   useEffect(() => {
     if (teamData?.team && isOpen) setTeamName(teamData.team.name ?? '');
@@ -61,7 +63,10 @@ export default function EditTeamModal({
   // A leftover success screen from a previous edit must not surface again —
   // neither while closed nor when reopened for a different (or the same) team.
   useEffect(() => {
-    if (isOpen) setSuccessState(null);
+    if (isOpen) {
+      setSuccessState(null);
+      setSubmitError('');
+    }
   }, [isOpen, selectedTeam]);
 
   const reset = () => {
@@ -70,6 +75,7 @@ export default function EditTeamModal({
     setAdminResult(EMPTY_ADMIN_RESULT);
     setInviteEmailError('');
     setSuccessState(null);
+    setSubmitError('');
   };
 
   const handleClose = () => {
@@ -98,6 +104,7 @@ export default function EditTeamModal({
       return;
     }
     setTeamNameError('');
+    setSubmitError('');
 
     const nameChanged = trimmed !== (teamData?.team?.name ?? '').trim();
 
@@ -122,7 +129,7 @@ export default function EditTeamModal({
         }).unwrap();
       } catch (err: any) {
         const msg: string = (err?.data?.error ?? '').toLowerCase();
-        toast.error(
+        setSubmitError(
           msg.includes('already exists')
             ? t('editTeamSidebar.teamNameExists')
             : t('editTeamSidebar.errorMessage')
@@ -154,7 +161,8 @@ export default function EditTeamModal({
           : err?.status === 409
             ? t('editTeamSidebar.inviteEmailExists')
             : t('editTeamSidebar.inviteFailed');
-        toast.warning(
+        reportGlobalWarning(
+          'team-edit-invite-warning',
           nameChanged
             ? `${t('editTeamSidebar.successNameUpdated')} ${reason}`
             : reason
@@ -180,7 +188,7 @@ export default function EditTeamModal({
         });
       } catch (err: any) {
         const lower: string = (err?.data?.error ?? '').toLowerCase();
-        toast.error(
+        setSubmitError(
           lower.includes('already exists')
             ? t('editTeamSidebar.teamNameExists')
             : lower.includes('already a team')
@@ -205,7 +213,7 @@ export default function EditTeamModal({
       });
     } catch (err: any) {
       const msg: string = (err?.data?.error ?? '').toLowerCase();
-      toast.error(
+      setSubmitError(
         msg.includes('already exists')
           ? t('editTeamSidebar.teamNameExists')
           : t('editTeamSidebar.errorMessage')
@@ -262,6 +270,14 @@ export default function EditTeamModal({
         </>
       }
     >
+      {submitError && (
+        <InlineAlert
+          variant="error"
+          message={submitError}
+          className="mb-4"
+          data-testid="edit-team-modal-error"
+        />
+      )}
       <TeamFormFields
         teamName={teamName}
         onTeamNameChange={(v) => {

@@ -3,7 +3,7 @@ import { useState, useMemo, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { motion } from 'framer-motion';
-import { toast } from 'react-toastify';
+import { reportGlobalInfo } from '@/common/utils/globalNotificationStore';
 import {
   Package,
   Clock,
@@ -288,7 +288,6 @@ function PublishModal({
 
   const submit = () => {
     setSubmitted(true);
-    toast.success(t('dataspace.overview.publicationSubmittedToast'));
   };
 
   const filteredDps = (dataProducts ?? []).filter(
@@ -499,7 +498,10 @@ function PublishModal({
             <div className="pt-2">
               <button
                 onClick={() =>
-                  toast.info(t('dataspace.overview.policyRequestToast'))
+                  reportGlobalInfo(
+                    'dataspace-policy-request',
+                    t('dataspace.overview.policyRequestToast')
+                  )
                 }
                 className="text-xs text-primary-700 hover:text-primary-800 underline"
               >

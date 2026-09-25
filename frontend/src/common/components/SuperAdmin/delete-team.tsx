@@ -1,12 +1,12 @@
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'react-toastify';
 import {
   useDeleteOrganizationMutation,
   useDeleteTeamMutation,
 } from '@/modules/admin/admin';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 
 export default function DeleteTeamModal({
   isOpen,
@@ -24,11 +24,15 @@ export default function DeleteTeamModal({
   const [deleteOrganization] = useDeleteOrganizationMutation();
   const [deleteTeam] = useDeleteTeamMutation();
   const [deleted, setDeleted] = useState(false);
+  const [error, setError] = useState('');
 
   // An undismissed success popup from a previous delete must not linger and
   // stack on top of the danger confirmation for a newly opened target.
   useEffect(() => {
-    if (isOpen) setDeleted(false);
+    if (isOpen) {
+      setDeleted(false);
+      setError('');
+    }
   }, [isOpen, teamId, orgId]);
 
   const confirmWord = t('DeleteTeamSidebar.confirmWord');
@@ -39,7 +43,7 @@ export default function DeleteTeamModal({
       if (teamId !== null) await deleteTeam({ id: teamId }).unwrap();
       setDeleted(true);
     } catch {
-      toast.error(t('DeleteTeamSidebar.deleteTeamError'));
+      setError(t('DeleteTeamSidebar.deleteTeamError'));
     }
   }
 
@@ -69,9 +73,18 @@ export default function DeleteTeamModal({
           confirmationMismatch={t('DeleteTeamSidebar.nameMismatch')}
           confirmLabel={t('DeleteTeamSidebar.deleteButton')}
           cancelLabel={t('buttons.cancel')}
+          closeOnConfirm={false}
           onConfirm={handleConfirm}
           onClose={() => setIsOpen(false)}
-        />
+        >
+          {error && (
+            <InlineAlert
+              variant="error"
+              message={error}
+              data-testid="delete-team-modal-error"
+            />
+          )}
+        </ConfirmationModal>
       )}
 
       {deleted && (
@@ -81,7 +94,10 @@ export default function DeleteTeamModal({
           title={t('DeleteTeamSidebar.deleteSuccessTitle')}
           message={t('DeleteTeamSidebar.deleteTeamSuccess')}
           confirmLabel={t('buttons.close')}
-          onClose={() => setDeleted(false)}
+          onClose={() => {
+            setDeleted(false);
+            setIsOpen(false);
+          }}
         />
       )}
     </>

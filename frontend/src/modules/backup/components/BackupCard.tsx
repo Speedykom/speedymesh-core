@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { FaPlay } from 'react-icons/fa';
 import { AiOutlineStop } from 'react-icons/ai';
 import { TableCell, TableRow } from '@tremor/react';
-import { toast } from 'react-toastify';
+import { reportGlobalInfo } from '@/common/utils/globalNotificationStore';
 import { BackupFilesResponse, DagDetails, BackupFile } from '../interface';
 import { useGetBackupFilesQuery } from '../backup';
 import BackupDialog from '../views/dialog';
@@ -146,16 +146,9 @@ const BackupCard: React.FC<BackupCardProps> = ({
                     title={t('buttons.enable')}
                     onClick={() => {
                       handleToggleBackupStatus(e?.dag_id);
-                      toast.info(
-                        t('backupRestoreDialog.progressEnablingBackup'),
-                        {
-                          position: 'top-right',
-                          autoClose: 5000,
-                          hideProgressBar: false,
-                          closeOnClick: true,
-                          pauseOnHover: true,
-                          draggable: true,
-                        }
+                      reportGlobalInfo(
+                        `backup-enabling-${e?.dag_id}`,
+                        t('backupRestoreDialog.progressEnablingBackup')
                       );
                     }}
                   >

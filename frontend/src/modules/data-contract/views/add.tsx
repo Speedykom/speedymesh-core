@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { Plus, FileText, Database, Table2, ShieldCheck } from 'lucide-react';
 import { useDebounce } from 'use-debounce';
@@ -139,6 +138,7 @@ export const AddDataContract = ({
   });
   const [dummyRows, setDummyRows] = useState<Record<string, any>[]>([{}]);
   const [nameError, setNameError] = useState<string>('');
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [debouncedName] = useDebounce((formData.name ?? '').trim(), 400);
 
   const baseNameCheck = isValidIdentifier(formData.name, t);
@@ -400,6 +400,7 @@ export const AddDataContract = ({
     setIsAddingProperty(false);
     setEditingProperty(null);
     setNameError('');
+    setSubmitError(null);
   };
 
   const hasDraftContent = () =>
@@ -548,8 +549,9 @@ export const AddDataContract = ({
   };
 
   const handleSave = async () => {
+    setSubmitError(null);
     if (!isFormValid()) {
-      toast.error(t('dataContract.addDataContract.validationError'));
+      setSubmitError(t('dataContract.addDataContract.validationError'));
       return;
     }
     try {
@@ -579,13 +581,18 @@ export const AddDataContract = ({
         setCurrentStep(0);
         return;
       }
-      toast.error(t('dataContract.addDataContract.errorMessage'));
+      setSubmitError(t('dataContract.addDataContract.errorMessage'));
     }
   };
 
-  const prevStep = () => setCurrentStep((prev) => Math.max(0, prev - 1));
-  const nextStep = () =>
+  const prevStep = () => {
+    setSubmitError(null);
+    setCurrentStep((prev) => Math.max(0, prev - 1));
+  };
+  const nextStep = () => {
+    setSubmitError(null);
     setCurrentStep((prev) => Math.min(STEPS.length - 1, prev + 1));
+  };
 
   return (
     <EntityModal
@@ -597,10 +604,14 @@ export const AddDataContract = ({
       currentStep={currentStep}
       visitedSteps={visitedSteps}
       isStepValid={isStepValid}
-      onStepClick={setCurrentStep}
+      onStepClick={(step) => {
+        setSubmitError(null);
+        setCurrentStep(step);
+      }}
       onPrevious={prevStep}
       onNext={nextStep}
       onSubmit={() => handleSubmit(handleSave)()}
+      error={submitError}
       previousLabel={t('dataContract.addDataContract.buttons.previous')}
       nextLabel={t('buttons.next')}
       submitLabel={t('dataContract.addDataContract.buttons.createContract')}

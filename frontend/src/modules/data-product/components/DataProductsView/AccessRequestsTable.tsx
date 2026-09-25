@@ -13,12 +13,13 @@ import {
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
-import { toast } from 'react-toastify';
 import { Check, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { Avatar } from '@/common/components/ui/Avatar';
 import Button from '@/common/components/ui/Button';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
+import { useErrorFlash } from '@/common/hooks/use-error-flash';
 
 interface DataProductRequestInstance {
   id: string;
@@ -75,6 +76,8 @@ export default function AccessRequestsTable() {
   const [decisionResult, setDecisionResult] = useState<
     'APPROVED' | 'DENIED' | null
   >(null);
+  const [decisionError, setDecisionError] = useState('');
+  const { flashKey, flashClassName, triggerFlash } = useErrorFlash();
 
   const handleRequestDecision = async (
     requestId: string,
@@ -83,6 +86,7 @@ export default function AccessRequestsTable() {
     if (isUpdating) return;
     setIsUpdating(true);
     setLoadingId(requestId);
+    setDecisionError('');
     try {
       await updateRequest({
         request_id: requestId,
@@ -92,7 +96,8 @@ export default function AccessRequestsTable() {
       await refetch();
       setDecisionResult(decision);
     } catch {
-      toast.error(t('dataProductsGovernance.updateError'));
+      setDecisionError(t('dataProductsGovernance.updateError'));
+      triggerFlash();
     } finally {
       setIsUpdating(false);
       setLoadingId(null);
@@ -103,6 +108,18 @@ export default function AccessRequestsTable() {
 
   return (
     <>
+      {decisionError && (
+        <div className="mb-3">
+          <InlineAlert
+            key={flashKey}
+            variant="error"
+            message={decisionError}
+            onDismiss={() => setDecisionError('')}
+            className={flashClassName}
+            data-testid="access-requests-table-error"
+          />
+        </div>
+      )}
       {hasRequests && (
         <div className="rounded-lg border border-gray-200 overflow-hidden">
           <Table>

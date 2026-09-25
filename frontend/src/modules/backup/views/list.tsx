@@ -15,8 +15,9 @@ import {
 } from '../backup';
 import { useTranslation } from 'react-i18next';
 import BackupCard from '../components/BackupCard';
-import { toast } from 'react-toastify';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
+import { useErrorFlash } from '@/common/hooks/use-error-flash';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import Pagination from '@/common/components/ui/Pagination';
 
@@ -26,6 +27,8 @@ export default function BackupList() {
   const [searchInput, setSearchInput] = useState<string>('');
   const { data, isLoading, isSuccess } = useGetBackupsQuery(searchInput);
   const [restoreStarted, setRestoreStarted] = useState(false);
+  const [runError, setRunError] = useState<string | null>(null);
+  const { flashKey, flashClassName, triggerFlash } = useErrorFlash();
 
   const [currentPageEnabled, setCurrentPageEnabled] = useState(1);
   const [currentPageDisabled, setCurrentPageDisabled] = useState(1);
@@ -63,9 +66,10 @@ export default function BackupList() {
       setRestoreStarted(true);
     } catch (e: any) {
       const msg = e?.data?.message || e?.error || '';
-      toast.error(
+      setRunError(
         msg ? `${t('backups.restoreError')}: ${msg}` : t('backups.restoreError')
       );
+      triggerFlash();
     }
   };
 
@@ -87,6 +91,17 @@ export default function BackupList() {
           </p>
         </div>
       </div>
+      {runError && (
+        <div className="mt-3">
+          <InlineAlert
+            key={flashKey}
+            variant="error"
+            message={runError}
+            onDismiss={() => setRunError(null)}
+            className={flashClassName}
+          />
+        </div>
+      )}
       <div className="mt-3">
         <SearchInput
           value={searchInput}

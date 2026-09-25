@@ -27,7 +27,6 @@ import {
   useCheckPipelineNameQuery,
 } from '@/modules/pipeline/pipeline';
 import type { TransformedDataContract } from '@/modules/data-contract/interface';
-import { toast } from 'react-toastify';
 import { useDebounce } from 'use-debounce';
 import { useGetCurrentUserTeamsQuery } from '@modules/user/user';
 import type {
@@ -97,6 +96,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
   const [createProcess] = useCreateProcessMutation();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState('');
   const [createdContractId, setCreatedContractId] = useState<string | null>(
     null
   );
@@ -241,6 +241,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
     setFormData(initialState);
     setCurrentStep(0);
     setErrors({});
+    setFormError('');
     setCreatedContractId(null);
     setPipelineCreated(false);
     setSelectedExistingContractId(null);
@@ -453,6 +454,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
   };
 
   const handleSubmit = async () => {
+    setFormError('');
     if (!validateStep2()) return;
     setIsSubmitting(true);
     try {
@@ -515,7 +517,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
             payloadBody.schedule_date ?? new Date().toISOString().split('T')[0],
         }).unwrap();
       } catch (procErr: any) {
-        toast.error(
+        setFormError(
           procErr?.data?.message ||
             procErr?.data?.detail ||
             procErr?.message ||
@@ -528,7 +530,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
       if (onCreationSuccess) onCreationSuccess();
       setIsDone(true);
     } catch (error: any) {
-      toast.error(
+      setFormError(
         error?.data?.message ||
           error?.data?.detail ||
           error?.message ||
@@ -563,6 +565,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
       isSubmitDisabled={!isStepValid(2) || isSubmitting || isNameChecking}
       isSubmitting={isSubmitting}
       hideFooter={isDone}
+      error={formError}
       data-testid="lw-add-panel"
       closeTestId="lw-add-close"
       prevTestId="wizard-prev"

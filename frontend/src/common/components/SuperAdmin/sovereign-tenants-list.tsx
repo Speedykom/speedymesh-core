@@ -30,7 +30,8 @@ import RemoveTenantModal from './remove-tenant-modal';
 import TenantDetailDrawer from './tenant-detail-drawer';
 import TenantExplainerBanner from './tenant-explainer-banner';
 import TenantDidValue from './tenant-did-value';
-import { toast } from 'react-toastify';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
+import { useErrorFlash } from '@/common/hooks/use-error-flash';
 
 function HeaderWithTooltip({
   label,
@@ -114,6 +115,8 @@ export default function SovereignTenantsList() {
     null
   );
   const [search, setSearch] = useState('');
+  const [refreshError, setRefreshError] = useState('');
+  const { flashKey, flashClassName, triggerFlash } = useErrorFlash();
 
   const rows = tenants ?? [];
   const filtered = rows.filter((item) =>
@@ -129,10 +132,12 @@ export default function SovereignTenantsList() {
   };
 
   const handleRefresh = async (id: string) => {
+    setRefreshError('');
     try {
       await refreshStatus(id).unwrap();
     } catch {
-      toast.error(t('sovereignTenants.refreshError'));
+      setRefreshError(t('sovereignTenants.refreshError'));
+      triggerFlash();
     }
   };
 
@@ -281,6 +286,17 @@ export default function SovereignTenantsList() {
       />
 
       <TenantExplainerBanner />
+
+      {refreshError && (
+        <InlineAlert
+          key={flashKey}
+          variant="error"
+          message={refreshError}
+          onDismiss={() => setRefreshError('')}
+          data-testid="sovereign-tenants-refresh-error"
+          className={flashClassName}
+        />
+      )}
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="flex items-center gap-3 bg-white rounded-xl border border-gray-200 px-4 py-3">

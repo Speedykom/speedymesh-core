@@ -3,6 +3,7 @@ import ReactDom from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Check, X } from 'lucide-react';
 import Button from '@/common/components/ui/Button';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 
 export interface EntityModalStep {
   label: string;
@@ -31,6 +32,8 @@ interface EntityModalProps {
   isSubmitDisabled?: boolean;
   isSubmitting?: boolean;
   hideFooter?: boolean;
+  /** Shown as a banner above the footer — for submit-time errors that would otherwise be hidden behind the modal. */
+  error?: string | null;
   children: ReactNode;
   'data-testid'?: string;
   closeTestId?: string;
@@ -60,6 +63,7 @@ export const EntityModal = ({
   isSubmitDisabled = false,
   isSubmitting = false,
   hideFooter = false,
+  error,
   children,
   'data-testid': dataTestId,
   closeTestId,
@@ -224,6 +228,16 @@ export const EntityModal = ({
             </motion.div>
           </AnimatePresence>
         </div>
+
+        {error && (
+          <div className="px-6 pt-3">
+            <InlineAlert
+              variant="error"
+              message={error}
+              data-testid="entity-modal-error"
+            />
+          </div>
+        )}
 
         {/* ── Footer ── */}
         {!hideFooter && (

@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
 import {
@@ -88,6 +87,7 @@ export const EditDataContract = ({
   // Dummy data (examples)
   const [dummyRows, setDummyRows] = useState<Record<string, any>[]>([{}]);
   const [dummyDataErrors, setDummyDataErrors] = useState<string[]>([]);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Quality checks
   const [newQualityCheck, setNewQualityCheck] = useState<{
@@ -384,8 +384,9 @@ export const EditDataContract = ({
   };
 
   const handleSave = async () => {
+    setSubmitError(null);
     if (!isFormValid()) {
-      toast.error(t('dataContract.editDataContract.validationError'));
+      setSubmitError(t('dataContract.editDataContract.validationError'));
       return;
     }
 
@@ -418,7 +419,7 @@ export const EditDataContract = ({
       closePanel();
       onSuccess?.();
     } catch (err) {
-      toast.error(t('dataContract.editDataContract.errorMessage'));
+      setSubmitError(t('dataContract.editDataContract.errorMessage'));
     }
   };
 
@@ -532,10 +533,15 @@ export const EditDataContract = ({
     },
   ];
 
+  const handleClosePanel = () => {
+    setSubmitError(null);
+    closePanel();
+  };
+
   return (
     <EntityModal
       isOpen={panelState}
-      onClose={closePanel}
+      onClose={handleClosePanel}
       title={t('dataContract.editDataContract.drawerTitle')}
       steps={STEPS}
       currentStep={0}
@@ -545,6 +551,7 @@ export const EditDataContract = ({
       onPrevious={() => {}}
       onNext={() => {}}
       onSubmit={() => handleSubmit(handleSave)()}
+      error={submitError}
       submitLabel={t('buttons.saveChanges')}
       cancelLabel={t('buttons.cancel')}
       isSubmitDisabled={!isFormValid()}

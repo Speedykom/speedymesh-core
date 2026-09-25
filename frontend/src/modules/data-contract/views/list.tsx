@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { FileText } from 'lucide-react';
 import { useRouter } from 'next/router';
 import GridListToggle from '@/common/components/ui/GridListToggle';
@@ -19,6 +19,8 @@ import { PageLoader } from '@/common/components/ui/PageLoader';
 import Pagination from '@/common/components/ui/Pagination';
 import Tabs from '@/common/components/ui/Tabs';
 import Button from '@/common/components/ui/Button';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
+import { useErrorFlash } from '@/common/hooks/use-error-flash';
 
 const PAGE_SIZE = 6;
 type Tab = 'mine' | 'shared';
@@ -32,10 +34,36 @@ export default function DataContractsList() {
   const [successAction, setSuccessAction] = useState<
     'create' | 'delete' | null
   >(null);
+  // One banner above the grid for a per-card delete failure, rather than
+  // nested inside the specific card — matches how request-list.tsx already
+  // shows a per-row approve/reject failure at the list level. useErrorFlash
+  // drives the traveling-stroke highlight on the banner so a fresh failure
+  // draws the eye even if the message text is identical to the last one.
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const { flashKey, flashClassName, triggerFlash } = useErrorFlash();
+  const deleteErrorRef = useRef<HTMLDivElement>(null);
   const [statusFilter, setStatusFilter] = useState('all');
   const { t } = useTranslation();
   const currentUserId = useSelector(selectCurrentUserId);
   const router = useRouter();
+
+  const handleDeleteError = (message: string) => {
+    setDeleteError(message);
+    triggerFlash();
+  };
+
+  // Keyed on flashKey rather than deleteError, so a repeat of the same
+  // failure (identical message, banner already showing) still scrolls it
+  // back into view if the user has scrolled away.
+  useEffect(() => {
+    if (deleteError) {
+      deleteErrorRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flashKey]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -105,6 +133,19 @@ export default function DataContractsList() {
           'Manage and explore your data contracts ecosystem.'
         }
       />
+
+      {deleteError && (
+        <div className="mb-5" ref={deleteErrorRef}>
+          <InlineAlert
+            key={flashKey}
+            variant="error"
+            message={deleteError}
+            onDismiss={() => setDeleteError(null)}
+            data-testid="dc-list-delete-error"
+            className={flashClassName}
+          />
+        </div>
+      )}
 
       {/* ── Search bar + Filter + Create button ── */}
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 mb-5">
@@ -243,6 +284,7 @@ export default function DataContractsList() {
                   team={contract.team}
                   variant={viewMode}
                   onDeleted={() => setSuccessAction('delete')}
+                  onDeleteError={handleDeleteError}
                 />
               </div>
             ))}

@@ -49,6 +49,7 @@ import {
 import { useGetUserRolesQuery } from '@modules/user/user';
 import type { DagDetails } from '@/modules/process/interface';
 import { Delete } from '@/modules/data-product/views/delete';
+import { reportGlobalError } from '@/common/utils/globalNotificationStore';
 import { motion, AnimatePresence } from 'framer-motion';
 import TopBar from '@/common/components/layout/TopBar';
 import PageHeading from '@/common/components/ui/PageHeading';
@@ -70,7 +71,6 @@ import { ErrorState } from '@/common/components/ui/ErrorState';
 import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
 import Pagination from '@/common/components/ui/Pagination';
 import { SearchInput } from '@/common/components/ui/SearchInput';
-import { toast } from 'react-toastify';
 import Button from '@/common/components/ui/Button';
 
 const PREVIEW_PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
@@ -238,10 +238,10 @@ function DataProductPreviewTab({
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } catch (e) {
-      toast.error(
+      reportGlobalError(
+        'data-product-preview-download-failed',
         t('dataProductDetails.downloadFailed') ||
-          'Failed to download preview data',
-        { position: 'top-right' }
+          'Failed to download preview data'
       );
     }
   };
@@ -1053,6 +1053,9 @@ export default function DataProductDetailsPage() {
           dagId={deleteTarget.dagId}
           hideModal={() => setDeleteTarget(null)}
           handleCancel={() => setDeleteTarget(null)}
+          onDeleteError={(message) =>
+            reportGlobalError('data-product-delete-failed', message)
+          }
         />
       )}
     </Layout>

@@ -17,7 +17,6 @@ import {
   useMigrateHopWorkspaceMutation,
 } from '../hop';
 import { useGetPipelineQuery, useUpdatePipelineMutation } from '../pipeline';
-import { toast } from 'react-toastify';
 import { BackButton } from '@/common/components/ui/BackButton';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { PageLoader } from '@/common/components/ui/PageLoader';
@@ -26,6 +25,7 @@ import { Status } from '@/common/components/ui/Status';
 import { ErrorState } from '@/common/components/ui/ErrorState';
 import Button from '@/common/components/ui/Button';
 import NotificationBanner from '@/common/components/ui/NotificationBanner';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 
 interface HopUIProps {
   name: string;
@@ -151,6 +151,7 @@ export const HopUI = ({
   const [validatedPipeline, setValidatedPipeline] = useState<string | null>(
     null
   );
+  const [pageAlert, setPageAlert] = useState<string | null>(null);
 
   // RTK Query retains the old workspace response across a route remount. Do
   // not render that cached editor URL until this mount has received a fresh
@@ -247,12 +248,11 @@ export const HopUI = ({
   }, [wsState, workspace?.since]);
 
   const handleWorkspaceRetry = async () => {
+    setPageAlert(null);
     try {
       await triggerWorkspaceRetry().unwrap();
     } catch {
-      toast.error(t('hop.migration.outcomeUnknown'), {
-        position: 'top-right',
-      });
+      setPageAlert(t('hop.migration.outcomeUnknown'));
     } finally {
       hopRefetch();
       pipelineQueryRefetch?.();
@@ -285,6 +285,7 @@ export const HopUI = ({
     setMigrationHandoff('submitting');
 
     const submitMigration = async () => {
+      setPageAlert(null);
       try {
         await migrateWorkspace({ confirm_saved: true }).unwrap();
         setMigrationHandoff('waiting_for_workspace');
@@ -296,11 +297,10 @@ export const HopUI = ({
         // checkpoint or replace the workspace. Restore editing only when the
         // server explicitly confirms that rollback completed.
         setMigrationHandoff(rollbackConfirmed ? 'editing' : 'outcome_unknown');
-        toast.error(
+        setPageAlert(
           rollbackConfirmed
             ? t('hop.migration.failed')
-            : t('hop.migration.outcomeUnknown'),
-          { position: 'top-right' }
+            : t('hop.migration.outcomeUnknown')
         );
       } finally {
         migrationDispatchStarted.current = false;
@@ -389,10 +389,9 @@ export const HopUI = ({
   };
 
   const handleValidate = async () => {
+    setPageAlert(null);
     if (!data) {
-      toast.error(t('pipeline.toast.noPipelineData'), {
-        position: 'top-right',
-      });
+      setPageAlert(t('pipeline.toast.noPipelineData'));
       return;
     }
 
@@ -407,14 +406,10 @@ export const HopUI = ({
       if ('data' in response && response.data.status === 'success') {
         setValidatedPipeline(data.name ?? '');
       } else {
-        toast.error(t('pipeline.toast.pipelineValidateFailed'), {
-          position: 'top-right',
-        });
+        setPageAlert(t('pipeline.toast.pipelineValidateFailed'));
       }
     } catch {
-      toast.error(t('pipeline.toast.pipelineValidateError'), {
-        position: 'top-right',
-      });
+      setPageAlert(t('pipeline.toast.pipelineValidateError'));
     } finally {
       setIsValidating(false);
     }
@@ -639,6 +634,14 @@ export const HopUI = ({
   if (error) {
     return (
       <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
+        {pageAlert && (
+          <InlineAlert
+            variant="error"
+            message={pageAlert}
+            onDismiss={() => setPageAlert(null)}
+          />
+        )}
+
         {/* Breadcrumb */}
         <BackButton
           label={t('pipeline.backToPipelines')}
@@ -730,6 +733,14 @@ export const HopUI = ({
           : 'h-full flex flex-col overflow-visible px-8 py-6 gap-6'
       }
     >
+      {pageAlert && (
+        <InlineAlert
+          variant="error"
+          message={pageAlert}
+          onDismiss={() => setPageAlert(null)}
+        />
+      )}
+
       {!isFullscreen && (
         <>
           {/* Breadcrumb */}

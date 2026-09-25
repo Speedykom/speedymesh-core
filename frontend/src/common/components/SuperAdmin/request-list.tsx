@@ -12,11 +12,12 @@ import {
   TableBody,
 } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'react-toastify';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import React, { useState, useEffect } from 'react';
 import Pagination, { DEFAULT_PAGE_SIZE } from '../ui/Pagination';
 import Button from '@/common/components/ui/Button';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
+import { useErrorFlash } from '@/common/hooks/use-error-flash';
 
 export default function RequestList() {
   const { t } = useTranslation();
@@ -27,6 +28,8 @@ export default function RequestList() {
   >(null);
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [decisionError, setDecisionError] = useState('');
+  const { flashKey, flashClassName, triggerFlash } = useErrorFlash();
   const requests = data?.access_requests ?? [];
   const startIdx = (currentPage - 1) * DEFAULT_PAGE_SIZE;
   const pagedRequests = requests.slice(startIdx, startIdx + DEFAULT_PAGE_SIZE);
@@ -45,6 +48,7 @@ export default function RequestList() {
     // overwrite it before the first confirmation is ever seen.
     if (processingId) return;
     setProcessingId(requestId);
+    setDecisionError('');
     try {
       await updateRequest({
         request_id: requestId,
@@ -54,7 +58,8 @@ export default function RequestList() {
       refetch();
       setDecisionResult(decision);
     } catch (error) {
-      toast.error(t('requestList.updateError'));
+      setDecisionError(t('requestList.updateError'));
+      triggerFlash();
     } finally {
       setProcessingId(null);
     }
@@ -75,6 +80,18 @@ export default function RequestList() {
             {requests.length} {t('requestList.users')}
           </Badge>
         </div>
+        {decisionError && (
+          <div className="px-4 mt-3">
+            <InlineAlert
+              key={flashKey}
+              variant="error"
+              message={decisionError}
+              onDismiss={() => setDecisionError('')}
+              data-testid="request-list-error"
+              className={flashClassName}
+            />
+          </div>
+        )}
         <Table className="mt-5">
           <TableHead className="">
             <TableRow className="bg-gray-100">

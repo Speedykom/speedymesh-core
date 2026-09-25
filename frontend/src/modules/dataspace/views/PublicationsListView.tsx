@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { toast } from 'react-toastify';
+import { reportGlobalInfo } from '@/common/utils/globalNotificationStore';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import {
   Package,
   Eye,
@@ -324,7 +325,6 @@ function PublishModal({
 
   const submit = () => {
     setSubmitted(true);
-    toast.success(t('dataspace.publicationsList.publicationSubmittedToast'));
   };
 
   const filteredDps = (dataProducts ?? []).filter(
@@ -537,7 +537,10 @@ function PublishModal({
             <div className="pt-2">
               <button
                 onClick={() =>
-                  toast.info(t('dataspace.publicationsList.policyRequestToast'))
+                  reportGlobalInfo(
+                    'dataspace-policy-request',
+                    t('dataspace.publicationsList.policyRequestToast')
+                  )
                 }
                 className="text-xs text-primary-700 hover:text-primary-800 underline"
               >
@@ -737,6 +740,22 @@ export default function PublicationsListView() {
   const [filter, setFilter] = useState<FilterKey>('all');
   const [search, setSearch] = useState('');
   const [publishOpen, setPublishOpen] = useState(false);
+  const [cancelledNotice, setCancelledNotice] = useState(false);
+
+  // Shows the cancellation confirmation here after PublicationDetailView
+  // redirects back, since that page is unmounting right as the action
+  // completes and can't show it itself.
+  useEffect(() => {
+    if (router.query.cancelled) {
+      setCancelledNotice(true);
+      const rest = { ...router.query };
+      delete rest.cancelled;
+      router.replace({ pathname: router.pathname, query: rest }, undefined, {
+        shallow: true,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.query.cancelled]);
 
   useEffect(() => {
     const q = router.query.status;
@@ -919,6 +938,17 @@ export default function PublicationsListView() {
         isOpen={publishOpen}
         onClose={() => setPublishOpen(false)}
       />
+
+      {cancelledNotice && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t('dataspace.publicationDetail.cancelSuccessTitle')}
+          message={t('dataspace.publicationDetail.cancelSubmissionToast')}
+          confirmLabel={t('buttons.close')}
+          onClose={() => setCancelledNotice(false)}
+        />
+      )}
     </div>
   );
 }

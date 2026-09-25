@@ -7,10 +7,10 @@ import { useCreateProcessMutation } from '../process';
 import { DagForm } from '../interface';
 import { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
 import { QueryActionCreatorResult } from '@reduxjs/toolkit/dist/query/core/buildInitiate';
-import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import punycode from 'punycode';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
@@ -33,10 +33,12 @@ export const AddProcess = ({
     handleSubmit,
     control,
     setValue,
+    setError,
     formState: { errors },
   } = useForm({ mode: 'onChange' });
   const { t } = useTranslation();
   const [createdProcess, setCreatedProcess] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const [createProcess] = useCreateProcessMutation();
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
@@ -46,8 +48,11 @@ export const AddProcess = ({
       <Button
         disabled={!!errors.processName}
         onClick={handleSubmit((values) => {
+          setSubmitError(null);
           if (!permittedCharactersRegex.test(values.processName)) {
-            toast.error(t('addProcess.invalidProcessName'));
+            setError('processName', {
+              message: t('addProcess.invalidProcessName'),
+            });
             return;
           }
           values.date.setHours(12, 0, 0);
@@ -73,7 +78,7 @@ export const AddProcess = ({
               closePanel();
             })
             .catch(() => {
-              toast.error(t('addProcess.errorMessage'));
+              setSubmitError(t('addProcess.errorMessage'));
             });
         })}
       >
@@ -97,6 +102,13 @@ export const AddProcess = ({
       >
         <div className="w-96 px-3">
           <div className="flex flex-col space-y-3">
+            {submitError && (
+              <InlineAlert
+                variant="error"
+                message={submitError}
+                onDismiss={() => setSubmitError(null)}
+              />
+            )}
             <div>
               <label>{t('addProcess.title')}</label>
               <Input

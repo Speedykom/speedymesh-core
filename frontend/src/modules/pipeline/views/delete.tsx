@@ -1,5 +1,4 @@
 import { useGetProcessByTaskIdQuery } from '@/modules/process/process';
-import { toast } from 'react-toastify';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DagDetails } from '@/modules/process/interface';
@@ -12,12 +11,21 @@ type DeletePipelineProps = {
   hideModal: () => void;
   taskId: any;
   onDeleteSuccess?: (deletedPipelineId: string) => void;
+  /**
+   * ConfirmationModal closes itself right after onConfirm settles (whether it
+   * succeeded or not, since this handler never rethrows) — so an inline alert
+   * rendered inside this modal would vanish before it could be read. The
+   * error is surfaced through this callback instead, so the parent (which
+   * stays mounted after the modal closes) can show it.
+   */
+  onDeleteError?: (message: string) => void;
 };
 
 export const DeletePipeline = ({
   hideModal,
   taskId,
   onDeleteSuccess,
+  onDeleteError,
 }: DeletePipelineProps) => {
   const { t } = useTranslation();
   const { data, isLoading, isSuccess } = useGetProcessByTaskIdQuery(taskId);
@@ -42,9 +50,7 @@ export const DeletePipeline = ({
       await deleteTask({ name: taskId, dags: dagIdList }).unwrap();
       onDeleteSuccess?.(taskId);
     } catch {
-      toast.error(`${t('pipeline.delete.deletionErrorMessage')}`, {
-        position: 'top-right',
-      });
+      onDeleteError?.(t('pipeline.delete.deletionErrorMessage'));
     }
   };
 

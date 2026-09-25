@@ -18,7 +18,6 @@ import { PageLoader } from '@/common/components/ui/PageLoader';
 import { StatCard } from '@/common/components/ui/StatCard';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 import PageHeading from '@/common/components/ui/PageHeading';
 import Input from '@/common/components/ui/Input/Input';
@@ -28,6 +27,7 @@ import Tabs from '@/common/components/ui/Tabs';
 import { Avatar } from '@/common/components/ui/Avatar';
 import { AccessRequest, IncomingAccessRequest } from '../interface';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 import { Status } from '@/common/components/ui/Status';
 import {
   useGetMyAccessRequestsQuery,
@@ -170,6 +170,8 @@ interface ModalProps {
   isDeciding: boolean;
   onRevoke: (dpId: string, requestId: string) => Promise<void>;
   isRevoking: boolean;
+  error: string | null;
+  onDismissError: () => void;
 }
 
 function RequestDetailModal({
@@ -179,6 +181,8 @@ function RequestDetailModal({
   isDeciding,
   onRevoke,
   isRevoking,
+  error,
+  onDismissError,
 }: ModalProps) {
   const { t } = useTranslation();
   const [notes, setNotes] = useState('');
@@ -324,6 +328,14 @@ function RequestDetailModal({
                     </p>
                   </div>
                 </Field>
+
+                {error && (
+                  <InlineAlert
+                    variant="error"
+                    message={error}
+                    onDismiss={onDismissError}
+                  />
+                )}
 
                 {/* Footer — pending vs resolved */}
                 {request.status === 'PENDING' ? (
@@ -758,6 +770,7 @@ export default function AccessRequestList() {
   const [successAction, setSuccessAction] = useState<
     'approved' | 'denied' | 'revoked' | null
   >(null);
+  const [modalError, setModalError] = useState<string | null>(null);
 
   const {
     data: incomingData,
@@ -786,6 +799,10 @@ export default function AccessRequestList() {
     decision: 'APPROVED' | 'DENIED',
     notes: string
   ) => {
+    // Start each attempt clean. The success path closes the modal without
+    // going through its onClose, so an earlier failure's message would
+    // otherwise still be showing when the next request is opened.
+    setModalError(null);
     try {
       await decideRequest({
         request_id: id,
@@ -796,7 +813,7 @@ export default function AccessRequestList() {
       setSelectedRequest(null);
       setSuccessAction(decision === 'APPROVED' ? 'approved' : 'denied');
     } catch {
-      toast.error(t('dataProductsGovernance.updateError'));
+      setModalError(t('dataProductsGovernance.updateError'));
     }
   };
 
@@ -846,13 +863,15 @@ export default function AccessRequestList() {
     useRevokeAccessRequestMutation();
 
   const handleRevoke = async (dpId: string, requestId: string) => {
+    // Same reason as handleDecide: don't let a stale failure outlive this attempt.
+    setModalError(null);
     try {
       await revokeAccess({ dp_id: dpId, request_id: requestId }).unwrap();
       await refetchIncoming();
       setSelectedRequest(null);
       setSuccessAction('revoked');
     } catch {
-      toast.error(t('dataProductsGovernance.updateError'));
+      setModalError(t('dataProductsGovernance.updateError'));
     }
   };
 
@@ -1218,11 +1237,16 @@ export default function AccessRequestList() {
 
       <RequestDetailModal
         request={selectedRequest}
-        onClose={() => setSelectedRequest(null)}
+        onClose={() => {
+          setSelectedRequest(null);
+          setModalError(null);
+        }}
         onDecide={handleDecide}
         isDeciding={isDeciding}
         onRevoke={handleRevoke}
         isRevoking={isRevoking}
+        error={modalError}
+        onDismissError={() => setModalError(null)}
       />
       <SentRequestDetailModal
         request={selectedSentRequest}

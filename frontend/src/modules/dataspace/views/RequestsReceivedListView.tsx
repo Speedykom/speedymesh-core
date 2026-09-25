@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/router';
-import { toast } from 'react-toastify';
 import {
   Inbox,
   Building2,
@@ -23,6 +22,7 @@ import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Button from '@/common/components/ui/Button';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
 import NotificationBanner from '@/common/components/ui/NotificationBanner';
+import { reportGlobalSuccess } from '@/common/utils/globalNotificationStore';
 import { formatDateTime } from '@/common/utils/datetime';
 import { useTransfers, useDataspaceTabs, useCurrentUserName } from '../hooks';
 import type { Transfer, TransferStatus } from '../interface';
@@ -361,7 +361,10 @@ export default function RequestsReceivedListView() {
 
   const approve = (r: Transfer) => {
     decide(r.id, 'AWAITING_DELIVERY');
-    toast.success(t('dataspace.requestsReceivedList.approveToast'));
+    reportGlobalSuccess(
+      'dataspace-request-approved',
+      t('dataspace.requestsReceivedList.approveToast')
+    );
     setApproving(null);
   };
 
@@ -371,7 +374,10 @@ export default function RequestsReceivedListView() {
       declineReason: reason,
       declinedAutomatically: false,
     });
-    toast.success(t('dataspace.requestsReceivedList.declineToast'));
+    reportGlobalSuccess(
+      'dataspace-request-declined',
+      t('dataspace.requestsReceivedList.declineToast')
+    );
     setDeclining(null);
   };
 

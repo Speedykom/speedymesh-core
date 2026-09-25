@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'react-toastify';
 import { Eye, Inbox } from 'lucide-react';
 import PageHeading from '@/common/components/ui/PageHeading';
 import Tabs from '@/common/components/ui/Tabs';
@@ -13,6 +12,7 @@ import { Status } from '@/common/components/ui/Status';
 import Button from '@/common/components/ui/Button';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { formatDateTime, formatRelativeTime } from '@/common/utils/datetime';
+import { reportGlobalError } from '@/common/utils/globalNotificationStore';
 import {
   usePublications,
   usePolicies,
@@ -124,7 +124,10 @@ export default function ApprovalsView() {
         }),
       });
     } catch {
-      toast.error(t('dataspace.approvals.actionError'));
+      reportGlobalError(
+        'dataspace-approval-action-failed',
+        t('dataspace.approvals.actionError')
+      );
     } finally {
       setIsApproving(false);
     }
@@ -144,7 +147,10 @@ export default function ApprovalsView() {
         }),
       });
     } catch {
-      toast.error(t('dataspace.approvals.actionError'));
+      reportGlobalError(
+        'dataspace-approval-action-failed',
+        t('dataspace.approvals.actionError')
+      );
     }
   };
 

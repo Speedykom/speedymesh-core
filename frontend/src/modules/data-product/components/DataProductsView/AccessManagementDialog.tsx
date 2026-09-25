@@ -2,7 +2,6 @@ import type React from 'react';
 import { useState, useEffect } from 'react';
 import Modal from 'react-modal';
 import { Users, User } from 'lucide-react';
-import { Slide, toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { useRequestAccessMutation } from '@/modules/data-product/data-product';
 import { accessRequestApi } from '@/modules/access-request/access-request';
@@ -13,6 +12,9 @@ import { motion } from 'framer-motion';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 import Button from '@/common/components/ui/Button';
+import InlineAlert, {
+  type InlineAlertVariant,
+} from '@/common/components/ui/InlineAlert/InlineAlert';
 
 interface AccessManagementDataProductDialogProps {
   isAccessManagementDialogOpen: boolean;
@@ -55,6 +57,10 @@ export default function AccessManagementDataProductDialog({
   const [selectedTeam, setSelectedTeam] = useState<string>('');
   const [selectedPurpose, setSelectedPurpose] = useState<string>('');
   const [accessRequested, setAccessRequested] = useState(false);
+  const [alert, setAlert] = useState<{
+    variant: InlineAlertVariant;
+    message: string;
+  } | null>(null);
 
   const [requestAccess] = useRequestAccessMutation();
   const dispatch = useDispatch();
@@ -63,21 +69,18 @@ export default function AccessManagementDataProductDialog({
   const { id } = router.query;
 
   type ToastType = 'success' | 'error' | 'info' | 'warn';
+  const TOAST_TYPE_TO_VARIANT: Record<ToastType, InlineAlertVariant> = {
+    success: 'success',
+    error: 'error',
+    info: 'info',
+    warn: 'warning',
+  };
   const showToast = (type: ToastType, message: string) => {
-    toast[type](message, {
-      position: 'bottom-right',
-      autoClose: 2000,
-      hideProgressBar: true,
-      closeOnClick: true,
-      pauseOnHover: true,
-      draggable: false,
-      progress: undefined,
-      theme: 'colored',
-      transition: Slide,
-    });
+    setAlert({ variant: TOAST_TYPE_TO_VARIANT[type], message });
   };
 
   const handleRequestAccess = async () => {
+    setAlert(null);
     try {
       if (!selectedPurpose || (consumerChoice === 'TEAM' && !selectedTeam)) {
         showToast('error', t('accessManagement.missingFields'));
@@ -113,6 +116,7 @@ export default function AccessManagementDataProductDialog({
 
   function closeModal() {
     setIsAccessManagementDialogOpen(false);
+    setAlert(null);
   }
 
   const { t, i18n } = useTranslation();
@@ -180,6 +184,14 @@ export default function AccessManagementDataProductDialog({
         className="bg-white p-6 relative top-7 rounded-lg shadow-xl w-[950px] max-w-[90vw] md:max-w-[800px] lg:max-w-[950px]"
       >
         <div className="space-y-6">
+          {alert && (
+            <InlineAlert
+              variant={alert.variant}
+              message={alert.message}
+              onDismiss={() => setAlert(null)}
+              data-testid="access-management-dialog-alert"
+            />
+          )}
           <div className="space-y-2">
             <h1 className="text-3xl font-bold text-gray-900">
               {t('accessManagement.requestAccessH')}

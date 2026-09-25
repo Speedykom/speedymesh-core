@@ -6,6 +6,7 @@ const logEvents = [
   'Exposure details loaded',
   'Hop instance poll completed',
   'Hop logout failed',
+  'Invalid navigation item dropped',
   'Keycloak sign-in failed',
   'Notification clear failed',
   'Notification mark-all-read failed',

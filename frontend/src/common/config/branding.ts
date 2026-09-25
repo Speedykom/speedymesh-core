@@ -10,6 +10,9 @@ import { getPublicEnv } from './public-env';
 // needs no import or registry entry here. The server
 // renders the selected theme into the page (_document.tsx), so there is no
 // flash of another brand. Theme configuration follows BrandingConfig below.
+import type { FeatureModule } from '@/common/utils/modules';
+import { logger } from '@/common/utils/logger';
+
 const themeContext = require.context(
   '../../../themes',
   true,
@@ -59,6 +62,40 @@ export interface HomeConfig {
   workspaceCards: WorkspaceCardConfig[];
 }
 
+export interface NavItemConfig {
+  // Stable id, used as the React list key.
+  key: string;
+  // Full i18n key, e.g. 'menu.dashboards' (looked up as t(item.title)).
+  title: string;
+  href: string;
+  // Name of a lucide-react icon from the allowlist in Menu.tsx (NAV_ICONS).
+  icon: string;
+  // Permission scope; '' means always visible (no permission check).
+  scope: string;
+  // Item hidden unless the user belongs to a team or org.
+  requiresMembership?: boolean;
+  // Allow-list of realm roles that may see this item. Safe by construction:
+  // while the role is still loading, failed to load, or is unknown, the item
+  // stays hidden. Use this (not deniedRole) for anything that must never be
+  // shown to the wrong user, e.g. every 'management' item.
+  allowedRole?: string[];
+  // Deny-list of realm roles that must NOT see this item. Correct only
+  // against today's closed 4-role set (super_admin/organization_admin/
+  // team_admin/standard_user — see backend/invitations/views.py
+  // ROLE_PRIORITY). Unlike an allow-list, this is not safe-by-construction:
+  // a role absent from the list is implicitly visible, so a new 5th realm
+  // role would require every deniedRole here to be re-audited.
+  deniedRole?: string[];
+  module?: FeatureModule;
+  // 'main' (default) renders in the primary nav list; 'management' renders
+  // in the labeled "Management" block below it (hidden entirely when empty).
+  section?: 'main' | 'management';
+  // Ascending sort order within its section. The defaults leave gaps (10,
+  // 20, 30, ...) so a deployment can insert an item between two existing
+  // ones without renumbering the rest.
+  order: number;
+}
+
 export interface LandingConfig {
   // 'marketing' renders the SpeedyMesh public marketing page at `/`.
   // 'welcome' renders the simple branded welcome screen instead (LoginForm
@@ -100,6 +137,7 @@ export interface BrandingConfig {
   };
   home: HomeConfig;
   landing: LandingConfig;
+  navigation: NavItemConfig[];
   i18nOverrides: {
     en: Record<string, unknown>;
     fr: Record<string, unknown>;
@@ -137,6 +175,154 @@ const DEFAULTS: BrandingConfig = {
   landing: {
     layout: 'welcome',
   },
+  navigation: [
+    {
+      key: 'home',
+      title: 'menu.home',
+      href: '/home/dashboard',
+      icon: 'House',
+      scope: '',
+      section: 'main',
+      order: 10,
+    },
+    {
+      key: 'dashboards',
+      title: 'menu.dashboards',
+      href: '/dashboards',
+      icon: 'LayoutDashboard',
+      scope: 'dashboard:read',
+      requiresMembership: true,
+      deniedRole: ['organization_admin'],
+      module: 'dashboards',
+      section: 'main',
+      order: 20,
+    },
+    {
+      key: 'charts',
+      title: 'menu.charts',
+      href: '/charts',
+      icon: 'BarChart2',
+      scope: 'chart:read',
+      requiresMembership: true,
+      deniedRole: ['organization_admin'],
+      module: 'charts',
+      section: 'main',
+      order: 30,
+    },
+    {
+      key: 'dataCatalog',
+      title: 'menu.dataCatalog',
+      href: '/data-catalog',
+      icon: 'Library',
+      scope: 'data-product:read',
+      requiresMembership: true,
+      deniedRole: ['organization_admin'],
+      section: 'main',
+      order: 40,
+    },
+    {
+      key: 'dataProducts',
+      title: 'menu.dataProducts',
+      href: '/data-products',
+      icon: 'Database',
+      scope: 'data-product:read',
+      requiresMembership: true,
+      deniedRole: ['organization_admin'],
+      module: 'data-products',
+      section: 'main',
+      order: 50,
+    },
+    {
+      key: 'dataspace',
+      title: 'menu.dataspace',
+      href: '/dataspace',
+      icon: 'Globe',
+      scope: '',
+      requiresMembership: true,
+      module: 'dataspace',
+      section: 'main',
+      order: 60,
+    },
+    {
+      key: 'dataContracts',
+      title: 'menu.dataContracts',
+      href: '/data-contracts',
+      icon: 'FileText',
+      scope: 'data-contract:read',
+      requiresMembership: true,
+      deniedRole: ['organization_admin'],
+      module: 'data-contracts',
+      section: 'main',
+      order: 70,
+    },
+    {
+      key: 'pipelines',
+      title: 'menu.pipelines',
+      href: '/pipelines',
+      icon: 'Workflow',
+      scope: 'pipeline:read',
+      deniedRole: ['super_admin', 'organization_admin'],
+      module: 'pipelines',
+      section: 'main',
+      order: 80,
+    },
+    {
+      key: 'accessRequests',
+      title: 'menu.accessRequests',
+      href: '/access-requests',
+      icon: 'Inbox',
+      scope: '',
+      requiresMembership: true,
+      deniedRole: ['organization_admin'],
+      module: 'access-requests',
+      section: 'main',
+      order: 90,
+    },
+
+    // Management items use allowedRole, not deniedRole, so they fail closed:
+    // an unresolved role (loading, error, null) must hide them rather than
+    // show admin links to everyone.
+    {
+      key: 'accounts',
+      title: 'menu.accounts',
+      href: '/accounts',
+      icon: 'Users',
+      scope: '',
+      allowedRole: ['super_admin', 'organization_admin', 'team_admin'],
+      section: 'management',
+      order: 10,
+    },
+    {
+      key: 'organizations',
+      title: 'managementSidebarMenu.orgBtn',
+      href: '/organizations',
+      icon: 'Building2',
+      scope: 'organization:read',
+      allowedRole: ['super_admin'],
+      section: 'management',
+      order: 20,
+    },
+    {
+      key: 'teams',
+      title: 'managementSidebarMenu.teamsBtn',
+      href: '/organizations/teams',
+      icon: 'UsersRound',
+      scope: 'team:read',
+      allowedRole: ['organization_admin'],
+      section: 'management',
+      order: 30,
+    },
+    {
+      key: 'tenants',
+      title: 'managementSidebarMenu.tenantsBtn',
+      href: '/admin/tenants',
+      icon: 'ShieldCheck',
+      scope: '',
+      allowedRole: ['super_admin'],
+      section: 'management',
+      order: 40,
+    },
+  ],
   i18nOverrides: {
     en: {},
     fr: {},
@@ -144,6 +330,31 @@ const DEFAULTS: BrandingConfig = {
 };
 
 const raw = THEME_CONFIGS[SELECTED_THEME] ?? THEME_CONFIGS[DEFAULT_THEME];
+
+const NAV_SECTIONS = new Set(['main', 'management']);
+
+// A theme's navigation comes from hand-written JSON, so a typo (a missing
+// order, a misspelled section) would otherwise fail silently: the item sorts
+// unpredictably or never renders. Drop anything malformed and warn in
+// development instead. A theme that sets no navigation, or nothing valid,
+// falls back to the defaults.
+function resolveNavigation(items: unknown): NavItemConfig[] {
+  if (!Array.isArray(items)) return DEFAULTS.navigation;
+  const valid = items.filter((item): item is NavItemConfig => {
+    const ok =
+      typeof item === 'object' &&
+      item !== null &&
+      typeof item.key === 'string' &&
+      typeof item.title === 'string' &&
+      typeof item.href === 'string' &&
+      typeof item.order === 'number' &&
+      Number.isFinite(item.order) &&
+      (item.section === undefined || NAV_SECTIONS.has(item.section));
+    if (!ok) logger.warn('Invalid navigation item dropped');
+    return ok;
+  });
+  return valid.length > 0 ? valid : DEFAULTS.navigation;
+}
 
 // Shallow-merge each section over defaults so a partial config file still works.
 export const branding: BrandingConfig = {
@@ -174,6 +385,9 @@ export const branding: BrandingConfig = {
   landing: {
     layout: raw.landing?.layout ?? DEFAULTS.landing.layout,
   },
+  // Whole-array replace, not a per-item merge (same as workspaceCards above):
+  // a theme that sets navigation must supply the complete list it wants.
+  navigation: resolveNavigation(raw.navigation),
   i18nOverrides: {
     en: raw.i18nOverrides?.en ?? DEFAULTS.i18nOverrides.en,
     fr: raw.i18nOverrides?.fr ?? DEFAULTS.i18nOverrides.fr,

@@ -58,6 +58,14 @@ urlpatterns = [
         DataProductViewSet.as_view({"post": "datalens_launch"}),
         name="data-product-datalens-launch",
     ),
+    # Consume a portal-signed SpeedyMesh Data Lens launch token exactly once.
+    # DataLens calls this with the token from ?speedymesh_launch=<token> to
+    # establish the session; the nonce claim (SET NX) makes replays fail.
+    path(
+        "/<str:pk>/datalens-consume-launch/",
+        DataProductViewSet.as_view({"post": "datalens_consume_launch"}),
+        name="data-product-datalens-consume-launch",
+    ),
     # Publish a DataLens chart to Superset for a specific DataProduct
     path(
         "/<str:pk>/datalens-publish-chart/",

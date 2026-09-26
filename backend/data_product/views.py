@@ -32,7 +32,11 @@ from rest_framework.viewsets import ViewSet
 from ruamel.yaml import YAML
 
 from access_request.models import AccessRequest
-from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
+from core.permissions import (
+    IsKeycloakAuthenticated,
+    IsNotOrganizationAdmin,
+    IsNotOrganizationAdminUnlessTokenAuthenticated,
+)
 from data_contract.models import DataContract
 from data_contract.views import contract_owner_id
 from tag.models import Tag
@@ -65,6 +69,7 @@ from .datalens_superset import (
     datalens_superset_requested_subject,
     datalens_user_has_consume_access,
     normalize_chart_request,
+    verify_datalens_launch_token,
     verify_datalens_publish_token,
 )
 from .models import AccessToken, DataProduct, DataProductCleanup, ExposedDataProduct, ValidationResult
@@ -82,7 +87,11 @@ from .serializers import (
 from .tasks import trigger_keycloak_resource_creation, trigger_notify_users_of_data_product_creation
 
 logger = logging.getLogger(__name__)
-DATALENS_HANDOFF_TTL = timedelta(minutes=15)
+# SPEED-1010 defense in depth: the launch token is a bearer credential, so keep
+# its validity window short. Single-use nonce enforcement (see
+# datalens_superset.verify_datalens_launch_token) is what closes the replay
+# window; the short TTL only bounds the damage if the store is bypassed.
+DATALENS_HANDOFF_TTL = timedelta(minutes=5)
 
 
 def _b64url_encode(raw: bytes) -> str:
@@ -128,6 +137,7 @@ def _build_datalens_launch_payload(
     organization_name = str(data_product.organization or "")
     last_modified = getattr(stat, "last_modified", None)
     payload = {
+        "purpose": "datalens_launch",
         "data_product_id": str(data_product.id),
         "data_product_name": data_product.name,
         "data_product_organization": organization_name,
@@ -504,6 +514,22 @@ class DataProductViewSet(ViewSet):
         "PUT": "data-product:update",
         "DELETE": "data-product:delete",
     }
+
+    # Actions the DataLens bridge calls with a signed token in the body/header
+    # instead of a browser session (SPEED-1010). CurrentUserMiddleware never
+    # populates current_user for those calls, so the plain
+    # IsNotOrganizationAdmin — which fails closed on an unresolved role —
+    # answered DRF's 403 before the view could verify the token. These actions
+    # swap in the token-authenticated variant, which keeps the org-admin
+    # exclusion for signed-in requests, and re-check the token's user against
+    # consume access inside the view.
+    TOKEN_AUTHENTICATED_ACTIONS = frozenset({"datalens_consume_launch", "datalens_publish_chart"})
+
+    def get_permissions(self):
+        permission_classes = self.permission_classes
+        if getattr(self, "action", None) in self.TOKEN_AUTHENTICATED_ACTIONS:
+            permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdminUnlessTokenAuthenticated]
+        return [permission() for permission in permission_classes]
 
     # A viewer who can only see this because enable_preview is on (no real
     # own/edit/consume grant) must never see more than this many rows total,
@@ -1386,6 +1412,90 @@ class DataProductViewSet(ViewSet):
             )
         except Exception as e:
             logger.error("Unexpected DataLens launch error: %s", str(e), exc_info=True)
+            return Response(
+                {
+                    "status": "error",
+                    "code": "DATALENS_LAUNCH_FAILED",
+                    "message": "DataLens launch failed unexpectedly.",
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    @swagger_auto_schema(
+        operation_summary="Consume a SpeedyMesh Data Lens launch token",
+        operation_description=(
+            "Validates the portal-signed launch token (signature, expiry, data "
+            "product binding) and atomically consumes its nonce so the same "
+            "token cannot establish a second session. Returns the trusted "
+            "session context DataLens should store. DataLens calls this once "
+            "with the token from ?speedymesh_launch=<token> instead of trusting "
+            "the token locally."
+        ),
+        tags=["Data Products"],
+        responses={200: "Launch session established", 401: "Invalid/expired/replayed token"},
+        security=[],
+    )
+    def datalens_consume_launch(self, request, pk=None):
+        try:
+            try:
+                dp = DataProduct.objects.get(id=pk)
+            except DataProduct.DoesNotExist:
+                return Response(
+                    {
+                        "status": "error",
+                        "code": "DATA_PRODUCT_NOT_FOUND",
+                        "message": "Data product not found.",
+                    },
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            # Token-in-body/header only: never accept it from the query string here,
+            # or the bearer would land in backend access logs (SPEED-988 analog).
+            # DataLens POSTs the ?speedymesh_launch=<token> value in the body.
+            token = (
+                request.META.get("HTTP_X_SPEEDYMESH_DATALENS_TOKEN")
+                or (request.data.get("launch_token") if hasattr(request.data, "get") else None)
+                or (request.data.get("datalens_token") if hasattr(request.data, "get") else None)
+            )
+            secret = _get_datalens_session_secret()
+            proof = verify_datalens_launch_token(token, secret, str(dp.id), consume=True)
+            if not datalens_user_has_consume_access(proof["user_id"], dp):
+                return Response(
+                    {
+                        "status": "error",
+                        "code": "UNAUTHORIZED",
+                        "message": "You no longer have permission to consume this data product.",
+                    },
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            return Response(
+                {
+                    "status": "success",
+                    "session": {
+                        "data_product_id": str(dp.id),
+                        "data_product": {
+                            "id": str(dp.id),
+                            "name": dp.name,
+                        },
+                        "user_id": proof["user_id"],
+                        "username": proof.get("username"),
+                        "email": proof.get("email"),
+                        "user": proof.get("user"),
+                    },
+                },
+                status=status.HTTP_200_OK,
+            )
+        except DataLensPublishError as e:
+            return Response(
+                {
+                    "status": "error",
+                    "code": e.code,
+                    "message": e.message,
+                },
+                status=e.status_code,
+            )
+        except Exception:
+            logger.error("Unexpected DataLens launch-consume error", exc_info=True)
             return Response(
                 {
                     "status": "error",

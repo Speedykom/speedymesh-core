@@ -2,8 +2,10 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import os
 import re
+import threading
 import time
 from datetime import datetime, timezone
 from http.cookies import SimpleCookie
@@ -15,6 +17,8 @@ from core.keycloak_impersonation import get_auth_token
 from supersets.views import SupersetAPI
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_uma
 
+logger = logging.getLogger(__name__)
+
 
 class DataLensPublishError(Exception):
     def __init__(self, code: str, message: str, status_code: int = 400):
@@ -22,6 +26,123 @@ class DataLensPublishError(Exception):
         self.code = code
         self.message = message
         self.status_code = status_code
+
+
+# The portal-signed DataLens launch token is a bearer credential.
+# Without server-side single-use bookkeeping the same token can be replayed
+# within its validity window to establish a second launch session or to call
+# the token-in-body speedymesh routes. Consumed nonces are recorded here keyed
+# by nonce with an expiry at (or just past) the token exp, so a replayed token
+# is rejected on reuse while legitimate retries before first use still work.
+DATALENS_LAUNCH_NONCE_PREFIX = "datalens_launch_used:"
+# A consumed nonce is kept slightly past token expiry so a token can never
+# come back as unused while its signature is still valid.
+DATALENS_LAUNCH_NONCE_GRACE_SECONDS = 60
+
+# Process-local fallback when Redis is unreachable in single-process
+# runs. Production deployments share state through Redis (same client the
+# password-reset single-use bookkeeping uses); the in-memory map only keeps
+# this module usable without a live Redis.
+_datalens_launch_nonce_lock = threading.Lock()
+_datalens_launch_nonce_fallback: dict[str, float] = {}
+
+
+def _datalens_redis_client():
+    # Diagnostic mode avoids opening a Redis socket. Standalone callers
+    # must also work when Django settings cannot be imported.
+    try:
+        from django.conf import settings as _dj_settings
+
+        testing = bool(getattr(_dj_settings, "TESTING", False))
+    except Exception:
+        testing = "pytest" in __import__("sys").modules
+    if testing:
+        import os as _os
+
+        if _os.getenv("DATALENS_LAUNCH_NONCE_FORCE_REDIS") != "1":
+            return None
+    try:
+        from hop.views import redis_client_for_hop
+    except Exception:
+        return None
+    return redis_client_for_hop
+
+
+def _datalens_launch_nonce_key(nonce: str) -> str:
+    return f"{DATALENS_LAUNCH_NONCE_PREFIX}{nonce}"
+
+
+def _fallback_launch_nonce_is_used(nonce: str) -> bool:
+    key = _datalens_launch_nonce_key(nonce)
+    with _datalens_launch_nonce_lock:
+        expires_at = _datalens_launch_nonce_fallback.get(key)
+        if expires_at is None:
+            return False
+        if expires_at <= time.time():
+            _datalens_launch_nonce_fallback.pop(key, None)
+            return False
+        return True
+
+
+def _fallback_claim_launch_nonce(nonce: str, ttl_seconds: int) -> bool:
+    key = _datalens_launch_nonce_key(nonce)
+    with _datalens_launch_nonce_lock:
+        existing = _datalens_launch_nonce_fallback.get(key)
+        if existing is not None and existing > time.time():
+            return False
+        _datalens_launch_nonce_fallback[key] = time.time() + max(int(ttl_seconds), 1)
+        return True
+
+
+def datalens_launch_nonce_is_used(nonce: str) -> bool:
+    """Return True when a launch nonce has already been consumed."""
+    nonce = str(nonce or "").strip()
+    if not nonce:
+        return False
+    client = _datalens_redis_client()
+    if client is None:
+        return _fallback_launch_nonce_is_used(nonce)
+    try:
+        return bool(client.exists(_datalens_launch_nonce_key(nonce)))
+    except Exception:
+        # Callers decide fail-open vs fail-closed: the pre-flight probe
+        # (consume=False) ignores the check on Redis errors, while the claim
+        # path (consume=True) refuses the session. Never raise out of a
+        # helper — the verify function maps outcomes to token error codes.
+        logger.exception("Redis unavailable; could not check DataLens launch nonce reuse")
+        return False
+
+
+def consume_datalens_launch_nonce(nonce: str, exp: int) -> bool:
+    """Atomically claim a launch nonce; False means it was already consumed.
+
+    Uses SET NX so concurrent consumers race for the single claim and only
+    the winner may establish the session. The key expires at (or just past)
+    the token exp so Redis does not grow without bound.
+    """
+    nonce = str(nonce or "").strip()
+    if not nonce:
+        return False
+    try:
+        exp_int = int(exp or 0)
+    except (TypeError, ValueError):
+        return False
+    ttl = int(exp_int - time.time() + DATALENS_LAUNCH_NONCE_GRACE_SECONDS)
+    if ttl <= 0:
+        return False
+    client = _datalens_redis_client()
+    if client is None:
+        return _fallback_claim_launch_nonce(nonce, ttl)
+    try:
+        return bool(client.set(_datalens_launch_nonce_key(nonce), "1", nx=True, ex=max(ttl, 1)))
+    except Exception:
+        logger.exception("Redis unavailable; refusing to consume DataLens launch nonce")
+        return False
+
+
+def clear_datalens_launch_nonce_for_tests() -> None:
+    with _datalens_launch_nonce_lock:
+        _datalens_launch_nonce_fallback.clear()
 
 
 SUPPORTED_CHART_TYPES = {
@@ -57,6 +178,14 @@ def _b64url_decode(value: str) -> bytes:
 
 
 def verify_datalens_publish_token(token: str, secret: str, data_product_id: str) -> dict[str, Any]:
+    """Verify a portal-signed DataLens publish token.
+
+    Deliberately *not* single-use, and deliberately not routed through
+    ``verify_datalens_launch_token``: one launch session may publish several
+    charts, so this never claims (or even looks at) the launch nonce store.
+    Purpose binding keeps the two apart — a launch token is refused here with
+    ``INVALID_DATALENS_TOKEN``, and a publish token is refused there.
+    """
     if not isinstance(token, str) or not token.strip():
         raise DataLensPublishError("MISSING_DATALENS_TOKEN", "Missing DataLens publish token.", 401)
     token = token.strip()
@@ -101,6 +230,85 @@ def verify_datalens_publish_token(token: str, secret: str, data_product_id: str)
         raise DataLensPublishError("DATALENS_USER_MISSING", "DataLens publish token is missing user identity.", 401)
 
     payload["user_id"] = user_id
+    return payload
+
+
+DATALENS_LAUNCH_PURPOSE = "datalens_launch"
+
+
+def verify_datalens_launch_token(
+    token: str,
+    secret: str,
+    data_product_id: str,
+    *,
+    consume: bool = True,
+) -> dict[str, Any]:
+    """Verify a portal-signed DataLens launch token, enforcing single use.
+
+    The launch token is a bearer credential: whoever holds it within its validity window could otherwise replay it to establish a second launch session. The payload carries a nonce; the first consumer claims it in the server-side nonce store (Redis, ``SET NX``) and any later presentation of the same token is rejected with ``DATALENS_TOKEN_REPLAYED``.
+
+    With ``consume=False`` the token is validated (signature, expiry, product binding, nonce presence and freshness) without claiming the nonce — useful for pre-flight checks. Session establishment must always use
+    ``consume=True`` (the default).
+    """
+    if not isinstance(token, str) or not token.strip():
+        raise DataLensPublishError("MISSING_DATALENS_TOKEN", "Missing DataLens launch token.", 401)
+    token = token.strip()
+    if "." not in token:
+        raise DataLensPublishError("INVALID_DATALENS_TOKEN", "Malformed DataLens launch token.", 401)
+    if not secret:
+        raise DataLensPublishError("DATALENS_SECRET_MISSING", "DataLens session secret is not configured.", 500)
+
+    payload_part, signature_part = token.split(".", 1)
+    try:
+        expected = hmac.new(secret.encode("utf-8"), payload_part.encode("ascii"), hashlib.sha256).digest()
+        actual = _b64url_decode(signature_part)
+    except Exception as exc:
+        raise DataLensPublishError("INVALID_DATALENS_TOKEN", "Invalid DataLens launch token signature.", 401) from exc
+    if not hmac.compare_digest(expected, actual):
+        raise DataLensPublishError("INVALID_DATALENS_TOKEN", "Invalid DataLens launch token.", 401)
+
+    try:
+        payload = json.loads(_b64url_decode(payload_part).decode("utf-8"))
+    except Exception as exc:
+        raise DataLensPublishError("INVALID_DATALENS_TOKEN", "Invalid DataLens launch token payload.", 401) from exc
+
+    purpose = payload.get("purpose")
+    # Tokens issued before SPEED-1010 carry no purpose; they are launch tokens
+    # by construction (the only token this backend signs). A publish-purpose
+    # token must never be accepted here so the two uses cannot be confused.
+    if purpose is not None and purpose != DATALENS_LAUNCH_PURPOSE:
+        raise DataLensPublishError("INVALID_DATALENS_TOKEN", "DataLens token is not valid for launch.", 401)
+    if str(payload.get("data_product_id") or "") != str(data_product_id):
+        raise DataLensPublishError(
+            "DATALENS_CONTEXT_MISMATCH", "DataLens context does not match this data product.", 403
+        )
+    try:
+        exp = int(payload.get("exp") or 0)
+    except (TypeError, ValueError) as exc:
+        raise DataLensPublishError("INVALID_DATALENS_TOKEN", "Malformed expiration claim in token.", 401) from exc
+    if exp <= int(time.time()):
+        raise DataLensPublishError("DATALENS_TOKEN_EXPIRED", "DataLens launch token has expired.", 401)
+
+    nonce = str(payload.get("nonce") or "").strip()
+    if not nonce:
+        raise DataLensPublishError("INVALID_DATALENS_TOKEN", "DataLens launch token is missing its nonce.", 401)
+
+    user_data = payload.get("user")
+    user_id_from_user = user_data.get("id") if isinstance(user_data, dict) else ""
+    user_id = str(payload.get("user_id") or user_id_from_user or "").strip()
+    if not user_id:
+        raise DataLensPublishError("DATALENS_USER_MISSING", "DataLens launch token is missing user identity.", 401)
+    payload["user_id"] = user_id
+
+    if not consume:
+        if datalens_launch_nonce_is_used(nonce):
+            raise DataLensPublishError(
+                "DATALENS_TOKEN_REPLAYED", "This DataLens launch token has already been used.", 401
+            )
+        return payload
+
+    if not consume_datalens_launch_nonce(nonce, exp):
+        raise DataLensPublishError("DATALENS_TOKEN_REPLAYED", "This DataLens launch token has already been used.", 401)
     return payload
 
 

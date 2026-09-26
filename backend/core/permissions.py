@@ -58,3 +58,24 @@ class IsNotOrganizationAdmin(BasePermission):
         if "super_admin" in roles:
             return True
         return "organization_admin" not in roles
+
+
+class IsNotOrganizationAdminUnlessTokenAuthenticated(IsNotOrganizationAdmin):
+    """IsNotOrganizationAdmin for the endpoints the DataLens bridge also calls.
+
+    The bridge authenticates with the portal-signed DataLens token in the
+    body/header rather than with a browser session, so request.current_user is
+    unset and the parent class — which fails closed on an unresolved role, on
+    purpose (SPEED-511) — answered DRF's 403 before the view could look at the
+    token at all (SPEED-1010 review).
+
+    Only actions that verify their own credential may use this class, and they
+    must re-check the token's user against the resource themselves. A request
+    that does carry a signed-in user keeps the parent's org-admin exclusion, so
+    the browser path is unchanged.
+    """
+
+    def has_permission(self, request, view):
+        if getattr(request, "current_user", None) is None:
+            return True
+        return super().has_permission(request, view)

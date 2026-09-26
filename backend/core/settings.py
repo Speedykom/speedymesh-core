@@ -395,6 +395,12 @@ KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
     r"^api/invitations/validate/[^/]+/?$",
     r"^api/invitations/accept/[^/]+/?$",
     r"^api/dataproduct/[^/]+/datalens-publish-chart/?$",
+    # The DataLens launch-consume endpoint authenticates with the
+    # portal-signed launch token in the body/header (X-SpeedyMesh-DataLens-Token
+    # or launch_token), not with a Keycloak bearer same pattern as the
+    # publish endpoint above. It must stay exempt so DataLens can exchange the
+    # ?speedymesh_launch=<token> bearer for a session exactly once.
+    r"^api/dataproduct/[^/]+/datalens-consume-launch/?$",
     r"^api/datacontract/webhooks/minio/?$",
     r"^api/dataspace/audit/?$",
     # The platform gate's unlock form (SPEED-1144): the visitor has no token

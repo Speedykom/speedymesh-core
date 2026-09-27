@@ -38,7 +38,11 @@ from utils.keycloak_auth import (
 )
 from utils.minio import client
 from utils.ssrf_guard import UnsafeURLError, validate_allowlisted_https_url
-from utils.update_hpl_file import update_cohis_pipeline_template, update_hpl_file_data
+from utils.update_hpl_file import (
+    dhis2_api_root,
+    update_cohis_pipeline_template,
+    update_hpl_file_data,
+)
 from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
 
 from .external_files import external_files_prefix
@@ -122,6 +126,29 @@ def ensure_pipeline_directory_marker(user_id, name):
         logger.exception("Failed to check pipeline directory marker %s", marker)
         raise PipelineStorageError("Unable to prepare pipeline storage") from error
     return marker
+
+
+def discard_created_pipeline(pipeline, user_id, name):
+    """Remove everything a failed create wrote, storage included.
+
+    The row is created and the template copied into MinIO before the request
+    can fail, but every refusal path called ``pipeline.delete()`` only, and
+    ``Pipeline`` has no storage cleanup on delete. That left
+    ``pipelines-created/{user}/{name}/`` and the copied HPL behind with nothing
+    left to reclaim them, since the row that named them is gone (SPEED-1060).
+
+    Cleanup never masks the refusal it is cleaning up after: a storage error
+    here is logged, and the caller still answers with the original reason.
+    """
+    prefix = pipeline_directory_marker(user_id, name)
+    try:
+        objects = client.list_objects("pipelines", prefix=prefix, recursive=True, include_version=True)
+        for obj in objects:
+            client.remove_object("pipelines", obj.object_name, version_id=obj.version_id)
+    except Exception:
+        logger.exception("Failed to remove pipeline storage under %s after a refused create", prefix)
+
+    pipeline.delete()
 
 
 class AirflowInstance:
@@ -377,6 +404,18 @@ class PipelineListView(APIView):
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+            # The server's shape, checked before the row and the MinIO copy
+            # exist, so a URL carrying a query string or a fragment (SPEED-1060)
+            # is refused with nothing left to clean up. It is a pure string
+            # check, so it runs before the allowlist, which resolves the host
+            # over the network.
+            try:
+                dhis2_api_root(dhis2_url)
+            except ValueError as invalid:
+                return Response(
+                    {"status": "error", "message": str(invalid)},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
         pipeline_folder = f"pipelines-created/{user_id}/{name}/"
         hpl_file_path = f"{pipeline_folder}{name}.hpl"
 
@@ -453,15 +492,19 @@ class PipelineListView(APIView):
                 except AeadError:
                     raise
                 except hop_manager.HopServerNotFound as missing:
-                    pipeline.delete()  # Cleanup on failure
+                    discard_created_pipeline(pipeline, user_id, name)
                     return Response(
                         {"status": "error", "message": f"Hop server container not found: no {missing}"},
                         status=500,
                     )
                 except Exception:
-                    pipeline.delete()  # Cleanup on failure
+                    discard_created_pipeline(pipeline, user_id, name)
+                    # Answered 200 with {"status": "error"}, so a broken create
+                    # read as a success to anything checking the status code
+                    # (SPEED-1060).
                     return Response(
                         {"status": "error", "message": "Docker container error"},
+                        status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                     )
 
                 # demux=True makes docker-py return a (stdout, stderr) pair; either
@@ -476,13 +519,13 @@ class PipelineListView(APIView):
                     # printed something we would otherwise save as a password.
                     if not HOP_ENCRYPTED_PASSWORD.fullmatch(encryptedPassword):
                         logger.error("The password helper returned an unexpected shape; refusing to store it")
-                        pipeline.delete()  # Cleanup on failure
+                        discard_created_pipeline(pipeline, user_id, name)
                         return Response(
                             {"status": "error", "message": "Password encryption returned an unexpected result"},
                             status=500,
                         )
                 else:
-                    pipeline.delete()  # Cleanup on failure
+                    discard_created_pipeline(pipeline, user_id, name)
                     return Response(
                         {
                             "status": "error",
@@ -493,11 +536,21 @@ class PipelineListView(APIView):
 
                 response = client.get_object("pipelines", hpl_file_path)
                 xml_content = response.read()
+                # The allowlist resolves the host, so it runs only once the row
+                # and the copy exist. A refusal here removes both, storage
+                # included, rather than leaving an orphan prefix behind
+                # (SPEED-1060).
+                #
+                # Gated on the server, not on the template name: this block runs
+                # for any template once the four DHIS2 fields are set, and
+                # update_hpl_file_data repoints every call at dhis2_url. A user
+                # template that reached here unchecked would be written against
+                # an internal host with the caller's DHIS2 credentials.
                 if dhis2_url:
                     try:
                         validate_allowlisted_https_url(dhis2_url, settings.DHIS2_ALLOWED_HOSTS)
                     except UnsafeURLError as invalid:
-                        pipeline.delete()  # Cleanup on failure
+                        discard_created_pipeline(pipeline, user_id, name)
                         return Response(
                             {"status": "error", "message": str(invalid)},
                             status=status.HTTP_400_BAD_REQUEST,
@@ -513,7 +566,7 @@ class PipelineListView(APIView):
                         encrypted_password=encryptedPassword,
                     )
                 except ValueError as unusable:
-                    pipeline.delete()  # Cleanup on failure
+                    discard_created_pipeline(pipeline, user_id, name)
                     return Response(
                         {"status": "error", "message": str(unusable)},
                         status=status.HTTP_400_BAD_REQUEST,
@@ -525,9 +578,10 @@ class PipelineListView(APIView):
                         "pipelines", hpl_file_path, data=updated_bytes_io, length=length, content_type="application/xml"
                     )
                 except Exception:
-                    pipeline.delete()  # Cleanup on failure
+                    discard_created_pipeline(pipeline, user_id, name)
                     return Response(
                         {"status": "error", "message": "Updating file in Minio failed"},
+                        status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                     )
 
             # Handle COHIS integration
@@ -580,7 +634,7 @@ class PipelineListView(APIView):
                     import traceback
 
                     traceback.print_exc()
-                    pipeline.delete()  # Cleanup on failure
+                    discard_created_pipeline(pipeline, user_id, name)
                     return Response(
                         {"status": "error", "message": f"COHIS integration failed: {str(e)}"},
                         status=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -607,7 +661,7 @@ class PipelineListView(APIView):
         except AeadError:
             logger.exception("Unable to process pipeline password")
             if "pipeline" in locals():
-                pipeline.delete()
+                discard_created_pipeline(pipeline, user_id, name)
             return Response(
                 {
                     "status": "error",
@@ -617,7 +671,7 @@ class PipelineListView(APIView):
             )
         except Exception as e:
             if "pipeline" in locals():
-                pipeline.delete()  # Cleanup on failure
+                discard_created_pipeline(pipeline, user_id, name)
             return Response({"status": "error", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
@@ -766,7 +820,7 @@ class MergePipelineCreateView(APIView):
         except Exception as e:
             logger.error("Error creating merged pipeline: %s", e)
             if "pipeline" in locals():
-                pipeline.delete()
+                discard_created_pipeline(pipeline, user_id, name)
             return Response({"status": "Fail", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
@@ -1090,17 +1144,13 @@ class PipelineUploadView(APIView):
             )
 
             # Save to Minio
-            try:
-                ensure_pipeline_directory_marker(user_id, name)
-                client.put_object(
-                    bucket_name="pipelines",
-                    object_name=pipeline.minio_path,
-                    data=uploaded_file,
-                    length=uploaded_file.size,
-                )
-            except Exception as e:
-                pipeline.delete()
-                raise e
+            ensure_pipeline_directory_marker(user_id, name)
+            client.put_object(
+                bucket_name="pipelines",
+                object_name=pipeline.minio_path,
+                data=uploaded_file,
+                length=uploaded_file.size,
+            )
 
             # Validate pipeline
             valid_pipeline, check_text = check_pipeline_validity(name, user_id)
@@ -1124,7 +1174,7 @@ class PipelineUploadView(APIView):
 
         except Exception as e:
             if "pipeline" in locals():
-                pipeline.delete()
+                discard_created_pipeline(pipeline, user_id, name)
             return Response({"status": "error", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 

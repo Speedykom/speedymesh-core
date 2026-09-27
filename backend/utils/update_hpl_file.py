@@ -1,6 +1,7 @@
 import logging
 import re
 import xml.etree.ElementTree as ET
+from urllib.parse import urlsplit, urlunsplit
 
 logger = logging.getLogger(__name__)
 
@@ -17,11 +18,29 @@ def dhis2_api_root(base_url: str) -> str:
     The field asks for a domain, but our own documentation and DHIS2's both show
     examples ending in ``/api/``, and that is what people paste. Joined naively
     that produces ``/api/api/...`` and DHIS2 answers 404 (SPEED-1050).
+
+    The URL is parsed rather than concatenated. Everything after the path used
+    to travel with it, so ``https://host/dhis?tenant=1`` became
+    ``https://host/dhis?tenant=1/api/analytics.json`` -- the analytics call
+    swallowed into the query string, and a pipeline that reads from nowhere.
+    The SSRF allowlist passes both, because it only inspects scheme, host and
+    address (SPEED-1060).
     """
-    root = base_url if base_url.endswith("/") else base_url + "/"
-    if root.endswith("/api/"):
-        root = root[: -len("api/")]
-    return root
+    if not isinstance(base_url, str):
+        raise ValueError("The DHIS2 server must be a URL")
+
+    parsed = urlsplit(base_url)
+
+    if parsed.query:
+        raise ValueError("The DHIS2 server must not carry a query string")
+    if parsed.fragment:
+        raise ValueError("The DHIS2 server must not carry a fragment")
+
+    path = parsed.path if parsed.path.endswith("/") else parsed.path + "/"
+    if path.endswith("/api/"):
+        path = path[: -len("api/")]
+
+    return urlunsplit((parsed.scheme, parsed.netloc, path, "", ""))
 
 
 def called_urls(root):

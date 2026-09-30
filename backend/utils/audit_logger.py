@@ -50,6 +50,20 @@ class AuditLogger:
                 logger.warning(f"Could not resolve user ID for audit event: {event_type}")
                 return False
 
+            # AuditLog.user_id is a UUIDField, and _resolve_user_id can return a
+            # value that is not one: with no request it falls back to the
+            # thread-local, which carries whatever the last caller set. A
+            # non-UUID there raised out of this method, which defeats the
+            # "non-blocking error handling" this function promises - an audit
+            # write must never take the operation down with it. Validated the
+            # same way resource_id already is, just below.
+            if isinstance(resolved_user_id, str):
+                try:
+                    resolved_user_id = UUID(resolved_user_id)
+                except ValueError:
+                    logger.error(f"Invalid user_id format for audit event {event_type}: {resolved_user_id}")
+                    return False
+
             # Ensure resource_id is UUID
             if isinstance(resource_id, str):
                 try:

@@ -46,6 +46,12 @@ class AuditLog(models.Model):
         ("SOVEREIGN_TENANT_PROVISIONING_FAILED", "Sovereign Tenant Provisioning Failed"),
         ("SOVEREIGN_TENANT_SUSPENDED", "Sovereign Tenant Suspended"),
         ("SOVEREIGN_TENANT_REMOVED", "Sovereign Tenant Removed"),
+        ("DATASPACE_PUBLICATION_APPROVED", "Dataspace Publication Approved"),
+        ("DATASPACE_PUBLICATION_REJECTED", "Dataspace Publication Rejected"),
+        ("DATASPACE_PUBLICATION_APPROVAL_DENIED", "Dataspace Publication Approval Attempt Denied"),
+        ("DATASPACE_ROLE_GRANTED", "Dataspace Role Granted"),
+        ("DATASPACE_ROLE_REVOKED", "Dataspace Role Revoked"),
+        ("DATASPACE_ROLE_CHANGE_DENIED", "Dataspace Role Change Attempt Denied"),
     ]
 
     RESOURCE_TYPES = [
@@ -59,6 +65,7 @@ class AuditLog(models.Model):
         ("dataspace", "Dataspace"),
         ("team", "Team"),
         ("sovereign_tenant", "Sovereign Tenant"),
+        ("dataspace_publication", "Dataspace Publication"),
     ]
 
     # Primary fields

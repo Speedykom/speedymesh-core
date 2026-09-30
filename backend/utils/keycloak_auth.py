@@ -17,6 +17,11 @@ from data_product.models import DataProduct
 
 logger = logging.getLogger(__name__)
 
+# The one top-level Keycloak group that is not an organization: policy-team
+# members live there, so organization and team lookups exclude it. Defined once
+# so callers that mirror the exclusion cannot drift from this module.
+GOVERNANCE_GROUP = "Governance Group"
+
 
 def _keycloak_url(config: Dict[str, Any], setting_name: str) -> str:
     """Validate a Keycloak base URL while preserving its optional context path."""
@@ -315,7 +320,7 @@ def get_all_teams():
     existing_groups = keycloak_admin.get_groups()
     for group in existing_groups:
         # Skip the Governance Group as it's not a real organization
-        if group.get("name") == "Governance Group":
+        if group.get("name") == GOVERNANCE_GROUP:
             continue
         if "subGroups" in group:
             teams.extend(group["subGroups"])
@@ -332,7 +337,7 @@ def get_all_teams_admins():
 
 def get_all_orgs():
     keycloak_admin = get_keycloak_admin()
-    return [g for g in keycloak_admin.get_groups() if g.get("name") != "Governance Group"]
+    return [g for g in keycloak_admin.get_groups() if g.get("name") != GOVERNANCE_GROUP]
 
 
 def get_all_org_admins():
@@ -419,7 +424,7 @@ def is_user_active_admin(user_id):
             for group in all_groups:
                 # Organizations are top-level groups (path count is 1)
                 # Exclude the "Governance Group" from blocking deletion/disable
-                if group["path"].count("/") == 1 and group.get("name") != "Governance Group":
+                if group["path"].count("/") == 1 and group.get("name") != GOVERNANCE_GROUP:
                     org_members = keycloak_admin.get_group_members(group["id"])
                     if any(member["id"] == user_id for member in org_members):
                         return True

@@ -145,6 +145,7 @@ INSTALLED_APPS = [
     "invitations",
     "dashboard",
     "tenant_mgmt",
+    "dataspace_approval",
     # Persistence must remain registered for cascades and protected relations,
     # even when the module's routes and background work are disabled.
     "dataspace",

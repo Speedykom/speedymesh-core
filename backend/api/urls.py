@@ -149,6 +149,11 @@ urlpatterns = [
     # ---------------------- Sovereign Tenant Management Endpoints ---------------
     path("tenant-mgmt/", include("tenant_mgmt.urls")),
 ]
+# ---------------------- Dataspace Approval Endpoints ---------------
+# These act on the dataspace module, so they are mounted only when it is
+# enabled and disappear with it, the same way dataspace.urls does.
+if "dataspace" in settings.ENABLED_APPS:
+    urlpatterns.append(path("dataspace-approvals/", include("dataspace_approval.urls")))
 # ---------------------- Controlled App Endpoints -----------------
 for enabled_app in settings.ENABLED_APPS:
     url_prefix = settings.CONTROLLABLE_APP_URL_PREFIXES.get(enabled_app, enabled_app)

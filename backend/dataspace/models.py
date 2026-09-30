@@ -10,6 +10,10 @@ class DataspacePublication(models.Model):
     class Status(models.TextChoices):
         PENDING_APPROVAL = "pending_approval", "Pending Approval"
         APPROVED = "approved", "Approved"
+        # A rejection at review is not the same state as a live publication
+        # withdrawn later. Rejected means the tenant refused it; revoked means
+        # an approved publication was withdrawn. See SPEED-1243.
+        REJECTED = "rejected", "Rejected"
         REVOKED = "revoked", "Revoked"
 
     class Visibility(models.TextChoices):
@@ -20,6 +24,16 @@ class DataspacePublication(models.Model):
     dataspace_id = models.CharField(max_length=255)
     asset_id = models.UUIDField(default=uuid.uuid4, unique=True)
     published_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    published_by_keycloak_id = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        help_text=(
+            "Keycloak user id (sub) of the person who drafted/submitted this publication. "
+            "Used to refuse self-approval: the organization reviewer must be a different "
+            "person from the drafter. See SPEED-1243."
+        ),
+    )
     published_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING_APPROVAL)
     policy_template_ref = models.CharField(max_length=255, blank=True, default="")

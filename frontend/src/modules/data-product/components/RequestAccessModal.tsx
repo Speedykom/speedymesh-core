@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { X, Users, User } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Users, User } from 'lucide-react';
 import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { useRequestAccessMutation } from '@/modules/data-product/data-product';
 import { DataProduct } from '@/modules/data-product/interface';
 import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import Modal from '@/common/components/ui/Modal';
 import Button from '@/common/components/ui/Button';
 import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 
@@ -136,159 +136,119 @@ export function RequestAccessModal({
     );
   }
 
-  return (
-    <AnimatePresence>
-      {product && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[600] flex items-center justify-center bg-black/50 px-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) onClose();
-          }}
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.2 }}
-            className="bg-white rounded-[14px] shadow-xl w-full max-w-lg p-6 space-y-5"
-          >
-            <div className="flex items-start justify-between">
-              <div>
-                <h2 className="text-xl font-bold text-gray-900">
-                  {t('dataCatalog.requestAccessModal.title')}
-                </h2>
-                <p className="text-[14px] text-gray-500 mt-0.5">
-                  {t('dataCatalog.requestAccessModal.subtitle')}{' '}
-                  <span className="font-semibold text-gray-700">
-                    {product.name}
-                  </span>
-                </p>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                icon={X}
-                aria-label={t('buttons.cancel')}
-                onClick={onClose}
-              />
-            </div>
+  if (!product) return null;
 
-            {/* Scope — hidden for standard users */}
-            {!isStandardUser && (
-              <div className="space-y-2">
-                <p className="text-[14px] font-medium text-gray-700">
-                  {t('dataCatalog.requestAccessModal.scopeLabel')}
-                </p>
-                <div className="grid grid-cols-2 gap-3">
-                  {(
-                    [
-                      {
-                        value: 'TEAM' as const,
-                        Icon: Users,
-                        label: t('dataCatalog.requestAccessModal.scopeTeam'),
-                        sub: t('dataCatalog.requestAccessModal.scopeTeamDesc'),
-                      },
-                      {
-                        value: 'SINGLE_USER' as const,
-                        Icon: User,
-                        label: t(
-                          'dataCatalog.requestAccessModal.scopePersonal'
-                        ),
-                        sub: t(
-                          'dataCatalog.requestAccessModal.scopePersonalDesc'
-                        ),
-                      },
-                    ] as const
-                  ).map(({ value, Icon, label, sub }) => (
-                    <button
-                      key={value}
-                      type="button"
-                      onClick={() => setConsumerChoice(value)}
-                      className={`flex items-start gap-3 p-4 rounded-[10px] border-2 text-left transition-all duration-150 ${
-                        consumerChoice === value
-                          ? 'border-primary bg-primary/5'
-                          : 'border-hairline bg-white hover:border-primary/40 hover:bg-neutral-50'
+  return (
+    <Modal
+      isOpen={!!product}
+      onClose={onClose}
+      title={t('dataCatalog.requestAccessModal.title')}
+      subtitle={`${t('dataCatalog.requestAccessModal.subtitle')} ${product.name}`}
+      footer={
+        <>
+          <Button variant="neutral" size="lg" onClick={onClose}>
+            {t('buttons.cancel')}
+          </Button>
+          <Button
+            variant="primary"
+            size="lg"
+            loading={submitting}
+            disabled={!canSubmit}
+            onClick={handleSubmit}
+          >
+            {t('dataCatalog.requestAccessModal.submitButton')}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-5">
+        {/* Scope — hidden for standard users */}
+        {!isStandardUser && (
+          <div className="space-y-2">
+            <p className="text-[14px] font-medium text-gray-700">
+              {t('dataCatalog.requestAccessModal.scopeLabel')}
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              {(
+                [
+                  {
+                    value: 'TEAM' as const,
+                    Icon: Users,
+                    label: t('dataCatalog.requestAccessModal.scopeTeam'),
+                    sub: t('dataCatalog.requestAccessModal.scopeTeamDesc'),
+                  },
+                  {
+                    value: 'SINGLE_USER' as const,
+                    Icon: User,
+                    label: t('dataCatalog.requestAccessModal.scopePersonal'),
+                    sub: t('dataCatalog.requestAccessModal.scopePersonalDesc'),
+                  },
+                ] as const
+              ).map(({ value, Icon, label, sub }) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setConsumerChoice(value)}
+                  className={`flex items-start gap-3 p-4 rounded-[10px] border-2 text-left transition-all duration-150 ${
+                    consumerChoice === value
+                      ? 'border-primary bg-primary/5'
+                      : 'border-hairline bg-white hover:border-primary/40 hover:bg-neutral-50'
+                  }`}
+                >
+                  <div
+                    className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center ${
+                      consumerChoice === value
+                        ? 'bg-primary/15 text-primary'
+                        : 'bg-gray-100 text-muted'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p
+                      className={`text-[13px] font-semibold leading-5 ${
+                        consumerChoice === value ? 'text-primary' : 'text-ink'
                       }`}
                     >
-                      <div
-                        className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center ${
-                          consumerChoice === value
-                            ? 'bg-primary/15 text-primary'
-                            : 'bg-gray-100 text-muted'
-                        }`}
-                      >
-                        <Icon className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <p
-                          className={`text-[13px] font-semibold leading-5 ${
-                            consumerChoice === value
-                              ? 'text-primary'
-                              : 'text-ink'
-                          }`}
-                        >
-                          {label}
-                        </p>
-                        <p className="text-[11px] text-muted leading-4 mt-0.5">
-                          {sub}
-                        </p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Purpose */}
-            <div className="space-y-1">
-              <p className="text-[14px] font-medium text-gray-700">
-                {t('dataCatalog.requestAccessModal.purposeLabel')}
-              </p>
-              <Dropdown
-                value={selectedPurpose}
-                onChange={setSelectedPurpose}
-                placeholder={t(
-                  'dataCatalog.requestAccessModal.purposePlaceholder'
-                )}
-                options={purposes.map((p) => ({ label: p, value: p }))}
-              />
-              {!selectedPurpose && (
-                <p className="text-[12px] text-gray-500">
-                  {t('dataCatalog.requestAccessModal.purposeRequiredHint')}
-                </p>
-              )}
+                      {label}
+                    </p>
+                    <p className="text-[11px] text-muted leading-4 mt-0.5">
+                      {sub}
+                    </p>
+                  </div>
+                </button>
+              ))}
             </div>
+          </div>
+        )}
 
-            {formError && (
-              <InlineAlert
-                variant="error"
-                message={formError}
-                onDismiss={() => setFormError('')}
-                data-testid="request-access-modal-error"
-              />
-            )}
+        {/* Purpose */}
+        <div className="space-y-1">
+          <p className="text-[14px] font-medium text-gray-700">
+            {t('dataCatalog.requestAccessModal.purposeLabel')}
+          </p>
+          <Dropdown
+            value={selectedPurpose}
+            onChange={setSelectedPurpose}
+            placeholder={t('dataCatalog.requestAccessModal.purposePlaceholder')}
+            options={purposes.map((p) => ({ label: p, value: p }))}
+          />
+          {!selectedPurpose && (
+            <p className="text-[12px] text-gray-500">
+              {t('dataCatalog.requestAccessModal.purposeRequiredHint')}
+            </p>
+          )}
+        </div>
 
-            {/* Actions */}
-            <div className="flex justify-end gap-3 pt-2">
-              <Button variant="neutral" size="lg" onClick={onClose}>
-                {t('buttons.cancel')}
-              </Button>
-              <Button
-                variant="primary"
-                size="lg"
-                loading={submitting}
-                disabled={!canSubmit}
-                onClick={handleSubmit}
-              >
-                {t('dataCatalog.requestAccessModal.submitButton')}
-              </Button>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+        {formError && (
+          <InlineAlert
+            variant="error"
+            message={formError}
+            onDismiss={() => setFormError('')}
+            data-testid="request-access-modal-error"
+          />
+        )}
+      </div>
+    </Modal>
   );
 }

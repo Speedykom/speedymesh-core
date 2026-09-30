@@ -1,10 +1,4 @@
-import React, {
-  ReactNode,
-  useRef,
-  useEffect,
-  useState,
-  useCallback,
-} from 'react';
+import React, { ReactNode, useId, useRef, useEffect, useState } from 'react';
 import ReactDom from 'react-dom';
 import { X } from 'lucide-react';
 import Button from '@/common/components/ui/Button';
@@ -25,6 +19,9 @@ const Portal = ({ children }: { children: ReactNode }) => {
   return ReactDom.createPortal(children, document.body);
 };
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"]):not([data-modal-sentinel])';
+
 const Modal: React.FC<ModalProps> = ({
   children,
   isOpen,
@@ -39,12 +36,12 @@ const Modal: React.FC<ModalProps> = ({
   const [mounted, setMounted] = useState(isOpen);
   const [visible, setVisible] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
+  const previouslyFocused = useRef<HTMLElement | null>(null);
+  const titleId = useId();
 
-  const handleClose = useCallback(() => {
-    setVisible(false);
-    setTimeout(onClose, 200);
-  }, [onClose]);
-
+  // Reacts only to the real isOpen prop — never fades itself out
+  // optimistically on Escape/backdrop, so a consumer that refuses to close
+  // (e.g. mid-upload) simply keeps the dialog fully visible and interactive.
   useEffect(() => {
     if (isOpen) {
       setMounted(true);
@@ -53,19 +50,61 @@ const Modal: React.FC<ModalProps> = ({
       return () => cancelAnimationFrame(id);
     } else {
       setVisible(false);
-      document.body.style.overflow = '';
       const timer = setTimeout(() => setMounted(false), 200);
       return () => clearTimeout(timer);
     }
   }, [isOpen]);
 
+  // Resets the scroll lock on unmount regardless of how the consumer removes
+  // the component (toggling isOpen vs. unmounting Modal outright).
+  useEffect(() => {
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, []);
+
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) handleClose();
+      if (e.key === 'Escape' && isOpen) onClose();
     };
     if (isOpen) document.addEventListener('keydown', handleEsc);
     return () => document.removeEventListener('keydown', handleEsc);
-  }, [handleClose, isOpen]);
+  }, [onClose, isOpen]);
+
+  // Focus management: move focus into the dialog on open, and restore focus
+  // to whatever triggered it on close. Trapping Tab itself is done with
+  // sentinel elements below rather than intercepting keydown, since native
+  // Tab-order changes aren't reliably interceptable that way (e.g. inputs
+  // rendered by third-party libraries like react-dropzone).
+  useEffect(() => {
+    if (!isOpen) return;
+    previouslyFocused.current = document.activeElement as HTMLElement | null;
+
+    const node = modalRef.current;
+    const focusFirst = () => {
+      const focusable = node?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
+      (focusable?.[0] ?? node)?.focus();
+    };
+    const id = requestAnimationFrame(focusFirst);
+
+    return () => {
+      cancelAnimationFrame(id);
+      previouslyFocused.current?.focus?.();
+    };
+  }, [isOpen]);
+
+  const focusLast = () => {
+    const focusable =
+      modalRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
+    if (!focusable?.length) return;
+    focusable[focusable.length - 1].focus();
+  };
+
+  const focusFirstInside = () => {
+    const focusable =
+      modalRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
+    focusable?.[0]?.focus();
+  };
 
   if (!mounted) return null;
 
@@ -76,12 +115,13 @@ const Modal: React.FC<ModalProps> = ({
       >
         <div
           className="absolute inset-0 bg-black/30 backdrop-blur-sm"
-          onClick={handleClose}
+          onClick={onClose}
         />
         <div
           ref={modalRef}
           role="dialog"
           aria-modal="true"
+          aria-labelledby={!customHeader && title ? titleId : undefined}
           className={`relative bg-white rounded-2xl shadow-xl w-full flex flex-col transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
           style={{
             maxWidth,
@@ -89,11 +129,23 @@ const Modal: React.FC<ModalProps> = ({
             ...(height ? { height } : {}),
           }}
         >
+          {/* Focus-trap sentinels: reaching either end via Tab loops back
+              inside the dialog instead of escaping to the page behind it. */}
+          <div
+            tabIndex={0}
+            data-modal-sentinel
+            onFocus={focusLast}
+            style={{ position: 'fixed', width: 1, height: 1, opacity: 0 }}
+          />
+
           {customHeader || (
             <div className="px-6 pt-6 pb-4 border-b border-gray-100 flex-shrink-0 rounded-t-2xl bg-white overflow-hidden">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <h2 className="text-[18px] font-semibold text-gray-900 leading-tight">
+                  <h2
+                    id={titleId}
+                    className="text-[18px] font-semibold text-gray-900 leading-tight"
+                  >
                     {title}
                   </h2>
                   {subtitle && (
@@ -107,7 +159,7 @@ const Modal: React.FC<ModalProps> = ({
                   size="sm"
                   icon={X}
                   aria-label="Close"
-                  onClick={handleClose}
+                  onClick={onClose}
                   className="mt-0.5 flex-shrink-0"
                 />
               </div>
@@ -123,6 +175,13 @@ const Modal: React.FC<ModalProps> = ({
               {footer}
             </div>
           )}
+
+          <div
+            tabIndex={0}
+            data-modal-sentinel
+            onFocus={focusFirstInside}
+            style={{ position: 'fixed', width: 1, height: 1, opacity: 0 }}
+          />
         </div>
       </div>
     </Portal>

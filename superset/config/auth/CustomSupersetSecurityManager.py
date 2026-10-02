@@ -74,6 +74,27 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
             logger.error("Failed to resolve data product name error_type=%s", type(error).__name__)
             return None
 
+    @staticmethod
+    def get_datasource_access_error_msg(datasource) -> str:
+        """
+        The message shown on a chart or filter whose dataset the viewer may not read.
+
+        Superset's own text names the dataset by its numeric id and the
+        permissions it lacks, which reads like a server fault. A dataset is
+        named after the data product it belongs to, so name that product and
+        say where access is requested instead.
+        """
+        name = getattr(datasource, "table_name", None) or getattr(datasource, "name", None)
+        if not name:
+            return (
+                "You do not have access to the data product used by this chart. "
+                "Request access to it from the data product's page in the portal."
+            )
+        return (
+            f'You do not have access to the data product "{name}" used by this chart. '
+            "Request access to it from the data product's page in the portal."
+        )
+
     def get_oauth_user_info(self, provider, resp):
         """
         Translates the OAuth provider’s data ( resp ) into something Superset understands ( userinfo dict)

@@ -44,7 +44,11 @@ def _guest_rls_rules(request, dashboard_id, headers):
     that matches no data product all refuse the token rather than mint one that
     reads more than it should.
 
-    Returns (rules, None), or (None, response) when the token must be refused.
+    Returns (rules, restricted, None), or (None, None, response) when the token
+    must be refused. ``restricted`` names the data products behind the blanked
+    datasets, so the portal can tell the viewer why those charts are empty
+    instead of leaving "No data" to read like a fault. A dataset that matches
+    no data product is listed by its own name with no id.
     """
     refusal = Response(
         {"errorMessage": "Dashboard not available"},
@@ -56,7 +60,7 @@ def _guest_rls_rules(request, dashboard_id, headers):
         answer = requests.get(url, headers=headers, timeout=30)
     except requests.RequestException:
         log.exception("Cannot list the datasets of dashboard %s; denying", dashboard_id)
-        return None, refusal
+        return None, None, refusal
 
     if not answer.ok:
         log.warning(
@@ -64,13 +68,13 @@ def _guest_rls_rules(request, dashboard_id, headers):
             dashboard_id,
             answer.status_code,
         )
-        return None, refusal
+        return None, None, refusal
 
     try:
         body = answer.json()
     except ValueError:
         log.warning("The datasets of dashboard %s are not JSON; denying", dashboard_id)
-        return None, refusal
+        return None, None, refusal
 
     # A shape this code does not recognise is not an empty dashboard, it is an
     # answer it cannot reason about, so it denies rather than minting a token
@@ -79,17 +83,18 @@ def _guest_rls_rules(request, dashboard_id, headers):
     # "none" issued an unrestricted token (SPEED-1059).
     if not isinstance(body, dict):
         log.warning("The datasets of dashboard %s are not an object; denying", dashboard_id)
-        return None, refusal
+        return None, None, refusal
     datasets = body.get("result")
     if not isinstance(datasets, list):
         log.warning("The datasets of dashboard %s are not a list; denying", dashboard_id)
-        return None, refusal
+        return None, None, refusal
 
     rules = []
+    restricted = []
     for dataset in datasets:
         if not isinstance(dataset, dict):
             log.warning("Dashboard %s lists a dataset that is not an object; denying", dashboard_id)
-            return None, refusal
+            return None, None, refusal
         dataset_id = dataset.get("id")
         table_name = dataset.get("table_name")
         table_name = table_name.strip() if isinstance(table_name, str) else ""
@@ -97,7 +102,7 @@ def _guest_rls_rules(request, dashboard_id, headers):
             # Without an id there is no rule that could blank it, so the whole
             # token goes rather than leaving one dataset readable.
             log.warning("Dashboard %s carries a dataset this code cannot scope; denying", dashboard_id)
-            return None, refusal
+            return None, None, refusal
 
         # A dataset is named after the data product it belongs to; that is how
         # the pipeline creates it.
@@ -111,8 +116,11 @@ def _guest_rls_rules(request, dashboard_id, headers):
         )
         if not permitted:
             rules.append({"dataset": dataset_id, "clause": DENY_EVERY_ROW})
+            entry = {"id": str(product.id), "name": product.name} if product else {"id": None, "name": table_name}
+            if entry not in restricted:
+                restricted.append(entry)
 
-    return rules, None
+    return rules, restricted, None
 
 
 class SupersetAPI(APIView):
@@ -767,7 +775,7 @@ class GuestTokenApi(SupersetAPI):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        rls_rules, refusal = _guest_rls_rules(request, dashboard_id, headers)
+        rls_rules, restricted, refusal = _guest_rls_rules(request, dashboard_id, headers)
         if refusal is not None:
             return refusal
 
@@ -806,7 +814,10 @@ class GuestTokenApi(SupersetAPI):
             )
             return Response({"errorMessage": response.json()}, status=response.status_code)
 
-        return Response(response.json(), status=status.HTTP_200_OK)
+        return Response(
+            {**response.json(), "restricted_data_products": restricted},
+            status=status.HTTP_200_OK,
+        )
 
 
 class CsrfTokenApi(SupersetAPI):

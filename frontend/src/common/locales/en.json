@@ -758,6 +758,8 @@
     "tryDifferentSearch": "Try adjusting your search or filter criteria.",
     "openInSuperset": "Open in Superset",
     "backToDashboards": "Back to dashboards",
+    "restrictedDataProducts": "Some charts show no data because you don't have access to:",
+    "restrictedDataProductsHint": "Open a data product to request access.",
     "loadingDashboard": "Loading dashboard…",
     "embeddedDashboardTitle": "Embedded dashboard",
     "embedFailedTitle": "This dashboard could not be loaded",

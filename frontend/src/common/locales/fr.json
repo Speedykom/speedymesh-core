@@ -754,6 +754,8 @@
     "tryDifferentSearch": "Essayez d'ajuster vos critères de recherche ou de filtre.",
     "openInSuperset": "Ouvrir dans Superset",
     "backToDashboards": "Retour aux tableaux de bord",
+    "restrictedDataProducts": "Certains graphiques n'affichent aucune donnée car vous n'avez pas accès à :",
+    "restrictedDataProductsHint": "Ouvrez un produit de données pour en demander l'accès.",
     "loadingDashboard": "Chargement du tableau de bord…",
     "embeddedDashboardTitle": "Tableau de bord intégré",
     "embedFailedTitle": "Ce tableau de bord n'a pas pu être chargé",

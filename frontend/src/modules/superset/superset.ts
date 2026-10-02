@@ -1,7 +1,7 @@
 // Need to use the React-specific entry point to import createApi
 import { createApi, retry } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
-import { ChartList, DashboardStatus } from './interface';
+import { ChartList, DashboardStatus, RestrictedDataProduct } from './interface';
 
 export const dashboardApi = createApi({
   reducerPath: 'dashboardApi',
@@ -39,7 +39,7 @@ export const dashboardApi = createApi({
     }),
 
     generateGuestToken: builder.mutation<
-      { token: string },
+      { token: string; restricted_data_products?: RestrictedDataProduct[] },
       { id: string; uuid: string }
     >({
       query: ({ id, uuid }) => ({

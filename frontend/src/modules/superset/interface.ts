@@ -103,6 +103,13 @@ export interface DashboardStatusResult {
   uuid: string;
 }
 
+// A data product whose charts the guest token blanked because the viewer may
+// not consume it. `id` is null for a dataset that matches no data product.
+export interface RestrictedDataProduct {
+  id: string | null;
+  name: string;
+}
+
 export interface ChartListResult {
   cache_timeout: any;
   certification_details: any;

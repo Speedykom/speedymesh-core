@@ -21,6 +21,9 @@ import {
 } from '@/modules/superset/superset';
 import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
 import { ModuleGate } from '@/common/components/ui/ModuleGate';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
+import Link from 'next/link';
+import type { RestrictedDataProduct } from '@/modules/superset/interface';
 
 type EmbedStatus = 'loading' | 'ready' | 'empty' | 'error';
 
@@ -52,6 +55,9 @@ function SupersetDashboardContent({ id }: { id: string }) {
   const runRef = useRef(0);
   const [status, setStatus] = useState<EmbedStatus>('loading');
   const [attempt, setAttempt] = useState(0);
+  // Data products whose charts render as "No data" for this viewer because
+  // the guest token blanks them; named so an empty chart is not read as a fault.
+  const [restricted, setRestricted] = useState<RestrictedDataProduct[]>([]);
 
   // Resolve the dashboard's title so the breadcrumb shows a name instead of the
   // raw id. The list query is the portal's only source of dashboard metadata
@@ -71,6 +77,7 @@ function SupersetDashboardContent({ id }: { id: string }) {
     let embedded: EmbeddedDashboard | undefined;
 
     setStatus('loading');
+    setRestricted([]);
 
     const embedDash = async () => {
       // A dashboard with no charts embeds "successfully" (guest token mints,
@@ -114,7 +121,11 @@ function SupersetDashboardContent({ id }: { id: string }) {
             id,
             uuid: response.data.result.uuid,
           });
-          return 'data' in res ? res.data.token : '';
+          if (!('data' in res) || !res.data) return '';
+          if (!cancelled) {
+            setRestricted(res.data.restricted_data_products ?? []);
+          }
+          return res.data.token;
         },
         dashboardUiConfig: {
           hideTitle: true,
@@ -158,6 +169,35 @@ function SupersetDashboardContent({ id }: { id: string }) {
         <ArrowLeft className="w-4 h-4" />
         {t('dashboardFeature.backToDashboards')}
       </button>
+
+      {status === 'ready' && restricted.length > 0 && (
+        <InlineAlert
+          variant="info"
+          className="mb-4"
+          data-testid="dashboard-restricted-products"
+          message={
+            <>
+              {t('dashboardFeature.restrictedDataProducts')}{' '}
+              {restricted.map((product, index) => (
+                <span key={product.id ?? product.name}>
+                  {index > 0 && ', '}
+                  {product.id ? (
+                    <Link
+                      href={`/data-products/${product.id}`}
+                      className="font-medium text-primary hover:underline"
+                    >
+                      {product.name}
+                    </Link>
+                  ) : (
+                    <span className="font-medium">{product.name}</span>
+                  )}
+                </span>
+              ))}
+              . {t('dashboardFeature.restrictedDataProductsHint')}
+            </>
+          }
+        />
+      )}
 
       {/* 4rem accounts for the fixed top bar; Layout's own content padding
           still adds a small amount of scroll beyond this, which is preferable

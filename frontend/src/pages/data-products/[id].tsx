@@ -75,6 +75,11 @@ import Button from '@/common/components/ui/Button';
 
 const PREVIEW_PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 
+// Each preview column keeps this width, so a data product with many columns
+// scrolls sideways instead of squeezing them until the headers run together.
+// Long names and values are cut with an ellipsis inside it (full text on hover).
+const PREVIEW_COLUMN_WIDTH_CLASS = 'w-[180px]';
+
 function isNumericDtype(dtype: string): boolean {
   return /^(int|uint|float)/i.test(dtype);
 }
@@ -260,16 +265,18 @@ function DataProductPreviewTab({
     const isSorted = sortBy === col.name;
     return {
       key: col.name,
+      widthClass: PREVIEW_COLUMN_WIDTH_CLASS,
       header: (
         <button
           type="button"
           onClick={() => handleSortClick(col.name)}
-          className="flex items-center gap-1.5 group w-full justify-start text-left"
+          title={`${col.name} (${col.dtype})`}
+          className="flex items-center gap-1.5 group w-full min-w-0 justify-start text-left"
         >
-          <span className="flex flex-col items-start gap-0.5">
-            <span>{col.name}</span>
+          <span className="flex flex-col items-start gap-0.5 min-w-0 flex-1">
+            <span className="block max-w-full truncate">{col.name}</span>
             <span
-              className={`text-[10px] font-normal px-1.5 py-0.5 rounded ${dtypeBadgeClass(col.dtype)}`}
+              className={`max-w-full truncate text-[10px] font-normal px-1.5 py-0.5 rounded ${dtypeBadgeClass(col.dtype)}`}
             >
               {col.dtype}
             </span>
@@ -285,11 +292,14 @@ function DataProductPreviewTab({
           )}
         </button>
       ),
-      render: (row) => (
-        <span className="text-xs text-black">
-          {highlightMatch(String(row[col.name]), searchQuery)}
-        </span>
-      ),
+      render: (row) => {
+        const text = String(row[col.name]);
+        return (
+          <span className="block truncate text-xs text-black" title={text}>
+            {highlightMatch(text, searchQuery)}
+          </span>
+        );
+      },
     };
   });
 
@@ -365,6 +375,7 @@ function DataProductPreviewTab({
           columns={tableColumns}
           rows={keyedRows}
           rowKey={(row) => row.__rowKey}
+          minWidthClass="min-w-0"
           stickyHeader
           bodyMaxHeightClass="max-h-[60vh]"
           emptyState={

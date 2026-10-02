@@ -83,6 +83,31 @@ def may_administer_team(request, *args, **kwargs):
     )
 
 
+def _parent_organization_admin(admin, team):
+    """The admin of the organization this team belongs to, or ``None``.
+
+    The profile's organisation card reads this from the team-members payload,
+    because ``GET /organizations/{id}/`` is restricted to super admins. It is
+    resolved from the id recorded on the organization itself rather than by
+    scanning its members for the realm role, and only the fields
+    the card shows are returned.
+
+    A missing parent, an unrecorded admin, or a failed lookup yields ``None``
+    so the team roster still loads without the admin.
+    """
+    parent_id = team.get("parentId")
+    if not parent_id:
+        return None
+    try:
+        admin_id = get_recorded_organization_admin_id(admin.get_group(parent_id))
+        if not admin_id:
+            return None
+        user = admin.get_user(admin_id)
+    except Exception:
+        return None
+    return {key: user.get(key) for key in ("id", "username", "firstName", "lastName", "email")}
+
+
 def may_view_team(request, *args, **kwargs):
     """Any current member of the team may view its roster, and so may
     whoever administers it."""
@@ -526,7 +551,13 @@ class TeamMemberManagement(APIView):
                 member_info = {**member, "realm_roles": filtered_roles}
                 members_with_roles.append(member_info)
 
-            return Response({"team": team, "members": members_with_roles})
+            return Response(
+                {
+                    "team": team,
+                    "members": members_with_roles,
+                    "organization_admin": _parent_organization_admin(admin, team),
+                }
+            )
 
         except Exception as e:
             return JsonResponse(

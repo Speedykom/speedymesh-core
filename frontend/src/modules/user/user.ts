@@ -31,7 +31,7 @@ export const userApi = createApi({
   tagTypes: ['User', 'UserRoles'],
   endpoints: (builder) => ({
     getUser: builder.query<User, string>({
-      query: (id) => `account/user/${id}`,
+      query: (id) => `account/user/${id}/`,
       providesTags: (result, error, id) => [{ type: 'User', id }],
     }),
     getUserRoles: builder.query<any, void>({

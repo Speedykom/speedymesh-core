@@ -396,6 +396,7 @@ KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
     r"^api/invitations/validate/[^/]+/?$",
     r"^api/invitations/accept/[^/]+/?$",
     r"^api/dataproduct/[^/]+/datalens-publish-chart/?$",
+    r"^api/datalens/available-products/?$",
     # The DataLens launch-consume endpoint authenticates with the
     # portal-signed launch token in the body/header (X-SpeedyMesh-DataLens-Token
     # or launch_token), not with a Keycloak bearer same pattern as the

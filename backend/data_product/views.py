@@ -26,6 +26,7 @@ from drf_yasg.utils import swagger_auto_schema
 from minio.error import S3Error
 from rest_framework import status
 from rest_framework.decorators import action
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
@@ -61,6 +62,14 @@ from utils.superset_urls import compute_superset_urls
 from utils.yaml_generator import DataProductYamlGenerator
 
 from .cleanup import cleanup_data_product
+from .datalens_catalogue import (
+    build_datalens_product_catalogue,
+    data_product_contract_context,
+    data_product_object_key,
+    get_datalens_product_permissions,
+    select_datalens_access_scope,
+    verify_datalens_catalogue_token,
+)
 from .datalens_superset import (
     DataLensPublishError,
     SupersetChartClient,
@@ -132,6 +141,8 @@ def _build_datalens_launch_payload(
     source_url: str,
     stat: object,
     expires_at: int,
+    access_scope: str = "CONSUME",
+    data_contract: dict | None = None,
 ) -> dict:
     user_context = _compact_datalens_user_context(current_user)
     organization_name = str(data_product.organization or "")
@@ -146,6 +157,8 @@ def _build_datalens_launch_payload(
         "object_key": object_key,
         "source_object_key": object_key,
         "source_url": source_url,
+        "access_scope": access_scope,
+        "data_contract": data_contract or {},
         "size": getattr(stat, "size", None),
         "last_modified": last_modified.isoformat() if last_modified else None,
         "user_id": user_context.get("id"),
@@ -160,7 +173,11 @@ def _build_datalens_launch_payload(
         "data_product": {
             "id": str(data_product.id),
             "name": data_product.name,
-            "organization": organization_name,
+            "access_scope": access_scope,
+            "organization": {
+                "id": organization_name,
+                "name": organization_name,
+            },
             "object_key": object_key,
             "source_object_key": object_key,
         },
@@ -433,6 +450,49 @@ def sanitize_dataframe_for_csv(df):
         if sanitized[col].dtype == object:
             sanitized[col] = sanitized[col].map(sanitize_csv_cell)
     return sanitized
+
+
+class DataLensAvailableProductsView(APIView):
+    """Return the caller's live DataLens product catalogue using signed-token auth."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        if os.getenv("DATA_LENS_ENABLED", "0").lower() not in ("1", "true", "yes"):
+            return Response(
+                {
+                    "status": "error",
+                    "code": "DATALENS_DISABLED",
+                    "message": "SpeedyMesh Data Lens is disabled for this deployment.",
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        try:
+            token = request.headers.get("X-SpeedyMesh-DataLens-Token", "")
+            payload = verify_datalens_catalogue_token(token, _get_datalens_session_secret())
+            permissions = get_datalens_product_permissions(payload["username"])
+            products = build_datalens_product_catalogue(permissions)
+            return Response({"data_products": products}, status=status.HTTP_200_OK)
+        except DataLensPublishError as exc:
+            return Response(
+                {
+                    "status": "error",
+                    "code": exc.code,
+                    "message": exc.message,
+                },
+                status=exc.status_code,
+            )
+        except Exception:
+            logger.error("Unexpected DataLens catalogue error", exc_info=True)
+            return Response(
+                {
+                    "status": "error",
+                    "code": "DATALENS_CATALOGUE_FAILED",
+                    "message": "SpeedyMesh could not build the DataLens data product catalogue.",
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
 
 
 class MalformedOutputPorts(Exception):
@@ -1264,7 +1324,7 @@ class DataProductViewSet(ViewSet):
             return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     def _parquet_object_key(self, dp: DataProduct) -> str:
-        return f"{dp.owner_id}/{dp.name}/{dp.name}.parquet"
+        return data_product_object_key(dp)
 
     @swagger_auto_schema(
         operation_summary="Create a SpeedyMesh Data Lens launch session",
@@ -1294,7 +1354,11 @@ class DataProductViewSet(ViewSet):
             if current_user is None:
                 return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
 
-            if not user_has_dp_permission(request, pk, DataProductScope.CONSUME):
+            permissions = get_user_dp_permissions(request, pk)
+            access_scope = select_datalens_access_scope(
+                scope for permission in permissions if str(permission.id) == str(pk) for scope in permission.scopes
+            )
+            if access_scope is None:
                 return Response(
                     {
                         "status": "error",
@@ -1376,6 +1440,8 @@ class DataProductViewSet(ViewSet):
                 source_url=source_url,
                 stat=stat,
                 expires_at=expires_at,
+                access_scope=access_scope,
+                data_contract=data_product_contract_context(dp),
             )
 
             secret = _get_datalens_session_secret()

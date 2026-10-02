@@ -1,0 +1,335 @@
+import base64
+import hashlib
+import hmac
+import json
+import logging
+import os
+import time
+from datetime import timedelta
+from typing import Any, Iterable
+from uuid import UUID
+
+from django.core.exceptions import ValidationError
+from keycloak.exceptions import KeycloakPostError
+
+from core.keycloak_impersonation import get_auth_token, release_auth_token
+from data_contract.models import DataContract
+from utils.keycloak_auth import DataProductScope, get_keycloak_openid
+from utils.minio import client
+
+from .datalens_superset import DataLensPublishError
+from .models import DataProduct
+
+logger = logging.getLogger(__name__)
+
+DATALENS_CATALOGUE_URL_TTL = timedelta(minutes=15)
+_ALLOWED_SCOPES = ("OWN", "EDIT", "CONSUME")
+_MISSING_OBJECT_CODES = frozenset({"NoSuchKey", "NoSuchObject", "NotFound"})
+
+
+def _b64url_decode(value: str) -> bytes:
+    padding = "=" * (-len(value) % 4)
+    return base64.urlsafe_b64decode((value + padding).encode("ascii"))
+
+
+def verify_datalens_catalogue_token(token: str, secret: str) -> dict[str, Any]:
+    if not isinstance(token, str) or not token.strip():
+        raise DataLensPublishError("MISSING_DATALENS_TOKEN", "Missing DataLens catalogue token.", 401)
+    token = token.strip()
+    if "." not in token:
+        raise DataLensPublishError("INVALID_DATALENS_TOKEN", "Malformed DataLens catalogue token.", 401)
+    if not secret:
+        raise DataLensPublishError("DATALENS_SECRET_MISSING", "DataLens session secret is not configured.", 500)
+
+    payload_part, signature_part = token.split(".", 1)
+    try:
+        expected = hmac.new(secret.encode("utf-8"), payload_part.encode("ascii"), hashlib.sha256).digest()
+        actual = _b64url_decode(signature_part)
+    except Exception as exc:
+        raise DataLensPublishError(
+            "INVALID_DATALENS_TOKEN",
+            "Invalid DataLens catalogue token signature.",
+            401,
+        ) from exc
+    if not hmac.compare_digest(expected, actual):
+        raise DataLensPublishError("INVALID_DATALENS_TOKEN", "Invalid DataLens catalogue token.", 401)
+
+    try:
+        payload = json.loads(_b64url_decode(payload_part).decode("utf-8"))
+    except Exception as exc:
+        raise DataLensPublishError(
+            "INVALID_DATALENS_TOKEN",
+            "Invalid DataLens catalogue token payload.",
+            401,
+        ) from exc
+    if not isinstance(payload, dict):
+        raise DataLensPublishError("INVALID_DATALENS_TOKEN", "Invalid DataLens catalogue token payload.", 401)
+    if payload.get("purpose") != "data_product_catalogue":
+        raise DataLensPublishError(
+            "INVALID_DATALENS_TOKEN",
+            "DataLens token is not valid for the data product catalogue.",
+            401,
+        )
+
+    try:
+        exp = int(payload.get("exp") or 0)
+    except (TypeError, ValueError) as exc:
+        raise DataLensPublishError("INVALID_DATALENS_TOKEN", "Malformed expiration claim in token.", 401) from exc
+    if exp <= int(time.time()):
+        raise DataLensPublishError("DATALENS_TOKEN_EXPIRED", "DataLens catalogue token has expired.", 401)
+
+    user = payload.get("user") if isinstance(payload.get("user"), dict) else {}
+    user_id = str(payload.get("user_id") or user.get("id") or "").strip()
+    username = str(payload.get("username") or user.get("username") or "").strip()
+    if not user_id or not username:
+        raise DataLensPublishError(
+            "DATALENS_USER_MISSING",
+            "DataLens catalogue token is missing the user identity required for authorization.",
+            401,
+        )
+
+    payload["user_id"] = user_id
+    payload["username"] = username
+    return payload
+
+
+def select_datalens_access_scope(scopes: Iterable[object]) -> str | None:
+    normalized = set()
+    for scope in scopes or []:
+        value = scope.value if isinstance(scope, DataProductScope) else scope
+        normalized.add(str(value or "").strip().upper())
+    return next((scope for scope in _ALLOWED_SCOPES if scope in normalized), None)
+
+
+def _is_unknown_uma_resource(exc: KeycloakPostError) -> bool:
+    """
+    Keycloak rejects a permission check for a resource it does not know with
+    400 invalid_resource rather than 404.
+
+    A DataProduct row can legitimately have no UMA resource yet: resource
+    creation is queued (trigger_keycloak_resource_creation), so a product is
+    briefly DB-only right after creation, and an orphaned row survives if that
+    task never ran. Either way the product is not accessible to anyone, so it
+    belongs out of the catalogue like any other unauthorized product — failing
+    the whole request over one such row hides every product the caller can
+    actually reach.
+
+    Deliberately narrow: only 400s that Keycloak explicitly labels
+    invalid_resource are treated this way, so a malformed request or a bad
+    token still surfaces as an error.
+    """
+    if exc.response_code != 400:
+        return False
+    for value in (exc.response_body, exc.error_message):
+        if isinstance(value, bytes):
+            value = value.decode("utf-8", "replace")
+        if "invalid_resource" in str(value or ""):
+            return True
+    return False
+
+
+def get_datalens_product_permissions(username: str) -> dict[str, str]:
+    tokens = None
+    try:
+        try:
+            tokens = get_auth_token(requested_subject=username)
+            access_token = str((tokens or {}).get("access_token") or "").strip()
+            if not access_token:
+                raise ValueError("Keycloak token exchange did not return an access token")
+            keycloak_openid = get_keycloak_openid()
+        except Exception as exc:
+            logger.error("Could not resolve DataLens product permissions for %s", username, exc_info=True)
+            raise DataLensPublishError(
+                "DATALENS_AUTHORIZATION_UNAVAILABLE",
+                "SpeedyMesh could not verify the user's current data product access.",
+                503,
+            ) from exc
+        scopes_by_product = _uma_scopes_by_product(keycloak_openid, access_token, username)
+    finally:
+        release_auth_token(tokens)
+
+    return {
+        product_id: scope
+        for product_id, scopes in scopes_by_product.items()
+        if (scope := select_datalens_access_scope(scopes)) is not None
+    }
+
+
+def _uma_scopes_by_product(keycloak_openid, access_token: str, username: str) -> dict[str, set[object]]:
+    scopes_by_product: dict[str, set[object]] = {}
+    for data_product_id in DataProduct.objects.values_list("id", flat=True).iterator():
+        product_id = str(data_product_id)
+        try:
+            # An empty permission request asks Keycloak to enumerate every UMA
+            # permission and is rejected by this realm. Checking each current
+            # data-product resource gives us the effective OWN/EDIT/CONSUME
+            # scopes while keeping inaccessible products out of the catalogue.
+            raw_permissions = keycloak_openid.uma_permissions(access_token, [product_id]) or []
+        except KeycloakPostError as exc:
+            if exc.response_code in (403, 404):
+                continue
+            if _is_unknown_uma_resource(exc):
+                logger.warning(
+                    "Skipping data product %s for %s: no Keycloak resource exists for it",
+                    product_id,
+                    username,
+                )
+                continue
+            logger.error(
+                "Could not check DataLens permission for product %s and user %s",
+                product_id,
+                username,
+                exc_info=True,
+            )
+            raise DataLensPublishError(
+                "DATALENS_AUTHORIZATION_UNAVAILABLE",
+                "SpeedyMesh could not verify the user's current data product access.",
+                503,
+            ) from exc
+        except Exception as exc:
+            logger.error(
+                "Could not check DataLens permission for product %s and user %s",
+                product_id,
+                username,
+                exc_info=True,
+            )
+            raise DataLensPublishError(
+                "DATALENS_AUTHORIZATION_UNAVAILABLE",
+                "SpeedyMesh could not verify the user's current data product access.",
+                503,
+            ) from exc
+
+        for permission in raw_permissions:
+            if not isinstance(permission, dict):
+                continue
+            permitted_product_id = str(permission.get("rsid") or permission.get("id") or "").strip()
+            if permitted_product_id != product_id:
+                continue
+            raw_scopes = permission.get("scopes") or []
+            if isinstance(raw_scopes, str):
+                raw_scopes = [raw_scopes]
+            scopes_by_product.setdefault(product_id, set()).update(raw_scopes)
+
+    return scopes_by_product
+
+
+def data_product_contract_context(data_product: DataProduct) -> dict[str, Any]:
+    for output_port in data_product.output_ports or []:
+        if not isinstance(output_port, dict):
+            continue
+        contract_id = str(output_port.get("dataContractId") or "").strip()
+        if not contract_id:
+            continue
+        try:
+            contract = DataContract.objects.filter(id=contract_id).first()
+        except (ValueError, ValidationError):
+            logger.warning("Data product %s references invalid data contract %s", data_product.id, contract_id)
+            continue
+        if contract is None:
+            continue
+        created_at = getattr(contract, "contractCreatedTs", None)
+        return {
+            "id": str(contract.id),
+            "api_version": contract.api_version,
+            "kind": contract.kind,
+            "name": contract.name,
+            "version": contract.version,
+            "description": contract.description,
+            "status": contract.status,
+            "schema": contract.schema,
+            "servers": contract.servers,
+            "created_at": created_at.isoformat() if created_at else None,
+        }
+    return {}
+
+
+def data_product_object_key(data_product: DataProduct) -> str:
+    return f"{data_product.owner_id}/{data_product.name}/{data_product.name}.parquet"
+
+
+def _canonical_permissions(permissions: dict[str, str]) -> dict[str, str]:
+    canonical = {}
+    for product_id, scope in permissions.items():
+        try:
+            canonical[str(UUID(str(product_id)))] = scope
+        except (TypeError, ValueError, AttributeError):
+            continue
+    return canonical
+
+
+def build_datalens_product_catalogue(
+    permissions: dict[str, str],
+    *,
+    storage_client=None,
+    bucket_name: str | None = None,
+) -> list[dict[str, Any]]:
+    storage_client = storage_client or client
+    bucket_name = bucket_name or os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
+    permissions = _canonical_permissions(permissions)
+    if not permissions:
+        return []
+
+    products = DataProduct.objects.filter(id__in=permissions.keys()).order_by("name", "id")
+    catalogue = []
+    for data_product in products:
+        access_scope = permissions.get(str(data_product.id))
+        if access_scope not in _ALLOWED_SCOPES:
+            continue
+        try:
+            object_key = data_product_object_key(data_product)
+        except ValidationError:
+            logger.warning("Skipping DataLens product %s because it has no valid owner", data_product.id)
+            continue
+
+        try:
+            stat = storage_client.stat_object(bucket_name, object_key)
+        except Exception as exc:
+            if getattr(exc, "code", "") in _MISSING_OBJECT_CODES:
+                logger.info("Skipping DataLens product %s because %s is unavailable", data_product.id, object_key)
+                continue
+            logger.error("Could not stat DataLens product object %s", object_key, exc_info=True)
+            raise DataLensPublishError(
+                "DATALENS_CATALOGUE_STORAGE_ERROR",
+                "SpeedyMesh could not access data product storage while building the DataLens catalogue.",
+                503,
+            ) from exc
+
+        if not getattr(stat, "size", 0) or stat.size <= 0:
+            logger.info("Skipping empty DataLens product object %s", object_key)
+            continue
+
+        try:
+            source_url = storage_client.presigned_get_object(
+                bucket_name,
+                object_key,
+                expires=DATALENS_CATALOGUE_URL_TTL,
+            )
+        except Exception as exc:
+            logger.error("Could not presign DataLens product object %s", object_key, exc_info=True)
+            raise DataLensPublishError(
+                "DATALENS_CATALOGUE_PRESIGN_FAILED",
+                "SpeedyMesh could not prepare secure DataLens data product URLs.",
+                503,
+            ) from exc
+
+        last_modified = getattr(stat, "last_modified", None)
+        organization_name = str(data_product.organization or "")
+        catalogue.append(
+            {
+                "id": str(data_product.id),
+                "name": data_product.name,
+                "table_name": data_product.name,
+                "source_url": source_url,
+                "access_scope": access_scope,
+                "organization": {
+                    "id": organization_name,
+                    "name": organization_name,
+                },
+                "object_key": object_key,
+                "source_object_key": object_key,
+                "size": stat.size,
+                "last_modified": last_modified.isoformat() if last_modified else None,
+                "data_contract": data_product_contract_context(data_product),
+            }
+        )
+    return catalogue

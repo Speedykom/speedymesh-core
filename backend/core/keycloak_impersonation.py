@@ -47,3 +47,25 @@ def get_auth_token(requested_subject=None):
     sessions.append(tokens["refresh_token"])
     _thread_locals.keycloak_sessions = sessions
     return tokens
+
+
+def release_auth_token(tokens):
+    """
+    End one impersonation session obtained from get_auth_token.
+
+    KeycloakImpersonationMiddleware is not in MIDDLEWARE, so nothing else logs
+    these sessions out; a caller that exchanges a token on every request (the
+    DataLens catalogue) would otherwise leave one Keycloak session behind per
+    call. Cleanup failures are logged, never raised, so they cannot replace the
+    caller's own result.
+    """
+    refresh_token = (tokens or {}).get("refresh_token")
+    if not refresh_token:
+        return
+    sessions = getattr(_thread_locals, "keycloak_sessions", [])
+    if refresh_token in sessions:
+        sessions.remove(refresh_token)
+    try:
+        get_keycloak_openid().logout(refresh_token)
+    except Exception:
+        _log.warning("Could not close a Keycloak impersonation session", exc_info=True)

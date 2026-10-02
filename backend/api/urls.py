@@ -5,7 +5,11 @@ from accounts import views
 from auth import views as auth_view
 from core import settings
 from data_product.api_views import download_exposed_data_product, exposed_data_product_metadata
-from data_product.views import DataProductExposureViewSet, DataProductTokenViewSet
+from data_product.views import (
+    DataLensAvailableProductsView,
+    DataProductExposureViewSet,
+    DataProductTokenViewSet,
+)
 from hop.views import (
     GetSingleHopAPIView,
     HopInstancesCheckout,
@@ -62,6 +66,7 @@ urlpatterns = [
     path("hop/migrate/", HopWorkspaceMigrationAPIView.as_view()),
     path("hop/<str:filename>/", GetSingleHopAPIView.as_view()),
     # ---------------------- Data Product Endpoints ---------------------------------
+    path("datalens/available-products/", DataLensAvailableProductsView.as_view(), name="datalens-available-products"),
     path("dataproduct", include("data_product.urls")),
     path("data-product/", include("data_product.urls")),  # alias for older frontend builds
     path(

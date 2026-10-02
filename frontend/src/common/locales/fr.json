@@ -728,6 +728,8 @@
     "addToFavorites": "Ajouter aux favoris",
     "changedBy": "Modifié par",
     "created": "Créé",
+    "owner": "Propriétaire",
+    "updated": "Mis à jour",
     "createDashboardBtn": "Créer un tableau de bord",
     "dashboardListCreatedOnSuperset": "Tableaux de bord créés sur Superset",
     "draft": "Brouillon",

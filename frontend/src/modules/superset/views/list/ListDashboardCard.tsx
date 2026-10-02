@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import EntityCard from '@/common/components/ui/EntityCard';
 import { useRouter } from 'next/router';
 import { Status } from '@/common/components/ui/Status';
+import { localizeHumanizedAge } from '@/common/utils/datetime';
 
 const FALLBACK_THUMBNAIL = '/dashboard-card-fallback.svg';
 
@@ -39,7 +40,8 @@ const ListDashboardCard = ({
   showOnlyFavorites?: boolean;
   onFavoriteStatusChange?: (dashboardId: string, isFavorite: boolean) => void;
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const dateLocale = i18n.language === 'fr' ? 'fr-FR' : 'en-GB';
   const router = useRouter();
   const [addFavorite] = useAddDashboardToFavoritesMutation();
   const [removeFavorite] = useRemoveDashboardFromFavoritesMutation();
@@ -124,7 +126,11 @@ const ListDashboardCard = ({
             ? 'bg-yellow-400/90 hover:bg-yellow-400'
             : 'bg-white/90 hover:bg-white text-gray-400 hover:text-yellow-400'
         }`}
-        aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+        aria-label={
+          isFavorite
+            ? t('dashboardFeature.removeFromFavorites')
+            : t('dashboardFeature.addToFavorites')
+        }
       >
         {isFavorite ? (
           <StarSolid className="w-4 h-4 text-white" />
@@ -146,20 +152,20 @@ const ListDashboardCard = ({
   const metadata = [];
   if (data?.owners && data.owners.length > 0) {
     metadata.push({
-      label: t('dashboardFeature.owner', { defaultValue: 'Owner' }),
+      label: t('dashboardFeature.owner'),
       value: ownerName,
     });
   }
   if (data?.changed_on_delta_humanized) {
     metadata.push({
-      label: t('dashboardFeature.updated', { defaultValue: 'Updated' }),
-      value: data.changed_on_delta_humanized,
+      label: t('dashboardFeature.updated'),
+      value: localizeHumanizedAge(data.changed_on_delta_humanized, dateLocale),
     });
   }
   if (data?.created_on_delta_humanized) {
     metadata.push({
-      label: t('dashboardFeature.created', { defaultValue: 'Created' }),
-      value: data.created_on_delta_humanized,
+      label: t('dashboardFeature.created'),
+      value: localizeHumanizedAge(data.created_on_delta_humanized, dateLocale),
     });
   }
 

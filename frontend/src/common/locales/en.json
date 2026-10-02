@@ -732,6 +732,8 @@
     "addToFavorites": "Add to favorites",
     "changedBy": "Changed by",
     "created": "Created",
+    "owner": "Owner",
+    "updated": "Updated",
     "createDashboardBtn": "Create Dashboard",
     "dashboardListCreatedOnSuperset": "Dashboards created on Superset",
     "draft": "Draft",

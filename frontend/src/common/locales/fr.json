@@ -2554,7 +2554,12 @@
     "Public": "Publique",
     "settings": "Paramètres",
     "teamOnly": "Equipe Seulement",
-    "accessRequests": "Demandes d'accès"
+    "accessRequests": "Demandes d'accès",
+    "dataspaceWorkspace": "{{appName}} Dataspace",
+    "switchTo": "Passer à {{name}}",
+    "mainWorkspaceDescription": "Votre espace de données",
+    "dataspaceWorkspaceDescription": "Partage entre organisations",
+    "noDataspaceAccess": "Vous n'avez encore accès à aucune section du Dataspace. Demandez à l'administrateur de votre organisation si vous en avez besoin."
   },
   "mergeDataProductModal": {
     "description": "Vous allez fusionner les produits de données suivants.",

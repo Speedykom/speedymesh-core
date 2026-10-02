@@ -2554,7 +2554,12 @@
     "processChains": "Process Chains",
     "Public": "Public",
     "settings": "Settings",
-    "teamOnly": "Team Only"
+    "teamOnly": "Team Only",
+    "dataspaceWorkspace": "{{appName}} Dataspace",
+    "switchTo": "Switch to {{name}}",
+    "mainWorkspaceDescription": "Your data workspace",
+    "dataspaceWorkspaceDescription": "Share data across orgs",
+    "noDataspaceAccess": "You don't have access to any Dataspace sections yet. Ask your organization admin if you need it."
   },
   "mergeDataProductModal": {
     "description": "You are about to merge the following data products.",

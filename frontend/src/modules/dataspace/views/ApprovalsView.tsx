@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Eye, Inbox } from 'lucide-react';
 import PageHeading from '@/common/components/ui/PageHeading';
-import Tabs from '@/common/components/ui/Tabs';
 import EntityTable, { Column } from '@/common/components/ui/EntityTable';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { PageLoader } from '@/common/components/ui/PageLoader';
@@ -13,12 +12,7 @@ import Button from '@/common/components/ui/Button';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { formatDateTime, formatRelativeTime } from '@/common/utils/datetime';
 import { reportGlobalError } from '@/common/utils/globalNotificationStore';
-import {
-  usePublications,
-  usePolicies,
-  useDataspaceTabs,
-  useCurrentUserName,
-} from '../hooks';
+import { usePublications, usePolicies, useCurrentUserName } from '../hooks';
 import type { Publication, PublicationStatus } from '../interface';
 import { PublicationApprovalModal } from '../components/PublicationApprovalModal';
 import { RejectPublicationModal } from '../components/RejectPublicationModal';
@@ -46,7 +40,6 @@ export default function ApprovalsView() {
   const currentUser = useCurrentUserName();
   const { data, isLoading } = usePublications();
   const { data: policies } = usePolicies();
-  const dsTabs = useDataspaceTabs();
 
   const STATUS_LABEL: Record<PublicationStatus, string> = {
     PENDING_APPROVAL: t('dataspace.approvals.status.awaitingReview'),
@@ -270,7 +263,6 @@ export default function ApprovalsView() {
         subtitle={t('dataspace.approvals.subtitle')}
         className="mb-0"
       />
-      {dsTabs && <Tabs {...dsTabs} className="mb-0" />}
 
       <div className="flex items-center gap-3">
         <SearchInput

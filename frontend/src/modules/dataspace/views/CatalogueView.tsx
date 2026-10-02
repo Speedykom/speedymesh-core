@@ -10,14 +10,8 @@ import { EmptyState } from '@/common/components/ui/EmptyState';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import { Status } from '@/common/components/ui/Status';
 import { SearchInput } from '@/common/components/ui/SearchInput';
-import Tabs from '@/common/components/ui/Tabs';
 import { formatRelativeTime } from '@/common/utils/datetime';
-import {
-  useCatalogueAssets,
-  useDataspaces,
-  useMyRequests,
-  useDataspaceTabs,
-} from '../hooks';
+import { useCatalogueAssets, useDataspaces, useMyRequests } from '../hooks';
 
 export default function CatalogueView() {
   const { t } = useTranslation();
@@ -25,7 +19,6 @@ export default function CatalogueView() {
   const { data: assets, isLoading } = useCatalogueAssets();
   const { data: dataspaces } = useDataspaces();
   const { data: myRequests } = useMyRequests();
-  const dsTabs = useDataspaceTabs();
 
   const requestedAssetIds = useMemo(
     () => new Set((myRequests ?? []).map((r) => r.catalogueAssetId)),
@@ -82,7 +75,6 @@ export default function CatalogueView() {
         subtitle={t('dataspace.catalogue.subtitle')}
         className="mb-0"
       />
-      {dsTabs && <Tabs {...dsTabs} className="mb-0" />}
 
       {/* Toolbar: search + filter + view toggle */}
       <div className="flex items-center gap-3">

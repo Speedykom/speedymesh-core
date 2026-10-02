@@ -89,7 +89,13 @@ export interface NavItemConfig {
   module?: FeatureModule;
   // 'main' (default) renders in the primary nav list; 'management' renders
   // in the labeled "Management" block below it (hidden entirely when empty).
-  section?: 'main' | 'management';
+  // 'dataspace' items make up the sidebar of the separate Dataspace
+  // workspace (any /dataspace route), shown instead of main + management.
+  section?: 'main' | 'management' | 'dataspace';
+  // Active only on this exact path, not on nested routes. For a section's
+  // root link (e.g. Dataspace Overview at /dataspace), which would otherwise
+  // stay highlighted on every page under it.
+  exact?: boolean;
   // Ascending sort order within its section. The defaults leave gaps (10,
   // 20, 30, ...) so a deployment can insert an item between two existing
   // ones without renumbering the rest.
@@ -233,17 +239,6 @@ const DEFAULTS: BrandingConfig = {
       order: 50,
     },
     {
-      key: 'dataspace',
-      title: 'menu.dataspace',
-      href: '/dataspace',
-      icon: 'Globe',
-      scope: '',
-      requiresMembership: true,
-      module: 'dataspace',
-      section: 'main',
-      order: 60,
-    },
-    {
       key: 'dataContracts',
       title: 'menu.dataContracts',
       href: '/data-contracts',
@@ -322,6 +317,83 @@ const DEFAULTS: BrandingConfig = {
       section: 'management',
       order: 40,
     },
+
+    // The Dataspace workspace's own sidebar (see the switcher in SideBar.tsx).
+    // Approvals is gated by the real realm role: only an organization_admin
+    // approves their org's publications, so it uses the fail-closed
+    // allowedRole like the management items.
+    {
+      key: 'dataspace-overview',
+      title: 'dataspace.tabs.overview',
+      href: '/dataspace',
+      icon: 'LayoutDashboard',
+      scope: '',
+      module: 'dataspace',
+      section: 'dataspace',
+      exact: true,
+      order: 10,
+    },
+    {
+      key: 'dataspace-catalogue',
+      title: 'dataspace.tabs.catalogue',
+      href: '/dataspace/catalogue',
+      icon: 'Search',
+      scope: '',
+      module: 'dataspace',
+      section: 'dataspace',
+      order: 20,
+    },
+    {
+      key: 'dataspace-requests-sent',
+      title: 'dataspace.tabs.requestsSent',
+      href: '/dataspace/my-requests',
+      icon: 'Send',
+      scope: '',
+      module: 'dataspace',
+      section: 'dataspace',
+      order: 30,
+    },
+    {
+      key: 'dataspace-my-shares',
+      title: 'dataspace.tabs.myShares',
+      href: '/dataspace/publications',
+      icon: 'Package',
+      scope: '',
+      module: 'dataspace',
+      section: 'dataspace',
+      order: 40,
+    },
+    {
+      key: 'dataspace-approvals',
+      title: 'dataspace.tabs.approvals',
+      href: '/dataspace/approvals',
+      icon: 'CheckSquare',
+      scope: '',
+      allowedRole: ['organization_admin'],
+      module: 'dataspace',
+      section: 'dataspace',
+      order: 50,
+    },
+    {
+      key: 'dataspace-requests-received',
+      title: 'dataspace.tabs.requestsReceived',
+      href: '/dataspace/requests-received',
+      icon: 'Inbox',
+      scope: '',
+      module: 'dataspace',
+      section: 'dataspace',
+      order: 60,
+    },
+    {
+      key: 'dataspace-audit',
+      title: 'dataspace.tabs.audit',
+      href: '/dataspace/audit',
+      icon: 'ScrollText',
+      scope: '',
+      module: 'dataspace',
+      section: 'dataspace',
+      order: 70,
+    },
   ],
   i18nOverrides: {
     en: {},
@@ -331,7 +403,7 @@ const DEFAULTS: BrandingConfig = {
 
 const raw = THEME_CONFIGS[SELECTED_THEME] ?? THEME_CONFIGS[DEFAULT_THEME];
 
-const NAV_SECTIONS = new Set(['main', 'management']);
+const NAV_SECTIONS = new Set(['main', 'management', 'dataspace']);
 
 // A theme's navigation comes from hand-written JSON, so a typo (a missing
 // order, a misspelled section) would otherwise fail silently: the item sorts

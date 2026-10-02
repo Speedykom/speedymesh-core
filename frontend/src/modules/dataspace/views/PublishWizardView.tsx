@@ -19,19 +19,13 @@ import {
 import { reportGlobalInfo } from '@/common/utils/globalNotificationStore';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { PageLoader } from '@/common/components/ui/PageLoader';
-import Tabs from '@/common/components/ui/Tabs';
 import Button from '@/common/components/ui/Button';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import {
   EntityModal,
   type EntityModalStep,
 } from '@/common/components/ui/EntityModal';
-import {
-  useTenantDataProducts,
-  usePolicies,
-  useDataspaces,
-  useDataspaceTabs,
-} from '../hooks';
+import { useTenantDataProducts, usePolicies, useDataspaces } from '../hooks';
 import type { PolicyClauseType, PolicyTemplate } from '../interface';
 
 // Hardcoded here for now — not a shared component.
@@ -94,7 +88,6 @@ export default function PublishWizardView() {
     useTenantDataProducts();
   const { data: policies, isLoading: policiesLoading } = usePolicies();
   const { data: dataspaces, isLoading: dataspacesLoading } = useDataspaces();
-  const dsTabs = useDataspaceTabs();
 
   const [currentStep, setCurrentStep] = useState(0);
   const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([0]));
@@ -203,8 +196,6 @@ export default function PublishWizardView() {
         title={t('dataspace.publishWizard.pageTitle')}
         subtitle={t('dataspace.publishWizard.pageSubtitle')}
       />
-
-      {dsTabs && <Tabs {...dsTabs} />}
 
       {submitted ? (
         <EntityModal

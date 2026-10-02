@@ -39,7 +39,6 @@ import { PageLoader } from '@/common/components/ui/PageLoader';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import { ActivityFeed } from '@/common/components/ui/ActivityFeed';
 import Button from '@/common/components/ui/Button';
-import Tabs from '@/common/components/ui/Tabs';
 import {
   EntityModal,
   type EntityModalStep,
@@ -57,7 +56,6 @@ import {
   useMyRequests,
   useDataspaceRole,
   useIsDataspaceOrgAdmin,
-  useDataspaceTabs,
   useTenantDataProducts,
   usePolicies,
   useDataspaces,
@@ -695,7 +693,6 @@ export default function OverviewView() {
   const { data: audit, isLoading: auditLoading } = useAudit();
   const { data: publications, isLoading: pLoading } = usePublications();
   const { data: myRequests } = useMyRequests();
-  const dsTabs = useDataspaceTabs();
   const [publishOpen, setPublishOpen] = useState(false);
 
   const isLoading = mLoading || pLoading;
@@ -784,8 +781,6 @@ export default function OverviewView() {
           ) : undefined
         }
       />
-
-      {dsTabs && <Tabs {...dsTabs} className="mb-0" />}
 
       {isLoading ? (
         <PageLoader />

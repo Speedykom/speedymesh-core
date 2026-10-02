@@ -15,14 +15,13 @@ import {
 import PageHeading from '@/common/components/ui/PageHeading';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
-import Tabs from '@/common/components/ui/Tabs';
 import Button from '@/common/components/ui/Button';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import {
   ActivityFeed,
   type ActivityFeedItem,
 } from '@/common/components/ui/ActivityFeed';
-import { useAudit, useDataspaceTabs } from '../hooks';
+import { useAudit } from '../hooks';
 import type { AuditEvent, AuditEventType } from '../interface';
 
 // Labels are translation-key suffixes under dataspace.audit.filters — resolved
@@ -102,7 +101,6 @@ function matchesFilter(e: AuditEvent, types: AuditEventType[]) {
 export default function AuditView() {
   const { t } = useTranslation();
   const { data, isLoading } = useAudit();
-  const dsTabs = useDataspaceTabs();
   const [types, setTypes] = useState<AuditEventType[]>([]);
   const [search, setSearch] = useState('');
 
@@ -149,7 +147,6 @@ export default function AuditView() {
         }
         className="mb-0"
       />
-      {dsTabs && <Tabs {...dsTabs} className="mb-0" />}
 
       {/* Toolbar: search + filter */}
       <div className="flex items-center gap-3">

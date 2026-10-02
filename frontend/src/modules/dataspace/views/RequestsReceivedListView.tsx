@@ -15,7 +15,6 @@ import { EmptyState } from '@/common/components/ui/EmptyState';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import EntityTable, { Column } from '@/common/components/ui/EntityTable';
-import Tabs from '@/common/components/ui/Tabs';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import Modal from '@/common/components/ui/Modal';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
@@ -24,7 +23,7 @@ import Textarea from '@/common/components/ui/Textarea/Textarea';
 import NotificationBanner from '@/common/components/ui/NotificationBanner';
 import { reportGlobalSuccess } from '@/common/utils/globalNotificationStore';
 import { formatDateTime } from '@/common/utils/datetime';
-import { useTransfers, useDataspaceTabs, useCurrentUserName } from '../hooks';
+import { useTransfers, useCurrentUserName } from '../hooks';
 import type { Transfer, TransferStatus } from '../interface';
 
 type FilterKey = 'all' | TransferStatus;
@@ -297,7 +296,6 @@ export default function RequestsReceivedListView() {
   const router = useRouter();
   const currentUser = useCurrentUserName();
   const { data, isLoading } = useTransfers();
-  const dsTabs = useDataspaceTabs();
 
   const [transfers, setTransfers] = useState<Transfer[]>([]);
   useEffect(() => {
@@ -388,7 +386,6 @@ export default function RequestsReceivedListView() {
         subtitle={t('dataspace.requestsReceivedList.pageSubtitle')}
         className="mb-0"
       />
-      {dsTabs && <Tabs {...dsTabs} className="mb-0" />}
 
       {pendingCount > 0 && (
         <NotificationBanner

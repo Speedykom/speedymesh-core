@@ -6,12 +6,11 @@ import { EmptyState } from '@/common/components/ui/EmptyState';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import EntityTable, { Column } from '@/common/components/ui/EntityTable';
-import Tabs from '@/common/components/ui/Tabs';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import Modal from '@/common/components/ui/Modal';
 import { Status } from '@/common/components/ui/Status';
 import { formatDateTime } from '@/common/utils/datetime';
-import { useMyRequests, useDataspaceTabs } from '../hooks';
+import { useMyRequests } from '../hooks';
 import type { MyRequest, MyRequestStatus } from '../interface';
 
 type FilterKey = 'all' | MyRequestStatus;
@@ -202,7 +201,6 @@ export default function MyRequestsListView() {
   const { t, i18n } = useTranslation();
   const dateLocale = i18n.language === 'fr' ? 'fr-FR' : 'en-GB';
   const { data, isLoading } = useMyRequests();
-  const dsTabs = useDataspaceTabs();
   const [filter, setFilter] = useState<FilterKey>('all');
   const [search, setSearch] = useState('');
   const [viewing, setViewing] = useState<MyRequest | null>(null);
@@ -233,7 +231,6 @@ export default function MyRequestsListView() {
         subtitle={t('dataspace.myRequestsList.pageSubtitle')}
         className="mb-0"
       />
-      {dsTabs && <Tabs {...dsTabs} className="mb-0" />}
 
       <div className="flex items-center gap-3">
         <SearchInput

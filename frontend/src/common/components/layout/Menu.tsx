@@ -15,6 +15,11 @@ import {
   Library,
   Globe,
   ShieldCheck,
+  Search,
+  Send,
+  Package,
+  CheckSquare,
+  ScrollText,
   Layers,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -28,6 +33,7 @@ import { isModuleEnabled } from '@/common/utils/modules';
 import { isNavItemVisible } from '@/common/utils/navVisibility';
 import branding from '@/common/config/branding';
 import type { NavItemConfig } from '@/common/config/branding';
+import { useDataspaceRole } from '@/modules/dataspace/hooks';
 
 // Allowlist of icons a theme's navigation[].icon may reference by name —
 // keeps config.json declarative without letting it import arbitrary
@@ -47,6 +53,11 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   Library,
   Globe,
   ShieldCheck,
+  Search,
+  Send,
+  Package,
+  CheckSquare,
+  ScrollText,
 };
 
 export const SideNavLinks = ({
@@ -67,6 +78,14 @@ export const SideNavLinks = ({
   const { data: roleData } = useGetRealmRoleOfUserQuery();
   const userRealmRole = roleData?.user_data.role;
 
+  // The Dataspace workspace (any /dataspace route) gets its own sidebar,
+  // built from the 'dataspace' navigation section instead of main +
+  // management. Derived from the route, like the switcher in SideBar.tsx.
+  const inDataspace =
+    router.pathname === '/dataspace' ||
+    router.pathname.startsWith('/dataspace/');
+  const dataspaceRole = useDataspaceRole();
+
   const isVisible = (item: NavItemConfig) =>
     isNavItemVisible(item, {
       hasPermission,
@@ -83,9 +102,12 @@ export const SideNavLinks = ({
   const showManagementSection = filteredManagementLinks.length > 0;
 
   const fromCatalog = router.query.from === 'catalog';
-  const isLinkActive = (href: string) => {
+  // `exact` is for a section's root link (e.g. Dataspace Overview at
+  // /dataspace), which would otherwise stay active on every nested page.
+  const isLinkActive = (href: string, exact = false) => {
     if (href === '/data-catalog' && fromCatalog) return true;
     if (href === '/data-products' && fromCatalog) return false;
+    if (exact) return router.pathname === href;
     return router.pathname === href || router.pathname.startsWith(`${href}/`);
   };
 
@@ -122,6 +144,51 @@ export const SideNavLinks = ({
       />
     ) : null;
 
+  if (inDataspace) {
+    // A user with no dataspace role sees no sections, only the note below.
+    const dataspaceItems =
+      dataspaceRole === 'none'
+        ? []
+        : branding.navigation
+            .filter((item) => item.section === 'dataspace')
+            .filter(isVisible)
+            .sort((a, b) => a.order - b.order);
+    return (
+      <nav className="px-3 py-6 space-y-10">
+        <div className="space-y-2">
+          {isOpen && dataspaceItems.length === 0 && (
+            <p className="px-3 text-[12px] leading-relaxed text-gray-500">
+              {t('menu.noDataspaceAccess')}
+            </p>
+          )}
+          {dataspaceItems.map((item) => {
+            const active = isLinkActive(item.href, item.exact);
+            const Icon = NAV_ICONS[item.icon] ?? Layers;
+            return (
+              <Link key={item.key} href={item.href} passHref legacyBehavior>
+                <a
+                  className={itemBase(active, isOpen)}
+                  title={isOpen ? undefined : t(item.title)}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={onNavigate}
+                >
+                  {activeAccent(active)}
+                  <Icon
+                    className={`w-[18px] h-[18px] flex-shrink-0 ${
+                      active ? '' : 'text-gray-500 group-hover:text-gray-700'
+                    }`}
+                    strokeWidth={active ? 2.25 : 2}
+                  />
+                  {isOpen && <span className="truncate">{t(item.title)}</span>}
+                </a>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    );
+  }
+
   const mainItems = branding.navigation
     .filter((item) => (item.section ?? 'main') === 'main')
     .filter(isVisible)
@@ -132,7 +199,7 @@ export const SideNavLinks = ({
       {mainItems.length > 0 && (
         <div className="space-y-2">
           {mainItems.map((item) => {
-            const active = isLinkActive(item.href);
+            const active = isLinkActive(item.href, item.exact);
             const Icon = NAV_ICONS[item.icon] ?? Layers;
             return (
               <Link key={item.key} href={item.href} passHref legacyBehavior>

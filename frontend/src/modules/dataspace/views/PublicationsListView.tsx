@@ -29,7 +29,6 @@ import { PageLoader } from '@/common/components/ui/PageLoader';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import EntityTable from '@/common/components/ui/EntityTable';
 import type { Column } from '@/common/components/ui/EntityTable';
-import Tabs from '@/common/components/ui/Tabs';
 import Button from '@/common/components/ui/Button';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import {
@@ -39,7 +38,6 @@ import {
 import { formatRelativeTime } from '@/common/utils/datetime';
 import {
   usePublications,
-  useDataspaceTabs,
   useTenantDataProducts,
   usePolicies,
   useDataspaces,
@@ -736,7 +734,6 @@ export default function PublicationsListView() {
   const { t } = useTranslation();
   const router = useRouter();
   const { data, isLoading } = usePublications();
-  const dsTabs = useDataspaceTabs();
   const [filter, setFilter] = useState<FilterKey>('all');
   const [search, setSearch] = useState('');
   const [publishOpen, setPublishOpen] = useState(false);
@@ -803,7 +800,6 @@ export default function PublicationsListView() {
         }
         className="mb-0"
       />
-      {dsTabs && <Tabs {...dsTabs} className="mb-0" />}
 
       {/* Toolbar: search + filter */}
       <div className="flex items-center gap-3">

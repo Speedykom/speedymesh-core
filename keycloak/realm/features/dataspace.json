@@ -1,0 +1,111 @@
+{
+  "roles": {
+    "realm": [
+      {
+        "name": "dataspace_manager",
+        "description": "Gives a tenant's final decision on publishing its data products into a dataspace. Granted by the tenant's own organization admin; checked together with membership of the tenant's group. See SPEED-474 / SPEED-1243.",
+        "composite": true,
+        "composites": {
+          "client": {
+            "${KEYCLOAK_CLIENT_ID}": [
+              "dataspace_manager"
+            ]
+          }
+        },
+        "clientRole": false,
+        "attributes": {}
+      },
+      {
+        "name": "dataspace_user",
+        "description": "Drafts a data product and its policy for the tenant's own team. Additive; grants no approval authority on its own. See SPEED-474 / SPEED-1243.",
+        "composite": true,
+        "composites": {
+          "client": {
+            "${KEYCLOAK_CLIENT_ID}": [
+              "dataspace_user"
+            ]
+          }
+        },
+        "clientRole": false,
+        "attributes": {}
+      }
+    ],
+    "client": {
+      "${KEYCLOAK_CLIENT_ID}": [
+        {
+          "name": "dataspace_manager",
+          "description": "Tenant organization reviewer",
+          "composite": false,
+          "clientRole": true,
+          "attributes": {}
+        },
+        {
+          "name": "dataspace_user",
+          "description": "Tenant drafter",
+          "composite": false,
+          "clientRole": true,
+          "attributes": {}
+        }
+      ]
+    }
+  },
+  "clients": [
+    {
+      "clientId": "${KEYCLOAK_CLIENT_ID}",
+      "authorizationSettings": {
+        "scopes": [
+          {
+            "name": "dataspace-publication:read",
+            "iconUri": "",
+            "displayName": "List the dataspace publications awaiting your approval"
+          },
+          {
+            "name": "dataspace-publication:approve",
+            "iconUri": "",
+            "displayName": "Decide a dataspace publication as its dataspace_manager"
+          },
+          {
+            "name": "dataspace-role:update",
+            "iconUri": "",
+            "displayName": "Grant or revoke a tenant's dataspace roles"
+          }
+        ],
+        "policies": [
+          {
+            "name": "dataspace_manager_policy",
+            "description": "Grants the dataspace approval scopes to holders of the dataspace_manager role, the tenant's organization reviewer. Deliberately excludes super_admin: the host takes no part in a tenant's decisions (SPEED-1243).",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "fetchRoles": "false",
+              "roles": "[{\"id\":\"${KEYCLOAK_CLIENT_ID}/dataspace_manager\",\"required\":false}]"
+            }
+          },
+          {
+            "name": "Dataspace Publication Approval",
+            "description": "Dataspace approval scopes for the tenant's dataspace_manager only (role + tenant Keycloak group membership). super_admin and organization_admin alone are excluded; separate from Data Product Management (SPEED-511, SPEED-1243).",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"dataspace-publication:read\",\"dataspace-publication:approve\"]",
+              "applyPolicies": "[\"dataspace_manager_policy\"]"
+            }
+          },
+          {
+            "name": "Dataspace Role Granting",
+            "description": "Hands a tenant's dataspace_manager and dataspace_user roles to its own members: organization_owner_policy only, so the tenant's organization admin grants and the host (super_admin) does not (SPEED-474 / SPEED-1243).",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"dataspace-role:update\"]",
+              "applyPolicies": "[\"organization_owner_policy\"]"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

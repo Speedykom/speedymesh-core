@@ -148,34 +148,6 @@
         "clientRole": false,
         "containerId": "c89b3c58-aefb-4429-972b-feccb6a77750",
         "attributes": {}
-      },
-      {
-        "id": "7f2c1a90-3b7e-4d1c-9a55-1c2d3e4f5a61",
-        "name": "dataspace_manager",
-        "description": "Gives a tenant's final decision on publishing its data products into a dataspace. Granted by the tenant's own organization admin; checked together with membership of the tenant's group. See SPEED-474 / SPEED-1243.",
-        "composite": true,
-        "composites": {
-          "client": {
-            "${KEYCLOAK_CLIENT_ID}": ["dataspace_manager"]
-          }
-        },
-        "clientRole": false,
-        "containerId": "c89b3c58-aefb-4429-972b-feccb6a77750",
-        "attributes": {}
-      },
-      {
-        "id": "8a3d2b01-4c8f-4e2d-8b66-2d3e4f5a6b72",
-        "name": "dataspace_user",
-        "description": "Drafts a data product and its policy for the tenant's own team. Additive; grants no approval authority on its own. See SPEED-474 / SPEED-1243.",
-        "composite": true,
-        "composites": {
-          "client": {
-            "${KEYCLOAK_CLIENT_ID}": ["dataspace_user"]
-          }
-        },
-        "clientRole": false,
-        "containerId": "c89b3c58-aefb-4429-972b-feccb6a77750",
-        "attributes": {}
       }
     ],
     "client": {
@@ -491,24 +463,6 @@
         {
           "id": "27f6399e-86a6-4664-b309-102c38e0c488",
           "name": "organization_admin",
-          "description": "",
-          "composite": false,
-          "clientRole": true,
-          "containerId": "124138ae-d2f7-4d57-803c-4d239ba05e12",
-          "attributes": {}
-        },
-        {
-          "id": "9b4e3c12-5d90-4f3e-9c77-3e4f5a6b7c83",
-          "name": "dataspace_manager",
-          "description": "",
-          "composite": false,
-          "clientRole": true,
-          "containerId": "124138ae-d2f7-4d57-803c-4d239ba05e12",
-          "attributes": {}
-        },
-        {
-          "id": "ac5f4d23-6ea1-4a4f-8d88-4f5a6b7c8d94",
-          "name": "dataspace_user",
           "description": "",
           "composite": false,
           "clientRole": true,
@@ -2116,17 +2070,6 @@
             }
           },
           {
-            "name": "dataspace_manager_policy",
-            "description": "Grants the dataspace approval scopes to holders of the dataspace_manager role, the tenant's organization reviewer. Deliberately excludes super_admin: the host takes no part in a tenant's decisions (SPEED-1243).",
-            "type": "role",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "fetchRoles": "false",
-              "roles": "[{\"id\":\"${KEYCLOAK_CLIENT_ID}/dataspace_manager\",\"required\":false}]"
-            }
-          },
-          {
             "name": "dp_is_private",
             "description": "Checks if the data product is private",
             "type": "script-dp_is_private_policy.js",
@@ -2281,28 +2224,6 @@
             "config": {
               "scopes": "[\"data-product:read\",\"data-product:add\",\"data-product:delete\",\"data-product:update\"]",
               "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"super_admin_policy\"]"
-            }
-          },
-          {
-            "name": "Dataspace Publication Approval",
-            "description": "Dataspace approval scopes for the tenant's dataspace_manager only (role + tenant Keycloak group membership). super_admin and organization_admin alone are excluded; separate from Data Product Management (SPEED-511, SPEED-1243).",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "AFFIRMATIVE",
-            "config": {
-              "scopes": "[\"dataspace-publication:read\",\"dataspace-publication:approve\"]",
-              "applyPolicies": "[\"dataspace_manager_policy\"]"
-            }
-          },
-          {
-            "name": "Dataspace Role Granting",
-            "description": "Hands a tenant's dataspace_manager and dataspace_user roles to its own members: organization_owner_policy only, so the tenant's organization admin grants and the host (super_admin) does not (SPEED-474 / SPEED-1243).",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "AFFIRMATIVE",
-            "config": {
-              "scopes": "[\"dataspace-role:update\"]",
-              "applyPolicies": "[\"organization_owner_policy\"]"
             }
           },
           {
@@ -2532,21 +2453,6 @@
             "name": "data-product:update",
             "iconUri": "",
             "displayName": "data-product:update"
-          },
-          {
-            "name": "dataspace-publication:read",
-            "iconUri": "",
-            "displayName": "List the dataspace publications awaiting your approval"
-          },
-          {
-            "name": "dataspace-publication:approve",
-            "iconUri": "",
-            "displayName": "Decide a dataspace publication as its dataspace_manager"
-          },
-          {
-            "name": "dataspace-role:update",
-            "iconUri": "",
-            "displayName": "Grant or revoke a tenant's dataspace roles"
           },
           {
             "name": "organization:read",

@@ -141,7 +141,8 @@ export default function ProductCard({
     primaryAction = {
       label: t('dataProduct.list.viewDataProduct'),
       icon: <Eye className="w-4 h-4" />,
-      onClick: () => router.push(`/data-products/${productId}`),
+      onClick: () =>
+        router.push(`/data-products/${productId}?from=my-data-products`),
     };
     if (onDelete) {
       secondaryAction = (

@@ -1221,7 +1221,9 @@
       "error": "Échec de la création du produit de données. Veuillez réessayer."
     },
     "back": "Retour",
-    "backTitle": "Retour à la liste des produits de données",
+    "backTitle": "Retour à mes produits de données",
+    "backToCatalog": "Retour au catalogue de données",
+    "backToHome": "Retour à l'accueil",
     "dataMap": {
       "dataMap": "Carte de données",
       "dataProduct": "Produit de données",

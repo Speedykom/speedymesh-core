@@ -35,15 +35,25 @@ const SEGMENT_LABELS: Record<string, string> = {
 interface BreadcrumbsContextValue {
   lastOverride: string | null;
   setLastOverride: (label: string | null) => void;
+  middleOverride: Breadcrumb[] | null;
+  setMiddleOverride: (crumbs: Breadcrumb[] | null) => void;
 }
 
 const BreadcrumbsContext = createContext<BreadcrumbsContextValue | null>(null);
 
 export const BreadcrumbsProvider = ({ children }: { children: ReactNode }) => {
   const [lastOverride, setLastOverride] = useState<string | null>(null);
+  const [middleOverride, setMiddleOverride] = useState<Breadcrumb[] | null>(
+    null
+  );
   const value = useMemo(
-    () => ({ lastOverride, setLastOverride }),
-    [lastOverride]
+    () => ({
+      lastOverride,
+      setLastOverride,
+      middleOverride,
+      setMiddleOverride,
+    }),
+    [lastOverride, middleOverride]
   );
   return createElement(BreadcrumbsContext.Provider, { value }, children);
 };
@@ -65,6 +75,7 @@ export const useBreadcrumbs = (): Breadcrumb[] => {
   const { t } = useTranslation();
   const ctx = useContext(BreadcrumbsContext);
   const lastOverride = ctx?.lastOverride ?? null;
+  const middleOverride = ctx?.middleOverride ?? null;
 
   return useMemo(() => {
     // asPath is more accurate than pathname for dynamic routes because it
@@ -105,8 +116,15 @@ export const useBreadcrumbs = (): Breadcrumb[] => {
       crumbs.push({ label, href: isLast ? undefined : href });
     });
 
+    // A page reached from several places can replace the steps between Home and
+    // its own crumb, so the trail names where the user came from instead of the
+    // route's own section.
+    if (middleOverride && crumbs.length > 2) {
+      return [crumbs[0], ...middleOverride, crumbs[crumbs.length - 1]];
+    }
+
     return crumbs;
-  }, [router.asPath, lastOverride, t]);
+  }, [router.asPath, lastOverride, middleOverride, t]);
 };
 
 /**
@@ -121,4 +139,28 @@ export const useSetLastBreadcrumb = (label: string | null | undefined) => {
     ctx.setLastOverride(label ?? null);
     return () => ctx.setLastOverride(null);
   }, [ctx, label]);
+};
+
+/**
+ * Replaces the breadcrumb steps between Home and the page's own (last) crumb.
+ * Pass `[]` for none, or `null` to keep the route-derived steps. `crumbs` can be
+ * a new array on every render: it is only re-applied when its content changes.
+ */
+export const useSetBreadcrumbMiddle = (crumbs: Breadcrumb[] | null) => {
+  const ctx = useContext(BreadcrumbsContext);
+  const key = crumbs
+    ? JSON.stringify(crumbs.map((crumb) => [crumb.label, crumb.href]))
+    : null;
+  useEffect(() => {
+    if (!ctx) return;
+    ctx.setMiddleOverride(
+      key
+        ? (JSON.parse(key) as [string, string | null][]).map(
+            ([label, href]) => ({ label, href: href ?? undefined })
+          )
+        : null
+    );
+    return () => ctx.setMiddleOverride(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ctx?.setMiddleOverride, key]);
 };

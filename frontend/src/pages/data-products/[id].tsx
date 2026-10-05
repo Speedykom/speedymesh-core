@@ -60,7 +60,14 @@ import ShareDataProductModal from '@/modules/data-product/components/ShareDataPr
 import EditDataProduct from '@/modules/data-product/views/edit';
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
-import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
+import {
+  useSetBreadcrumbMiddle,
+  useSetLastBreadcrumb,
+} from '@/common/hooks/use-breadcrumbs';
+import {
+  DATA_PRODUCT_ORIGINS,
+  parseDataProductOrigin,
+} from '@/modules/data-product/utils/origin';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import { getPublicEnv } from '@/common/config/public-env';
@@ -571,13 +578,31 @@ export default function DataProductDetailsPage() {
 
   const { hasPermission: hasOrgScopePermission } = usePermission();
 
-  const backToList = useCallback(
-    () =>
-      router.push(
-        router.query.from === 'catalog' ? '/data-catalog' : '/data-products'
-      ),
-    [router]
+  // Where the user opened this product from decides what Back says and does,
+  // and the middle step of the breadcrumbs: a product opened from the Data
+  // Catalog must not look like one of "My Data Products". With no known origin
+  // (a notification, an access request...) Back returns to the page the user was
+  // on, or to My Data Products when there is none (a link opened in a new tab).
+  const origin = parseDataProductOrigin(router.query.from);
+  const backLabel = t(
+    origin ? DATA_PRODUCT_ORIGINS[origin].backLabelKey : 'dataProduct.back'
   );
+  const originCrumb = origin ? DATA_PRODUCT_ORIGINS[origin].crumb : null;
+  useSetBreadcrumbMiddle(
+    originCrumb
+      ? [{ label: t(originCrumb.labelKey), href: originCrumb.href }]
+      : []
+  );
+
+  const backToList = useCallback(() => {
+    if (origin) {
+      router.push(DATA_PRODUCT_ORIGINS[origin].href);
+    } else if (window.history.length > 1) {
+      router.back();
+    } else {
+      router.push(DATA_PRODUCT_ORIGINS['my-data-products'].href);
+    }
+  }, [router, origin]);
 
   useEffect(() => {
     if (productError?.status === 401) {
@@ -602,7 +627,7 @@ export default function DataProductDetailsPage() {
       <Layout>
         <TopBar />
         <div className="flex flex-col gap-6 min-w-0 w-full">
-          <BackButton label={t('dataProduct.backTitle')} onClick={backToList} />
+          <BackButton label={backLabel} onClick={backToList} />
           <div className="bg-white rounded-[16px] border border-gray-200 min-h-[200px] flex items-center justify-center">
             <PageLoader />
           </div>
@@ -630,7 +655,7 @@ export default function DataProductDetailsPage() {
           title={t('dataProductDetails.productNotFound')}
           description={t('dataProductDetails.productNotFoundDescription')}
         >
-          <BackButton label={t('dataProduct.backTitle')} onClick={backToList} />
+          <BackButton label={backLabel} onClick={backToList} />
         </EmptyState>
       </div>
     </Layout>
@@ -651,7 +676,7 @@ export default function DataProductDetailsPage() {
             onRetry={refetchProduct}
             retryLabel={t('buttons.retry')}
             onHome={backToList}
-            homeLabel={t('dataProduct.backTitle')}
+            homeLabel={backLabel}
           />
         </div>
       </Layout>
@@ -687,7 +712,7 @@ export default function DataProductDetailsPage() {
             }}
             retryLabel={t('buttons.retry')}
             onHome={backToList}
-            homeLabel={t('dataProduct.backTitle')}
+            homeLabel={backLabel}
           />
         </div>
       </Layout>
@@ -746,7 +771,7 @@ export default function DataProductDetailsPage() {
         {/* Header */}
         <div className="flex flex-col gap-4">
           {/* Breadcrumb */}
-          <BackButton label={t('dataProduct.backTitle')} onClick={backToList} />
+          <BackButton label={backLabel} onClick={backToList} />
 
           {/* Title + meta (left) · Action buttons (right) */}
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">

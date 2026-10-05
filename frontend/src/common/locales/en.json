@@ -1225,7 +1225,9 @@
       "error": "Failed to create the data product. Please try again."
     },
     "back": "Back",
-    "backTitle": "Back to Data Products",
+    "backTitle": "Back to My Data Products",
+    "backToCatalog": "Back to Data Catalog",
+    "backToHome": "Back to Home",
     "dataMap": {
       "dataMap": "Data Map",
       "dataProduct": "Data Product",

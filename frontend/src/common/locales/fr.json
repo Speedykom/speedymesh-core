@@ -1169,7 +1169,7 @@
       "InvalidFilenameIncludeDatetime": "L'inclusion de la date et heure dans le nom de fichier doit être désactivée",
       "InvalidFilenameIncludeSplit": "L'inclusion du fractionnement dans le nom de fichier doit être désactivée",
       "InvalidFilenameIncludeTime": "L'inclusion de l'heure dans le nom de fichier doit être désactivée",
-      "OutputTransformNotConnected": "La transformation de sortie Parquet n'est pas encore connectée"
+      "OutputTransformNotConnected": "Ajoutez une transformation d'entrée et connectez-la à la sortie Parquet"
     },
     "tryDifferentSearch": "Essayez d'ajuster vos critères de recherche ou de filtre.",
     "noSearchResults": "Aucun pipeline ne correspond à « {{query}} ».",

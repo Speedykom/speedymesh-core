@@ -1173,7 +1173,7 @@
       "InvalidFilenameIncludeDatetime": "Include datetime in filename must be disabled",
       "InvalidFilenameIncludeSplit": "Include split in filename must be disabled",
       "InvalidFilenameIncludeTime": "Include time in filename must be disabled",
-      "OutputTransformNotConnected": "The output Parquet transform isn't connected yet"
+      "OutputTransformNotConnected": "Add an input transform and connect it to the Parquet output"
     },
     "tryDifferentSearch": "Try adjusting your search or filter criteria.",
     "noSearchResults": "No pipelines match \"{{query}}\".",

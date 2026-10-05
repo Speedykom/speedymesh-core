@@ -7,7 +7,10 @@ export default function ProcessChains() {
   return (
     <Layout>
       <TopBar />
-      <iframe src={getPublicEnv('NEXT_PUBLIC_HOP_UI')} />
+      <iframe
+        src={getPublicEnv('NEXT_PUBLIC_HOP_UI')}
+        sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals allow-downloads"
+      />
     </Layout>
   );
 }

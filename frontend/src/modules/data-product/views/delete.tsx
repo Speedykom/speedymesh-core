@@ -163,6 +163,7 @@ function AssociatedCharts({
                   style={{ textDecoration: 'underline' }}
                   href={`${getPublicEnv('NEXT_PUBLIC_SUPERSET_URL')}${chart.slice_url || '#'}`}
                   target="_blank"
+                  rel="noopener"
                 >
                   {chart.slice_name}
                 </Link>

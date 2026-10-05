@@ -4,13 +4,16 @@ set -e
 export VIRTUAL_ENV=/app/.venv
 export PATH="/app/.venv/bin:${PATH}"
 
+: "${SUPERSET_ADMIN_USERNAME:?SUPERSET_ADMIN_USERNAME must be set}"
+: "${SUPERSET_ADMIN_PASSWORD:?SUPERSET_ADMIN_PASSWORD must be set}"
+
 # Create superset admin user if it doesn't exist
 superset fab create-admin \
-  --username "${SUPERSET_ADMIN_USERNAME:-speedykom}" \
+  --username "${SUPERSET_ADMIN_USERNAME}" \
   --firstname "${SUPERSET_ADMIN_FIRSTNAME:-Superset}" \
   --lastname "${SUPERSET_ADMIN_LASTNAME:-Admin}" \
   --email "${SUPERSET_ADMIN_EMAIL:-hello@speedykom.de}" \
-  --password "${SUPERSET_ADMIN_PASSWORD:-speedykom}" || true
+  --password "${SUPERSET_ADMIN_PASSWORD}" || true
 
 superset db upgrade
 superset init

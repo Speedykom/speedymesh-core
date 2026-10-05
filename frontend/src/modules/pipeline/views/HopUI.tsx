@@ -703,6 +703,7 @@ export const HopUI = ({
                 synchronizeIframeViewport();
               }}
               title={name}
+              sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals allow-downloads"
             />
           </div>
         ) : (
@@ -824,6 +825,7 @@ export const HopUI = ({
                 synchronizeIframeViewport();
               }}
               title={name}
+              sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals allow-downloads"
             />
           </>
         ) : wsState === 'starting' ? (

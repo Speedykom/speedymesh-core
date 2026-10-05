@@ -140,7 +140,7 @@ def get_keycloak_admin():
         password=config["KEYCLOAK_ADMIN_PASSWORD"],
         realm_name=config["KEYCLOAK_REALM"],
         user_realm_name="master",
-        verify=False,
+        verify=settings.KEYCLOAK_SSL_VERIFY,
     )
 
 
@@ -238,8 +238,8 @@ def get_keycloak_openid(request=None) -> KeycloakOpenID:
         realm_name=realm,
         client_secret_key=client_secret_key,
         custom_headers=custom_headers,
-        verify=False,
-    )  # @todo : add env var for local dev
+        verify=settings.KEYCLOAK_SSL_VERIFY,
+    )
     return keycloak
 
 

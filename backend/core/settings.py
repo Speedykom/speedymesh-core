@@ -439,6 +439,41 @@ KEYCLOAK_CONFIG = {
     "KEYCLOAK_REDIRECT_URI": os.getenv("KEYCLOAK_REDIRECT_URI"),
 }
 
+
+def _resolve_keycloak_ssl_verify():
+    """What to pass as ``verify=`` on every Keycloak call (SPEED-536 / SPEED-888).
+
+    The backend's Keycloak clients passed ``verify=False``, so any certificate
+    was accepted on a channel that carries admin credentials and tokens.
+
+    airflow/webserver_config.py already implements this, and its docstring
+    names this setting as the shared shape: an explicit CA bundle wins,
+    otherwise verification is on unless it is switched off on purpose. Keeping
+    the two in step is the point - the platform gets one mechanism, not two.
+    ``requests`` accepts either a bool or a path.
+
+    Only local development needs the bundle, because it terminates TLS with a
+    self-signed CA. Dev and production use real certificates, where the system
+    trust store is already correct and no path has to be configured.
+    """
+    bundle = os.getenv("KEYCLOAK_CA_BUNDLE", "").strip()
+    if bundle:
+        if not os.path.isfile(bundle):
+            # Fail at import rather than leaving it to requests, which raises
+            # an OSError on the first login and reads like an unrelated crash.
+            raise ImproperlyConfigured(
+                f"KEYCLOAK_CA_BUNDLE points at {bundle!r}, which is not a readable file "
+                "inside this container. Fix the path or the mount; refusing to "
+                "start with an unverifiable Keycloak channel."
+            )
+        return bundle
+
+    return not env.bool("KEYCLOAK_DISABLE_SSL_VERIFICATION", False)
+
+
+KEYCLOAK_CA_BUNDLE = os.getenv("KEYCLOAK_CA_BUNDLE", "")
+KEYCLOAK_SSL_VERIFY = _resolve_keycloak_ssl_verify()
+
 DEFAULT_FILE_STORAGE = "storages.backends.s3boto3.S3Boto3Storage"
 
 MEDIA_ROOT = os.path.join(BASE_DIR, "media")
@@ -494,3 +529,6 @@ CHANNEL_LAYERS = {
 APPEND_SLASH = False
 PROMETHEUS_METRICS_EXPORT_PORT = 8128
 PROMETHEUS_METRICS_EXPORT_ADDRESS = "0.0.0.0"
+
+PROMETHEUS_METRICS_BASIC_AUTH_USER = os.getenv("PROMETHEUS_METRICS_BASIC_AUTH_USER", "")
+PROMETHEUS_METRICS_BASIC_AUTH_PASSWORD = os.getenv("PROMETHEUS_METRICS_BASIC_AUTH_PASSWORD", "")

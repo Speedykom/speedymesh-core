@@ -1616,6 +1616,7 @@
       },
       "status": {
         "awaitingReview": "En attente de revue",
+        "changesRequested": "Modifications demandées",
         "approved": "Approuvée",
         "rejected": "Rejetée",
         "refusedByDataspace": "Refusée par le dataspace",
@@ -1656,7 +1657,7 @@
       },
       "rejectModal": {
         "title": "Rejeter la publication",
-        "message": "Veuillez indiquer la raison du rejet de « {{name}} ». Le soumissionnaire sera informé de votre décision.",
+        "message": "Veuillez indiquer la raison du rejet de « {{name}} ». Le soumissionnaire verra cette raison.",
         "reasonLabel": "Motif du rejet",
         "placeholder": "Indiquez la raison du rejet…",
         "reasonRequired": "Veuillez indiquer une raison de rejet.",
@@ -1665,11 +1666,108 @@
         "submitting": "Envoi en cours…"
       }
     },
+    "teamApprovals": {
+      "heading": "Approbations d'équipe",
+      "subtitle": "Vérifiez les publications soumises par votre équipe avant leur envoi à l'évaluateur de l'organisation pour validation finale.",
+      "searchPlaceholder": "Rechercher un produit, un éditeur, un dataspace…",
+      "actionError": "Une erreur est survenue. Veuillez réessayer.",
+      "filtersLabel": "Filtres",
+      "clearAll": "Tout effacer",
+      "filters": {
+        "all": "Tous",
+        "awaitingReview": "En attente d'examen",
+        "changesRequested": "Modifications demandées",
+        "approved": "Approuvée",
+        "rejected": "Rejetée"
+      },
+      "table": {
+        "publication": "Publication",
+        "submittedBy": "Soumis par",
+        "dataspace": "Dataspace",
+        "submitted": "Soumis",
+        "status": "Statut",
+        "actions": "Actions"
+      },
+      "status": {
+        "awaitingReview": "En attente d'examen",
+        "changesRequested": "Modifications demandées",
+        "approved": "Approuvée",
+        "rejected": "Rejetée",
+        "refusedByDataspace": "Refusée par le dataspace",
+        "revoked": "Révoquée"
+      },
+      "actions": {
+        "view": "Voir",
+        "review": "Examiner"
+      },
+      "emptyState": {
+        "title": "Aucune publication trouvée",
+        "description": "Aucune publication ne correspond à vos filtres actuels."
+      },
+      "successForwarded": {
+        "title": "Transmis à l'évaluateur de l'organisation",
+        "message": "« {{name}} » a été envoyé à l'évaluateur de l'organisation pour validation finale."
+      },
+      "successChangesRequested": {
+        "title": "Modifications demandées",
+        "message": "« {{name}} » a été renvoyé au soumissionnaire pour modifications."
+      },
+      "successRejected": {
+        "title": "Publication rejetée",
+        "message": "« {{name}} » a été rejetée."
+      },
+      "closeButton": "Fermer",
+      "requestChangesModal": {
+        "title": "Demander des modifications",
+        "message": "Veuillez indiquer la raison de la demande de modifications pour « {{name}} ». Le soumissionnaire verra cette raison.",
+        "reasonLabel": "Raison de la demande de modifications",
+        "placeholder": "Indiquez ce qui doit changer…",
+        "reasonRequired": "Veuillez indiquer une raison pour la demande de modifications.",
+        "cancel": "Annuler",
+        "submit": "Envoyer",
+        "submitting": "Envoi en cours…"
+      },
+      "reviewModal": {
+        "domainLabel": "Domaine",
+        "dataspaceLabel": "Dataspace",
+        "dataTab": "Données",
+        "policyTab": "Politique",
+        "rowCount": "{{count}} lignes",
+        "recordsLabel": "Enregistrements",
+        "sizeLabel": "Taille",
+        "sampleNote": "Affichage d'un échantillon de lignes du produit de données sous-jacent.",
+        "noPreview": "Aucun aperçu des données disponible pour cette publication.",
+        "policyTypePermission": "Peut",
+        "policyTypeProhibition": "Ne doit pas",
+        "policyTypeDuty": "Doit",
+        "policyActionUse": "Utiliser",
+        "policyActionRead": "Lire",
+        "policyActionDistribute": "Distribuer",
+        "policyActionModify": "Modifier",
+        "policyActionReproduce": "Reproduire",
+        "policyActionAggregate": "Agréger",
+        "policyActionAnonymize": "Anonymiser",
+        "policyActionExtract": "Extraire",
+        "policyActionTransfer": "Transférer",
+        "policyRulesLabel": "Règles de la politique",
+        "noPolicyRules": "Aucune règle de politique enregistrée pour cette publication.",
+        "reviewerCommentLabel": "Commentaire pour l'évaluateur de l'organisation (facultatif)",
+        "reviewerCommentHint": "Visible uniquement par l'évaluateur de l'organisation — jamais montré au rédacteur.",
+        "forwardNote": "Ceci l'envoie à l'évaluateur de l'organisation pour validation finale — ce n'est pas encore actif.",
+        "rejectedTitle": "Motif du rejet",
+        "changesRequestedTitle": "Modifications demandées",
+        "rejectButton": "Rejeter",
+        "requestChangesButton": "Demander des modifications",
+        "forwardButton": "Transmettre à l'évaluateur de l'organisation",
+        "closeButton": "Fermer"
+      }
+    },
     "tabs": {
       "overview": "Aperçu",
       "catalogue": "Catalogue",
       "requestsSent": "Demandes envoyées",
       "myShares": "Mes partages",
+      "teamApprovals": "Approbations d'équipe",
       "approvals": "Approbations",
       "requestsReceived": "Demandes reçues",
       "audit": "Audit"
@@ -1849,6 +1947,7 @@
     },
     "publicationsList": {
       "statusPendingApproval": "En attente d'approbation",
+      "statusChangesRequested": "Modifications demandées",
       "statusLive": "En ligne",
       "statusRejected": "Rejeté",
       "statusRefusedByDataspace": "Refusé par le dataspace",
@@ -2112,6 +2211,7 @@
     },
     "publicationDetail": {
       "statusPendingApproval": "En attente d'approbation",
+      "statusChangesRequested": "Modifications demandées",
       "statusLive": "En ligne",
       "statusRejected": "Rejeté",
       "statusRefusedByDataspace": "Refusé par le dataspace",
@@ -2189,6 +2289,7 @@
       "revokeButton": "Révoquer",
       "republishButton": "Republier",
       "approvalRejectedHeading": "Approbation rejetée",
+      "changesRequestedHeading": "Modifications demandées par l'évaluateur d'équipe",
       "refusedByDataspaceHeading": "Refusé par le dataspace après approbation",
       "overviewTab": "Aperçu",
       "requestsTab": "Demandes",

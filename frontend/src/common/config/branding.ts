@@ -364,6 +364,17 @@ const DEFAULTS: BrandingConfig = {
       order: 40,
     },
     {
+      key: 'dataspace-team-approvals',
+      title: 'dataspace.tabs.teamApprovals',
+      href: '/dataspace/team-approvals',
+      icon: 'ClipboardCheck',
+      scope: '',
+      allowedRole: ['team_admin'],
+      module: 'dataspace',
+      section: 'dataspace',
+      order: 45,
+    },
+    {
       key: 'dataspace-approvals',
       title: 'dataspace.tabs.approvals',
       href: '/dataspace/approvals',

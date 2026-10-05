@@ -27,6 +27,11 @@ const APPROVAL_SCOPE: PublicationStatus[] = [
 ];
 
 const STATUS_META: Record<PublicationStatus, string> = {
+  // Not part of APPROVAL_SCOPE below — an org admin never actually sees
+  // these statuses — but the map must stay exhaustive over
+  // PublicationStatus.
+  PENDING_TEAM_REVIEW: 'pending',
+  CHANGES_REQUESTED: 'deprecated',
   PENDING_APPROVAL: 'pending',
   APPROVED: 'approved',
   REJECTED: 'denied',
@@ -42,6 +47,8 @@ export default function ApprovalsView() {
   const { data: policies } = usePolicies();
 
   const STATUS_LABEL: Record<PublicationStatus, string> = {
+    PENDING_TEAM_REVIEW: t('dataspace.approvals.status.awaitingReview'),
+    CHANGES_REQUESTED: t('dataspace.approvals.status.changesRequested'),
     PENDING_APPROVAL: t('dataspace.approvals.status.awaitingReview'),
     APPROVED: t('dataspace.approvals.status.approved'),
     REJECTED: t('dataspace.approvals.status.rejected'),

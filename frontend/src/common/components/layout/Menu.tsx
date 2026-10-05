@@ -19,6 +19,7 @@ import {
   Send,
   Package,
   CheckSquare,
+  ClipboardCheck,
   ScrollText,
   Layers,
 } from 'lucide-react';
@@ -57,6 +58,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   Send,
   Package,
   CheckSquare,
+  ClipboardCheck,
   ScrollText,
 };
 

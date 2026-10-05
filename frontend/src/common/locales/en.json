@@ -1616,6 +1616,7 @@
       },
       "status": {
         "awaitingReview": "Awaiting review",
+        "changesRequested": "Changes requested",
         "approved": "Approved",
         "rejected": "Rejected",
         "refusedByDataspace": "Refused by dataspace",
@@ -1656,7 +1657,7 @@
       },
       "rejectModal": {
         "title": "Reject publication",
-        "message": "Please provide a reason for rejecting \"{{name}}\". The submitter will be notified of your decision.",
+        "message": "Please provide a reason for rejecting \"{{name}}\". The submitter will see this reason.",
         "reasonLabel": "Reason for rejection",
         "placeholder": "Enter your reason for rejection…",
         "reasonRequired": "Please enter a reason for rejection.",
@@ -1665,11 +1666,108 @@
         "submitting": "Submitting…"
       }
     },
+    "teamApprovals": {
+      "heading": "Team Approvals",
+      "subtitle": "Review publications submitted by your team before they go to the organization reviewer for final approval.",
+      "searchPlaceholder": "Search product, publisher, dataspace…",
+      "actionError": "Something went wrong. Please try again.",
+      "filtersLabel": "Filters",
+      "clearAll": "Clear all",
+      "filters": {
+        "all": "All",
+        "awaitingReview": "Awaiting review",
+        "changesRequested": "Changes requested",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "table": {
+        "publication": "Publication",
+        "submittedBy": "Submitted by",
+        "dataspace": "Dataspace",
+        "submitted": "Submitted",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "status": {
+        "awaitingReview": "Awaiting review",
+        "changesRequested": "Changes requested",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "refusedByDataspace": "Refused by dataspace",
+        "revoked": "Revoked"
+      },
+      "actions": {
+        "view": "View",
+        "review": "Review"
+      },
+      "emptyState": {
+        "title": "No publications found",
+        "description": "No publications match your current filters."
+      },
+      "successForwarded": {
+        "title": "Forwarded to organization reviewer",
+        "message": "\"{{name}}\" has been sent to the organization reviewer for final approval."
+      },
+      "successChangesRequested": {
+        "title": "Changes requested",
+        "message": "\"{{name}}\" has been sent back to the submitter for changes."
+      },
+      "successRejected": {
+        "title": "Publication rejected",
+        "message": "\"{{name}}\" has been rejected."
+      },
+      "closeButton": "Close",
+      "requestChangesModal": {
+        "title": "Request changes",
+        "message": "Please provide a reason for requesting changes to \"{{name}}\". The submitter will see this reason.",
+        "reasonLabel": "Reason for requesting changes",
+        "placeholder": "Enter what needs to change…",
+        "reasonRequired": "Please enter a reason for requesting changes.",
+        "cancel": "Cancel",
+        "submit": "Submit",
+        "submitting": "Submitting…"
+      },
+      "reviewModal": {
+        "domainLabel": "Domain",
+        "dataspaceLabel": "Dataspace",
+        "dataTab": "Data",
+        "policyTab": "Policy",
+        "rowCount": "{{count}} rows",
+        "recordsLabel": "Records",
+        "sizeLabel": "Size",
+        "sampleNote": "Showing a sample of rows from the underlying data product.",
+        "noPreview": "No data preview available for this publication.",
+        "policyTypePermission": "May",
+        "policyTypeProhibition": "Must not",
+        "policyTypeDuty": "Must",
+        "policyActionUse": "Use",
+        "policyActionRead": "Read",
+        "policyActionDistribute": "Distribute",
+        "policyActionModify": "Modify",
+        "policyActionReproduce": "Reproduce",
+        "policyActionAggregate": "Aggregate",
+        "policyActionAnonymize": "Anonymize",
+        "policyActionExtract": "Extract",
+        "policyActionTransfer": "Transfer",
+        "policyRulesLabel": "Policy rules",
+        "noPolicyRules": "No policy rules recorded for this publication.",
+        "reviewerCommentLabel": "Comment for the organization reviewer (optional)",
+        "reviewerCommentHint": "Visible to the organization reviewer only — never shown to the drafter.",
+        "forwardNote": "This sends it to the organization reviewer for final approval — it isn't live yet.",
+        "rejectedTitle": "Reason for rejection",
+        "changesRequestedTitle": "Changes requested",
+        "rejectButton": "Reject",
+        "requestChangesButton": "Request changes",
+        "forwardButton": "Forward to organization reviewer",
+        "closeButton": "Close"
+      }
+    },
     "tabs": {
       "overview": "Overview",
       "catalogue": "Catalogue",
       "requestsSent": "Requests I sent",
       "myShares": "My shares",
+      "teamApprovals": "Team Approvals",
       "approvals": "Approvals",
       "requestsReceived": "Requests I received",
       "audit": "Audit"
@@ -1849,6 +1947,7 @@
     },
     "publicationsList": {
       "statusPendingApproval": "Pending approval",
+      "statusChangesRequested": "Changes requested",
       "statusLive": "Live",
       "statusRejected": "Rejected",
       "statusRefusedByDataspace": "Refused by dataspace",
@@ -2112,6 +2211,7 @@
     },
     "publicationDetail": {
       "statusPendingApproval": "Pending approval",
+      "statusChangesRequested": "Changes requested",
       "statusLive": "Live",
       "statusRejected": "Rejected",
       "statusRefusedByDataspace": "Refused by dataspace",
@@ -2189,6 +2289,7 @@
       "revokeButton": "Revoke",
       "republishButton": "Republish",
       "approvalRejectedHeading": "Approval rejected",
+      "changesRequestedHeading": "Changes requested by the team reviewer",
       "refusedByDataspaceHeading": "Refused by the dataspace after approval",
       "overviewTab": "Overview",
       "requestsTab": "Requests",

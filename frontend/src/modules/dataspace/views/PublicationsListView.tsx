@@ -22,6 +22,7 @@ import {
   Clock,
   XCircle,
   ShieldAlert,
+  Pencil,
 } from 'lucide-react';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { EmptyState } from '@/common/components/ui/EmptyState';
@@ -64,11 +65,27 @@ const PUBLICATION_STATUS_STYLE: Record<
   PublicationStatus,
   { labelKey: string; cls: string; iconBg: string; icon: typeof Clock }
 > = {
+  // Same visual treatment as PENDING_APPROVAL — from the submitter's own
+  // view both stages just read as "still pending."
+  PENDING_TEAM_REVIEW: {
+    labelKey: 'dataspace.publicationsList.statusPendingApproval',
+    cls: 'bg-amber-50 text-amber-700 border border-amber-200',
+    iconBg: 'bg-amber-100',
+    icon: Clock,
+  },
   PENDING_APPROVAL: {
     labelKey: 'dataspace.publicationsList.statusPendingApproval',
     cls: 'bg-amber-50 text-amber-700 border border-amber-200',
     iconBg: 'bg-amber-100',
     icon: Clock,
+  },
+  // Distinct from the other pending states: this one is back in the
+  // drafter's own court, not awaiting anyone else's review.
+  CHANGES_REQUESTED: {
+    labelKey: 'dataspace.publicationsList.statusChangesRequested',
+    cls: 'bg-amber-50 text-amber-700 border border-amber-200',
+    iconBg: 'bg-amber-100',
+    icon: Pencil,
   },
   APPROVED: {
     labelKey: 'dataspace.publicationsList.statusLive',
@@ -157,7 +174,10 @@ function matchesSearch(p: Publication, search: string) {
 }
 
 function matchesFilter(p: Publication, key: FilterKey) {
-  if (key === 'pending') return p.status === 'PENDING_APPROVAL';
+  if (key === 'pending')
+    return (
+      p.status === 'PENDING_APPROVAL' || p.status === 'PENDING_TEAM_REVIEW'
+    );
   if (key === 'live')
     return p.status === 'APPROVED' && p.visibility === 'LISTED';
   if (key === 'unlisted')

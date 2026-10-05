@@ -131,9 +131,14 @@ export function useDataspaceRole(): DataspaceRole {
   return MOCK_ROLE;
 }
 
+// Checks the roles list, not the single primary `role` field: dataspace
+// roles are additive, so someone holding
+// both organization_admin and dataspace_manager must still be recognized as
+// an org admin here, regardless of which role the backend reports as
+// primary.
 export function useIsDataspaceOrgAdmin(): boolean {
   const { data: roleData } = useGetRealmRoleOfUserQuery();
-  return roleData?.user_data.role === 'organization_admin';
+  return !!roleData?.user_data.realm_roles?.includes('organization_admin');
 }
 
 // Mock "who am I" — matches submittedBy in MOCK_PUBLICATIONS so self-approval

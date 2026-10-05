@@ -1,4 +1,13 @@
 export type PublicationStatus =
+  // First stage of the two-stage flow: submitted, awaiting the submitter's
+  // own team reviewer (team_admin). Per the dataspace approval-authority
+  // Tenant approval authority:
+  // team review has three outcomes — approve (forwards to PENDING_APPROVAL,
+  // the organization reviewer's stage, decided in ApprovalsView — the same
+  // record, not a separate one), request changes (CHANGES_REQUESTED, sends
+  // it back to the drafter), or reject.
+  | 'PENDING_TEAM_REVIEW'
+  | 'CHANGES_REQUESTED'
   | 'PENDING_APPROVAL'
   | 'APPROVED'
   | 'REJECTED'
@@ -43,11 +52,45 @@ export interface PolicyTemplate {
   clauses: PolicyClause[];
 }
 
+// The action vocabulary offered when editing a policy by hand — a subset of
+// ODRL's own action vocabulary (https://www.w3.org/TR/odrl-vocab/#term-action),
+// narrowed to the ones that make sense for a data product access policy.
+// Matches the vocabulary introduced in PR #1291's publish wizard, so the
+// same rule shape/edit actions read the same wherever a policy is edited.
+export type OdrlAction =
+  | 'use'
+  | 'read'
+  | 'distribute'
+  | 'modify'
+  | 'reproduce'
+  | 'aggregate'
+  | 'anonymize'
+  | 'extract'
+  | 'transfer';
+
+// One rule in a hand-edited (non-template) policy. `constraint` is a single
+// free-text qualifier (e.g. "within EU only") rather than a structured ODRL
+// leftOperand/operator/rightOperand triple — simpler to author, and neither
+// this screen nor the publish wizard submits to a real endpoint yet.
+export interface CustomPolicyRule {
+  id: string;
+  type: PolicyClauseType;
+  action: OdrlAction;
+  constraint?: string;
+}
+
 export interface Dataspace {
   id: string;
   name: string;
   description: string;
   memberCount: number;
+}
+
+export interface PublicationSamplePreview {
+  rowCount: number;
+  sizeLabel: string;
+  columns: { key: string; type: string }[];
+  rows: Record<string, string>[];
 }
 
 export interface Publication {
@@ -68,6 +111,10 @@ export interface Publication {
   approvedBy?: string;
   approvedAt?: string;
   rejectedReason?: string;
+  // Set when a team reviewer sends a publication back to the drafter
+  // (CHANGES_REQUESTED) — shown to the drafter the same way rejectedReason
+  // is. Resubmitting isn't wired up yet; this only records why.
+  changesRequestedReason?: string;
   // Set automatically by the dataspace's own validation step, after our approval —
   // nobody types this; it's produced the same way a policy-check refusal is.
   dataspaceRefusedReason?: string;
@@ -79,6 +126,20 @@ export interface Publication {
   // Internal choice about how requests against this offer are handled — not part of
   // what the offer promises, so it never appears in the "what others will see" preview.
   requireManualReview?: boolean;
+  // Team-stage-only fields, populated while PENDING_TEAM_REVIEW. The team
+  // reviewer sees this sample to judge the request; the organization
+  // reviewer who decides the second stage sees metadata only, never this.
+  samplePreview?: PublicationSamplePreview;
+  // Per the approval-authority ADR, only the organization reviewer may add
+  // rules (narrowing use only) — the team reviewer never edits or deletes
+  // the drafter's own rules, only reviews them and comments.
+  customPolicyRules?: CustomPolicyRule[];
+  // Left by the team reviewer for the organization reviewer to read —
+  // visible to the organization reviewer only, never shown to the drafter.
+  // (Renamed from internalNoteForOrgAdmin: "org admin" was never accurate —
+  // the second stage is the organization reviewer role, not organization_admin,
+  // which carries no dataspace authority on its own.)
+  reviewerComment?: string;
 }
 
 export interface Transfer {

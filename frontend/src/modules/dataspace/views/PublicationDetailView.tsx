@@ -65,11 +65,28 @@ const PUBLICATION_STATUS_STYLE: Record<
   PublicationStatus,
   { labelKey: string; cls: string; iconBg: string; icon: typeof Clock }
 > = {
+  // Same visual treatment as PENDING_APPROVAL — from the submitter's own
+  // view both stages just read as "still pending," whichever team/org
+  // admin is currently sitting with it.
+  PENDING_TEAM_REVIEW: {
+    labelKey: 'dataspace.publicationDetail.statusPendingApproval',
+    cls: 'bg-amber-50 text-amber-700 border border-amber-200',
+    iconBg: 'bg-amber-100',
+    icon: Clock,
+  },
   PENDING_APPROVAL: {
     labelKey: 'dataspace.publicationDetail.statusPendingApproval',
     cls: 'bg-amber-50 text-amber-700 border border-amber-200',
     iconBg: 'bg-amber-100',
     icon: Clock,
+  },
+  // Distinct from the other pending states: this one is back in the
+  // drafter's own court, not awaiting anyone else's review.
+  CHANGES_REQUESTED: {
+    labelKey: 'dataspace.publicationDetail.statusChangesRequested',
+    cls: 'bg-amber-50 text-amber-700 border border-amber-200',
+    iconBg: 'bg-amber-100',
+    icon: Pencil,
   },
   APPROVED: {
     labelKey: 'dataspace.publicationDetail.statusLive',
@@ -987,6 +1004,18 @@ export default function PublicationDetailView() {
           <p className="text-sm text-red-800">{publication.rejectedReason}</p>
         </div>
       )}
+
+      {publication.status === 'CHANGES_REQUESTED' &&
+        publication.changesRequestedReason && (
+          <div className="bg-amber-50 border border-amber-200 rounded-[12px] p-4 mb-6">
+            <p className="text-sm font-medium text-amber-900 mb-1">
+              {t('dataspace.publicationDetail.changesRequestedHeading')}
+            </p>
+            <p className="text-sm text-amber-800">
+              {publication.changesRequestedReason}
+            </p>
+          </div>
+        )}
 
       {publication.status === 'DATASPACE_REFUSED' &&
         publication.dataspaceRefusedReason && (

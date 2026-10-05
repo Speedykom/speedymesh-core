@@ -21,6 +21,8 @@ interface PublicationApprovalModalProps {
 }
 
 const STATUS_META: Record<PublicationStatus, string> = {
+  PENDING_TEAM_REVIEW: 'pending',
+  CHANGES_REQUESTED: 'deprecated',
   PENDING_APPROVAL: 'pending',
   APPROVED: 'approved',
   REJECTED: 'denied',
@@ -43,6 +45,8 @@ export function PublicationApprovalModal({
     publication?.status === 'PENDING_APPROVAL' && !isSelfSubmitted;
 
   const STATUS_LABEL: Record<PublicationStatus, string> = {
+    PENDING_TEAM_REVIEW: t('dataspace.approvals.status.awaitingReview'),
+    CHANGES_REQUESTED: t('dataspace.approvals.status.changesRequested'),
     PENDING_APPROVAL: t('dataspace.approvals.status.awaitingReview'),
     APPROVED: t('dataspace.approvals.status.approved'),
     REJECTED: t('dataspace.approvals.status.rejected'),

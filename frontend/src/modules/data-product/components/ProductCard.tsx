@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
 import EntityCard from '@/common/components/ui/EntityCard';
 import Button from '@/common/components/ui/Button';
+import AccessTypeBadge from './AccessTypeBadge';
 import { Status } from '@/common/components/ui/Status';
 
 interface ProductCardProps {
@@ -19,6 +20,7 @@ interface ProductCardProps {
   onSelect?: (productId: string) => void;
   disabled?: boolean;
   dagStatus?: string;
+  accessType?: string;
   onDelete?: () => void;
   variant?: 'grid' | 'list';
 }
@@ -36,6 +38,7 @@ export default function ProductCard({
   onSelect,
   disabled = false,
   dagStatus,
+  accessType,
   onDelete,
   variant = 'grid',
 }: ProductCardProps) {
@@ -65,6 +68,18 @@ export default function ProductCard({
       label: t('dataProduct.list.team'),
       value: disabled ? '···' : team,
     },
+    ...(accessType
+      ? [
+          {
+            label: t('dataProduct.list.accessTypeLabel'),
+            value: disabled ? (
+              '···'
+            ) : (
+              <AccessTypeBadge accessType={accessType} />
+            ),
+          },
+        ]
+      : []),
     ...(tags.length > 0 && !disabled
       ? [
           {
@@ -95,6 +110,20 @@ export default function ProductCard({
       label: t('dataProduct.list.team'),
       value: disabled ? '···' : team,
     },
+    ...(accessType
+      ? [
+          {
+            // Short: a list item is capped in width, and "Type d'accès" next to
+            // "Équipe Seulement" does not fit.
+            label: t('dataProduct.list.accessTypeShort'),
+            value: disabled ? (
+              '···'
+            ) : (
+              <AccessTypeBadge accessType={accessType} />
+            ),
+          },
+        ]
+      : []),
     {
       label: t('dataProduct.list.lastUpdate'),
       value: disabled ? '···' : update,

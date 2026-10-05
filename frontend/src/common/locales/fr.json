@@ -1241,6 +1241,7 @@
     },
     "list": {
       "accessTypeLabel": "Type d'accès",
+      "accessTypeShort": "Accès",
       "addNewDataProduct": "Créer un produit de données",
       "all": "Tous",
       "consumers": "Consommateur(s):",

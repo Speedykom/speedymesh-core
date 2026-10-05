@@ -58,6 +58,7 @@ import { PageLoader } from '@/common/components/ui/PageLoader';
 import { StatCard } from '@/common/components/ui/StatCard';
 import ShareDataProductModal from '@/modules/data-product/components/ShareDataProduct';
 import EditDataProduct from '@/modules/data-product/views/edit';
+import AccessTypeBadge from '@/modules/data-product/components/AccessTypeBadge';
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 import {
@@ -527,8 +528,6 @@ export default function DataProductDetailsPage() {
   const isConsumer = () => hasPermission(DataProductScope.consume);
 
   const isPublic = dataProduct?.access_type === 'public';
-  const isPrivate = dataProduct?.access_type === 'private';
-  const isTeamOnly = dataProduct?.access_type === 'teamonly';
 
   const { data: myRequestsData, refetch: refetchMyAccessRequests } =
     useGetMyAccessRequestsQuery();
@@ -778,21 +777,7 @@ export default function DataProductDetailsPage() {
             <div className="flex flex-col gap-3 min-w-0">
               <PageHeading title={dataProduct.name} className="mb-0" />
               <div className="flex items-center gap-2 flex-wrap">
-                {isPublic && (
-                  <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-green-50 text-green-700 border border-green-200">
-                    {t('accessType.public')}
-                  </span>
-                )}
-                {isPrivate && (
-                  <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-red-50 text-red-700 border border-red-200">
-                    {t('accessType.private')}
-                  </span>
-                )}
-                {isTeamOnly && (
-                  <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-                    {t('accessType.teamOnly')}
-                  </span>
-                )}
+                <AccessTypeBadge accessType={dataProduct.access_type} />
               </div>
             </div>
 

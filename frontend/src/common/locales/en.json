@@ -1245,6 +1245,7 @@
     },
     "list": {
       "accessTypeLabel": "Access Type",
+      "accessTypeShort": "Access",
       "addNewDataProduct": "Create Data Product",
       "all": "All",
       "consumers": "Consumer(s):",

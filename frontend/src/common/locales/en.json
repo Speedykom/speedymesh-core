@@ -1195,6 +1195,7 @@
       "error": "Error",
       "unknown": "Unknown"
     },
+    "tags": "Tags",
     "add": {
       "accessType": "Access Type",
       "addNewTag": "Add New Tag",

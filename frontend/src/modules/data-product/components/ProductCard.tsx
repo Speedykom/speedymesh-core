@@ -68,7 +68,7 @@ export default function ProductCard({
     ...(tags.length > 0 && !disabled
       ? [
           {
-            label: t('dataProduct.tags', { defaultValue: 'Tags' }),
+            label: t('dataProduct.tags'),
             value: (
               <span className="flex flex-wrap gap-1">
                 {tags.slice(0, 3).map((tag) => (

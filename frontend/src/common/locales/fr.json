@@ -1191,6 +1191,7 @@
       "error": "Erreur",
       "unknown": "Inconnu"
     },
+    "tags": "Étiquettes",
     "add": {
       "accessType": "Type d'accès",
       "addNewTag": "Ajouter un nouveau Tag",

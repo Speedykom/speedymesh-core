@@ -96,6 +96,14 @@ export interface NavItemConfig {
   // root link (e.g. Dataspace Overview at /dataspace), which would otherwise
   // stay highlighted on every page under it.
   exact?: boolean;
+  // Optional i18n key of a heading to list this item under (e.g.
+  // 'menu.groups.build'). Consecutive visible items sharing
+  // a group render under one heading; the heading disappears when none of its
+  // items are visible. Items without a group render ungrouped.
+  group?: string;
+  // Shows a count next to the link. 'pendingAccessRequests' is the number of
+  // access requests waiting for the user's decision.
+  badge?: 'pendingAccessRequests';
   // Ascending sort order within its section. The defaults leave gaps (10,
   // 20, 30, ...) so a deployment can insert an item between two existing
   // ones without renumbering the rest.
@@ -201,6 +209,7 @@ const DEFAULTS: BrandingConfig = {
       deniedRole: ['organization_admin'],
       module: 'dashboards',
       section: 'main',
+      group: 'menu.groups.explore',
       order: 20,
     },
     {
@@ -213,6 +222,7 @@ const DEFAULTS: BrandingConfig = {
       deniedRole: ['organization_admin'],
       module: 'charts',
       section: 'main',
+      group: 'menu.groups.explore',
       order: 30,
     },
     {
@@ -224,6 +234,7 @@ const DEFAULTS: BrandingConfig = {
       requiresMembership: true,
       deniedRole: ['organization_admin'],
       section: 'main',
+      group: 'menu.groups.explore',
       order: 40,
     },
     {
@@ -236,7 +247,8 @@ const DEFAULTS: BrandingConfig = {
       deniedRole: ['organization_admin'],
       module: 'data-products',
       section: 'main',
-      order: 50,
+      group: 'menu.groups.build',
+      order: 60,
     },
     {
       key: 'dataContracts',
@@ -248,6 +260,7 @@ const DEFAULTS: BrandingConfig = {
       deniedRole: ['organization_admin'],
       module: 'data-contracts',
       section: 'main',
+      group: 'menu.groups.build',
       order: 70,
     },
     {
@@ -259,6 +272,7 @@ const DEFAULTS: BrandingConfig = {
       deniedRole: ['super_admin', 'organization_admin'],
       module: 'pipelines',
       section: 'main',
+      group: 'menu.groups.build',
       order: 80,
     },
     {
@@ -271,7 +285,9 @@ const DEFAULTS: BrandingConfig = {
       deniedRole: ['organization_admin'],
       module: 'access-requests',
       section: 'main',
-      order: 90,
+      group: 'menu.groups.explore',
+      badge: 'pendingAccessRequests',
+      order: 50,
     },
 
     // Management items use allowedRole, not deniedRole, so they fail closed:
@@ -285,6 +301,7 @@ const DEFAULTS: BrandingConfig = {
       scope: '',
       allowedRole: ['super_admin', 'organization_admin', 'team_admin'],
       section: 'management',
+      group: 'managementSidebarMenu.managementBtn',
       order: 10,
     },
     {
@@ -295,6 +312,7 @@ const DEFAULTS: BrandingConfig = {
       scope: 'organization:read',
       allowedRole: ['super_admin'],
       section: 'management',
+      group: 'managementSidebarMenu.managementBtn',
       order: 20,
     },
     {
@@ -305,6 +323,7 @@ const DEFAULTS: BrandingConfig = {
       scope: 'team:read',
       allowedRole: ['organization_admin'],
       section: 'management',
+      group: 'managementSidebarMenu.managementBtn',
       order: 30,
     },
     {
@@ -315,6 +334,7 @@ const DEFAULTS: BrandingConfig = {
       scope: '',
       allowedRole: ['super_admin'],
       section: 'management',
+      group: 'managementSidebarMenu.managementBtn',
       order: 40,
     },
 
@@ -341,6 +361,7 @@ const DEFAULTS: BrandingConfig = {
       scope: '',
       module: 'dataspace',
       section: 'dataspace',
+      group: 'menu.groups.getData',
       order: 20,
     },
     {
@@ -351,6 +372,7 @@ const DEFAULTS: BrandingConfig = {
       scope: '',
       module: 'dataspace',
       section: 'dataspace',
+      group: 'menu.groups.getData',
       order: 30,
     },
     {
@@ -361,6 +383,7 @@ const DEFAULTS: BrandingConfig = {
       scope: '',
       module: 'dataspace',
       section: 'dataspace',
+      group: 'menu.groups.shareData',
       order: 40,
     },
     {
@@ -383,7 +406,8 @@ const DEFAULTS: BrandingConfig = {
       allowedRole: ['organization_admin'],
       module: 'dataspace',
       section: 'dataspace',
-      order: 50,
+      group: 'menu.groups.govern',
+      order: 60,
     },
     {
       key: 'dataspace-requests-received',
@@ -393,7 +417,8 @@ const DEFAULTS: BrandingConfig = {
       scope: '',
       module: 'dataspace',
       section: 'dataspace',
-      order: 60,
+      group: 'menu.groups.shareData',
+      order: 50,
     },
     {
       key: 'dataspace-audit',
@@ -403,6 +428,7 @@ const DEFAULTS: BrandingConfig = {
       scope: '',
       module: 'dataspace',
       section: 'dataspace',
+      group: 'menu.groups.govern',
       order: 70,
     },
   ],

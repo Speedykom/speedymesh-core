@@ -2640,6 +2640,14 @@
     "usersBtn": "Mon Équipe"
   },
   "menu": {
+    "pendingRequests": "{{count}} en attente",
+    "groups": {
+      "build": "Construire",
+      "explore": "Explorer",
+      "getData": "Obtenir des données",
+      "shareData": "Partager des données",
+      "govern": "Gouvernance"
+    },
     "accounts": "Comptes",
     "All": "Tout",
     "charts": "Graphiques",

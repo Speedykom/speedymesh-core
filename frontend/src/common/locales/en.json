@@ -2640,6 +2640,14 @@
     "usersBtn": "My Team"
   },
   "menu": {
+    "pendingRequests": "{{count}} pending",
+    "groups": {
+      "build": "Build",
+      "explore": "Explore",
+      "getData": "Get data",
+      "shareData": "Share data",
+      "govern": "Govern"
+    },
     "accessRequests": "Access Requests",
     "accounts": "Accounts",
     "All": "All",

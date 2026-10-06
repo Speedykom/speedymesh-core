@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Fragment } from 'react';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useTranslation } from 'react-i18next';
 import {
@@ -34,6 +34,7 @@ import { isModuleEnabled } from '@/common/utils/modules';
 import { isNavItemVisible } from '@/common/utils/navVisibility';
 import branding from '@/common/config/branding';
 import type { NavItemConfig } from '@/common/config/branding';
+import { useGetIncomingAccessRequestsQuery } from '@/modules/access-request/access-request';
 import { useDataspaceRole } from '@/modules/dataspace/hooks';
 
 // Allowlist of icons a theme's navigation[].icon may reference by name —
@@ -61,6 +62,12 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   ClipboardCheck,
   ScrollText,
 };
+
+// Keeps the current page visible when a long sidebar (e.g. the mobile drawer)
+// opens scrolled to the top. Module-level so React only calls it when a link
+// becomes active, not on every render.
+const scrollIntoViewIfNeeded = (el: HTMLElement | null) =>
+  el?.scrollIntoView({ block: 'nearest' });
 
 export const SideNavLinks = ({
   isOpen,
@@ -98,12 +105,27 @@ export const SideNavLinks = ({
       isModuleEnabled,
     });
 
-  const filteredManagementLinks = branding.navigation
-    .filter((item) => item.section === 'management')
-    .filter(isVisible)
-    .sort((a, b) => a.order - b.order);
+  // Main links first, then management, so management reads as the last
+  // group of the same list.
+  const sortedNav = (section: string) =>
+    branding.navigation
+      .filter((item) => (item.section ?? 'main') === section)
+      .filter(isVisible)
+      .sort((a, b) => a.order - b.order);
+  const mainItems = [...sortedNav('main'), ...sortedNav('management')];
 
-  const showManagementSection = filteredManagementLinks.length > 0;
+  // Only asked for when the link is shown, and never in the Dataspace sidebar.
+  const showsPendingBadge =
+    !inDataspace && mainItems.some((i) => i.badge === 'pendingAccessRequests');
+  const { data: incomingRequests } = useGetIncomingAccessRequestsQuery(
+    undefined,
+    { skip: !showsPendingBadge }
+  );
+  const badgeCounts: Record<string, number> = {
+    pendingAccessRequests:
+      incomingRequests?.access_requests?.filter((r) => r.status === 'PENDING')
+        .length ?? 0,
+  };
 
   const fromCatalog = router.query.from === 'catalog';
   // `exact` is for a section's root link (e.g. Dataspace Overview at
@@ -122,19 +144,11 @@ export const SideNavLinks = ({
   // full primary fill) so the sidebar stays quiet at a glance. The left
   // accent bar mirrors common navigation patterns and makes the current
   // section unmistakable when the sidebar is collapsed.
-  // Active items get extra vertical padding so they read as a deliberate
-  // "you are here" plate instead of a lightly-tinted background. Idle items
-  // keep the tighter padding so the list stays scannable.
   const itemBase = (active: boolean, open: boolean) =>
     [
       'group relative flex items-center rounded-lg text-[13px] font-medium transition-all duration-150',
-      open
-        ? active
-          ? 'gap-3 px-4 py-3'
-          : 'gap-3 px-3 py-2.5'
-        : active
-          ? 'justify-center py-3'
-          : 'justify-center py-2.5',
+      // Same size active or not, so the list doesn't shift on navigation.
+      open ? 'gap-3 px-3 py-2.5' : 'justify-center py-2.5',
       active
         ? 'bg-primary/10 text-primary shadow-sm'
         : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900',
@@ -148,15 +162,76 @@ export const SideNavLinks = ({
       />
     ) : null;
 
+  // Shared by the main and Dataspace sidebars: a link per item, with a
+  // heading (or, when narrow, a divider) wherever a new group starts.
+  const renderItems = (items: NavItemConfig[]) => {
+    const activeGroup = items.find((item) =>
+      isLinkActive(item.href, item.exact)
+    )?.group;
+    return items.map((item, index) => {
+      const active = isLinkActive(item.href, item.exact);
+      const Icon = NAV_ICONS[item.icon] ?? Layers;
+      const badgeCount = item.badge ? (badgeCounts[item.badge] ?? 0) : 0;
+      const badgeText = badgeCount > 99 ? '99+' : String(badgeCount);
+      const startsGroup =
+        !!item.group && item.group !== items[index - 1]?.group;
+      return (
+        <Fragment key={item.key}>
+          {startsGroup &&
+            (isOpen ? (
+              <p
+                className={`px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest select-none ${
+                  item.group === activeGroup ? 'text-gray-800' : 'text-gray-500'
+                } ${index > 0 ? 'pt-4' : ''}`}
+              >
+                {t(item.group as string)}
+              </p>
+            ) : (
+              <hr className="mx-3 my-3 border-gray-300" aria-hidden="true" />
+            ))}
+          <Link href={item.href} passHref legacyBehavior>
+            <a
+              ref={active ? scrollIntoViewIfNeeded : undefined}
+              className={itemBase(active, isOpen)}
+              title={isOpen ? undefined : t(item.title)}
+              aria-current={active ? 'page' : undefined}
+              onClick={onNavigate}
+            >
+              {activeAccent(active)}
+              <Icon
+                className={`w-[18px] h-[18px] flex-shrink-0 ${
+                  active ? '' : 'text-gray-500 group-hover:text-gray-700'
+                }`}
+                strokeWidth={active ? 2.25 : 2}
+              />
+              {isOpen && <span className="truncate">{t(item.title)}</span>}
+              {badgeCount > 0 && (
+                <span
+                  className={
+                    isOpen
+                      ? 'ml-auto min-w-[20px] rounded-full bg-primary px-1.5 text-center text-[11px] font-semibold leading-5 text-white'
+                      : 'absolute right-2 top-1.5 min-w-[16px] rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-4 text-white'
+                  }
+                  title={t('menu.pendingRequests', { count: badgeCount })}
+                >
+                  {badgeText}
+                  <span className="sr-only">
+                    {' '}
+                    {t('menu.pendingRequests', { count: badgeCount })}
+                  </span>
+                </span>
+              )}
+            </a>
+          </Link>
+        </Fragment>
+      );
+    });
+  };
+
   if (inDataspace) {
     // A user with no dataspace role sees no sections, only the note below.
     const dataspaceItems =
-      dataspaceRole === 'none'
-        ? []
-        : branding.navigation
-            .filter((item) => item.section === 'dataspace')
-            .filter(isVisible)
-            .sort((a, b) => a.order - b.order);
+      dataspaceRole === 'none' ? [] : sortedNav('dataspace');
     return (
       <nav className="px-3 py-6 space-y-10">
         <div className="space-y-2">
@@ -165,100 +240,16 @@ export const SideNavLinks = ({
               {t('menu.noDataspaceAccess')}
             </p>
           )}
-          {dataspaceItems.map((item) => {
-            const active = isLinkActive(item.href, item.exact);
-            const Icon = NAV_ICONS[item.icon] ?? Layers;
-            return (
-              <Link key={item.key} href={item.href} passHref legacyBehavior>
-                <a
-                  className={itemBase(active, isOpen)}
-                  title={isOpen ? undefined : t(item.title)}
-                  aria-current={active ? 'page' : undefined}
-                  onClick={onNavigate}
-                >
-                  {activeAccent(active)}
-                  <Icon
-                    className={`w-[18px] h-[18px] flex-shrink-0 ${
-                      active ? '' : 'text-gray-500 group-hover:text-gray-700'
-                    }`}
-                    strokeWidth={active ? 2.25 : 2}
-                  />
-                  {isOpen && <span className="truncate">{t(item.title)}</span>}
-                </a>
-              </Link>
-            );
-          })}
+          {renderItems(dataspaceItems)}
         </div>
       </nav>
     );
   }
 
-  const mainItems = branding.navigation
-    .filter((item) => (item.section ?? 'main') === 'main')
-    .filter(isVisible)
-    .sort((a, b) => a.order - b.order);
-
   return (
     <nav className="px-3 py-6 space-y-10">
       {mainItems.length > 0 && (
-        <div className="space-y-2">
-          {mainItems.map((item) => {
-            const active = isLinkActive(item.href, item.exact);
-            const Icon = NAV_ICONS[item.icon] ?? Layers;
-            return (
-              <Link key={item.key} href={item.href} passHref legacyBehavior>
-                <a
-                  className={itemBase(active, isOpen)}
-                  title={isOpen ? undefined : t(item.title)}
-                  aria-current={active ? 'page' : undefined}
-                  onClick={onNavigate}
-                >
-                  {activeAccent(active)}
-                  <Icon
-                    className={`w-[18px] h-[18px] flex-shrink-0 ${
-                      active ? '' : 'text-gray-500 group-hover:text-gray-700'
-                    }`}
-                    strokeWidth={active ? 2.25 : 2}
-                  />
-                  {isOpen && <span className="truncate">{t(item.title)}</span>}
-                </a>
-              </Link>
-            );
-          })}
-        </div>
-      )}
-
-      {showManagementSection && (
-        <div className="space-y-2">
-          {isOpen && (
-            <p className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest text-gray-400 select-none">
-              {t('managementSidebarMenu.managementBtn')}
-            </p>
-          )}
-          {filteredManagementLinks.map((link) => {
-            const active = isLinkActive(link.href);
-            const LinkIcon = NAV_ICONS[link.icon] ?? Layers;
-            return (
-              <Link key={link.key} href={link.href} passHref legacyBehavior>
-                <a
-                  className={itemBase(active, isOpen)}
-                  title={isOpen ? undefined : t(link.title)}
-                  aria-current={active ? 'page' : undefined}
-                  onClick={onNavigate}
-                >
-                  {activeAccent(active)}
-                  <LinkIcon
-                    className={`w-[18px] h-[18px] flex-shrink-0 ${
-                      active ? '' : 'text-gray-500 group-hover:text-gray-700'
-                    }`}
-                    strokeWidth={active ? 2.25 : 2}
-                  />
-                  {isOpen && <span className="truncate">{t(link.title)}</span>}
-                </a>
-              </Link>
-            );
-          })}
-        </div>
+        <div className="space-y-2">{renderItems(mainItems)}</div>
       )}
     </nav>
   );

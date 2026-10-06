@@ -194,14 +194,19 @@ export const dataProductApi: any = createApi({
         method: 'PUT',
         body: data,
       }),
-      invalidatesTags: [{ type: 'DataProduct', id: 'LIST' }],
+      // The whole DataProduct group, not just the list: the product's own page
+      // (and its preview, versions and lineage) provide the bare tag, which an
+      // id-only invalidation never matches, so they kept showing the old record.
+      invalidatesTags: ['DataProduct'],
     }),
     deleteDataProduct: builder.mutation<void, string>({
       query: (id) => ({
         url: `/dataproduct/${id}/`,
         method: 'DELETE',
       }),
-      invalidatesTags: [{ type: 'DataProduct', id: 'LIST' }],
+      // The whole group, like the update: the catalog provides the bare tag, so
+      // an id-only invalidation left a deleted product listed until a reload.
+      invalidatesTags: ['DataProduct'],
     }),
     listObjectVersions: builder.query<
       { status: string; versions: DataProductVersion[] },

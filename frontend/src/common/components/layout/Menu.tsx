@@ -77,7 +77,8 @@ export const SideNavLinks = ({
   const { data: userData } = useMeQuery('');
   const isUserInTeamOrOrg = userData?.team_org_membership;
 
-  const { data: roleData } = useGetRealmRoleOfUserQuery();
+  const { data: roleData, isLoading: isRoleLoading } =
+    useGetRealmRoleOfUserQuery();
   const userRealmRole = roleData?.user_data.role;
 
   // The Dataspace workspace (any /dataspace route) gets its own sidebar,
@@ -93,6 +94,7 @@ export const SideNavLinks = ({
       hasPermission,
       isUserInTeamOrOrg: !!isUserInTeamOrOrg,
       userRealmRole: userRealmRole ?? undefined,
+      isRoleLoading,
       isModuleEnabled,
     });
 

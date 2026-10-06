@@ -43,10 +43,6 @@
     {
       "files": [
         "src/common/components/ErrorBoundary.tsx",
-        "src/common/components/SuperAdmin/organizations-map.tsx",
-        "src/common/components/SuperAdmin/orgs-list.tsx",
-        "src/common/components/SuperAdmin/request-list.tsx",
-        "src/common/components/SuperAdmin/team-management.tsx",
         "src/common/components/layout/Layout.tsx",
         "src/modules/access-request/views/list.tsx",
         "src/modules/backup/components/BackupCard.tsx",
@@ -73,11 +69,7 @@
         "src/pages/data-catalog/index.tsx",
         "src/pages/home/activity.tsx",
         "src/pages/home/dashboard.tsx",
-        "src/pages/index.tsx",
-        "src/common/components/SuperAdmin/create-tenant-modal.tsx",
-        "src/common/components/SuperAdmin/remove-tenant-modal.tsx",
-        "src/common/components/SuperAdmin/suspend-tenant-modal.tsx",
-        "src/common/components/SuperAdmin/tenant-detail-drawer.tsx"
+        "src/pages/index.tsx"
       ],
       "rules": {
         "no-restricted-syntax": "off"

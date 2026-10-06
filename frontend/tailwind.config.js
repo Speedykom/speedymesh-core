@@ -168,12 +168,16 @@ module.exports = {
         },
 
         // Text color paired with default-palette pill backgrounds
-        // (blue-100/orange-100) in the data-contract badges.
+        // (blue-100/orange-100, or purple-50 for the SuperAdmin request
+        // count badge) in the data-contract and SuperAdmin badges.
         'pill-blue': {
           DEFAULT: c('pill-blue'),
         },
         'pill-orange': {
           DEFAULT: c('pill-orange'),
+        },
+        'pill-purple': {
+          DEFAULT: c('pill-purple'),
         },
       },
 

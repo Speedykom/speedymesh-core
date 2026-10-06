@@ -76,7 +76,7 @@ export default function RequestList() {
           <h1 className="font-semibold text-xl text-accent">
             {t('requestList.header')}
           </h1>
-          <Badge className="font-normal bg-[#F9F5FF] border-[#E4E7EC] border-[1px] text-[#6941C6] ">
+          <Badge className="font-normal bg-purple-50 border-tremor-border border-[1px] text-pill-purple ">
             {requests.length} {t('requestList.users')}
           </Badge>
         </div>

@@ -26,7 +26,7 @@ function Field({
         {label}
         {tooltip && <InfoTooltip content={tooltip} />}
       </span>
-      <div className="text-[14px] text-[#1f2937]">{children}</div>
+      <div className="text-[14px] text-gray-800">{children}</div>
     </div>
   );
 }

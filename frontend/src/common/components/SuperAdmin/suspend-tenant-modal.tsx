@@ -79,30 +79,30 @@ export default function SuspendTenantModal({
             leaveTo="opacity-0 scale-95"
           >
             <div className="relative w-full max-w-[560px] bg-white rounded-[16px] shadow-2xl p-6 flex flex-col gap-4">
-              <div className="flex flex-col gap-1 pb-4 border-b border-[#e5e7eb]">
+              <div className="flex flex-col gap-1 pb-4 border-b border-tremor-border">
                 <div className="flex items-center gap-2">
-                  <div className="w-9 h-9 bg-[#fef2f2] rounded-[10px] flex items-center justify-center shrink-0">
-                    <ShieldOff className="w-5 h-5 text-[#ef4444]" />
+                  <div className="w-9 h-9 bg-red-50 rounded-[10px] flex items-center justify-center shrink-0">
+                    <ShieldOff className="w-5 h-5 text-red-500" />
                   </div>
                   <Dialog.Title
                     as="h2"
-                    className="text-[18px] font-semibold text-[#1f2937] leading-6"
+                    className="text-[18px] font-semibold text-gray-800 leading-6"
                   >
                     {t('sovereignTenants.suspendModal.title')}
                   </Dialog.Title>
                 </div>
               </div>
-              <div className="flex items-start gap-3 px-4 py-3 bg-[#fff7ed] border border-[#fed7aa] rounded-[10px]">
-                <AlertTriangle className="w-4 h-4 text-[#f97316] shrink-0 mt-0.5" />
-                <p className="text-[13px] text-[#9a3412] leading-5">
+              <div className="flex items-start gap-3 px-4 py-3 bg-orange-50 border border-orange-200 rounded-[10px]">
+                <AlertTriangle className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
+                <p className="text-[13px] text-orange-800 leading-5">
                   {t('sovereignTenants.suspendModal.warning')}{' '}
                   {t('sovereignTenants.suspendModal.cannotUndo')}
                 </p>
               </div>
               <div>
-                <p className="text-[13px] text-[#6b7280] leading-5 mb-2">
+                <p className="text-[13px] text-tremor-content leading-5 mb-2">
                   {t('sovereignTenants.suspendModal.typeToConfirm')}{' '}
-                  <span className="font-semibold text-[#1f2937]">
+                  <span className="font-semibold text-gray-800">
                     &quot;{orgName}&quot;
                   </span>{' '}
                   {t('sovereignTenants.suspendModal.toConfirm')}
@@ -116,7 +116,7 @@ export default function SuspendTenantModal({
                   }
                   placeholder={orgName}
                   autoFocus
-                  className="w-full h-[42px] px-3 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#ef4444]/20 focus:border-[#ef4444] transition-colors"
+                  className="w-full h-[42px] px-3 bg-white border border-tremor-border rounded-[10px] text-[14px] text-gray-800 placeholder:text-tremor-content-subtle focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-colors"
                 />
                 {confirmInput.length > 0 && !canSuspend && (
                   <p className="mt-1.5 text-[12px] text-red-500">
@@ -131,11 +131,11 @@ export default function SuspendTenantModal({
                   data-testid="suspend-tenant-modal-error"
                 />
               )}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#e5e7eb]">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-tremor-border">
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="h-[38px] px-5 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#6b7280] hover:bg-gray-50 hover:text-[#1f2937] transition-colors"
+                  className="h-[38px] px-5 rounded-[10px] border border-tremor-border bg-white text-[14px] text-tremor-content hover:bg-gray-50 hover:text-gray-800 transition-colors"
                 >
                   {t('sovereignTenants.suspendModal.cancelButton')}
                 </button>
@@ -143,7 +143,7 @@ export default function SuspendTenantModal({
                   type="button"
                   onClick={handleConfirm}
                   disabled={!canSuspend || isLoading}
-                  className="h-[38px] px-5 rounded-[10px] bg-[#ef4444] hover:bg-[#dc2626] text-[14px] text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
+                  className="h-[38px] px-5 rounded-[10px] bg-red-500 hover:bg-red-600 text-[14px] text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
                 >
                   <ShieldOff className="w-4 h-4" />
                   {t('sovereignTenants.suspendModal.suspendButton')}

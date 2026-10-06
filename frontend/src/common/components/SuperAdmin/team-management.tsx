@@ -214,7 +214,7 @@ export default function TeamManagement({
                 <p className="text-[12px] text-amber-600 leading-tight">
                   {t('teamsPage.table.invitationSentTo')}
                 </p>
-                <p className="text-[13px] font-medium text-[#111827] leading-tight truncate mt-0.5">
+                <p className="text-[13px] font-medium text-tremor-content-strong leading-tight truncate mt-0.5">
                   {item.pending_invitation?.email}
                 </p>
               </div>
@@ -298,19 +298,19 @@ export default function TeamManagement({
           value: 'active',
           label: t('teamsPage.filterModal.active'),
           count: teamCounts.active,
-          dot: '#059669',
+          dot: 'rgb(var(--color-status-dot-success))',
         },
         {
           value: 'awaitingAdmin',
           label: t('teamsPage.filterModal.awaitingAdmin'),
           count: teamCounts.awaitingAdmin,
-          dot: '#d97706',
+          dot: 'rgb(var(--color-status-dot-warning))',
         },
         {
           value: 'noAdmin',
           label: t('teamsPage.filterModal.noAdmin'),
           count: teamCounts.noAdmin,
-          dot: '#9ca3af',
+          dot: 'rgb(var(--color-tremor-content-subtle))',
         },
       ],
     },
@@ -385,7 +385,7 @@ export default function TeamManagement({
       </div>
 
       {isLoading ? (
-        <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+        <div className="bg-white rounded-[16px] border border-tremor-border min-h-[200px] flex items-center justify-center">
           <PageLoader />
         </div>
       ) : filteredTeams.length === 0 && (search || hasActiveFilters) ? (

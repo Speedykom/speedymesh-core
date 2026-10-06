@@ -273,9 +273,11 @@ export default function OrganizationsMap() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center h-[500px] bg-[#f9fafb] rounded-[14px] gap-3">
+      <div className="flex flex-col items-center justify-center h-[500px] bg-tremor-background-muted rounded-[14px] gap-3">
         <PageLoader />
-        <p className="text-[14px] text-[#6b7280]">{t('OrgMap.loadingMap')}</p>
+        <p className="text-[14px] text-tremor-content">
+          {t('OrgMap.loadingMap')}
+        </p>
       </div>
     );
   }
@@ -309,7 +311,7 @@ export default function OrganizationsMap() {
       {/* Toolbar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
-          <h2 className="text-[16px] font-medium text-[#111827]">
+          <h2 className="text-[16px] font-medium text-tremor-content-strong">
             {t('OrgMap.networkTitle')}
           </h2>
           <span className="px-2 py-0.5 text-[12px] bg-primary-50 text-primary rounded-full font-semibold">
@@ -342,7 +344,7 @@ export default function OrganizationsMap() {
       {/* Canvas + Side panel */}
       <div className="flex flex-col lg:flex-row gap-3 h-auto lg:h-[520px]">
         {/* ReactFlow canvas */}
-        <div className="w-full lg:w-[65%] h-[420px] lg:h-full rounded-[14px] border border-[#e5e7eb] overflow-hidden">
+        <div className="w-full lg:w-[65%] h-[420px] lg:h-full rounded-[14px] border border-tremor-border overflow-hidden">
           {filteredOrganizations.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full bg-white">
               <EmptyState
@@ -388,18 +390,18 @@ export default function OrganizationsMap() {
                 variant={BackgroundVariant.Dots}
                 gap={20}
                 size={1}
-                color="#e5e7eb"
+                color="rgb(var(--color-tremor-border-default))"
               />
             </ReactFlow>
           )}
         </div>
 
         {/* Side panel */}
-        <div className="w-full lg:w-[35%] h-auto lg:h-full rounded-[14px] border border-[#e5e7eb] bg-white flex flex-col overflow-hidden">
+        <div className="w-full lg:w-[35%] h-auto lg:h-full rounded-[14px] border border-tremor-border bg-white flex flex-col overflow-hidden">
           {selectedOrg ? (
             /* Selected org detail */
             <div className="flex flex-col h-full">
-              <div className="px-4 pt-4 pb-3 border-b border-[#e5e7eb]">
+              <div className="px-4 pt-4 pb-3 border-b border-tremor-border">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-[10px] bg-primary flex items-center justify-center flex-shrink-0">
                     <span className="text-white font-bold text-base">
@@ -407,10 +409,10 @@ export default function OrganizationsMap() {
                     </span>
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[14px] font-medium text-[#111827] truncate">
+                    <p className="text-[14px] font-medium text-tremor-content-strong truncate">
                       {selectedOrg.name}
                     </p>
-                    <p className="text-[11px] text-[#9ca3af] font-mono truncate">
+                    <p className="text-[11px] text-tremor-content-subtle font-mono truncate">
                       {selectedOrg.path}
                     </p>
                   </div>
@@ -418,7 +420,7 @@ export default function OrganizationsMap() {
               </div>
               <div className="flex-1 overflow-y-auto p-4 space-y-4">
                 <div>
-                  <p className="text-[11px] font-semibold text-[#9ca3af] uppercase tracking-wide mb-2">
+                  <p className="text-[11px] font-semibold text-tremor-content-subtle uppercase tracking-wide mb-2">
                     {t('OrgMap.agreementsSection', {
                       count: selectedOrgAgreements.reduce(
                         (s, ag) => s + ag.count,
@@ -427,7 +429,7 @@ export default function OrganizationsMap() {
                     })}
                   </p>
                   {selectedOrgAgreements.length === 0 ? (
-                    <p className="text-[13px] text-[#9ca3af] italic">
+                    <p className="text-[13px] text-tremor-content-subtle italic">
                       {t('OrgMap.noAgreementsYet')}
                     </p>
                   ) : (
@@ -441,7 +443,7 @@ export default function OrganizationsMap() {
                             key={i}
                             className="flex items-center justify-between px-3 py-2 bg-primary-50 rounded-[8px]"
                           >
-                            <span className="text-[13px] font-medium text-[#374151] truncate">
+                            <span className="text-[13px] font-medium text-tremor-content-emphasis truncate">
                               {partner}
                             </span>
                             <span className="text-[11px] bg-primary text-white px-2 py-0.5 rounded-full font-semibold ml-2 flex-shrink-0">
@@ -454,10 +456,10 @@ export default function OrganizationsMap() {
                   )}
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold text-[#9ca3af] uppercase tracking-wide mb-1">
+                  <p className="text-[11px] font-semibold text-tremor-content-subtle uppercase tracking-wide mb-1">
                     {t('OrgMap.uniqueIdentifier')}
                   </p>
-                  <p className="text-[11px] text-[#6b7280] font-mono bg-[#f9fafb] rounded-[8px] p-2 break-all border border-[#e5e7eb]">
+                  <p className="text-[11px] text-tremor-content font-mono bg-tremor-background-muted rounded-[8px] p-2 break-all border border-tremor-border">
                     {selectedOrg.id}
                   </p>
                 </div>
@@ -466,7 +468,7 @@ export default function OrganizationsMap() {
           ) : (
             /* Stats */
             <div className="flex flex-col h-full p-4">
-              <p className="text-[11px] font-semibold text-[#9ca3af] uppercase tracking-wide mb-3">
+              <p className="text-[11px] font-semibold text-tremor-content-subtle uppercase tracking-wide mb-3">
                 {t('OrgMap.overview')}
               </p>
               <div className="grid grid-cols-2 gap-3">
@@ -507,19 +509,19 @@ export default function OrganizationsMap() {
                 ))}
               </div>
               <div className="mt-auto pt-4">
-                <p className="text-[11px] font-semibold text-[#9ca3af] uppercase tracking-wide mb-2">
+                <p className="text-[11px] font-semibold text-tremor-content-subtle uppercase tracking-wide mb-2">
                   {t('OrgMap.legend')}
                 </p>
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-0.5 bg-primary rounded-full" />
-                    <span className="text-[13px] text-[#6b7280]">
+                    <span className="text-[13px] text-tremor-content">
                       {t('OrgMap.activeAgreement')}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-px border-t-2 border-dashed border-primary-300" />
-                    <span className="text-[13px] text-[#6b7280]">
+                    <span className="text-[13px] text-tremor-content">
                       {t('OrgMap.previewAgreement')}
                     </span>
                   </div>

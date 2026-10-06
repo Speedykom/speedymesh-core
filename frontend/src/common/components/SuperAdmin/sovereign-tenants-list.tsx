@@ -53,31 +53,31 @@ const STATUS_STYLES: Record<
   { dot: string; bg: string; text: string; border: string }
 > = {
   draft: {
-    dot: '#9ca3af',
+    dot: 'rgb(var(--color-tremor-content-subtle))',
     bg: 'bg-gray-100',
     text: 'text-gray-500',
     border: 'border-gray-200',
   },
   provisioning: {
-    dot: '#d97706',
+    dot: 'rgb(var(--color-status-dot-warning))',
     bg: 'bg-amber-50',
     text: 'text-amber-700',
     border: 'border-amber-200',
   },
   active: {
-    dot: '#059669',
+    dot: 'rgb(var(--color-status-dot-success))',
     bg: 'bg-emerald-50',
     text: 'text-emerald-700',
     border: 'border-emerald-200',
   },
   failed: {
-    dot: '#dc2626',
+    dot: 'rgb(var(--color-status-dot-danger))',
     bg: 'bg-red-50',
     text: 'text-red-700',
     border: 'border-red-200',
   },
   suspended: {
-    dot: '#6b7280',
+    dot: 'rgb(var(--color-tremor-content-default))',
     bg: 'bg-gray-100',
     text: 'text-gray-600',
     border: 'border-gray-200',

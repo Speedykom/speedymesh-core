@@ -330,19 +330,19 @@ export default function OrganizationList() {
                     value: 'active',
                     label: t('adminsManagement.statusActive'),
                     count: orgCounts.active,
-                    dot: '#059669',
+                    dot: 'rgb(var(--color-status-dot-success))',
                   },
                   {
                     value: 'pending',
                     label: t('adminsManagement.statusAwaitingAdmin'),
                     count: orgCounts.pending,
-                    dot: '#d97706',
+                    dot: 'rgb(var(--color-status-dot-warning))',
                   },
                   {
                     value: 'draft',
                     label: t('adminsManagement.statusNoAdmin'),
                     count: orgCounts.draft,
-                    dot: '#9ca3af',
+                    dot: 'rgb(var(--color-tremor-content-subtle))',
                   },
                 ],
               },
@@ -365,7 +365,7 @@ export default function OrganizationList() {
 
       {/* Content */}
       {isLoading ? (
-        <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+        <div className="bg-white rounded-[16px] border border-tremor-border min-h-[200px] flex items-center justify-center">
           <PageLoader />
         </div>
       ) : filtered.length === 0 && (search || hasActiveFilters) ? (
@@ -402,15 +402,15 @@ export default function OrganizationList() {
         />
       )}
 
-      <div className="mt-6 bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden">
-        <div className="px-6 py-5 border-b border-[#e5e7eb]">
+      <div className="mt-6 bg-white rounded-[16px] border border-tremor-border overflow-hidden">
+        <div className="px-6 py-5 border-b border-tremor-border">
           <h3
-            className="text-[20px] font-normal text-[#1f2937]"
+            className="text-[20px] font-normal text-gray-800"
             style={{ letterSpacing: '-0.4px' }}
           >
             {t('OrgMap.title')}
           </h3>
-          <p className="text-[14px] text-[#6b7280] mt-1">
+          <p className="text-[14px] text-tremor-content mt-1">
             {t('OrgMap.geographicDistribution')}
           </p>
         </div>

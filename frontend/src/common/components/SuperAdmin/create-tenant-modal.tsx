@@ -102,12 +102,12 @@ export default function CreateTenantModal({
       />
 
       <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[10001] bg-white rounded-[16px] shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.25)] w-full max-w-[480px] overflow-hidden flex flex-col">
-        <div className="flex items-start justify-between px-6 pt-6 pb-6 border-b border-[#e5e7eb]">
+        <div className="flex items-start justify-between px-6 pt-6 pb-6 border-b border-tremor-border">
           <div className="flex flex-col gap-1">
-            <h2 className="text-[20px] leading-7 font-normal text-[#111827]">
+            <h2 className="text-[20px] leading-7 font-normal text-tremor-content-strong">
               {t('sovereignTenants.createModal.title')}
             </h2>
-            <p className="text-[14px] leading-5 font-normal text-[#6b7280]">
+            <p className="text-[14px] leading-5 font-normal text-tremor-content">
               {t('sovereignTenants.createModal.subtitle')}
             </p>
           </div>
@@ -115,7 +115,7 @@ export default function CreateTenantModal({
             onClick={handleClose}
             className="ml-3 p-1 rounded-lg hover:bg-gray-100 transition-colors flex-shrink-0"
           >
-            <X className="w-5 h-5 text-[#6b7280]" />
+            <X className="w-5 h-5 text-tremor-content" />
           </button>
         </div>
 
@@ -130,8 +130,8 @@ export default function CreateTenantModal({
               disabled={availableOrgs.length === 0}
               className={`flex-1 py-2 rounded-[8px] text-[13.5px] font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                 mode === 'existing'
-                  ? 'bg-white text-[#111827] shadow-sm'
-                  : 'text-[#6b7280] hover:text-[#111827]'
+                  ? 'bg-white text-tremor-content-strong shadow-sm'
+                  : 'text-tremor-content hover:text-tremor-content-strong'
               }`}
             >
               {t('sovereignTenants.createModal.modeExisting')}
@@ -144,8 +144,8 @@ export default function CreateTenantModal({
               }}
               className={`flex-1 py-2 rounded-[8px] text-[13.5px] font-medium transition-colors ${
                 mode === 'new'
-                  ? 'bg-white text-[#111827] shadow-sm'
-                  : 'text-[#6b7280] hover:text-[#111827]'
+                  ? 'bg-white text-tremor-content-strong shadow-sm'
+                  : 'text-tremor-content hover:text-tremor-content-strong'
               }`}
             >
               {t('sovereignTenants.createModal.modeNew')}
@@ -154,12 +154,12 @@ export default function CreateTenantModal({
 
           {mode === 'existing' ? (
             <div className="flex flex-col gap-2">
-              <label className="text-[14px] leading-5 text-[#111827]">
+              <label className="text-[14px] leading-5 text-tremor-content-strong">
                 {t('sovereignTenants.createModal.orgNameLabel')}{' '}
-                <span className="text-[#fb2c36]">*</span>
+                <span className="text-red-500">*</span>
               </label>
               {availableOrgs.length === 0 ? (
-                <p className="text-[13px] text-[#6b7280] leading-5">
+                <p className="text-[13px] text-tremor-content leading-5">
                   {t('sovereignTenants.createModal.noAvailableOrgs')}
                 </p>
               ) : (
@@ -170,7 +170,7 @@ export default function CreateTenantModal({
                       setSelectedOrgName(e.target.value);
                       setOrgNameError('');
                     }}
-                    className="w-full px-[16px] py-[13px] border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#111827] outline-none focus:border-[#56a09a] focus:ring-1 focus:ring-[#56a09a] transition-colors bg-white"
+                    className="w-full px-[16px] py-[13px] border border-tremor-border rounded-[10px] text-[14px] text-tremor-content-strong outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors bg-white"
                   >
                     <option value="">
                       {t('sovereignTenants.createModal.orgNamePlaceholder')}
@@ -181,7 +181,7 @@ export default function CreateTenantModal({
                       </option>
                     ))}
                   </select>
-                  <p className="text-[12.5px] text-[#6b7280]">
+                  <p className="text-[12.5px] text-tremor-content">
                     {t('sovereignTenants.createModal.orgNameHelp')}
                   </p>
                 </>
@@ -189,9 +189,9 @@ export default function CreateTenantModal({
             </div>
           ) : (
             <div className="flex flex-col gap-2">
-              <label className="text-[14px] leading-5 text-[#111827]">
+              <label className="text-[14px] leading-5 text-tremor-content-strong">
                 {t('sovereignTenants.createModal.newOrgNameLabel')}{' '}
-                <span className="text-[#fb2c36]">*</span>
+                <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
@@ -204,16 +204,16 @@ export default function CreateTenantModal({
                   'sovereignTenants.createModal.newOrgNamePlaceholder'
                 )}
                 autoFocus
-                className="w-full px-[16px] py-[13px] border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#111827] placeholder-[rgba(10,10,10,0.45)] outline-none focus:border-[#56a09a] focus:ring-1 focus:ring-[#56a09a] transition-colors"
+                className="w-full px-[16px] py-[13px] border border-tremor-border rounded-[10px] text-[14px] text-tremor-content-strong placeholder-ink/45 outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
               />
-              <p className="text-[12.5px] text-[#6b7280]">
+              <p className="text-[12.5px] text-tremor-content">
                 {t('sovereignTenants.createModal.newOrgNameHelp')}
               </p>
             </div>
           )}
 
           {orgNameError && (
-            <span className="text-[13px] text-[#ef4444] -mt-4">
+            <span className="text-[13px] text-red-500 -mt-4">
               {orgNameError}
             </span>
           )}
@@ -231,7 +231,7 @@ export default function CreateTenantModal({
               type="button"
               onClick={handleClose}
               disabled={isLoading}
-              className="flex-1 h-[46px] border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#6b7280] hover:bg-gray-50 transition-colors disabled:opacity-50"
+              className="flex-1 h-[46px] border border-tremor-border rounded-[10px] text-[14px] text-tremor-content hover:bg-gray-50 transition-colors disabled:opacity-50"
             >
               {t('sovereignTenants.createModal.cancelBtn')}
             </button>
@@ -239,7 +239,7 @@ export default function CreateTenantModal({
               type="button"
               onClick={handleSubmit}
               disabled={isLoading}
-              className="flex-1 h-[46px] bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              className="flex-1 h-[46px] bg-accent hover:bg-accent-hover text-white text-[14px] rounded-[10px] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isLoading
                 ? t('sovereignTenants.createModal.creatingBtn')

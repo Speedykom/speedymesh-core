@@ -77,4 +77,11 @@
   --color-stat-violet: 101 93 252; /* #655dfc */
   --color-pill-blue: 25 60 184; /* #193cb8 */
   --color-pill-orange: 159 45 0; /* #9f2d00 */
+
+  /* Status-dot colors (SuperAdmin filter chips/lists) — distinct from
+     --color-success/-warning/-danger, which stay on their existing shades
+     for buttons/toasts/alerts. */
+  --color-status-dot-success: 5 150 105; /* #059669 */
+  --color-status-dot-warning: 217 119 6; /* #d97706 */
+  --color-status-dot-danger: 220 38 38; /* #dc2626 */
 }

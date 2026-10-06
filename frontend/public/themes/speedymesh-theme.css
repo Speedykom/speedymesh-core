@@ -71,6 +71,10 @@
   --color-stat-violet: 101 93 252; /* #655dfc */
   --color-pill-blue: 25 60 184; /* #193cb8 */
   --color-pill-orange: 159 45 0; /* #9f2d00 */
+  --color-pill-purple: 105 65 198; /* #6941c6 */
+  --color-status-dot-success: 5 150 105; /* #059669 */
+  --color-status-dot-warning: 217 119 6; /* #d97706 */
+  --color-status-dot-danger: 220 38 38; /* #dc2626 */
   --color-app-bg: 243 244 246; /* #f3f4f6 */
   --color-datepicker-accent: 13 148 136; /* #0d9488 */
   --color-datepicker-accent-strong: 20 184 166; /* #14b8a6 */

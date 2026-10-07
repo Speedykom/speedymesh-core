@@ -50,17 +50,18 @@ def build_odrl_policy(publication) -> dict:
     """
     Return the ODRL policy dict for a DataspacePublication.
 
-    Uses publication.policy_content when non-empty. Otherwise synthesises a
-    minimal ODRL Set whose uid is derived from policy_template_ref (or from the
-    asset_id when no template is set).
+    The document's uid is always the asset's policy URN, whether the policy
+    came from storage or is synthesised, so a stored policy_content can never
+    disagree with the policy_id the Adapter API derives from the asset
+    (Adapter API contract §3.1/§3.3, SPEED-1267 review). Never the template
+    ref.
     """
-    if publication.policy_content:
-        return dict(publication.policy_content)
+    from dataspace.policy_rules import policy_urn
 
-    uid = (
-        publication.policy_template_ref
-        or f"urn:policy:{getattr(settings, 'OPERATOR_DID', 'did:web:example.org')}:{publication.asset_id}"
-    )
+    uid = policy_urn(publication.asset_id)
+    if publication.policy_content:
+        return {**publication.policy_content, "uid": uid}
+
     return {
         "@context": "http://www.w3.org/ns/odrl.jsonld",
         "@type": "Set",

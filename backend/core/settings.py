@@ -56,6 +56,12 @@ ISSUERSERVICE_PLATFORM_PARTICIPANT_ID = os.getenv("ISSUERSERVICE_PLATFORM_PARTIC
 
 environ.Env.read_env(os.path.join(BASE_DIR, ".env"))
 DATASPACE_SIGNING_KEY_PEM = os.getenv("DATASPACE_SIGNING_KEY_PEM", "")
+
+# Access types a data product may carry to be eligible for a dataspace
+# publication draft. A "private" product belongs to one person, not the team,
+# so it is refused by default. The rule lives only here, so it can change
+# without a migration or an API change (SPEED-1267).
+DATASPACE_PUBLISHABLE_ACCESS_TYPES = env.list("DATASPACE_PUBLISHABLE_ACCESS_TYPES", default=["public", "teamonly"])
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", get_random_secret_key())
 
 

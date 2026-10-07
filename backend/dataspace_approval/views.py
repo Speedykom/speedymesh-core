@@ -1,13 +1,19 @@
 import logging
 
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import Q
+from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.permissions import IsKeycloakAuthenticated
+from data_product.models import DataProduct
 from dataspace.models import DataspacePublication
+from dataspace.policy_rules import build_policy_content, stamp_rules
+from tenant_mgmt.models import SovereignTenant
 from utils.audit_logger import audit_logger
 from utils.keycloak_auth import (
     GOVERNANCE_GROUP,
@@ -25,6 +31,10 @@ from .serializers import (
     DataspaceRoleGrantSerializer,
     PendingPublicationSerializer,
     PublicationApprovalDecisionSerializer,
+    PublicationDraftCreateSerializer,
+    PublicationDraftSerializer,
+    PublicationDraftUpdateSerializer,
+    _PublishableProductSerializer,
 )
 
 logger = logging.getLogger(__name__)
@@ -511,3 +521,720 @@ class DataspaceRoleGrantsView(APIView):
                 "action": action,
             }
         )
+
+
+# ---------------------------------------------------------------------------
+# Drafting, editing and submitting a publication (SPEED-1267)
+#
+# The caller drafts for a product of their own team, inside their own tenant.
+# Both the drafter identity and the tenant come from the signed-in person,
+# never from the request body. Every draft carries structured rules, each
+# recording its author; the ODRL policy_content built from them never does.
+# ---------------------------------------------------------------------------
+
+DATASPACE_USER_ROLE = "dataspace_user"
+
+# One UMA scope covers the drafting surface: list/detail, the eligible
+# products list, create, edit, submit and discard. It is granted to
+# dataspace_user only, and every view still re-checks the role and ownership.
+DATASPACE_DRAFTING_SCOPE = "dataspace-publication:draft"
+
+# How a publication in each state is announced to the caller.
+_DRAFTING_EVENT_TYPES = {
+    "created": "DATASPACE_PUBLICATION_DRAFT_CREATED",
+    "submitted": "DATASPACE_PUBLICATION_SUBMITTED",
+    "discarded": "DATASPACE_PUBLICATION_DRAFT_DISCARDED",
+}
+
+# Non-draft publications of the caller's tenant are visible to every
+# dataspace_user of that tenant; drafts only to their drafter.
+_NON_DRAFT_STATUSES = (
+    DataspacePublication.Status.PENDING_APPROVAL,
+    DataspacePublication.Status.APPROVED,
+    DataspacePublication.Status.REJECTED,
+    DataspacePublication.Status.REVOKED,
+)
+
+# A product/dataspace pair may have at most one publication still in play.
+# Until versioned approval lands (SPEED-1259), a second one could only
+# collide at decision time with the unique-approved constraint. The open
+# statuses live on the model, shared with the partial unique constraint.
+_OPEN_PUBLICATION_CONFLICT = (
+    "A publication for this data product and dataspace is already a draft, under review or approved."
+)
+
+
+def _has_open_publication(*, data_product, dataspace_id, exclude_pk=None):
+    """True when the pair already has an open publication.
+
+    The model's partial unique constraint is not tenant-scoped, so this check
+    is not either: a legacy row with no tenant still occupies the pair and
+    must answer 409 here rather than fail at save time (SPEED-1267 review).
+    Both the create and the edit path use it: the edit path excludes the row
+    being edited, so keeping a draft on its own pair is not a conflict while
+    moving it onto a pair that already has one is (SPEED-1267 review).
+    """
+    queryset = DataspacePublication.objects.filter(
+        data_product=data_product,
+        dataspace_id=dataspace_id,
+        status__in=DataspacePublication.OPEN_STATUSES,
+    )
+    if exclude_pk is not None:
+        queryset = queryset.exclude(pk=exclude_pk)
+    return queryset.exists()
+
+
+class PublishEligibilityError(Exception):
+    """A refusal with the HTTP status and message the endpoint answers with."""
+
+    def __init__(self, status_code, detail):
+        super().__init__(detail)
+        self.status_code = status_code
+        self.detail = detail
+
+
+def _require_dataspace_user(request):
+    """Return a 403 response unless the caller holds ``dataspace_user``.
+
+    The role comes from the additive ``roles`` list, never the single primary
+    ``role`` field, so a person who also holds ``organization_admin`` can
+    draft (ADR 2026-09-24 §2).
+    """
+    if DATASPACE_USER_ROLE not in _caller_roles(request):
+        return Response(
+            {"error": "You do not hold the dataspace_user role for any tenant."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    return None
+
+
+def _resolve_caller_tenant(request):
+    """Resolve the single sovereign tenant the caller drafts for.
+
+    Returns ``(tenant, error_response)``. The tenant comes from the signed-in
+    person's organization, never from the request body. A caller in more than
+    one organization is refused with a 409, as the role-grant endpoint does:
+    a realm identity cannot be attributed to an ambiguous tenant. A caller in
+    no organization, or whose organization has no sovereign tenant, is
+    refused with a 403.
+    """
+    keycloak_user_id = get_current_user_id(request)
+    if not keycloak_user_id:
+        return None, Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
+
+    try:
+        organizations = get_current_user_organizations(keycloak_user_id) or []
+    except Exception:
+        return None, Response(
+            {"error": "Your organization could not be resolved."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    # The Governance Group is a top-level group but not an organization, so
+    # membership of it never makes the caller's tenant ambiguous.
+    organizations = [org for org in organizations if (org.get("name") or "") != GOVERNANCE_GROUP]
+    if len(organizations) > 1:
+        return None, Response(
+            {
+                "error": (
+                    "You belong to more than one organization; a publication cannot be drafted for an ambiguous tenant."
+                )
+            },
+            status=status.HTTP_409_CONFLICT,
+        )
+    if not organizations:
+        return None, Response(
+            {"error": "You do not belong to an organization."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    organization = organizations[0]
+    tenant = None
+    organization_id = str(organization.get("id") or "")
+    if organization_id:
+        tenant = SovereignTenant.objects.filter(keycloak_group_id=organization_id).order_by("created_at").first()
+    if tenant is None:
+        # Tenants provisioned before the group link existed are matched by
+        # name, the same fallback the approval queries use.
+        tenant = (
+            SovereignTenant.objects.filter(keycloak_group_id="", org_name=str(organization.get("name") or ""))
+            .order_by("created_at")
+            .first()
+        )
+    if tenant is None:
+        return None, Response(
+            {"error": "Your organization is not provisioned as a sovereign tenant."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    return tenant, None
+
+
+def _caller_team_ids(request):
+    """The Keycloak team group ids the caller belongs to, from the middleware."""
+    current_user = get_current_user(request) or {}
+    return {str(team_id) for team_id in (current_user.get("teams") or [])}
+
+
+def _publishable_access_types():
+    """The access types a product may carry to be drafted from.
+
+    Read straight from the setting, whose default lives in ``settings.py``.
+    An explicit empty setting means nothing is publishable, rather than
+    silently falling back to the default.
+    """
+    return set(settings.DATASPACE_PUBLISHABLE_ACCESS_TYPES)
+
+
+def _get_product_or_error(product_id):
+    product = DataProduct.objects.select_related("domain").filter(pk=product_id).first()
+    if product is None:
+        raise PublishEligibilityError(status.HTTP_404_NOT_FOUND, "Data product not found.")
+    return product
+
+
+def _assert_product_is_publishable(product, *, tenant, team_ids):
+    """Refuse a product that cannot be published by this caller.
+
+    The owning team and the tenant are checked first and answer the same 404
+    as a missing product, so another team's or another organization's product
+    stays hidden. A product of the caller's own team and tenant whose access
+    type is not publishable is refused with a 400 naming the access type,
+    because that product exists and the caller may see it.
+    """
+    try:
+        product_team_id = str(product.team_id)
+    except Exception:
+        product_team_id = ""
+    if product.organization != tenant.org_name or product_team_id not in team_ids:
+        raise PublishEligibilityError(status.HTTP_404_NOT_FOUND, "Data product not found.")
+
+    allowed = _publishable_access_types()
+    if product.access_type not in allowed:
+        raise PublishEligibilityError(
+            status.HTTP_400_BAD_REQUEST,
+            (
+                f"Data product access type '{product.access_type}' cannot be published into a dataspace. "
+                f"Allowed access types: {', '.join(sorted(allowed))}."
+            ),
+        )
+    return product
+
+
+def _get_owned_draft(publication_id, tenant, keycloak_user_id, *, for_update=False):
+    """Return the caller's own draft in the caller's tenant, or raise a 404.
+
+    Scoping the lookup to the tenant and the drafter makes another tenant's
+    and another person's publication indistinguishable from a missing one.
+
+    ``for_update`` locks the publication row for the duration of the caller's
+    transaction, so an edit and a submit of the same draft cannot interleave.
+    It must only be used inside ``transaction.atomic()``.
+    """
+    queryset = DataspacePublication.objects.select_related("data_product", "sovereign_tenant").filter(
+        pk=publication_id,
+        sovereign_tenant=tenant,
+        published_by_keycloak_id=keycloak_user_id,
+    )
+    if for_update:
+        queryset = queryset.select_for_update(of=("self",))
+    publication = queryset.first()
+    if publication is None:
+        raise PublishEligibilityError(status.HTTP_404_NOT_FOUND, "Publication not found.")
+    return publication
+
+
+def _get_visible_publication(publication_id, tenant, keycloak_user_id):
+    """The caller's tenant's publication, with drafts visible to the drafter only."""
+    publication = (
+        DataspacePublication.objects.select_related("data_product", "sovereign_tenant")
+        .filter(sovereign_tenant=tenant, pk=publication_id)
+        .filter(
+            Q(
+                status=DataspacePublication.Status.DRAFT,
+                published_by_keycloak_id=keycloak_user_id,
+            )
+            | Q(status__in=_NON_DRAFT_STATUSES)
+        )
+        .first()
+    )
+    if publication is None:
+        raise PublishEligibilityError(status.HTTP_404_NOT_FOUND, "Publication not found.")
+    return publication
+
+
+def _rebuild_policy_content(publication):
+    """Build policy_content from the structured rules, without ids or authorship."""
+    publication.policy_content = build_policy_content(
+        asset_id=publication.asset_id,
+        rules=publication.rules,
+    )
+
+
+def _next_status_after_submit(publication):
+    """The stage a submitted draft goes to.
+
+    Straight to organization review for now. The team-review stage and the
+    tenant's switch for it (SPEED-1259) go here: when a tenant switches team
+    review on, a submitted draft goes to the team stage first.
+    """
+    return DataspacePublication.Status.PENDING_APPROVAL
+
+
+def _audit_publication_event(event_type, publication, keycloak_user_id, *, tenant, revision=None):
+    audit_logger.log_event(
+        event_type=event_type,
+        resource_type="dataspace_publication",
+        resource_id=publication.asset_id,
+        user_id=keycloak_user_id,
+        metadata={
+            "dataspace_id": publication.dataspace_id,
+            "data_product_id": str(publication.data_product_id),
+            "sovereign_tenant": tenant.org_name,
+            "status": publication.status,
+            "revision": publication.revision if revision is None else revision,
+        },
+    )
+
+
+class PublishableProductsView(APIView):
+    """Lists the caller's products they may draft a publication for.
+
+    Only products of the caller's own teams, in the caller's tenant, whose
+    access type is in ``DATASPACE_PUBLISHABLE_ACCESS_TYPES``. Each product
+    carries its existing publications per dataspace and their status, so the
+    publish wizard can show "draft in X" or "live in Y".
+    """
+
+    permission_classes = [IsKeycloakAuthenticated]
+    keycloak_scopes = {"GET": DATASPACE_DRAFTING_SCOPE}
+
+    @swagger_auto_schema(
+        operation_summary="List the data products the caller can publish",
+        tags=["Dataspace"],
+        operation_description=(
+            "Returns the caller's own teams' data products in their tenant whose access "
+            "type is publishable, each with its existing publications per dataspace and "
+            "their status. Drafts are shown only to their drafter."
+        ),
+        responses={
+            200: openapi.Response("List of publishable data products", _PublishableProductSerializer(many=True))
+        },
+    )
+    def get(self, request):
+        denied = _require_dataspace_user(request)
+        if denied is not None:
+            return denied
+        tenant, error = _resolve_caller_tenant(request)
+        if error is not None:
+            return error
+        keycloak_user_id = get_current_user_id(request)
+
+        team_ids = _caller_team_ids(request)
+        allowed_access_types = _publishable_access_types()
+        if team_ids and allowed_access_types:
+            products = list(
+                DataProduct.objects.filter(
+                    team__id__in=sorted(team_ids),
+                    organization=tenant.org_name,
+                    access_type__in=sorted(allowed_access_types),
+                )
+                .select_related("domain")
+                .order_by("name")
+            )
+        else:
+            products = []
+
+        product_ids = [product.id for product in products]
+        publications = (
+            DataspacePublication.objects.filter(
+                data_product_id__in=product_ids,
+                # Defence in depth: the products above are already scoped to
+                # the caller's tenant, and so are the publications.
+                sovereign_tenant=tenant,
+            )
+            .filter(
+                Q(status=DataspacePublication.Status.DRAFT, published_by_keycloak_id=keycloak_user_id)
+                | Q(status__in=_NON_DRAFT_STATUSES)
+            )
+            .order_by("published_at", "id")
+        )
+        publications_by_product = {}
+        for publication in publications:
+            publications_by_product.setdefault(publication.data_product_id, []).append(
+                {
+                    "id": publication.id,
+                    "asset_id": str(publication.asset_id),
+                    "dataspace_id": publication.dataspace_id,
+                    "status": publication.status,
+                    "revision": publication.revision,
+                }
+            )
+
+        rows = [
+            {
+                "id": product.id,
+                "name": product.name,
+                "organization": product.organization,
+                "access_type": product.access_type,
+                "domain": product.domain.name if product.domain_id else None,
+                "publications": publications_by_product.get(product.id, []),
+            }
+            for product in products
+        ]
+        return Response(_PublishableProductSerializer(rows, many=True).data)
+
+
+class PublicationDraftsView(APIView):
+    """Lists the caller's tenant publications and creates a draft.
+
+    Drafts are visible only to their drafter; the tenant's other publications
+    are visible to every ``dataspace_user`` of the tenant. Creating checks
+    that the product belongs to one of the caller's teams in the caller's
+    tenant and carries a publishable access type (SPEED-1267).
+    """
+
+    permission_classes = [IsKeycloakAuthenticated]
+    keycloak_scopes = {"GET": DATASPACE_DRAFTING_SCOPE, "POST": DATASPACE_DRAFTING_SCOPE}
+
+    @swagger_auto_schema(
+        operation_summary="List my tenant's publications",
+        tags=["Dataspace"],
+        operation_description=("Returns the caller's tenant's publications. Drafts are visible only to their drafter."),
+        responses={200: openapi.Response("List of publications", PublicationDraftSerializer(many=True))},
+    )
+    def get(self, request):
+        denied = _require_dataspace_user(request)
+        if denied is not None:
+            return denied
+        tenant, error = _resolve_caller_tenant(request)
+        if error is not None:
+            return error
+        keycloak_user_id = get_current_user_id(request)
+
+        publications = (
+            DataspacePublication.objects.filter(sovereign_tenant=tenant)
+            .filter(
+                Q(status=DataspacePublication.Status.DRAFT, published_by_keycloak_id=keycloak_user_id)
+                | Q(status__in=_NON_DRAFT_STATUSES)
+            )
+            .select_related("data_product", "sovereign_tenant")
+            .order_by("-published_at", "-id")
+        )
+        return Response(PublicationDraftSerializer(publications, many=True).data)
+
+    @swagger_auto_schema(
+        operation_summary="Create a publication draft",
+        tags=["Dataspace"],
+        operation_description=(
+            "Creates a draft for one of the caller's own team's data products. The "
+            "drafter and tenant come from the token; body values for them are ignored. "
+            "Status flow: `draft` → `pending_approval` → `approved` / `rejected`."
+        ),
+        request_body=PublicationDraftCreateSerializer,
+        responses={
+            201: openapi.Response("Draft created", PublicationDraftSerializer),
+            400: "Access type is not publishable (or malformed body)",
+            403: "Caller does not hold dataspace_user",
+            404: "Data product not found, not the caller's team's, or not their tenant's",
+            409: "An open publication already exists for this product and dataspace (or caller is in more than one organization)",
+        },
+    )
+    def post(self, request):
+        denied = _require_dataspace_user(request)
+        if denied is not None:
+            return denied
+        tenant, error = _resolve_caller_tenant(request)
+        if error is not None:
+            return error
+        keycloak_user_id = get_current_user_id(request)
+
+        body = PublicationDraftCreateSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+
+        try:
+            product = _get_product_or_error(body.validated_data["data_product"])
+            _assert_product_is_publishable(product, tenant=tenant, team_ids=_caller_team_ids(request))
+        except PublishEligibilityError as exc:
+            return Response({"error": exc.detail}, status=exc.status_code)
+
+        # One open publication per product and dataspace: without versioned
+        # approval (SPEED-1259) a second one could only collide at decision
+        # time with the unique-approved constraint.
+        if _has_open_publication(
+            data_product=product,
+            dataspace_id=body.validated_data["dataspace_id"],
+        ):
+            return Response(
+                {"error": _OPEN_PUBLICATION_CONFLICT},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        publication = DataspacePublication(
+            data_product=product,
+            dataspace_id=body.validated_data["dataspace_id"],
+            visibility=body.validated_data["visibility"],
+            description=body.validated_data["description"],
+            policy_template_ref=body.validated_data["policy_template_ref"],
+            rules=stamp_rules(body.validated_data.get("rules") or [], keycloak_user_id),
+            status=DataspacePublication.Status.DRAFT,
+            revision=0,
+            published_by_keycloak_id=keycloak_user_id,
+            sovereign_tenant=tenant,
+        )
+        _rebuild_policy_content(publication)
+        try:
+            with transaction.atomic():
+                publication.save()
+        except IntegrityError:
+            # The database is the backstop for a create that raced the check
+            # above; it must answer the same 409, not 500 (SPEED-1267 review).
+            return Response(
+                {"error": _OPEN_PUBLICATION_CONFLICT},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        _audit_publication_event(_DRAFTING_EVENT_TYPES["created"], publication, keycloak_user_id, tenant=tenant)
+        return Response(PublicationDraftSerializer(publication).data, status=status.HTTP_201_CREATED)
+
+
+class PublicationDraftDetailView(APIView):
+    """Reads, edits and discards one of the caller's drafts.
+
+    Reads return the caller's tenant's publications, drafts only to their
+    drafter. Edits and discards require the caller to be that drafter and the
+    publication to still be a draft; otherwise the answer is 409.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated]
+    keycloak_scopes = {
+        "GET": DATASPACE_DRAFTING_SCOPE,
+        "PATCH": DATASPACE_DRAFTING_SCOPE,
+        "DELETE": DATASPACE_DRAFTING_SCOPE,
+    }
+
+    @swagger_auto_schema(
+        operation_summary="Get a publication",
+        tags=["Dataspace"],
+        operation_description=(
+            "Returns one of the caller's tenant's publications. Another person's draft "
+            "answers 404, the same as a publication that does not exist."
+        ),
+        responses={
+            200: openapi.Response("Publication", PublicationDraftSerializer),
+            404: "Publication not found or not visible to the caller",
+        },
+    )
+    def get(self, request, publication_id):
+        denied = _require_dataspace_user(request)
+        if denied is not None:
+            return denied
+        tenant, error = _resolve_caller_tenant(request)
+        if error is not None:
+            return error
+        keycloak_user_id = get_current_user_id(request)
+
+        try:
+            publication = _get_visible_publication(publication_id, tenant, keycloak_user_id)
+        except PublishEligibilityError as exc:
+            return Response({"error": exc.detail}, status=exc.status_code)
+        return Response(PublicationDraftSerializer(publication).data)
+
+    @swagger_auto_schema(
+        operation_summary="Edit a publication draft",
+        tags=["Dataspace"],
+        operation_description=(
+            "Edits a draft's metadata and rules. Only the drafter may edit, and only "
+            "while the publication is a draft; otherwise 409. Eligibility of the data "
+            "product is re-checked."
+        ),
+        request_body=PublicationDraftUpdateSerializer,
+        responses={
+            200: openapi.Response("Draft updated", PublicationDraftSerializer),
+            400: "Access type is not publishable (or malformed body)",
+            403: "Caller does not hold dataspace_user",
+            404: "Publication not found or not the caller's own draft",
+            409: "Publication is not a draft (or caller is in more than one organization)",
+        },
+    )
+    def patch(self, request, publication_id):
+        denied = _require_dataspace_user(request)
+        if denied is not None:
+            return denied
+        tenant, error = _resolve_caller_tenant(request)
+        if error is not None:
+            return error
+        keycloak_user_id = get_current_user_id(request)
+
+        # The row is locked for the whole read-check-write, so an edit cannot
+        # land on a publication that was submitted in the meantime, and only
+        # the edited fields are written, so a submission that raced the read
+        # is never reverted to draft (SPEED-1267 review).
+        with transaction.atomic():
+            try:
+                publication = _get_owned_draft(publication_id, tenant, keycloak_user_id, for_update=True)
+            except PublishEligibilityError as exc:
+                return Response({"error": exc.detail}, status=exc.status_code)
+
+            if publication.status != DataspacePublication.Status.DRAFT:
+                return Response(
+                    {"error": "Only a draft can be edited."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+
+            body = PublicationDraftUpdateSerializer(data=request.data)
+            body.is_valid(raise_exception=True)
+
+            try:
+                _assert_product_is_publishable(
+                    publication.data_product, tenant=tenant, team_ids=_caller_team_ids(request)
+                )
+            except PublishEligibilityError as exc:
+                return Response({"error": exc.detail}, status=exc.status_code)
+
+            update = body.validated_data
+            # An edit can move the draft's dataspace_id onto a pair that
+            # already has an open publication, which the create-time check
+            # cannot see; run it here too, excluding this draft itself
+            # (SPEED-1267 review).
+            if "dataspace_id" in update and _has_open_publication(
+                data_product=publication.data_product,
+                dataspace_id=update["dataspace_id"],
+                exclude_pk=publication.pk,
+            ):
+                return Response(
+                    {"error": _OPEN_PUBLICATION_CONFLICT},
+                    status=status.HTTP_409_CONFLICT,
+                )
+
+            update_fields = []
+            if "rules" in update:
+                publication.rules = stamp_rules(update["rules"], keycloak_user_id)
+                update_fields.append("rules")
+            for field in ("dataspace_id", "visibility", "description", "policy_template_ref"):
+                if field in update:
+                    setattr(publication, field, update[field])
+                    update_fields.append(field)
+
+            _rebuild_policy_content(publication)
+            update_fields.append("policy_content")
+            try:
+                with transaction.atomic():
+                    publication.save(update_fields=update_fields)
+            except IntegrityError:
+                # The database is the backstop for an edit that moved onto a
+                # pair which gained an open publication between the check
+                # above and this save; it must answer the same 409, not 500.
+                # The savepoint keeps the outer transaction usable after the
+                # constraint fires (SPEED-1267 review).
+                return Response(
+                    {"error": _OPEN_PUBLICATION_CONFLICT},
+                    status=status.HTTP_409_CONFLICT,
+                )
+
+        return Response(PublicationDraftSerializer(publication).data)
+
+    @swagger_auto_schema(
+        operation_summary="Discard a publication draft",
+        tags=["Dataspace"],
+        operation_description=(
+            "Deletes the caller's own draft. Only the drafter may discard, and only "
+            "while the publication is a draft; otherwise 409."
+        ),
+        responses={
+            204: "Draft discarded",
+            403: "Caller does not hold dataspace_user",
+            404: "Publication not found or not the caller's own draft",
+            409: "Publication is not a draft (or caller is in more than one organization)",
+        },
+    )
+    def delete(self, request, publication_id):
+        denied = _require_dataspace_user(request)
+        if denied is not None:
+            return denied
+        tenant, error = _resolve_caller_tenant(request)
+        if error is not None:
+            return error
+        keycloak_user_id = get_current_user_id(request)
+
+        try:
+            publication = _get_owned_draft(publication_id, tenant, keycloak_user_id)
+        except PublishEligibilityError as exc:
+            return Response({"error": exc.detail}, status=exc.status_code)
+
+        if publication.status != DataspacePublication.Status.DRAFT:
+            return Response(
+                {"error": "Only a draft can be discarded."},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        _audit_publication_event(_DRAFTING_EVENT_TYPES["discarded"], publication, keycloak_user_id, tenant=tenant)
+        publication.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class SubmitPublicationView(APIView):
+    """Submits the caller's own draft for review.
+
+    The draft moves to ``pending_approval`` and its revision is incremented;
+    the first submit makes it 1. Eligibility of the data product is re-checked
+    so a product that became unpublishable after drafting is refused here too.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated]
+    keycloak_scopes = {"POST": DATASPACE_DRAFTING_SCOPE}
+
+    @swagger_auto_schema(
+        operation_summary="Submit a publication draft",
+        tags=["Dataspace"],
+        operation_description=(
+            "Moves the caller's own draft from `draft` to `pending_approval`. It then "
+            "appears in the organization reviewer's pending approvals, where the existing "
+            "decide endpoint approves or rejects it. Only a draft can be submitted; "
+            "otherwise 409."
+        ),
+        responses={
+            200: openapi.Response("Draft submitted", PublicationDraftSerializer),
+            400: "Access type is not publishable",
+            403: "Caller does not hold dataspace_user",
+            404: "Publication not found or not the caller's own draft",
+            409: "Publication is not a draft (or caller is in more than one organization)",
+        },
+    )
+    def post(self, request, publication_id):
+        denied = _require_dataspace_user(request)
+        if denied is not None:
+            return denied
+        tenant, error = _resolve_caller_tenant(request)
+        if error is not None:
+            return error
+        keycloak_user_id = get_current_user_id(request)
+
+        # The row is locked for the read-check-write and the audit row is
+        # written in the same transaction, so a double click cannot produce
+        # revision 2 and two audit rows (SPEED-1267 review).
+        with transaction.atomic():
+            try:
+                publication = _get_owned_draft(publication_id, tenant, keycloak_user_id, for_update=True)
+            except PublishEligibilityError as exc:
+                return Response({"error": exc.detail}, status=exc.status_code)
+
+            if publication.status != DataspacePublication.Status.DRAFT:
+                return Response(
+                    {"error": "Only a draft can be submitted."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+
+            try:
+                _assert_product_is_publishable(
+                    publication.data_product, tenant=tenant, team_ids=_caller_team_ids(request)
+                )
+            except PublishEligibilityError as exc:
+                return Response({"error": exc.detail}, status=exc.status_code)
+
+            publication.status = _next_status_after_submit(publication)
+            publication.revision = publication.revision + 1
+            publication.save(update_fields=["status", "revision"])
+
+            _audit_publication_event(_DRAFTING_EVENT_TYPES["submitted"], publication, keycloak_user_id, tenant=tenant)
+
+        return Response(PublicationDraftSerializer(publication).data)

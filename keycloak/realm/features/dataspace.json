@@ -65,6 +65,11 @@
             "displayName": "Decide a dataspace publication as its dataspace_manager"
           },
           {
+            "name": "dataspace-publication:draft",
+            "iconUri": "",
+            "displayName": "Draft, edit, submit and discard a dataspace publication as its dataspace_user"
+          },
+          {
             "name": "dataspace-role:update",
             "iconUri": "",
             "displayName": "Grant or revoke a tenant's dataspace roles"
@@ -83,6 +88,17 @@
             }
           },
           {
+            "name": "dataspace_user_policy",
+            "description": "Grants the drafting scopes to holders of the dataspace_user role, the tenant's drafter. Additive; the host (super_admin) is excluded (SPEED-1267).",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "fetchRoles": "false",
+              "roles": "[{\"id\":\"${KEYCLOAK_CLIENT_ID}/dataspace_user\",\"required\":false}]"
+            }
+          },
+          {
             "name": "Dataspace Publication Approval",
             "description": "Dataspace approval scopes for the tenant's dataspace_manager only (role + tenant Keycloak group membership). super_admin and organization_admin alone are excluded; separate from Data Product Management (SPEED-511, SPEED-1243).",
             "type": "scope",
@@ -91,6 +107,17 @@
             "config": {
               "scopes": "[\"dataspace-publication:read\",\"dataspace-publication:approve\"]",
               "applyPolicies": "[\"dataspace_manager_policy\"]"
+            }
+          },
+          {
+            "name": "Dataspace Publication Drafting",
+            "description": "Drafting scopes for the tenant's dataspace_user only. Separate from the approval scopes and from data-product:* (SPEED-511, SPEED-1267).",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"dataspace-publication:draft\"]",
+              "applyPolicies": "[\"dataspace_user_policy\"]"
             }
           },
           {

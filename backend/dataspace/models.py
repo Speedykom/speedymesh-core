@@ -5,9 +5,26 @@ from django.db import models
 
 from data_product.models import DataProduct
 
+# A publication still occupies its product/dataspace pair while it is in one
+# of these statuses: at most one such row may exist for a pair, enforced by
+# the partial unique constraint in ``DataspacePublication.Meta``. The
+# constraint and the drafting views read the same tuple (the views as
+# ``DataspacePublication.OPEN_STATUSES``), so a status added for team review
+# (SPEED-1259) only has to be added here (SPEED-1267 review). The values are
+# the ``Status`` members' values below.
+OPEN_PUBLICATION_STATUSES = (
+    "draft",
+    "pending_approval",
+    "approved",
+)
+
 
 class DataspacePublication(models.Model):
     class Status(models.TextChoices):
+        # A draft is the drafter's private work: it is not part of the
+        # tenant's catalogue yet and is only visible to the person drafting
+        # it. Submitting moves it to pending_approval (SPEED-1267).
+        DRAFT = "draft", "Draft"
         PENDING_APPROVAL = "pending_approval", "Pending Approval"
         APPROVED = "approved", "Approved"
         # A rejection at review is not the same state as a live publication
@@ -15,6 +32,11 @@ class DataspacePublication(models.Model):
         # an approved publication was withdrawn. See SPEED-1243.
         REJECTED = "rejected", "Rejected"
         REVOKED = "revoked", "Revoked"
+
+    # The open set, named for callers that enter through the model (the
+    # drafting views); the module tuple is the single source shared with the
+    # partial unique constraint in ``Meta``.
+    OPEN_STATUSES = OPEN_PUBLICATION_STATUSES
 
     class Visibility(models.TextChoices):
         LISTED = "listed", "Listed"
@@ -36,6 +58,31 @@ class DataspacePublication(models.Model):
     )
     published_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING_APPROVAL)
+    description = models.TextField(
+        blank=True,
+        default="",
+        help_text="Free-text description of the publication, owned by the drafter (SPEED-1267).",
+    )
+    revision = models.PositiveIntegerField(
+        default=0,
+        help_text=(
+            "Submission version later decisions will point to. 0 while the row is a "
+            "draft; the first submit makes it 1, and each submit after that increments "
+            "it (SPEED-1267)."
+        ),
+    )
+    rules = models.JSONField(
+        default=list,
+        blank=True,
+        help_text=(
+            "Structured policy rules authored on this publication. Each entry is "
+            '{"id": "<stable rule id>", "type": "permission"|"prohibition"|"obligation"|"duty", '
+            '"action": "<ODRL action>", "constraint": '
+            '[{"leftOperand": ..., "operator": ..., "rightOperand": ...}], '
+            '"authored_by": "<keycloak user id>"}. The rule id and authorship stay inside the '
+            "organization and are stripped when policy_content is built (SPEED-1267)."
+        ),
+    )
     policy_template_ref = models.CharField(max_length=255, blank=True, default="")
     policy_content = models.JSONField(
         default=dict,
@@ -59,10 +106,15 @@ class DataspacePublication(models.Model):
     class Meta:
         db_table = "dataproduct_dataspacepublication"
         constraints = [
+            # One open publication per product and dataspace, not only one
+            # approved one: a concurrent create cannot slip a second draft
+            # past the view's exists() check (SPEED-1267 review). The status
+            # list comes from OPEN_PUBLICATION_STATUSES, the same tuple the
+            # drafting views read.
             models.UniqueConstraint(
                 fields=["data_product", "dataspace_id"],
-                condition=models.Q(status="approved"),
-                name="unique_approved_publication_per_dataspace",
+                condition=models.Q(status__in=list(OPEN_PUBLICATION_STATUSES)),
+                name="unique_open_publication_per_dataspace",
             )
         ]
 

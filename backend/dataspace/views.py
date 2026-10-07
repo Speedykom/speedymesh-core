@@ -22,6 +22,7 @@ from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from utils.policy_signing import build_odrl_policy, policy_etag, sign_odrl_policy
 
 from .models import DataspacePublication, DataspaceTransfer
+from .policy_rules import policy_urn
 
 _DSPACE_CONTEXT = "https://w3id.org/dspace/2024/1/context.json"
 _validate_url = URLValidator()
@@ -248,11 +249,16 @@ def _dataspace_audit_metadata(event, request):
 class DataspaceAssetSerializer(serializers.ModelSerializer):
     id = serializers.UUIDField(source="asset_id", read_only=True)
     title = serializers.CharField(source="data_product.name")
-    policy_id = serializers.CharField(source="policy_template_ref")
+    policy_id = serializers.SerializerMethodField()
     modified = serializers.DateTimeField(source="published_at")
     publisher_did = serializers.SerializerMethodField()
     participant_did = serializers.SerializerMethodField()
     operator_did = serializers.SerializerMethodField()
+
+    def get_policy_id(self, obj):
+        # The policy URN the policy endpoint serves as the document's uid
+        # (contract §3.1: policy_id is required and stable per asset version).
+        return policy_urn(obj.asset_id)
 
     def get_publisher_did(self, obj):
         # TODO(v1.1): resolve per-publisher DID from tenant config
@@ -442,8 +448,9 @@ class DataspaceAssetSelfDescriptionSerializer(serializers.ModelSerializer):
             doc["dcat:keyword"] = keywords
         if dp.domain_id:
             doc["dcat:theme"] = dp.domain.name
-        if pub.policy_template_ref:
-            doc["odrl:hasPolicy"] = {"@id": pub.policy_template_ref}
+        # Every publication carries a built policy; its URN is the one the
+        # policy endpoint serves (contract §3.2/§3.3, SPEED-1267 review).
+        doc["odrl:hasPolicy"] = {"@id": policy_urn(pub.asset_id)}
 
         return doc
 
@@ -707,7 +714,7 @@ class DataspaceTransferRequestView(APIView):
             )
 
         applied_rules = {
-            "policy": pub.policy_template_ref,
+            "policy": policy_urn(pub.asset_id),
             "data_contract_ids": [
                 port["dataContractId"] for port in (pub.data_product.output_ports or []) if port.get("dataContractId")
             ],

@@ -9,6 +9,9 @@ interface ModalProps {
   onClose: () => void;
   title?: string | React.ReactNode;
   subtitle?: string;
+  closeOnEscape?: boolean;
+  closeOnOverlayClick?: boolean;
+  closeOnCloseButton?: boolean;
   maxWidth?: string;
   height?: string;
   footer?: ReactNode;
@@ -28,6 +31,9 @@ const Modal: React.FC<ModalProps> = ({
   onClose,
   title,
   subtitle,
+  closeOnEscape = true,
+  closeOnOverlayClick = true,
+  closeOnCloseButton = true,
   maxWidth = '560px',
   height,
   footer,
@@ -65,11 +71,12 @@ const Modal: React.FC<ModalProps> = ({
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) onClose();
+      if (e.key === 'Escape' && isOpen && closeOnEscape) onClose();
     };
-    if (isOpen) document.addEventListener('keydown', handleEsc);
+    if (isOpen && closeOnEscape)
+      document.addEventListener('keydown', handleEsc);
     return () => document.removeEventListener('keydown', handleEsc);
-  }, [onClose, isOpen]);
+  }, [closeOnEscape, onClose, isOpen]);
 
   // Focus management: move focus into the dialog on open, and restore focus
   // to whatever triggered it on close. Trapping Tab itself is done with
@@ -115,7 +122,7 @@ const Modal: React.FC<ModalProps> = ({
       >
         <div
           className="absolute inset-0 bg-black/30 backdrop-blur-sm"
-          onClick={onClose}
+          onClick={closeOnOverlayClick ? onClose : undefined}
         />
         <div
           ref={modalRef}
@@ -159,7 +166,7 @@ const Modal: React.FC<ModalProps> = ({
                   size="sm"
                   icon={X}
                   aria-label="Close"
-                  onClick={onClose}
+                  onClick={closeOnCloseButton ? onClose : undefined}
                   className="mt-0.5 flex-shrink-0"
                 />
               </div>

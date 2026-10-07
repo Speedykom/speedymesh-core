@@ -1,11 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useUploadPipelineMutation } from '../pipeline';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle } from 'lucide-react';
 import { UploadZone } from '@/common/components/ui/UploadZone';
 import { getUploadErrorMessage } from '@/common/utils/uploadError';
-import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
 
@@ -13,23 +12,31 @@ interface UploadPipelineProps {
   hideModal: () => void;
   refetch: () => void;
   onSuccess?: () => void;
+  onSubmitStateChange?: (canSubmit: boolean) => void;
+  onUploadingChange?: (isUploading: boolean) => void;
 }
 
 export const UploadPipeline = ({
   hideModal,
   refetch,
   onSuccess,
+  onSubmitStateChange,
+  onUploadingChange,
 }: UploadPipelineProps) => {
   const {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isValid },
   } = useForm({ mode: 'onChange' });
   const [uploadPipeline, { isLoading }] = useUploadPipelineMutation();
   const { t } = useTranslation();
   const [acceptedFiles, setAcceptedFiles] = useState<File[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  useEffect(() => {
+    onSubmitStateChange?.(isValid && acceptedFiles.length > 0 && !isLoading);
+  }, [isValid, acceptedFiles.length, isLoading, onSubmitStateChange]);
 
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
 
@@ -51,8 +58,11 @@ export const UploadPipeline = ({
     formData.append('uploadedFile', file, file.name);
 
     setSubmitError(null);
+    onUploadingChange?.(true);
+
     uploadPipeline(formData).then((res: any) => {
       if (res.error) {
+        onUploadingChange?.(false);
         if (res.error.status === 409) {
           setSubmitError(t('pipeline.upload.alreadyExists'));
         } else {
@@ -66,6 +76,7 @@ export const UploadPipeline = ({
         }
         return;
       }
+      onUploadingChange?.(false);
       cancel();
       refetch();
       onSuccess?.();
@@ -82,14 +93,12 @@ export const UploadPipeline = ({
   const labelClass = 'block text-[14px] font-medium text-[#1f2937] mb-2';
 
   return (
-    <form className="flex flex-col gap-6" noValidate>
-      {/* Header */}
-      <div className="pb-4 border-b border-[#e5e7eb]">
-        <h2 className="text-[20px] font-semibold text-[#111827] leading-7">
-          {t('pipeline.actions.uploadPipeline')}
-        </h2>
-      </div>
-
+    <form
+      id="upload-pipeline-form"
+      className="flex flex-col gap-6"
+      noValidate
+      onSubmit={handleSubmit((values: any) => onFinish(values))}
+    >
       {/* Pipeline Name */}
       <Input
         {...register('name', {
@@ -165,32 +174,6 @@ export const UploadPipeline = ({
           <p className="text-[13px] text-[#991b1b] leading-5">{submitError}</p>
         </div>
       )}
-
-      {/* Footer */}
-      <div className="flex items-center gap-3 pt-4 border-t border-[#e5e7eb]">
-        <Button
-          variant="neutral"
-          size="lg"
-          onClick={cancel}
-          disabled={isLoading}
-          className="flex-1"
-        >
-          {t('buttons.cancel')}
-        </Button>
-        <Button
-          type="submit"
-          variant="primary"
-          size="lg"
-          loading={isLoading}
-          disabled={
-            !!errors.name || !!errors.description || acceptedFiles.length === 0
-          }
-          onClick={handleSubmit((values: any) => onFinish(values))}
-          className="flex-1"
-        >
-          {t('pipeline.upload.fileUpload.upload')}
-        </Button>
-      </div>
     </form>
   );
 };

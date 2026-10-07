@@ -2895,7 +2895,8 @@
       "create": "Pipeline Created",
       "delete": "Pipeline Deleted",
       "template": "Saved as Template",
-      "upload": "File Uploaded"
+      "upload": "File Uploaded",
+      "pipelineUpload": "Pipeline Uploaded"
     },
     "actions": {
       "addPipeline": "Add Pipeline",
@@ -2980,6 +2981,7 @@
         "releaseToUpload": "Release to upload",
         "selectedFiles": "Selected Files",
         "success": "File uploaded successfully",
+        "pipelineUploadSuccess": "Pipeline uploaded successfully",
         "supported-formats-hop-files-only": "Supported formats: .hpl files only",
         "upload": "Upload",
         "uploadPipelineFile": "Upload data pipeline file",

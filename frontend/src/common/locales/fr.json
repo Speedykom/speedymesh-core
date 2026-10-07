@@ -2824,7 +2824,8 @@
       "create": "Pipeline créé",
       "delete": "Pipeline supprimé",
       "template": "Enregistré comme modèle",
-      "upload": "Fichier téléversé"
+      "upload": "Fichier téléversé",
+      "pipelineUpload": "Pipeline téléversé"
     },
     "actions": {
       "addPipeline": "Ajouter un Pipeline de Données",
@@ -2909,6 +2910,7 @@
         "releaseToUpload": "Relâchez pour télécharger",
         "selectedFiles": "Fichiers sélectionnés",
         "success": "Fichier téléchargé avec succès",
+        "pipelineUploadSuccess": "Pipeline téléversé avec succès",
         "supported-formats-hop-files-only": "Formats pris en charge: seulement les fichiers .hpl",
         "upload": "Charger",
         "uploadPipelineFile": "Télécharger le fichier du pipeline de données",

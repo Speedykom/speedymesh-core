@@ -13,24 +13,27 @@ import { DeletePipeline } from './delete';
 import { CreatePipelineModal } from './CreatePipelineModal';
 import { skipToken } from '@reduxjs/toolkit/query/react';
 import UploadFilesModal from './upload-modal';
+import { UploadPipeline } from './upload';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import PageHeading from '@/common/components/ui/PageHeading';
 import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 import { useErrorFlash } from '@/common/hooks/use-error-flash';
-import { Upload, Workflow } from 'lucide-react';
+import { FileCode, Paperclip, Workflow } from 'lucide-react';
 import PipelineCard from '../components/PipelineCard';
 import GridListToggle from '@/common/components/ui/GridListToggle';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import Pagination from '@/common/components/ui/Pagination';
 import { PageLoader } from '@/common/components/ui/PageLoader';
+import Modal from '@/common/components/ui/Modal';
 
 const SUCCESS_MESSAGE_KEYS = {
   create: 'pipeline.add.pipelineCreatedSuccessfully',
   delete: 'pipeline.delete.successMessage',
   template: 'pipeline.saveAsTemplate.successMessage',
   upload: 'pipeline.upload.fileUpload.success',
+  pipelineUpload: 'pipeline.upload.fileUpload.pipelineUploadSuccess',
 } as const;
 import Button from '@/common/components/ui/Button';
 
@@ -39,6 +42,9 @@ export const MyPipelines = () => {
   const { t } = useTranslation();
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [uploadModal, setUploadModal] = useState(false);
+  const [pipelineUploadModal, setPipelineUploadModal] = useState(false);
+  const [pipelineUploadLoading, setPipelineUploadLoading] = useState(false);
+  const [pipelineUploadCanSubmit, setPipelineUploadCanSubmit] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [selectedPipeline, setSelectedPipeline] = useState('');
   const [selectedFilter, setSelectedFilter] = useState('');
@@ -47,7 +53,7 @@ export const MyPipelines = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState('');
   const [successAction, setSuccessAction] = useState<
-    'create' | 'delete' | 'template' | 'upload' | null
+    'create' | 'delete' | 'template' | 'upload' | 'pipelineUpload' | null
   >(null);
   const [deletePipelineId, setDeletePipelineId] = useState<string | null>(null);
   const [alertError, setAlertErrorState] = useState<string | null>(null);
@@ -250,11 +256,20 @@ export const MyPipelines = () => {
               <Button
                 variant="neutral"
                 size="lg"
-                icon={Upload}
-                onClick={() => showUploadModal()}
+                icon={FileCode}
+                onClick={() => setPipelineUploadModal(true)}
                 className="w-full sm:w-auto"
               >
                 {t('pipeline.actions.uploadPipeline')}
+              </Button>
+              <Button
+                variant="neutral"
+                size="lg"
+                icon={Paperclip}
+                onClick={() => showUploadModal()}
+                className="w-full sm:w-auto"
+              >
+                {t('pipeline.actions.uploadExternalFiles')}
               </Button>
             </>
           )}
@@ -338,6 +353,48 @@ export const MyPipelines = () => {
         uploadSuccess={() => setSuccessAction('upload')}
         uploadFail={() => setAlertError(t('pipeline.upload.fileUpload.error'))}
       />
+
+      <Modal
+        isOpen={pipelineUploadModal}
+        onClose={() => {
+          if (!pipelineUploadLoading) setPipelineUploadModal(false);
+        }}
+        title={t('pipeline.actions.uploadPipeline')}
+        maxWidth="600px"
+        closeOnEscape={!pipelineUploadLoading}
+        closeOnOverlayClick={!pipelineUploadLoading}
+        closeOnCloseButton={!pipelineUploadLoading}
+        footer={
+          <>
+            <Button
+              variant="neutral"
+              size="lg"
+              onClick={() => setPipelineUploadModal(false)}
+              disabled={pipelineUploadLoading}
+            >
+              {t('buttons.cancel')}
+            </Button>
+            <Button
+              type="submit"
+              form="upload-pipeline-form"
+              variant="primary"
+              size="lg"
+              loading={pipelineUploadLoading}
+              disabled={!pipelineUploadCanSubmit || pipelineUploadLoading}
+            >
+              {t('pipeline.upload.fileUpload.upload')}
+            </Button>
+          </>
+        }
+      >
+        <UploadPipeline
+          hideModal={() => setPipelineUploadModal(false)}
+          refetch={refetch}
+          onSuccess={() => setSuccessAction('pipelineUpload')}
+          onUploadingChange={setPipelineUploadLoading}
+          onSubmitStateChange={setPipelineUploadCanSubmit}
+        />
+      </Modal>
 
       {deletePipelineId && (
         <DeletePipeline

@@ -38,25 +38,19 @@ export type AuditEventType =
 // permission: consumer may do this. prohibition: consumer must not do this.
 // duty: consumer must actively do this. Rendered with distinct icons — a restriction
 // and an obligation carry different consequences and shouldn't look identical.
+// Internally named to match ODRL's own vocabulary term for the concept (a duty
+// nested under a permission); the wire format's top-level policy key is
+// `obligation` (the ODRL policy contract):
+// mapped at whichever boundary eventually builds the real ODRL payload.
 export type PolicyClauseType = 'permission' | 'prohibition' | 'duty';
 
-export interface PolicyClause {
-  type: PolicyClauseType;
-  text: string;
-}
-
-export interface PolicyTemplate {
-  id: string;
-  name: string;
-  summary: string;
-  clauses: PolicyClause[];
-}
-
-// The action vocabulary offered when editing a policy by hand — a subset of
+// The action vocabulary offered in the custom policy builder — a subset of
 // ODRL's own action vocabulary (https://www.w3.org/TR/odrl-vocab/#term-action),
 // narrowed to the ones that make sense for a data product access policy.
-// Matches the vocabulary introduced in PR #1291's publish wizard, so the
-// same rule shape/edit actions read the same wherever a policy is edited.
+// delete/inform/attribute exist specifically so a duty can say what it
+// actually obligates. The policy contract uses these
+// two for its duties, and a permission/prohibition rarely needs them. #1340's
+// backend is aligning to the same vocabulary, so this stays the one list.
 export type OdrlAction =
   | 'use'
   | 'read'
@@ -66,17 +60,65 @@ export type OdrlAction =
   | 'aggregate'
   | 'anonymize'
   | 'extract'
-  | 'transfer';
+  | 'transfer'
+  | 'delete'
+  | 'inform'
+  | 'attribute';
 
-// One rule in a hand-edited (non-template) policy. `constraint` is a single
-// free-text qualifier (e.g. "within EU only") rather than a structured ODRL
-// leftOperand/operator/rightOperand triple — simpler to author, and neither
-// this screen nor the publish wizard submits to a real endpoint yet.
+// The left operand vocabulary offered in the builder — a subset of ODRL's
+// own left-operand vocabulary, matching the constraints already in use in
+// the Adapter API policy contract.
+export type ConstraintLeftOperand =
+  | 'purpose'
+  | 'spatial'
+  | 'dateTime'
+  | 'elapsedTime'
+  | 'count';
+
+export type ConstraintOperator = 'eq' | 'neq' | 'lt' | 'lteq' | 'gt' | 'gteq';
+
+// Matches the {leftOperand, operator, rightOperand} triple the adapter API
+// expects on the wire (the ODRL policy contract),
+// structured from the start instead of free text, so nothing has to be
+// reverse-engineered once a rule reaches a real policy.
+export interface PolicyConstraint {
+  leftOperand: ConstraintLeftOperand;
+  operator: ConstraintOperator;
+  rightOperand: string;
+}
+
+// One rule in a policy — whether hand-built in the custom wizard or stored as
+// part of a template, the shape is the same, so editing a template never has
+// to reverse-engineer prose back into structure (see PublishModal's
+// editSelectedAsCustom). `authoredBy` is a user ID, never a display name
+// Tenant-scoped authority:
+// compared against the current viewer to gate the builder's restrict-only mode.
 export interface CustomPolicyRule {
   id: string;
   type: PolicyClauseType;
   action: OdrlAction;
-  constraint?: string;
+  constraint?: PolicyConstraint;
+  authoredBy: string;
+}
+
+// A template's own rules use the same CustomPolicyRule shape as the wizard's
+// hand-built policy — see the interface comment above.
+//
+// status/proposedBy implement the ADR §5 review flow: saving a template
+// always creates a new one with status 'proposed', never mutates or replaces
+// an existing entry (that would change a policy URN in place, forbidden by
+// the policy contract). A template with no status is a committed,
+// organization-visible one (the built-ins). A 'proposed' template is visible
+// only to its proposer until a dataspace_manager commits it.
+export type PolicyTemplateStatus = 'committed' | 'proposed';
+
+export interface PolicyTemplate {
+  id: string;
+  name: string;
+  summary: string;
+  clauses: CustomPolicyRule[];
+  status?: PolicyTemplateStatus;
+  proposedBy?: string;
 }
 
 export interface Dataspace {
@@ -130,9 +172,13 @@ export interface Publication {
   // reviewer sees this sample to judge the request; the organization
   // reviewer who decides the second stage sees metadata only, never this.
   samplePreview?: PublicationSamplePreview;
-  // Per the approval-authority ADR, only the organization reviewer may add
-  // rules (narrowing use only) — the team reviewer never edits or deletes
-  // the drafter's own rules, only reviews them and comments.
+  // Only set when the publication's policy is hand-built rather than a
+  // template (policyMode 'custom' in PublishModal) — the actual rules
+  // submitted, since a template save no longer swaps the publication onto
+  // the new template (see proposeTemplate). Per the approval-authority ADR,
+  // only the organization reviewer may add rules here (narrowing use only)
+  // — the team reviewer never edits or deletes the drafter's own rules,
+  // only reviews them and comments.
   customPolicyRules?: CustomPolicyRule[];
   // Left by the team reviewer for the organization reviewer to read —
   // visible to the organization reviewer only, never shown to the drafter.

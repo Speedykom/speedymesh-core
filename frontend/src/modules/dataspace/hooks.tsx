@@ -148,3 +148,12 @@ export const MOCK_CURRENT_USER = 'Alice Novak';
 export function useCurrentUserName(): string {
   return MOCK_CURRENT_USER;
 }
+
+// Use a real user ID for authorship/proposer
+// comparisons to use IDs. Kept separate from MOCK_CURRENT_USER above, which
+// is a display name used for an unrelated self-approval check.
+export const MOCK_CURRENT_USER_ID = 'user-alice-novak';
+
+export function useCurrentUserId(): string {
+  return MOCK_CURRENT_USER_ID;
+}

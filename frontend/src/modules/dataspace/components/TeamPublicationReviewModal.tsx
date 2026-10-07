@@ -1,25 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  AlertTriangle,
-  Ban,
-  Check,
-  ClipboardCheck,
-  Hash,
-  HardDrive,
-} from 'lucide-react';
+import { AlertTriangle, Hash, HardDrive } from 'lucide-react';
 import Modal from '@/common/components/ui/Modal';
 import Button from '@/common/components/ui/Button';
 import Tabs from '@/common/components/ui/Tabs';
 import { Status } from '@/common/components/ui/Status';
 import NotificationBanner from '@/common/components/ui/NotificationBanner';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
-import type {
-  Publication,
-  PublicationStatus,
-  PolicyClauseType,
-  OdrlAction,
-} from '../interface';
+import type { Publication, PublicationStatus, OdrlAction } from '../interface';
+import { POLICY_CLAUSE_STYLE, describeConstraint } from '../policy-utils';
 
 interface TeamPublicationReviewModalProps {
   publication: Publication | null;
@@ -44,14 +33,6 @@ const STATUS_META: Record<PublicationStatus, string> = {
 // Per the approval-authority ADR, the team reviewer only ever reviews these
 // rules — reviews and can comment, but never adds, edits or removes one.
 // Only the organization reviewer may add rules (narrowing use only).
-const POLICY_CLAUSE_STYLE: Record<
-  PolicyClauseType,
-  { icon: typeof Check; cls: string }
-> = {
-  permission: { icon: Check, cls: 'text-primary' },
-  prohibition: { icon: Ban, cls: 'text-red-600' },
-  duty: { icon: ClipboardCheck, cls: 'text-amber-600' },
-};
 
 type ReviewTab = 'data' | 'policy';
 
@@ -102,12 +83,6 @@ export function TeamPublicationReviewModal({
     REVOKED: t('dataspace.teamApprovals.status.revoked'),
   };
 
-  const CLAUSE_TYPE_LABEL: Record<PolicyClauseType, string> = {
-    permission: t('dataspace.teamApprovals.reviewModal.policyTypePermission'),
-    prohibition: t('dataspace.teamApprovals.reviewModal.policyTypeProhibition'),
-    duty: t('dataspace.teamApprovals.reviewModal.policyTypeDuty'),
-  };
-
   const ACTION_LABEL: Record<OdrlAction, string> = {
     use: t('dataspace.teamApprovals.reviewModal.policyActionUse'),
     read: t('dataspace.teamApprovals.reviewModal.policyActionRead'),
@@ -118,6 +93,9 @@ export function TeamPublicationReviewModal({
     anonymize: t('dataspace.teamApprovals.reviewModal.policyActionAnonymize'),
     extract: t('dataspace.teamApprovals.reviewModal.policyActionExtract'),
     transfer: t('dataspace.teamApprovals.reviewModal.policyActionTransfer'),
+    delete: t('dataspace.teamApprovals.reviewModal.policyActionDelete'),
+    inform: t('dataspace.teamApprovals.reviewModal.policyActionInform'),
+    attribute: t('dataspace.teamApprovals.reviewModal.policyActionAttribute'),
   };
 
   const tabs = [
@@ -320,10 +298,11 @@ export function TeamPublicationReviewModal({
                         />
                         <span className="flex-1 text-[12.5px] text-gray-700">
                           <span className={`font-medium ${cls}`}>
-                            {CLAUSE_TYPE_LABEL[rule.type]}
+                            {t(POLICY_CLAUSE_STYLE[rule.type].labelKey)}
                           </span>{' '}
                           {ACTION_LABEL[rule.action]}
-                          {rule.constraint && ` — ${rule.constraint}`}
+                          {rule.constraint &&
+                            ` — ${describeConstraint(rule.constraint, t)}`}
                         </span>
                       </li>
                     );

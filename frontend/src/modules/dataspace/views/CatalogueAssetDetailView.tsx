@@ -11,9 +11,7 @@ import {
   ShieldAlert,
   ShieldOff,
   Shield,
-  Check,
   Ban,
-  ClipboardCheck,
   Database,
   CalendarDays,
   Download,
@@ -21,9 +19,9 @@ import {
 import type {
   ProviderCredentialStatus,
   MyRequestStatus,
-  PolicyClauseType,
   PolicyTemplate,
 } from '../interface';
+import { POLICY_CLAUSE_STYLE, describeRule } from '../policy-utils';
 import PageHeading from '@/common/components/ui/PageHeading';
 import Button from '@/common/components/ui/Button';
 import Modal from '@/common/components/ui/Modal';
@@ -35,28 +33,6 @@ import Textarea from '@/common/components/ui/Textarea/Textarea';
 import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
 import { formatDateTime } from '@/common/utils/datetime';
 import { useCatalogueAsset, usePolicies, useMyRequestForAsset } from '../hooks';
-
-// Hardcoded here for now — not shared components.
-const POLICY_CLAUSE_STYLE: Record<
-  PolicyClauseType,
-  { icon: typeof Check; cls: string; labelKey: string }
-> = {
-  permission: {
-    icon: Check,
-    cls: 'text-primary',
-    labelKey: 'dataspace.catalogueAssetDetail.policyClauseMay',
-  },
-  prohibition: {
-    icon: Ban,
-    cls: 'text-red-600',
-    labelKey: 'dataspace.catalogueAssetDetail.policyClauseMustNot',
-  },
-  duty: {
-    icon: ClipboardCheck,
-    cls: 'text-amber-600',
-    labelKey: 'dataspace.catalogueAssetDetail.policyClauseMust',
-  },
-};
 
 function PolicyBlock({
   policy,
@@ -96,7 +72,7 @@ function PolicyBlock({
                     />
                     <span>
                       <span className={`font-medium ${cls}`}>{label}</span>{' '}
-                      {c.text}
+                      {describeRule(c, t)}
                     </span>
                   </li>
                 );

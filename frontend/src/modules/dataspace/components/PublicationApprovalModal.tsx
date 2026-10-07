@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Check, Ban, ClipboardCheck } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import Modal from '@/common/components/ui/Modal';
 import Button from '@/common/components/ui/Button';
 import { Status } from '@/common/components/ui/Status';
@@ -10,6 +10,7 @@ import type {
   PolicyTemplate,
 } from '../interface';
 import { useCurrentUserName } from '../hooks';
+import { POLICY_CLAUSE_STYLE, describeRule } from '../policy-utils';
 
 interface PublicationApprovalModalProps {
   publication: Publication | null;
@@ -53,24 +54,6 @@ export function PublicationApprovalModal({
     DATASPACE_REFUSED: t('dataspace.approvals.status.refusedByDataspace'),
     REVOKED: t('dataspace.approvals.status.revoked'),
   };
-  const CLAUSE_STYLE: Record<
-    PolicyTemplate['clauses'][number]['type'],
-    { icon: typeof Check; label: string }
-  > = {
-    permission: {
-      icon: Check,
-      label: t('dataspace.approvals.detailModal.clauseMay'),
-    },
-    prohibition: {
-      icon: Ban,
-      label: t('dataspace.approvals.detailModal.clauseMustNot'),
-    },
-    duty: {
-      icon: ClipboardCheck,
-      label: t('dataspace.approvals.detailModal.clauseMust'),
-    },
-  };
-
   return (
     <Modal
       isOpen={!!publication}
@@ -160,11 +143,11 @@ export function PublicationApprovalModal({
               description={
                 <ul className="list-disc list-inside space-y-0.5 mt-1">
                   {policy.clauses.map((clause, i) => {
-                    const { label } = CLAUSE_STYLE[clause.type];
+                    const label = t(POLICY_CLAUSE_STYLE[clause.type].labelKey);
                     return (
                       <li key={i}>
                         <span className="font-medium">{label}</span>{' '}
-                        {clause.text}
+                        {describeRule(clause, t)}
                       </li>
                     );
                   })}

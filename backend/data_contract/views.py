@@ -1,4 +1,3 @@
-import io
 import json
 import logging
 import os
@@ -21,7 +20,6 @@ from django.db import transaction
 from django.utils import timezone
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
-from minio.commonconfig import CopySource
 from minio.error import S3Error
 from portalocker.exceptions import LockException
 from rest_framework import status
@@ -32,7 +30,13 @@ from rest_framework.viewsets import ViewSet
 
 from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_contract.models import DataContract as DataContractModel
+from data_contract.models import DataContractVersion
 from data_contract.permissions import IsMinioWebhookCaller
+from data_contract.versioning import (
+    data_contract_object_name,
+    matches_current_version,
+    publish_data_contract_version,
+)
 from data_product.models import DataProduct as DataProductModel
 from data_product.models import ValidationResult
 from data_product.serializers import ValidationResultSerializer
@@ -50,7 +54,6 @@ from utils.keycloak_auth import (
 from utils.minio import client
 from utils.notification_service import NotificationService
 from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
-from utils.yaml_generator import DataContractYamlGenerator
 
 from .serializers import DataContractSerializer
 
@@ -312,24 +315,6 @@ class DataContractViewSet(ViewSet):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
-        # Update user-provided fields
-        updated_data = request.data.copy()
-
-        # Update backend-controlled fields
-        major, minor, patch = self.parse_version(data_contract.version)
-        new_version = f"{major}.{minor}.{patch + 1}"
-        updated_data.update(
-            {
-                "version": new_version,
-            }
-        )
-
-        # Partially update the data-contract fields
-        serializer = DataContractSerializer(data_contract, data=updated_data, partial=True)
-
-        if not serializer.is_valid():
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
         try:
             if not client.bucket_exists(DATA_CONTRACTS_BUCKET_NAME):
                 client.make_bucket(DATA_CONTRACTS_BUCKET_NAME)
@@ -337,23 +322,31 @@ class DataContractViewSet(ViewSet):
             return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
         try:
-            # Save the updated DataContract object to the PostgreSQL database
-            updated_contract = serializer.save()
+            # Locked so concurrent updates cannot compute the same next version
+            with transaction.atomic():
+                data_contract = DataContractModel.objects.select_for_update().get(id=data_contract.id)
 
-            # Generate and upload the updated YAML to MinIO
-            yaml_generator = DataContractYamlGenerator()
-            yaml_string = yaml_generator.generateODCSDataContractYaml(updated_contract)
-            yaml_bytes = yaml_string.encode("utf-8")
-            length = len(yaml_bytes)
-            object_name = f"{updated_contract.name}/{updated_contract.name}.yaml"
-            client.put_object(
-                bucket_name=DATA_CONTRACTS_BUCKET_NAME,
-                object_name=object_name,
-                data=io.BytesIO(yaml_bytes),
-                length=length,
-                content_type="application/x-yaml",
-                metadata={"uploaded": f"{timezone.now()}"},
-            )
+                # Update user-provided fields
+                updated_data = request.data.copy()
+
+                # Update backend-controlled fields
+                major, minor, patch = self.parse_version(data_contract.version)
+                updated_data.update({"version": f"{major}.{minor}.{patch + 1}"})
+
+                # Partially update the data-contract fields
+                serializer = DataContractSerializer(data_contract, data=updated_data, partial=True)
+                if not serializer.is_valid():
+                    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+                # Saving without changes must not add an identical version
+                if matches_current_version(data_contract, serializer.validated_data):
+                    return Response(
+                        {"message": "No changes to save", "data": DataContractSerializer(data_contract).data},
+                        status=status.HTTP_200_OK,
+                    )
+
+                updated_contract = serializer.save()
+                publish_data_contract_version(updated_contract)
 
             # Return the updated data-contract with success message and status code
             return Response(
@@ -555,23 +548,11 @@ class DataContractViewSet(ViewSet):
         except S3Error as e:
             return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         try:
-            # Save the new DataContract object to the postgreSQL database
-            new_data_contract = serializer.save()
+            # A failed upload must not leave a data contract without its first version
+            with transaction.atomic():
+                new_data_contract = serializer.save()
+                publish_data_contract_version(new_data_contract)
 
-            # Generate and upload YAML on MinIO
-            yaml_generator = DataContractYamlGenerator()
-            yaml_string = yaml_generator.generateODCSDataContractYaml(new_data_contract)
-            yaml_bytes = yaml_string.encode("utf-8")
-            length = len(yaml_bytes)
-            object_name = f"{new_data_contract.name}/{new_data_contract.name}.yaml"
-            client.put_object(
-                bucket_name=DATA_CONTRACTS_BUCKET_NAME,
-                object_name=object_name,
-                data=io.BytesIO(yaml_bytes),
-                length=length,
-                content_type="application/x-yaml",
-                metadata={"uploaded": f"{timezone.now()}"},
-            )
             user_groups = get_current_user_teams(owner_id)
             unique_admin_ids = set()
             if user_groups:
@@ -784,39 +765,43 @@ class DataContractViewSet(ViewSet):
             with transaction.atomic():
                 data_contract = DataContractModel.objects.select_for_update().get(id=pk)
 
-                # 1. Restore old version by copying it as latest
-                try:
-                    client.copy_object(
-                        bucket_name=DATA_CONTRACTS_BUCKET_NAME,
-                        object_name=f"{data_contract.name}/{data_contract.name}.yaml",
-                        source=CopySource(
-                            bucket_name=DATA_CONTRACTS_BUCKET_NAME,
-                            object_name=f"{data_contract.name}/{data_contract.name}.yaml",
-                            version_id=version_id,
-                        ),
-                    )
-                except S3Error as e:
-                    if e.code == "NoSuchVersion":
-                        return Response({"error": "Specified version does not exist"}, status=status.HTTP_404_NOT_FOUND)
-                    raise
-
-                # 2. Fetch restored (latest) version content
-                obj = client.get_object(DATA_CONTRACTS_BUCKET_NAME, f"{data_contract.name}/{data_contract.name}.yaml")
-                yaml_content = obj.data.decode("utf-8")
+                # 1. Read the version to restore, from its snapshot when one exists
+                restored_from = DataContractVersion.objects.filter(
+                    data_contract=data_contract, minio_version_id=version_id
+                ).first()
+                if restored_from:
+                    yaml_content = restored_from.document
+                else:
+                    # History from before snapshots existed lives only in MinIO
+                    try:
+                        obj = client.get_object(
+                            DATA_CONTRACTS_BUCKET_NAME, data_contract_object_name(data_contract), version_id=version_id
+                        )
+                    except S3Error as e:
+                        if e.code == "NoSuchVersion":
+                            return Response(
+                                {"error": "Specified version does not exist"}, status=status.HTTP_404_NOT_FOUND
+                            )
+                        raise
+                    yaml_content = obj.data.decode("utf-8")
                 contract_data = yaml.safe_load(yaml_content)
 
-                # 3. Normalize schema field
+                # 2. Normalize schema field
                 schema = contract_data.get("schema", {})
                 if isinstance(schema, list) and schema:
                     schema = schema[0]
                 contract_data["schema"] = schema
 
-                # 4. Update DB accordingly
+                # 3. A rollback is a new version: never reuse the restored version number
+                major, minor, patch = self.parse_version(data_contract.version)
+                contract_data["version"] = f"{major}.{minor}.{patch + 1}"
+
+                # 4. Update DB and publish the restored content as the latest version
                 serializer = DataContractSerializer(data_contract, data=contract_data, partial=False)
 
                 if not serializer.is_valid():
                     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-                serializer.save()
+                publish_data_contract_version(serializer.save(), restored_from=restored_from)
 
                 return Response({"message": "DataContract rolled back successfully"}, status=status.HTTP_200_OK)
         except DataContractModel.DoesNotExist:

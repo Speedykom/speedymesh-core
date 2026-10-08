@@ -1,37 +1,37 @@
-import io
 import logging
-import os
 
+from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from minio.error import S3Error
 
 from data_contract.models import DataContract
+from data_contract.versioning import data_contract_object_name, document_checksum, same_content, upload_document
 from utils.minio import client
-from utils.yaml_generator import DataContractYamlGenerator
 
 logger = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
     """
-    Regenerate and (re)upload YAML definitions for all DataContracts to MinIO.
+    Re-upload each data contract's current version YAML to MinIO.
 
-    - Uses DataContractYamlGenerator to build the YAML content from the DB.
-    - Derives an "owner key" from DataContract.team.members where role == "owner".
-    - Builds the MinIO object name:
-        f"{owner_key}/{data_contract.name}/{data_contract.name}.yaml"
-    - Overwrites existing YAML objects.
+    - Uploads the stored snapshot of the current data contract version, so the
+      content is never re-derived and no new data contract version is created.
+    - Skips data contracts whose latest MinIO object already matches the
+      snapshot (same checksum, or same content in another key order), so no
+      new MinIO version and no revalidation webhook.
+    - Writes to the same object name the API uses: "{name}/{name}.yaml".
     """
 
-    help = "Regenerate YAML files for all DataContracts and upload them to MinIO."
+    help = "Re-upload the current version YAML of every data contract to MinIO when it differs."
 
     def add_arguments(self, parser):
         parser.add_argument(
             "--bucket",
             dest="bucket_name",
-            default=os.getenv("DATA_CONTRACTS_BUCKET") or "data-contracts",
-            help="MinIO bucket name to store data data_contract YAML files.",
+            default=settings.DATA_CONTRACTS_BUCKET_NAME,
+            help="MinIO bucket name to store data contract YAML files.",
         )
 
     def handle(self, *args, **options):
@@ -47,8 +47,7 @@ class Command(BaseCommand):
             logger.error(msg)
             raise SystemExit(msg) from e
 
-        generator = DataContractYamlGenerator()
-        queryset = DataContract.objects.all().order_by("id")
+        queryset = DataContract.objects.order_by("id")
         total = queryset.count()
 
         if total == 0:
@@ -59,37 +58,39 @@ class Command(BaseCommand):
             self.style.MIGRATE_HEADING(f"Regenerating YAML for {total} DataContract(s) into bucket '{bucket_name}'...")
         )
 
-        success_count = 0
+        uploaded_count = 0
+        unchanged_count = 0
         error_count = 0
 
         for idx, data_contract in enumerate(queryset, start=1):
             dc_label = f"{data_contract.id} ({data_contract.name})"
+            object_name = data_contract_object_name(data_contract)
             try:
-                owner_key = self._get_owner_key(data_contract)
-                if not owner_key:
-                    raise ValueError(
-                        f"No owner with role 'owner' found for DataContract {dc_label}; "
-                        "cannot build stable object path."
-                    )
+                current_version = data_contract.current_version
+                if current_version is None:
+                    raise ValueError(f"DataContract {dc_label} has no current version to upload.")
 
-                object_name = self._build_object_name(owner_key, data_contract)
+                latest_body, latest_version_id = self._read_latest(bucket_name, object_name)
+                if latest_body is not None and (
+                    document_checksum(latest_body) == current_version.checksum
+                    or same_content(latest_body, current_version.document)
+                ):
+                    if current_version.minio_version_id is None and latest_version_id:
+                        current_version.minio_version_id = latest_version_id
+                        current_version.save(update_fields=["minio_version_id"])
+                    unchanged_count += 1
+                    self.stdout.write(f"[{idx}/{total}] Unchanged: DataContract {dc_label}")
+                    continue
 
-                yaml_string = generator.generateODCSDataContractYaml(data_contract)
-                yaml_bytes = yaml_string.encode("utf-8")
-                yaml_file = io.BytesIO(yaml_bytes)
-                length = len(yaml_bytes)
-                yaml_file.seek(0)
-
-                client.put_object(
+                current_version.minio_version_id = upload_document(
+                    data_contract,
+                    current_version.document,
                     bucket_name=bucket_name,
-                    object_name=object_name,
-                    data=yaml_file,
-                    length=length,
-                    content_type="application/x-yaml",
                     metadata={"regenerated": timezone.now().isoformat()},
                 )
+                current_version.save(update_fields=["minio_version_id"])
 
-                success_count += 1
+                uploaded_count += 1
                 self.stdout.write(
                     self.style.SUCCESS(f"[{idx}/{total}] Regenerated YAML for DataContract {dc_label} -> {object_name}")
                 )
@@ -107,40 +108,23 @@ class Command(BaseCommand):
 
         self.stdout.write("")
         self.stdout.write(self.style.MIGRATE_HEADING("Regeneration summary:"))
-        self.stdout.write(f"  Successful: {success_count}")
+        self.stdout.write(f"  Uploaded:   {uploaded_count}")
+        self.stdout.write(f"  Unchanged:  {unchanged_count}")
         self.stdout.write(f"  Failed:     {error_count}")
 
         if error_count > 0:
             raise SystemExit(1)
 
-    # -------------------------------------------------------------
-    # Helpers
-    # -------------------------------------------------------------
-
-    def _get_owner_key(self, data_contract) -> str | None:
-        """
-        Retrieve the "owner key" to be used in the object path.
-
-        1) team where role == "owner" → member["userID"]
-        2) If owner not found return None
-        """
-        team = getattr(data_contract, "team", []) or []
-
-        # Check members for role == "owner"
-        for member in team:
-            if not isinstance(member, dict):
-                continue
-            if member.get("role") == "owner" and member.get("userID"):
-                return str(member["userID"])
-        # No owner found
-        return None
-
-    def _build_object_name(self, owner_key: str, data_contract) -> str:
-        """
-        Build MinIO object key.
-
-        Pattern:
-            f"{owner_key}/{data_contract.name}/{data_contract.name}.yaml"
-        """
-        name = str(data_contract.name)
-        return f"{owner_key}/{name}/{name}.yaml"
+    def _read_latest(self, bucket_name, object_name):
+        """Return the latest object's text and MinIO version id, or (None, None) when it does not exist."""
+        try:
+            response = client.get_object(bucket_name, object_name)
+        except S3Error as e:
+            if e.code == "NoSuchKey":
+                return None, None
+            raise
+        try:
+            return response.read().decode("utf-8"), response.headers.get("x-amz-version-id")
+        finally:
+            response.close()
+            response.release_conn()

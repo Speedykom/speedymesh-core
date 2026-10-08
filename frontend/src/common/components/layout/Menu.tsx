@@ -22,6 +22,7 @@ import {
   ClipboardCheck,
   ScrollText,
   Layers,
+  BrainCircuit,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -55,6 +56,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   Library,
   Globe,
   ShieldCheck,
+  BrainCircuit,
   Search,
   Send,
   Package,

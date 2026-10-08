@@ -73,3 +73,40 @@ export const WithCountsAndIcons: Story = {
     />
   ),
 };
+
+export const Pill: Story = {
+  render: () => {
+    const tabs: TabItem[] = [
+      {
+        key: 'calls',
+        label: 'Calls',
+        icon: <FileText className="w-4 h-4" />,
+      },
+      {
+        key: 'usage',
+        label: 'Usage',
+        icon: <Table2 className="w-4 h-4" />,
+      },
+      {
+        key: 'events',
+        label: 'Events',
+        icon: <ShieldCheck className="w-4 h-4" />,
+        count: 3,
+      },
+    ];
+    const [active, setActive] = useState(tabs[0].key);
+    return (
+      <div className="w-[640px] max-w-full">
+        <Tabs
+          variant="pill"
+          tabs={tabs}
+          activeKey={active}
+          onChange={setActive}
+        />
+        <p className="text-[14px] text-gray-600">
+          Active panel: <span className="font-medium">{active}</span>
+        </p>
+      </div>
+    );
+  },
+};

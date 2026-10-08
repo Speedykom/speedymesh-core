@@ -13,10 +13,19 @@ interface TabsProps<K extends string = string> {
   onChange: (key: K) => void;
   /** Wrapper spacing/util classes. Defaults to `mb-6`; pass to override. */
   className?: string;
+  /**
+   * `underline` (default) is the page-level tab bar. `pill` is the compact
+   * sub-tab style: a row of rounded buttons with the active one filled in the
+   * brand colour, for tabs nested inside a section that already has an
+   * underline tab bar above it.
+   */
+  variant?: 'underline' | 'pill';
+  /** Optional prefix for stable tab and panel ARIA relationships. */
+  idBase?: string;
 }
 
 /**
- * Standardized underline tab bar shared across pages so tab styling and
+ * Standardized tab bar (underline by default, optional pill variant) shared across pages so tab styling and
  * behavior stay consistent. Purely presentational — the caller owns
  * `activeKey` state and renders the corresponding tab content itself.
  *
@@ -29,6 +38,8 @@ export default function Tabs<K extends string = string>({
   activeKey,
   onChange,
   className = 'mb-6',
+  variant = 'underline',
+  idBase,
 }: TabsProps<K>) {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -64,10 +75,14 @@ export default function Tabs<K extends string = string>({
     }
   };
 
+  const pill = variant === 'pill';
+
   return (
     <div
       role="tablist"
-      className={`flex gap-5 sm:gap-8 border-b border-gray-200 overflow-x-auto scrollbar-none ${className}`}
+      className={`flex overflow-x-auto scrollbar-none ${
+        pill ? 'gap-2' : 'gap-5 sm:gap-8 border-b border-gray-200'
+      } ${className}`}
     >
       {tabs.map(({ key, label, count, icon }, index) => {
         const active = activeKey === key;
@@ -79,26 +94,42 @@ export default function Tabs<K extends string = string>({
             }}
             type="button"
             role="tab"
+            id={idBase ? `${idBase}-tab-${key}` : undefined}
+            aria-controls={idBase ? `${idBase}-panel-${key}` : undefined}
             aria-selected={active}
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(key)}
             onKeyDown={(event) => handleKeyDown(event, index)}
-            className={`flex items-center gap-2 sm:gap-2.5 pb-3 sm:pb-3.5 border-b-2 flex-shrink-0 transition-colors ${
-              active
-                ? 'border-primary text-primary'
-                : 'border-transparent text-gray-500 hover:text-gray-700'
+            className={`flex items-center flex-shrink-0 transition-colors ${
+              pill
+                ? `gap-2 rounded-lg px-3.5 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
+                    active
+                      ? 'bg-primary text-white'
+                      : 'text-gray-600 hover:bg-gray-100'
+                  }`
+                : `gap-2 sm:gap-2.5 pb-3 sm:pb-3.5 border-b-2 ${
+                    active
+                      ? 'border-primary text-primary'
+                      : 'border-transparent text-gray-500 hover:text-gray-700'
+                  }`
             }`}
           >
             {icon && <span className="flex-shrink-0">{icon}</span>}
-            <span className="text-[13.5px] sm:text-[14.5px] font-medium">
+            <span
+              className={`font-medium ${
+                pill ? 'text-[13px]' : 'text-[13.5px] sm:text-[14.5px]'
+              }`}
+            >
               {label}
             </span>
             {count !== undefined && (
               <span
                 className={`py-0.5 px-2 rounded-md text-[11px] sm:text-[12px] font-semibold ${
-                  active
-                    ? 'bg-primary-50 text-primary'
-                    : 'bg-gray-100 text-gray-500'
+                  pill && active
+                    ? 'bg-white/20 text-white'
+                    : active
+                      ? 'bg-primary-50 text-primary'
+                      : 'bg-gray-100 text-gray-500'
                 }`}
               >
                 {count}

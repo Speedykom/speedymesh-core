@@ -665,8 +665,7 @@
     "limitedAccessWarning": "Some elements may not be visible due to limited access. You are not assigned to any organization or team!",
     "draftFoundMessage": "You have unsaved progress on this form.",
     "startNew": "Start new",
-    "continueDraft": "Continue draft",
-    "overview": "Overview"
+    "continueDraft": "Continue draft"
   },
   "contractCard": {
     "typeBadge": "Data Contract",
@@ -3850,7 +3849,6 @@
   },
   "apiError": {
     "supportCode": "Something went wrong. Support code: {{code}}",
-    "supportCodeLabel": "Support code",
     "network": "The server could not be reached. Check your connection and try again.",
     "copyCode": "Copy support code",
     "copied": "Copied"

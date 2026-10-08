@@ -7,7 +7,8 @@
     "favicon": "/speedymesh/favicon-speedymesh.png",
     "notification": "/speedymesh/notification.png",
     "drawer": "/speedykom/speedykom-logo.png",
-    "loader": "/speedymesh/favicon-speedymesh.png"
+    "loader": "/speedymesh/favicon-speedymesh.png",
+    "mark": "/speedymesh/speedymesh-icon.png"
   },
   "footer": {
     "partnerLogo": { "enabled": false, "src": "", "alt": "", "href": null },

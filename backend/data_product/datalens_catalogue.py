@@ -155,62 +155,107 @@ def get_datalens_product_permissions(username: str) -> dict[str, str]:
     }
 
 
+def _uma_product_scopes(keycloak_openid, access_token: str, username: str, product_id: str) -> set[object] | None:
+    """Effective UMA scopes for one product, or None when it is not accessible."""
+    try:
+        # An empty permission request asks Keycloak to enumerate every UMA
+        # permission and is rejected by this realm. Checking each current
+        # data-product resource gives us the effective OWN/EDIT/CONSUME
+        # scopes while keeping inaccessible products out of the catalogue.
+        raw_permissions = keycloak_openid.uma_permissions(access_token, [product_id]) or []
+    except KeycloakPostError as exc:
+        if exc.response_code in (403, 404):
+            return None
+        if _is_unknown_uma_resource(exc):
+            logger.warning(
+                "Skipping data product %s for %s: no Keycloak resource exists for it",
+                product_id,
+                username,
+            )
+            return None
+        logger.error(
+            "Could not check DataLens permission for product %s and user %s",
+            product_id,
+            username,
+            exc_info=True,
+        )
+        raise DataLensPublishError(
+            "DATALENS_AUTHORIZATION_UNAVAILABLE",
+            "SpeedyMesh could not verify the user's current data product access.",
+            503,
+        ) from exc
+    except Exception as exc:
+        logger.error(
+            "Could not check DataLens permission for product %s and user %s",
+            product_id,
+            username,
+            exc_info=True,
+        )
+        raise DataLensPublishError(
+            "DATALENS_AUTHORIZATION_UNAVAILABLE",
+            "SpeedyMesh could not verify the user's current data product access.",
+            503,
+        ) from exc
+
+    scopes: set[object] = set()
+    found = False
+    for permission in raw_permissions:
+        if not isinstance(permission, dict):
+            continue
+        permitted_product_id = str(permission.get("rsid") or permission.get("id") or "").strip()
+        if permitted_product_id != product_id:
+            continue
+        raw_scopes = permission.get("scopes") or []
+        if isinstance(raw_scopes, str):
+            raw_scopes = [raw_scopes]
+        scopes.update(raw_scopes)
+        found = True
+    return scopes if found else None
+
+
 def _uma_scopes_by_product(keycloak_openid, access_token: str, username: str) -> dict[str, set[object]]:
     scopes_by_product: dict[str, set[object]] = {}
     for data_product_id in DataProduct.objects.values_list("id", flat=True).iterator():
         product_id = str(data_product_id)
-        try:
-            # An empty permission request asks Keycloak to enumerate every UMA
-            # permission and is rejected by this realm. Checking each current
-            # data-product resource gives us the effective OWN/EDIT/CONSUME
-            # scopes while keeping inaccessible products out of the catalogue.
-            raw_permissions = keycloak_openid.uma_permissions(access_token, [product_id]) or []
-        except KeycloakPostError as exc:
-            if exc.response_code in (403, 404):
-                continue
-            if _is_unknown_uma_resource(exc):
-                logger.warning(
-                    "Skipping data product %s for %s: no Keycloak resource exists for it",
-                    product_id,
-                    username,
-                )
-                continue
-            logger.error(
-                "Could not check DataLens permission for product %s and user %s",
-                product_id,
-                username,
-                exc_info=True,
-            )
-            raise DataLensPublishError(
-                "DATALENS_AUTHORIZATION_UNAVAILABLE",
-                "SpeedyMesh could not verify the user's current data product access.",
-                503,
-            ) from exc
-        except Exception as exc:
-            logger.error(
-                "Could not check DataLens permission for product %s and user %s",
-                product_id,
-                username,
-                exc_info=True,
-            )
-            raise DataLensPublishError(
-                "DATALENS_AUTHORIZATION_UNAVAILABLE",
-                "SpeedyMesh could not verify the user's current data product access.",
-                503,
-            ) from exc
-
-        for permission in raw_permissions:
-            if not isinstance(permission, dict):
-                continue
-            permitted_product_id = str(permission.get("rsid") or permission.get("id") or "").strip()
-            if permitted_product_id != product_id:
-                continue
-            raw_scopes = permission.get("scopes") or []
-            if isinstance(raw_scopes, str):
-                raw_scopes = [raw_scopes]
-            scopes_by_product.setdefault(product_id, set()).update(raw_scopes)
-
+        scopes = _uma_product_scopes(keycloak_openid, access_token, username, product_id)
+        if scopes is not None:
+            scopes_by_product[product_id] = scopes
     return scopes_by_product
+
+
+def datalens_subject_access_scope(subject: str, data_product: DataProduct) -> str | None:
+    """Current DataLens scope (OWN/EDIT/CONSUME) of ``subject`` on one product.
+
+    Used where there is no user request to read permissions from, such as the
+    governed exchange. Returns None when the subject has no scope that
+    select_datalens_access_scope accepts (revoked, or view-only). Raises
+    DataLensPublishError when the check cannot be made, so callers fail closed.
+    """
+    tokens = None
+    try:
+        try:
+            tokens = get_auth_token(requested_subject=subject)
+            access_token = str((tokens or {}).get("access_token") or "").strip()
+            if not access_token:
+                raise ValueError("Keycloak token exchange did not return an access token")
+            keycloak_openid = get_keycloak_openid()
+        except Exception as exc:
+            logger.error("Could not resolve DataLens product scope for %s", subject, exc_info=True)
+            raise DataLensPublishError(
+                "DATALENS_AUTHORIZATION_UNAVAILABLE",
+                "SpeedyMesh could not verify the user's current data product access.",
+                503,
+            ) from exc
+        scopes = _uma_product_scopes(keycloak_openid, access_token, subject, str(data_product.id))
+    finally:
+        release_auth_token(tokens)
+    return select_datalens_access_scope(scopes or [])
+
+
+def datalens_organization_context(data_product: DataProduct) -> dict[str, str]:
+    """The ``organization`` object DataLens reads, shared by every launch path."""
+    organization_name = str(data_product.organization or "")
+    return {"id": organization_name, "name": organization_name}
 
 
 def data_product_contract_context(data_product: DataProduct) -> dict[str, Any]:

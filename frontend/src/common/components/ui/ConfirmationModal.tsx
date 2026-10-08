@@ -118,6 +118,8 @@ export interface ConfirmationModalProps {
   onConfirm?: () => void | Promise<void>;
   /** Cancel button label. Omit for a single-button (acknowledge) popup. */
   cancelLabel?: string;
+  /** Accessible label for the close button. */
+  closeLabel?: string;
   /** Label shown on the confirm button while `onConfirm` is running. */
   loadingLabel?: string;
   /**
@@ -173,6 +175,7 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   confirmLabel,
   onConfirm,
   cancelLabel,
+  closeLabel = 'Close',
   loadingLabel,
   confirmHoldMs,
   holdingLabel,
@@ -327,7 +330,7 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           onClick={requestClose}
           disabled={busy}
           className="absolute top-3.5 right-3.5"
-          aria-label="Close"
+          aria-label={closeLabel}
         />
         <div className="flex flex-col items-center px-8 pt-8 pb-7 text-center">
           <div

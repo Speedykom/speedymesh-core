@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 from pathlib import Path
@@ -79,6 +80,21 @@ CORS_ORIGIN_WHITELIST = env.list(
     default=["http://localhost:3000", "http://localhost:8000"],
 )
 
+# Externally-maintained Django apps live in their own repositories and are
+# configured through the service integration settings
+EXTERNAL_PLUGINS_DIR = os.path.join(BASE_DIR, "external_plugins")
+_declared_plugins = env.list("EXTERNAL_PLUGINS", default=[])
+if not _declared_plugins and os.path.isdir(EXTERNAL_PLUGINS_DIR):
+    _declared_plugins = sorted(
+        name
+        for name in os.listdir(EXTERNAL_PLUGINS_DIR)
+        if os.path.isdir(os.path.join(EXTERNAL_PLUGINS_DIR, name)) and not name.startswith((".", "_"))
+    )
+for _plugin in _declared_plugins:
+    _plugin_path = os.path.join(EXTERNAL_PLUGINS_DIR, _plugin)
+    if os.path.isdir(_plugin_path) and _plugin_path not in sys.path:
+        sys.path.insert(0, _plugin_path)
+
 CONTROLLABLE_APPS = {
     "ai_model": "AI_MODEL_ENABLED",
     "datahub": "DATAHUB_ENABLED",
@@ -86,6 +102,7 @@ CONTROLLABLE_APPS = {
     "supersets": "SUPERSETS_ENABLED",
     "shared_datasets": "SHARED_DATASETS_ENABLED",
     "dataspace": "DATASPACE_ENABLED",
+    "pipeline_broker": "PIPELINE_BROKER_ENABLED",
 }
 
 # URL prefix each controllable app is mounted under, for the apps whose
@@ -156,6 +173,7 @@ INSTALLED_APPS = [
     # even when the module's routes and background work are disabled.
     "dataspace",
     "platform_gate",
+    "ai_fabric",
     *(app for app in ENABLED_APPS if app != "dataspace"),
 ]
 
@@ -173,6 +191,11 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "core.middleware.KeycloakMiddleware",
     "core.middleware.AppControlMiddleware",
+    # CopilotRequestSizeMiddleware guarded the broker-era
+    # /api/pipeline_broker/v*/copilot/sessions/*/generate route. Not restored
+    # here: that route is gone once SPEED-1201 removes the broker, so the
+    # middleware is broker-era cruft to delete, not code for this ticket to
+    # carry forward. Flagged for SPEED-1201 rather than re-added.
     "core.user_id.UserIdMiddleware",
     "django.middleware.gzip.GZipMiddleware",
     "core.throttling.TooManyRequestsWatcher",
@@ -401,6 +424,15 @@ KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
     # invitations/ becomes public.
     r"^api/invitations/validate/[^/]+/?$",
     r"^api/invitations/accept/[^/]+/?$",
+    # The AI Fabric service routes. Both are reached by machines, not browsers,
+    # so neither carries a human Keycloak token: the exchange authenticates with
+    # a Keycloak service JWT through FabricServiceJWTAuthentication and still
+    # requires the data-product:exchange scope, and health returns readiness
+    # only. Without these the middleware rejects both with a flat 403 before DRF
+    # authentication runs, because neither view declares keycloak_scopes.
+    # Narrow by design: nothing else under api/ai-fabric/ becomes public.
+    r"^api/ai-fabric/health/?$",
+    r"^api/ai-fabric/internal/data-product-exchange/?$",
     r"^api/dataproduct/[^/]+/datalens-publish-chart/?$",
     r"^api/datalens/available-products/?$",
     # The DataLens launch-consume endpoint authenticates with the
@@ -443,6 +475,89 @@ KEYCLOAK_CONFIG = {
     "KEYCLOAK_ADMIN_USERNAME": os.getenv("KEYCLOAK_ADMIN_USERNAME"),
     "KEYCLOAK_ADMIN_PASSWORD": os.getenv("KEYCLOAK_ADMIN_PASSWORD"),
     "KEYCLOAK_REDIRECT_URI": os.getenv("KEYCLOAK_REDIRECT_URI"),
+}
+
+# Browser-facing governance facade configuration. This is deliberately kept
+# separate from PIPELINE_BROKER below: the broker serves its own Super Admin
+# console, while this facade proxies the governed Fabric AI experience.
+AI_GOVERNANCE = {
+    "ENABLED": env.bool("AI_GOVERNANCE_ENABLED", False),
+    # Kept for the existing DataLens endpoints. New AI Fabric integrations
+    # must read their own feature entry from AI_FABRIC_FEATURES below rather
+    # than changing this legacy default globally.
+    "DEPLOYMENT_ENABLED": env.bool("DATA_LENS_ENABLED", False),
+    "BASE_URL": os.getenv("AI_GOVERNANCE_URL", "http://ai-governance:8000"),
+    "TOKEN_URL": os.getenv("AI_GOVERNANCE_TOKEN_URL", ""),
+    "CLIENT_ID": os.getenv("AI_GOVERNANCE_CLIENT_ID", "speedymesh-core"),
+    "CLIENT_SECRET": os.getenv("AI_GOVERNANCE_CLIENT_SECRET", ""),
+    "SCOPE": os.getenv(
+        "AI_GOVERNANCE_SCOPE",
+        "ai-session:create ai-session:read ai-access:read ai-admin:read ai-admin:write",
+    ),
+    "FEATURE_ID": os.getenv("AI_GOVERNANCE_FEATURE_ID", "datalens"),
+    "CONTEXT_SCHEMA": os.getenv("AI_GOVERNANCE_CONTEXT_SCHEMA", "datalens/1"),
+    "DEPLOYMENT_ID": os.getenv("AI_GOVERNANCE_DEPLOYMENT_ID", "default"),
+    "TIMEOUT_SECONDS": float(os.getenv("AI_GOVERNANCE_TIMEOUT_SECONDS", "5")),
+    "VERIFY_TLS": env.bool("AI_GOVERNANCE_VERIFY_TLS", True),
+    "DATA_PRODUCTS_BUCKET": os.getenv("DATA_PRODUCTS_BUCKET", "data-products"),
+}
+
+# Opt-in governed DataLens launch (features.ai_fabric_datalens). Off, the
+# default and the fail-closed value, keeps the portal-signed launch; on, the
+# launch token comes from an AI Governance session. Unset or unparsable never
+# turns it on.
+AI_FABRIC_DATALENS_ENABLED = env.bool("AI_FABRIC_DATALENS_ENABLED", False)
+
+# Server-owned feature configuration. A browser must never choose a feature's
+# context schema, deployment or enablement flag. Keeping this separate from the
+# single DataLens compatibility configuration above lets Core govern more than
+# one feature during the migration away from pipeline_broker.
+AI_FABRIC_FEATURES = json.loads(
+    os.getenv(
+        "AI_FABRIC_FEATURES_JSON",
+        json.dumps(
+            {
+                "datalens": {
+                    "enabled": env.bool("DATA_LENS_ENABLED", False),
+                    "context_schema": "datalens/1",
+                    "deployment_id": os.getenv("AI_GOVERNANCE_DEPLOYMENT_ID", "default"),
+                },
+                "pipeline_copilot": {
+                    "enabled": env.bool("AI_FABRIC_PIPELINE_COPILOT_ENABLED", False),
+                    "context_schema": "copilot/1",
+                    "deployment_id": os.getenv("AI_GOVERNANCE_DEPLOYMENT_ID", "default"),
+                },
+            }
+        ),
+    )
+)
+
+AI_FABRIC_FEATURE_CATALOG = json.loads(
+    os.getenv(
+        "AI_FABRIC_FEATURE_CATALOG_JSON",
+        json.dumps(
+            [
+                {
+                    "feature_id": "datalens",
+                    "label": "DataLens",
+                    "description": "Chat-to-chart analytics workspace.",
+                },
+                {
+                    "feature_id": "pipeline_copilot",
+                    "label": "Pipeline Copilot",
+                    "description": "Pipeline authoring and repair assistant.",
+                },
+            ]
+        ),
+    )
+)
+
+AI_FABRIC_SERVICE_AUTH = {
+    "ISSUER": os.getenv("AI_FABRIC_SERVICE_ISSUER", ""),
+    "JWKS_URL": os.getenv("AI_FABRIC_SERVICE_JWKS_URL", ""),
+    "AUDIENCE": os.getenv("AI_FABRIC_SERVICE_AUDIENCE", "speedymesh-core-api"),
+    "PRINCIPALS": json.loads(os.getenv("AI_FABRIC_SERVICE_PRINCIPALS_JSON", "{}")),
+    "CLOCK_SKEW_SECONDS": 60,
 }
 
 
@@ -538,3 +653,25 @@ PROMETHEUS_METRICS_EXPORT_ADDRESS = "0.0.0.0"
 
 PROMETHEUS_METRICS_BASIC_AUTH_USER = os.getenv("PROMETHEUS_METRICS_BASIC_AUTH_USER", "")
 PROMETHEUS_METRICS_BASIC_AUTH_PASSWORD = os.getenv("PROMETHEUS_METRICS_BASIC_AUTH_PASSWORD", "")
+
+# --- pipeline_broker plugin ------------------------------------------------
+
+PIPELINE_BROKER = {
+    "REDIS_HOST": os.getenv("PIPELINE_BROKER_REDIS_HOST", os.getenv("REDIS_HOST", "backend_channels")),
+    "REDIS_PORT": int(os.getenv("PIPELINE_BROKER_REDIS_PORT", os.getenv("REDIS_PORT", 6379))),
+    "REDIS_DB": int(os.getenv("PIPELINE_BROKER_REDIS_DB", 1)),
+    "USAGE_CHANNEL": os.getenv("PIPELINE_BROKER_USAGE_CHANNEL", "pipeline_broker.usage"),
+    "ENCRYPTION_KEY": os.getenv("PIPELINE_BROKER_ENCRYPTION_KEY", ""),
+    "COPILOT_BASE_URL": os.getenv("PIPELINE_COPILOT_BASE_URL", "http://pipeline-copilot:8000"),
+    "TENANT_CLAIM": os.getenv("PIPELINE_BROKER_TENANT_CLAIM", "organization_id"),
+    "DEFAULT_TOKEN_BUDGET": int(os.getenv("PIPELINE_BROKER_DEFAULT_TOKEN_BUDGET", 20_000_000)),
+    "DEFAULT_SPEND_LIMIT_USD": os.getenv("PIPELINE_BROKER_DEFAULT_SPEND_LIMIT_USD", "50.00"),
+    "REQUEST_TIMEOUT": int(os.getenv("PIPELINE_BROKER_REQUEST_TIMEOUT", 60)),
+    "STREAM_TIMEOUT": int(os.getenv("PIPELINE_BROKER_STREAM_TIMEOUT", 300)),
+    "ROLE_RESOLVER": "core.ai_fabric.resolve_roles",
+    "SUPERADMIN_ROLES": ["super_admin"],
+}
+
+COPILOT_MAX_GENERATE_REQUEST_BYTES = env.int("COPILOT_MAX_GENERATE_REQUEST_BYTES", default=4194304)
+if COPILOT_MAX_GENERATE_REQUEST_BYTES <= 0:
+    raise ValueError("COPILOT_MAX_GENERATE_REQUEST_BYTES must be a positive integer")

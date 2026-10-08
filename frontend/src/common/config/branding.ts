@@ -141,6 +141,9 @@ export interface BrandingConfig {
     // from `favicon` so a theme can tune it independently (the browser-tab
     // favicon and the in-loader mark don't always want the same crop/size).
     loader: string;
+    // Square brand mark used by product surfaces that need the glyph alone,
+    // independent of `logos.main`.
+    mark: string;
   };
   footer: {
     partnerLogo: PartnerLogoConfig;
@@ -169,6 +172,7 @@ const DEFAULTS: BrandingConfig = {
     notification: '/speedymesh/notification.png',
     drawer: '/speedykom/speedykom-logo.png',
     loader: '/speedymesh/favicon-speedymesh.png',
+    mark: '/speedymesh/speedymesh-icon.png',
   },
   footer: {
     partnerLogo: {

@@ -28,6 +28,8 @@ interface GrowthChartProps {
   isLoading?: boolean;
   /** Optional dashed vertical marker, e.g. "counting method changed here". */
   annotation?: ChartAnnotation;
+  /** Formats y-axis values and tooltip values for the chart's unit. */
+  formatValue?: (value: number) => string;
 }
 
 export default function GrowthChart({
@@ -35,6 +37,7 @@ export default function GrowthChart({
   series,
   isLoading,
   annotation,
+  formatValue = (value) => String(value),
 }: GrowthChartProps) {
   const { t, i18n } = useTranslation();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -160,7 +163,7 @@ export default function GrowthChart({
       .attr('fill', '#9ca3af')
       .attr('font-size', 12)
       .attr('font-family', 'sans-serif')
-      .text((d) => String(d));
+      .text((d) => formatValue(d));
 
     // Skip intermediate month labels once there isn't enough width to fit
     // one per month without overlapping. Walk left to right and only keep a
@@ -350,7 +353,7 @@ export default function GrowthChart({
         );
         setTooltip(null);
       });
-  }, [months, series, annotation]);
+  }, [months, series, annotation, formatValue]);
 
   useEffect(() => {
     draw();

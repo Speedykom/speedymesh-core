@@ -40,7 +40,10 @@ export const ErrorState = ({
   const iconClassName = 'w-7 h-7 text-red-500';
 
   return (
-    <div className="flex flex-col items-center justify-center gap-4 p-8 text-center">
+    <div
+      role="alert"
+      className="flex flex-col items-center justify-center gap-4 p-8 text-center"
+    >
       <div className="relative w-14 h-14">
         {pulsing ? (
           <span

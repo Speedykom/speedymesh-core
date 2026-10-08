@@ -54,6 +54,8 @@ export type EntityTableProps<T> = {
    *  table's own scroll wrapper, so a pinned footer (e.g. pagination) stays
    *  visible below it instead of scrolling away with the rows. */
   bodyMaxHeightClass?: string;
+  /** Accessible description for the semantic desktop table. */
+  ariaLabel?: string;
 };
 
 /**
@@ -75,6 +77,7 @@ export default function EntityTable<T>({
   bare = false,
   stickyHeader = false,
   bodyMaxHeightClass,
+  ariaLabel,
 }: EntityTableProps<T>) {
   const primaryCols = columns.filter((c) => c.mobilePrimary);
   const fieldCols = columns.filter((c) => !c.mobilePrimary);
@@ -130,6 +133,7 @@ export default function EntityTable<T>({
           className={`hidden md:block overflow-x-auto ${bodyMaxHeightClass ? `${bodyMaxHeightClass} overflow-y-auto` : ''}`}
         >
           <table
+            aria-label={ariaLabel}
             className={`w-full ${minWidthClass} text-left border-collapse table-fixed`}
           >
             <thead
@@ -139,6 +143,7 @@ export default function EntityTable<T>({
                 {columns.map((col) => (
                   <th
                     key={col.key}
+                    scope="col"
                     className={`py-4 px-3 lg:px-5 text-[13px] font-medium text-gray-500 whitespace-nowrap ${col.widthClass ?? ''}`}
                   >
                     {col.header}

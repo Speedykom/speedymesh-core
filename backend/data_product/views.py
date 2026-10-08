@@ -33,6 +33,8 @@ from rest_framework.viewsets import ViewSet
 from ruamel.yaml import YAML
 
 from access_request.models import AccessRequest
+from ai_fabric.client import AIGovernanceError
+from ai_fabric.services import create_datalens_ai_session, governed_datalens_enabled
 from core.permissions import (
     IsKeycloakAuthenticated,
     IsNotOrganizationAdmin,
@@ -66,6 +68,7 @@ from .datalens_catalogue import (
     build_datalens_product_catalogue,
     data_product_contract_context,
     data_product_object_key,
+    datalens_organization_context,
     get_datalens_product_permissions,
     select_datalens_access_scope,
     verify_datalens_catalogue_token,
@@ -166,18 +169,12 @@ def _build_datalens_launch_payload(
         "email": user_context.get("email"),
         "name": user_context.get("name"),
         "user": user_context,
-        "organization": {
-            "id": organization_name,
-            "name": organization_name,
-        },
+        "organization": datalens_organization_context(data_product),
         "data_product": {
             "id": str(data_product.id),
             "name": data_product.name,
             "access_scope": access_scope,
-            "organization": {
-                "id": organization_name,
-                "name": organization_name,
-            },
+            "organization": datalens_organization_context(data_product),
             "object_key": object_key,
             "source_object_key": object_key,
         },
@@ -1326,6 +1323,62 @@ class DataProductViewSet(ViewSet):
     def _parquet_object_key(self, dp: DataProduct) -> str:
         return data_product_object_key(dp)
 
+    def _datalens_governed_launch(self, request, dp, current_user):
+        """The launch token comes from Governance, not from here.
+
+        Signing our own payload handed DataLens a presigned object URL up
+        front, which put the data outside every governance decision: no
+        session to revoke, no budget reserved, nothing in the audit trail,
+        and a URL that stayed valid for its whole TTL regardless. The
+        governed launch reserves budget and records the session first, and
+        DataLens fetches the data afterwards through the scoped exchange
+        endpoint, which re-checks the session on every call.
+        """
+        request_id = getattr(request, "request_id", "")
+        try:
+            governed_session = create_datalens_ai_session(
+                data_product=dp,
+                current_user=current_user,
+                request_id=request_id,
+            )
+        except AIGovernanceError as error:
+            return Response(
+                {
+                    "status": "error",
+                    "code": error.code,
+                    "message": error.message,
+                    "request_id": error.request_id or request_id,
+                    "retryable": error.retryable,
+                },
+                status=error.status_code,
+            )
+
+        launch_token = governed_session["launch_token"]
+        data_lens_base_url = (
+            os.getenv("DATA_LENS_PUBLIC_URL") or os.getenv("FRONTEND_NEXT_PUBLIC_DATA_LENS_URL") or ""
+        ).strip()
+        launch_url = ""
+        if data_lens_base_url:
+            launch_url = f"{data_lens_base_url}#speedymesh_launch={launch_token}"
+
+        return Response(
+            {
+                "status": "success",
+                "contract_version": governed_session["contract_version"],
+                "ai_session_id": governed_session["ai_session_id"],
+                "launch_token": launch_token,
+                "launch_url": launch_url,
+                "expires_at": governed_session["expires_at"],
+                "ai_session_expires_at": governed_session["ai_session_expires_at"],
+                "data_product": {
+                    "id": str(dp.id),
+                    "name": dp.name,
+                    "version": dp.version,
+                },
+            },
+            status=status.HTTP_200_OK,
+        )
+
     @swagger_auto_schema(
         operation_summary="Create a SpeedyMesh Data Lens launch session",
         tags=["Data Products"],
@@ -1417,6 +1470,13 @@ class DataProductViewSet(ViewSet):
                     },
                     status=status.HTTP_404_NOT_FOUND,
                 )
+
+            # Opt-in governed launch (features.ai_fabric_datalens). The #1271
+            # scope gate above has already run for both paths; the flag only
+            # picks who issues the launch token. Off (the default) keeps the
+            # portal-signed launch below exactly as it was.
+            if governed_datalens_enabled():
+                return self._datalens_governed_launch(request, dp, current_user)
 
             try:
                 source_url = client.presigned_get_object(bucket_name, object_key, expires=DATALENS_HANDOFF_TTL)

@@ -1,0 +1,136 @@
+from django.urls import path
+
+from .admin_views import (
+    AIAdminChildBudgetView,
+    AIAdminChildEntitlementView,
+    AIAdminDeploymentBudgetView,
+    AIAdminFeatureView,
+    AIAdminModelPolicyActivateView,
+    AIAdminModelPolicyListView,
+    AIAdminModelProfileListView,
+    AIAdminReadView,
+    AIAdminSessionRevokeView,
+)
+from .views import (
+    AIFabricAccessView,
+    AIFabricFeatureCatalogView,
+    AIFabricMeView,
+    AIFabricMyActivityView,
+    AIGovernanceHealthView,
+    AISessionCreateView,
+    DataProductExchangeView,
+)
+
+urlpatterns = [
+    path("health/", AIGovernanceHealthView.as_view(), name="ai-governance-health"),
+    path("sessions/", AISessionCreateView.as_view(), name="ai-session-create"),
+    path("access/", AIFabricAccessView.as_view(), name="ai-fabric-access"),
+    path("me/", AIFabricMeView.as_view(), name="ai-fabric-me"),
+    path("features/", AIFabricFeatureCatalogView.as_view(), name="ai-fabric-features"),
+    path("me/activity/", AIFabricMyActivityView.as_view(), name="ai-fabric-my-activity"),
+    path(
+        "admin/overview/",
+        AIAdminReadView.as_view(operation="overview"),
+        name="ai-admin-overview",
+    ),
+    path(
+        "admin/entitlements/",
+        AIAdminReadView.as_view(operation="entitlements"),
+        name="ai-admin-entitlements",
+    ),
+    path(
+        "admin/budgets/",
+        AIAdminReadView.as_view(operation="budgets"),
+        name="ai-admin-budgets",
+    ),
+    path(
+        "admin/sessions/",
+        AIAdminReadView.as_view(operation="sessions"),
+        name="ai-admin-sessions",
+    ),
+    path(
+        "admin/reservations/",
+        AIAdminReadView.as_view(operation="reservations"),
+        name="ai-admin-reservations",
+    ),
+    path(
+        "admin/usage/",
+        AIAdminReadView.as_view(operation="usage"),
+        name="ai-admin-usage",
+    ),
+    path(
+        "admin/usage/series/",
+        AIAdminReadView.as_view(operation="usage_series"),
+        name="ai-admin-usage-series",
+    ),
+    path(
+        "admin/usage/models/",
+        AIAdminReadView.as_view(operation="usage_models"),
+        name="ai-admin-usage-models",
+    ),
+    path(
+        "admin/usage/hourly/",
+        AIAdminReadView.as_view(operation="usage_hourly"),
+        name="ai-admin-usage-hourly",
+    ),
+    path(
+        "admin/audit/",
+        AIAdminReadView.as_view(operation="audit"),
+        name="ai-admin-audit",
+    ),
+    path(
+        "admin/changes/",
+        AIAdminReadView.as_view(operation="changes"),
+        name="ai-admin-changes",
+    ),
+    path(
+        "admin/model-policy/",
+        AIAdminReadView.as_view(operation="model_policy"),
+        name="ai-admin-model-policy",
+    ),
+    path(
+        "admin/children/<str:target_id>/budget/",
+        AIAdminChildBudgetView.as_view(),
+        name="ai-admin-child-budget",
+    ),
+    path(
+        "admin/children/<str:target_id>/entitlement/",
+        AIAdminChildEntitlementView.as_view(),
+        name="ai-admin-child-entitlement",
+    ),
+    path(
+        "admin/sessions/<uuid:session_id>/revoke/",
+        AIAdminSessionRevokeView.as_view(),
+        name="ai-admin-session-revoke",
+    ),
+    path(
+        "admin/feature/",
+        AIAdminFeatureView.as_view(),
+        name="ai-admin-feature",
+    ),
+    path(
+        "admin/deployment/budget/",
+        AIAdminDeploymentBudgetView.as_view(),
+        name="ai-admin-deployment-budget",
+    ),
+    path(
+        "admin/model-profiles/",
+        AIAdminModelProfileListView.as_view(),
+        name="ai-admin-model-profiles",
+    ),
+    path(
+        "admin/model-policies/",
+        AIAdminModelPolicyListView.as_view(),
+        name="ai-admin-model-policies",
+    ),
+    path(
+        "admin/model-policies/<str:policy_id>/activate/",
+        AIAdminModelPolicyActivateView.as_view(),
+        name="ai-admin-model-policy-activate",
+    ),
+    path(
+        "internal/data-product-exchange/",
+        DataProductExchangeView.as_view(),
+        name="ai-data-product-exchange",
+    ),
+]

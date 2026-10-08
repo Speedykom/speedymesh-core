@@ -140,3 +140,22 @@ export const HeroGrid: StoryObj = {
     </div>
   ),
 };
+
+export const Tones: StoryObj = {
+  render: () => (
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 min-w-[640px]">
+      {(['default', 'positive', 'warning', 'danger'] as const).map((tone) => (
+        <StatCard
+          key={tone}
+          variant="hero"
+          tone={tone}
+          label={`Tone: ${tone}`}
+          value={4.3}
+          hint="0 reserved"
+          icon={Database}
+          accent="bg-primary/10 text-primary"
+        />
+      ))}
+    </div>
+  ),
+};

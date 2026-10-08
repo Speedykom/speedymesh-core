@@ -4,6 +4,8 @@ import { getPublicEnv } from '@/common/config/public-env';
 let instance: Keycloak | null = null;
 let initialized = false;
 
+const requestedScope = (): string => 'openid';
+
 const getKeycloak = (): Keycloak => {
   if (typeof window === 'undefined') {
     throw new Error('keycloak-js is browser-only and cannot run during SSR');
@@ -56,10 +58,14 @@ const initialize = async (options: KeycloakInitOptions): Promise<Keycloak> => {
 
 export const loginWithKeycloak = async (redirectUri: string): Promise<void> => {
   if (initialized) {
-    return getKeycloak().login({ redirectUri });
+    return getKeycloak().login({ redirectUri, scope: requestedScope() });
   }
 
-  await initialize({ onLoad: 'login-required', redirectUri });
+  await initialize({
+    onLoad: 'login-required',
+    redirectUri,
+    scope: requestedScope(),
+  });
 };
 
 export const promptLoginWithKeycloak = async (
@@ -67,5 +73,10 @@ export const promptLoginWithKeycloak = async (
   locale?: string
 ): Promise<void> => {
   const keycloak = await initialize({});
-  return keycloak.login({ redirectUri, prompt: 'login', locale });
+  return keycloak.login({
+    redirectUri,
+    prompt: 'login',
+    locale,
+    scope: requestedScope(),
+  });
 };

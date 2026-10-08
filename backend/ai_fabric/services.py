@@ -1,0 +1,270 @@
+"""Trusted SpeedyMesh-side orchestration for governed DataLens access."""
+
+from django.conf import settings
+
+from .client import AIGovernanceClient, AIGovernanceError
+from .membership import resolve_session_membership
+
+_SAFE_DENIAL_LEVELS = {"feature", "organization", "team", "user"}
+_SAFE_DENIAL_CODES = {
+    "",
+    "FEATURE_DISABLED",
+    "FEATURE_NOT_ENTITLED",
+    "BUDGET_UNAVAILABLE",
+    "BUDGET_SCOPE_MISMATCH",
+    "AI_BUDGET_EXCEEDED",
+}
+_METER_FIELDS = (
+    "limit_tokens",
+    "used_tokens",
+    "reserved_tokens",
+    "remaining_tokens",
+    "utilization_percent",
+    "resets_at",
+)
+
+
+def governed_datalens_enabled() -> bool:
+    """Whether the governed DataLens path (features.ai_fabric_datalens) is on.
+
+    Fails closed: anything other than a literal True, including a missing
+    setting, is off. This is separate from deployment_is_enabled(): admins must
+    be able to set entitlements and budgets before the rollout.
+    """
+    return getattr(settings, "AI_FABRIC_DATALENS_ENABLED", False) is True
+
+
+def feature_configuration(feature_id: str) -> dict:
+    """Return one trusted AI Fabric feature configuration or fail closed."""
+    features = getattr(settings, "AI_FABRIC_FEATURES", {})
+    configuration = features.get(feature_id) if isinstance(features, dict) else None
+    # Preserve the established DataLens configuration contract while Core is
+    # migrated to feature entries. Existing deployments may set
+    # only AI_GOVERNANCE, so letting a module-import-time default override it
+    # would silently move DataLens to the wrong deployment.
+    # NOTE: the datalens `enabled` below overrides AI_FABRIC_FEATURES (it follows
+    # DEPLOYMENT_ENABLED); the governed launch is switched by
+    # AI_FABRIC_DATALENS_ENABLED, see governed_datalens_enabled().
+    if feature_id == settings.AI_GOVERNANCE["FEATURE_ID"]:
+        configuration = {
+            **(configuration if isinstance(configuration, dict) else {}),
+            "enabled": settings.AI_GOVERNANCE.get("DEPLOYMENT_ENABLED", True),
+            "context_schema": settings.AI_GOVERNANCE["CONTEXT_SCHEMA"],
+            "deployment_id": settings.AI_GOVERNANCE["DEPLOYMENT_ID"],
+        }
+    if not isinstance(configuration, dict) or not configuration.get("context_schema"):
+        raise AIGovernanceError(
+            code="AI_FEATURE_NOT_CONFIGURED",
+            message="This AI feature is not configured for the deployment.",
+            status_code=503,
+            retryable=False,
+        )
+    return configuration
+
+
+def deployment_is_enabled() -> bool:
+    configuration = settings.AI_GOVERNANCE
+    return bool(configuration["ENABLED"] and configuration.get("DEPLOYMENT_ENABLED", False))
+
+
+def feature_is_enabled(feature_id: str) -> bool:
+    configuration = settings.AI_GOVERNANCE
+    feature = feature_configuration(feature_id)
+    return bool(configuration["ENABLED"] and feature.get("enabled", False))
+
+
+def _invalid_access_response() -> None:
+    raise AIGovernanceError(
+        code="AI_GOVERNANCE_INVALID_RESPONSE",
+        message="AI Governance returned an invalid access decision.",
+        status_code=503,
+        retryable=True,
+    )
+
+
+def _safe_access_result(result: dict) -> dict:
+    required_booleans = ("enforcement_enabled", "eligible", "allowed")
+    if not isinstance(result, dict) or any(not isinstance(result.get(field), bool) for field in required_booleans):
+        _invalid_access_response()
+    denied_at = result.get("denied_at") or ""
+    if not isinstance(denied_at, str):
+        _invalid_access_response()
+    safe_denied_at = denied_at if denied_at in _SAFE_DENIAL_LEVELS else ("unknown" if denied_at else "")
+    denial_code = result.get("denial_code") or ""
+    if not isinstance(denial_code, str):
+        _invalid_access_response()
+    safe_denial_code = denial_code if denial_code in _SAFE_DENIAL_CODES else "AI_ACCESS_DENIED"
+    meter = result.get("meter")
+    if meter is not None:
+        if not isinstance(meter, dict) or any(field not in meter for field in _METER_FIELDS):
+            _invalid_access_response()
+        token_fields = ("limit_tokens", "used_tokens", "reserved_tokens", "remaining_tokens")
+        if any(
+            isinstance(meter[field], bool) or not isinstance(meter[field], int) or meter[field] < 0
+            for field in token_fields
+        ):
+            _invalid_access_response()
+        utilization = meter["utilization_percent"]
+        if isinstance(utilization, bool) or not isinstance(utilization, (int, float)) or utilization < 0:
+            _invalid_access_response()
+        if not isinstance(meter["resets_at"], str):
+            _invalid_access_response()
+        meter = {field: meter[field] for field in _METER_FIELDS}
+    return {
+        "enforcement_active": result["enforcement_enabled"],
+        "eligible": result["eligible"],
+        "launch_allowed": result["allowed"],
+        "denied_at": safe_denied_at,
+        "denial_code": safe_denial_code,
+        "allowance": meter,
+    }
+
+
+def evaluate_feature_access(*, feature_id: str, current_user: dict, request_id: str) -> dict:
+    subject = str((current_user or {}).get("id") or "").strip()
+    if not subject:
+        raise AIGovernanceError(
+            code="AI_UNAUTHENTICATED",
+            message="The current user could not be identified.",
+            status_code=401,
+            retryable=False,
+        )
+    if not feature_is_enabled(feature_id):
+        return {
+            "deployment_enabled": False,
+            "enforcement_active": False,
+            "eligible": False,
+            "launch_allowed": False,
+            "denied_at": "deployment",
+            "denial_code": "AI_GOVERNANCE_DISABLED",
+            "allowance": None,
+        }
+    membership = resolve_session_membership(subject)
+    result = AIGovernanceClient().evaluate_access(
+        subject=subject,
+        feature_id=feature_id,
+        deployment_id=feature_configuration(feature_id).get("deployment_id", settings.AI_GOVERNANCE["DEPLOYMENT_ID"]),
+        organization_id=membership["organization_id"],
+        team_id=membership["team_id"],
+        request_id=request_id,
+    )
+    return {"deployment_enabled": True, **_safe_access_result(result)}
+
+
+_UNRESOLVED_MEMBERSHIP_CODES = {
+    "AI_MEMBERSHIP_REQUIRED",
+    "AI_MEMBERSHIP_AMBIGUOUS",
+    "AI_MEMBERSHIP_UNRESOLVED",
+}
+
+
+def evaluate_current_user_access(*, current_user: dict, request_id: str) -> dict:
+    """The caller's own governed AI status -- a read, not a billing decision.
+
+    resolve_session_membership() fails closed on purpose: a governed session
+    must never bill the wrong team, or nobody. But refusing outright is the
+    wrong shape for a status read -- a super_admin or organization_admin has
+    no team by design, not by mistake, and that is itself the honest answer,
+    not an error to surface as one. AI_MEMBERSHIP_UNAVAILABLE stays an error:
+    Keycloak being unreachable is not a fact about this person.
+    """
+    feature_id = settings.AI_GOVERNANCE["FEATURE_ID"]
+    subject = str((current_user or {}).get("id") or "").strip()
+    if not subject:
+        raise AIGovernanceError(
+            code="AI_UNAUTHENTICATED",
+            message="The current user could not be identified.",
+            status_code=401,
+            retryable=False,
+        )
+    if not feature_is_enabled(feature_id):
+        return {
+            "deployment_enabled": False,
+            "enforcement_active": None,
+            "eligible": False,
+            "launch_allowed": False,
+            "denied_at": "deployment",
+            "denial_code": "AI_GOVERNANCE_DISABLED",
+            "allowance": None,
+        }
+    try:
+        membership = resolve_session_membership(subject)
+    except AIGovernanceError as error:
+        if error.code not in _UNRESOLVED_MEMBERSHIP_CODES:
+            raise
+        return {
+            "deployment_enabled": True,
+            "enforcement_active": None,
+            "eligible": False,
+            "launch_allowed": False,
+            "denied_at": "user",
+            "denial_code": error.code,
+            "allowance": None,
+        }
+    result = AIGovernanceClient().evaluate_access(
+        subject=subject,
+        feature_id=feature_id,
+        deployment_id=feature_configuration(feature_id).get("deployment_id", settings.AI_GOVERNANCE["DEPLOYMENT_ID"]),
+        organization_id=membership["organization_id"],
+        team_id=membership["team_id"],
+        request_id=request_id,
+    )
+    return {"deployment_enabled": True, **_safe_access_result(result)}
+
+
+def _require_launch_access(result: dict) -> None:
+    access = _safe_access_result(result)
+    if access["launch_allowed"]:
+        return
+    code = access["denial_code"] or "AI_ACCESS_DENIED"
+    status_code = {
+        "AI_BUDGET_EXCEEDED": 402,
+        "BUDGET_SCOPE_MISMATCH": 409,
+        "BUDGET_UNAVAILABLE": 503,
+    }.get(code, 403)
+    raise AIGovernanceError(
+        code=code,
+        message=f"AI access is unavailable at the {access['denied_at'] or 'unknown'} level.",
+        status_code=status_code,
+        retryable=code == "BUDGET_UNAVAILABLE",
+    )
+
+
+def create_datalens_ai_session(*, data_product, current_user: dict, request_id: str) -> dict:
+    if not deployment_is_enabled():
+        raise AIGovernanceError(
+            code="AI_GOVERNANCE_DISABLED",
+            message="AI Governance is disabled for this deployment.",
+            status_code=503,
+            retryable=False,
+        )
+    # The querying user's own organization and team, not the data product's.
+    # Governance bills the team level against whatever this session carries, so
+    # sending the product's owner made a cross-team query spend the owning team's
+    # allowance -- and left a Team Admin's allocation bounding strangers rather
+    # than their own users, which inverts the role model the allocation exists to
+    # express. Which data product was queried stays recorded, in `resource` below.
+    subject = str(current_user["id"])
+    membership = resolve_session_membership(subject)
+    client = AIGovernanceClient()
+    access = client.evaluate_access(
+        subject=subject,
+        feature_id=settings.AI_GOVERNANCE["FEATURE_ID"],
+        deployment_id=settings.AI_GOVERNANCE["DEPLOYMENT_ID"],
+        organization_id=membership["organization_id"],
+        team_id=membership["team_id"],
+        request_id=request_id,
+    )
+    _require_launch_access(access)
+    return client.create_session(
+        subject=subject,
+        feature_id=settings.AI_GOVERNANCE["FEATURE_ID"],
+        deployment_id=settings.AI_GOVERNANCE["DEPLOYMENT_ID"],
+        organization_id=membership["organization_id"],
+        team_id=membership["team_id"],
+        context={
+            "schema": settings.AI_GOVERNANCE["CONTEXT_SCHEMA"],
+            "resource": {"type": "data-product", "id": str(data_product.id)},
+        },
+        request_id=request_id,
+    )

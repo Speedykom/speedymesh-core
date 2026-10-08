@@ -35,6 +35,8 @@ const SEGMENT_LABELS: Record<string, string> = {
 interface BreadcrumbsContextValue {
   lastOverride: string | null;
   setLastOverride: (label: string | null) => void;
+  tabLabel: string | null;
+  setTabLabel: (label: string | null) => void;
   middleOverride: Breadcrumb[] | null;
   setMiddleOverride: (crumbs: Breadcrumb[] | null) => void;
 }
@@ -43,6 +45,7 @@ const BreadcrumbsContext = createContext<BreadcrumbsContextValue | null>(null);
 
 export const BreadcrumbsProvider = ({ children }: { children: ReactNode }) => {
   const [lastOverride, setLastOverride] = useState<string | null>(null);
+  const [tabLabel, setTabLabel] = useState<string | null>(null);
   const [middleOverride, setMiddleOverride] = useState<Breadcrumb[] | null>(
     null
   );
@@ -50,10 +53,12 @@ export const BreadcrumbsProvider = ({ children }: { children: ReactNode }) => {
     () => ({
       lastOverride,
       setLastOverride,
+      tabLabel,
+      setTabLabel,
       middleOverride,
       setMiddleOverride,
     }),
-    [lastOverride, middleOverride]
+    [lastOverride, tabLabel, middleOverride]
   );
   return createElement(BreadcrumbsContext.Provider, { value }, children);
 };
@@ -75,6 +80,7 @@ export const useBreadcrumbs = (): Breadcrumb[] => {
   const { t } = useTranslation();
   const ctx = useContext(BreadcrumbsContext);
   const lastOverride = ctx?.lastOverride ?? null;
+  const tabLabel = ctx?.tabLabel ?? null;
   const middleOverride = ctx?.middleOverride ?? null;
 
   return useMemo(() => {
@@ -113,18 +119,21 @@ export const useBreadcrumbs = (): Breadcrumb[] => {
         label = lastOverride;
       }
 
-      crumbs.push({ label, href: isLast ? undefined : href });
+      // A tab crumb follows the last segment, so that one stays a link.
+      crumbs.push({ label, href: isLast && !tabLabel ? undefined : href });
     });
 
     // A page reached from several places can replace the steps between Home and
     // its own crumb, so the trail names where the user came from instead of the
     // route's own section.
     if (middleOverride && crumbs.length > 2) {
-      return [crumbs[0], ...middleOverride, crumbs[crumbs.length - 1]];
+      crumbs.splice(1, crumbs.length - 2, ...middleOverride);
     }
 
+    if (tabLabel) crumbs.push({ label: tabLabel });
+
     return crumbs;
-  }, [router.asPath, lastOverride, middleOverride, t]);
+  }, [router.asPath, lastOverride, tabLabel, middleOverride, t]);
 };
 
 /**
@@ -138,6 +147,21 @@ export const useSetLastBreadcrumb = (label: string | null | undefined) => {
     if (!ctx) return;
     ctx.setLastOverride(label ?? null);
     return () => ctx.setLastOverride(null);
+  }, [ctx, label]);
+};
+
+/**
+ * Pages whose route is a section root with its own tab bar call this to add the
+ * active tab as a final crumb, e.g. Home > Dataspace > Publications. The tab's
+ * name can depend on who is reading, which the route alone cannot express.
+ * Passing `null` removes it.
+ */
+export const useSetTabBreadcrumb = (label: string | null | undefined) => {
+  const ctx = useContext(BreadcrumbsContext);
+  useEffect(() => {
+    if (!ctx) return;
+    ctx.setTabLabel(label ?? null);
+    return () => ctx.setTabLabel(null);
   }, [ctx, label]);
 };
 

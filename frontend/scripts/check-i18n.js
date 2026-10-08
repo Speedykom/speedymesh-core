@@ -171,10 +171,22 @@ function referencedKeys(filePath, source) {
   return references;
 }
 
+// i18next resolves a `count` call to one of these CLDR plural forms rather
+// than the bare key -- `t('a.b', { count })` never looks up `a.b` itself, so
+// a bundle that only defines `a.b_one`/`a.b_other` is not missing anything.
+const PLURAL_SUFFIXES = ['_zero', '_one', '_two', '_few', '_many', '_other'];
+
+function isKnown(key, knownKeys) {
+  return (
+    knownKeys.has(key) ||
+    PLURAL_SUFFIXES.some((suffix) => knownKeys.has(`${key}${suffix}`))
+  );
+}
+
 /** Keys referenced by this file that no locale and no theme provides. */
 function checkSource(filePath, source, knownKeys) {
   return referencedKeys(filePath, source)
-    .filter(({ key }) => !knownKeys.has(key))
+    .filter(({ key }) => !isKnown(key, knownKeys))
     .map(({ key, location }) => ({
       file: path.relative(frontendRoot, filePath),
       key,

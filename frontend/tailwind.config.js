@@ -122,6 +122,32 @@ module.exports = {
         'success-muted': {
           DEFAULT: c('success-muted'),
         },
+        'warning-muted': {
+          DEFAULT: c('warning-muted'),
+        },
+        'danger-muted': {
+          DEFAULT: c('danger-muted'),
+        },
+
+        // Flat semantic tokens. Deliberately not scale()d --
+        // these name a role (a surface, a border, a text weight), not a hue
+        // with ten steps, so a flat DEFAULT/hover pair is the whole shape.
+        surface: {
+          DEFAULT: c('surface'),
+          muted: c('surface-muted'),
+        },
+        fg: {
+          DEFAULT: c('fg'),
+          muted: c('fg-muted'),
+          subtle: c('fg-subtle'),
+        },
+        border: {
+          DEFAULT: c('border'),
+          strong: c('border-strong'),
+        },
+        'focus-ring': {
+          DEFAULT: c('focus-ring'),
+        },
 
         // Neutral text/border tokens with no existing named equivalent
         // (distinct from the tremor-content/-border scale, which is a
@@ -205,6 +231,16 @@ module.exports = {
     },
 
     fontFamily: {
+      mono: [
+        'ui-monospace',
+        'SFMono-Regular',
+        'Menlo',
+        'Monaco',
+        'Consolas',
+        'Liberation Mono',
+        'Courier New',
+        'monospace',
+      ],
       body: [
         'Inter',
         'ui-sans-serif',

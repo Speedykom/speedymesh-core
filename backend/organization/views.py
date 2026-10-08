@@ -20,9 +20,24 @@ from utils.keycloak_auth import (
     get_keycloak_admin,
     retrieve_current_user_id,
 )
+from utils.keycloak_directory_sync import upsert_organization
 from utils.policy_team_manager import can_remove_from_group
 
 logger = logging.getLogger(__name__)
+
+
+def _mirror_organization(group_id, name):
+    """Copy a just-created or just-renamed Keycloak organization into the local
+    Organization table.
+
+    Best-effort: Keycloak already holds the change by the time this runs, so a
+    local failure is logged and never fails the request. The row is then repaired
+    by the next ``manage.py sync_keycloak_directory`` run.
+    """
+    try:
+        upsert_organization({"id": group_id, "name": name})
+    except Exception:
+        logger.exception("Failed to mirror organization %s locally; sync_keycloak_directory will repair it", group_id)
 
 
 def _record_organization_admin(keycloak_admin, group_id, admin_id):
@@ -177,6 +192,10 @@ class OrganizationsView(APIView):
                 return JsonResponse({"error": error_message}, status=409)
             return JsonResponse({"error": "An unexpected error occurred while creating the organization"}, status=500)
 
+        # Mirror as soon as the group exists, before the admin assignment below
+        # can return early: the organization is real in Keycloak either way.
+        _mirror_organization(group_id, org_name)
+
         if admin_id:
             try:
                 keycloak_admin.group_user_add(user_id=admin_id, group_id=group_id)
@@ -286,6 +305,7 @@ class OrganizationsView(APIView):
             group["path"] = f"/{organization_name}"
 
             admin.update_group(payload=group, group_id=id)
+            _mirror_organization(id, organization_name)
         except Exception:
             return JsonResponse({"error": "error when updating group"}, status=500)
         return JsonResponse({"message": group})

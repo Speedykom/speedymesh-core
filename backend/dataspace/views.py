@@ -1,6 +1,9 @@
+import hashlib
 import json
+import logging
 import uuid
 import uuid as uuid_module
+from datetime import timedelta
 from urllib.parse import parse_qs, urlparse
 
 from django.conf import settings
@@ -9,20 +12,22 @@ from django.core.validators import URLValidator
 from django.db import IntegrityError, transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import serializers, status
 from rest_framework.pagination import CursorPagination
-from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from audit_log.models import AuditLog
-from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from utils.policy_signing import build_odrl_policy, policy_etag, sign_odrl_policy
 
+from .authentication import ConnectorAllowListPermission, ConnectorAuthentication
 from .models import DataspacePublication, DataspaceTransfer
 from .policy_rules import policy_urn
+
+logger = logging.getLogger(__name__)
 
 _DSPACE_CONTEXT = "https://w3id.org/dspace/2024/1/context.json"
 _validate_url = URLValidator()
@@ -31,7 +36,10 @@ _PROBLEM_JSON = "application/problem+json"
 
 
 def _request_id(request) -> str:
-    return request.META.get("HTTP_X_REQUEST_ID") or str(uuid_module.uuid4())
+    # RequestIDMiddleware already validated an inbound X-Request-Id and put the
+    # effective value on the request (fresh when absent or malformed); prefer it
+    # so the audit row, the problem body and the echoed response header agree.
+    return getattr(request, "request_id", None) or request.META.get("HTTP_X_REQUEST_ID") or str(uuid_module.uuid4())
 
 
 def _problem_response(status: int, problem_type: str, title: str, detail: str, request_id: str) -> HttpResponse:
@@ -116,8 +124,10 @@ def _problem(status_code, slug, title, detail, request=None, instance=None):
     }
     if instance:
         body["instance"] = instance
-    if request is not None and request.headers.get("X-Request-Id"):
-        body["request_id"] = request.headers["X-Request-Id"]
+    if request is not None:
+        # The effective request id (middleware-assigned when the inbound header
+        # was absent or malformed), so body and X-Request-Id agree.
+        body["request_id"] = _request_id(request)
     return Response(body, status=status_code, content_type="application/problem+json")
 
 
@@ -223,7 +233,10 @@ def _dataspace_actor_uuid(event, request):
     actor = event.get("actor_did")
     if actor:
         return _stable_dataspace_uuid(f"actor:{actor}")
-    return _stable_dataspace_uuid(f"connector-user:{request.user.pk}")
+    # No actor_did on the event: attribute it to the calling connector, never
+    # to request.user, which is a connector principal here (SPEED-1265).
+    client_id = getattr(request, "connector_client_id", "") or "anonymous"
+    return _stable_dataspace_uuid(f"connector-client:{client_id}")
 
 
 def _dataspace_resource_uuid(event):
@@ -242,8 +255,144 @@ def _dataspace_audit_metadata(event, request):
         "agreement_id": event.get("agreement_id"),
         "transfer_id": event.get("transfer_id"),
         "payload": event.get("payload") or {},
-        "request_id": request.headers.get("X-Request-Id"),
+        "request_id": _request_id(request),
     }
+
+
+def _normalized_idempotency_key(request):
+    """The request's Idempotency-Key as a canonical UUID string, or None.
+
+    Only the canonical UUID form is ever stored: the header is
+    caller-controlled and could carry a credential, so the audit row must not
+    persist it verbatim. A value that is not a UUID is refused by the
+    endpoints themselves and is not recorded.
+    """
+    raw = request.headers.get("Idempotency-Key")
+    if not raw:
+        return None
+    try:
+        return str(uuid.UUID(str(raw)))
+    except (ValueError, AttributeError, TypeError):
+        return None
+
+
+def _adapter_body_hash(request):
+    """SHA-256 of the canonical request body, or None when unresolvable.
+
+    Stored on the per-call audit row so `/audit` can tell a same-key replay
+    (same body, 204) from a key reused with different content (409), without a
+    table of its own (SPEED-1265).
+    """
+    if not request.headers.get("Idempotency-Key"):
+        return None
+    try:
+        payload = json.dumps(request.data, sort_keys=True, separators=(",", ":"), default=str)
+    except Exception:
+        return None
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _previous_adapter_call(request, idempotency_key, connector_client_id, window=timedelta(hours=24)):
+    """The connector's most recent *successful* call for this endpoint and key.
+
+    Only a 204 row counts: a refused or failed attempt (401/403/409/500/503)
+    must never turn a later retry into a "replay" that skips the work. The
+    lookup is scoped to the calling connector so one connector's key can never
+    answer another connector's retry.
+    """
+    return (
+        AuditLog.objects.filter(
+            event_type="DATASPACE_ADAPTER_CALL",
+            metadata__category="dataspace_adapter_call",
+            metadata__endpoint=request.path,
+            metadata__actor=connector_client_id,
+            metadata__status=status.HTTP_204_NO_CONTENT,
+            metadata__idempotency_key=str(idempotency_key),
+            timestamp__gte=timezone.now() - window,
+        )
+        .order_by("-timestamp")
+        .first()
+    )
+
+
+class AdapterAPIView(APIView):
+    """Base class for the six Adapter API views (contract §2, ADR §7).
+
+    * only a connector's active service-account token authenticates;
+    * the calling client must be on the allow-list;
+    * every call, refused or accepted, writes exactly one
+      ``DATASPACE_ADAPTER_CALL`` audit row; a call whose row cannot be written
+      fails with 5xx rather than passing unrecorded;
+    * authentication and permission failures answer ``application/problem+json``,
+      and a 401 carries ``WWW-Authenticate: Bearer``.
+    """
+
+    authentication_classes = [ConnectorAuthentication]
+    permission_classes = [ConnectorAllowListPermission]
+
+    def dispatch(self, request, *args, **kwargs):
+        request_id = _request_id(request)
+        try:
+            response = super().dispatch(request, *args, **kwargs)
+        except Exception:
+            # Unhandled failure: record it, then surface the original error.
+            try:
+                self._record_adapter_call(getattr(self, "request", request), 500, request_id)
+            except Exception:
+                logger.exception("Failed to record a refused Adapter API call")
+            raise
+        try:
+            self._record_adapter_call(self.request, response.status_code, request_id)
+        except Exception:
+            logger.exception("Failed to record an Adapter API call")
+            problem = _problem(
+                500,
+                "audit-write-failed",
+                "Audit write failed",
+                "The call could not be recorded and was refused.",
+                request,
+            )
+            return self.finalize_response(self.request, problem)
+        response["X-Request-Id"] = request_id
+        return response
+
+    def handle_exception(self, exc):
+        response = super().handle_exception(exc)
+        if response is None or response.status_code not in (401, 403, 503):
+            return response
+        slugs = {
+            401: ("unauthorized", "Unauthorized"),
+            403: ("forbidden", "Forbidden"),
+            503: ("identity-provider-unavailable", "Identity provider unavailable"),
+        }
+        slug, title = slugs[response.status_code]
+        detail = response.data.get("detail") if isinstance(response.data, dict) else None
+        problem = _problem(response.status_code, slug, title, str(detail or title), request=self.request)
+        authenticate = response.get("WWW-Authenticate")
+        if authenticate:
+            problem["WWW-Authenticate"] = authenticate
+        return problem
+
+    def _record_adapter_call(self, request, status_code, request_id=None):
+        """One audit row per call: actor, request ID, method, endpoint, status."""
+        client_id = getattr(request, "connector_client_id", "") or ""
+        actor = client_id or "anonymous"
+        AuditLog.objects.create(
+            event_type="DATASPACE_ADAPTER_CALL",
+            user_id=_stable_dataspace_uuid(f"adapter-connector:{actor}"),
+            resource_type="dataspace",
+            resource_id=_stable_dataspace_uuid(f"adapter-call:{request.method}:{request.path}"),
+            metadata={
+                "category": "dataspace_adapter_call",
+                "actor": client_id,
+                "request_id": request_id or _request_id(request),
+                "method": request.method,
+                "endpoint": request.path,
+                "status": status_code,
+                "idempotency_key": _normalized_idempotency_key(request),
+                "body_sha256": _adapter_body_hash(request),
+            },
+        )
 
 
 class DataspaceAssetSerializer(serializers.ModelSerializer):
@@ -296,10 +445,7 @@ class DataspaceAssetCursorPagination(CursorPagination):
         )
 
 
-class DataspaceAssetsView(APIView):
-    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
-    keycloak_scopes = {"GET": "data-product:read"}
-
+class DataspaceAssetsView(AdapterAPIView):
     @swagger_auto_schema(
         operation_summary="List published dataspace assets",
         tags=["Dataspace"],
@@ -340,9 +486,7 @@ class DataspaceAssetsView(APIView):
         return paginator.get_paginated_response(serializer.data)
 
 
-class AssetPolicyView(APIView):
-    permission_classes = [AllowAny]
-
+class AssetPolicyView(AdapterAPIView):
     @swagger_auto_schema(
         operation_summary="ODRL policy bound to a published asset",
         tags=["Dataspace"],
@@ -459,10 +603,7 @@ class DataspaceAssetSelfDescriptionSerializer(serializers.ModelSerializer):
         fields = []
 
 
-class DataspaceAssetDetailView(APIView):
-    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
-    keycloak_scopes = {"GET": "data-product:read"}
-
+class DataspaceAssetDetailView(AdapterAPIView):
     @swagger_auto_schema(
         operation_summary="Get dataspace asset self-description",
         tags=["Dataspace"],
@@ -488,10 +629,7 @@ class DataspaceAssetDetailView(APIView):
         return Response(serializer.data, content_type="application/ld+json")
 
 
-class DataspaceTransferRequestView(APIView):
-    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
-    keycloak_scopes = {"POST": "data-product:read"}
-
+class DataspaceTransferRequestView(AdapterAPIView):
     # Minimal per-plane required keys in `target` (contract §3.4 target table).
     _REQUIRED_TARGET_FIELDS = {
         DataspaceTransfer.DataPlane.HTTP_PULL: ["endpoint"],
@@ -673,8 +811,15 @@ class DataspaceTransferRequestView(APIView):
                     instance,
                 )
 
-        # Idempotent replay: same key returns the original descriptor (§3.4).
-        existing = DataspaceTransfer.objects.select_related("publication").filter(idempotency_key=idem_key).first()
+        # Idempotent replay: same connector and key returns the original
+        # descriptor (§3.4). Scoped to the calling connector so connector B
+        # reusing connector A's key never receives A's transfer (SPEED-1265).
+        connector_client_id = getattr(request, "connector_client_id", "") or ""
+        existing = (
+            DataspaceTransfer.objects.select_related("publication")
+            .filter(connector_client_id=connector_client_id, idempotency_key=idem_key)
+            .first()
+        )
         if existing is not None:
             existing_asset_id = existing.publication.asset_id if existing.publication else None
             if (
@@ -730,12 +875,18 @@ class DataspaceTransferRequestView(APIView):
                 data_plane=data_plane,
                 target=target,
                 options=options,
+                connector_client_id=connector_client_id,
                 idempotency_key=idem_key,
                 applied_rules=applied_rules,
             )
         except IntegrityError:
-            # Concurrent request with the same key won the race; return the winner.
-            existing = DataspaceTransfer.objects.select_related("publication").filter(idempotency_key=idem_key).first()
+            # Concurrent request with the same connector and key won the race;
+            # return the winner.
+            existing = (
+                DataspaceTransfer.objects.select_related("publication")
+                .filter(connector_client_id=connector_client_id, idempotency_key=idem_key)
+                .first()
+            )
             if existing is None:
                 return _problem(
                     409,
@@ -760,10 +911,7 @@ class DataspaceTransferRequestView(APIView):
         return resp
 
 
-class DataspaceTransferDetailView(APIView):
-    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
-    keycloak_scopes = {"GET": "data-product:read"}
-
+class DataspaceTransferDetailView(AdapterAPIView):
     @swagger_auto_schema(
         operation_summary="Transfer status",
         tags=["Dataspace"],
@@ -803,25 +951,87 @@ class DataspaceTransferDetailView(APIView):
         return Response(_transfer_body(transfer), content_type="application/json")
 
 
-class DataspaceAuditView(APIView):
-    # TODO(connector-auth): replace with mTLS / TAT-signed token check — separate ticket
-    permission_classes = [IsAuthenticated]
-
+class DataspaceAuditView(AdapterAPIView):
     @swagger_auto_schema(
         operation_summary="Record dataspace audit events",
         tags=["Dataspace"],
         operation_description=(
             "Accepts an atomic batch of external dataspace events from the Connector "
             "and persists them to the backend audit log. Existing event IDs are "
-            "treated as already recorded."
+            "treated as already recorded. Requires a UUID `Idempotency-Key` "
+            "(contract §2): replaying the same key with the same body returns 204 "
+            "without adding events; the same key with a different body returns 409."
         ),
+        manual_parameters=[
+            openapi.Parameter(
+                "Idempotency-Key",
+                openapi.IN_HEADER,
+                type=openapi.TYPE_STRING,
+                required=True,
+                description="UUID; safe retry within 24h",
+            ),
+        ],
         request_body=DataspaceAuditBatchSerializer,
         responses={
             204: "Audit events recorded",
-            400: "Invalid audit batch",
+            400: "Invalid audit batch or missing/non-UUID Idempotency-Key",
+            409: "Idempotency conflict (same key, different body)",
+            413: "Batch too large (>500 events)",
         },
     )
     def post(self, request):
+        idem_raw = request.headers.get("Idempotency-Key")
+        if not idem_raw:
+            return _problem(
+                400,
+                "missing-idempotency-key",
+                "Missing Idempotency-Key",
+                "POST /audit requires an Idempotency-Key header (UUID).",
+                request,
+                "/api/dataspace/audit",
+            )
+        try:
+            idem_key = uuid.UUID(str(idem_raw))
+        except ValueError:
+            return _problem(
+                400,
+                "invalid-idempotency-key",
+                "Invalid Idempotency-Key",
+                "Idempotency-Key must be a UUID.",
+                request,
+                "/api/dataspace/audit",
+            )
+
+        raw_events = request.data.get("events") if isinstance(request.data, dict) else None
+        if isinstance(raw_events, list) and len(raw_events) > MAX_AUDIT_BATCH_SIZE:
+            return _problem(
+                413,
+                "batch-too-large",
+                "Audit batch too large",
+                f"A batch may contain at most {MAX_AUDIT_BATCH_SIZE} events.",
+                request,
+                "/api/dataspace/audit",
+            )
+
+        # Safe retry: same key and same body within 24h is the same batch.
+        # The key and the body hash live on the per-call audit row, so this
+        # needs no table of its own (SPEED-1265). Only the calling connector's
+        # successful (204) calls count; refused or failed attempts never make a
+        # retry a replay. Different body: 409.
+        body_hash = _adapter_body_hash(request)
+        previous = _previous_adapter_call(request, idem_key, getattr(request, "connector_client_id", "") or "")
+        if previous is not None:
+            if previous.metadata.get("body_sha256") == body_hash:
+                return Response(status=status.HTTP_204_NO_CONTENT)
+            return _problem(
+                409,
+                "idempotency-conflict",
+                "Idempotency conflict",
+                "Idempotency-Key already used with a different audit batch.",
+                request,
+                "/api/dataspace/audit",
+            )
+
         serializer = DataspaceAuditBatchSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         events = serializer.validated_data["events"]

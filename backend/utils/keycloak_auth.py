@@ -152,6 +152,7 @@ def get_keycloak_uma():
         realm_name=config["KEYCLOAK_REALM"],
         client_id=config["KEYCLOAK_CLIENT_ID"],
         client_secret_key=config["KEYCLOAK_CLIENT_SECRET_KEY"],
+        verify=settings.KEYCLOAK_SSL_VERIFY,
     )
     keycloak_uma = KeycloakUMA(connection=keycloak_connection)
     return keycloak_uma

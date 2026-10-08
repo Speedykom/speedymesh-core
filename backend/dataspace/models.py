@@ -167,7 +167,11 @@ class DataspaceTransfer(models.Model):
     data_plane = models.CharField(max_length=20, choices=DataPlane.choices)
     target = models.JSONField(default=dict)
     options = models.JSONField(default=dict, blank=True)
-    idempotency_key = models.UUIDField(unique=True, null=True, blank=True)
+    # The connector that requested the transfer. The Idempotency-Key is unique
+    # per connector, never globally: connector B reusing connector A's key must
+    # not receive A's transfer (SPEED-1265).
+    connector_client_id = models.CharField(max_length=255, blank=True, default="", db_index=True)
+    idempotency_key = models.UUIDField(null=True, blank=True)
     state = models.CharField(
         max_length=20,
         choices=State.choices,
@@ -185,6 +189,13 @@ class DataspaceTransfer(models.Model):
 
     class Meta:
         db_table = "dataproduct_dataspacetransfer"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["connector_client_id", "idempotency_key"],
+                condition=models.Q(idempotency_key__isnull=False),
+                name="uniq_transfer_connector_idempotency_key",
+            ),
+        ]
 
     def __str__(self):
         return f"DataspaceTransfer({self.provider_pid}, {self.state})"

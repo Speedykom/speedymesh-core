@@ -63,6 +63,17 @@ DATASPACE_SIGNING_KEY_PEM = os.getenv("DATASPACE_SIGNING_KEY_PEM", "")
 # so it is refused by default. The rule lives only here, so it can change
 # without a migration or an API change (SPEED-1267).
 DATASPACE_PUBLISHABLE_ACCESS_TYPES = env.list("DATASPACE_PUBLISHABLE_ACCESS_TYPES", default=["public", "teamonly"])
+
+# Dataspace connector authentication (SPEED-1265). The Adapter API is called by
+# connectors only, with an OAuth2 client-credentials token from a confidential
+# Keycloak client. The backend introspects that token with its own Keycloak
+# client (no connector secret is held here) and then checks the token's client
+# id against the allow-list. An empty allow-list refuses every call, so merging
+# the code alone keeps the Adapter API closed until a connector client and its
+# allow-list entry are configured.
+DATASPACE_CONNECTOR_CLIENT_IDS = [
+    client_id.strip() for client_id in env.list("DATASPACE_CONNECTOR_CLIENT_IDS", default=[]) if client_id.strip()
+]
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", get_random_secret_key())
 
 
@@ -442,6 +453,16 @@ KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
     # ?speedymesh_launch=<token> bearer for a session exactly once.
     r"^api/dataproduct/[^/]+/datalens-consume-launch/?$",
     r"^api/datacontract/webhooks/minio/?$",
+    # The Adapter API is called by dataspace connectors, never by screens or
+    # people (ADR 2026-09-24 §7). Its six paths bypass the Keycloak bearer/UMA
+    # middleware so that connector client-credentials tokens — which carry no
+    # data-product:read UMA scope — can authenticate through the Adapter API's
+    # own DRF authentication and allow-list classes instead (SPEED-1265).
+    r"^api/dataspace/assets/?$",
+    r"^api/dataspace/assets/[^/]+/policy/?$",
+    r"^api/dataspace/assets/[^/]+/?$",
+    r"^api/dataspace/transfers/?$",
+    r"^api/dataspace/transfers/[^/]+/?$",
     r"^api/dataspace/audit/?$",
     # The platform gate's unlock form (SPEED-1144): the visitor has no token
     # yet, that is the point. The view checks the gate credentials itself.

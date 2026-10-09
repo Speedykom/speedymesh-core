@@ -108,9 +108,13 @@ function NotificationCard({
           }
         />
       </div>
-      <p className="flex-1 pt-0.5 text-tremor-content-strong">
+      {/* min-w-0 lets the text shrink inside the card, and anywhere-wrapping
+          breaks a long unbroken string (a support code) onto the next line, so
+          the dismiss button below can never be pushed out of the card. A div,
+          because the message can be a block element, which a p can't hold. */}
+      <div className="min-w-0 flex-1 pt-0.5 text-tremor-content-strong [overflow-wrap:anywhere]">
         {entry.message}
-      </p>
+      </div>
       <button
         type="button"
         onClick={() => onDismiss(entry.id)}

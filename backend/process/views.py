@@ -11,10 +11,17 @@ from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 
 from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
+from data_product.models import DataProduct
 from process import validation
 from utils import airflow_factory
 from utils.decorators import object_access_required
-from utils.keycloak_auth import get_current_user, get_current_user_profile, get_keycloak_admin
+from utils.keycloak_auth import (
+    DataProductScope,
+    get_current_user,
+    get_current_user_profile,
+    get_keycloak_admin,
+    user_has_dp_permission,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +60,34 @@ def may_access_dag(request, dag_id=None, *args, **kwargs):
         return False
 
     return user_name in (airflow_response.json().get("owners") or [])
+
+
+def may_read_dag_dataset(request, dag_id=None, *args, **kwargs):
+    """Authorise a read of the Superset dataset the addressed DAG linked.
+
+    Ownership alone is the wrong rule for this one read. The dataset is what a
+    data product's ``consume`` scope grants: Superset already gives every
+    consumer the product's ``{name}_consumer`` role on it, and the product page
+    shows the charts tab to consumers and asks this endpoint for the link. With
+    the owner-only guard, a consumer who is not the pipeline owner was refused
+    on every load, and silently, since a 403 raises no toast (SPEED-1081).
+
+    So the owner is still allowed, and so is a caller holding ``consume`` on
+    the data product the DAG builds. A product's process chain is created under
+    the product's name, which is unique, so the name is the link between them.
+    Only this endpoint uses the rule: every other DAG endpoint, the write ones
+    above all, stays on ``may_access_dag``.
+    """
+    if not dag_id:
+        return False
+
+    if may_access_dag(request, dag_id, *args, **kwargs) is True:
+        return True
+
+    data_product = DataProduct.objects.filter(name=dag_id).first()
+    if data_product is None:
+        return False
+    return user_has_dp_permission(request, str(data_product.id), DataProductScope.CONSUME) is True
 
 
 class AirflowInstance:
@@ -679,7 +714,7 @@ class ProcessView(ViewSet):
             500: "Failed",
         },
     )
-    @object_access_required(may_access_dag)
+    @object_access_required(may_read_dag_dataset)
     def get_dataset_info(self, request, dag_id) -> Response:
         success, dataset = self._get_dataset_info_internal(dag_id)
         if not success:

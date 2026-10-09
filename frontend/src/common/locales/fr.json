@@ -1637,8 +1637,7 @@
       },
       "actions": {
         "view": "Voir",
-        "approve": "Approuver",
-        "reject": "Rejeter"
+        "review": "Examiner"
       },
       "emptyState": {
         "title": "Aucune publication trouvée",
@@ -1654,16 +1653,23 @@
       },
       "closeButton": "Fermer",
       "detailModal": {
-        "outputPort": "Port de sortie",
-        "visibility": "Visibilité",
-        "description": "Description",
         "rejectedTitle": "Rejetée",
         "selfSubmittedTitle": "Vous avez soumis cette publication",
         "selfSubmittedDescription": "Un autre approbateur de votre organisation doit l'examiner — vous ne pouvez pas approuver ou rejeter votre propre soumission.",
-        "approvalRequired": "Approbation requise — {{policyName}}",
-        "clauseMay": "Peut",
-        "clauseMustNot": "Ne doit pas",
-        "clauseMust": "Doit",
+        "selfForwardedTitle": "Vous avez transmis cette publication",
+        "selfForwardedDescription": "Un autre approbateur de votre organisation doit l'examiner — vous ne pouvez pas approuver ou rejeter une publication que vous avez examinée au stade de l'équipe.",
+        "dataTab": "Données",
+        "policyTab": "Politique",
+        "noteFrom": "Note de {{name}}",
+        "noteFromTeamReviewer": "Note de l'évaluateur d'équipe",
+        "recordsLabel": "Enregistrements",
+        "sizeLabel": "Taille",
+        "schemaOnlyNote": "Seule la structure est partagée à ce stade — les données au niveau des lignes ne sont pas montrées à l'évaluateur de l'organisation.",
+        "noSchemaPreview": "Aucune structure de données disponible pour cette publication.",
+        "policyHeading": "Politique — {{policyName}}",
+        "noPolicyRules": "Aucune règle de politique enregistrée pour cette publication.",
+        "addedByReviewer": "Ajoutée par l'évaluateur de l'organisation",
+        "addRestrictingRuleButton": "Ajouter une règle restrictive",
         "rejectButton": "Rejeter",
         "approveButton": "Approuver la publication",
         "closeButton": "Fermer"

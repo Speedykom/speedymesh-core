@@ -18,6 +18,8 @@ import {
   ODRL_ACTION_LABEL_KEYS,
   CONSTRAINT_OPERAND_LABEL_KEYS,
   CONSTRAINT_OPERATOR_LABEL_KEYS,
+  CONSTRAINT_OPERATOR_MAGNITUDE_LABEL_KEYS,
+  MAGNITUDE_OPERANDS,
   POLICY_CLAUSE_STYLE,
   describeConstraint,
 } from '../policy-utils';
@@ -134,16 +136,20 @@ export function PolicyRuleBuilder({
     [t]
   );
 
-  const constraintOperatorOptions = useMemo(
-    () =>
-      (Object.keys(CONSTRAINT_OPERATOR_LABEL_KEYS) as ConstraintOperator[]).map(
-        (value) => ({
-          value,
-          label: t(CONSTRAINT_OPERATOR_LABEL_KEYS[value]),
-        })
-      ),
-    [t]
-  );
+  // Point-in-time phrasing ("before" / "after") reads wrong against a
+  // magnitude operand ("Count before 90") — swap in the magnitude-aware
+  // labels for those, same as describeConstraint already does for display.
+  const constraintOperatorOptions = useMemo(() => {
+    const labelKeys = draftConstraintOperand
+      ? MAGNITUDE_OPERANDS.has(draftConstraintOperand)
+        ? CONSTRAINT_OPERATOR_MAGNITUDE_LABEL_KEYS
+        : CONSTRAINT_OPERATOR_LABEL_KEYS
+      : CONSTRAINT_OPERATOR_LABEL_KEYS;
+    return (Object.keys(labelKeys) as ConstraintOperator[]).map((value) => ({
+      value,
+      label: t(labelKeys[value]),
+    }));
+  }, [t, draftConstraintOperand]);
 
   const buildDraftConstraint = (): PolicyConstraint | undefined => {
     const value = draftConstraintValue.trim();

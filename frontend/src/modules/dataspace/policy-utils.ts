@@ -99,7 +99,11 @@ export const CONSTRAINT_OPERATOR_MAGNITUDE_LABEL_KEYS: Record<
   gteq: 'dataspace.publishModal.constraintOperatorMagnitudeGteq',
 };
 
-const MAGNITUDE_OPERANDS = new Set<ConstraintLeftOperand>([
+// Exported so PolicyRuleBuilder's operator dropdown can offer the same
+// magnitude-aware wording this describes rules with — otherwise "before" /
+// "after" (point-in-time phrasing) would be offered for a count or
+// duration operand too, which reads wrong ("Purpose before 90").
+export const MAGNITUDE_OPERANDS = new Set<ConstraintLeftOperand>([
   'elapsedTime',
   'count',
 ]);

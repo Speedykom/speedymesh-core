@@ -343,9 +343,13 @@ const DEFAULTS: BrandingConfig = {
     },
 
     // The Dataspace workspace's own sidebar (see the switcher in SideBar.tsx).
-    // Approvals is gated by the real realm role: only an organization_admin
-    // approves their org's publications, so it uses the fail-closed
-    // allowedRole like the management items.
+    // Approvals is gated on organization_admin (fail-closed allowedRole,
+    // like the management items) as a stand-in: per the approval-authority
+    // tenant role contract, organization_admin carries no dataspace authority on
+    // its own — the real second-stage authority is the organization
+    // reviewer (dataspace_manager). Moving this gate to that role, reading
+    // the roles list rather than the single primary role, is tracked in
+    // SPEED-1296.
     {
       key: 'dataspace-overview',
       title: 'dataspace.tabs.overview',
@@ -399,6 +403,7 @@ const DEFAULTS: BrandingConfig = {
       allowedRole: ['team_admin'],
       module: 'dataspace',
       section: 'dataspace',
+      group: 'menu.groups.govern',
       order: 45,
     },
     {

@@ -12,13 +12,23 @@ import Button from '@/common/components/ui/Button';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { formatDateTime, formatRelativeTime } from '@/common/utils/datetime';
 import { reportGlobalError } from '@/common/utils/globalNotificationStore';
-import { usePublications, usePolicies, useCurrentUserName } from '../hooks';
-import type { Publication, PublicationStatus } from '../interface';
+import {
+  usePublications,
+  usePolicies,
+  useCurrentUserName,
+  cannotDecide,
+} from '../hooks';
+import type {
+  Publication,
+  PublicationStatus,
+  CustomPolicyRule,
+} from '../interface';
 import { PublicationApprovalModal } from '../components/PublicationApprovalModal';
 import { RejectPublicationModal } from '../components/RejectPublicationModal';
 
 // Approvals only ever moderates publications still in play — DATASPACE_REFUSED
-// and REVOKED are later lifecycle states an org admin can't act on here.
+// and REVOKED are later lifecycle states the organization reviewer can't act
+// on here.
 type ChipFilter = 'ALL' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
 const APPROVAL_SCOPE: PublicationStatus[] = [
   'PENDING_APPROVAL',
@@ -108,19 +118,31 @@ export default function ApprovalsView() {
     );
   };
 
-  const handleApprove = async () => {
-    if (!viewing || viewing.submittedBy === currentUser) return;
+  const handleApprove = async (
+    target: Publication,
+    payload: { addedRules: CustomPolicyRule[] }
+  ) => {
+    if (cannotDecide(target, currentUser)) return;
     try {
       setIsApproving(true);
-      updateStatus(viewing.id, 'APPROVED', {
+      updateStatus(target.id, 'APPROVED', {
         approvedAt: new Date().toISOString(),
+        // The drafter's own rules are never rewritten — the organization
+        // reviewer's additions (narrowing-only, per the approval-authority
+        // ADR §5) are appended alongside them, not substituted in place.
+        ...(payload.addedRules.length > 0 && {
+          customPolicyRules: [
+            ...(target.customPolicyRules ?? []),
+            ...payload.addedRules,
+          ],
+        }),
       });
       setViewing(null);
       setSuccessMessage({
         variant: 'success',
         title: t('dataspace.approvals.successApproved.title'),
         message: t('dataspace.approvals.successApproved.message', {
-          name: viewing.dataProductName,
+          name: target.dataProductName,
         }),
       });
     } catch {
@@ -134,7 +156,7 @@ export default function ApprovalsView() {
   };
 
   const handleReject = async (reason: string) => {
-    if (!rejecting || rejecting.submittedBy === currentUser) return;
+    if (!rejecting || cannotDecide(rejecting, currentUser)) return;
     try {
       updateStatus(rejecting.id, 'REJECTED', { rejectedReason: reason });
       const rejected = rejecting;
@@ -224,40 +246,30 @@ export default function ApprovalsView() {
     {
       key: 'actions',
       header: t('dataspace.approvals.table.actions'),
-      widthClass: 'w-[26%]',
+      widthClass: 'w-[16%]',
       mobileHideLabel: true,
-      render: (row) => (
-        <div className="flex items-center justify-end gap-2 flex-nowrap whitespace-nowrap">
-          {row.status === 'PENDING_APPROVAL' &&
-            row.submittedBy !== currentUser && (
-              <>
-                <Button
-                  variant="ghost-danger"
-                  size="sm"
-                  onClick={() => setRejecting(row)}
-                >
-                  {t('dataspace.approvals.actions.reject')}
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => setViewing(row)}
-                >
-                  {t('dataspace.approvals.actions.approve')}
-                </Button>
-              </>
-            )}
-          <Button
-            variant="neutral"
-            size="sm"
-            icon={Eye}
-            iconPlacement="start"
-            onClick={() => setViewing(row)}
-          >
-            {t('dataspace.approvals.actions.view')}
-          </Button>
-        </div>
-      ),
+      // Matches TeamApprovalsView: Reject/Approve live in the modal's
+      // footer, not here — a row with two buttons next to View, both
+      // opening the same modal anyway, was heavier than it needed to be.
+      render: (row) => {
+        const canReview =
+          row.status === 'PENDING_APPROVAL' && !cannotDecide(row, currentUser);
+        return (
+          <div className="flex items-center justify-end gap-2 flex-nowrap whitespace-nowrap">
+            <Button
+              variant={canReview ? 'primary' : 'neutral'}
+              size="sm"
+              icon={canReview ? undefined : Eye}
+              iconPlacement="start"
+              onClick={() => setViewing(row)}
+            >
+              {canReview
+                ? t('dataspace.approvals.actions.review')
+                : t('dataspace.approvals.actions.view')}
+            </Button>
+          </div>
+        );
+      },
     },
   ];
 
@@ -319,7 +331,7 @@ export default function ApprovalsView() {
         publication={viewing}
         policy={viewingPolicy}
         onClose={() => setViewing(null)}
-        onApprove={handleApprove}
+        onApprove={(payload) => viewing && handleApprove(viewing, payload)}
         isApproving={isApproving}
         onRejectClick={() => {
           if (!viewing) return;

@@ -157,3 +157,17 @@ export const MOCK_CURRENT_USER_ID = 'user-alice-novak';
 export function useCurrentUserId(): string {
   return MOCK_CURRENT_USER_ID;
 }
+
+// The organization reviewer must be neither the drafter nor the team
+// reviewer who forwarded it; comparing submittedBy alone misses the
+// second case. Comparing names, not IDs, is fine for now; SPEED-1296 moves
+// every self-check in this module to user IDs.
+export function cannotDecide(
+  publication: Pick<Publication, 'submittedBy' | 'forwardedBy'>,
+  currentUser: string
+): boolean {
+  return (
+    publication.submittedBy === currentUser ||
+    publication.forwardedBy === currentUser
+  );
+}

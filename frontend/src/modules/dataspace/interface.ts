@@ -149,6 +149,10 @@ export interface Publication {
   status: PublicationStatus;
   visibility: Visibility;
   submittedBy: string;
+  // The drafter's user ID, never a display name — needed to tell their own
+  // rules apart from ones the organization reviewer added (authoredBy is
+  // also an ID; comparing it against submittedBy, a name, never matches).
+  submittedById: string;
   submittedAt: string;
   approvedBy?: string;
   approvedAt?: string;
@@ -168,24 +172,39 @@ export interface Publication {
   // Internal choice about how requests against this offer are handled — not part of
   // what the offer promises, so it never appears in the "what others will see" preview.
   requireManualReview?: boolean;
-  // Team-stage-only fields, populated while PENDING_TEAM_REVIEW. The team
-  // reviewer sees this sample to judge the request; the organization
-  // reviewer who decides the second stage sees metadata only, never this.
-  samplePreview?: PublicationSamplePreview;
-  // Only set when the publication's policy is hand-built rather than a
-  // template (policyMode 'custom' in PublishModal) — the actual rules
-  // submitted, since a template save no longer swaps the publication onto
-  // the new template (see proposeTemplate). Per the approval-authority ADR,
-  // only the organization reviewer may add rules here (narrowing use only)
-  // — the team reviewer never edits or deletes the drafter's own rules,
-  // only reviews them and comments.
-  customPolicyRules?: CustomPolicyRule[];
+  // The team admin who forwarded this to the organization reviewer —
+  // distinct from submittedBy, since the team admin deciding the first stage
+  // is usually not the same person who submitted it. Used to attribute
+  // reviewerComment ("Note from {forwardedBy}").
+  forwardedBy?: string;
   // Left by the team reviewer for the organization reviewer to read —
   // visible to the organization reviewer only, never shown to the drafter.
   // (Renamed from internalNoteForOrgAdmin: "org admin" was never accurate —
   // the second stage is the organization reviewer role, not organization_admin,
   // which carries no dataspace authority on its own.)
   reviewerComment?: string;
+  // The drafter's own policy rules, set when the publication was submitted,
+  // plus whatever the organization reviewer has added — a single array, not
+  // two, since PolicyRuleBuilder's restrict-only mode tells them apart by
+  // authoredBy (ADR §5: the organization reviewer may only ADD rules that
+  // narrow use; neither reviewer edits or deletes the drafter's own).
+  // Editing this never changes the shared PolicyTemplate itself.
+  customPolicyRules?: CustomPolicyRule[];
+  // What the organization reviewer gets to see of the underlying data:
+  // column names and types only — deliberately no row-level sample here
+  // (unlike a team admin's own view of the same asset via samplePreview),
+  // so the shape can't leak actual data.
+  schemaPreview?: PublicationSchemaPreview;
+  // Team-stage-only field, populated while PENDING_TEAM_REVIEW. The team
+  // reviewer sees this sample to judge the request; the organization
+  // reviewer who decides the second stage sees schemaPreview only, never this.
+  samplePreview?: PublicationSamplePreview;
+}
+
+export interface PublicationSchemaPreview {
+  rowCount: number;
+  sizeLabel: string;
+  columns: { key: string; type: string }[];
 }
 
 export interface Transfer {

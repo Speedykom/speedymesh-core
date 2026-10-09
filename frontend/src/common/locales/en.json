@@ -1637,8 +1637,7 @@
       },
       "actions": {
         "view": "View",
-        "approve": "Approve",
-        "reject": "Reject"
+        "review": "Review"
       },
       "emptyState": {
         "title": "No publications found",
@@ -1654,16 +1653,23 @@
       },
       "closeButton": "Close",
       "detailModal": {
-        "outputPort": "Output port",
-        "visibility": "Visibility",
-        "description": "Description",
         "rejectedTitle": "Rejected",
         "selfSubmittedTitle": "You submitted this publication",
         "selfSubmittedDescription": "Another approver in your organization needs to review it — you can't approve or reject your own submission.",
-        "approvalRequired": "Approval required — {{policyName}}",
-        "clauseMay": "May",
-        "clauseMustNot": "Must not",
-        "clauseMust": "Must",
+        "selfForwardedTitle": "You forwarded this publication",
+        "selfForwardedDescription": "Another approver in your organization needs to review it — you can't approve or reject a publication you reviewed at the team stage.",
+        "dataTab": "Data",
+        "policyTab": "Policy",
+        "noteFrom": "Note from {{name}}",
+        "noteFromTeamReviewer": "Note from the team reviewer",
+        "recordsLabel": "Records",
+        "sizeLabel": "Size",
+        "schemaOnlyNote": "Only the structure is shared at this stage — row-level data isn't shown to the organization reviewer.",
+        "noSchemaPreview": "No data structure available for this publication.",
+        "policyHeading": "Policy — {{policyName}}",
+        "noPolicyRules": "No policy rules recorded for this publication.",
+        "addedByReviewer": "Added by the organization reviewer",
+        "addRestrictingRuleButton": "Add restricting rule",
         "rejectButton": "Reject",
         "approveButton": "Approve publication",
         "closeButton": "Close"

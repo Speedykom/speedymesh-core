@@ -1341,6 +1341,33 @@
       "genericError": "Something went wrong. Please try again."
     },
     "edit": {
+      "accessType": {
+        "current": "Current",
+        "options": {
+          "public": "Everyone on the platform can see it.",
+          "teamOnly": "Your team can see it, plus anyone you give access to.",
+          "private": "Only you can see it, plus anyone you give access to."
+        },
+        "reason": {
+          "fromPublic": "A public product can't be made team only or private again.",
+          "fromTeamOnly": "A team only product can't go back to private."
+        },
+        "permanentNote": "This product is public. Its access type is permanent and can no longer be changed.",
+        "widenNotice": "You will be asked to confirm when you save. This change cannot be undone.",
+        "confirm": {
+          "teamOnly": {
+            "title": "Share this product with your team?",
+            "message": "\"{{name}}\" will become visible to your team. You can make it public later, but you can never make it private again.",
+            "confirm": "Yes, share with my team"
+          },
+          "public": {
+            "title": "Make this product public?",
+            "message": "\"{{name}}\" will become visible to everyone on the platform. A public product can never go back to team only or private.",
+            "warning": "This cannot be undone.",
+            "confirm": "Yes, make it public"
+          }
+        }
+      },
       "teamOnlyToPrivateNotAllowed": "You cannot change a Team Only data product to Private. Only change to Public is allowed."
     },
     "lightweightWizard": {

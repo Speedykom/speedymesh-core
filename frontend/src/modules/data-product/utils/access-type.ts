@@ -40,3 +40,73 @@ export function parseAccessType(
     ? (value as AccessType)
     : null;
 }
+
+/**
+ * How far a product is shown, narrowest first. A product can only move to a wider
+ * access type: the backend refuses public to anything else, and team only to
+ * private (data_product/views.py, "Access type transition guards"). Keep the two
+ * in step.
+ */
+const REACH: Record<AccessType, number> = {
+  private: 0,
+  teamonly: 1,
+  public: 2,
+};
+
+/** Why an access type is not on offer, as a translation key. */
+export type UnavailableReason = {
+  /** Translation key of the sentence shown under the option. */
+  reasonKey: string;
+};
+
+/**
+ * Whether a product that is `current` may be saved as `option`. A product with no
+ * recognised access type yet (older records) may take any of the three.
+ */
+export function accessTypeOption(
+  current: AccessType | null,
+  option: AccessType
+): { available: true } | ({ available: false } & UnavailableReason) {
+  if (current === null || REACH[option] >= REACH[current]) {
+    return { available: true };
+  }
+  return {
+    available: false,
+    reasonKey:
+      current === 'public'
+        ? 'dataProduct.edit.accessType.reason.fromPublic'
+        : 'dataProduct.edit.accessType.reason.fromTeamOnly',
+  };
+}
+
+/**
+ * Whether saving `next` on a product that is `current` makes it visible to more
+ * people. That is the change that cannot be undone, so it is the one that asks for
+ * a confirmation first.
+ */
+export function widensAccess(
+  current: AccessType | null,
+  next: AccessType | null
+): boolean {
+  return current !== null && next !== null && REACH[next] > REACH[current];
+}
+
+/**
+ * The access type an arrow key moves to: the next one in `order` (or the previous
+ * one for -1) that `isOpen`, wrapping around. Types that are not on offer are
+ * skipped, like native radio buttons skip disabled ones. Null when none is open.
+ */
+export function stepAccessType(
+  order: AccessType[],
+  from: AccessType | null,
+  step: 1 | -1,
+  isOpen: (type: AccessType) => boolean
+): AccessType | null {
+  const count = order.length;
+  const start = from === null ? (step === 1 ? -1 : count) : order.indexOf(from);
+  for (let taken = 1; taken <= count; taken++) {
+    const candidate = order[(((start + step * taken) % count) + count) % count];
+    if (isOpen(candidate)) return candidate;
+  }
+  return null;
+}

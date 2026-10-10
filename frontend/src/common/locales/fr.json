@@ -1337,6 +1337,33 @@
       "genericError": "Une erreur est survenue. Veuillez réessayer."
     },
     "edit": {
+      "accessType": {
+        "current": "Actuel",
+        "options": {
+          "public": "Toute la plateforme peut le voir.",
+          "teamOnly": "Votre équipe peut le voir, ainsi que les personnes à qui vous donnez accès.",
+          "private": "Vous seul pouvez le voir, ainsi que les personnes à qui vous donnez accès."
+        },
+        "reason": {
+          "fromPublic": "Un produit public ne peut plus redevenir réservé à l'équipe ni privé.",
+          "fromTeamOnly": "Un produit réservé à l'équipe ne peut pas redevenir privé."
+        },
+        "permanentNote": "Ce produit est public. Son type d'accès est définitif et ne peut plus être modifié.",
+        "widenNotice": "Une confirmation vous sera demandée à l'enregistrement. Ce changement est irréversible.",
+        "confirm": {
+          "teamOnly": {
+            "title": "Partager ce produit avec votre équipe ?",
+            "message": "« {{name}} » sera visible par votre équipe. Vous pourrez le rendre public plus tard, mais jamais le remettre en privé.",
+            "confirm": "Oui, partager avec mon équipe"
+          },
+          "public": {
+            "title": "Rendre ce produit public ?",
+            "message": "« {{name}} » sera visible par toute la plateforme. Un produit public ne peut jamais redevenir réservé à l'équipe ni privé.",
+            "warning": "Cette action est irréversible.",
+            "confirm": "Oui, le rendre public"
+          }
+        }
+      },
       "teamOnlyToPrivateNotAllowed": "Vous ne pouvez pas changer un produit de données 'Équipe Seulement' en 'Privé'. Seul le passage à 'Public' est autorisé."
     },
     "lightweightWizard": {

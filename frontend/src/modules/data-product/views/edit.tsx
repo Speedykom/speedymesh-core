@@ -2,7 +2,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import Input from '@/common/components/ui/Input/Input';
 import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
-import { FileText, Tag as TagIcon, Loader2, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  FileText,
+  Tag as TagIcon,
+  Loader2,
+  X,
+} from 'lucide-react';
 import {
   EntityModal,
   type EntityModalStep,
@@ -22,6 +28,12 @@ import type {
 } from '../interface';
 import { useDispatch } from 'react-redux';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import AccessTypeSelector from '../components/AccessTypeSelector';
+import {
+  parseAccessType,
+  widensAccess,
+  type AccessType,
+} from '../utils/access-type';
 
 interface EditDataProductProps {
   isOpen: boolean;
@@ -69,6 +81,8 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   const [isCreatingTag, setIsCreatingTag] = useState(false);
   const [updatedProduct, setUpdatedProduct] = useState<string | null>(null);
   const [formError, setFormError] = useState('');
+  // The wider access type waiting for the user's confirmation before it is saved.
+  const [pendingAccess, setPendingAccess] = useState<AccessType | null>(null);
   const tagDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -164,7 +178,20 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     onClose();
   };
 
+  const currentAccess = parseAccessType(dataProductAccessType);
+
+  // Making a product visible to more people cannot be undone, so that save asks
+  // first. The form stays as typed behind the question.
   const handleSubmit = async () => {
+    const nextAccess = parseAccessType(formData.access_type);
+    if (nextAccess && widensAccess(currentAccess, nextAccess)) {
+      setPendingAccess(nextAccess);
+      return;
+    }
+    await saveChanges();
+  };
+
+  const saveChanges = async () => {
     setFormError('');
     try {
       const payload: Partial<DataProductCreateUpdateRequest> = {
@@ -233,9 +260,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     },
   ];
 
-  return (
+  const editModal = (
     <EntityModal
-      isOpen={isOpen}
+      isOpen={isOpen && !pendingAccess}
       onClose={handleClose}
       title={t('createProduct.editDataTitle')}
       subtitle={formData.name}
@@ -299,44 +326,17 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
         </div>
 
         {/* Access Type */}
-        {dataProductAccessType !== 'public' && (
-          <div>
-            <label className="block text-[13px] font-medium text-ink mb-1.5">
-              {t('dataProduct.add.accessType')}{' '}
-              <span className="text-red-500">*</span>
-            </label>
-            <div className="flex gap-2">
-              {(
-                [
-                  'public',
-                  'teamonly',
-                  ...(dataProductAccessType !== 'teamonly' ? ['private'] : []),
-                ] as string[]
-              ).map((type) => {
-                const labels: Record<string, string> = {
-                  public: t('accessType.public'),
-                  private: t('accessType.private'),
-                  teamonly: t('accessType.teamOnly'),
-                };
-                const isSelected = formData.access_type === type;
-                return (
-                  <button
-                    key={type}
-                    type="button"
-                    onClick={() => handleInputChange('access_type', type)}
-                    className={`flex-1 h-[38px] rounded-[8px] text-[13px] font-medium border transition-colors ${
-                      isSelected
-                        ? 'bg-primary/10 text-primary border-primary'
-                        : 'bg-white text-muted border-hairline hover:border-primary hover:text-primary'
-                    }`}
-                  >
-                    {labels[type]}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        <div>
+          <label className="block text-[13px] font-medium text-ink mb-1.5">
+            {t('dataProduct.add.accessType')}{' '}
+            <span className="text-red-500">*</span>
+          </label>
+          <AccessTypeSelector
+            current={currentAccess}
+            value={formData.access_type}
+            onChange={(type) => handleInputChange('access_type', type)}
+          />
+        </div>
 
         {/* Domain */}
         <div>
@@ -462,6 +462,48 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
         </div>
       </div>
     </EntityModal>
+  );
+
+  return (
+    <>
+      {editModal}
+      {pendingAccess && (
+        <ConfirmationModal
+          variant={pendingAccess === 'public' ? 'danger' : 'warning'}
+          icon={<AlertTriangle className="w-6 h-6" strokeWidth={2.2} />}
+          title={
+            pendingAccess === 'public'
+              ? t('dataProduct.edit.accessType.confirm.public.title')
+              : t('dataProduct.edit.accessType.confirm.teamOnly.title')
+          }
+          message={
+            pendingAccess === 'public'
+              ? t('dataProduct.edit.accessType.confirm.public.message', {
+                  name: formData.name,
+                })
+              : t('dataProduct.edit.accessType.confirm.teamOnly.message', {
+                  name: formData.name,
+                })
+          }
+          warning={
+            pendingAccess === 'public'
+              ? t('dataProduct.edit.accessType.confirm.public.warning')
+              : undefined
+          }
+          confirmLabel={
+            pendingAccess === 'public'
+              ? t('dataProduct.edit.accessType.confirm.public.confirm')
+              : t('dataProduct.edit.accessType.confirm.teamOnly.confirm')
+          }
+          cancelLabel={t('buttons.cancel')}
+          onConfirm={async () => {
+            setPendingAccess(null);
+            await saveChanges();
+          }}
+          onClose={() => setPendingAccess(null)}
+        />
+      )}
+    </>
   );
 };
 

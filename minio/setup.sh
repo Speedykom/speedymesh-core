@@ -114,6 +114,19 @@ set_webhook_when_backend_ready() {
     done
 }
 
+# Adds the put/$3 rule for ARN $2 on bucket $1 if missing; non-zero on failure.
+ensure_bucket_event() {
+    local bucket="$1" arn="$2" suffix="$3" rules
+    local want="\"event\":[\"s3:ObjectCreated:*\"],\"prefix\":\"\",\"suffix\":\"$suffix\""
+    rules=$(mc event ls "$bucket" "$arn" --json) || return 1
+    case "$rules" in
+        *"$want"*)
+            echo "$bucket: $arn $suffix rule present" ;;
+        *)
+            mc event add "$bucket" "$arn" --event put --suffix "$suffix" ;;
+    esac
+}
+
 # MinIO configuration
 DATA_PRODUCT_WEBHOOK_IDENTIFIER="minio-parquet-upload-event"
 DATA_CONTRACT_WEBHOOK_IDENTIFIER="minio-yaml-upload-event"
@@ -196,18 +209,5 @@ mc admin service restart "minio-remote" --json
 # script instead of silently wiring up nothing.
 wait_for_minio_ready "minio-remote" || exit 1
 
-# Reconcile notifications so rerunning this seeder preserves bucket data while
-# replacing only the rules this script owns. On a first deployment there is no
-# matching rule yet; `mc event remove` exits non-zero and is safely ignored.
-mc event remove minio-remote/data-products --force >/dev/null 2>&1 || true
-mc event remove minio-remote/data-contracts --force >/dev/null 2>&1 || true
-
-# Add event notification for .parquet uploads to data-products bucket
-mc event add minio-remote/data-products "$DATA_PRODUCT_WEBHOOK_ARN" \
-  --event put \
-  --suffix .parquet
-
-# Add event notification for .yaml uploads to data-contracts bucket
-mc event add minio-remote/data-contracts "$DATA_CONTRACT_WEBHOOK_ARN" \
-  --event put \
-  --suffix .yaml
+ensure_bucket_event minio-remote/data-products "$DATA_PRODUCT_WEBHOOK_ARN" .parquet || exit 1
+ensure_bucket_event minio-remote/data-contracts "$DATA_CONTRACT_WEBHOOK_ARN" .yaml || exit 1

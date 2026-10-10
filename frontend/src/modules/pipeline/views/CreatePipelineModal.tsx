@@ -625,15 +625,15 @@ export const CreatePipelineModal = ({
       branding.features.cohis || !tmpl.name.toLowerCase().includes('cohis')
   );
 
-  const labelClass = 'block text-[13px] font-medium text-[#0B0B0B] mb-1.5';
+  const labelClass = 'block text-[13px] font-medium text-ink mb-1.5';
   const errorClass = 'text-red-500 text-[12px] mt-1';
 
   const selectedTemplateBox = selectedTemplate && (
     <div className="bg-primary/5 border border-primary/20 rounded-[8px] p-4">
-      <p className="text-[12px] text-[#717171] mb-1">
+      <p className="text-[12px] text-muted mb-1">
         {t('dataPipelines.selectedTemplate')}
       </p>
-      <p className="text-[13px] font-medium text-[#0B0B0B]">
+      <p className="text-[13px] font-medium text-ink">
         {selectedTemplate.name}
       </p>
     </div>
@@ -736,7 +736,7 @@ export const CreatePipelineModal = ({
             data-testid="template-grid"
           >
             {templateList.length === 0 && (
-              <div className="col-span-2 flex flex-col items-center justify-center py-10 text-[#717171]">
+              <div className="col-span-2 flex flex-col items-center justify-center py-10 text-muted">
                 <Workflow className="w-10 h-10 mb-3 opacity-40" />
                 <p className="text-[13px]">
                   {t('dataPipelines.searchForTemplate')}
@@ -756,7 +756,7 @@ export const CreatePipelineModal = ({
                   className={`flex flex-col items-center gap-3 p-5 rounded-[8px] border transition-all cursor-pointer ${
                     isSelected
                       ? 'border-primary bg-primary/10 shadow-sm'
-                      : 'border-[#EBE6E8] bg-white hover:border-primary/50 hover:bg-gray-50'
+                      : 'border-hairline bg-white hover:border-primary/50 hover:bg-gray-50'
                   }`}
                 >
                   <div
@@ -771,10 +771,10 @@ export const CreatePipelineModal = ({
                     />
                   </div>
                   <div className="flex flex-col items-center gap-1 w-full">
-                    <p className="text-[13px] font-semibold text-[#0B0B0B] text-center leading-4 break-all line-clamp-2">
+                    <p className="text-[13px] font-semibold text-ink text-center leading-4 break-all line-clamp-2">
                       {tmpl.name}
                     </p>
-                    <p className="text-[12px] text-[#717171] text-center leading-4">
+                    <p className="text-[12px] text-muted text-center leading-4">
                       {description}
                     </p>
                   </div>

@@ -87,20 +87,20 @@ export const DeletePipeline = ({
       {/* Affected process chains table */}
       {isSuccess && activatedProcesses.length > 0 && (
         <div>
-          <p className="text-[13px] font-medium text-[#374151] mb-2">
+          <p className="text-[13px] font-medium text-gray-700 mb-2">
             {t('pipeline.delete.processName')} ({activatedProcesses.length})
           </p>
-          <div className="border border-[#e5e7eb] rounded-[10px] overflow-hidden">
+          <div className="border border-gray-200 rounded-[10px] overflow-hidden">
             <table className="w-full text-[13px]">
               <thead>
-                <tr className="bg-[#f9fafb] border-b border-[#e5e7eb]">
-                  <th className="text-left px-4 py-2.5 font-medium text-[#374151]">
+                <tr className="bg-gray-50 border-b border-gray-200">
+                  <th className="text-left px-4 py-2.5 font-medium text-gray-700">
                     {t('pipeline.delete.processName')}
                   </th>
-                  <th className="text-left px-4 py-2.5 font-medium text-[#374151]">
+                  <th className="text-left px-4 py-2.5 font-medium text-gray-700">
                     {t('pipeline.delete.processScheduleIntervalLabel')}
                   </th>
-                  <th className="text-left px-4 py-2.5 font-medium text-[#374151]">
+                  <th className="text-left px-4 py-2.5 font-medium text-gray-700">
                     {t('pipeline.delete.processStatus')}
                   </th>
                 </tr>
@@ -115,12 +115,12 @@ export const DeletePipeline = ({
                   }) => (
                     <tr
                       key={process.dag_id}
-                      className="border-b border-[#e5e7eb] last:border-0"
+                      className="border-b border-gray-200 last:border-0"
                     >
-                      <td className="px-4 py-2.5 text-[#1f2937]">
+                      <td className="px-4 py-2.5 text-gray-800">
                         {process.name}
                       </td>
-                      <td className="px-4 py-2.5 text-[#6b7280]">
+                      <td className="px-4 py-2.5 text-gray-500">
                         {typeof process.schedule_interval === 'object' &&
                         process.schedule_interval !== null
                           ? ((process.schedule_interval as any).value ??

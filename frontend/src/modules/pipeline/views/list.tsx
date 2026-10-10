@@ -151,7 +151,7 @@ export const MyPipelines = () => {
     if (pipelines.length === 0) {
       if (isFetching) {
         return (
-          <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+          <div className="bg-white rounded-[16px] border border-gray-200 min-h-[200px] flex items-center justify-center">
             <PageLoader />
           </div>
         );

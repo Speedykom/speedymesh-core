@@ -437,7 +437,7 @@ export const HopUI = ({
         </div>
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
+            <h1 className="text-[32px] font-normal leading-[48px] text-gray-900">
               {name}
             </h1>
             {data && (
@@ -447,7 +447,7 @@ export const HopUI = ({
               />
             )}
           </div>
-          <p className="text-[16px] text-[#6b7280] leading-6">
+          <p className="text-[16px] text-gray-500 leading-6">
             {data?.description || t('hop.pageSubtitle')}
           </p>
           {data && data.check_status === 'failed' && data.check_text && (
@@ -493,7 +493,7 @@ export const HopUI = ({
           icon={Maximize2}
           onClick={() => setIsFullscreen(true)}
           disabled={!securedIframeUrl}
-          className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#374151] hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+          className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] border border-gray-200 bg-white text-[14px] text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
         >
           {t('hop.openFullScreen')}
         </Button>
@@ -510,7 +510,7 @@ export const HopUI = ({
       >
         <div className="flex flex-col items-center gap-3">
           <PageLoader />
-          <p className="text-[14px] text-[#6b7280]">{t('common.loading')}</p>
+          <p className="text-[14px] text-gray-500">{t('common.loading')}</p>
         </div>
       </div>
     );
@@ -519,9 +519,9 @@ export const HopUI = ({
   if (pipelineNotFound) {
     if (embedded) {
       return (
-        <div className="h-48 flex flex-col items-center justify-center bg-[#f9fafb] border-2 border-dashed border-[#d1d5db] rounded-[8px] gap-3">
-          <AlertCircle className="w-8 h-8 text-[#ef4444]" />
-          <p className="text-[13px] text-[#374151]">
+        <div className="h-48 flex flex-col items-center justify-center bg-gray-50 border-2 border-dashed border-gray-300 rounded-[8px] gap-3">
+          <AlertCircle className="w-8 h-8 text-red-500" />
+          <p className="text-[13px] text-gray-700">
             {t('pipeline.notFound.title')}
           </p>
         </div>
@@ -575,7 +575,7 @@ export const HopUI = ({
           <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center">
             <AlertCircle className="w-6 h-6 text-amber-700" />
           </div>
-          <p className="text-[16px] font-medium text-[#111827]">
+          <p className="text-[16px] font-medium text-gray-900">
             {t('hop.migration.notice')}
           </p>
           <button
@@ -600,9 +600,9 @@ export const HopUI = ({
   if (pipelineError && !pipelineMigrationRequired) {
     if (embedded) {
       return (
-        <div className="h-48 flex flex-col items-center justify-center bg-[#f9fafb] border-2 border-dashed border-[#d1d5db] rounded-[8px] gap-3">
-          <AlertCircle className="w-8 h-8 text-[#ef4444]" />
-          <p className="text-[13px] text-[#374151]">
+        <div className="h-48 flex flex-col items-center justify-center bg-gray-50 border-2 border-dashed border-gray-300 rounded-[8px] gap-3">
+          <AlertCircle className="w-8 h-8 text-red-500" />
+          <p className="text-[13px] text-gray-700">
             {t('pipeline.loadError.title')}
           </p>
           <Button
@@ -651,13 +651,13 @@ export const HopUI = ({
         {renderPageHeader()}
 
         {/* Error card */}
-        <div className="flex items-start gap-3 p-4 bg-[#fef2f2] border border-[#fecaca] rounded-[12px]">
-          <AlertCircle className="w-5 h-5 text-[#ef4444] shrink-0 mt-0.5" />
+        <div className="flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-[12px]">
+          <AlertCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
           <div className="flex-1">
-            <p className="text-[14px] font-medium text-[#991b1b] mb-1">
+            <p className="text-[14px] font-medium text-red-800 mb-1">
               {t('hop.connectionError')}
             </p>
-            <p className="text-[13px] text-[#b91c1c]">
+            <p className="text-[13px] text-red-700">
               {t('addProcess.errorMessage')}
             </p>
           </div>
@@ -707,9 +707,9 @@ export const HopUI = ({
             />
           </div>
         ) : (
-          <div className="h-48 flex flex-col items-center justify-center bg-[#f9fafb] border-2 border-dashed border-[#d1d5db] rounded-[8px] gap-3">
-            <AlertCircle className="w-8 h-8 text-[#ef4444]" />
-            <p className="text-[13px] text-[#374151]">
+          <div className="h-48 flex flex-col items-center justify-center bg-gray-50 border-2 border-dashed border-gray-300 rounded-[8px] gap-3">
+            <AlertCircle className="w-8 h-8 text-red-500" />
+            <p className="text-[13px] text-gray-700">
               {t('hop.noContentAvailable')}
             </p>
             <Button
@@ -803,7 +803,7 @@ export const HopUI = ({
               <div className="absolute inset-0 flex items-center justify-center bg-white/80 rounded-[14px] z-10">
                 <div className="flex flex-col items-center gap-3">
                   <PageLoader />
-                  <p className="text-[13px] text-[#6b7280]">
+                  <p className="text-[13px] text-gray-500">
                     {t('common.loading')}
                   </p>
                 </div>
@@ -815,7 +815,7 @@ export const HopUI = ({
               className={
                 isFullscreen
                   ? 'w-full h-full border-none'
-                  : 'w-full rounded-[14px] border border-[#e5e7eb]'
+                  : 'w-full rounded-[14px] border border-gray-200'
               }
               style={
                 isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }
@@ -833,13 +833,13 @@ export const HopUI = ({
           <div
             className={
               isFullscreen
-                ? 'flex flex-col items-center justify-center w-full h-full bg-[#f9fafb] gap-4'
-                : 'flex flex-col items-center justify-center w-full bg-[#f9fafb] border-2 border-dashed border-[#d1d5db] rounded-[14px] gap-4'
+                ? 'flex flex-col items-center justify-center w-full h-full bg-gray-50 gap-4'
+                : 'flex flex-col items-center justify-center w-full bg-gray-50 border-2 border-dashed border-gray-300 rounded-[14px] gap-4'
             }
             style={isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }}
           >
             <PageLoader />
-            <p className="text-[16px] font-medium text-[#111827]">
+            <p className="text-[16px] font-medium text-gray-900">
               {t('hop.starting.title')}
             </p>
             <div className="flex flex-col gap-2">
@@ -860,17 +860,17 @@ export const HopUI = ({
                         className={`w-4 h-4 rounded-full border-2 ${
                           active
                             ? 'border-primary animate-pulse'
-                            : 'border-[#d1d5db]'
+                            : 'border-gray-300'
                         }`}
                       />
                     )}
                     <span
                       className={`text-[13px] ${
                         active
-                          ? 'text-[#111827] font-medium'
+                          ? 'text-gray-900 font-medium'
                           : done
                             ? 'text-primary'
-                            : 'text-[#9ca3af]'
+                            : 'text-gray-400'
                       }`}
                     >
                       {label}
@@ -879,10 +879,10 @@ export const HopUI = ({
                 );
               })}
             </div>
-            <p className="text-[13px] text-[#6b7280]">
+            <p className="text-[13px] text-gray-500">
               {t('hop.starting.elapsedLabel')}: {formatElapsed(elapsed)}
             </p>
-            <p className="text-[13px] text-[#9ca3af] max-w-md text-center px-6">
+            <p className="text-[13px] text-gray-400 max-w-md text-center px-6">
               {t('hop.starting.note')}
             </p>
           </div>
@@ -891,18 +891,18 @@ export const HopUI = ({
           <div
             className={
               isFullscreen
-                ? 'flex flex-col items-center justify-center w-full h-full bg-[#f9fafb] gap-4'
-                : 'flex flex-col items-center justify-center w-full bg-[#f9fafb] border-2 border-dashed border-[#d1d5db] rounded-[14px] gap-4'
+                ? 'flex flex-col items-center justify-center w-full h-full bg-gray-50 gap-4'
+                : 'flex flex-col items-center justify-center w-full bg-gray-50 border-2 border-dashed border-gray-300 rounded-[14px] gap-4'
             }
             style={isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }}
           >
             <div className="w-12 h-12 bg-primary-100 rounded-full flex items-center justify-center">
               <Hourglass className="w-6 h-6 text-primary" />
             </div>
-            <p className="text-[16px] font-medium text-[#111827]">
+            <p className="text-[16px] font-medium text-gray-900">
               {t('hop.waitingInQueueMessageTitle')}
             </p>
-            <p className="text-[13px] text-[#6b7280] max-w-md text-center px-6">
+            <p className="text-[13px] text-gray-500 max-w-md text-center px-6">
               {t('hop.waitingInQueueMessageDescription')}
             </p>
             {queuePosition ? (
@@ -916,19 +916,19 @@ export const HopUI = ({
           <div
             className={
               isFullscreen
-                ? 'flex flex-col items-center justify-center w-full h-full bg-[#f9fafb] gap-4'
-                : 'flex flex-col items-center justify-center w-full bg-[#f9fafb] border-2 border-dashed border-[#d1d5db] rounded-[14px] gap-4'
+                ? 'flex flex-col items-center justify-center w-full h-full bg-gray-50 gap-4'
+                : 'flex flex-col items-center justify-center w-full bg-gray-50 border-2 border-dashed border-gray-300 rounded-[14px] gap-4'
             }
             style={isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }}
           >
-            <div className="w-12 h-12 bg-[#fee2e2] rounded-full flex items-center justify-center">
-              <AlertCircle className="w-6 h-6 text-[#ef4444]" />
+            <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+              <AlertCircle className="w-6 h-6 text-red-500" />
             </div>
-            <p className="text-[14px] font-medium text-[#374151]">
+            <p className="text-[14px] font-medium text-gray-700">
               {t('hop.startFailed')}
             </p>
             {workspace?.message ? (
-              <p className="text-[13px] text-[#6b7280] max-w-md text-center px-6">
+              <p className="text-[13px] text-gray-500 max-w-md text-center px-6">
                 {workspace.message}
               </p>
             ) : null}
@@ -947,15 +947,15 @@ export const HopUI = ({
           <div
             className={
               isFullscreen
-                ? 'flex flex-col items-center justify-center w-full h-full bg-[#f9fafb]'
-                : 'flex flex-col items-center justify-center w-full bg-[#f9fafb] border-2 border-dashed border-[#d1d5db] rounded-[14px] gap-4'
+                ? 'flex flex-col items-center justify-center w-full h-full bg-gray-50'
+                : 'flex flex-col items-center justify-center w-full bg-gray-50 border-2 border-dashed border-gray-300 rounded-[14px] gap-4'
             }
             style={isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }}
           >
-            <div className="w-12 h-12 bg-[#fee2e2] rounded-full flex items-center justify-center">
-              <AlertCircle className="w-6 h-6 text-[#ef4444]" />
+            <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+              <AlertCircle className="w-6 h-6 text-red-500" />
             </div>
-            <p className="text-[14px] font-medium text-[#374151]">
+            <p className="text-[14px] font-medium text-gray-700">
               {t('hop.noContentAvailable')}
             </p>
             {!isFullscreen && (
@@ -1005,7 +1005,7 @@ export const HopUI = ({
           <BackButton
             label={t('pipeline.backToPipelines')}
             onClick={navigateToPipelines}
-            className="h-[40px] px-5 rounded-[10px] bg-white/90 hover:!text-primary-hover border border-[#e5e7eb] shadow-md backdrop-blur-sm"
+            className="h-[40px] px-5 rounded-[10px] bg-white/90 hover:!text-primary-hover border border-gray-200 shadow-md backdrop-blur-sm"
           />
 
           <Button

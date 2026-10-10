@@ -90,7 +90,7 @@ export const UploadPipeline = ({
     hideModal();
   };
 
-  const labelClass = 'block text-[14px] font-medium text-[#1f2937] mb-2';
+  const labelClass = 'block text-[14px] font-medium text-gray-800 mb-2';
 
   return (
     <form
@@ -169,9 +169,9 @@ export const UploadPipeline = ({
 
       {/* Inline error */}
       {submitError && (
-        <div className="flex items-start gap-3 px-4 py-3 bg-[#fef2f2] border border-[#fecaca] rounded-[10px]">
-          <AlertCircle className="w-4 h-4 text-[#ef4444] shrink-0 mt-0.5" />
-          <p className="text-[13px] text-[#991b1b] leading-5">{submitError}</p>
+        <div className="flex items-start gap-3 px-4 py-3 bg-red-50 border border-red-200 rounded-[10px]">
+          <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+          <p className="text-[13px] text-red-800 leading-5">{submitError}</p>
         </div>
       )}
     </form>

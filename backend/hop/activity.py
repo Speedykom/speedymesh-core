@@ -136,8 +136,20 @@ def _run_cleanup(redis_client) -> None:
             logger.exception("Hop cleanup cycle failed")
 
 
+def cleanup_enabled() -> bool:
+    """False only when HOP_INACTIVITY_CLEANUP_ENABLED says so. It may be disabled:
+    importing hop.views starts the reaper, so without this every test process
+    ran a thread that polled Keycloak every few seconds and, had a session
+    query ever succeeded, would have listed and stopped real hop containers
+    on the runner's Docker."""
+    return os.getenv("HOP_INACTIVITY_CLEANUP_ENABLED", "true").strip().lower() not in ("0", "false", "no", "off")
+
+
 def start_inactivity_cleanup(redis_client) -> None:
     global _cleanup_started
+    if not cleanup_enabled():
+        logger.info("[hop cleanup] disabled by HOP_INACTIVITY_CLEANUP_ENABLED")
+        return
     with _cleanup_lock:
         if _cleanup_started:
             return

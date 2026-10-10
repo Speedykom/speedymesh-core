@@ -7,7 +7,10 @@ WORKDIR /frontend
 
 COPY package.json package-lock.json ./
 
-RUN npm ci
+# The npm cache lives in the shared buildkitd, so a lockfile change only
+# downloads the packages that changed instead of all of them.
+RUN --mount=type=cache,id=speedymesh-frontend-npm,target=/root/.npm \
+    npm ci --prefer-offline --no-audit --no-fund
 
 # Production-only node_modules
 FROM node:22-alpine AS prod-deps
@@ -18,7 +21,8 @@ WORKDIR /frontend
 
 COPY package.json package-lock.json ./
 
-RUN npm ci --omit=dev
+RUN --mount=type=cache,id=speedymesh-frontend-npm,target=/root/.npm \
+    npm ci --omit=dev --prefer-offline --no-audit --no-fund
 
 # Rebuild the source code only when needed
 FROM node:22-alpine AS builder
@@ -31,7 +35,12 @@ COPY --from=deps /frontend/node_modules ./node_modules
 # No NEXT_PUBLIC_* build args: every deployment's public configuration is
 # read at runtime (src/common/config/public-env.ts), so one image per commit
 # serves them all.
-RUN npm run build --loglevel verbose
+# `COPY . .` above changes on every commit, so this step always reruns; the
+# cache mount keeps Next's compiler cache between builds so it starts warm.
+# It also keeps .next/cache out of the image (the runner stage copies .next).
+# Locked: two builds writing one webpack cache at once could corrupt it.
+RUN --mount=type=cache,id=speedymesh-frontend-next,target=/frontend/.next/cache,sharing=locked \
+    npm run build --loglevel verbose
 
 # Production image, copy all the files and run next
 FROM node:22-alpine AS runner

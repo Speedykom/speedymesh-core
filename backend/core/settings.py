@@ -74,6 +74,19 @@ DATASPACE_PUBLISHABLE_ACCESS_TYPES = env.list("DATASPACE_PUBLISHABLE_ACCESS_TYPE
 DATASPACE_CONNECTOR_CLIENT_IDS = [
     client_id.strip() for client_id in env.list("DATASPACE_CONNECTOR_CLIENT_IDS", default=[]) if client_id.strip()
 ]
+
+# Dataspace HTTP-PUSH transfer delivery
+DATASPACE_TRANSFER_DATA_PLANES = env.list("DATASPACE_TRANSFER_DATA_PLANES", default=["HTTP-PUSH"])
+# Never read this from a repo file: it maps token references to bearer tokens (a secret).
+DATASPACE_TRANSFER_TOKEN_REFS = env.json("DATASPACE_TRANSFER_TOKEN_REFS", default={})
+DATASPACE_TRANSFER_CREDENTIAL_RESOLVER = os.getenv(
+    "DATASPACE_TRANSFER_CREDENTIAL_RESOLVER", "dataspace.transfer_credentials.SettingsCredentialResolver"
+)
+# Local only: allow http:// targets and name hosts the address guard lets through.
+DATASPACE_TRANSFER_ALLOW_INSECURE_TARGETS = env.bool("DATASPACE_TRANSFER_ALLOW_INSECURE_TARGETS", default=False)
+DATASPACE_TRANSFER_PRIVATE_TARGET_HOSTS = env.list("DATASPACE_TRANSFER_PRIVATE_TARGET_HOSTS", default=[])
+# "refuse" rejects requests that ask for pseudonymization; "record_only" accepts and records that it was not applied.
+DATASPACE_TRANSFER_PSEUDONYMIZATION = os.getenv("DATASPACE_TRANSFER_PSEUDONYMIZATION", "refuse")
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", get_random_secret_key())
 
 

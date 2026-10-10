@@ -17,6 +17,7 @@ import {
   FileSignature,
   Clock,
   AlertCircle,
+  X,
 } from 'lucide-react';
 import { reportGlobalInfo } from '@/common/utils/globalNotificationStore';
 import PageHeading from '@/common/components/ui/PageHeading';
@@ -368,6 +369,7 @@ export default function PublicationDetailView() {
                 <Button
                   variant="danger"
                   size="md"
+                  icon={X}
                   onClick={() => setCancelOpen(true)}
                 >
                   {t('dataspace.publicationDetail.cancelSubmissionButton')}

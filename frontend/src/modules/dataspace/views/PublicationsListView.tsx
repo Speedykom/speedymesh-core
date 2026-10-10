@@ -6,13 +6,13 @@ import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import {
   Package,
   Eye,
-  Plus,
   Clock,
   Ban,
   XCircle,
   ShieldAlert,
   CheckCircle2,
   Pencil,
+  Share2,
 } from 'lucide-react';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { EmptyState } from '@/common/components/ui/EmptyState';
@@ -226,7 +226,7 @@ export default function PublicationsListView() {
           <Button
             variant="primary"
             size="md"
-            icon={Plus}
+            icon={Share2}
             onClick={() => setPublishOpen(true)}
           >
             {t('dataspace.publicationsList.shareProductButton')}

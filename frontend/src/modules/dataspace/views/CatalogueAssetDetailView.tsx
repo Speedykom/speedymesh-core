@@ -15,6 +15,7 @@ import {
   Database,
   CalendarDays,
   Download,
+  Eye,
 } from 'lucide-react';
 import type {
   ProviderCredentialStatus,
@@ -509,6 +510,7 @@ export default function CatalogueAssetDetailView() {
                   <Button
                     variant="primary"
                     size="md"
+                    icon={Send}
                     onClick={submit}
                     disabled={!canSubmit}
                   >
@@ -580,6 +582,7 @@ export default function CatalogueAssetDetailView() {
                   <Button
                     variant="primary"
                     size="md"
+                    icon={Eye}
                     onClick={() => {
                       closeRequestModal();
                       router.push('/dataspace/my-requests');

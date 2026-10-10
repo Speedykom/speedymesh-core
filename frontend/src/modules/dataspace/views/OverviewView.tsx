@@ -23,7 +23,7 @@ import {
   CheckCircle2,
   XCircle,
   FileSignature,
-  Plus,
+  Share2,
 } from 'lucide-react';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { StatCard } from '@/common/components/ui/StatCard';
@@ -197,7 +197,7 @@ export default function OverviewView() {
               <Button
                 variant="primary"
                 size="md"
-                icon={Plus}
+                icon={Share2}
                 onClick={() => setPublishOpen(true)}
               >
                 {t('dataspace.overview.shareAProductButton')}

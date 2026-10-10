@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, ClipboardCheck, Hash, HardDrive } from 'lucide-react';
+import {
+  AlertTriangle,
+  ClipboardCheck,
+  Hash,
+  HardDrive,
+  X,
+  Check,
+} from 'lucide-react';
 import Modal from '@/common/components/ui/Modal';
 import Button from '@/common/components/ui/Button';
 import Tabs from '@/common/components/ui/Tabs';
@@ -118,11 +125,12 @@ export function PublicationApprovalModal({
       footer={
         canDecide ? (
           <>
-            <Button variant="ghost-danger" onClick={onRejectClick}>
+            <Button variant="ghost-danger" icon={X} onClick={onRejectClick}>
               {t('dataspace.approvals.detailModal.rejectButton')}
             </Button>
             <Button
               variant="primary"
+              icon={Check}
               loading={isApproving}
               onClick={() =>
                 onApprove({

@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Hash, HardDrive } from 'lucide-react';
+import {
+  AlertTriangle,
+  Hash,
+  HardDrive,
+  X,
+  Pencil,
+  ArrowRight,
+} from 'lucide-react';
 import Modal from '@/common/components/ui/Modal';
 import Button from '@/common/components/ui/Button';
 import Tabs from '@/common/components/ui/Tabs';
@@ -119,11 +126,12 @@ export function TeamPublicationReviewModal({
       footer={
         canDecide ? (
           <div className="flex items-center justify-end gap-3 w-full">
-            <Button variant="ghost-danger" onClick={onRejectClick}>
+            <Button variant="ghost-danger" icon={X} onClick={onRejectClick}>
               {t('dataspace.teamApprovals.reviewModal.rejectButton')}
             </Button>
             <Button
               variant="ghost"
+              icon={Pencil}
               onClick={onRequestChangesClick}
               className={requestChangesButtonClassName}
             >
@@ -131,6 +139,7 @@ export function TeamPublicationReviewModal({
             </Button>
             <Button
               variant="primary"
+              icon={ArrowRight}
               loading={isForwarding}
               onClick={() => onForward({ comment })}
               className={forwardButtonClassName}

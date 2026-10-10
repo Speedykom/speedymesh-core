@@ -11,8 +11,6 @@ import {
   Users,
   CheckCircle2,
   Database,
-  ToggleLeft,
-  ToggleRight,
   Trash2,
   FileText,
   Settings2,
@@ -34,6 +32,8 @@ import {
 import type { CustomPolicyRule, PolicyTemplate } from '../interface';
 import { POLICY_CLAUSE_STYLE, describeRule } from '../policy-utils';
 import PolicyRuleBuilder from './PolicyRuleBuilder';
+import CardButton from '@/common/components/ui/CardButton';
+import Switch from '@/common/components/ui/Switch';
 
 // The single implementation of the "Share a data product" wizard, used by both
 // the Overview page and My Shares (publications list) — previously duplicated
@@ -508,14 +508,11 @@ export default function PublishModal({
             {filteredDps.map((d) => {
               const sel = d.id === dataProductId;
               return (
-                <button
+                <CardButton
                   key={d.id}
                   onClick={() => setDataProductId(d.id)}
-                  className={`text-left p-5 rounded-[12px] border-2 transition-colors ${
-                    sel
-                      ? 'border-primary bg-primary-50/50'
-                      : 'border-[#e5e7eb] hover:border-gray-300'
-                  }`}
+                  selected={sel}
+                  className="p-5"
                 >
                   <div className="flex items-start gap-3">
                     <div className="w-9 h-9 rounded-lg bg-primary-50 flex items-center justify-center flex-shrink-0">
@@ -531,7 +528,7 @@ export default function PublishModal({
                       <Check className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
                     )}
                   </div>
-                </button>
+                </CardButton>
               );
             })}
           </div>
@@ -544,14 +541,11 @@ export default function PublishModal({
           {(dataspaces ?? []).map((d) => {
             const sel = d.id === dataspaceId;
             return (
-              <button
+              <CardButton
                 key={d.id}
                 onClick={() => setDataspaceId(d.id)}
-                className={`w-full text-left p-6 rounded-[12px] border-2 transition-colors ${
-                  sel
-                    ? 'border-primary bg-primary-50/50'
-                    : 'border-[#e5e7eb] hover:border-gray-300'
-                }`}
+                selected={sel}
+                className="w-full p-6"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
@@ -571,7 +565,7 @@ export default function PublishModal({
                     <Check className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
                   )}
                 </div>
-              </button>
+              </CardButton>
             );
           })}
         </div>
@@ -599,18 +593,14 @@ export default function PublishModal({
                 },
               ] as const
             ).map(({ id, Icon, label, sub }) => (
-              <button
+              <CardButton
                 key={id}
-                type="button"
                 onClick={() => {
                   setPolicyMode(id);
                   setEditingTemplateId(undefined);
                 }}
-                className={`flex items-start gap-3 p-4 rounded-[10px] border-2 text-left transition-all duration-150 ${
-                  policyMode === id
-                    ? 'border-primary bg-primary/5'
-                    : 'border-[#EBE6E8] bg-white hover:border-primary/40 hover:bg-[#FAFAFA]'
-                }`}
+                selected={policyMode === id}
+                className="flex items-start gap-3 p-4"
               >
                 <div
                   className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center ${
@@ -633,7 +623,7 @@ export default function PublishModal({
                     {sub}
                   </p>
                 </div>
-              </button>
+              </CardButton>
             ))}
           </div>
 
@@ -704,16 +694,16 @@ export default function PublishModal({
                           <div className="flex items-center gap-2 flex-shrink-0 mt-0.5">
                             {sel && <Check className="w-4 h-4 text-primary" />}
                             {isProposed && (
-                              <button
+                              <Button
+                                variant="ghost-danger"
+                                size="xs"
+                                icon={Trash2}
+                                aria-label={t('buttons.delete')}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setDeleteTemplateTarget(p);
                                 }}
-                                aria-label={t('buttons.delete')}
-                                className="text-[#9ca3af] hover:text-red-600 transition-colors"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
+                              />
                             )}
                           </div>
                         </div>
@@ -792,21 +782,15 @@ export default function PublishModal({
                     {t('dataspace.publishModal.reviewEachRequestDesc')}
                   </p>
                 </div>
-                <button
-                  onClick={() => setManualReview((v) => !v)}
-                  className="flex-shrink-0 mt-0.5 text-primary hover:text-primary-hover transition-colors"
+                <Switch
+                  checked={manualReview}
+                  onChange={setManualReview}
                   aria-label={
                     manualReview
                       ? t('dataspace.publishModal.turnOffManualReviewAria')
                       : t('dataspace.publishModal.turnOnManualReviewAria')
                   }
-                >
-                  {manualReview ? (
-                    <ToggleRight className="w-10 h-10" />
-                  ) : (
-                    <ToggleLeft className="w-10 h-10 text-[#9ca3af]" />
-                  )}
-                </button>
+                />
               </div>
             </div>
           </div>

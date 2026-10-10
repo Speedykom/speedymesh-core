@@ -12,6 +12,7 @@ import { Status } from '@/common/components/ui/Status';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import { formatRelativeTime } from '@/common/utils/datetime';
 import { useCatalogueAssets, useDataspaces, useMyRequests } from '../hooks';
+import Button from '@/common/components/ui/Button';
 
 export default function CatalogueView() {
   const { t } = useTranslation();
@@ -249,20 +250,18 @@ export default function CatalogueView() {
                   }
                   secondaryAction={
                     alreadyRequested ? (
-                      <button
+                      <Button
+                        variant="neutral"
+                        size="md"
+                        icon={CheckCircle2}
+                        className={viewMode === 'list' ? 'w-[168px]' : 'flex-1'}
                         onClick={(e) => {
                           e.stopPropagation();
                           router.push('/dataspace/my-requests');
                         }}
-                        className={
-                          viewMode === 'list'
-                            ? 'flex items-center justify-center gap-2 h-9 w-[168px] border border-emerald-200 bg-emerald-50 text-emerald-700 text-[13px] font-medium rounded-[6px] hover:bg-emerald-100 transition-colors whitespace-nowrap'
-                            : 'flex-1 flex items-center justify-center gap-2 h-9 px-4 border border-emerald-200 bg-emerald-50 text-emerald-700 text-[14px] font-medium rounded-[6px] hover:bg-emerald-100 transition-colors'
-                        }
                       >
-                        <CheckCircle2 className="w-4 h-4" />
                         {t('dataspace.catalogue.viewRequest')}
-                      </button>
+                      </Button>
                     ) : undefined
                   }
                 />

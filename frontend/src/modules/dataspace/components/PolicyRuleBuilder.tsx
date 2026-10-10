@@ -416,22 +416,22 @@ export function PolicyRuleBuilder({
                     </span>
                     {canEditOrRemove && (
                       <>
-                        <button
-                          onClick={() => startEditCustomRule(rule)}
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          icon={Pencil}
                           aria-label={t('buttons.edit')}
-                          className="text-[#9ca3af] hover:text-primary transition-colors flex-shrink-0"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => removeCustomRule(rule.id)}
+                          onClick={() => startEditCustomRule(rule)}
+                        />
+                        <Button
+                          variant="ghost-danger"
+                          size="xs"
+                          icon={X}
                           aria-label={t(
                             'dataspace.publishModal.customRuleRemoveLabel'
                           )}
-                          className="text-[#9ca3af] hover:text-red-600 transition-colors flex-shrink-0"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
+                          onClick={() => removeCustomRule(rule.id)}
+                        />
                       </>
                     )}
                   </li>

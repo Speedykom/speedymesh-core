@@ -41,6 +41,7 @@ import {
   useIsDataspaceOrgAdmin,
 } from '../hooks';
 import PublishModal from '../components/PublishModal';
+import CardButton from '@/common/components/ui/CardButton';
 
 // ─── Hardcoded here for now — not shared components ───────────────────────
 // These only appear on this page (and, for the publish wizard, behind its own
@@ -226,9 +227,9 @@ export default function OverviewView() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <button
+            <CardButton
               onClick={() => setPublishOpen(true)}
-              className="text-left bg-white border border-[#e5e7eb] rounded-lg p-6 hover:border-primary/40 transition-colors group"
+              className="p-6 group"
             >
               <div className="flex items-center gap-3 mb-4">
                 <Upload className="w-4 h-4 text-primary" strokeWidth={1.75} />
@@ -244,11 +245,11 @@ export default function OverviewView() {
                 {t('dataspace.overview.publishAProductLink')}
                 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </span>
-            </button>
+            </CardButton>
 
-            <button
+            <CardButton
               onClick={() => router.push('/dataspace/catalogue')}
-              className="text-left bg-white border border-[#e5e7eb] rounded-lg p-6 hover:border-primary/40 transition-colors group"
+              className="p-6 group"
             >
               <div className="flex items-center gap-3 mb-4">
                 <Search className="w-4 h-4 text-[#374151]" strokeWidth={1.75} />
@@ -264,7 +265,7 @@ export default function OverviewView() {
                 {t('dataspace.overview.browseCatalogueButton')}
                 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </span>
-            </button>
+            </CardButton>
           </div>
         </motion.div>
       ) : (

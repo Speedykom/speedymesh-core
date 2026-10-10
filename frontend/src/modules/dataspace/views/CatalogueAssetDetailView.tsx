@@ -271,13 +271,14 @@ export default function CatalogueAssetDetailView() {
 
             <div className="flex items-center gap-2 shrink-0">
               {hasActiveRequest ? (
-                <Link
-                  href="/dataspace/my-requests"
-                  className="flex items-center gap-2 h-9 px-3 border border-emerald-200 bg-emerald-50 text-emerald-700 rounded-md text-sm font-medium shadow-sm hover:bg-emerald-100 transition-colors duration-200"
+                <Button
+                  variant="neutral"
+                  size="md"
+                  icon={CheckCircle2}
+                  onClick={() => router.push('/dataspace/my-requests')}
                 >
-                  <CheckCircle2 className="h-4 w-4" />
                   {t('dataspace.catalogueAssetDetail.viewMyRequest')}
-                </Link>
+                </Button>
               ) : (
                 <Button
                   variant="primary"

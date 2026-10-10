@@ -12,6 +12,7 @@ import { Status } from '@/common/components/ui/Status';
 import { formatDateTime } from '@/common/utils/datetime';
 import { useMyRequests } from '../hooks';
 import type { MyRequest, MyRequestStatus } from '../interface';
+import Button from '@/common/components/ui/Button';
 
 type FilterKey = 'all' | MyRequestStatus;
 
@@ -330,14 +331,13 @@ export default function MyRequestsListView() {
               mobileHideLabel: true,
               render: (r) => (
                 <div className="flex justify-end">
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    icon={Eye}
                     onClick={() => setViewing(r)}
-                    className="inline-flex items-center gap-1.5 text-[12px] font-medium h-[30px] px-3 rounded-[8px] border border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-primary/40"
                   >
-                    <Eye className="w-3.5 h-3.5" />
                     {t('dataspace.myRequestsList.viewLink')}
-                  </button>
+                  </Button>
                 </div>
               ),
             },

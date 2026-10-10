@@ -5,6 +5,8 @@ import {
   Inbox,
   Building2,
   Eye,
+  X,
+  Check,
   Clock,
   CheckCircle2,
   Ban,
@@ -503,36 +505,35 @@ export default function RequestsReceivedListView() {
             {
               key: 'action',
               header: '',
-              widthClass: 'w-[260px]',
+              widthClass: 'w-[340px]',
               mobileHideLabel: true,
               render: (r) => (
                 <div className="flex items-center justify-end gap-2 flex-nowrap whitespace-nowrap">
                   {r.status === 'REQUESTED' && (
                     <>
                       <Button
-                        variant="ghost-danger"
-                        size="sm"
+                        variant="outline-danger"
+                        icon={X}
                         onClick={() => setDeclining(r)}
                       >
                         {t('dataspace.requestsReceivedList.declineAction')}
                       </Button>
                       <Button
                         variant="primary"
-                        size="sm"
+                        icon={Check}
                         onClick={() => setApproving(r)}
                       >
                         {t('dataspace.requestsReceivedList.approveAction')}
                       </Button>
                     </>
                   )}
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    icon={Eye}
                     onClick={() => setViewing(r)}
-                    className="inline-flex items-center gap-1.5 text-[12px] font-medium h-[30px] px-3 rounded-[8px] border border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-primary/40"
                   >
-                    <Eye className="w-3.5 h-3.5" />
                     {t('dataspace.requestsReceivedList.viewLink')}
-                  </button>
+                  </Button>
                 </div>
               ),
             },

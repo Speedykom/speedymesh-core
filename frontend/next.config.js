@@ -8,7 +8,8 @@ const isDev = process.env.NODE_ENV !== 'production';
 // would allow none of them. A script-src without a nonce also blocks the
 // inline script _document.tsx uses to hand the browser its runtime
 // configuration (window.__ENV), which sent every API call to /undefined/api/.
-// A policy has to be built per request, with a nonce for that script.
+// src/middleware.ts builds the policy per request instead, with a nonce for
+// that script (SPEED-1308).
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'SAMEORIGIN' },

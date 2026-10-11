@@ -78,7 +78,7 @@ specefic characters</note>
     <rownum_field/>
     <encoding>UTF-8</encoding>
     <file>
-      <name>test-sample.xml</name>
+      <name/>
       <filemask/>
       <exclude_filemask/>
       <file_required>N</file_required>
@@ -211,30 +211,6 @@ specefic characters</note>
     <data_page_size>8192</data_page_size>
     <dictionary_page_size>1048576</dictionary_page_size>
     <fields>
-      <field>
-        <source_field>author</source_field>
-        <target_field>Author</target_field>
-      </field>
-      <field>
-        <source_field>title</source_field>
-        <target_field>Title</target_field>
-      </field>
-      <field>
-        <source_field>genre</source_field>
-        <target_field>Genre</target_field>
-      </field>
-      <field>
-        <source_field>price</source_field>
-        <target_field>Price</target_field>
-      </field>
-      <field>
-        <source_field>publish_date</source_field>
-        <target_field>Publish_date</target_field>
-      </field>
-      <field>
-        <source_field>description</source_field>
-        <target_field>Description</target_field>
-      </field>
     </fields>
     <filename_base>test-sample</filename_base>
     <filename_create_parent_folders>Y</filename_create_parent_folders>

@@ -137,63 +137,11 @@ specefic characters</note>
   </notepads>
   <order>
     <hop>
-      <from>Change Date</from>
-      <to>Remove nulls</to>
-      <enabled>N</enabled>
-    </hop>
-    <hop>
-      <from>Remove nulls</from>
-      <to>Sort by value descending</to>
-      <enabled>N</enabled>
-    </hop>
-    <hop>
-      <from>Sort by value descending</from>
+      <from>Read-Data-From-SORMAS</from>
       <to>Write data to parquet file</to>
       <enabled>Y</enabled>
     </hop>
-    <hop>
-      <from>Read-Data-From-SORMAS</from>
-      <to>Sort by value descending</to>
-      <enabled>Y</enabled>
-    </hop>
   </order>
-  <transform>
-    <name>Change Date</name>
-    <type>SelectValues</type>
-    <description/>
-    <distribute>Y</distribute>
-    <custom_distribution/>
-    <copies>1</copies>
-    <partitioning>
-      <method>none</method>
-      <schema_name/>
-    </partitioning>
-    <fields>
-      <select_unspecified>N</select_unspecified>
-      <meta>
-        <name>Date</name>
-        <rename>Date</rename>
-        <type>Date</type>
-        <length>-2</length>
-        <precision>-2</precision>
-        <conversion_mask>MMM/dd/yyyy</conversion_mask>
-        <date_format_lenient>false</date_format_lenient>
-        <date_format_locale/>
-        <date_format_timezone/>
-        <lenient_string_to_number>false</lenient_string_to_number>
-        <encoding/>
-        <decimal_symbol/>
-        <grouping_symbol/>
-        <currency_symbol/>
-        <storage_type/>
-      </meta>
-    </fields>
-    <attributes/>
-    <GUI>
-      <xloc>512</xloc>
-      <yloc>112</yloc>
-    </GUI>
-  </transform>
   <transform>
     <name>Read-Data-From-SORMAS</name>
     <type>Http</type>
@@ -232,67 +180,6 @@ specefic characters</note>
     </GUI>
   </transform>
   <transform>
-    <name>Remove nulls</name>
-    <type>FilterRows</type>
-    <description/>
-    <distribute>Y</distribute>
-    <custom_distribution/>
-    <copies>1</copies>
-    <partitioning>
-      <method>none</method>
-      <schema_name/>
-    </partitioning>
-    <compare>
-      <condition>
-        <conditions>
-</conditions>
-        <function>IS NOT NULL</function>
-        <leftvalue>Date</leftvalue>
-        <negated>N</negated>
-        <operator>-</operator>
-      </condition>
-    </compare>
-    <attributes/>
-    <GUI>
-      <xloc>800</xloc>
-      <yloc>112</yloc>
-    </GUI>
-  </transform>
-  <transform>
-    <name>Sort by value descending</name>
-    <type>SortRows</type>
-    <description/>
-    <distribute>Y</distribute>
-    <custom_distribution/>
-    <copies>1</copies>
-    <partitioning>
-      <method>none</method>
-      <schema_name/>
-    </partitioning>
-    <directory>${java.io.tmpdir}</directory>
-    <prefix>out</prefix>
-    <sort_size>1000000</sort_size>
-    <free_memory/>
-    <compress>N</compress>
-    <compress_variable/>
-    <unique_rows>N</unique_rows>
-    <fields>
-      <field>
-        <name>MEMBER STATE</name>
-        <ascending>N</ascending>
-        <case_sensitive>N</case_sensitive>
-        <collator_enabled>N</collator_enabled>
-        <collator_strength>0</collator_strength>
-        <presorted>N</presorted>
-      </field>
-    </fields>
-    <attributes/>
-    <GUI>
-      <xloc>672</xloc>
-      <yloc>240</yloc>
-    </GUI>
-  </transform>
-  <transform>
     <name>Write data to parquet file</name>
     <type>ParquetFileOutput</type>
     <description/>
@@ -307,22 +194,6 @@ specefic characters</note>
     <data_page_size>1048576</data_page_size>
     <dictionary_page_size>1048576</dictionary_page_size>
     <fields>
-      <field>
-        <source_field>MEMBER STATE</source_field>
-        <target_field>STATE</target_field>
-      </field>
-      <field>
-        <source_field>Administrative Level Name</source_field>
-        <target_field>AdministrativeLevelName</target_field>
-      </field>
-      <field>
-        <source_field>Date</source_field>
-        <target_field>Date</target_field>
-      </field>
-      <field>
-        <source_field>New Cases</source_field>
-        <target_field>NewCases</target_field>
-      </field>
     </fields>
     <filename_base>filename</filename_base>
     <filename_create_parent_folders>Y</filename_create_parent_folders>

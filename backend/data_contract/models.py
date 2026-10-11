@@ -20,6 +20,7 @@ class DataContract(models.Model):
         null=False, blank=False, help_text="ODCS schema objects and properties"
     )  # The schema of the data contract
     servers = models.JSONField(default=list, blank=True)
+    custom_properties = models.JSONField(default=list, blank=True)
     contractCreatedTs = models.DateTimeField(default=timezone.now)
 
     class Meta:

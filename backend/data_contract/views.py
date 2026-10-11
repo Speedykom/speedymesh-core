@@ -791,6 +791,7 @@ class DataContractViewSet(ViewSet):
                 if isinstance(schema, list) and schema:
                     schema = schema[0]
                 contract_data["schema"] = schema
+                contract_data.setdefault("customProperties", [])
 
                 # 3. A rollback is a new version: never reuse the restored version number
                 major, minor, patch = self.parse_version(data_contract.version)

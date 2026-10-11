@@ -28,6 +28,7 @@ class DataContractYamlGenerator:
                 "team": team,
                 "schema": schema,
                 "servers": servers,
+                "customProperties": getattr(contract, "custom_properties", []),
                 "contractCreatedTs": contract.contractCreatedTs.isoformat(),
             },
             sort_keys=False,

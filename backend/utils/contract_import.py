@@ -129,6 +129,7 @@ class ImportProposal:
     # Mode A extras the caller may choose to surface (description, status...).
     description: Optional[Dict[str, Any]] = None
     status: Optional[str] = None
+    custom_properties: List[Dict[str, Any]] = dataclass_field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -139,6 +140,7 @@ class ImportProposal:
             "warnings": [vars(w) for w in self.warnings],
             "description": self.description,
             "status": self.status,
+            "customProperties": self.custom_properties,
         }
 
 
@@ -417,7 +419,6 @@ _ODCS_IGNORED_SECTIONS = (
     ("price", "pricing is not stored"),
     ("support", "support is not stored"),
     ("authoritativeDefinitions", "authoritative definitions are not stored"),
-    ("customProperties", "custom properties are not stored"),
     ("tags", "tags are not stored"),
     ("domain", "domain is not stored"),
     ("dataProduct", "data product is not stored"),
@@ -429,6 +430,13 @@ def import_from_odcs(odcs: OpenDataContractStandard) -> ImportProposal:
     """Normalize an imported ODCS object onto the proposal shape (Mode A)."""
     warnings: List[ImportWarning] = []
     schema_objects = odcs.schema_ or []
+    custom_properties = [
+        {
+            "property": item.get("property") if isinstance(item, dict) else getattr(item, "property", None),
+            "value": item.get("value") if isinstance(item, dict) else getattr(item, "value", None),
+        }
+        for item in (odcs.customProperties or [])
+    ]
 
     # Unsupported top-level sections each produce one warning listing what was ignored.
     for attr, reason in _ODCS_IGNORED_SECTIONS:
@@ -456,6 +464,7 @@ def import_from_odcs(odcs: OpenDataContractStandard) -> ImportProposal:
             warnings=warnings,
             description=_odcs_description_dict(odcs.description),
             status=odcs.status,
+            custom_properties=custom_properties,
         )
 
     # v1 imports only the first schema object; multi-table is out of scope.
@@ -491,6 +500,7 @@ def import_from_odcs(odcs: OpenDataContractStandard) -> ImportProposal:
         warnings=warnings,
         description=_odcs_description_dict(odcs.description),
         status=odcs.status,
+        custom_properties=custom_properties,
     )
 
 

@@ -45,6 +45,10 @@ if COHIS_ENABLED and not COHIS_BASE_URL:
 # public address; an empty value denies all outbound requests (fail closed).
 DHIS2_ALLOWED_HOSTS = [host.strip().lower() for host in os.getenv("DHIS2_ALLOWED_HOSTS", "").split(",") if host.strip()]
 
+# Saved FHIR connections (connection app) follow the DHIS2 rule: "*" allows
+# any host resolving to a public address, empty denies all.
+FHIR_ALLOWED_HOSTS = [host.strip().lower() for host in os.getenv("FHIR_ALLOWED_HOSTS", "").split(",") if host.strip()]
+
 OPERATOR_DID = os.getenv("OPERATOR_DID", "did:web:example.org")
 
 # Sovereign tenant infrastructure (IdentityHub / IssuerService)
@@ -198,6 +202,7 @@ INSTALLED_APPS = [
     "dataspace",
     "platform_gate",
     "ai_fabric",
+    "connection",
     *(app for app in ENABLED_APPS if app != "dataspace"),
 ]
 
@@ -480,6 +485,9 @@ KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
     # The platform gate's unlock form (SPEED-1144): the visitor has no token
     # yet, that is the point. The view checks the gate credentials itself.
     r"^api/platform-gate/unlock/?$",
+    # Airflow fetches a pipeline run's connection secrets here; the view
+    # accepts only the CONNECTION_RUNTIME_TOKEN bearer (connection/permissions.py).
+    r"^api/connections/internal/runtime/?$",
 ]
 # Platform gate (SPEED-1144): nginx keeps every hostname behind a
 # maintenance page until the browser carries the unlock cookie; the unlock

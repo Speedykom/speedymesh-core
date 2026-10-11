@@ -1,0 +1,143 @@
+"""Access rules, secret handling and the run-time view of saved connections."""
+
+import json
+import logging
+
+from django.db.models import Count, Q
+from django.utils import timezone
+
+from utils.aead import decrypt_text, encrypt_text
+from utils.keycloak_auth import get_current_user_teams
+
+from .connectors import get_connector
+from .models import Connection
+
+logger = logging.getLogger(__name__)
+
+# A pipeline names the saved connection it reads through in a parameter of
+# this name (a suffix allows several: SPEEDYMESH_CONNECTION_ID_LAB). Airflow
+# resolves every such parameter before a run.
+CONNECTION_PARAMETER = "SPEEDYMESH_CONNECTION_ID"
+
+
+def secret_context(connection_id):
+    # Bound to the row: an envelope copied onto another connection fails to decrypt.
+    return f"connection.secret:{connection_id}"
+
+
+def write_secrets(connection, secrets):
+    connection.secret = (
+        encrypt_text(json.dumps(secrets, sort_keys=True), context=secret_context(connection.id)) if secrets else ""
+    )
+
+
+def read_secrets(connection):
+    if not connection.secret:
+        return {}
+    return json.loads(decrypt_text(connection.secret, context=secret_context(connection.id)))
+
+
+def values_of(connection):
+    """Every setting of ``connection``, secrets included. Never send this to a browser."""
+    return {**(connection.config or {}), **read_secrets(connection)}
+
+
+def teams_of(user_id):
+    """The Keycloak teams ``user_id`` belongs to, as {id: name}."""
+    try:
+        teams = get_current_user_teams(str(user_id))
+    except Exception:
+        logger.exception("Could not read the teams of a user; treating them as in no team")
+        return {}
+    return {str(team.get("id")): team.get("name") or "" for team in teams or [] if team.get("id")}
+
+
+def visible_to(user_id, team_ids):
+    return Connection.objects.filter(
+        Q(scope=Connection.SCOPE_USER, owner_id=user_id) | Q(scope=Connection.SCOPE_TEAM, team_id__in=list(team_ids))
+    )
+
+
+def get_visible(user_id, connection_id, team_ids=None):
+    """The connection if ``user_id`` may see, use and edit it, else None."""
+    if team_ids is None:
+        team_ids = teams_of(user_id)
+    try:
+        return visible_to(user_id, team_ids).get(id=connection_id)
+    except (Connection.DoesNotExist, ValueError):
+        return None
+
+
+def usage_counts(connection_ids):
+    from pipeline.models import Pipeline
+
+    rows = (
+        Pipeline.objects.filter(connection_id__in=list(connection_ids)).values("connection_id").annotate(n=Count("id"))
+    )
+    return {str(row["connection_id"]): row["n"] for row in rows}
+
+
+def serialize(connection, used_by=0):
+    connector = get_connector(connection.connector_type)
+    secret_keys = sorted(read_secrets_keys(connection))
+    return {
+        "id": str(connection.id),
+        "name": connection.name,
+        "description": connection.description,
+        "type": connection.connector_type,
+        "typeLabel": connector.label if connector else connection.connector_type,
+        "category": connector.category if connector else "",
+        "summary": connector.summary(connection.config or {}) if connector else "",
+        "config": connection.config or {},
+        "secretsSet": secret_keys,
+        "scope": connection.scope,
+        "teamId": connection.team_id or None,
+        "teamName": connection.team_name or None,
+        "ownerId": str(connection.owner_id),
+        "createdBy": str(connection.created_by),
+        "updatedBy": str(connection.updated_by) if connection.updated_by else None,
+        "createdAt": connection.created_at.isoformat() if connection.created_at else None,
+        "updatedAt": connection.updated_at.isoformat() if connection.updated_at else None,
+        "lastTest": {
+            "ok": connection.last_test_ok,
+            "message": connection.last_test_message,
+            "at": connection.last_tested_at.isoformat() if connection.last_tested_at else None,
+        },
+        "usedBy": used_by,
+    }
+
+
+def read_secrets_keys(connection):
+    """Which secret fields are set, without exposing their values."""
+    try:
+        return set(read_secrets(connection))
+    except Exception:
+        logger.warning("Saved secrets of connection %s could not be read", connection.id)
+        return set()
+
+
+def record_test(connection, result):
+    connection.last_test_ok = result.ok
+    connection.last_test_message = result.message
+    connection.last_tested_at = timezone.now()
+    connection.save(update_fields=["last_test_ok", "last_test_message", "last_tested_at"])
+
+
+def runtime_bundle(user_id, connection_ids):
+    """The Hop variables a pipeline run of ``user_id`` needs.
+
+    ``connection_ids`` are the connections the pipeline file names. One the
+    user can no longer use (left the team, connection deleted) is reported in
+    ``missing`` instead of being silently skipped, so the run fails with a
+    clear message rather than with an authentication error from the source.
+    """
+    team_ids = teams_of(user_id)
+    variables, missing = {}, []
+    for connection_id in connection_ids:
+        connection = get_visible(user_id, connection_id, team_ids)
+        connector = get_connector(connection.connector_type) if connection else None
+        if connector is None:
+            missing.append(str(connection_id))
+            continue
+        variables.update(connector.hop_variables(values_of(connection)))
+    return {"variables": variables, "missing": missing}

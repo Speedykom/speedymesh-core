@@ -1,0 +1,325 @@
+import logging
+import re
+
+from django.db import IntegrityError, transaction
+from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
+from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
+from utils.aead import AeadError
+from utils.keycloak_auth import retrieve_current_user_id
+
+from . import services
+from .connectors import ConnectorValidationError, all_connectors, get_connector
+from .models import Connection
+from .permissions import IsConnectionRuntimeCaller
+
+logger = logging.getLogger(__name__)
+
+# The name becomes a Hop metadata file name in a user's workspace, so no path
+# separators; letters of any script are fine.
+NAME_PATTERN = re.compile(r"^[\w][\w .()\-]{0,119}$", re.UNICODE)
+
+TAGS = ["Connections"]
+
+
+def _error(message, http_status, **extra):
+    return Response({"status": "error", "message": message, **extra}, status=http_status)
+
+
+def _current_user(request):
+    user_id = retrieve_current_user_id(request)
+    if not user_id:
+        return None
+    return str(user_id)
+
+
+def _resolve_scope(data, user_teams):
+    """(scope, team_id, team_name) from a request, or raise ValueError."""
+    scope = data.get("scope") or Connection.SCOPE_USER
+    if scope == Connection.SCOPE_USER:
+        return scope, "", ""
+    if scope != Connection.SCOPE_TEAM:
+        raise ValueError("Choose who can use the connection: only you or one of your teams.")
+    team_id = str(data.get("teamId") or "").strip()
+    if team_id not in user_teams:
+        raise ValueError("You can only share a connection with a team you belong to.")
+    return scope, team_id, user_teams[team_id]
+
+
+def _check_name(name):
+    if not isinstance(name, str) or not NAME_PATTERN.match(name.strip()):
+        raise ValueError("Use letters, numbers, spaces and . _ - ( ) in the name, up to 120 characters.")
+    return name.strip()
+
+
+def _validation_response(error):
+    return _error("Some settings need fixing.", status.HTTP_400_BAD_REQUEST, fields=error.errors)
+
+
+class ConnectionTypesView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
+    keycloak_scopes = {"GET": "pipeline:read"}
+
+    @swagger_auto_schema(operation_summary="List the source types a connection can have", tags=TAGS)
+    def get(self, request):
+        return Response({"types": [connector.schema() for connector in all_connectors()]})
+
+
+class ConnectionListView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
+    keycloak_scopes = {"GET": "pipeline:read", "POST": "pipeline:add"}
+
+    @swagger_auto_schema(operation_summary="List the connections you can use", tags=TAGS)
+    def get(self, request):
+        user_id = _current_user(request)
+        if not user_id:
+            return _error("Could not determine current user", status.HTTP_401_UNAUTHORIZED)
+        teams = services.teams_of(user_id)
+        connections = list(services.visible_to(user_id, teams))
+        usage = services.usage_counts([c.id for c in connections])
+        return Response(
+            {
+                "connections": [services.serialize(c, usage.get(str(c.id), 0)) for c in connections],
+                "teams": [{"id": team_id, "name": name} for team_id, name in teams.items()],
+            }
+        )
+
+    @swagger_auto_schema(
+        operation_summary="Save a new connection",
+        tags=TAGS,
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=["name", "type", "values"],
+            properties={
+                "name": openapi.Schema(type=openapi.TYPE_STRING),
+                "description": openapi.Schema(type=openapi.TYPE_STRING),
+                "type": openapi.Schema(type=openapi.TYPE_STRING, description="dhis2 or fhir"),
+                "scope": openapi.Schema(type=openapi.TYPE_STRING, description="user or team"),
+                "teamId": openapi.Schema(type=openapi.TYPE_STRING),
+                "values": openapi.Schema(type=openapi.TYPE_OBJECT),
+            },
+        ),
+    )
+    def post(self, request):
+        user_id = _current_user(request)
+        if not user_id:
+            return _error("Could not determine current user", status.HTTP_401_UNAUTHORIZED)
+        connector = get_connector(request.data.get("type"))
+        if connector is None:
+            return _error("Unknown connection type.", status.HTTP_400_BAD_REQUEST)
+        try:
+            name = _check_name(request.data.get("name"))
+            scope, team_id, team_name = _resolve_scope(request.data, services.teams_of(user_id))
+            config, secrets = connector.normalize(request.data.get("values"))
+        except ConnectorValidationError as invalid:
+            return _validation_response(invalid)
+        except ValueError as invalid:
+            return _error(str(invalid), status.HTTP_400_BAD_REQUEST)
+
+        connection = Connection(
+            name=name,
+            description=(request.data.get("description") or "").strip(),
+            connector_type=connector.type,
+            config=config,
+            scope=scope,
+            owner_id=user_id,
+            team_id=team_id,
+            team_name=team_name,
+            created_by=user_id,
+            updated_by=user_id,
+        )
+        try:
+            services.write_secrets(connection, secrets)
+            with transaction.atomic():
+                connection.save()
+        except AeadError:
+            logger.exception("Could not encrypt connection secrets")
+            return _error("Could not protect the connection's secrets.", status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except IntegrityError:
+            return _error("A connection with this name already exists there.", status.HTTP_409_CONFLICT)
+
+        if request.data.get("test", True):
+            services.record_test(connection, connector.test({**config, **secrets}))
+        return Response(services.serialize(connection), status=status.HTTP_201_CREATED)
+
+
+class ConnectionDetailView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
+    keycloak_scopes = {"GET": "pipeline:read", "PUT": "pipeline:update", "DELETE": "pipeline:delete"}
+
+    def _load(self, request, connection_id):
+        user_id = _current_user(request)
+        if not user_id:
+            return None, None, _error("Could not determine current user", status.HTTP_401_UNAUTHORIZED)
+        teams = services.teams_of(user_id)
+        connection = services.get_visible(user_id, connection_id, teams)
+        if connection is None:
+            return None, None, _error("Connection not found.", status.HTTP_404_NOT_FOUND)
+        return user_id, (connection, teams), None
+
+    @swagger_auto_schema(operation_summary="Get one connection", tags=TAGS)
+    def get(self, request, connection_id):
+        _, loaded, failure = self._load(request, connection_id)
+        if failure:
+            return failure
+        connection, _ = loaded
+        usage = services.usage_counts([connection.id])
+        return Response(services.serialize(connection, usage.get(str(connection.id), 0)))
+
+    @swagger_auto_schema(
+        operation_summary="Change a connection. Secret fields left empty keep their saved value.", tags=TAGS
+    )
+    def put(self, request, connection_id):
+        user_id, loaded, failure = self._load(request, connection_id)
+        if failure:
+            return failure
+        connection, teams = loaded
+        connector = get_connector(connection.connector_type)
+        if connector is None:
+            return _error("This connection type is no longer supported.", status.HTTP_400_BAD_REQUEST)
+
+        try:
+            if "name" in request.data:
+                connection.name = _check_name(request.data.get("name"))
+            if "scope" in request.data:
+                scope, team_id, team_name = _resolve_scope(request.data, teams)
+                if connection.scope == Connection.SCOPE_TEAM and scope == Connection.SCOPE_USER:
+                    raise ValueError("A team connection cannot be made personal. Create a personal copy instead.")
+                connection.scope, connection.team_id, connection.team_name = scope, team_id, team_name
+            submitted = dict(request.data.get("values") or {})
+            saved = services.values_of(connection)
+            for key in connector.secret_keys():
+                if not submitted.get(key):
+                    submitted[key] = saved.get(key)
+            merged = {**connection.config, **submitted} if "values" not in request.data else submitted
+            config, secrets = connector.normalize(merged)
+        except ConnectorValidationError as invalid:
+            return _validation_response(invalid)
+        except ValueError as invalid:
+            return _error(str(invalid), status.HTTP_400_BAD_REQUEST)
+        except AeadError:
+            logger.exception("Could not read saved connection secrets")
+            return _error("Could not read the connection's saved secrets.", status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        if "description" in request.data:
+            connection.description = (request.data.get("description") or "").strip()
+        connection.config = config
+        connection.updated_by = user_id
+        try:
+            services.write_secrets(connection, secrets)
+            with transaction.atomic():
+                connection.save()
+        except AeadError:
+            logger.exception("Could not encrypt connection secrets")
+            return _error("Could not protect the connection's secrets.", status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except IntegrityError:
+            return _error("A connection with this name already exists there.", status.HTTP_409_CONFLICT)
+
+        if request.data.get("test", True):
+            services.record_test(connection, connector.test({**config, **secrets}))
+        usage = services.usage_counts([connection.id])
+        return Response(services.serialize(connection, usage.get(str(connection.id), 0)))
+
+    @swagger_auto_schema(operation_summary="Delete a connection no pipeline uses", tags=TAGS)
+    def delete(self, request, connection_id):
+        from pipeline.models import Pipeline
+
+        user_id, loaded, failure = self._load(request, connection_id)
+        if failure:
+            return failure
+        connection, _ = loaded
+        users = list(Pipeline.objects.filter(connection_id=connection.id).values_list("name", flat=True)[:50])
+        if users:
+            return _error(
+                "Pipelines still use this connection. Move them to another connection first.",
+                status.HTTP_409_CONFLICT,
+                pipelines=users,
+            )
+        connection.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ConnectionTestView(APIView):
+    """Test a saved connection, optionally with edits that are not saved yet."""
+
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
+    keycloak_scopes = {"POST": "pipeline:read"}
+
+    @swagger_auto_schema(operation_summary="Test a saved connection", tags=TAGS)
+    def post(self, request, connection_id):
+        user_id = _current_user(request)
+        if not user_id:
+            return _error("Could not determine current user", status.HTTP_401_UNAUTHORIZED)
+        connection = services.get_visible(user_id, connection_id)
+        if connection is None:
+            return _error("Connection not found.", status.HTTP_404_NOT_FOUND)
+        connector = get_connector(connection.connector_type)
+        try:
+            saved = services.values_of(connection)
+            submitted = dict(request.data.get("values") or {})
+            if submitted:
+                for key in connector.secret_keys():
+                    if not submitted.get(key):
+                        submitted[key] = saved.get(key)
+                config, secrets = connector.normalize(submitted)
+                values = {**config, **secrets}
+            else:
+                values = saved
+        except ConnectorValidationError as invalid:
+            return _validation_response(invalid)
+        except AeadError:
+            return _error("Could not read the connection's saved secrets.", status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        result = connector.test(values)
+        if not submitted:
+            services.record_test(connection, result)
+        return Response({"ok": result.ok, "message": result.message, "details": result.details})
+
+
+class ConnectionDraftTestView(APIView):
+    """Test settings before they are saved (the Test button in the Add form)."""
+
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
+    keycloak_scopes = {"POST": "pipeline:read"}
+
+    @swagger_auto_schema(operation_summary="Test connection settings without saving them", tags=TAGS)
+    def post(self, request):
+        if not _current_user(request):
+            return _error("Could not determine current user", status.HTTP_401_UNAUTHORIZED)
+        connector = get_connector(request.data.get("type"))
+        if connector is None:
+            return _error("Unknown connection type.", status.HTTP_400_BAD_REQUEST)
+        try:
+            config, secrets = connector.normalize(request.data.get("values"))
+        except ConnectorValidationError as invalid:
+            return _validation_response(invalid)
+        result = connector.test({**config, **secrets})
+        return Response({"ok": result.ok, "message": result.message, "details": result.details})
+
+
+class ConnectionRuntimeView(APIView):
+    """Airflow asks here for what a scheduled pipeline run needs.
+
+    Keycloak-exempt; the caller must present ``CONNECTION_RUNTIME_TOKEN``.
+    Access is checked for the pipeline's owner, not for the caller, so a run
+    only ever receives connections its owner can use today.
+    """
+
+    permission_classes = [IsConnectionRuntimeCaller]
+
+    @swagger_auto_schema(auto_schema=None)
+    def post(self, request):
+        user_id = str(request.data.get("userId") or "").strip()
+        connection_ids = request.data.get("connectionIds") or []
+        if not user_id or not isinstance(connection_ids, list):
+            return _error("userId and connectionIds are required.", status.HTTP_400_BAD_REQUEST)
+        try:
+            bundle = services.runtime_bundle(user_id, [str(c) for c in connection_ids])
+        except AeadError:
+            logger.exception("Could not decrypt connection secrets for a pipeline run")
+            return _error("Could not read connection secrets.", status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response(bundle)

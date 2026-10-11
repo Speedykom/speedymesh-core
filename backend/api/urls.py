@@ -146,6 +146,7 @@ urlpatterns = [
     # ---------------------- Policy Team Management Endpoints ------------------
     path("policy-team/", include("policy_team.urls")),
     path("platform-gate/", include("platform_gate.urls")),
+    path("connections/", include("connection.urls")),
     # ---------------------- Audit Log Endpoints --------------------------------
     path("audit-logs/", include("audit_log.urls")),
     # ---------------------- Invitation Endpoints --------------------------------

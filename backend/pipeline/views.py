@@ -21,6 +21,9 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from connection.connectors.dhis2 import PASSWORD_VARIABLE as DHIS2_PASSWORD_VARIABLE
+from connection.connectors.dhis2 import USERNAME_VARIABLE as DHIS2_USERNAME_VARIABLE
+from connection.services import CONNECTION_PARAMETER
 from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_product.models import DataProduct
 from hop import manager as hop_manager
@@ -40,6 +43,7 @@ from utils.minio import client
 from utils.ssrf_guard import UnsafeURLError, validate_allowlisted_https_url
 from utils.update_hpl_file import (
     dhis2_api_root,
+    set_pipeline_parameter,
     update_cohis_pipeline_template,
     update_hpl_file_data,
 )
@@ -55,6 +59,29 @@ HOP_PASSWORD_CONTEXT = "password:hop"
 # What hop-encrypt.sh returns on success, and the only thing worth storing.
 HOP_ENCRYPTED_PASSWORD = re.compile(r"Encrypted [0-9a-zA-Z]+")
 PIPELINES_BUCKET = "pipelines"
+
+
+def _saved_dhis2_login(user_id, connection_id):
+    """The settings of a saved DHIS2 connection ``user_id`` may use.
+
+    Returns ``(values, None)``, or ``(None, response)`` to send back as is.
+    """
+    from connection import services as connection_services
+
+    connection = connection_services.get_visible(user_id, connection_id) if user_id else None
+    if connection is None or connection.connector_type != "dhis2":
+        return None, Response(
+            {"status": "error", "message": "Saved DHIS2 connection not found."},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+    try:
+        return {**connection_services.values_of(connection), "connection": connection}, None
+    except AeadError:
+        logger.exception("Could not read the secrets of a saved DHIS2 connection")
+        return None, Response(
+            {"status": "error", "message": "Could not read the saved connection."},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
 
 
 def pipeline_directory_marker(user_id, name):
@@ -343,6 +370,17 @@ class PipelineListView(APIView):
         # pinned playground host (SPEED-1056).
         dhis2_url = request.data.get("urlName")
         dhis2_user = request.data.get("userName")
+        # With a saved connection the pipeline file keeps only variable
+        # references to the login; Airflow fills them in for each run
+        # (airflow/plugins/speedymesh/connections.py).
+        saved_connection = None
+        connection_id = request.data.get("connectionId")
+        if connection_id:
+            saved, refusal = _saved_dhis2_login(user_id, connection_id)
+            if refusal is not None:
+                return refusal
+            saved_connection = saved["connection"]
+            dhis2_url, dhis2_user, password = saved["base_url"], saved["username"], saved["password"]
         cohis_token = request.data.get("cohisToken")
         cohis_datasets = request.data.get("cohisDatasets", [])  # Support multiple datasets
 
@@ -433,6 +471,7 @@ class PipelineListView(APIView):
                 minio_path=hpl_file_path,
                 check_status="pending",
                 check_text="",
+                connection_id=saved_connection.id if saved_connection else None,
             )
             ensure_pipeline_directory_marker(user_id, name)
             if template:
@@ -450,89 +489,97 @@ class PipelineListView(APIView):
                     metadata_directive=REPLACE,
                 )
 
-            if password and dataElements and period and orgUnitLevel:
-                try:
-                    password_envelope = encrypt_text(
-                        password,
-                        context=HOP_PASSWORD_CONTEXT,
-                    )
+            if (password or saved_connection) and dataElements and period and orgUnitLevel:
+                if saved_connection:
+                    # Nothing to encrypt: the file references the run-time
+                    # variables, and the values arrive with each run.
                     password = None
-                    dockerClient = hop_manager.get_client()
-                    container = hop_manager.find_hop_server(dockerClient)
-                    if container is None:
-                        raise hop_manager.HopServerNotFound(hop_manager.hop_server_reference())
-                    command = [
-                        # The executor attaches the JMX exporter through
-                        # JAVA_TOOL_OPTIONS (in the runtime environment), and every JVM
-                        # started in that container inherits it. The long lived
-                        # Hop server already holds the agent's port, so a second
-                        # JVM aborts in JNI_CreateJavaVM before it reaches main.
-                        #
-                        # UNSET it, do not blank it. A JVM started with an empty
-                        # JAVA_TOOL_OPTIONS still announces "Picked up
-                        # JAVA_TOOL_OPTIONS:" on stderr, exec_run merges stderr
-                        # into the output unless it is demultiplexed, and this
-                        # output is written straight into the pipeline as the
-                        # encrypted password. Measured in the container:
-                        #   JAVA_TOOL_OPTIONS=       -> "Picked up ..." + "Encrypted ..."
-                        #   env -u JAVA_TOOL_OPTIONS -> "Encrypted ..."
-                        "env",
-                        "-u",
-                        "JAVA_TOOL_OPTIONS",
-                        "/opt/hop/hop-encrypt.sh",
-                        "-hop",
-                        decrypt_text(
-                            password_envelope,
+                    encryptedPassword = "${%s}" % DHIS2_PASSWORD_VARIABLE
+                    file_username = "${%s}" % DHIS2_USERNAME_VARIABLE
+                else:
+                    file_username = dhis2_user
+                    try:
+                        password_envelope = encrypt_text(
+                            password,
                             context=HOP_PASSWORD_CONTEXT,
-                        ),
-                    ]
-                    # demux so a future warning on stderr can never be mistaken
-                    # for ciphertext, whatever the image decides to print.
-                    result = container.exec_run(command, demux=True)
-                except AeadError:
-                    raise
-                except hop_manager.HopServerNotFound as missing:
-                    discard_created_pipeline(pipeline, user_id, name)
-                    return Response(
-                        {"status": "error", "message": f"Hop server container not found: no {missing}"},
-                        status=500,
-                    )
-                except Exception:
-                    discard_created_pipeline(pipeline, user_id, name)
-                    # Answered 200 with {"status": "error"}, so a broken create
-                    # read as a success to anything checking the status code
-                    # (SPEED-1060).
-                    return Response(
-                        {"status": "error", "message": "Docker container error"},
-                        status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    )
-
-                # demux=True makes docker-py return a (stdout, stderr) pair; either
-                # side may be None but the pair is guaranteed. Unpack it directly so
-                # that losing demux in a later refactor raises here, instead of
-                # quietly handing the merged stream back as the password.
-                stdout, stderr = result.output
-                if result.exit_code == 0:
-                    encryptedPassword = (stdout or b"").decode().strip()
-                    # Hop returns "Encrypted <hash>" and that whole string is the
-                    # value the pipeline stores. Anything else means the helper
-                    # printed something we would otherwise save as a password.
-                    if not HOP_ENCRYPTED_PASSWORD.fullmatch(encryptedPassword):
-                        logger.error("The password helper returned an unexpected shape; refusing to store it")
+                        )
+                        password = None
+                        dockerClient = hop_manager.get_client()
+                        container = hop_manager.find_hop_server(dockerClient)
+                        if container is None:
+                            raise hop_manager.HopServerNotFound(hop_manager.hop_server_reference())
+                        command = [
+                            # The executor attaches the JMX exporter through
+                            # JAVA_TOOL_OPTIONS (in the runtime environment), and every JVM
+                            # started in that container inherits it. The long lived
+                            # Hop server already holds the agent's port, so a second
+                            # JVM aborts in JNI_CreateJavaVM before it reaches main.
+                            #
+                            # UNSET it, do not blank it. A JVM started with an empty
+                            # JAVA_TOOL_OPTIONS still announces "Picked up
+                            # JAVA_TOOL_OPTIONS:" on stderr, exec_run merges stderr
+                            # into the output unless it is demultiplexed, and this
+                            # output is written straight into the pipeline as the
+                            # encrypted password. Measured in the container:
+                            #   JAVA_TOOL_OPTIONS=       -> "Picked up ..." + "Encrypted ..."
+                            #   env -u JAVA_TOOL_OPTIONS -> "Encrypted ..."
+                            "env",
+                            "-u",
+                            "JAVA_TOOL_OPTIONS",
+                            "/opt/hop/hop-encrypt.sh",
+                            "-hop",
+                            decrypt_text(
+                                password_envelope,
+                                context=HOP_PASSWORD_CONTEXT,
+                            ),
+                        ]
+                        # demux so a future warning on stderr can never be mistaken
+                        # for ciphertext, whatever the image decides to print.
+                        result = container.exec_run(command, demux=True)
+                    except AeadError:
+                        raise
+                    except hop_manager.HopServerNotFound as missing:
                         discard_created_pipeline(pipeline, user_id, name)
                         return Response(
-                            {"status": "error", "message": "Password encryption returned an unexpected result"},
+                            {"status": "error", "message": f"Hop server container not found: no {missing}"},
                             status=500,
                         )
-                else:
-                    discard_created_pipeline(pipeline, user_id, name)
-                    return Response(
-                        {
-                            "status": "error",
-                            "message": f"Password encryption failed: {(stderr or stdout or b'').decode()}",
-                        },
-                        status=500,
-                    )
+                    except Exception:
+                        discard_created_pipeline(pipeline, user_id, name)
+                        # Answered 200 with {"status": "error"}, so a broken create
+                        # read as a success to anything checking the status code
+                        # (SPEED-1060).
+                        return Response(
+                            {"status": "error", "message": "Docker container error"},
+                            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                        )
+
+                    # demux=True makes docker-py return a (stdout, stderr) pair; either
+                    # side may be None but the pair is guaranteed. Unpack it directly so
+                    # that losing demux in a later refactor raises here, instead of
+                    # quietly handing the merged stream back as the password.
+                    stdout, stderr = result.output
+                    if result.exit_code == 0:
+                        encryptedPassword = (stdout or b"").decode().strip()
+                        # Hop returns "Encrypted <hash>" and that whole string is the
+                        # value the pipeline stores. Anything else means the helper
+                        # printed something we would otherwise save as a password.
+                        if not HOP_ENCRYPTED_PASSWORD.fullmatch(encryptedPassword):
+                            logger.error("The password helper returned an unexpected shape; refusing to store it")
+                            discard_created_pipeline(pipeline, user_id, name)
+                            return Response(
+                                {"status": "error", "message": "Password encryption returned an unexpected result"},
+                                status=500,
+                            )
+                    else:
+                        discard_created_pipeline(pipeline, user_id, name)
+                        return Response(
+                            {
+                                "status": "error",
+                                "message": f"Password encryption failed: {(stderr or stdout or b'').decode()}",
+                            },
+                            status=500,
+                        )
 
                 response = client.get_object("pipelines", hpl_file_path)
                 xml_content = response.read()
@@ -562,7 +609,7 @@ class PipelineListView(APIView):
                         period,
                         orgUnitLevel,
                         base_url=dhis2_url,
-                        username=dhis2_user,
+                        username=file_username,
                         encrypted_password=encryptedPassword,
                     )
                 except ValueError as unusable:
@@ -570,6 +617,13 @@ class PipelineListView(APIView):
                     return Response(
                         {"status": "error", "message": str(unusable)},
                         status=status.HTTP_400_BAD_REQUEST,
+                    )
+                if saved_connection:
+                    updated_content = set_pipeline_parameter(
+                        updated_content,
+                        CONNECTION_PARAMETER,
+                        str(saved_connection.id),
+                        "Saved SpeedyMesh connection the DHIS2 login is read from at run time",
                     )
                 try:
                     updated_bytes_io = BytesIO(updated_content.encode("utf-8"))
@@ -1754,6 +1808,13 @@ class DHIS2View(APIView):
         base_url = request.data.get("base_url")
         username = request.data.get("username")
         password = request.data.get("password")
+        # A saved connection replaces all three; its password never reaches the browser.
+        connection_id = request.data.get("connection_id")
+        if connection_id:
+            saved, refusal = _saved_dhis2_login(retrieve_current_user_id(request), connection_id)
+            if refusal is not None:
+                return refusal
+            base_url, username, password = saved["base_url"], saved["username"], saved["password"]
         if not base_url or not username or not password:
             return Response(
                 {"status": "error", "message": "base_url, username, and password are required"},

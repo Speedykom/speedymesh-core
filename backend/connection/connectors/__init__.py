@@ -1,0 +1,27 @@
+"""Registry of connector types. Each type is one class; see base.Connector."""
+
+from .base import Connector, ConnectorValidationError, Field, TestResult
+from .dhis2 import DHIS2Connector
+from .fhir import FHIRConnector
+
+REGISTRY = {connector.type: connector for connector in (DHIS2Connector(), FHIRConnector())}
+
+
+def get_connector(connector_type):
+    """The connector for ``connector_type``, or None for an unknown type."""
+    return REGISTRY.get(connector_type)
+
+
+def all_connectors():
+    return list(REGISTRY.values())
+
+
+__all__ = [
+    "Connector",
+    "ConnectorValidationError",
+    "Field",
+    "REGISTRY",
+    "TestResult",
+    "all_connectors",
+    "get_connector",
+]

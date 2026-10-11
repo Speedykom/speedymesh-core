@@ -16,6 +16,7 @@ from datahub_airflow_plugin.entities import Urn
 
 import dag_paths
 from dag_factory import schema, store
+from speedymesh import connections
 from speedymesh.clickhouse_ingest import ClickHouseIngestOperator
 from speedymesh.hop_lineage import hop_task_lineage
 from speedymesh.pipeline_download import download_pipeline, pipeline_project_path, pipeline_target_path
@@ -73,6 +74,24 @@ class _LineageRefreshingHopOperator(HopPipelineOperator):
         self.inlets = _as_lineage_entities(inlets)
         self.outlets = _as_lineage_entities(outlets)
         super().pre_execute(context)
+
+    def execute(self, context):
+        """Run with the saved connections the pipeline reads through (speedymesh/connections.py).
+
+        Their secrets are added to this run's Hop variables only here, never to
+        ``hop_params`` at construction: that field is templated, and Airflow
+        keeps rendered templates for anyone who can open the task in the UI.
+        """
+        pipeline_path, user_id = self._lineage_args[0], self._lineage_args[1]
+        bundle = connections.resolve(pipeline_path, user_id)
+        if bundle is None:
+            return super().execute(context)
+        own_params = self.task_params
+        self.task_params = {**(own_params or {}), **bundle["variables"]}
+        try:
+            return super().execute(context)
+        finally:
+            self.task_params = own_params
 
 
 def build_dag(config: dict) -> DAG:

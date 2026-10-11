@@ -211,3 +211,27 @@ def update_cohis_pipeline_template(xml_content, cohis_token, cohis_datasets):
                             default_value.text = cohis_datasets
 
     return ET.tostring(root, encoding="unicode")
+
+
+def set_pipeline_parameter(xml_content, name, default_value, description=""):
+    """Declare (or overwrite) a pipeline parameter in ``<info><parameters>``.
+
+    Child order matters: the Airflow Hop plugin reads a parameter's name and
+    value positionally (``parameter[0]``, ``parameter[1]``), so ``name`` comes
+    first and ``default_value`` second, as Hop itself writes them.
+    """
+    root = ET.fromstring(xml_content)
+    info = root.find("info")
+    if info is None:
+        raise ValueError("The pipeline file has no <info> section")
+    parameters = info.find("parameters")
+    if parameters is None:
+        parameters = ET.SubElement(info, "parameters")
+    for parameter in parameters.findall("parameter"):
+        if parameter.findtext("name") == name:
+            parameters.remove(parameter)
+    parameter = ET.SubElement(parameters, "parameter")
+    ET.SubElement(parameter, "name").text = name
+    ET.SubElement(parameter, "default_value").text = default_value
+    ET.SubElement(parameter, "description").text = description
+    return ET.tostring(root, encoding="unicode")

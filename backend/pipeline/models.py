@@ -30,6 +30,10 @@ class Pipeline(models.Model):
     check_status = models.CharField(max_length=50)
     check_text = models.TextField()
 
+    # The saved connection (connection app) a generated pipeline reads its
+    # source through; None for pipelines that carry their own credentials.
+    connection_id = models.UUIDField(null=True, blank=True, db_index=True)
+
     class Meta:
         db_table = "pipeline_pipeline"
         indexes = [

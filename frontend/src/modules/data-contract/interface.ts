@@ -46,7 +46,63 @@ export interface QualityCheck {
   property?: string; // Only required for property-level checks
   type: string;
   query: string;
+  dimension?: OdcsQualityDimension;
+  customProperties?: QualityCustomProperty[];
   constraints?: Constraint[];
+}
+
+export type QualityRuleTemplate =
+  | 'not-null-ratio'
+  | 'unique'
+  | 'range'
+  | 'allowed-values'
+  | 'freshness'
+  | 'row-count'
+  | 'advanced-sql';
+
+export interface QualityCheckDraft {
+  name: string;
+  description: string;
+  level: string;
+  property?: string;
+  type: string;
+  query: string;
+  constraints: Constraint[];
+  customProperties?: QualityCustomProperty[];
+  dimension?: OdcsQualityDimension;
+  preservedFields?: Record<string, unknown>;
+  template: QualityRuleTemplate;
+  ratioThreshold: string;
+  minimum: string;
+  maximum: string;
+  allowedValues: string;
+  freshnessHours: string;
+}
+
+export interface QualityCheckTarget {
+  propertyIndex: number | null;
+  qualityIndex: number;
+}
+
+export type PortalQualityDimension =
+  | 'schema'
+  | 'completeness'
+  | 'uniqueness'
+  | 'validity'
+  | 'freshness'
+  | 'volume';
+
+export type OdcsQualityDimension =
+  | 'schema'
+  | 'completeness'
+  | 'uniqueness'
+  | 'conformity'
+  | 'timeliness'
+  | 'coverage';
+
+export interface QualityCustomProperty {
+  property: string;
+  value: string | number | boolean | null;
 }
 
 export interface Constraint {
@@ -68,10 +124,11 @@ export interface YamlProperty
   quality?: YamlQualityCheck[];
 }
 
-export interface YamlQualityCheck
-  extends Omit<QualityCheck, 'constraints' | 'level' | 'property'> {
-  [key: string]: ConstraintValueType | undefined; // For quality check constraints as keys
-}
+export type YamlQualityCheck = Omit<
+  QualityCheck,
+  'constraints' | 'level' | 'property'
+> &
+  Record<string, unknown>;
 
 export interface YamlSchema {
   name: string;

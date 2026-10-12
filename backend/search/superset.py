@@ -16,6 +16,7 @@ import json
 import logging
 import os
 from contextlib import contextmanager
+from dataclasses import dataclass
 from typing import Dict, Iterator, List, Optional, Tuple
 
 import requests
@@ -31,6 +32,13 @@ MODULE = "supersets"
 TIMEOUT = 30
 # Superset caps one listing page at 100 rows; a listing is read page by page up to the candidate bound.
 PAGE_SIZE = 100
+
+
+@dataclass
+class OwnedDashboardListing:
+    rows: List[Tuple[str, str]]
+    truncated: bool = False
+    incomplete: bool = False
 
 
 def enabled() -> bool:
@@ -145,6 +153,76 @@ def _listing(headers: dict, kind: str, title_column: str, query: str) -> List[Tu
 def dashboards(query: str) -> List[Tuple[str, str]]:
     with _session() as headers:
         return _listing(headers, "dashboard", "dashboard_title", query) if headers else []
+
+
+def dashboards_owned_by(email: str) -> OwnedDashboardListing:
+    """Caller-visible dashboards owned by ``email``, within the shared candidate bound.
+
+    Superset owns the dashboard directory and applies the caller's visibility
+    before returning rows. A failed listing yields no rows and is marked
+    incomplete; a disabled module is a complete empty source. An unknown email
+    cannot be mapped to a Superset owner and therefore fails closed.
+    """
+    owner_email = str(email or "").strip().casefold()
+    if not owner_email:
+        return OwnedDashboardListing([], incomplete=True)
+    if not enabled():
+        return OwnedDashboardListing([])
+    with _session() as headers:
+        if not headers:
+            return OwnedDashboardListing([], incomplete=True)
+        owned: List[Tuple[str, str]] = []
+        seen = set()
+        scanned = 0
+        page = 0
+        uncertain = False
+        while scanned <= CANDIDATE_BOUND:
+            body = _get(
+                headers,
+                "/dashboard/",
+                _query([], ["id", "dashboard_title", "owners.email"], page),
+            )
+            if body is None:
+                return OwnedDashboardListing([], incomplete=True)
+            rows = _rows(body)
+            stopped_at_bound = False
+            for row in rows:
+                if scanned > CANDIDATE_BOUND:
+                    stopped_at_bound = True
+                    break
+                scanned += 1
+                owners_value = row.get("owners")
+                if not isinstance(owners_value, list):
+                    uncertain = True
+                    owners = []
+                else:
+                    owners = owners_value
+                    uncertain = uncertain or any(
+                        not isinstance(owner, dict) or not str(owner.get("email") or "").strip() for owner in owners
+                    )
+                owner_emails = {
+                    str(owner.get("email") or "").strip().casefold() for owner in owners if isinstance(owner, dict)
+                }
+                dashboard_id = str(row.get("id")) if _is_id(row.get("id")) else ""
+                title = str(row.get("dashboard_title") or "")
+                uncertain = uncertain or not dashboard_id or not title
+                if dashboard_id and title and owner_email in owner_emails and dashboard_id not in seen:
+                    seen.add(dashboard_id)
+                    owned.append((dashboard_id, title))
+            if stopped_at_bound:
+                return OwnedDashboardListing(
+                    owned[: CANDIDATE_BOUND + 1],
+                    truncated=len(owned) > CANDIDATE_BOUND,
+                    incomplete=True,
+                )
+            if len(rows) < PAGE_SIZE:
+                return OwnedDashboardListing(
+                    owned[: CANDIDATE_BOUND + 1],
+                    truncated=len(owned) > CANDIDATE_BOUND,
+                    incomplete=uncertain,
+                )
+            page += 1
+    return OwnedDashboardListing([], incomplete=True)
 
 
 def charts(query: str) -> List[Tuple[str, str]]:

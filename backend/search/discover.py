@@ -24,7 +24,7 @@ from . import results, superset
 
 logger = logging.getLogger(__name__)
 
-TYPES = ("data_product", "data_contract", "dashboard", "pipeline", "user")
+TYPES = ("data_product", "data_contract", "dashboard", "pipeline", "user", "organization", "team")
 LIMIT = CANDIDATE_BOUND + 1
 
 OWNER = "owner"
@@ -85,9 +85,6 @@ def _user_candidates(caller: results.Caller) -> UserCandidates:
         logger.exception("Could not resolve the users visible to the caller")
         return UserCandidates([], set(), truncated=True, incomplete=True)
 
-    if getattr(visible, "incomplete", False):
-        return UserCandidates([], visible, truncated=True, incomplete=True)
-
     if visible is not None:
         titles = {
             username: title
@@ -103,7 +100,8 @@ def _user_candidates(caller: results.Caller) -> UserCandidates:
                 for username in usernames[:LIMIT]
             ],
             visible,
-            truncated=len(usernames) > CANDIDATE_BOUND,
+            truncated=getattr(visible, "incomplete", False) or len(usernames) > CANDIDATE_BOUND,
+            incomplete=getattr(visible, "incomplete", False),
         )
 
     # A super admin can see the realm, but the Keycloak scan is subject to the
@@ -142,7 +140,11 @@ def _candidate_batches(type_name: str, caller: results.Caller) -> Iterator[List[
             ]
 
 
-def authorized_hits(type_name: str, caller: results.Caller) -> AuthorizedHits:
+def authorized_hits(
+    type_name: str,
+    caller: results.Caller,
+    directory: Optional[results.DirectoryContext] = None,
+) -> AuthorizedHits:
     """Up to one past the bound, counted only after per-type authorization."""
     if type_name == "user":
         users = _user_candidates(caller)
@@ -151,6 +153,25 @@ def authorized_hits(type_name: str, caller: results.Caller) -> AuthorizedHits:
             hit["match"] = None
             hit["access_status"] = None
         return AuthorizedHits(hits, users.truncated or len(hits) > CANDIDATE_BOUND, users.incomplete)
+
+    if type_name in {"organization", "team"}:
+        directory = directory or results.directory_of(caller)
+        rows = directory.organizations if type_name == "organization" else directory.teams
+        ordered = sorted(rows.values(), key=lambda row: (str(row.get("name") or ""), str(row.get("id") or "")))
+        candidates = [
+            Candidate(
+                type_name,
+                str(row["id"]),
+                {"field": "name", "value": str(row["name"])},
+                title=str(row["name"]),
+            )
+            for row in ordered[:LIMIT]
+        ]
+        hits = results.build(candidates, caller, "", directory=directory)
+        for hit in hits:
+            hit["match"] = None
+            hit["access_status"] = None
+        return AuthorizedHits(hits, truncated=len(ordered) > CANDIDATE_BOUND)
 
     hits: List[dict] = []
     for candidates in _candidate_batches(type_name, caller):
@@ -373,6 +394,10 @@ def domains_of(product_hits: List[dict], truncated: bool = False) -> List[dict]:
     ]
 
 
-def count(type_name: str, caller: results.Caller) -> Tuple[int, bool, List[dict], bool]:
-    listing = authorized_hits(type_name, caller)
+def count(
+    type_name: str,
+    caller: results.Caller,
+    directory: Optional[results.DirectoryContext] = None,
+) -> Tuple[int, bool, List[dict], bool]:
+    listing = authorized_hits(type_name, caller, directory)
     return len(listing.hits), listing.truncated, listing.hits, listing.incomplete

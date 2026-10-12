@@ -1,41 +1,50 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CheckCircle2,
-  XCircle,
   AlertCircle,
-  HelpCircle,
-  Loader2,
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
   ClipboardList,
+  HelpCircle,
+  Loader2,
   ShieldCheck,
   Terminal,
+  XCircle,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { EmptyState } from '@/common/components/ui/EmptyState';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   useGetLatestValidationResultQuery,
   useGetValidationHistoryQuery,
 } from '@/modules/data-product/data-product';
-import type { ValidationResult } from '@/modules/data-product/interface';
+import type {
+  ValidationCheck,
+  ValidationResult,
+  ValidationStatus,
+} from '@/modules/data-product/interface';
+import {
+  groupValidationChecksByDimension,
+  QUALITY_DIMENSIONS,
+  type QualityCheckGroup,
+} from '@/modules/data-product/utils/quality';
 import CopyLogsButton from './CopyLogsButton';
 import Button from '@/common/components/ui/Button';
 
-interface ValidationTabProps {
+interface QualityTabProps {
   dataProductId: string;
 }
 
 const formatDateTime = (iso: string) => {
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return '—';
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const date = new Date(iso);
+  if (isNaN(date.getTime())) return '—';
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 };
 
-type ResultKey = 'passed' | 'failed' | 'error' | 'pending' | 'unknown';
+type DisplayStatus = ValidationStatus | 'pending';
 
-const RESULT_CONFIG: Record<
-  ResultKey,
+const STATUS_CONFIG: Record<
+  DisplayStatus,
   {
     icon: React.ReactNode;
     iconBg: string;
@@ -61,11 +70,29 @@ const RESULT_CONFIG: Record<
     badge: 'bg-amber-50 text-amber-700 ring-amber-500/30',
     dot: 'bg-amber-500',
   },
+  warning: {
+    icon: <AlertCircle className="w-4 h-4 text-amber-600" />,
+    iconBg: 'bg-amber-50',
+    badge: 'bg-amber-50 text-amber-700 ring-amber-500/30',
+    dot: 'bg-amber-500',
+  },
   pending: {
     icon: <Loader2 className="w-4 h-4 text-blue-500 animate-spin" />,
     iconBg: 'bg-blue-50',
     badge: 'bg-blue-50 text-blue-700 ring-blue-600/30',
     dot: 'bg-blue-400',
+  },
+  skipped: {
+    icon: <HelpCircle className="w-4 h-4 text-gray-400" />,
+    iconBg: 'bg-gray-50',
+    badge: 'bg-gray-50 text-gray-600 ring-gray-400/30',
+    dot: 'bg-gray-400',
+  },
+  not_run: {
+    icon: <HelpCircle className="w-4 h-4 text-gray-400" />,
+    iconBg: 'bg-gray-50',
+    badge: 'bg-gray-50 text-gray-600 ring-gray-400/30',
+    dot: 'bg-gray-300',
   },
   unknown: {
     icon: <HelpCircle className="w-4 h-4 text-gray-400" />,
@@ -75,21 +102,119 @@ const RESULT_CONFIG: Record<
   },
 };
 
-function normaliseResult(raw?: string): ResultKey {
+function normaliseResult(raw?: string): DisplayStatus {
   if (!raw) return 'unknown';
   const lower = raw.toLowerCase();
-  if (lower === 'passed' || lower === 'pass') return 'passed';
-  if (lower === 'failed' || lower === 'fail') return 'failed';
-  if (lower === 'error') return 'error';
-  if (lower === 'pending' || lower === 'running') return 'pending';
+  if (lower === 'pass') return 'passed';
+  if (lower === 'fail') return 'failed';
+  if (lower === 'running') return 'pending';
+  if (lower in STATUS_CONFIG) return lower as DisplayStatus;
   return 'unknown';
 }
 
-function ChecksTable({ result }: { result: ValidationResult }) {
+function ResultBadge({ result }: { result: string }) {
   const { t } = useTranslation();
-  const checks = result.checks ?? [];
+  const status = normaliseResult(result);
+  const config = STATUS_CONFIG[status];
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full ring-1 ring-inset ${config.badge}`}
+    >
+      <span className={`w-1.5 h-1.5 rounded-full ${config.dot}`} />
+      {t(`dataProductDetails.quality.status.${status}`)}
+    </span>
+  );
+}
 
-  if (checks.length === 0) {
+function DimensionSummary({ result }: { result: ValidationResult }) {
+  const { t } = useTranslation();
+
+  return (
+    <div
+      className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3"
+      data-testid="quality-summary"
+    >
+      {QUALITY_DIMENSIONS.map((dimension) => {
+        const entry = result.summary[dimension];
+        const config = STATUS_CONFIG[entry.status];
+        return (
+          <div
+            key={dimension}
+            className="rounded-lg border border-hairline p-4 bg-white"
+            data-testid={`quality-summary-${dimension}`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold text-ink">
+                  {t(`dataProductDetails.quality.dimensions.${dimension}`)}
+                </p>
+                <p className="text-xs text-muted mt-1">
+                  {t('dataProductDetails.quality.summaryTotal', {
+                    count: entry.counts.total,
+                  })}
+                </p>
+              </div>
+              <span
+                className={`inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full ring-1 ring-inset ${config.badge}`}
+              >
+                <span className={`w-1.5 h-1.5 rounded-full ${config.dot}`} />
+                {t(`dataProductDetails.quality.status.${entry.status}`)}
+              </span>
+            </div>
+            <p className="text-xs text-muted mt-3">
+              {t('dataProductDetails.quality.summaryCounts', {
+                passed: entry.counts.passed,
+                failed: entry.counts.failed,
+                warning: entry.counts.warning,
+                error: entry.counts.error,
+                skipped: entry.counts.skipped,
+                unknown: entry.counts.unknown,
+              })}
+            </p>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const displayValue = (value: unknown) => {
+  if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'string') return value;
+  return JSON.stringify(value);
+};
+
+const thresholdForCheck = (check: ValidationCheck) => {
+  const diagnostics = check.details?.diagnostics;
+  if (!diagnostics || typeof diagnostics !== 'object') return '—';
+  const values = diagnostics as Record<string, unknown>;
+  for (const key of [
+    'threshold',
+    'expected',
+    'constraint',
+    'constraints',
+    'minimum',
+    'maximum',
+  ]) {
+    if (values[key] !== undefined && values[key] !== null) {
+      return displayValue(values[key]);
+    }
+  }
+  return '—';
+};
+
+function DimensionRules({ result }: { result: ValidationResult }) {
+  const { t } = useTranslation();
+  const groups = groupValidationChecksByDimension(result.checks ?? []);
+  const orderedGroups: QualityCheckGroup[] = [
+    ...QUALITY_DIMENSIONS,
+    'uncategorized',
+  ];
+  const visibleGroups = orderedGroups.filter(
+    (dimension) => groups[dimension].length > 0
+  );
+
+  if (!visibleGroups.length) {
     return (
       <p className="text-sm text-muted pt-4 border-t border-hairline">
         {t('dataProductDetails.noValidationResult')}
@@ -98,44 +223,71 @@ function ChecksTable({ result }: { result: ValidationResult }) {
   }
 
   return (
-    <div className="border-t border-hairline mt-4 overflow-hidden">
-      <table className="w-full text-sm">
-        <thead className="bg-gray-50">
-          <tr>
-            <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
-              {t('dataProductDetails.historyResult')}
-            </th>
-            <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
-              {t('dataProductDetails.historyChecks')}
-            </th>
-            <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
-              {t('dataProductDetails.reason')}
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-hairline">
-          {checks.map((check, i) => {
-            const cfg = RESULT_CONFIG[normaliseResult(check.result)];
-            return (
-              <tr key={i} className="hover:bg-gray-50 transition-colors">
-                <td className="px-4 py-2.5">
-                  <span
-                    className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full ring-1 ring-inset ${cfg.badge}`}
+    <div className="space-y-4" data-testid="quality-rules">
+      {visibleGroups.map((dimension) => (
+        <section
+          key={dimension}
+          className="border border-hairline rounded-lg overflow-hidden"
+          data-testid={`quality-rules-${dimension}`}
+        >
+          <div className="px-4 py-3 bg-gray-50 border-b border-hairline flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-ink">
+              {t(`dataProductDetails.quality.dimensions.${dimension}`)}
+            </h3>
+            <span className="text-xs text-muted">
+              {groups[dimension].length}
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-sm">
+              <thead>
+                <tr>
+                  <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
+                    {t('dataProductDetails.quality.rule')}
+                  </th>
+                  <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
+                    {t('dataProductDetails.quality.field')}
+                  </th>
+                  <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
+                    {t('dataProductDetails.quality.threshold')}
+                  </th>
+                  <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
+                    {t('dataProductDetails.historyResult')}
+                  </th>
+                  <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
+                    {t('dataProductDetails.reason')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-hairline">
+                {groups[dimension].map((check, index) => (
+                  <tr
+                    key={check.ruleId ?? `${check.name}-${index}`}
+                    className="hover:bg-gray-50 transition-colors"
+                    data-testid="quality-rule"
                   >
-                    {check.result}
-                  </span>
-                </td>
-                <td className="px-4 py-2.5 text-sm font-medium text-ink">
-                  {check.name || check.type}
-                </td>
-                <td className="px-4 py-2.5 text-xs text-muted max-w-xs truncate">
-                  {check.reason || '—'}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                    <td className="px-4 py-3 text-sm font-medium text-ink">
+                      {check.name || check.type}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-muted">
+                      {check.field || check.details?.field || '—'}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-muted font-mono">
+                      {thresholdForCheck(check)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <ResultBadge result={check.result} />
+                    </td>
+                    <td className="px-4 py-3 text-xs text-muted max-w-sm">
+                      {check.reason || '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
@@ -154,6 +306,7 @@ function LogsToggleButton({
       size="xs"
       icon={Terminal}
       onClick={onClick}
+      data-testid="quality-logs-toggle"
     >
       {t('dataProductDetails.viewLogs')}
     </Button>
@@ -164,7 +317,10 @@ function ValidationLogsPanel({ logs }: { logs: unknown }) {
   const { t } = useTranslation();
   const text = logs ? JSON.stringify(logs, null, 2) : '';
   return (
-    <div className="bg-gray-900 rounded-md mx-4 my-2 overflow-hidden">
+    <div
+      className="bg-gray-900 rounded-md mx-4 my-2 overflow-hidden"
+      data-testid="quality-logs"
+    >
       <div className="flex items-center justify-between px-3 py-2 border-b border-gray-700">
         <span className="text-xs font-mono text-gray-400">
           {t('dataProductDetails.logsModalTitle')}
@@ -186,17 +342,17 @@ function HistoryRow({ entry }: { entry: ValidationResult }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [logsOpen, setLogsOpen] = useState(false);
-  const key = normaliseResult(entry.result);
-  const cfg = RESULT_CONFIG[key];
+  const hasFullDetails = entry.detailLevel === 'full';
 
   return (
     <>
       <tr
         className="cursor-pointer hover:bg-gray-50 transition-colors"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => hasFullDetails && setOpen((value) => !value)}
       >
         <td className="px-4 py-3 text-muted">
-          {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          {hasFullDetails &&
+            (open ? <ChevronDown size={14} /> : <ChevronRight size={14} />)}
         </td>
         <td className="px-4 py-3 text-xs text-muted font-mono">
           {entry.id?.slice(0, 8)}…
@@ -208,31 +364,28 @@ function HistoryRow({ entry }: { entry: ValidationResult }) {
           {formatDateTime(entry.timestamp_end || entry.timestamp_start)}
         </td>
         <td className="px-4 py-3">
-          <span
-            className={`inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full ring-1 ring-inset ${cfg.badge}`}
-          >
-            <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
-            {entry.result}
-          </span>
+          <ResultBadge result={entry.result} />
         </td>
         <td className="px-4 py-3 text-xs text-muted">
-          {t('dataProductDetails.viewChecks')}
+          {hasFullDetails ? t('dataProductDetails.viewChecks') : '—'}
         </td>
-        <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-          <LogsToggleButton
-            open={logsOpen}
-            onClick={() => setLogsOpen((v) => !v)}
-          />
+        <td className="px-4 py-3" onClick={(event) => event.stopPropagation()}>
+          {hasFullDetails && (
+            <LogsToggleButton
+              open={logsOpen}
+              onClick={() => setLogsOpen((value) => !value)}
+            />
+          )}
         </td>
       </tr>
-      {open && (
+      {open && hasFullDetails && (
         <tr>
           <td colSpan={7} className="px-6 py-4 bg-gray-50">
-            <ChecksTable result={entry} />
+            <DimensionRules result={entry} />
           </td>
         </tr>
       )}
-      {logsOpen && (
+      {logsOpen && hasFullDetails && (
         <tr>
           <td colSpan={7} className="bg-gray-50">
             <ValidationLogsPanel logs={entry.details?.logs} />
@@ -243,7 +396,7 @@ function HistoryRow({ entry }: { entry: ValidationResult }) {
   );
 }
 
-export default function ValidationTab({ dataProductId }: ValidationTabProps) {
+export default function QualityTab({ dataProductId }: QualityTabProps) {
   const { t } = useTranslation();
   const [historyOpen, setHistoryOpen] = useState(false);
   const [showLatestLogs, setShowLatestLogs] = useState(false);
@@ -253,6 +406,7 @@ export default function ValidationTab({ dataProductId }: ValidationTabProps) {
     isLoading: latestLoading,
     isError: latestError,
   } = useGetLatestValidationResultQuery({ dataProductId });
+  const hasFullDetails = latest?.detailLevel === 'full';
 
   const {
     data: history,
@@ -260,7 +414,7 @@ export default function ValidationTab({ dataProductId }: ValidationTabProps) {
     isError: historyError,
   } = useGetValidationHistoryQuery(
     { dataProductId, limit: 20 },
-    { skip: !historyOpen }
+    { skip: !historyOpen || !hasFullDetails }
   );
 
   if (latestLoading) {
@@ -293,176 +447,160 @@ export default function ValidationTab({ dataProductId }: ValidationTabProps) {
     );
   }
 
-  const key = normaliseResult(latest.result);
-  const cfg = RESULT_CONFIG[key];
-
-  const resultTitle: Record<ResultKey, string> = {
-    passed: t('dataProductDetails.validationPassedTitle'),
-    failed: t('dataProductDetails.validationFailedTitle'),
-    error: t('dataProductDetails.validationErrorTitle'),
-    pending: t('dataProductDetails.validationProgress'),
-    unknown: t('dataProductDetails.validationUnknown'),
-  };
-  const resultMessage: Record<ResultKey, string> = {
-    passed: t('dataProductDetails.validationPassedMessage'),
-    failed: t('dataProductDetails.validationFailedMessage'),
-    error: t('dataProductDetails.validationErrorMessage'),
-    pending: t('dataProductDetails.validationProgress'),
-    unknown: t('dataProductDetails.validationUnknown'),
-  };
+  const status = normaliseResult(latest.result);
+  const config = STATUS_CONFIG[status];
 
   return (
-    <section className="flex flex-col gap-4">
-      {/* Latest result card */}
+    <section className="flex flex-col gap-4" data-testid="quality-tab">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
         className="bg-white border border-hairline rounded-lg overflow-hidden"
       >
-        <div className="px-5 py-4 flex items-center justify-between border-b border-hairline">
+        <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-hairline">
           <div className="flex items-center gap-3">
             <div
-              className={`w-8 h-8 ${cfg.iconBg} rounded-lg flex items-center justify-center shrink-0`}
+              className={`w-8 h-8 ${config.iconBg} rounded-lg flex items-center justify-center shrink-0`}
             >
-              {cfg.icon}
+              {config.icon}
             </div>
             <div>
               <p className="text-xs font-semibold text-muted uppercase tracking-wide">
-                {t('dataProductDetails.fourthCardDataContractLabel')}
+                {t('dataProductDetails.quality.title')}
               </p>
               <p className="text-sm font-semibold text-ink leading-snug">
-                {resultTitle[key]}
+                {t(`dataProductDetails.quality.status.${status}`)}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <span
-              className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full ring-1 ring-inset ${cfg.badge}`}
-            >
-              <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
-              {latest.result}
-            </span>
-            <span className="text-xs text-muted">
+          <div className="flex items-center gap-3 flex-wrap">
+            <ResultBadge result={latest.result} />
+            <span className="text-xs text-muted" data-testid="quality-time">
               {formatDateTime(latest.timestamp_end || latest.timestamp_start)}
             </span>
-            <LogsToggleButton
-              open={showLatestLogs}
-              onClick={() => setShowLatestLogs((v) => !v)}
-            />
+            {hasFullDetails && (
+              <LogsToggleButton
+                open={showLatestLogs}
+                onClick={() => setShowLatestLogs((value) => !value)}
+              />
+            )}
           </div>
         </div>
 
-        <div className="px-5 py-5 flex flex-col gap-4">
-          <p className="text-sm text-muted leading-relaxed">
-            {resultMessage[key]}
-          </p>
-
+        <div className="px-5 py-5 flex flex-col gap-5">
           {latest.data_contract_version && (
             <div className="flex items-center gap-2">
               <p className="text-xs font-semibold text-muted uppercase tracking-wide">
                 {t('dataProductDetails.historyDataContractVersion')}
               </p>
-              <span className="font-mono text-xs font-medium text-ink bg-gray-50 border border-hairline px-2 py-0.5 rounded">
+              <span
+                className="font-mono text-xs font-medium text-ink bg-gray-50 border border-hairline px-2 py-0.5 rounded"
+                data-testid="quality-contract-version"
+              >
                 {latest.data_contract_version}
               </span>
             </div>
           )}
-
-          <ChecksTable result={latest} />
+          <DimensionSummary result={latest} />
+          {hasFullDetails && <DimensionRules result={latest} />}
         </div>
 
-        {showLatestLogs && <ValidationLogsPanel logs={latest.details?.logs} />}
+        {showLatestLogs && hasFullDetails && (
+          <ValidationLogsPanel logs={latest.details?.logs} />
+        )}
       </motion.div>
 
-      {/* Validation history accordion */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25, delay: 0.05 }}
-        className="bg-white border border-hairline rounded-lg overflow-hidden"
-      >
-        <Button
-          variant="ghost"
-          onClick={() => setHistoryOpen((v) => !v)}
-          className="w-full justify-between px-5 py-4 rounded-none whitespace-normal"
+      {hasFullDetails && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, delay: 0.05 }}
+          className="bg-white border border-hairline rounded-lg overflow-hidden"
+          data-testid="quality-history"
         >
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-4 h-4 text-primary" />
-            </div>
-            <span className="text-sm font-semibold text-ink">
-              {t('dataProductDetails.showHistory')}
-            </span>
-          </div>
-          <motion.div
-            animate={{ rotate: historyOpen ? 180 : 0 }}
-            transition={{ duration: 0.2 }}
+          <Button
+            variant="ghost"
+            onClick={() => setHistoryOpen((value) => !value)}
+            className="w-full justify-between px-5 py-4 rounded-none whitespace-normal"
           >
-            <ChevronDown className="h-4 w-4 text-muted" />
-          </motion.div>
-        </Button>
-
-        <AnimatePresence initial={false}>
-          {historyOpen && (
-            <motion.div
-              key="history-body"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="overflow-hidden"
-            >
-              <div className="border-t border-hairline">
-                {historyLoading ? (
-                  <div className="flex items-center justify-center h-20 gap-2 text-muted text-sm">
-                    <Loader2 size={16} className="animate-spin" />
-                    {t('dataProductDetails.historyLoading')}
-                  </div>
-                ) : historyError ? (
-                  <div className="flex items-center justify-center h-20 gap-2 text-red-500 text-sm">
-                    <AlertCircle size={16} />
-                    {t('dataProductDetails.errorLoadingHistory')}
-                  </div>
-                ) : !history || history.length === 0 ? (
-                  <div className="flex items-center justify-center h-20 text-muted text-sm">
-                    {t('dataProductDetails.noValidationHistory')}
-                  </div>
-                ) : (
-                  <table className="w-full text-sm">
-                    <thead className="bg-gray-50 border-b border-hairline">
-                      <tr>
-                        <th className="w-8" />
-                        <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
-                          {t('dataProductDetails.historyId')}
-                        </th>
-                        <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
-                          {t('dataProductDetails.historyDataContractVersion')}
-                        </th>
-                        <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
-                          {t('dataProductDetails.historyTimestamp')}
-                        </th>
-                        <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
-                          {t('dataProductDetails.historyResult')}
-                        </th>
-                        <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
-                          {t('dataProductDetails.historyChecks')}
-                        </th>
-                        <th className="w-8" />
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-hairline">
-                      {(history as ValidationResult[]).map((entry) => (
-                        <HistoryRow key={entry.id} entry={entry} />
-                      ))}
-                    </tbody>
-                  </table>
-                )}
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-4 h-4 text-primary" />
               </div>
+              <span className="text-sm font-semibold text-ink">
+                {t('dataProductDetails.quality.history')}
+              </span>
+            </div>
+            <motion.div
+              animate={{ rotate: historyOpen ? 180 : 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              <ChevronDown className="h-4 w-4 text-muted" />
             </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.div>
+          </Button>
+
+          <AnimatePresence initial={false}>
+            {historyOpen && (
+              <motion.div
+                key="history-body"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="overflow-hidden"
+              >
+                <div className="border-t border-hairline overflow-x-auto">
+                  {historyLoading ? (
+                    <div className="flex items-center justify-center h-20 gap-2 text-muted text-sm">
+                      <Loader2 size={16} className="animate-spin" />
+                      {t('dataProductDetails.historyLoading')}
+                    </div>
+                  ) : historyError ? (
+                    <div className="flex items-center justify-center h-20 gap-2 text-red-500 text-sm">
+                      <AlertCircle size={16} />
+                      {t('dataProductDetails.errorLoadingHistory')}
+                    </div>
+                  ) : !history || history.length === 0 ? (
+                    <div className="flex items-center justify-center h-20 text-muted text-sm">
+                      {t('dataProductDetails.noValidationHistory')}
+                    </div>
+                  ) : (
+                    <table className="w-full min-w-[780px] text-sm">
+                      <thead className="bg-gray-50 border-b border-hairline">
+                        <tr>
+                          <th className="w-8" />
+                          <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
+                            {t('dataProductDetails.historyId')}
+                          </th>
+                          <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
+                            {t('dataProductDetails.historyDataContractVersion')}
+                          </th>
+                          <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
+                            {t('dataProductDetails.historyTimestamp')}
+                          </th>
+                          <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
+                            {t('dataProductDetails.historyResult')}
+                          </th>
+                          <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted uppercase tracking-wide">
+                            {t('dataProductDetails.historyChecks')}
+                          </th>
+                          <th className="w-8" />
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-hairline">
+                        {history.map((entry: ValidationResult) => (
+                          <HistoryRow key={entry.id} entry={entry} />
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+      )}
     </section>
   );
 }

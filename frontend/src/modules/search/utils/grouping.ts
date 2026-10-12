@@ -29,7 +29,7 @@ export const groupSearchHits = (hits: SearchHit[]): SearchHitGroup[] =>
   })).filter((group) => group.hits.length > 0);
 
 export interface SearchHitActions {
-  /** The portal route a consumable hit opens with Enter or a click. */
+  /** The portal route a consumable hit or caller-visible person profile opens. */
   open: string | null;
   /** The endpoint a discoverable product is requested at. */
   requestAccess: string | null;
@@ -38,12 +38,20 @@ export interface SearchHitActions {
 }
 
 /**
- * What a hit lets the caller do. Fails closed: only a consumable hit opens,
- * only a discoverable hit is requested, and anything else does nothing.
+ * What a hit lets the caller do. Fails closed: consumable objects and the
+ * backend-authorized person profile open, only a discoverable product is
+ * requested, and anything else does nothing.
  */
 export const searchHitActions = (hit: SearchHit): SearchHitActions => {
   if (hit.access === 'consumable') {
     return { open: hit.actions.open, requestAccess: null, locked: false };
+  }
+  if (hit.type === 'user' && hit.access === 'discoverable') {
+    return {
+      open: hit.actions.open,
+      requestAccess: null,
+      locked: !hit.actions.open,
+    };
   }
   if (hit.access === 'discoverable') {
     return {

@@ -25,14 +25,18 @@
       "data_contract": "Data contracts",
       "dashboard": "Dashboards",
       "pipeline": "Pipelines",
-      "user": "People"
+      "user": "People",
+      "organization": "Organisations",
+      "team": "Teams"
     },
     "descriptions": {
       "data_product": "Trusted data grouped by business domain",
       "data_contract": "Definitions and quality expectations",
       "dashboard": "Shared views and business insights",
       "pipeline": "Flows that prepare and move data",
-      "user": "People you are allowed to find"
+      "user": "People you are allowed to find",
+      "organization": "Organisations you are allowed to find",
+      "team": "Teams you are allowed to find"
     },
     "access": {
       "owner": "Owner",
@@ -46,6 +50,30 @@
       "consumable": "Full access",
       "discoverable": "Discoverable"
     }
+  },
+  "profile": {
+    "kind": {
+      "user": "Person",
+      "team": "Team",
+      "organization": "Organisation"
+    },
+    "subtitle": "Objects owned by this {{kind}} that you are allowed to see.",
+    "parentOrganization": "Organisation",
+    "memberCount": "{{count}} members",
+    "memberCount_one": "{{count}} member",
+    "memberCount_other": "{{count}} members",
+    "incomplete": "Some owned objects could not be loaded right now.",
+    "notFoundTitle": "Profile not found",
+    "notFoundDescription": "This profile does not exist or is not visible to you.",
+    "error": "The profile could not be loaded. Please try again.",
+    "empty": "No visible owned objects",
+    "count": "{{count}} objects",
+    "count_one": "{{count}} object",
+    "count_other": "{{count}} objects",
+    "countTruncated": "More than {{count}} objects",
+    "truncated": "The total is a lower bound.",
+    "view": "View",
+    "requestAccess": "Request access"
   },
   "onboarding": {
     "badge": "Invitation Onboarding",
@@ -990,6 +1018,48 @@
       "qualityCheckSelectPropertyLabel": "Select Property",
       "qualityChecksLabel": "Quality Checks",
       "qualityCheckTypeLabel": "Type",
+      "qualityTemplateLabel": "Rule template",
+      "qualityRatioLabel": "Minimum non-null ratio (0–1)",
+      "qualityMinimumLabel": "Minimum",
+      "qualityMaximumLabel": "Maximum",
+      "qualityAllowedValuesLabel": "Allowed values",
+      "qualityAllowedValuesHint": "Separate values with commas or new lines.",
+      "qualityFreshnessHoursLabel": "Freshness SLA (hours)",
+      "qualityFreshnessUtcHint": "Compared with the latest timestamp in UTC.",
+      "qualityTimestampPropertyPlaceholder": "Select a timestamp property",
+      "qualityTimestampPropertyMissing": "Add a timestamp or datetime property before creating a freshness rule.",
+      "qualityGeneratedSqlLabel": "Generated ODCS SQL",
+      "qualityGenerationError": "The quality rule could not be generated. Check its values and try again.",
+      "qualityTemplates": {
+        "not-null-ratio": {
+          "label": "Not-null ratio",
+          "description": "Require a minimum share of non-null values in a field."
+        },
+        "unique": {
+          "label": "Unique",
+          "description": "Reject duplicate non-null values in a field."
+        },
+        "range": {
+          "label": "Range",
+          "description": "Require every non-null field value to stay within numeric bounds."
+        },
+        "allowed-values": {
+          "label": "Allowed values",
+          "description": "Restrict a field to a defined set of values."
+        },
+        "freshness": {
+          "label": "Freshness SLA",
+          "description": "Limit the age of the latest value in a timestamp field, measured in UTC."
+        },
+        "row-count": {
+          "label": "Row-count bounds",
+          "description": "Require the table row count to stay within bounds."
+        },
+        "advanced-sql": {
+          "label": "Advanced SQL",
+          "description": "Write a custom read-only SQL rule and its constraints."
+        }
+      },
       "import": {
         "uploadTitle": "Read the columns from a data file",
         "chooseFile": "Choose a file",
@@ -1519,6 +1589,35 @@
     "firstTabInputPorts": "Input Ports",
     "firstTabOutputPorts": "Output Ports",
     "fourthCardDataContractLabel": "Data Contract Validation",
+    "quality": {
+      "tab": "Quality",
+      "title": "Data quality",
+      "history": "Quality history",
+      "rule": "Rule",
+      "field": "Field",
+      "threshold": "Threshold",
+      "summaryTotal": "{{count}} checks",
+      "summaryCounts": "{{passed}} passed · {{failed}} failed · {{warning}} warnings · {{error}} errors · {{skipped}} skipped · {{unknown}} unknown",
+      "dimensions": {
+        "schema": "Schema",
+        "completeness": "Completeness",
+        "uniqueness": "Uniqueness",
+        "validity": "Validity",
+        "freshness": "Freshness",
+        "volume": "Volume",
+        "uncategorized": "Uncategorized"
+      },
+      "status": {
+        "not_run": "Not run",
+        "passed": "Passed",
+        "failed": "Failed",
+        "warning": "Warning",
+        "error": "Error",
+        "skipped": "Skipped",
+        "unknown": "Unknown",
+        "pending": "In progress"
+      }
+    },
     "hideHistory": "Hide Validation History",
     "historyChecks": "Actions",
     "historyDataContractVersion": "Data Contract Version",
@@ -1619,7 +1718,13 @@
           "product": "Data product",
           "consumers": "Consumers"
         },
-        "impact": "Used by {{charts}} charts on {{dashboards}} dashboards",
+        "impact": "Used by {{charts}} on {{dashboards}}",
+        "chartCount": "{{count}} charts",
+        "chartCount_one": "{{count}} chart",
+        "chartCount_other": "{{count}} charts",
+        "dashboardCount": "{{count}} dashboards",
+        "dashboardCount_one": "{{count}} dashboard",
+        "dashboardCount_other": "{{count}} dashboards",
         "impactProducts": "feeds {{count}} other data products",
         "noConsumers": "No chart or dashboard you can see uses this data product yet",
         "fallback": {
@@ -1652,6 +1757,7 @@
           "domain": "Domain",
           "tags": "Tags",
           "ports": "Output ports",
+          "contract": "Data contract",
           "version": "Version",
           "contractStatus": "Contract status",
           "lastValidation": "Last validation",
@@ -1661,17 +1767,21 @@
           "lastChanged": "Last changed",
           "platform": "Platform",
           "open": "Open in {{appName}}",
+          "openContract": "Open data contract",
           "noOwner": "No owner recorded",
           "none": "None",
           "close": "Close details"
         },
         "hop": "Hop pipeline",
         "port": "Output port",
+        "portDetails": "Open details for output port {{name}}",
+        "manualSchedule": "Manual",
+        "unknownSchedule": "Unknown",
         "transformCount": "{{count}} transforms",
         "pipelineTasks": "{{count}} tasks",
         "tools": {
           "apacheHop": "Apache Hop",
-          "dataHubContract": "{{appName}} data contract"
+          "contract": "{{appName}} data contract"
         },
         "contractStatus": {
           "draft": "Draft",

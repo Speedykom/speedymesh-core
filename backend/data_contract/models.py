@@ -29,6 +29,23 @@ class DataContract(models.Model):
     def __str__(self):
         return f"{self.name} (v{self.version})"
 
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get("update_fields")
+        saves_schema = self._state.adding or update_fields is None or "schema" in update_fields
+        existing_schema = None
+        if saves_schema and not self._state.adding:
+            existing_schema = type(self).objects.filter(pk=self.pk).values_list("schema", flat=True).first()
+        if saves_schema:
+            from .quality import QualityRuleValidationError, assign_rule_ids, validate_unique_rule_names
+
+            try:
+                if self._state.adding or self.schema != existing_schema:
+                    validate_unique_rule_names(self.schema)
+                self.schema = assign_rule_ids(self.schema, self.id, existing_schema=existing_schema)
+            except QualityRuleValidationError as exc:
+                raise ValidationError({"schema": str(exc)}) from exc
+        super().save(*args, **kwargs)
+
     @property
     def current_version(self):
         # Versions are append-only and published with each change, so the current one shares the version number.

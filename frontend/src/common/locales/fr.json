@@ -25,14 +25,18 @@
       "data_contract": "Contrats de données",
       "dashboard": "Tableaux de bord",
       "pipeline": "Pipelines",
-      "user": "Personnes"
+      "user": "Personnes",
+      "organization": "Organisations",
+      "team": "Équipes"
     },
     "descriptions": {
       "data_product": "Données fiables regroupées par domaine métier",
       "data_contract": "Définitions et exigences de qualité",
       "dashboard": "Vues partagées et indicateurs métier",
       "pipeline": "Flux qui préparent et déplacent les données",
-      "user": "Personnes que vous êtes autorisé à trouver"
+      "user": "Personnes que vous êtes autorisé à trouver",
+      "organization": "Organisations que vous êtes autorisé à trouver",
+      "team": "Équipes que vous êtes autorisé à trouver"
     },
     "access": {
       "owner": "Propriétaire",
@@ -46,6 +50,30 @@
       "consumable": "Accès complet",
       "discoverable": "Consultable"
     }
+  },
+  "profile": {
+    "kind": {
+      "user": "Personne",
+      "team": "Équipe",
+      "organization": "Organisation"
+    },
+    "subtitle": "Objets appartenant à cette entité que vous êtes autorisé à consulter.",
+    "parentOrganization": "Organisation",
+    "memberCount": "{{count}} membres",
+    "memberCount_one": "{{count}} membre",
+    "memberCount_other": "{{count}} membres",
+    "incomplete": "Certains objets n’ont pas pu être chargés pour le moment.",
+    "notFoundTitle": "Profil introuvable",
+    "notFoundDescription": "Ce profil n’existe pas ou ne vous est pas visible.",
+    "error": "Le profil n’a pas pu être chargé. Veuillez réessayer.",
+    "empty": "Aucun objet visible",
+    "count": "{{count}} objets",
+    "count_one": "{{count}} objet",
+    "count_other": "{{count}} objets",
+    "countTruncated": "Plus de {{count}} objets",
+    "truncated": "Le total est une borne inférieure.",
+    "view": "Voir",
+    "requestAccess": "Demander l’accès"
   },
   "onboarding": {
     "badge": "Intégration par invitation",
@@ -986,6 +1014,48 @@
       "qualityCheckSelectPropertyLabel": "Choisissez une propriété",
       "qualityChecksLabel": "Contrôles de qualité",
       "qualityCheckTypeLabel": "Type",
+      "qualityTemplateLabel": "Modèle de règle",
+      "qualityRatioLabel": "Ratio minimal de valeurs non nulles (0–1)",
+      "qualityMinimumLabel": "Minimum",
+      "qualityMaximumLabel": "Maximum",
+      "qualityAllowedValuesLabel": "Valeurs autorisées",
+      "qualityAllowedValuesHint": "Séparez les valeurs par des virgules ou des retours à la ligne.",
+      "qualityFreshnessHoursLabel": "SLA de fraîcheur (heures)",
+      "qualityFreshnessUtcHint": "Comparé à l'horodatage le plus récent en UTC.",
+      "qualityTimestampPropertyPlaceholder": "Sélectionnez une propriété d'horodatage",
+      "qualityTimestampPropertyMissing": "Ajoutez une propriété de type timestamp ou datetime avant de créer une règle de fraîcheur.",
+      "qualityGeneratedSqlLabel": "SQL ODCS généré",
+      "qualityGenerationError": "La règle de qualité n’a pas pu être générée. Vérifiez ses valeurs et réessayez.",
+      "qualityTemplates": {
+        "not-null-ratio": {
+          "label": "Ratio de valeurs non nulles",
+          "description": "Exige une proportion minimale de valeurs non nulles dans un champ."
+        },
+        "unique": {
+          "label": "Unicité",
+          "description": "Rejette les valeurs non nulles dupliquées dans un champ."
+        },
+        "range": {
+          "label": "Plage",
+          "description": "Exige que chaque valeur non nulle reste dans les bornes numériques."
+        },
+        "allowed-values": {
+          "label": "Valeurs autorisées",
+          "description": "Limite un champ à un ensemble défini de valeurs."
+        },
+        "freshness": {
+          "label": "SLA de fraîcheur",
+          "description": "Limite l'âge de la dernière valeur d'horodatage, mesurée en UTC."
+        },
+        "row-count": {
+          "label": "Bornes du nombre de lignes",
+          "description": "Exige que le nombre de lignes de la table reste dans les bornes."
+        },
+        "advanced-sql": {
+          "label": "SQL avancé",
+          "description": "Écrivez une règle SQL personnalisée en lecture seule et ses contraintes."
+        }
+      },
       "import": {
         "uploadTitle": "Lire les colonnes depuis un fichier de données",
         "chooseFile": "Choisir un fichier",
@@ -1519,6 +1589,35 @@
     "firstTabInputPorts": "Ports d\"entrée",
     "firstTabOutputPorts": "Ports de sortie",
     "fourthCardDataContractLabel": "Validation par le Contrat de données",
+    "quality": {
+      "tab": "Qualité",
+      "title": "Qualité des données",
+      "history": "Historique de qualité",
+      "rule": "Règle",
+      "field": "Champ",
+      "threshold": "Seuil",
+      "summaryTotal": "{{count}} contrôles",
+      "summaryCounts": "{{passed}} réussis · {{failed}} échoués · {{warning}} avertissements · {{error}} erreurs · {{skipped}} ignorés · {{unknown}} inconnus",
+      "dimensions": {
+        "schema": "Schéma",
+        "completeness": "Complétude",
+        "uniqueness": "Unicité",
+        "validity": "Validité",
+        "freshness": "Fraîcheur",
+        "volume": "Volume",
+        "uncategorized": "Non classé"
+      },
+      "status": {
+        "not_run": "Non exécuté",
+        "passed": "Réussi",
+        "failed": "Échoué",
+        "warning": "Avertissement",
+        "error": "Erreur",
+        "skipped": "Ignoré",
+        "unknown": "Inconnu",
+        "pending": "En cours"
+      }
+    },
     "hideHistory": "Masquer l’historique de validation",
     "historyChecks": "Actions",
     "historyDataContractVersion": "Version du contrat de données",
@@ -1619,7 +1718,13 @@
           "product": "Produit de données",
           "consumers": "Consommateurs"
         },
-        "impact": "Utilisé par {{charts}} graphiques dans {{dashboards}} tableaux de bord",
+        "impact": "Utilisé par {{charts}} dans {{dashboards}}",
+        "chartCount": "{{count}} graphiques",
+        "chartCount_one": "{{count}} graphique",
+        "chartCount_other": "{{count}} graphiques",
+        "dashboardCount": "{{count}} tableaux de bord",
+        "dashboardCount_one": "{{count}} tableau de bord",
+        "dashboardCount_other": "{{count}} tableaux de bord",
         "impactProducts": "alimente {{count}} autres produits de données",
         "noConsumers": "Aucun graphique ni tableau de bord visible pour vous n'utilise encore ce produit de données",
         "fallback": {
@@ -1652,6 +1757,7 @@
           "domain": "Domaine",
           "tags": "Tags",
           "ports": "Ports de sortie",
+          "contract": "Contrat de données",
           "version": "Version",
           "contractStatus": "Statut du contrat",
           "lastValidation": "Dernière validation",
@@ -1661,17 +1767,21 @@
           "lastChanged": "Dernière modification",
           "platform": "Plateforme",
           "open": "Ouvrir dans {{appName}}",
+          "openContract": "Ouvrir le contrat de données",
           "noOwner": "Aucun propriétaire enregistré",
           "none": "Aucun",
           "close": "Fermer les détails"
         },
         "hop": "Pipeline Hop",
         "port": "Port de sortie",
+        "portDetails": "Ouvrir les détails du port de sortie {{name}}",
+        "manualSchedule": "Manuel",
+        "unknownSchedule": "Inconnu",
         "transformCount": "{{count}} transformations",
         "pipelineTasks": "{{count}} tâches",
         "tools": {
           "apacheHop": "Apache Hop",
-          "dataHubContract": "Contrat de données {{appName}}"
+          "contract": "Contrat de données {{appName}}"
         },
         "contractStatus": {
           "draft": "Brouillon",

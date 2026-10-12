@@ -315,6 +315,7 @@ export default function ContractDetailsPage() {
                     variant="neutral"
                     icon={Edit3}
                     onClick={() => setShowEditForm(true)}
+                    data-testid="dc-edit-button"
                   >
                     <span className="hidden sm:inline">
                       {t('buttons.edit')}

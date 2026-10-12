@@ -91,6 +91,7 @@ class ValidationResult(models.Model):
     timestamp_end = models.DateTimeField()
     result = models.CharField(max_length=50)
     checks = models.JSONField(default=list)
+    summary = models.JSONField(default=dict)
     details = models.JSONField(default=dict, blank=True)  # Flexible field for extra validation metadata
 
     class Meta:

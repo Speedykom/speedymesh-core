@@ -11,7 +11,7 @@ export type SearchHitType =
   | 'organization'
   | 'team';
 
-/** Consumable opens; discoverable is listed with a lock and can be requested. */
+/** Consumable objects and safe people profiles open; discoverable assets stay locked. */
 export type SearchAccess = 'consumable' | 'discoverable';
 
 /** Discovery fields, then the details only a consumable hit is matched on. */

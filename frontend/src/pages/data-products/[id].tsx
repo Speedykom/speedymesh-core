@@ -31,7 +31,7 @@ import InputPorts from '@/modules/data-product/components/DataProductsView/Input
 import OutputPorts from '@/modules/data-product/components/DataProductsView/OutputPorts';
 import AuditTrail from '@/modules/data-product/components/DataProductsView/AuditTrail';
 import ExecutionHistory from '@/modules/data-product/components/DataProductsView/ExecutionHistory';
-import ValidationTab from '@/modules/data-product/components/DataProductsView/ValidationTab';
+import QualityTab from '@/modules/data-product/components/DataProductsView/ValidationTab';
 import Charts from '@/modules/process/components/StepperElements/Charts';
 import DataProductLineage from '@/modules/data-product/components/DataProductsView/DataProductLineage';
 import {
@@ -721,7 +721,7 @@ export default function DataProductDetailsPage() {
     data: t('dataProductDetails.firstTabData'),
     execution: t('dataProductDetails.secondTabExecution'),
     charts: t('dataProductDetails.secondTabChart'),
-    validation: t('dataProductDetails.fourthCardDataContractLabel'),
+    quality: t('dataProductDetails.quality.tab'),
     lineage: t('dataProductDetails.secondTabLineage'),
     auditTrail: t('dataProductDetails.firstTabAuditTrail'),
     governance: t('dataProductDetails.firstTabGovernance'),
@@ -944,9 +944,9 @@ export default function DataProductDetailsPage() {
 
         {/* Unified tab bar
             Access control matrix:
-              Viewer  (no role, public product):   General · Input Ports · Output Ports
+              Viewer  (no role, public product):   General · Input Ports · Output Ports · Quality
               Viewer  (enable_preview=true):       + Data
-              Consumer:                            + Data · Execution · Charts · Validation
+              Consumer:                            + Data · Execution · Charts
               Editor:                              + Audit Trail · Governance
               Owner:                               (same as Editor) */}
         <Tabs
@@ -1026,10 +1026,9 @@ export default function DataProductDetailsPage() {
                   dagId={dataProduct.name}
                 />
               )}
-            {activeTab === 'validation' &&
-              (isOwner() || isEditor() || isConsumer()) && (
-                <ValidationTab dataProductId={productId as string} />
-              )}
+            {activeTab === 'quality' && (
+              <QualityTab dataProductId={productId as string} />
+            )}
             {activeTab === 'lineage' && isModuleEnabled('datahub') && (
               <DataProductLineage
                 dataProductId={productId}

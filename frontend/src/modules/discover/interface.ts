@@ -9,7 +9,9 @@ export type DiscoverType =
   | 'data_contract'
   | 'dashboard'
   | 'pipeline'
-  | 'user';
+  | 'user'
+  | 'organization'
+  | 'team';
 
 export type DiscoverAccessStatus =
   | 'owner'

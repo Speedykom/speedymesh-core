@@ -17,8 +17,9 @@ import {
 import type {
   Property,
   QualityCheck,
+  QualityCheckDraft,
+  QualityCheckTarget,
   TransformedDataContract,
-  ConstraintValueType,
   ImportApplyPayload,
 } from '../interface';
 import {
@@ -27,7 +28,12 @@ import {
   isValidIdentifier,
 } from '@/common/utils/formValidators';
 
-import { transformToYamlFormat, parseConstraintValue } from '../utils/helpers';
+import {
+  dataContractSchemaError,
+  transformToYamlFormat,
+  parseConstraintValue,
+} from '../utils/helpers';
+import { createEmptyQualityCheckDraft } from '../utils/quality-templates';
 
 import { BasicInfoForm } from '../components/BasicInfoForm';
 import { SchemaForm } from '../components/SchemaForm';
@@ -96,23 +102,9 @@ export const AddDataContract = ({
     logicalType: '',
     constraints: [] as string[],
   });
-  const [newQualityCheck, setNewQualityCheck] = useState<{
-    name: string;
-    description: string;
-    level: string;
-    property?: string;
-    type: string;
-    query: string;
-    constraints: { operator: string; value: ConstraintValueType }[];
-  }>({
-    name: '',
-    description: '',
-    level: '',
-    property: '',
-    type: 'SQL',
-    query: '',
-    constraints: [],
-  });
+  const [newQualityCheck, setNewQualityCheck] = useState<QualityCheckDraft>(
+    createEmptyQualityCheckDraft
+  );
   const [newConstraint, setNewConstraint] = useState<{
     operator: string;
     value: string;
@@ -329,46 +321,55 @@ export const AddDataContract = ({
     applySampleRows(rows);
   };
 
-  const handleAddQualityCheck = () => {
-    const qualityCheck: QualityCheck = {
-      name: newQualityCheck.name,
-      description: newQualityCheck.description,
-      level: newQualityCheck.level,
-      ...(newQualityCheck.level === 'Property' && {
-        property: newQualityCheck.property,
-      }),
-      type: newQualityCheck.type,
-      query: newQualityCheck.query,
-      ...(newQualityCheck.constraints.length > 0 && {
-        constraints: newQualityCheck.constraints.map((c) =>
-          c.operator === 'mustBeBetween' || c.operator === 'mustNotBeBetween'
-            ? { operator: c.operator, value: c.value }
-            : {
-                operator: c.operator,
-                value: parseConstraintValue(c.operator, c.value),
-              }
-        ),
-      }),
-    };
-
+  const handleSaveQualityCheck = (
+    qualityCheck: QualityCheck,
+    target: QualityCheckTarget | null
+  ) => {
     setFormData((prev) => {
-      if (newQualityCheck.level === 'Object') {
+      const objectQuality = [...prev.schema.quality];
+      const properties = prev.schema.properties.map((property) => ({
+        ...property,
+        quality: [...(property.quality ?? [])],
+      }));
+
+      if (target) {
+        if (target.propertyIndex === null) {
+          objectQuality.splice(target.qualityIndex, 1);
+        } else {
+          properties[target.propertyIndex].quality?.splice(
+            target.qualityIndex,
+            1
+          );
+        }
+      }
+
+      if (qualityCheck.level === 'Object') {
+        const index = target?.propertyIndex === null ? target.qualityIndex : -1;
+        if (index >= 0) objectQuality.splice(index, 0, qualityCheck);
+        else objectQuality.push(qualityCheck);
         return {
           ...prev,
           schema: {
             ...prev.schema,
-            quality: [...prev.schema.quality, qualityCheck],
+            quality: objectQuality,
+            properties,
           },
         };
       }
-      const updatedProperties = prev.schema.properties.map((prop) =>
-        prop.name === newQualityCheck.property
-          ? { ...prop, quality: [...(prop.quality || []), qualityCheck] }
-          : prop
+      const propertyIndex = properties.findIndex(
+        (property) => property.name === qualityCheck.property
       );
+      if (propertyIndex >= 0) {
+        const checks = properties[propertyIndex].quality ?? [];
+        const index =
+          target?.propertyIndex === propertyIndex ? target.qualityIndex : -1;
+        if (index >= 0) checks.splice(index, 0, qualityCheck);
+        else checks.push(qualityCheck);
+        properties[propertyIndex].quality = checks;
+      }
       return {
         ...prev,
-        schema: { ...prev.schema, properties: updatedProperties },
+        schema: { ...prev.schema, quality: objectQuality, properties },
       };
     });
     resetNewConstraint();
@@ -379,15 +380,7 @@ export const AddDataContract = ({
     setNewConstraint({ operator: '', value: '', valueMin: '', valueMax: '' });
 
   const resetNewQualityCheck = () =>
-    setNewQualityCheck({
-      name: '',
-      description: '',
-      level: '',
-      property: '',
-      type: 'SQL',
-      query: '',
-      constraints: [],
-    });
+    setNewQualityCheck(createEmptyQualityCheckDraft());
 
   const handleRemoveQualityCheck = (
     propertyIndex: number | null,
@@ -420,11 +413,15 @@ export const AddDataContract = ({
 
   const handleAddConstraint = () => {
     if (isConstraintValid()) {
-      const constraintValue =
+      const rawConstraintValue =
         newConstraint.operator === 'mustBeBetween' ||
         newConstraint.operator === 'mustNotBeBetween'
           ? [newConstraint.valueMin, newConstraint.valueMax]
           : newConstraint.value;
+      const constraintValue = parseConstraintValue(
+        newConstraint.operator,
+        rawConstraintValue
+      );
       setNewQualityCheck((prev) => ({
         ...prev,
         constraints: [
@@ -435,14 +432,6 @@ export const AddDataContract = ({
       resetNewConstraint();
     }
   };
-
-  const isQualityCheckValid = (): boolean =>
-    newQualityCheck.name.trim() !== '' &&
-    newQualityCheck.level !== '' &&
-    newQualityCheck.type !== '' &&
-    newQualityCheck.query.trim() !== '' &&
-    newQualityCheck.description.trim() !== '' &&
-    (newQualityCheck.level !== 'Property' || newQualityCheck.property !== '');
 
   const isConstraintValid = (): boolean => {
     if (
@@ -662,7 +651,10 @@ export const AddDataContract = ({
         setCurrentStep(0);
         return;
       }
-      setSubmitError(t('dataContract.addDataContract.errorMessage'));
+      setSubmitError(
+        dataContractSchemaError(err) ??
+          t('dataContract.addDataContract.errorMessage')
+      );
     }
   };
 
@@ -788,10 +780,9 @@ export const AddDataContract = ({
               newConstraint={newConstraint}
               setNewConstraint={setNewConstraint}
               handleAddConstraint={handleAddConstraint}
-              handleAddQualityCheck={handleAddQualityCheck}
+              handleSaveQualityCheck={handleSaveQualityCheck}
               handleRemoveQualityCheck={handleRemoveQualityCheck}
               isConstraintValid={isConstraintValid}
-              isQualityCheckValid={isQualityCheckValid}
             />
           </div>
         )}

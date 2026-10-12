@@ -138,6 +138,32 @@ def _changed_at(info: dict) -> Optional[str]:
     return None
 
 
+def _flow_schedule(info: dict, data_product) -> Optional[str]:
+    """The plugin's schedule when present, then the product's saved schedule."""
+    custom = (info or {}).get("customProperties") or {}
+    if isinstance(custom, list):
+        custom = {
+            str(item.get("property") or ""): item.get("value")
+            for item in custom
+            if isinstance(item, dict) and item.get("property")
+        }
+    if not isinstance(custom, dict):
+        custom = {}
+    metadata = data_product.metadata if isinstance(data_product.metadata, dict) else {}
+    candidates = [
+        (info or {}).get("schedule_interval"),
+        (info or {}).get("scheduleInterval"),
+        (info or {}).get("schedule"),
+        (info or {}).get("cron"),
+        custom.get("schedule_interval"),
+        custom.get("scheduleInterval"),
+        custom.get("schedule"),
+        custom.get("cron"),
+        metadata.get("schedule_interval"),
+    ]
+    return next((value.strip() for value in candidates if isinstance(value, str) and value.strip()), None)
+
+
 @dataclass
 class Viewer:
     """What the caller may see among the consumers; everything answers nothing by default.
@@ -277,7 +303,7 @@ class LineageGraphBuilder:
                     own_datasets.append(upstream)
                     self._storage(graph, upstream, asset)
             elif asset.startswith("urn:li:dataFlow:"):
-                self._pipeline(graph, asset)
+                self._pipeline(graph, asset, data_product)
 
         self._product_contracts(graph, data_product, product_node)
         self._hop_detail(graph, fixed_document)
@@ -330,10 +356,11 @@ class LineageGraphBuilder:
                 continue
             self._storage(graph, upstream, urn)
 
-    def _pipeline(self, graph: _Graph, flow_urn: str) -> None:
+    def _pipeline(self, graph: _Graph, flow_urn: str, data_product) -> None:
         flow = self._aspects_of("dataflow", flow_urn)
         info = (flow or {}).get("dataFlowInfo") or {}
         node = _node(flow_urn, LANE_PIPELINE, "dataFlow", info.get("name") or flow_urn, urns.PLATFORM_AIRFLOW, flow_urn)
+        node["schedule"] = _flow_schedule(info, data_product)
         if flow is None:
             node["status"] = STATUS_NOT_CATALOGUED
         else:
@@ -446,7 +473,9 @@ class LineageGraphBuilder:
                 continue
             node_id = f"urn:li:dataContract:{contract.id}-{name}"
             validation = latest.get(contract_id)
-            node = _node(node_id, LANE_PRODUCT, "dataContract", contract.name, "datahub", node_id)
+            # A contract is authored and enforced in the portal (ADR 2026-10-06, section 7),
+            # so its badge names the portal, never the catalogue it is mirrored into.
+            node = _node(node_id, LANE_PRODUCT, "dataContract", contract.name, LOGICAL_PLATFORM, node_id)
             node.update(
                 subtype="contract",
                 portal_url=PORTAL_PATHS["dataContract"].format(contract.id),
@@ -656,6 +685,8 @@ class LineageGraphBuilder:
             node["subtype"] = key
             node["status"] = STATUS_OK if stage.get("exists_in_datahub") else STATUS_NOT_CATALOGUED
             node["description"] = (stage.get("context") or {}).get("role")
+            if key == "airflow":
+                node["schedule"] = _flow_schedule({}, data_product)
             if key == "hop":
                 node["flow_id"] = node_id("airflow")
                 detail = stage.get("hop")

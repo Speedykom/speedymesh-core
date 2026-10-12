@@ -56,6 +56,7 @@ from utils.notification_service import NotificationService
 from utils.schema_import import SchemaImportError, import_schema_file
 from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
 
+from .quality import build_dimension_summary, format_cli_checks
 from .serializers import DataContractSerializer
 
 logger = logging.getLogger(__name__)
@@ -1006,21 +1007,11 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
                 data_contract_cli = DataContractCLI(data_contract_file=temp_file_path)
                 run = data_contract_cli.test()
 
-            # Format checks results
-            checks_results = [
-                {
-                    "type": check.type,
-                    "name": check.name,
-                    "result": check.result.value,
-                    "reason": check.reason if hasattr(check, "reason") else None,
-                    "details": {
-                        "model": check.model if hasattr(check, "model") else None,
-                        "field": check.field if hasattr(check, "field") else None,
-                        "diagnostics": check.diagnostics if hasattr(check, "diagnostics") else None,
-                    },
-                }
-                for check in run.checks
-            ]
+            # The database is the canonical source for managed rule metadata.
+            # Stored YAML may still predate the ID backfill and
+            # will be refreshed on the contract's next explicit save.
+            checks_results = format_cli_checks(run.checks, data_contract.schema)
+            dimension_summary = build_dimension_summary(checks_results)
             # Format logs
             logs = [
                 {"level": log.level, "message": log.message, "timestamp": log.timestamp.isoformat()} for log in run.logs
@@ -1036,6 +1027,7 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
                 "timestamp_end": run.timestampEnd,
                 "result": run.result.value,
                 "checks": checks_results,
+                "summary": dimension_summary,
                 "details": details,
             }
 
@@ -1097,6 +1089,7 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
     except DataContractModel.DoesNotExist:
         return {"error": "Data contract not found"}
     except Exception as e:
+        logger.exception("Unexpected error while validating data contract %s", data_contract_id)
         return {"error": f"Unexpected error: {str(e)}"}
 
 

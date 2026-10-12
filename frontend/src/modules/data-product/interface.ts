@@ -166,16 +166,64 @@ export interface ValidationResult {
   timestamp_start: string;
   timestamp_end: string;
   result: string;
-  checks: ValidationCheck[];
-  details: any;
+  detailLevel: 'summary' | 'full';
+  summary: ValidationDimensionSummary;
+  checks?: ValidationCheck[];
+  details?: any;
 }
 
 export interface ValidationCheck {
   type: string;
   name: string;
   result: string;
-  reason: string;
+  reason: string | null;
+  ruleId: string | null;
+  dimension: ValidationDimension | null;
+  template: string | null;
+  scope: 'contract' | 'model' | 'field';
+  field: string | null;
+  observedValue?: unknown;
+  details: {
+    model: string | null;
+    field: string | null;
+    diagnostics: unknown;
+  };
 }
+
+export type ValidationDimension =
+  | 'schema'
+  | 'completeness'
+  | 'uniqueness'
+  | 'validity'
+  | 'freshness'
+  | 'volume';
+
+export type ValidationStatus =
+  | 'not_run'
+  | 'passed'
+  | 'failed'
+  | 'warning'
+  | 'error'
+  | 'skipped'
+  | 'unknown';
+
+export interface ValidationDimensionSummaryEntry {
+  status: ValidationStatus;
+  counts: {
+    total: number;
+    passed: number;
+    failed: number;
+    warning: number;
+    error: number;
+    skipped: number;
+    unknown: number;
+  };
+}
+
+export type ValidationDimensionSummary = Record<
+  ValidationDimension,
+  ValidationDimensionSummaryEntry
+>;
 
 export interface DataProductToken {
   id: string;
@@ -452,6 +500,8 @@ export interface LineageGraphNode {
   port?: string;
   /** The flow card that visually contains this task. */
   flow_id?: string;
+  /** The Airflow schedule carried by a flow; null means none is recorded (unknown), "None" means manual. */
+  schedule?: string | null;
   hop?: LineageHopDetail;
   contract?: {
     id: string;

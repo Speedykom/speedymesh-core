@@ -18,10 +18,11 @@ product behind it, and that is settled for the hits on the page alone.
 Pipelines are listed for their owner, the way the pipeline list is.
 Contracts are discoverable when active and consumable for their owner.
 Users follow the role branches of the user list: a super admin finds
-everyone, an organization admin the members of the organization, a team
-admin the members of the team, a standard user nobody. Directory hits are
-the caller's own groups, groups that own a visible product, and groups the
-caller's existing organization/team list permissions already expose.
+everyone, an organization admin the members of the organization, and a team
+admin the members of the team. A standard user finds only people who own a
+product visible to that caller. Directory hits are the caller's own groups,
+groups that own a visible product, and groups the caller's existing
+organization/team list permissions already expose.
 """
 
 import logging
@@ -31,11 +32,12 @@ from dataclasses import dataclass
 from typing import Dict, FrozenSet, Iterable, List, Optional, Set, Tuple
 from urllib.parse import quote
 
+from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured, ValidationError
 from keycloak.exceptions import KeycloakError
 
 from core.roles import UserRole
-from core.search_providers import Candidate
+from core.search_providers import CANDIDATE_BOUND, Candidate
 from data_contract.models import DataContract
 from data_product.models import DataProduct
 from organization.directory import organizations
@@ -71,10 +73,13 @@ OPEN = {
     "chart": "/charts/{}",
     "pipeline": "/pipelines/{}",
     "data_contract": "/data-contracts/{}",
-    "user": "/organizations",
-    "organization": "/organizations",
-    "team": "/organizations/teams",
+    "user": "/people/{}",
+    "organization": "/organizations/{}/profile",
+    "team": "/teams/{}",
 }
+OWNER_USERNAME_CACHE_TTL = 60 * 60
+OWNER_USERNAME_NEGATIVE_CACHE_TTL = 5 * 60
+_CACHE_MISS = object()
 
 
 @dataclass
@@ -107,6 +112,40 @@ class VisibleUsernames(set):
         self.incomplete = incomplete
         # Search lists these as before; Discover leaves them out.
         self.service_accounts = set(service_accounts or ())
+
+
+def canonical_product_owner(product: DataProduct) -> Optional[dict]:
+    """Return the first owner with an id for owner visibility and profiles."""
+    team = product.team if isinstance(product.team, dict) else {}
+    for member in team.get("members") or []:
+        if isinstance(member, dict) and member.get("role") == "owner" and member.get("id"):
+            return member
+    return None
+
+
+def owner_username_cache_key(owner_id: str) -> str:
+    return f"search:product-owner-username:{owner_id}"
+
+
+def _cached_owner_username(owner_id: str, get_admin) -> str:
+    cache_key = owner_username_cache_key(owner_id)
+    cached = cache.get(cache_key, _CACHE_MISS)
+    if cached is not _CACHE_MISS:
+        return str(cached or "")
+
+    try:
+        username = str((get_admin().get_user(owner_id) or {}).get("username") or "").strip()
+    except Exception as exc:
+        logger.warning("Could not resolve product owner %s: %s", owner_id, type(exc).__name__)
+        cache.set(cache_key, "", OWNER_USERNAME_NEGATIVE_CACHE_TTL)
+        return ""
+
+    cache.set(
+        cache_key,
+        username,
+        OWNER_USERNAME_CACHE_TTL if username else OWNER_USERNAME_NEGATIVE_CACHE_TTL,
+    )
+    return username
 
 
 def held_by(hit: dict, caller: Caller) -> bool:
@@ -362,13 +401,65 @@ def match_for(access: str, match: dict, query: str, discovery: Iterable[Tuple[st
     return None
 
 
+def _visible_product_owners(caller: Caller) -> VisibleUsernames:
+    """Owners of a bounded set of products visible to the caller."""
+    visible_scopes = CONSUMABLE_SCOPES | {DataProductScope.VIEW}
+    product_ids = [
+        product_id for product_id, scopes in caller.scopes.items() if _is_uuid(product_id) and scopes & visible_scopes
+    ]
+    if not product_ids:
+        return VisibleUsernames()
+
+    products = list(
+        DataProduct.objects.filter(id__in=product_ids).only("id", "team").order_by("name", "id")[: CANDIDATE_BOUND + 1]
+    )
+    incomplete = len(products) > CANDIDATE_BOUND
+    owners = {}
+    for product in products[:CANDIDATE_BOUND]:
+        owner = canonical_product_owner(product)
+        if owner is None:
+            continue
+        owner_id = str(owner["id"])
+        details = owners.setdefault(
+            owner_id,
+            {"username": "", "name": str(owner.get("name") or "").strip()},
+        )
+        stored_username = str(owner.get("username") or "").strip()
+        if stored_username and not details["username"]:
+            details["username"] = stored_username
+
+    admin = None
+
+    def get_admin():
+        nonlocal admin
+        if admin is None:
+            admin = get_keycloak_admin()
+        return admin
+
+    titles = {}
+    for owner_id, details in owners.items():
+        username = details["username"] or _cached_owner_username(owner_id, get_admin)
+        if username:
+            titles.setdefault(username, details["name"] or username)
+        else:
+            incomplete = True
+    return VisibleUsernames(titles, titles=titles, incomplete=incomplete)
+
+
 def visible_users(caller: Caller) -> Optional[Set[str]]:
-    """None when every user is visible, else the usernames the caller's role lets them list; empty when a lookup fails."""
+    """None when every user is visible, else the usernames the caller may find; empty when a lookup fails."""
     roles = set(caller.roles)
     if UserRole.SUPER_ADMIN.value in roles:
         return None
-    if not {UserRole.ORGANIZATION_ADMIN.value, UserRole.TEAM_ADMIN.value} & roles:
-        return VisibleUsernames()
+    admin_roles = {UserRole.ORGANIZATION_ADMIN.value, UserRole.TEAM_ADMIN.value}
+    if not admin_roles & roles:
+        if UserRole.STANDARD_USER.value not in roles:
+            return VisibleUsernames()
+        try:
+            return _visible_product_owners(caller)
+        except (KeycloakError, ImproperlyConfigured, KeyError, TypeError) as exc:
+            logger.warning("Could not resolve the visible product owners: %s", type(exc).__name__)
+            return VisibleUsernames(incomplete=True)
     try:
         admin = get_keycloak_admin()
         groups = admin.get_user_groups(caller.id)
@@ -533,12 +624,9 @@ def _organization_hit(
     candidate: Candidate,
     organization: dict,
     query: str,
-    may_open: bool,
 ) -> Optional[dict]:
     name = str(organization.get("name") or "")
     hit = _hit(candidate, CONSUMABLE, query, [("name", name)], name=name, title=name)
-    if hit is not None and not may_open:
-        hit["actions"]["open"] = None
     return hit
 
 
@@ -547,7 +635,6 @@ def _team_hit(
     team: dict,
     organization: Optional[dict],
     query: str,
-    may_open: bool,
 ) -> Optional[dict]:
     name = str(team.get("name") or "")
     fields = {"name": name, "title": name}
@@ -563,8 +650,6 @@ def _team_hit(
         [("name", name)],
         **fields,
     )
-    if hit is not None and not may_open:
-        hit["actions"]["open"] = None
     return hit
 
 
@@ -620,12 +705,13 @@ def build(
             title = candidate.title or candidate.id
             discovery = [("name", candidate.id), ("name", title)]
             hit = _hit(candidate, DISCOVERABLE, query, discovery, name=candidate.id, title=title)
+            if hit is not None:
+                hit["actions"]["open"] = f"/people/{quote(candidate.id, safe='')}"
         elif candidate.type == "organization" and candidate.id in directory.organizations:
             hit = _organization_hit(
                 candidate,
                 directory.organizations[candidate.id],
                 query,
-                candidate.id in directory.open_organizations,
             )
         elif candidate.type == "team" and candidate.id in directory.teams:
             parent_id = directory.team_parents.get(candidate.id)
@@ -635,7 +721,6 @@ def build(
                 directory.teams[candidate.id],
                 parent,
                 query,
-                candidate.id in directory.open_teams,
             )
         if hit is not None:
             hits.append(hit)

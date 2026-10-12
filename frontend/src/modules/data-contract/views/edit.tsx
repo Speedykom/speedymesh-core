@@ -21,14 +21,20 @@ import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import type {
   Property,
   QualityCheck,
+  QualityCheckDraft,
+  QualityCheckTarget,
   TransformedDataContract,
-  ConstraintValueType,
   YamlSchema,
   ImportApplyPayload,
 } from '../interface';
 
-import { QUALITY_CHECK_OPERATORS } from '../utils/constants';
-import { transformToYamlFormat, parseConstraintValue } from '../utils/helpers';
+import {
+  dataContractSchemaError,
+  transformFromYamlFormat,
+  transformToYamlFormat,
+  parseConstraintValue,
+} from '../utils/helpers';
+import { createEmptyQualityCheckDraft } from '../utils/quality-templates';
 
 import { BasicInfoForm } from '../components/BasicInfoForm';
 import { SchemaForm } from '../components/SchemaForm';
@@ -95,23 +101,9 @@ export const EditDataContract = ({
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Quality checks
-  const [newQualityCheck, setNewQualityCheck] = useState<{
-    name: string;
-    description: string;
-    level: string;
-    property?: string;
-    type: string;
-    query: string;
-    constraints: { operator: string; value: ConstraintValueType }[];
-  }>({
-    name: '',
-    description: '',
-    level: '',
-    property: '',
-    type: 'SQL',
-    query: '',
-    constraints: [],
-  });
+  const [newQualityCheck, setNewQualityCheck] = useState<QualityCheckDraft>(
+    createEmptyQualityCheckDraft
+  );
   const [newConstraint, setNewConstraint] = useState<{
     operator: string;
     value: string;
@@ -303,15 +295,7 @@ export const EditDataContract = ({
   };
 
   const resetNewQualityCheck = () => {
-    setNewQualityCheck({
-      name: '',
-      description: '',
-      level: '',
-      property: '',
-      type: 'SQL',
-      query: '',
-      constraints: [],
-    });
+    setNewQualityCheck(createEmptyQualityCheckDraft());
   };
 
   const handleRemoveQualityCheck = (
@@ -353,11 +337,15 @@ export const EditDataContract = ({
 
   const handleAddConstraint = () => {
     if (isConstraintValid()) {
-      const constraintValue =
+      const rawConstraintValue =
         newConstraint.operator === 'mustBeBetween' ||
         newConstraint.operator === 'mustNotBeBetween'
           ? [newConstraint.valueMin, newConstraint.valueMax]
           : newConstraint.value;
+      const constraintValue = parseConstraintValue(
+        newConstraint.operator,
+        rawConstraintValue
+      );
       setNewQualityCheck((prev) => ({
         ...prev,
         constraints: [
@@ -370,17 +358,6 @@ export const EditDataContract = ({
       }));
       resetNewConstraint();
     }
-  };
-
-  const isQualityCheckValid = (): boolean => {
-    return (
-      newQualityCheck.name.trim() !== '' &&
-      newQualityCheck.level !== '' &&
-      newQualityCheck.type !== '' &&
-      newQualityCheck.query.trim() !== '' &&
-      newQualityCheck.description.trim() !== '' &&
-      (newQualityCheck.level !== 'Property' || newQualityCheck.property !== '')
-    );
   };
 
   const isConstraintValid = (): boolean => {
@@ -398,45 +375,56 @@ export const EditDataContract = ({
     return newConstraint.operator !== '' && newConstraint.value.trim() !== '';
   };
 
-  const handleAddQualityCheck = () => {
-    const qc: QualityCheck = {
-      name: newQualityCheck.name,
-      description: newQualityCheck.description,
-      level: newQualityCheck.level,
-      ...(newQualityCheck.level === 'Property' && {
-        property: newQualityCheck.property,
-      }),
-      type: newQualityCheck.type,
-      query: newQualityCheck.query,
-      ...(newQualityCheck.constraints.length > 0 && {
-        constraints: newQualityCheck.constraints.map((c) => {
-          if (
-            c.operator === 'mustBeBetween' ||
-            c.operator === 'mustNotBeBetween'
-          ) {
-            return { operator: c.operator, value: c.value };
-          }
-          return {
-            operator: c.operator,
-            value: parseConstraintValue(c.operator, c.value),
-          };
-        }),
-      }),
-    };
-
+  const handleSaveQualityCheck = (
+    qualityCheck: QualityCheck,
+    target: QualityCheckTarget | null
+  ) => {
     setFormData((prev) => {
-      if (newQualityCheck.level === 'Object') {
+      const objectQuality = [...prev.schema.quality];
+      const properties = prev.schema.properties.map((property) => ({
+        ...property,
+        quality: [...(property.quality ?? [])],
+      }));
+
+      if (target) {
+        if (target.propertyIndex === null) {
+          objectQuality.splice(target.qualityIndex, 1);
+        } else {
+          properties[target.propertyIndex].quality?.splice(
+            target.qualityIndex,
+            1
+          );
+        }
+      }
+
+      if (qualityCheck.level === 'Object') {
+        const index = target?.propertyIndex === null ? target.qualityIndex : -1;
+        if (index >= 0) objectQuality.splice(index, 0, qualityCheck);
+        else objectQuality.push(qualityCheck);
         return {
           ...prev,
-          schema: { ...prev.schema, quality: [...prev.schema.quality, qc] },
+          schema: {
+            ...prev.schema,
+            quality: objectQuality,
+            properties,
+          },
         };
       }
-      const updatedProps = prev.schema.properties.map((p) =>
-        p.name === newQualityCheck.property
-          ? { ...p, quality: [...(p.quality || []), qc] }
-          : p
+      const propertyIndex = properties.findIndex(
+        (property) => property.name === qualityCheck.property
       );
-      return { ...prev, schema: { ...prev.schema, properties: updatedProps } };
+      if (propertyIndex >= 0) {
+        const checks = properties[propertyIndex].quality ?? [];
+        const index =
+          target?.propertyIndex === propertyIndex ? target.qualityIndex : -1;
+        if (index >= 0) checks.splice(index, 0, qualityCheck);
+        else checks.push(qualityCheck);
+        properties[propertyIndex].quality = checks;
+      }
+      return {
+        ...prev,
+        schema: { ...prev.schema, quality: objectQuality, properties },
+      };
     });
 
     resetNewConstraint();
@@ -500,7 +488,10 @@ export const EditDataContract = ({
       closePanel();
       onSuccess?.();
     } catch (err) {
-      setSubmitError(t('dataContract.editDataContract.errorMessage'));
+      setSubmitError(
+        dataContractSchemaError(err) ??
+          t('dataContract.editDataContract.errorMessage')
+      );
     }
   };
 
@@ -517,55 +508,7 @@ export const EditDataContract = ({
       },
       status: contractData.status,
       schema: contractData.schema
-        ? {
-            name: contractData.schema.name || '',
-            physicalType: contractData.schema.physicalType || '',
-            properties:
-              contractData.schema.properties?.map((property: Property) => ({
-                name: property.name,
-                logicalType: property.logicalType,
-                constraints: Object.keys(property)
-                  .filter(
-                    (k) =>
-                      k !== 'name' && k !== 'logicalType' && k !== 'quality'
-                  )
-                  .map((k) =>
-                    k
-                      .replace(/([A-Z])/g, ' $1')
-                      .toUpperCase()
-                      .trim()
-                  ),
-                quality: property.quality?.map((qc: QualityCheck) => ({
-                  name: qc.name,
-                  description: qc.description,
-                  level: 'Property',
-                  property: property.name,
-                  type: qc.type?.toUpperCase?.() || 'SQL',
-                  query: qc.query,
-                  constraints: Object.keys(qc)
-                    .filter((k) => QUALITY_CHECK_OPERATORS.includes(k))
-                    .map((operator) => ({
-                      operator,
-                      value: (qc as Record<string, any>)[operator],
-                    })),
-                })),
-              })) || [],
-            example: contractData.schema.example || [{}],
-            quality:
-              contractData.schema.quality?.map((qc: QualityCheck) => ({
-                name: qc.name,
-                description: qc.description,
-                level: 'Object',
-                type: qc.type?.toUpperCase?.() || 'SQL',
-                query: qc.query,
-                constraints: Object.keys(qc)
-                  .filter((k) => QUALITY_CHECK_OPERATORS.includes(k))
-                  .map((operator) => ({
-                    operator,
-                    value: (qc as Record<string, any>)[operator],
-                  })),
-              })) || [],
-          }
+        ? transformFromYamlFormat(contractData.schema as unknown as YamlSchema)
         : {
             name: '',
             physicalType: '',
@@ -688,7 +631,7 @@ export const EditDataContract = ({
             newConstraint={newConstraint}
             setNewConstraint={setNewConstraint}
             handleAddConstraint={handleAddConstraint}
-            handleAddQualityCheck={handleAddQualityCheck}
+            handleSaveQualityCheck={handleSaveQualityCheck}
             handleRemoveQualityCheck={handleRemoveQualityCheck}
             isConstraintValid={() => {
               const isBetween = ['mustBeBetween', 'mustNotBeBetween'].includes(
@@ -702,7 +645,6 @@ export const EditDataContract = ({
                 : newConstraint.operator !== '' &&
                     newConstraint.value.trim() !== '';
             }}
-            isQualityCheckValid={isQualityCheckValid}
           />
         </div>
       </EntityModal>

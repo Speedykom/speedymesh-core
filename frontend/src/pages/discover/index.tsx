@@ -9,6 +9,8 @@ import {
   LayoutDashboard,
   Workflow,
   Users,
+  Building2,
+  UsersRound,
   Eye,
   KeyRound,
 } from 'lucide-react';
@@ -31,6 +33,7 @@ import {
 } from '@/modules/discover/discover';
 import type { DiscoverHit, DiscoverType } from '@/modules/discover/interface';
 import { groupProductsByDomain } from '@/modules/discover/utils/grouping';
+import { searchHitActions } from '@/modules/search/utils/grouping';
 
 // The backend reads one past its bound to know a list is cut; that extra row is never shown.
 const CANDIDATE_BOUND = 500;
@@ -69,6 +72,12 @@ const TYPE_DEFINITIONS: readonly TypeDefinition[] = [
     accent: 'bg-orange-50 text-orange-600',
   },
   { type: 'user', icon: Users, accent: 'bg-green-50 text-green-700' },
+  {
+    type: 'organization',
+    icon: Building2,
+    accent: 'bg-cyan-50 text-cyan-700',
+  },
+  { type: 'team', icon: UsersRound, accent: 'bg-rose-50 text-rose-700' },
 ];
 
 const isDiscoverType = (value: string): value is DiscoverType =>
@@ -87,6 +96,7 @@ function DiscoverCard({
   const { t } = useTranslation();
   const router = useRouter();
   const status = hit.access_status;
+  const actions = searchHitActions(hit);
   const mayRequest =
     hit.type === 'data_product' &&
     hit.access_type === 'public' &&
@@ -94,7 +104,7 @@ function DiscoverCard({
     !!hit.actions.request_access &&
     !!status &&
     !['owner', 'team', 'granted', 'pending', 'unknown'].includes(status);
-  const mayOpen = hit.access === 'consumable' && !!hit.actions.open;
+  const mayOpen = !!actions.open;
   const metadata = [
     ...(hit.owner
       ? [{ label: t('discover.owner'), value: hit.owner.name }]
@@ -108,7 +118,7 @@ function DiscoverCard({
     ? {
         label: t('discover.view'),
         icon: <Eye className="h-4 w-4" />,
-        onClick: () => router.push(hit.actions.open as string),
+        onClick: () => router.push(actions.open as string),
       }
     : mayRequest
       ? {
@@ -233,7 +243,7 @@ export default function DiscoverPage() {
 
         <section
           aria-label={t('discover.objectTypes')}
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-7"
         >
           {TYPE_DEFINITIONS.map(({ type: tileType, icon: Icon, accent }) => {
             const selected = tileType === type;

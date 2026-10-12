@@ -44,6 +44,18 @@ export const parseConstraintValue = (
   throw new Error('Invalid value format');
 };
 
+export const dataContractSchemaError = (error: unknown): string | null => {
+  const schema = (error as { data?: { schema?: unknown } })?.data?.schema;
+  if (typeof schema === 'string') return schema;
+  if (Array.isArray(schema)) {
+    const messages = schema.filter(
+      (item): item is string => typeof item === 'string'
+    );
+    return messages.length ? messages.join(' ') : null;
+  }
+  return null;
+};
+
 export const transformToYamlFormat = (schema: {
   name: string;
   physicalType: string;
@@ -52,15 +64,16 @@ export const transformToYamlFormat = (schema: {
   quality: QualityCheck[];
 }): YamlSchema => {
   const transformQualityCheck = (check: QualityCheck): YamlQualityCheck => {
+    const { constraints, ...preserved } = check;
     const transformed: YamlQualityCheck = {
-      name: check.name,
-      description: check.description,
+      ...preserved,
       type: check.type.toLowerCase(),
-      query: check.query,
     };
+    delete transformed.level;
+    delete transformed.property;
 
-    if (check.constraints) {
-      check.constraints.forEach((constraint) => {
+    if (constraints) {
+      constraints.forEach((constraint) => {
         transformed[constraint.operator] = constraint.value;
       });
     }
@@ -99,6 +112,61 @@ export const transformToYamlFormat = (schema: {
     quality: transformedQuality,
   } as YamlSchema;
 };
+
+const transformQualityCheckFromYaml = (
+  check: YamlQualityCheck,
+  level: 'Object' | 'Property',
+  property?: string
+): QualityCheck => {
+  const constraints = Object.keys(check)
+    .filter((key) => key.startsWith('must'))
+    .map((operator) => ({
+      operator,
+      value: check[operator] as ConstraintValueType,
+    }));
+  const preserved = Object.fromEntries(
+    Object.entries(check).filter(([key]) => !key.startsWith('must'))
+  ) as Omit<QualityCheck, 'level' | 'property' | 'constraints'>;
+
+  return {
+    ...preserved,
+    level,
+    ...(level === 'Property' && { property }),
+    type: String(check.type ?? 'sql').toUpperCase(),
+    constraints,
+  };
+};
+
+export const transformFromYamlFormat = (schema: YamlSchema) => ({
+  name: schema.name || '',
+  physicalType: schema.physicalType || '',
+  properties:
+    schema.properties?.map((property) => {
+      const constraints = Object.keys(property)
+        .filter(
+          (key) => key !== 'name' && key !== 'logicalType' && key !== 'quality'
+        )
+        .map((key) =>
+          key
+            .replace(/([A-Z])/g, ' $1')
+            .toUpperCase()
+            .trim()
+        );
+      return {
+        name: property.name,
+        logicalType: property.logicalType,
+        constraints,
+        quality: property.quality?.map((check) =>
+          transformQualityCheckFromYaml(check, 'Property', property.name)
+        ),
+      } as Property;
+    }) ?? [],
+  example: schema.example || [{}],
+  quality:
+    schema.quality?.map((check) =>
+      transformQualityCheckFromYaml(check, 'Object')
+    ) ?? [],
+});
 
 // ---------------------------------------------------------------------------
 // Property name uniqueness (manual add/edit in the Schema step).

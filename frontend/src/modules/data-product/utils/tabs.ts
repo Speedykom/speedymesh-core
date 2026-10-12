@@ -8,7 +8,7 @@ export type DataProductTabId =
   | 'data'
   | 'execution'
   | 'charts'
-  | 'validation'
+  | 'quality'
   | 'lineage'
   | 'auditTrail'
   | 'governance';
@@ -28,7 +28,12 @@ export const availableDataProductTabs = (
   access: DataProductTabAccess
 ): DataProductTabId[] => {
   // Visible to all roles
-  const tabs: DataProductTabId[] = ['general', 'inputPorts', 'outputPorts'];
+  const tabs: DataProductTabId[] = [
+    'general',
+    'inputPorts',
+    'outputPorts',
+    'quality',
+  ];
   if (access.dataTabVisible) {
     tabs.push('data');
   }
@@ -38,7 +43,6 @@ export const availableDataProductTabs = (
     if (access.chartsEnabled) {
       tabs.push('charts');
     }
-    tabs.push('validation');
   }
   // Visible to all roles, but the view is read from DataHub, so a deployment
   // without the datahub module must not offer it.

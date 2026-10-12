@@ -15,7 +15,7 @@ interface SearchResultGroupsProps {
   ariaLabel: string;
   /** The highlighted hit, as hitKey() names it. */
   activeKey: string | null;
-  /** The hit's primary action: open a consumable hit, request a discoverable one. */
+  /** The hit's backend-authorized primary action: open or request access. */
   onActivate: (hit: SearchHit) => void;
   onPointer?: (key: string) => void;
   /**

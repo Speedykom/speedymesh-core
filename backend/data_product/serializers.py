@@ -3,6 +3,7 @@ from datetime import timedelta
 from django.utils.timezone import now
 from rest_framework import serializers
 
+from data_contract.quality import public_dimension_summary
 from tag.models import Tag
 
 from .models import AccessToken, DataProduct, ExposedDataProduct, ValidationResult
@@ -159,12 +160,20 @@ class LightweightDataProductSerializer(serializers.ModelSerializer):
 
 
 class ValidationResultSerializer(serializers.ModelSerializer):
+    detailLevel = serializers.SerializerMethodField()
+
     class Meta:
         model = ValidationResult
         fields = "__all__"
 
+    def get_detailLevel(self, obj):
+        return "full"
+
 
 class ValidationResultSummarySerializer(serializers.ModelSerializer):
+    detailLevel = serializers.SerializerMethodField()
+    summary = serializers.SerializerMethodField()
+
     class Meta:
         model = ValidationResult
         fields = [
@@ -174,7 +183,15 @@ class ValidationResultSummarySerializer(serializers.ModelSerializer):
             "timestamp_end",
             "data_contract_version",
             "data_contract",
+            "summary",
+            "detailLevel",
         ]
+
+    def get_detailLevel(self, obj):
+        return "summary"
+
+    def get_summary(self, obj):
+        return public_dimension_summary(obj.summary)
 
 
 class AccessTokenSerializer(serializers.ModelSerializer):

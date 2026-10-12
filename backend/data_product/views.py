@@ -1173,16 +1173,18 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_403_FORBIDDEN,
                 )
 
+            owner_member = {
+                "id": str(current_user["id"]),
+                "name": current_user.get("name") or current_user.get("username", "Unknown"),
+                "role": "owner",
+            }
+            owner_username = str(current_user.get("username") or current_user.get("preferred_username") or "").strip()
+            if owner_username:
+                owner_member["username"] = owner_username
             payload["team"] = {
                 "id": owned_team["id"],
                 "name": owned_team.get("name") or "",
-                "members": [
-                    {
-                        "id": str(current_user["id"]),
-                        "name": current_user.get("name") or current_user.get("username", "Unknown"),
-                        "role": "owner",
-                    }
-                ],
+                "members": [owner_member],
             }
             # Unconditional, matching the full create path: the caller's
             # organization is always server-verified, never client-sent.
@@ -1870,6 +1872,7 @@ class DataProductViewSet(ViewSet):
             # Get owner details
             owner_info = keycloak_admin.get_user(owner_id)
             owner_name = f"{owner_info.get('firstName')} {owner_info.get('lastName')}".strip() or "Unknown User"
+            owner_username = str(owner_info.get("username") or current_user.get("username") or "").strip()
         except Exception as e:
             return Response(
                 {"error": f"Failed to fetch user details from Keycloak: {str(e)}"},
@@ -1892,7 +1895,10 @@ class DataProductViewSet(ViewSet):
         if owned_team is None:
             return Response({"message": "User not member of the specified team."}, status=status.HTTP_403_FORBIDDEN)
 
-        members = [{"id": owner_id, "name": owner_name, "role": "owner"}]
+        owner_member = {"id": owner_id, "name": owner_name, "role": "owner"}
+        if owner_username:
+            owner_member["username"] = owner_username
+        members = [owner_member]
         updated_team = {
             "id": owned_team["id"],
             "name": owned_team.get("name") or "",
@@ -2589,8 +2595,9 @@ class ValidationResultsView(APIView):
         operation_description=(
             "Returns the latest validation result(s) for a data product. Callers with own, edit, or consume "
             "access receive the full result. Callers with view-only access receive only `id`, `result`, "
-            "`timestamp_start`, `timestamp_end`, `data_contract_version`, and the `data_contract` ID. Pass "
-            "`history=true` to get multiple results (up to `limit`)."
+            "`timestamp_start`, `timestamp_end`, `data_contract_version`, the `data_contract` ID, and the "
+            "per-dimension summary. Each result identifies its `detailLevel`. Pass `history=true` to get "
+            "multiple results (up to `limit`)."
         ),
         tags=["Data Products"],
         manual_parameters=[

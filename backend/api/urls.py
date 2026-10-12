@@ -29,6 +29,7 @@ urlpatterns = [
     path("lineage/", include("data_lineage.urls")),
     path("search/", include("search.urls")),
     path("discover/", include("search.discover_urls")),
+    path("profiles/", include("search.profile_urls")),
     path("map/", organizations_view.OrganizationMap.as_view()),
     ## ---------------------- Auth Endpoints -----------------------------------
     path("auth/token", auth_view.KeycloakTokenAPI.as_view()),

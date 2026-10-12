@@ -83,11 +83,12 @@ class DiscoverView(CallerView):
             params = parse(request.query_params)
         except ValueError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-        authorized = discover.authorized_hits(params.type_name, caller)
+        directory = results.directory_of(caller) if params.type_name in {"organization", "team"} else None
+        authorized = discover.authorized_hits(params.type_name, caller, directory)
         hits = discover.in_domain(authorized.hits, params.domain)
         start = (params.page - 1) * params.page_size
         page = hits[start : start + params.page_size]
-        results.settle_rows(page, caller)
+        results.settle_rows(page, caller, directory)
         discover.add_access_statuses(page, caller)
         return Response(
             {
@@ -116,8 +117,9 @@ class DiscoverSummaryView(CallerView):
         product_hits = []
         products_truncated = False
         incomplete = False
+        directory = results.directory_of(caller)
         for type_name in discover.TYPES:
-            total, truncated, hits, type_incomplete = discover.count(type_name, caller)
+            total, truncated, hits, type_incomplete = discover.count(type_name, caller, directory)
             summaries.append({"type": type_name, "count": total, "truncated": truncated, "incomplete": type_incomplete})
             incomplete = incomplete or type_incomplete
             if type_name == "data_product":

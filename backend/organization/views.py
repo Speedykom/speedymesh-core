@@ -23,6 +23,8 @@ from utils.keycloak_auth import (
 from utils.keycloak_directory_sync import upsert_organization
 from utils.policy_team_manager import can_remove_from_group
 
+from .directory import organizations
+
 logger = logging.getLogger(__name__)
 
 
@@ -103,12 +105,7 @@ class OrganizationsView(APIView):
             current_user_id = current_user["id"]
             if current_user_id is None:
                 return JsonResponse({"message": "Unauthorized"}, status=404)
-            groups = keycloak_admin.get_groups()
-
-            # Filter out the Governance Group from organization listing
-            # as it's not a real organization
-            # organization_groups = [group for group in groups
-            #                      if group.get("name") != "Governance Group"]
+            groups = organizations(keycloak_admin)
 
             for group in groups:
                 try:

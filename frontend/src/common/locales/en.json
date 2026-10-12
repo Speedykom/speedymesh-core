@@ -1,4 +1,52 @@
 {
+  "discover": {
+    "incomplete": "Some entries could not be loaded right now, so this list may be incomplete.",
+    "title": "Discover",
+    "subtitle": "Browse the business objects you can see and understand your access at a glance.",
+    "objectTypes": "Business object types",
+    "domains": "Data product domains",
+    "allDomains": "All domains",
+    "unassignedDomain": "Unassigned",
+    "owner": "Owner",
+    "team": "Team",
+    "domain": "Domain",
+    "view": "View",
+    "requestAccess": "Request access",
+    "count": "{{count}} objects",
+    "count_one": "{{count}} object",
+    "count_other": "{{count}} objects",
+    "countTruncated": "More than {{count}} objects",
+    "truncated": "The total is a lower bound.",
+    "error": "Discover could not be loaded. Please try again.",
+    "noResults": "Nothing to show",
+    "noResultsDesc": "No objects of this type are visible to you yet.",
+    "types": {
+      "data_product": "Data products",
+      "data_contract": "Data contracts",
+      "dashboard": "Dashboards",
+      "pipeline": "Pipelines",
+      "user": "People"
+    },
+    "descriptions": {
+      "data_product": "Trusted data grouped by business domain",
+      "data_contract": "Definitions and quality expectations",
+      "dashboard": "Shared views and business insights",
+      "pipeline": "Flows that prepare and move data",
+      "user": "People you are allowed to find"
+    },
+    "access": {
+      "owner": "Owner",
+      "team": "Your team",
+      "granted": "Access granted",
+      "pending": "Pending",
+      "denied": "Denied",
+      "revoked": "Revoked",
+      "not_requested": "Not requested",
+      "unknown": "Unknown",
+      "consumable": "Full access",
+      "discoverable": "Discoverable"
+    }
+  },
   "onboarding": {
     "badge": "Invitation Onboarding",
     "welcomeTitle": "Welcome to {{appName}}",
@@ -2735,6 +2783,7 @@
     "dashboards": "Dashboards",
     "dataContracts": "Data Contracts",
     "dataCatalog": "Data Catalog",
+    "discover": "Discover",
     "dataProducts": "My Data Products",
     "dataspace": "Dataspace",
     "home": "Home",
@@ -3384,6 +3433,7 @@
     "noResultsDesc": "Try another spelling or fewer filters.",
     "seeAll": "See all results ({{count}})",
     "requestAccess": "Request access",
+    "memberCount": "{{count}} members",
     "locked": "Locked",
     "truncated": "Only the first matches were checked. Narrow the query or the filters to see the rest.",
     "groups": {
@@ -3392,7 +3442,9 @@
       "chart": "Charts",
       "pipeline": "Data pipelines",
       "data_contract": "Data contracts",
-      "user": "Users"
+      "user": "Users",
+      "organization": "Organizations",
+      "team": "Teams"
     },
     "hints": {
       "navigate": "to move",
@@ -3425,7 +3477,7 @@
     "searchDataContracts": "Search for data contracts by name",
     "searchDataPipelines": "Search for data pipelines...",
     "searchDataProducts": "Search for data products by name",
-    "searchPlaceholder": "Search data products, dashboards, charts, pipelines, contracts, users…",
+    "searchPlaceholder": "Search data products, dashboards, charts, pipelines, contracts, users, organizations, teams…",
     "searchShortcut": "Search (Ctrl+K or ⌘K)",
     "supersetDashboards": "Superset Dashboards",
     "user": "User",

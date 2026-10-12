@@ -210,6 +210,16 @@ const DEFAULTS: BrandingConfig = {
       order: 10,
     },
     {
+      key: 'discover',
+      title: 'menu.discover',
+      href: '/discover',
+      icon: 'Compass',
+      scope: 'data-product:read',
+      section: 'main',
+      group: 'menu.groups.explore',
+      order: 15,
+    },
+    {
       key: 'dashboards',
       title: 'menu.dashboards',
       href: '/dashboards',

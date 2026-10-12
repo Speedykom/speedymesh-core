@@ -23,6 +23,7 @@ import {
   ClipboardCheck,
   ScrollText,
   Layers,
+  Compass,
   BrainCircuit,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -66,6 +67,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   CheckSquare,
   ClipboardCheck,
   ScrollText,
+  Compass,
 };
 
 // Keeps the current page visible when a long sidebar (e.g. the mobile drawer)

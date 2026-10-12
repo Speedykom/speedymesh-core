@@ -10,9 +10,15 @@ export default function SearchHitRow({ hit }: { hit: SearchHit }) {
   const { t } = useTranslation();
   const Icon = HIT_TYPE_ICONS[hit.type];
   const { requestAccess, locked } = searchHitActions(hit);
-  const meta = [hit.owner?.name, hit.team?.name, hit.domain?.name].filter(
-    Boolean
-  );
+  const meta = [
+    hit.parent_organization?.name,
+    hit.owner?.name,
+    hit.team?.name,
+    hit.domain?.name,
+    hit.member_count == null
+      ? null
+      : t('search.memberCount', { count: hit.member_count }),
+  ].filter(Boolean);
 
   return (
     <div className="flex items-start gap-3">

@@ -1,11 +1,11 @@
 """From candidates to the hits the caller may see (ADR 2026-10-06, section 6).
 
-One permission lookup per request: the products the caller holds scopes on.
-Scopes are the only rule. Each product hit gets exactly one outcome, in
-this order: consumable when the caller holds the own, edit or consume
-scope; discoverable when the caller holds the view scope, which the realm
-grants on every public product and on team-only products within the team,
-so the lookup carries it; dropped otherwise, before anything is counted.
+One permission lookup per request returns the product scopes the caller
+holds. Each product hit gets exactly one outcome, in this order: consumable
+when the caller holds the own, edit or consume scope; discoverable when the
+caller holds the view scope, which the realm grants on every public product
+and on team-only products within the team, so the lookup carries it; dropped
+otherwise, before anything is counted.
 A discoverable hit carries the discovery fields and nothing more: no
 schema, no preview, no data, and a match only on a discovery field.
 
@@ -19,7 +19,9 @@ Pipelines are listed for their owner, the way the pipeline list is.
 Contracts are discoverable when active and consumable for their owner.
 Users follow the role branches of the user list: a super admin finds
 everyone, an organization admin the members of the organization, a team
-admin the members of the team, a standard user nobody.
+admin the members of the team, a standard user nobody. Directory hits are
+the caller's own groups, groups that own a visible product, and groups the
+caller's existing organization/team list permissions already expose.
 """
 
 import logging
@@ -36,7 +38,10 @@ from core.roles import UserRole
 from core.search_providers import Candidate
 from data_contract.models import DataContract
 from data_product.models import DataProduct
+from organization.directory import organizations
 from pipeline.models import Pipeline
+from team.directory import teams_in_organization, teams_in_user_organization
+from utils.decorators import DenySuperAdmin
 from utils.keycloak_auth import GOVERNANCE_GROUP, DataProductScope, get_keycloak_admin, get_user_dp_permissions
 
 from . import superset
@@ -67,6 +72,8 @@ OPEN = {
     "pipeline": "/pipelines/{}",
     "data_contract": "/data-contracts/{}",
     "user": "/organizations",
+    "organization": "/organizations",
+    "team": "/organizations/teams",
 }
 
 
@@ -80,10 +87,26 @@ class Caller:
     scopes: Dict[str, Set[DataProductScope]]
     # Every scope the token holds, as the middleware evaluated it; empty when it did not say.
     granted: FrozenSet[str]
+    # The existing list endpoints this caller may enter. These are evaluated
+    # from their real scope and permission-class gates, not inferred from role
+    # names in search.
+    may_list_organizations: bool = False
+    may_list_teams: bool = False
 
     def may_list(self, type_name: str) -> bool:
         scope = SCOPE_OF.get(type_name)
         return scope is None or scope in self.granted
+
+
+class VisibleUsernames(set):
+    """Visible usernames plus the group-member metadata Discover can reuse."""
+
+    def __init__(self, values=(), *, titles=None, incomplete: bool = False, service_accounts=None):
+        super().__init__(values)
+        self.titles = titles or {}
+        self.incomplete = incomplete
+        # Search lists these as before; Discover leaves them out.
+        self.service_accounts = set(service_accounts or ())
 
 
 def held_by(hit: dict, caller: Caller) -> bool:
@@ -98,14 +121,33 @@ def held_by(hit: dict, caller: Caller) -> bool:
 def caller_of(request, current_user: dict) -> Caller:
     """The caller and the one permission lookup the request makes."""
     scopes = {str(permission.id): set(permission.scopes) for permission in get_user_dp_permissions(request)}
+    granted = frozenset(getattr(request, "keycloak_scopes", None) or ())
     return Caller(
         id=str(current_user.get("id") or ""),
         username=str(current_user.get("username") or ""),
         roles=list(current_user.get("roles") or []),
         teams={str(team) for team in current_user.get("teams") or []},
         scopes=scopes,
-        granted=frozenset(getattr(request, "keycloak_scopes", None) or ()),
+        granted=granted,
+        may_list_organizations="organization:read" in granted,
+        may_list_teams="team:read" in granted and DenySuperAdmin().has_permission(request, None),
     )
+
+
+@dataclass
+class DirectoryContext:
+    """The bounded, caller-specific directory authority loaded once for a search."""
+
+    admin: Optional[object]
+    organizations: Dict[str, dict]
+    teams: Dict[str, dict]
+    team_parents: Dict[str, str]
+    open_organizations: Set[str]
+    open_teams: Set[str]
+
+
+def _empty_directory() -> DirectoryContext:
+    return DirectoryContext(None, {}, {}, {}, set(), set())
 
 
 # -- outcomes --------------------------------------------------------------
@@ -119,6 +161,164 @@ def product_outcome(product: DataProduct, caller: Caller) -> Optional[str]:
     if DataProductScope.VIEW in held:
         return DISCOVERABLE
     return None
+
+
+def _is_uuid(value: str) -> bool:
+    try:
+        uuid.UUID(str(value))
+    except ValueError:
+        return False
+    return True
+
+
+def _directory_row(row) -> Optional[dict]:
+    if not isinstance(row, dict) or not row.get("id") or not row.get("name"):
+        return None
+    return row
+
+
+def _parent_path(path: str) -> str:
+    parts = [part for part in str(path or "").split("/") if part]
+    return f"/{parts[0]}" if len(parts) > 1 else ""
+
+
+def _matching_root(
+    row: dict,
+    roots: Dict[str, dict],
+    by_path: Dict[str, dict],
+    by_name: Dict[str, dict],
+) -> Optional[dict]:
+    return (
+        roots.get(str(row.get("id") or ""))
+        or by_path.get(str(row.get("path") or ""))
+        or by_name.get(str(row.get("name") or ""))
+    )
+
+
+def directory_of(caller: Caller) -> DirectoryContext:
+    """Load and authorize the caller's directory once for this request.
+
+    The context contains only groups allowed by one of the three search
+    rules: direct membership, ownership of a product with a non-empty
+    ``product_outcome``, or the existing list endpoint gates. Any failed
+    Keycloak lookup makes the whole directory context empty, so patched or
+    stale provider candidates still fail closed in ``build``.
+    """
+    try:
+        admin = get_keycloak_admin()
+        user_groups = admin.get_user_groups(user_id=caller.id)
+        if user_groups is None:
+            raise TypeError("Keycloak returned no caller groups")
+
+        root_rows = organizations(admin)
+        roots = {
+            str(row["id"]): row
+            for entry in root_rows
+            if (row := _directory_row(entry)) is not None and row.get("name") != GOVERNANCE_GROUP
+        }
+        roots_by_name = {str(row["name"]): row for row in roots.values()}
+        roots_by_path = {str(row.get("path") or f"/{row['name']}"): row for row in roots.values()}
+
+        visible_organizations: Dict[str, dict] = {}
+        visible_teams: Dict[str, dict] = {}
+        team_parents: Dict[str, str] = {}
+        own_organization_ids: List[str] = []
+        own_team_ids = set(caller.teams)
+
+        for entry in user_groups:
+            row = _directory_row(entry)
+            if row is None or row.get("name") == GOVERNANCE_GROUP:
+                continue
+            path = str(row.get("path") or "")
+            if path.count("/") == 1:
+                root = _matching_root(row, roots, roots_by_path, roots_by_name)
+                if root is not None and str(root["id"]) not in own_organization_ids:
+                    own_organization_ids.append(str(root["id"]))
+            elif path.count("/") > 1:
+                own_team_ids.add(str(row["id"]))
+                parent = roots_by_path.get(_parent_path(path))
+                if parent is not None and str(parent["id"]) not in own_organization_ids:
+                    own_organization_ids.append(str(parent["id"]))
+                visible_teams[str(row["id"])] = row
+                if parent is not None:
+                    team_parents[str(row["id"])] = str(parent["id"])
+
+        listed_parent, listed_teams = teams_in_user_organization(
+            admin,
+            caller.id,
+            user_groups=user_groups,
+        )
+        expanded: Dict[str, List[dict]] = {}
+        if listed_parent is not None:
+            listed_root = _matching_root(listed_parent, roots, roots_by_path, roots_by_name)
+            if listed_root is not None:
+                listed_root_id = str(listed_root["id"])
+                expanded[listed_root_id] = listed_teams
+                if listed_root_id not in own_organization_ids:
+                    own_organization_ids.append(listed_root_id)
+
+        for organization_id in own_organization_ids:
+            if organization_id not in expanded:
+                expanded[organization_id] = teams_in_organization(admin, roots[organization_id])
+
+        for organization_id in own_organization_ids:
+            visible_organizations[organization_id] = roots[organization_id]
+            for entry in expanded.get(organization_id, []):
+                team = _directory_row(entry)
+                if team is None:
+                    continue
+                team_id = str(team["id"])
+                if team_id in own_team_ids:
+                    visible_teams[team_id] = team
+                    team_parents[team_id] = organization_id
+
+        open_teams: Set[str] = set()
+        if caller.may_list_teams and listed_parent is not None:
+            listed_root = _matching_root(listed_parent, roots, roots_by_path, roots_by_name) or {}
+            parent_id = str(listed_root.get("id") or "")
+            if parent_id:
+                visible_organizations[parent_id] = roots[parent_id]
+            for entry in listed_teams:
+                team = _directory_row(entry)
+                if team is None:
+                    continue
+                team_id = str(team["id"])
+                visible_teams[team_id] = team
+                open_teams.add(team_id)
+                if parent_id:
+                    team_parents[team_id] = parent_id
+
+        if caller.may_list_organizations:
+            visible_organizations.update(roots)
+
+        product_ids = [product_id for product_id in caller.scopes if _is_uuid(product_id)]
+        for product in DataProduct.objects.filter(id__in=product_ids).only("id", "organization", "team"):
+            if product_outcome(product, caller) is None:
+                continue
+            parent = roots_by_name.get(str(product.organization or ""))
+            if parent is not None:
+                parent_id = str(parent["id"])
+                visible_organizations[parent_id] = parent
+            else:
+                parent_id = ""
+            team = _directory_row(product.team)
+            if team is not None:
+                team_id = str(team["id"])
+                visible_teams.setdefault(team_id, team)
+                if parent_id:
+                    team_parents[team_id] = parent_id
+
+        return DirectoryContext(
+            admin=admin,
+            organizations=visible_organizations,
+            teams=visible_teams,
+            team_parents=team_parents,
+            open_organizations=set(roots) if caller.may_list_organizations else set(),
+            open_teams=open_teams,
+        )
+    except Exception as exc:
+        logger.warning("Could not resolve the directory visible to the caller: %s", type(exc).__name__)
+        return _empty_directory()
 
 
 def _contract_owner(contract: DataContract) -> Optional[dict]:
@@ -168,7 +368,7 @@ def visible_users(caller: Caller) -> Optional[Set[str]]:
     if UserRole.SUPER_ADMIN.value in roles:
         return None
     if not {UserRole.ORGANIZATION_ADMIN.value, UserRole.TEAM_ADMIN.value} & roles:
-        return set()
+        return VisibleUsernames()
     try:
         admin = get_keycloak_admin()
         groups = admin.get_user_groups(caller.id)
@@ -179,22 +379,31 @@ def visible_users(caller: Caller) -> Optional[Set[str]]:
                 if str(group.get("path") or "").count("/") == 1 and group.get("name") != GOVERNANCE_GROUP
             ]
             if not organizations:
-                return set()
+                return VisibleUsernames()
             organization = admin.get_group(organizations[0]["id"])
             group_ids = [organization["id"]] + [team["id"] for team in organization.get("subGroups") or []]
         else:
             teams = [group for group in groups if str(group.get("path") or "").count("/") > 1]
             if not teams:
-                return set()
+                return VisibleUsernames()
             group_ids = [teams[0]["id"]]
-        usernames = set()
+        titles = {}
+        service_accounts = set()
         for group_id in group_ids:
-            usernames.update(str(member.get("username") or "") for member in admin.get_group_members(group_id))
-        usernames.discard("")
-        return usernames
+            for member in admin.get_group_members(group_id):
+                username = str(member.get("username") or "")
+                if not username:
+                    continue
+                if member.get("serviceAccountClientId"):
+                    service_accounts.add(username)
+                title = f"{member.get('firstName') or ''} {member.get('lastName') or ''}".strip() or username
+                titles.setdefault(username, title)
+        return VisibleUsernames(titles, titles=titles, service_accounts=service_accounts)
     except (KeycloakError, ImproperlyConfigured, KeyError, TypeError) as exc:
         logger.warning("Could not resolve the users visible to the caller: %s", type(exc).__name__)
-        return set()
+        # Keep search's fail-closed empty-set behavior while allowing Discover
+        # to say that the otherwise valid response is incomplete.
+        return VisibleUsernames(incomplete=True)
 
 
 # -- hits ------------------------------------------------------------------
@@ -320,12 +529,43 @@ def _pipeline_hit(candidate: Candidate, pipeline: Pipeline, caller: Caller, quer
     return hit
 
 
-def _is_uuid(value: str) -> bool:
-    try:
-        uuid.UUID(str(value))
-    except ValueError:
-        return False
-    return True
+def _organization_hit(
+    candidate: Candidate,
+    organization: dict,
+    query: str,
+    may_open: bool,
+) -> Optional[dict]:
+    name = str(organization.get("name") or "")
+    hit = _hit(candidate, CONSUMABLE, query, [("name", name)], name=name, title=name)
+    if hit is not None and not may_open:
+        hit["actions"]["open"] = None
+    return hit
+
+
+def _team_hit(
+    candidate: Candidate,
+    team: dict,
+    organization: Optional[dict],
+    query: str,
+    may_open: bool,
+) -> Optional[dict]:
+    name = str(team.get("name") or "")
+    fields = {"name": name, "title": name}
+    if organization is not None:
+        fields["parent_organization"] = {
+            "id": str(organization.get("id") or ""),
+            "name": str(organization.get("name") or ""),
+        }
+    hit = _hit(
+        candidate,
+        CONSUMABLE,
+        query,
+        [("name", name)],
+        **fields,
+    )
+    if hit is not None and not may_open:
+        hit["actions"]["open"] = None
+    return hit
 
 
 def _rows(queryset, ids: List[str]) -> dict:
@@ -333,7 +573,16 @@ def _rows(queryset, ids: List[str]) -> dict:
     return {str(row.id): row for row in queryset.filter(id__in=valid)} if valid else {}
 
 
-def build(candidates: List[Candidate], caller: Caller, query: str) -> List[dict]:
+_VISIBLE_USERS_UNSET = object()
+
+
+def build(
+    candidates: List[Candidate],
+    caller: Caller,
+    query: str,
+    directory: Optional[DirectoryContext] = None,
+    visible_usernames=_VISIBLE_USERS_UNSET,
+) -> List[dict]:
     """The hits the caller may see, in candidate order, one per entity; a dropped hit leaves no trace."""
     unique: List[Candidate] = []
     ids = defaultdict(list)
@@ -347,7 +596,12 @@ def build(candidates: List[Candidate], caller: Caller, query: str) -> List[dict]
     products = _rows(DataProduct.objects.select_related("domain").prefetch_related("tags"), ids["data_product"])
     contracts = _rows(DataContract.objects.all(), ids["data_contract"])
     pipelines = _rows(Pipeline.objects.all(), ids["pipeline"])
-    users = visible_users(caller) if ids["user"] else set()
+    users = set()
+    if ids["user"]:
+        users = visible_users(caller) if visible_usernames is _VISIBLE_USERS_UNSET else visible_usernames
+    if (ids["organization"] or ids["team"]) and directory is None:
+        directory = directory_of(caller)
+    directory = directory or _empty_directory()
     hits = []
     for candidate in unique:
         hit = None
@@ -366,17 +620,61 @@ def build(candidates: List[Candidate], caller: Caller, query: str) -> List[dict]
             title = candidate.title or candidate.id
             discovery = [("name", candidate.id), ("name", title)]
             hit = _hit(candidate, DISCOVERABLE, query, discovery, name=candidate.id, title=title)
+        elif candidate.type == "organization" and candidate.id in directory.organizations:
+            hit = _organization_hit(
+                candidate,
+                directory.organizations[candidate.id],
+                query,
+                candidate.id in directory.open_organizations,
+            )
+        elif candidate.type == "team" and candidate.id in directory.teams:
+            parent_id = directory.team_parents.get(candidate.id)
+            parent = directory.organizations.get(parent_id) if parent_id else None
+            hit = _team_hit(
+                candidate,
+                directory.teams[candidate.id],
+                parent,
+                query,
+                candidate.id in directory.open_teams,
+            )
         if hit is not None:
             hits.append(hit)
     return hits
 
 
-def settle_rows(page: List[dict], caller: Caller) -> None:
-    """Mark the page's dashboard and chart hits consumable when the caller may consume a product behind them.
+def settle_rows(
+    page: List[dict],
+    caller: Caller,
+    directory: Optional[DirectoryContext] = None,
+) -> None:
+    """Add only page-level details the caller may read.
 
-    The page's charts are read in one Superset listing; a dashboard's
-    datasets have no listing but their own, one read per dashboard.
+    Directory member counts stay behind the current member-list gates. The
+    page's charts are read in one Superset listing; a dashboard's datasets
+    have no listing but their own, one read per dashboard.
     """
+    directory_hits = [hit for hit in page if hit["type"] in {"organization", "team"}]
+    if directory_hits and directory is not None and directory.admin is not None:
+        roles = set(caller.roles)
+        for hit in directory_hits:
+            organization_members_visible = (
+                hit["type"] == "organization"
+                and "organization:read" in caller.granted
+                and hit["id"] in directory.open_organizations
+            )
+            team_members_visible = (
+                hit["type"] == "team"
+                and "user:read" in caller.granted
+                and UserRole.SUPER_ADMIN.value not in roles
+                and (hit["id"] in caller.teams or hit["id"] in directory.open_teams)
+            )
+            if not (organization_members_visible or team_members_visible):
+                continue
+            try:
+                hit["member_count"] = len(directory.admin.get_group_members(hit["id"]) or [])
+            except Exception as exc:
+                logger.warning("Could not resolve the member count for %s: %s", hit["id"], type(exc).__name__)
+
     chart_ids = [hit["id"] for hit in page if hit["type"] == "chart"]
     chart_tables = superset.chart_tables_of(chart_ids) if chart_ids else {}
     for hit in page:

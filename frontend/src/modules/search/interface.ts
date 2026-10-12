@@ -7,7 +7,9 @@ export type SearchHitType =
   | 'chart'
   | 'pipeline'
   | 'data_contract'
-  | 'user';
+  | 'user'
+  | 'organization'
+  | 'team';
 
 /** Consumable opens; discoverable is listed with a lock and can be requested. */
 export type SearchAccess = 'consumable' | 'discoverable';
@@ -43,6 +45,9 @@ export interface SearchHit {
   tags: string[];
   access_type: string | null;
   access: SearchAccess;
+  /** Present on team hits; directory member counts are omitted unless visible to the caller. */
+  parent_organization?: SearchNamed;
+  member_count?: number;
   actions: {
     open: string | null;
     request_access: string | null;

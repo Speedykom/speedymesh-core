@@ -1,4 +1,52 @@
 {
+  "discover": {
+    "incomplete": "Certaines entrées n'ont pas pu être chargées pour le moment, cette liste peut donc être incomplète.",
+    "title": "Découvrir",
+    "subtitle": "Parcourez les objets métier que vous pouvez consulter et visualisez immédiatement votre niveau d’accès.",
+    "objectTypes": "Types d’objets métier",
+    "domains": "Domaines des produits de données",
+    "allDomains": "Tous les domaines",
+    "unassignedDomain": "Non attribué",
+    "owner": "Propriétaire",
+    "team": "Équipe",
+    "domain": "Domaine",
+    "view": "Voir",
+    "requestAccess": "Demander l’accès",
+    "count": "{{count}} objets",
+    "count_one": "{{count}} objet",
+    "count_other": "{{count}} objets",
+    "countTruncated": "Plus de {{count}} objets",
+    "truncated": "Le total est une borne inférieure.",
+    "error": "La page Découvrir n’a pas pu être chargée. Veuillez réessayer.",
+    "noResults": "Aucun élément à afficher",
+    "noResultsDesc": "Aucun objet de ce type ne vous est encore visible.",
+    "types": {
+      "data_product": "Produits de données",
+      "data_contract": "Contrats de données",
+      "dashboard": "Tableaux de bord",
+      "pipeline": "Pipelines",
+      "user": "Personnes"
+    },
+    "descriptions": {
+      "data_product": "Données fiables regroupées par domaine métier",
+      "data_contract": "Définitions et exigences de qualité",
+      "dashboard": "Vues partagées et indicateurs métier",
+      "pipeline": "Flux qui préparent et déplacent les données",
+      "user": "Personnes que vous êtes autorisé à trouver"
+    },
+    "access": {
+      "owner": "Propriétaire",
+      "team": "Votre équipe",
+      "granted": "Accès accordé",
+      "pending": "En attente",
+      "denied": "Refusé",
+      "revoked": "Révoqué",
+      "not_requested": "Non demandé",
+      "unknown": "Inconnu",
+      "consumable": "Accès complet",
+      "discoverable": "Consultable"
+    }
+  },
   "onboarding": {
     "badge": "Intégration par invitation",
     "welcomeTitle": "Bienvenue sur {{appName}}",
@@ -2734,6 +2782,7 @@
     "dashboards": "Tableaux de bord",
     "dataContracts": "Contrats de données",
     "dataCatalog": "Catalogue de données",
+    "discover": "Découvrir",
     "dataProducts": "Mes produits de données",
     "dataspace": "Dataspace",
     "home": "Accueil",
@@ -3313,6 +3362,7 @@
     "noResultsDesc": "Essayez une autre orthographe ou moins de filtres.",
     "seeAll": "Voir tous les résultats ({{count}})",
     "requestAccess": "Demander l'accès",
+    "memberCount": "{{count}} membres",
     "locked": "Verrouillé",
     "truncated": "Seules les premières correspondances ont été vérifiées. Affinez la requête ou les filtres pour voir le reste.",
     "groups": {
@@ -3321,7 +3371,9 @@
       "chart": "Graphiques",
       "pipeline": "Pipelines de données",
       "data_contract": "Contrats de données",
-      "user": "Utilisateurs"
+      "user": "Utilisateurs",
+      "organization": "Organisations",
+      "team": "Équipes"
     },
     "hints": {
       "navigate": "pour naviguer",
@@ -3354,7 +3406,7 @@
     "searchDataContracts": "Rechercher des contrats de données par nom",
     "searchDataPipelines": "Rechercher des pipelines de données...",
     "searchDataProducts": "Rechercher des produits de données par nom",
-    "searchPlaceholder": "Rechercher des produits de données, tableaux de bord, graphiques, pipelines, contrats, utilisateurs…",
+    "searchPlaceholder": "Rechercher des produits de données, tableaux de bord, graphiques, pipelines, contrats, utilisateurs, organisations, équipes…",
     "searchShortcut": "Rechercher (Ctrl+K ou ⌘K)",
     "supersetDashboards": "Tableaux de bord Superset",
     "user": "Utilisateur",

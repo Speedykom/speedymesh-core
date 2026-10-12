@@ -20,6 +20,8 @@ from utils.keycloak_auth import (
 )
 from utils.policy_team_manager import can_remove_from_group
 
+from .directory import teams_in_user_organization
+
 
 def _target_team_id(kwargs, request):
     """The team this request addresses, from the route or the body.
@@ -181,37 +183,20 @@ class TeamsView(APIView):
         },
     )
     def get(self, request, id=None):
-        def list_subgroups(group_id):
-            """recursively list all subgroups of a given group"""
-            group = keycloak_admin.get_group(group_id)
-            subgroups = []
-
-            def traverse_subgroups(current_group):
-                if "subGroups" in current_group and current_group["subGroups"]:
-                    for subgroup in current_group["subGroups"]:
-                        subgroups.append(subgroup)
-                        traverse_subgroups(subgroup)
-
-            traverse_subgroups(group)
-            return subgroups
-
         if id is None:
             try:
                 keycloak_admin = get_keycloak_admin()
                 user_id = retrieve_current_user_id(request)
                 user_groups = keycloak_admin.get_user_groups(user_id=user_id)
                 user = keycloak_admin.get_user(user_id)
-
-                most_parent_group = None
-                for group in user_groups:
-                    if "path" in group and group["path"].count("/") == 1:  # organization group
-                        most_parent_group = group
-                        break
+                most_parent_group, subgroups = teams_in_user_organization(
+                    keycloak_admin,
+                    user_id,
+                    user_groups=user_groups,
+                )
 
                 if not most_parent_group:
                     return JsonResponse({"error": "No organization group found for the user."}, status=404)
-
-                subgroups = list_subgroups(most_parent_group["id"])
 
                 for team in subgroups:
                     try:

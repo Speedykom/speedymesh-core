@@ -8,6 +8,8 @@ export const SEARCH_HIT_TYPES: readonly SearchHitType[] = [
   'pipeline',
   'data_contract',
   'user',
+  'organization',
+  'team',
 ];
 
 export interface SearchHitGroup {

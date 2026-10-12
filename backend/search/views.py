@@ -256,7 +256,7 @@ class SearchView(APIView):
     @swagger_auto_schema(
         operation_summary="Search everything the caller may find",
         operation_description=(
-            "Products, dashboards, charts, pipelines, contracts and users. A hit is consumable, "
+            "Products, dashboards, charts, pipelines, contracts, users, organizations and teams. A hit is consumable, "
             "discoverable or absent; totals and facets count only what the caller may see."
         ),
         tags=["Search"],
@@ -288,7 +288,19 @@ class SearchView(APIView):
             return Response({"detail": "Permission lookup failed."}, status=status.HTTP_403_FORBIDDEN)
         # A type the token may not list is never asked for; the builder drops it a second time.
         types = [type_name for type_name in params.types if caller.may_list(type_name)]
-        filters = {"domain": params.domain, "tags": params.tags, "owner": params.owner, "owner_id": None}
+        wants_directory = bool({"organization", "team"} & set(types))
+        directory = (
+            results.directory_of(caller)
+            if wants_directory and not (params.domain or params.tags or params.owner)
+            else None
+        )
+        filters = {
+            "domain": params.domain,
+            "tags": params.tags,
+            "owner": params.owner,
+            "owner_id": None,
+            "directory": directory,
+        }
         if params.owner:
             filters["owner_id"] = owner_id_of(params.owner)
         if params.owner and not filters["owner_id"]:
@@ -296,7 +308,7 @@ class SearchView(APIView):
             candidates, provider = [], label_for(types)
         else:
             candidates, provider = collect(params.query, filters, types)
-        hits = results.build(candidates, caller, params.query)
+        hits = results.build(candidates, caller, params.query, directory)
         # Decided after authorization: only authorized hits past the bound prove "more than the bound",
         # so a total never says that dropped hits exist. Before the held filter, so a held list cut by
         # the bound still says it was cut.
@@ -305,7 +317,7 @@ class SearchView(APIView):
             # The hit past the bound only proves there are more; it is not one of the bounded hits.
             hits = [hit for hit in hits[:CANDIDATE_BOUND] if results.held_by(hit, caller)]
         page = hits[(params.page - 1) * params.page_size : params.page * params.page_size]
-        results.settle_rows(page, caller)
+        results.settle_rows(page, caller, directory)
         return Response(
             {
                 "query": params.query,

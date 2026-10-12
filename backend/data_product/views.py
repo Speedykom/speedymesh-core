@@ -43,6 +43,7 @@ from core.permissions import (
 )
 from data_contract.models import DataContract
 from data_contract.views import contract_owner_id
+from search.results import CONSUMABLE_SCOPES
 from tag.models import Tag
 from utils.audit_logger import log_data_product_created, log_data_product_deleted, log_data_product_downloaded
 from utils.decorators import team_org_membership_required
@@ -96,6 +97,7 @@ from .serializers import (
     FileMetadataSerializer,
     LightweightDataProductSerializer,
     ValidationResultSerializer,
+    ValidationResultSummarySerializer,
 )
 from .tasks import trigger_keycloak_resource_creation, trigger_notify_users_of_data_product_creation
 
@@ -2584,7 +2586,12 @@ class ValidationResultsView(APIView):
 
     @swagger_auto_schema(
         operation_summary="Get validation results for a data product",
-        operation_description="Returns the latest validation result(s) for a data product. Pass `history=true` to get multiple results (up to `limit`).",
+        operation_description=(
+            "Returns the latest validation result(s) for a data product. Callers with own, edit, or consume "
+            "access receive the full result. Callers with view-only access receive only `id`, `result`, "
+            "`timestamp_start`, `timestamp_end`, `data_contract_version`, and the `data_contract` ID. Pass "
+            "`history=true` to get multiple results (up to `limit`)."
+        ),
         tags=["Data Products"],
         manual_parameters=[
             openapi.Parameter(
@@ -2598,30 +2605,39 @@ class ValidationResultsView(APIView):
             ),
         ],
         responses={
-            200: ValidationResultSerializer(many=True),
+            200: openapi.Response(
+                description="Full validation results for consumable callers, or summary results for view-only callers"
+            ),
             400: "Invalid parameters",
+            403: "Insufficient data product permissions",
         },
     )
     def get(self, request, pk):
         if not pk:
             return Response({"error": "data_product_id is required"}, status=status.HTTP_400_BAD_REQUEST)
         try:
+            permissions = get_user_dp_permissions(request, pk)
+            granted_scopes = {
+                scope for permission in permissions if str(permission.id) == str(pk) for scope in permission.scopes
+            }
+            # VIEW stays the gate (SPEED-883); access beyond it decides how much is shown.
+            if DataProductScope.VIEW not in granted_scopes:
+                return Response({"message": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
+            if granted_scopes & CONSUMABLE_SCOPES:
+                serializer_class = ValidationResultSerializer
+            else:
+                serializer_class = ValidationResultSummarySerializer
+
             history = request.query_params.get("history", "false").lower() == "true"
             limit = int(request.query_params.get("limit", 10)) if history else 1
             if limit < 1 or limit > 50:
                 return Response({"error": "Limit must be between 1 and 50"}, status=400)
 
-            # Fetch validation results for the data-product ordered by timestamp_end
-            # VIEW on the product these results belong to. They describe
-            # someone's data: its schema, its counts and where it failed.
-            # Without this the endpoint answered for any product id (SPEED-883).
-            if not user_has_dp_permission(request, pk, DataProductScope.VIEW):
-                return Response({"message": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
             validation_results = ValidationResult.objects.filter(data_product_id=pk).order_by("-timestamp_end")[:limit]
             if not validation_results.exists():
                 return Response([], status=status.HTTP_200_OK)
 
-            serializer = ValidationResultSerializer(validation_results, many=True)
+            serializer = serializer_class(validation_results, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         except ValueError:

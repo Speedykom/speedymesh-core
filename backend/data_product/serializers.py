@@ -164,6 +164,19 @@ class ValidationResultSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
+class ValidationResultSummarySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ValidationResult
+        fields = [
+            "id",
+            "result",
+            "timestamp_start",
+            "timestamp_end",
+            "data_contract_version",
+            "data_contract",
+        ]
+
+
 class AccessTokenSerializer(serializers.ModelSerializer):
     """Used only for the create() response — this is the one place token_value
     is returned, since it is not retrievable afterwards (write-once)."""

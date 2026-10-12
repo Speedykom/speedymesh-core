@@ -8,15 +8,16 @@ answer, the endpoint answers from the fallback. With every optional module
 off the fallback is the only provider, and that state is tested.
 
 A provider returns candidates only: a type, a SpeedyMesh id and the field
-that matched, never a row and never an access decision. The endpoint loads
-the rows, decides what the caller may see, and only then counts, builds
-facets and pages.
+that matched, never an authoritative row or an access grant. The fallback's
+directory sources receive only the caller-specific rows the endpoint already
+authorized, and the result builder checks them again before anything is
+counted, faceted or paged.
 """
 
 from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Optional, Protocol
 
-TYPES = ("data_product", "dashboard", "chart", "pipeline", "data_contract", "user")
+TYPES = ("data_product", "dashboard", "chart", "pipeline", "data_contract", "user", "organization", "team")
 
 # Candidates pulled per query before authorization. Past the bound the total
 # the endpoint reports is a lower bound, never the index's own count.
@@ -35,11 +36,11 @@ class SearchProviderUnavailable(Exception):
 class Candidate:
     """One hit before authorization: what it is and how to find it in SpeedyMesh.
 
-    ``id`` is the product, pipeline or contract uuid, the username of a user,
-    or the Superset id of a dashboard or chart. ``match`` names the field
-    that matched and the value it matched with. ``title`` carries what the
-    endpoint cannot load from a row of its own: a dashboard or chart title,
-    a user's display name.
+    ``id`` is the product, pipeline, contract, organization or team id, the
+    username of a user, or the Superset id of a dashboard or chart. ``match``
+    names the field that matched and the value it matched with. ``title``
+    carries what the endpoint cannot load from a row of its own: a dashboard
+    or chart title, a user's display name.
     """
 
     type: str

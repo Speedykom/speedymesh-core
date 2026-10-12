@@ -2,13 +2,15 @@
 
 Case-insensitive substring matches over the backend's own tables, the realm's
 users through Keycloak and, with the Superset module on, Superset's
-dashboards and charts, the way the lists search today. Candidates come in a
-fixed order, by type then by name, so the batches the endpoint pulls are
-stable across calls. Nothing here decides access: a private product of
-another team is a candidate, and the endpoint drops it.
+dashboards and charts, the way the lists search today. Organization and team
+candidates come from the caller-specific directory context built once by the
+endpoint; the result builder checks the same context again. Candidates come
+in a fixed order, by type then by name, so the batches the endpoint pulls are
+stable across calls. A private product of another team is still a candidate,
+and the endpoint drops it.
 
-A domain or tag filter leaves only products, the one type that carries
-them; an owner filter leaves products, pipelines and contracts.
+A domain or tag filter leaves only products, the one type that carries them;
+an owner filter leaves products, pipelines and contracts.
 """
 
 import logging
@@ -189,6 +191,43 @@ def _users(query: str, filters: dict, contract_fields: Dict[str, str]) -> List[C
     return candidates
 
 
+def _organizations(query: str, filters: dict, contract_fields: Dict[str, str]) -> List[Candidate]:
+    if filters.get("domain") or filters.get("tags") or filters.get("owner"):
+        return []
+    directory = filters.get("directory")
+    if directory is None:
+        return []
+    rows = directory.organizations.values()
+    needle = query.lower()
+    matches = [
+        row
+        for row in rows
+        if isinstance(row, dict) and row.get("id") and row.get("name") and needle in str(row["name"]).lower()
+    ]
+    matches.sort(key=lambda row: (str(row["name"]).lower(), str(row["id"])))
+    return [
+        Candidate("organization", str(row["id"]), {"field": "name", "value": str(row["name"])})
+        for row in matches[:LIMIT]
+    ]
+
+
+def _teams(query: str, filters: dict, contract_fields: Dict[str, str]) -> List[Candidate]:
+    if filters.get("domain") or filters.get("tags") or filters.get("owner"):
+        return []
+    directory = filters.get("directory")
+    if directory is None:
+        return []
+    rows = directory.teams.values()
+    needle = query.lower()
+    matches = [
+        row
+        for row in rows
+        if isinstance(row, dict) and row.get("id") and row.get("name") and needle in str(row["name"]).lower()
+    ]
+    matches.sort(key=lambda row: (str(row["name"]).lower(), str(row["id"])))
+    return [Candidate("team", str(row["id"]), {"field": "name", "value": str(row["name"])}) for row in matches[:LIMIT]]
+
+
 def _dashboards(query: str, filters: dict, contract_fields: Dict[str, str]) -> List[Candidate]:
     if filters.get("domain") or filters.get("tags") or filters.get("owner"):
         return []
@@ -214,6 +253,8 @@ SOURCES = {
     "pipeline": _pipelines,
     "data_contract": _contracts,
     "user": _users,
+    "organization": _organizations,
+    "team": _teams,
 }
 
 

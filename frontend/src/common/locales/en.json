@@ -2040,7 +2040,9 @@
       "yourOrganizationLabel": "Your organization",
       "noPolicySelected": "No policy selected",
       "nothingGoesLiveNotice": "Nothing goes live until an approver in your org gives approval.",
-      "completeEarlierStepsPlaceholder": "Complete earlier steps to see the preview"
+      "completeEarlierStepsPlaceholder": "Complete earlier steps to see the preview",
+      "noDataProductsTitle": "No data products to share",
+      "noDataProductsDescription": "Your teams don't have any data products you can share in a dataspace yet."
     },
     "publicationsList": {
       "statusPendingApproval": "Pending approval",

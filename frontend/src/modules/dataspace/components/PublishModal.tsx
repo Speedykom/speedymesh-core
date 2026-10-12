@@ -113,9 +113,12 @@ export default function PublishModal({
 }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const currentUserId = useCurrentUserId();
+  // The wizard only opens behind the dataspace_user gate, which waits for the
+  // same /myrealmrole/ answer that carries this ID, so it is known by now.
+  const currentUserId = useCurrentUserId() ?? '';
 
-  const { data: dataProducts } = useTenantDataProducts();
+  const { data: dataProducts, isLoading: dataProductsLoading } =
+    useTenantDataProducts();
   const { data: policies } = usePolicies();
   const { data: dataspaces } = useDataspaces();
 
@@ -504,6 +507,16 @@ export default function PublishModal({
             )}
             className="mb-5"
           />
+          {!dataProductsLoading && (dataProducts ?? []).length === 0 && (
+            <EmptyState
+              variant="flat"
+              icon={Package}
+              title={t('dataspace.publishModal.noDataProductsTitle')}
+              description={t(
+                'dataspace.publishModal.noDataProductsDescription'
+              )}
+            />
+          )}
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredDps.map((d) => {
               const sel = d.id === dataProductId;

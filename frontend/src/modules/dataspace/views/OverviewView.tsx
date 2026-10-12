@@ -15,7 +15,6 @@ import {
   Upload,
   ArrowRight,
   Users,
-  Lock,
   Eye,
   Download,
   Shield,
@@ -37,10 +36,10 @@ import {
   useAudit,
   usePublications,
   useMyRequests,
-  useDataspaceRole,
-  useIsDataspaceOrgAdmin,
+  useDataspaceRoles,
 } from '../hooks';
 import PublishModal from '../components/PublishModal';
+import { NoDataspaceRole } from '../components/DataspacePageGate';
 import CardButton from '@/common/components/ui/CardButton';
 
 // ─── Hardcoded here for now — not shared components ───────────────────────
@@ -108,13 +107,10 @@ function auditEventsToActivityFeedItems(events: AuditEvent[]) {
 export default function OverviewView() {
   const { t } = useTranslation();
   const router = useRouter();
-  const role = useDataspaceRole();
-  const isManager = role === 'dataspace_manager';
-  // The Approvals page itself is gated on the real realm role, not the mock
-  // manager role above — link there only when both agree, or a standard user
-  // (isManager true, isOrgAdmin false) lands on the 401 page.
-  const isOrgAdmin = useIsDataspaceOrgAdmin();
-  const canReviewApprovals = isManager && isOrgAdmin;
+  // DataspacePageGate has already waited for these and ruled out "no
+  // dataspace role at all". Approvals, Requests received and revoke are the
+  // manager's; drafting and publishing are the user's.
+  const { isUser, isManager } = useDataspaceRoles();
   const { data: metrics, isLoading: mLoading } = useMetrics();
   const { data: audit, isLoading: auditLoading } = useAudit();
   const { data: publications, isLoading: pLoading } = usePublications();
@@ -154,26 +150,17 @@ export default function OverviewView() {
     [myRequests]
   );
 
-  // Two different situations, two different screens: a deployment that was never set up
-  // for a dataspace has nothing to show at all, while a person without a role here still
-  // belongs to an org that has one — that's a permissions message, not a call to action.
-  if (role === 'none') {
-    return null;
-  }
-
-  if (role === 'no_role') {
+  // A team admin holding neither dataspace role: Team approvals (in the
+  // sidebar) is theirs, but nothing on this page is. That's a permissions
+  // message, not a call to action.
+  if (!isUser && !isManager) {
     return (
       <div className="flex flex-col gap-6">
         <PageHeading
           title={t('dataspace.overview.pageTitle')}
           className="mb-0"
         />
-        <EmptyState
-          variant="flat"
-          icon={Lock}
-          title={t('dataspace.overview.noRoleTitle')}
-          description={t('dataspace.overview.noRoleDescription')}
-        />
+        <NoDataspaceRole />
       </div>
     );
   }
@@ -195,14 +182,16 @@ export default function OverviewView() {
               >
                 {t('dataspace.overview.browseCatalogueButton')}
               </Button>
-              <Button
-                variant="primary"
-                size="md"
-                icon={Share2}
-                onClick={() => setPublishOpen(true)}
-              >
-                {t('dataspace.overview.shareAProductButton')}
-              </Button>
+              {isUser && (
+                <Button
+                  variant="primary"
+                  size="md"
+                  icon={Share2}
+                  onClick={() => setPublishOpen(true)}
+                >
+                  {t('dataspace.overview.shareAProductButton')}
+                </Button>
+              )}
             </div>
           ) : undefined
         }
@@ -227,25 +216,27 @@ export default function OverviewView() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <CardButton
-              onClick={() => setPublishOpen(true)}
-              className="p-6 group"
-            >
-              <div className="flex items-center gap-3 mb-4">
-                <Upload className="w-4 h-4 text-primary" strokeWidth={1.75} />
-                <ModeTag mode="share" />
-              </div>
-              <h3 className="text-base font-medium text-[#111827] mb-2">
-                {t('dataspace.overview.shareYourDataProductsTitle')}
-              </h3>
-              <p className="text-sm text-[#6b7280] leading-6 mb-4">
-                {t('dataspace.overview.shareYourDataProductsDescription')}
-              </p>
-              <span className="text-sm font-medium text-primary-700 inline-flex items-center gap-1">
-                {t('dataspace.overview.publishAProductLink')}
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-              </span>
-            </CardButton>
+            {isUser && (
+              <CardButton
+                onClick={() => setPublishOpen(true)}
+                className="p-6 group"
+              >
+                <div className="flex items-center gap-3 mb-4">
+                  <Upload className="w-4 h-4 text-primary" strokeWidth={1.75} />
+                  <ModeTag mode="share" />
+                </div>
+                <h3 className="text-base font-medium text-[#111827] mb-2">
+                  {t('dataspace.overview.shareYourDataProductsTitle')}
+                </h3>
+                <p className="text-sm text-[#6b7280] leading-6 mb-4">
+                  {t('dataspace.overview.shareYourDataProductsDescription')}
+                </p>
+                <span className="text-sm font-medium text-primary-700 inline-flex items-center gap-1">
+                  {t('dataspace.overview.publishAProductLink')}
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                </span>
+              </CardButton>
+            )}
 
             <CardButton
               onClick={() => router.push('/dataspace/catalogue')}
@@ -302,7 +293,7 @@ export default function OverviewView() {
                       </p>
                     </div>
                   </div>
-                  {canReviewApprovals && (
+                  {isManager && (
                     <Link
                       href="/dataspace/approvals"
                       className="text-sm font-medium text-amber-900 hover:text-amber-950 whitespace-nowrap px-3 py-1.5 rounded-md hover:bg-amber-100"
@@ -387,9 +378,7 @@ export default function OverviewView() {
               </Link>
               <Link
                 href={
-                  canReviewApprovals
-                    ? '/dataspace/approvals'
-                    : '/dataspace/publications'
+                  isManager ? '/dataspace/approvals' : '/dataspace/publications'
                 }
               >
                 <StatCard

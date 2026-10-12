@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
+import { selectCurrentUser } from '@/modules/auth/auth';
+import { isModuleEnabled } from '@/common/utils/modules';
 import {
   MOCK_PUBLICATIONS,
   MOCK_TRANSFERS,
@@ -22,6 +25,13 @@ import type {
   CatalogueAsset,
   MyRequest,
 } from './interface';
+import {
+  dataspaceRoleFlags,
+  dataspaceRoleOf,
+  realmRolesFrom,
+  type DataspaceRole,
+  type DataspaceRoleFlags,
+} from './roles';
 
 function useAsyncMock<T>(data: T, delay = 200) {
   const [value, setValue] = useState<T | undefined>(undefined);
@@ -110,64 +120,74 @@ export function useMyRequestForAsset(catalogueAssetId: string | undefined) {
   return { data: found };
 }
 
-// ─── Role simulation ─────────────────────────────────────────────────────────
-// Swap MOCK_ROLE to switch between role scenarios in the UI.
-// 'none'              → this deployment isn't in a dataspace at all; hide the section entirely
-// 'no_role'           → org IS in a dataspace, but this person has no role here; neutral message
-// 'dataspace_user'    → propose/draft only; no approve, no transfers
-// 'dataspace_manager' → full governance; can approve, accept, revoke
-// 'none' and 'no_role' look similar but mean different things: one is a deployment fact
-// (nothing to join), the other is a personal-access fact (something to be granted).
-export type DataspaceRole =
-  | 'none'
-  | 'no_role'
-  | 'dataspace_user'
-  | 'dataspace_manager';
-// SPEED-1143: use the existing no-role state for this placeholder.
-// A placeholder must not grant manager access to every viewer.
-const MOCK_ROLE: DataspaceRole = 'no_role';
+// ─── Roles and identity ──────────────────────────────────────────────────────
+// Every dataspace screen asks who the viewer is and what they may do through
+// the hooks below, all read from /myrealmrole/ (Keycloak, on each call). The
+// rules themselves live in roles.ts.
+export type { DataspaceRole, DataspaceRoleFlags } from './roles';
+
+// A role granted by an organization admin applies on the backend from the
+// next request, so the screens pick it up without signing out: on returning
+// to the tab, and every five minutes while it stays open.
+const ROLE_REFRESH_MS = 5 * 60 * 1000;
+
+function useRealmRoleQuery() {
+  const inDataspace = isModuleEnabled('dataspace');
+  // Only a dataspace deployment needs fresh roles; elsewhere this is the
+  // same one-off request the sidebar already makes.
+  return useGetRealmRoleOfUserQuery(undefined, {
+    refetchOnFocus: inDataspace,
+    pollingInterval: inDataspace ? ROLE_REFRESH_MS : 0,
+  });
+}
+
+// Additive flags, one per role (ADR §2): someone can be a dataspace_user, a
+// dataspace_manager and a team_admin at once. While isLoading every flag is
+// false, so a gated view must show its loader then, never "no role" or
+// "unauthorized".
+export function useDataspaceRoles(): DataspaceRoleFlags & {
+  isLoading: boolean;
+} {
+  const { data, error, isLoading } = useRealmRoleQuery();
+  const realmRoles = realmRolesFrom({
+    realmRoles: data?.user_data.realm_roles,
+    error,
+  });
+  return {
+    isLoading,
+    ...dataspaceRoleFlags(realmRoles, isModuleEnabled('dataspace')),
+  };
+}
 
 export function useDataspaceRole(): DataspaceRole {
-  return MOCK_ROLE;
+  return dataspaceRoleOf(useDataspaceRoles());
 }
 
-// Checks the roles list, not the single primary `role` field: dataspace
-// roles are additive, so someone holding
-// both organization_admin and dataspace_manager must still be recognized as
-// an org admin here, regardless of which role the backend reports as
-// primary.
+// organization_admin carries no dataspace authority on its own (ADR §2): use
+// this for org-admin things such as the role-grant screen (SPEED-1295), never
+// to gate a dataspace decision.
 export function useIsDataspaceOrgAdmin(): boolean {
-  const { data: roleData } = useGetRealmRoleOfUserQuery();
-  return !!roleData?.user_data.realm_roles?.includes('organization_admin');
+  return useDataspaceRoles().isOrgAdmin;
 }
 
-// Mock "who am I" — matches submittedBy in MOCK_PUBLICATIONS so self-approval
-// prevention triggers for publications Alice submitted.
-export const MOCK_CURRENT_USER = 'Alice Novak';
+export function useIsDataspaceTeamAdmin(): boolean {
+  return useDataspaceRoles().isTeamAdmin;
+}
 
+// The Keycloak user ID, for every self-check (drafter, submitter, reviewer):
+// ADR §4 requires IDs, never display names. Undefined until /myrealmrole/
+// answers; roles.ts's self-checks treat an unknown ID as matching nobody
+// and allowing no decision.
+export function useCurrentUserId(): string | undefined {
+  return useRealmRoleQuery().data?.user_data.user_id;
+}
+
+// Display only, e.g. "decided by" on a request. Never compare it with
+// anything: use useCurrentUserId() for that.
 export function useCurrentUserName(): string {
-  return MOCK_CURRENT_USER;
-}
-
-// Use a real user ID for authorship/proposer
-// comparisons to use IDs. Kept separate from MOCK_CURRENT_USER above, which
-// is a display name used for an unrelated self-approval check.
-export const MOCK_CURRENT_USER_ID = 'user-alice-novak';
-
-export function useCurrentUserId(): string {
-  return MOCK_CURRENT_USER_ID;
-}
-
-// The organization reviewer must be neither the drafter nor the team
-// reviewer who forwarded it; comparing submittedBy alone misses the
-// second case. Comparing names, not IDs, is fine for now; SPEED-1296 moves
-// every self-check in this module to user IDs.
-export function cannotDecide(
-  publication: Pick<Publication, 'submittedBy' | 'forwardedBy'>,
-  currentUser: string
-): boolean {
-  return (
-    publication.submittedBy === currentUser ||
-    publication.forwardedBy === currentUser
-  );
+  const user = useSelector(selectCurrentUser);
+  const fullName = [user?.given_name, user?.family_name]
+    .filter(Boolean)
+    .join(' ');
+  return fullName || user?.preferred_username || '';
 }

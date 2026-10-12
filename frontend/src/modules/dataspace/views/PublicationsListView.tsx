@@ -23,7 +23,7 @@ import type { Column } from '@/common/components/ui/EntityTable';
 import Button from '@/common/components/ui/Button';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { formatRelativeTime } from '@/common/utils/datetime';
-import { usePublications } from '../hooks';
+import { usePublications, useDataspaceRoles } from '../hooks';
 import type { Publication, PublicationStatus, Visibility } from '../interface';
 import PublishModal from '../components/PublishModal';
 
@@ -168,6 +168,9 @@ export default function PublicationsListView() {
   const { t } = useTranslation();
   const router = useRouter();
   const { data, isLoading } = usePublications();
+  // A dataspace_manager without dataspace_user reads this list but doesn't
+  // draft (ADR §2).
+  const { isUser } = useDataspaceRoles();
   const [filter, setFilter] = useState<FilterKey>('all');
   const [search, setSearch] = useState('');
   const [publishOpen, setPublishOpen] = useState(false);
@@ -223,14 +226,16 @@ export default function PublicationsListView() {
         title={t('dataspace.publicationsList.pageTitle')}
         subtitle={t('dataspace.publicationsList.pageSubtitle')}
         action={
-          <Button
-            variant="primary"
-            size="md"
-            icon={Share2}
-            onClick={() => setPublishOpen(true)}
-          >
-            {t('dataspace.publicationsList.shareProductButton')}
-          </Button>
+          isUser ? (
+            <Button
+              variant="primary"
+              size="md"
+              icon={Share2}
+              onClick={() => setPublishOpen(true)}
+            >
+              {t('dataspace.publicationsList.shareProductButton')}
+            </Button>
+          ) : undefined
         }
         className="mb-0"
       />

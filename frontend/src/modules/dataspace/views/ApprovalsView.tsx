@@ -12,12 +12,8 @@ import Button from '@/common/components/ui/Button';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { formatDateTime, formatRelativeTime } from '@/common/utils/datetime';
 import { reportGlobalError } from '@/common/utils/globalNotificationStore';
-import {
-  usePublications,
-  usePolicies,
-  useCurrentUserName,
-  cannotDecide,
-} from '../hooks';
+import { usePublications, usePolicies, useCurrentUserId } from '../hooks';
+import { canReviewSubmission } from '../roles';
 import type {
   Publication,
   PublicationStatus,
@@ -52,7 +48,7 @@ const STATUS_META: Record<PublicationStatus, string> = {
 export default function ApprovalsView() {
   const { t, i18n } = useTranslation();
   const dateLocale = i18n.language === 'fr' ? 'fr-FR' : 'en-GB';
-  const currentUser = useCurrentUserName();
+  const currentUserId = useCurrentUserId();
   const { data, isLoading } = usePublications();
   const { data: policies } = usePolicies();
 
@@ -122,7 +118,7 @@ export default function ApprovalsView() {
     target: Publication,
     payload: { addedRules: CustomPolicyRule[] }
   ) => {
-    if (cannotDecide(target, currentUser)) return;
+    if (!canReviewSubmission(target, currentUserId)) return;
     try {
       setIsApproving(true);
       updateStatus(target.id, 'APPROVED', {
@@ -156,7 +152,7 @@ export default function ApprovalsView() {
   };
 
   const handleReject = async (reason: string) => {
-    if (!rejecting || cannotDecide(rejecting, currentUser)) return;
+    if (!rejecting || !canReviewSubmission(rejecting, currentUserId)) return;
     try {
       updateStatus(rejecting.id, 'REJECTED', { rejectedReason: reason });
       const rejected = rejecting;
@@ -253,7 +249,8 @@ export default function ApprovalsView() {
       // opening the same modal anyway, was heavier than it needed to be.
       render: (row) => {
         const canReview =
-          row.status === 'PENDING_APPROVAL' && !cannotDecide(row, currentUser);
+          row.status === 'PENDING_APPROVAL' &&
+          canReviewSubmission(row, currentUserId);
         return (
           <div className="flex items-center justify-end gap-2 flex-nowrap whitespace-nowrap">
             <Button

@@ -2040,7 +2040,9 @@
       "yourOrganizationLabel": "Votre organisation",
       "noPolicySelected": "Aucune politique sélectionnée",
       "nothingGoesLiveNotice": "Rien n'est mis en ligne tant qu'un approbateur de votre organisation n'a pas donné son approbation.",
-      "completeEarlierStepsPlaceholder": "Complétez les étapes précédentes pour voir l'aperçu"
+      "completeEarlierStepsPlaceholder": "Complétez les étapes précédentes pour voir l'aperçu",
+      "noDataProductsTitle": "Aucun produit de données à partager",
+      "noDataProductsDescription": "Vos équipes n'ont pas encore de produit de données que vous pouvez partager dans un espace de données."
     },
     "publicationsList": {
       "statusPendingApproval": "En attente d'approbation",

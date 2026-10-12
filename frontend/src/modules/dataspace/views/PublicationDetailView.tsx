@@ -29,7 +29,13 @@ import { ActivityFeed } from '@/common/components/ui/ActivityFeed';
 import Tabs from '@/common/components/ui/Tabs';
 import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
 import { formatDateTime } from '@/common/utils/datetime';
-import { usePublication, useTransfers, useAudit, usePolicies } from '../hooks';
+import {
+  usePublication,
+  useTransfers,
+  useAudit,
+  usePolicies,
+  useDataspaceRoles,
+} from '../hooks';
 import type {
   PublicationStatus,
   Visibility,
@@ -254,6 +260,7 @@ export default function PublicationDetailView() {
   const { data: transfers } = useTransfers(pubId);
   const { data: audit, isLoading: auditLoading } = useAudit(pubId);
   const { data: policies } = usePolicies();
+  const { isUser, isManager } = useDataspaceRoles();
 
   const [tab, setTab] = useState<Tab>('overview');
   const [revokeOpen, setRevokeOpen] = useState(false);
@@ -287,12 +294,15 @@ export default function PublicationDetailView() {
     );
   }
 
-  const canRevoke = publication.status === 'APPROVED';
+  // Revoking (and relisting) a live publication is the manager's; editing,
+  // withdrawing and republishing are drafting, the user's (ADR §2).
+  const canRevoke = isManager && publication.status === 'APPROVED';
   const canRepublish =
-    publication.status === 'REVOKED' ||
-    publication.status === 'REJECTED' ||
-    publication.status === 'DATASPACE_REFUSED';
-  const canEdit = publication.status === 'PENDING_APPROVAL';
+    isUser &&
+    (publication.status === 'REVOKED' ||
+      publication.status === 'REJECTED' ||
+      publication.status === 'DATASPACE_REFUSED');
+  const canEdit = isUser && publication.status === 'PENDING_APPROVAL';
 
   const handleRevoke = () => {
     setRevokeOpen(false);

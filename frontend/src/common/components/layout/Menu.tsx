@@ -37,6 +37,7 @@ import branding from '@/common/config/branding';
 import type { NavItemConfig } from '@/common/config/branding';
 import { useGetIncomingAccessRequestsQuery } from '@/modules/access-request/access-request';
 import { useDataspaceRole } from '@/modules/dataspace/hooks';
+import { realmRolesFrom } from '@/modules/dataspace/roles';
 
 // Allowlist of icons a theme's navigation[].icon may reference by name —
 // keeps config.json declarative without letting it import arbitrary
@@ -86,9 +87,16 @@ export const SideNavLinks = ({
   const { data: userData } = useMeQuery('');
   const isUserInTeamOrOrg = userData?.team_org_membership;
 
-  const { data: roleData, isLoading: isRoleLoading } =
-    useGetRealmRoleOfUserQuery();
+  const {
+    data: roleData,
+    error: roleError,
+    isLoading: isRoleLoading,
+  } = useGetRealmRoleOfUserQuery();
   const userRealmRole = roleData?.user_data.role;
+  const realmRoles = realmRolesFrom({
+    realmRoles: roleData?.user_data.realm_roles,
+    error: roleError,
+  });
 
   // The Dataspace workspace (any /dataspace route) gets its own sidebar,
   // built from the 'dataspace' navigation section instead of main +
@@ -104,6 +112,7 @@ export const SideNavLinks = ({
       isUserInTeamOrOrg: !!isUserInTeamOrOrg,
       userRealmRole: userRealmRole ?? undefined,
       isRoleLoading,
+      realmRoles,
       isModuleEnabled,
     });
 

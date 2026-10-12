@@ -86,6 +86,12 @@ export interface NavItemConfig {
   // a role absent from the list is implicitly visible, so a new 5th realm
   // role would require every deniedRole here to be re-audited.
   deniedRole?: string[];
+  // Item shown only to someone holding at least one of these realm roles,
+  // checked against the full realm_roles list rather than the single primary
+  // role allowedRole reads. For additive roles held alongside the primary
+  // one (dataspace_user, dataspace_manager, and team_admin as a team
+  // reviewer). Fails closed like allowedRole: hidden while roles are unknown.
+  anyRealmRole?: string[];
   module?: FeatureModule;
   // 'main' (default) renders in the primary nav list; 'management' renders
   // in the labeled "Management" block below it (hidden entirely when empty).
@@ -343,13 +349,13 @@ const DEFAULTS: BrandingConfig = {
     },
 
     // The Dataspace workspace's own sidebar (see the switcher in SideBar.tsx).
-    // Approvals is gated on organization_admin (fail-closed allowedRole,
-    // like the management items) as a stand-in: per the approval-authority
-    // tenant role contract, organization_admin carries no dataspace authority on
-    // its own — the real second-stage authority is the organization
-    // reviewer (dataspace_manager). Moving this gate to that role, reading
-    // the roles list rather than the single primary role, is tracked in
-    // SPEED-1296.
+    // Each item names the additive roles that open it (anyRealmRole), the
+    // same lists the pages gate on (DATASPACE_*_ROLES in modules/dataspace/
+    // roles.ts; keep the two in step), per the
+    // approval-authority ADR §2: Approvals and Requests received are the
+    // dataspace_manager's, Team approvals the team_admin's, the rest any
+    // dataspace role's. Overview is open to everyone in the dataspace: it
+    // tells someone with no role how to get one.
     {
       key: 'dataspace-overview',
       title: 'dataspace.tabs.overview',
@@ -367,6 +373,7 @@ const DEFAULTS: BrandingConfig = {
       href: '/dataspace/catalogue',
       icon: 'Search',
       scope: '',
+      anyRealmRole: ['dataspace_user', 'dataspace_manager'],
       module: 'dataspace',
       section: 'dataspace',
       group: 'menu.groups.getData',
@@ -378,6 +385,7 @@ const DEFAULTS: BrandingConfig = {
       href: '/dataspace/my-requests',
       icon: 'Send',
       scope: '',
+      anyRealmRole: ['dataspace_user', 'dataspace_manager'],
       module: 'dataspace',
       section: 'dataspace',
       group: 'menu.groups.getData',
@@ -389,6 +397,7 @@ const DEFAULTS: BrandingConfig = {
       href: '/dataspace/publications',
       icon: 'Package',
       scope: '',
+      anyRealmRole: ['dataspace_user', 'dataspace_manager'],
       module: 'dataspace',
       section: 'dataspace',
       group: 'menu.groups.shareData',
@@ -400,7 +409,7 @@ const DEFAULTS: BrandingConfig = {
       href: '/dataspace/team-approvals',
       icon: 'ClipboardCheck',
       scope: '',
-      allowedRole: ['team_admin'],
+      anyRealmRole: ['team_admin'],
       module: 'dataspace',
       section: 'dataspace',
       group: 'menu.groups.govern',
@@ -412,7 +421,7 @@ const DEFAULTS: BrandingConfig = {
       href: '/dataspace/approvals',
       icon: 'CheckSquare',
       scope: '',
-      allowedRole: ['organization_admin'],
+      anyRealmRole: ['dataspace_manager'],
       module: 'dataspace',
       section: 'dataspace',
       group: 'menu.groups.govern',
@@ -424,6 +433,7 @@ const DEFAULTS: BrandingConfig = {
       href: '/dataspace/requests-received',
       icon: 'Inbox',
       scope: '',
+      anyRealmRole: ['dataspace_manager'],
       module: 'dataspace',
       section: 'dataspace',
       group: 'menu.groups.shareData',
@@ -435,6 +445,7 @@ const DEFAULTS: BrandingConfig = {
       href: '/dataspace/audit',
       icon: 'ScrollText',
       scope: '',
+      anyRealmRole: ['dataspace_user', 'dataspace_manager'],
       module: 'dataspace',
       section: 'dataspace',
       group: 'menu.groups.govern',

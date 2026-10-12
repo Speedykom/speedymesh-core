@@ -148,6 +148,8 @@ export interface Publication {
   policyName: string;
   status: PublicationStatus;
   visibility: Visibility;
+  // Display name, for showing only. Self-checks compare submittedById, the
+  // drafter's user ID (ADR §4): two people can share a display name.
   submittedBy: string;
   // The drafter's user ID, never a display name — needed to tell their own
   // rules apart from ones the organization reviewer added (authoredBy is
@@ -175,8 +177,10 @@ export interface Publication {
   // The team admin who forwarded this to the organization reviewer —
   // distinct from submittedBy, since the team admin deciding the first stage
   // is usually not the same person who submitted it. Used to attribute
-  // reviewerComment ("Note from {forwardedBy}").
+  // reviewerComment ("Note from {forwardedBy}"). A display name: the
+  // organization-stage self-check compares forwardedById.
   forwardedBy?: string;
+  forwardedById?: string;
   // Left by the team reviewer for the organization reviewer to read —
   // visible to the organization reviewer only, never shown to the drafter.
   // (Renamed from internalNoteForOrgAdmin: "org admin" was never accurate —

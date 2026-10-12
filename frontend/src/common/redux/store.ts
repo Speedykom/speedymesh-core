@@ -1,4 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
+import { setupListeners } from '@reduxjs/toolkit/query';
 import {
   dashboardApi,
   chartApi,
@@ -75,6 +76,11 @@ export const store = configureStore({
       getDefaultMiddleware()
     ),
 });
+
+// Lets a query opt into refetchOnFocus / refetchOnReconnect (both off by
+// default, so nothing changes for queries that don't ask). The dataspace
+// role query relies on it to pick up a newly granted role.
+setupListeners(store.dispatch);
 
 // Infer the `RootState` and `AppDispatch` types from the store itself
 export type RootState = ReturnType<typeof store.getState>;

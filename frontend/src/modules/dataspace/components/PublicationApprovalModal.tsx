@@ -19,7 +19,8 @@ import type {
   PolicyTemplate,
   CustomPolicyRule,
 } from '../interface';
-import { useCurrentUserName, useCurrentUserId, cannotDecide } from '../hooks';
+import { useCurrentUserId } from '../hooks';
+import { canReviewSubmission, isOwnForward, isOwnSubmission } from '../roles';
 import { POLICY_CLAUSE_STYLE, describeRule } from '../policy-utils';
 import PolicyRuleBuilder from './PolicyRuleBuilder';
 
@@ -61,18 +62,16 @@ export function PublicationApprovalModal({
   isApproving,
 }: PublicationApprovalModalProps) {
   const { t } = useTranslation();
-  const currentUser = useCurrentUserName();
   const currentUserId = useCurrentUserId();
-  // Neither case is a display bug: the drafter (submittedBy) and the team
-  // reviewer who forwarded it (forwardedBy) are both excluded, per the
-  // approval-authority ADR §4 — the organization reviewer must be neither.
-  const isSelfSubmitted = publication?.submittedBy === currentUser;
+  // Neither case is a display bug: the drafter and the team reviewer who
+  // forwarded it are both excluded, per the approval-authority ADR §4 — the
+  // organization reviewer must be neither. Compared by user ID, never name.
+  const isSelfSubmitted = isOwnSubmission(publication, currentUserId);
   const isSelfForwarded =
-    !isSelfSubmitted && publication?.forwardedBy === currentUser;
+    !isSelfSubmitted && isOwnForward(publication, currentUserId);
   const canDecide =
     publication?.status === 'PENDING_APPROVAL' &&
-    !!publication &&
-    !cannotDecide(publication, currentUser);
+    canReviewSubmission(publication, currentUserId);
 
   const [activeTab, setActiveTab] = useState<ReviewTab>('data');
   // Starts from the drafter's own rules (or the template's, if the
@@ -293,7 +292,8 @@ export function PublicationApprovalModal({
                   rules={rules}
                   onChange={setRules}
                   mode="restrict-only"
-                  currentUserId={currentUserId}
+                  // canDecide already requires a known ID.
+                  currentUserId={currentUserId ?? ''}
                   onProposeTemplate={() => ({
                     ok: false,
                     error: '',

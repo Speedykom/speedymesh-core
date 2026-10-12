@@ -12,7 +12,8 @@ import Button from '@/common/components/ui/Button';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { formatDateTime, formatRelativeTime } from '@/common/utils/datetime';
 import { reportGlobalError } from '@/common/utils/globalNotificationStore';
-import { usePublications, useCurrentUserName } from '../hooks';
+import { usePublications, useCurrentUserId } from '../hooks';
+import { canReviewSubmission, isOwnSubmission } from '../roles';
 import type { Publication, PublicationStatus } from '../interface';
 import { TeamPublicationReviewModal } from '../components/TeamPublicationReviewModal';
 import { RejectPublicationModal } from '../components/RejectPublicationModal';
@@ -53,7 +54,7 @@ const STATUS_META: Record<PublicationStatus, string> = {
 export default function TeamApprovalsView() {
   const { t, i18n } = useTranslation();
   const dateLocale = i18n.language === 'fr' ? 'fr-FR' : 'en-GB';
-  const currentUser = useCurrentUserName();
+  const currentUserId = useCurrentUserId();
   const { data, isLoading } = usePublications();
 
   const STATUS_LABEL: Record<PublicationStatus, string> = {
@@ -75,10 +76,10 @@ export default function TeamApprovalsView() {
         data.filter(
           (p) =>
             TEAM_APPROVAL_SCOPE.includes(p.status) &&
-            p.submittedBy !== currentUser
+            !isOwnSubmission(p, currentUserId)
         )
       );
-  }, [data, currentUser]);
+  }, [data, currentUserId]);
 
   const [search, setSearch] = useState('');
   const [chipFilter, setChipFilter] = useState<ChipFilter>('ALL');
@@ -139,7 +140,7 @@ export default function TeamApprovalsView() {
   };
 
   const handleForward = async (payload: { comment: string }) => {
-    if (!viewing || viewing.submittedBy === currentUser) return;
+    if (!viewing || !canReviewSubmission(viewing, currentUserId)) return;
     try {
       setIsForwarding(true);
       // Hands off to the organization reviewer's own queue — same record,
@@ -168,7 +169,7 @@ export default function TeamApprovalsView() {
   };
 
   const handleReject = async (reason: string) => {
-    if (!rejecting || rejecting.submittedBy === currentUser) return;
+    if (!rejecting || !canReviewSubmission(rejecting, currentUserId)) return;
     try {
       updateStatus(rejecting.id, 'REJECTED', { rejectedReason: reason });
       const rejected = rejecting;
@@ -190,7 +191,10 @@ export default function TeamApprovalsView() {
   };
 
   const handleRequestChanges = async (reason: string) => {
-    if (!requestingChanges || requestingChanges.submittedBy === currentUser)
+    if (
+      !requestingChanges ||
+      !canReviewSubmission(requestingChanges, currentUserId)
+    )
       return;
     try {
       updateStatus(requestingChanges.id, 'CHANGES_REQUESTED', {

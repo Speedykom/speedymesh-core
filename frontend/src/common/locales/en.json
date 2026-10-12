@@ -830,7 +830,6 @@
         "addRow": "Add Row",
         "createContract": "Create Contract",
         "createNewContract": "Create Data Contract",
-        "downloadTemplate": "Download Template",
         "importFromFile": "Import from File",
         "previous": "Previous"
       },
@@ -877,6 +876,7 @@
         "nameExists": "Data Contract name is already taken. Please choose a different name.",
         "primaryKeyConstraintViolation": "Field {{fieldName}} must be a unique primary key but has duplicate value \"{{value}}\" in rows {{rows}}.",
         "primaryKeyMissing": "Field {{fieldName}} is a primary key but missing or empty in row {{rowIndex}}.",
+        "propertyNameDuplicate": "A property named \"{{name}}\" already exists. Choose a different name.",
         "requiredFieldMissing": "Field {{fieldName}} is required but missing or empty in row {{rowIndex}}.",
         "reservedKeyword": "Name \"{{name}}\" is a reserved SQL keyword and cannot be used.",
         "uniqueConstraintViolation": "Field {{fieldName}} must be unique but has duplicate value \"{{value}}\" in rows {{rows}}.",
@@ -941,14 +941,58 @@
       "qualityCheckSelectPropertyLabel": "Select Property",
       "qualityChecksLabel": "Quality Checks",
       "qualityCheckTypeLabel": "Type",
-      "importModes": {
-        "template": "Fill in the contract template",
-        "dataFile": "Read the columns from a data file"
+      "import": {
+        "uploadTitle": "Read the columns from a data file",
+        "chooseFile": "Choose a file",
+        "back": "Back",
+        "uploadAndPreview": "Upload and preview",
+        "applyModes": {
+          "append": "Append to existing columns",
+          "replace": "Replace all columns"
+        },
+        "applyAppend": "Append",
+        "applyReplace": "Replace all",
+        "dataIdle": "Drop your data file here",
+        "dataDragActive": "Drop the data file to start",
+        "dataHelper": "CSV, JSON, NDJSON, Parquet or .xlsx — column names and types are detected for you",
+        "dataProposal": "\"{{name}}\" — {{columns}} columns detected",
+        "warningsTitle": "{{count}} import warnings — click to expand",
+        "constraintsNotImported": "Constraints aren't imported from the file. Add Required, Unique or Primary key below for the columns that need them.",
+        "sameAsName": "Same as property name",
+        "collisionsTitle": "These columns already exist — decide what happens with each one",
+        "collisionsUnresolved": "Resolve every collision above before applying.",
+        "collisionDefault": "Choose…",
+        "collisionSkip": "Skip (keep the existing column)",
+        "collisionRename": "Rename the imported column",
+        "collisionNewName": "New name",
+        "sampleUploadTitle": "Read example rows from a data file",
+        "sampleDataHelper": "CSV, JSON, NDJSON, Parquet or .xlsx — rows are matched to your existing columns",
+        "sampleProposal": "\"{{name}}\" — {{count}} rows detected",
+        "sampleMismatchTitle": "This file's columns don't match your schema.",
+        "sampleMismatchMissing": "Missing from the file: {{columns}}",
+        "sampleMismatchExtra": "Not in the schema: {{columns}}",
+        "applySampleData": "Use these rows",
+        "confirmOverwriteSampleRowsTitle": "Replace sample rows?",
+        "confirmOverwriteSampleRows": "You already typed sample rows. Replace them with the rows from the imported file?",
+        "confirmReplaceColumnsTitle": "Replace all columns?",
+        "confirmReplaceColumns": "Replace all existing columns with the imported ones? This cannot be undone.",
+        "errors": {
+          "chooseFile": "Choose a file first.",
+          "invalidFile": "That file type isn't supported. Use CSV, JSON, NDJSON, Parquet or .xlsx (legacy .xls isn't supported).",
+          "uploadFailed": "The import failed. Check the file and try again."
+        }
       },
       "importWarnings": {
         "columnRenamed": "Column \"{{originalName}}\" was renamed to \"{{newName}}\" to be a valid identifier.",
-        "sheetIgnored": "The \"{{sheetName}}\" sheet isn't supported yet and was ignored.",
+        "multiSheetDropped": "Only the first worksheet was imported; additional sheets were ignored.",
         "typeCoerced": "Column \"{{name}}\" was read as {{type}}; double-check this matches what you expect.",
+        "blankHeaderDropped": "Column {{column}} has no header and was dropped.",
+        "unsupportedLogicalType": "Column \"{{name}}\" has type {{type}}, which isn't supported here, and was dropped.",
+        "noSchemaFound": "No data rows or columns were detected in the file.",
+        "multiSchemaDropped": "Only the first model (\"{{model}}\") was imported; {{count}} additional model(s) were ignored.",
+        "sampleTruncated": "The file has {{rows}} rows; schema inference is based on the first {{limit}} rows.",
+        "headersOnly": "The file has column names but no data rows; string types were assumed.",
+        "nestedPropertyDropped": "Column \"{{name}}\" has nested fields/items, which aren't supported here, and was dropped.",
         "valueDropped": "Some values in \"{{name}}\" couldn't be read and were dropped."
       },
       "sections": {

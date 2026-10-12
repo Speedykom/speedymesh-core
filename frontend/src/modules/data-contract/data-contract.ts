@@ -1,6 +1,10 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
-import { DataContract, TransformedDataContract } from './interface';
+import {
+  DataContract,
+  SchemaImportProposal,
+  TransformedDataContract,
+} from './interface';
 
 interface ListDataContractsParams {
   searchName: string;
@@ -97,6 +101,18 @@ export const dataContractApi = createApi({
       }),
       invalidatesTags: ['DataContract'],
     }),
+
+    // Preview a schema import: multipart UploadZone -> proposal.
+    // Mirrors uploadExternalFiles at modules/pipeline/pipeline.ts, so 413 and
+    // 503 responses keep the shared getUploadErrorMessage copy (FILE_TOO_LARGE
+    // / VIRUS_SCAN_UNAVAILABLE).
+    importSchemaFile: builder.mutation<SchemaImportProposal, FormData>({
+      query: (formData) => ({
+        url: '/datacontract/import-file/',
+        method: 'POST',
+        body: formData,
+      }),
+    }),
   }),
 });
 
@@ -110,4 +126,5 @@ export const {
   useListDataContractVersionsQuery,
   useGetDataContractYAMLVersionQuery,
   useRollbackDataContractMutation,
+  useImportSchemaFileMutation,
 } = dataContractApi;

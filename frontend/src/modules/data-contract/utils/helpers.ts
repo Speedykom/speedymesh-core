@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import type {
   Property,
   QualityCheck,
@@ -5,6 +6,7 @@ import type {
   YamlProperty,
   YamlQualityCheck,
   ConstraintValueType,
+  ImportWarningItem,
 } from '../interface';
 
 export const parseConstraintValue = (
@@ -96,4 +98,184 @@ export const transformToYamlFormat = (schema: {
     properties: transformedProperties,
     quality: transformedQuality,
   } as YamlSchema;
+};
+
+// ---------------------------------------------------------------------------
+// Property name uniqueness (manual add/edit in the Schema step).
+// ---------------------------------------------------------------------------
+
+/** True when `name` collides with an existing property other than the one
+ * being edited. Exact match: a schema can legitimately have both "id" and
+ * "ID" as distinct properties (the real validation engine matches fields by
+ * exact name), so names differing only in case are not a collision. */
+export const isDuplicatePropertyName = (
+  name: string,
+  existingProperties: Property[],
+  editingIndex: number | null
+): boolean =>
+  existingProperties.some((p, i) => i !== editingIndex && p.name === name);
+
+// ---------------------------------------------------------------------------
+// Sample-data prefill from a data-file import (opt-in at review time).
+// ---------------------------------------------------------------------------
+
+/** The Sample Data step's ten-row limit -- the same cap DummyDataTableForm
+ *  enforces on the table and the backend applies to `sample_rows`. */
+export const IMPORT_SAMPLE_ROW_LIMIT = 10;
+
+/** Map a proposal's sample rows onto the Sample Data step's editable rows.
+ *
+ * Values are stringified for the table's text inputs: null and undefined
+ * become empty strings, objects/arrays are JSON-encoded, everything else
+ * goes through String(). Every property gets a key in every row (missing
+ * values read as empty) so a blank in a REQUIRED column stays visible and
+ * is caught by validateDummyData instead of the row being dropped silently.
+ * Rows beyond the ten-row limit are not imported.
+ */
+export const buildImportedSampleRows = (
+  sampleRows: Record<string, any>[] | undefined,
+  propertyNames: string[]
+): Record<string, any>[] => {
+  if (!sampleRows || sampleRows.length === 0 || propertyNames.length === 0) {
+    return [];
+  }
+
+  const stringifyCell = (value: any): string => {
+    if (value === null || value === undefined) return '';
+    if (typeof value === 'object') return JSON.stringify(value);
+    return String(value);
+  };
+
+  const rows: Record<string, any>[] = [];
+  sampleRows.forEach((sample) => {
+    if (rows.length >= IMPORT_SAMPLE_ROW_LIMIT) return;
+    const row: Record<string, any> = {};
+    propertyNames.forEach((name) => {
+      row[name] = stringifyCell(
+        sample && typeof sample === 'object' ? sample[name] : undefined
+      );
+    });
+    rows.push(row);
+  });
+  return rows;
+};
+
+// ---------------------------------------------------------------------------
+// Import warnings: shared between Schema Import and Sample Data import,
+// since both call the same backend endpoint and get the same warning codes.
+// ---------------------------------------------------------------------------
+
+/** Warning codes that describe how a column would be typed or modeled as a
+ * *schema property* (inferred logical type, nested structure). Sample Data
+ * import never creates or types a property -- it only reads raw values into
+ * a schema that already exists -- so these are noise there.
+ * property_renamed/duplicate_property_name are deliberately NOT in this set:
+ * they describe a transformation to the column's identity (which schema
+ * property receives the file's values), which matters for Sample Data's
+ * correctness just as much as Schema Import's. */
+const SCHEMA_STRUCTURE_WARNING_CODES = new Set([
+  'type_coerced',
+  'unsupported_logical_type',
+  'nested_property_dropped',
+]);
+
+export const isSchemaStructureWarning = (code: string): boolean =>
+  SCHEMA_STRUCTURE_WARNING_CODES.has(code);
+
+/** Map a backend warning code onto the `importWarnings` i18n key; fall back
+ *  to the adapter's human `detail` (which also carries the raw value) when
+ *  there is no key -- only codes the backend actually emits are listed
+ *  (utils/schema_import.py). */
+function warningTranslationKey(code: string): string | null {
+  switch (code) {
+    case 'property_renamed':
+    case 'duplicate_property_name':
+      return 'dataContract.addDataContract.importWarnings.columnRenamed';
+    case 'multi_sheet_dropped':
+      return 'dataContract.addDataContract.importWarnings.multiSheetDropped';
+    case 'type_coerced':
+      return 'dataContract.addDataContract.importWarnings.typeCoerced';
+    case 'blank_header_dropped':
+      return 'dataContract.addDataContract.importWarnings.blankHeaderDropped';
+    case 'unsupported_logical_type':
+      return 'dataContract.addDataContract.importWarnings.unsupportedLogicalType';
+    case 'no_schema_found':
+      return 'dataContract.addDataContract.importWarnings.noSchemaFound';
+    case 'multi_schema_dropped':
+      return 'dataContract.addDataContract.importWarnings.multiSchemaDropped';
+    case 'sample_truncated':
+      return 'dataContract.addDataContract.importWarnings.sampleTruncated';
+    case 'headers_only':
+      return 'dataContract.addDataContract.importWarnings.headersOnly';
+    case 'nested_property_dropped':
+      return 'dataContract.addDataContract.importWarnings.nestedPropertyDropped';
+    default:
+      return null;
+  }
+}
+
+/** Render one backend warning as display text, translated when a key exists.
+ *
+ * The backend packs raw values into `detail`; split them back out so each
+ * template receives the exact variable it declares:
+ * - property_renamed / duplicate_property_name: detail "<orig> -> <new>",
+ *   property = original name
+ * - type_coerced: detail "<name>: <from> -> <to>", property = name
+ * - blank_header_dropped: detail "Column <n> has no header and was dropped"
+ * - unsupported_logical_type: detail "<name>: <type> cannot be represented...",
+ *   property = name
+ * - multi_schema_dropped: detail "Only the first model (<name>) was imported; <n> additional model(s)..."
+ * - sample_truncated: detail "The file has <n> rows; ... first <limit> rows"
+ * - nested_property_dropped: detail "<name>: nested fields/items were dropped",
+ *   property = name
+ */
+export const translateImportWarning = (
+  w: ImportWarningItem,
+  t: TFunction
+): string => {
+  const key = warningTranslationKey(w.code);
+  if (!key) return w.detail || w.code;
+
+  const arrowTarget = w.detail.split('->').pop()?.trim() ?? '';
+  switch (key) {
+    case 'dataContract.addDataContract.importWarnings.columnRenamed':
+      return t(key, {
+        originalName: w.property || w.detail.split('->')[0].trim(),
+        newName: arrowTarget || w.detail,
+      });
+    case 'dataContract.addDataContract.importWarnings.multiSheetDropped':
+      return t(key);
+    case 'dataContract.addDataContract.importWarnings.typeCoerced':
+      return t(key, { name: w.property || '', type: arrowTarget });
+    case 'dataContract.addDataContract.importWarnings.blankHeaderDropped': {
+      const column = /Column (\d+)/.exec(w.detail)?.[1] ?? '';
+      return t(key, { column });
+    }
+    case 'dataContract.addDataContract.importWarnings.unsupportedLogicalType': {
+      const type = /: (\S+) cannot be represented/.exec(w.detail)?.[1] ?? '';
+      return t(key, { name: w.property || '', type });
+    }
+    case 'dataContract.addDataContract.importWarnings.noSchemaFound':
+      return t(key);
+    case 'dataContract.addDataContract.importWarnings.multiSchemaDropped': {
+      const match =
+        /Only the first model \((.+?)\) was imported; (\d+) additional/.exec(
+          w.detail
+        );
+      return t(key, {
+        model: match?.[1] ?? '',
+        count: Number(match?.[2] ?? 0),
+      });
+    }
+    case 'dataContract.addDataContract.importWarnings.sampleTruncated': {
+      const match = /has (\d+) rows.*first (\d+) rows/.exec(w.detail);
+      return t(key, { rows: match?.[1] ?? '', limit: match?.[2] ?? '' });
+    }
+    case 'dataContract.addDataContract.importWarnings.headersOnly':
+      return t(key);
+    case 'dataContract.addDataContract.importWarnings.nestedPropertyDropped':
+      return t(key, { name: w.property || '' });
+    default:
+      return w.detail || w.code;
+  }
 };

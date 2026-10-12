@@ -165,7 +165,7 @@ export const UploadZone = forwardRef<UploadZoneHandle, UploadZoneProps>(
         </div>
 
         {error && (
-          <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-[10px] text-[12px] text-red-700">
+          <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-[10px] text-[12px] text-red-700 break-all">
             {error}
           </div>
         )}

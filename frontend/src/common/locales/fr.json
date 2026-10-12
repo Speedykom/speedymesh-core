@@ -826,7 +826,6 @@
         "addRow": "Ajouter une Ligne",
         "createContract": "Créer le Contrat",
         "createNewContract": "Créer un contrat de données",
-        "downloadTemplate": "Télécharger le Modèle",
         "importFromFile": "Importer depuis un Fichier",
         "previous": "Précédent"
       },
@@ -873,6 +872,7 @@
         "nameExists": "Le nom du Contrat de Données est déjà utilisé. Veuillez choisir un nom différent.",
         "primaryKeyConstraintViolation": "Le champ {{fieldName}} doit être une clé primaire unique mais a une valeur en double \"{{value}}\" dans les lignes {{rows}}.",
         "primaryKeyMissing": "Le champ {{fieldName}} est une clé primaire mais manquant ou vide dans la ligne {{rowIndex}}.",
+        "propertyNameDuplicate": "Une propriété nommée \"{{name}}\" existe déjà. Choisissez un nom différent.",
         "requiredFieldMissing": "Le champ {{fieldName}} est requis mais manquant ou vide dans la ligne {{rowIndex}}.",
         "reservedKeyword": "Le nom \"{{name}}\" est un mot-clé SQL réservé et ne peut pas être utilisé.",
         "uniqueConstraintViolation": "Le champ {{fieldName}} doit être unique mais a une valeur en double \"{{value}}\" dans les lignes {{rows}}.",
@@ -937,14 +937,58 @@
       "qualityCheckSelectPropertyLabel": "Choisissez une propriété",
       "qualityChecksLabel": "Contrôles de qualité",
       "qualityCheckTypeLabel": "Type",
-      "importModes": {
-        "template": "Remplir le modèle de contrat",
-        "dataFile": "Lire les colonnes depuis un fichier de données"
+      "import": {
+        "uploadTitle": "Lire les colonnes depuis un fichier de données",
+        "chooseFile": "Choisir un fichier",
+        "back": "Retour",
+        "uploadAndPreview": "Téléverser et prévisualiser",
+        "applyModes": {
+          "append": "Ajouter aux colonnes existantes",
+          "replace": "Remplacer toutes les colonnes"
+        },
+        "applyAppend": "Ajouter",
+        "applyReplace": "Tout remplacer",
+        "dataIdle": "Déposez ici votre fichier de données",
+        "dataDragActive": "Déposez le fichier de données pour commencer",
+        "dataHelper": "CSV, JSON, NDJSON, Parquet ou .xlsx — les noms et types de colonnes sont détectés pour vous",
+        "dataProposal": "« {{name}} » — {{columns}} colonnes détectées",
+        "warningsTitle": "{{count}} avertissements d'import — cliquer pour développer",
+        "constraintsNotImported": "Les contraintes ne sont pas importées depuis le fichier. Ajoutez Obligatoire, Unique ou Clé primaire ci-dessous pour les colonnes qui en ont besoin.",
+        "sameAsName": "Identique au nom de la propriété",
+        "collisionsTitle": "Ces colonnes existent déjà — décidez quoi faire pour chacune",
+        "collisionsUnresolved": "Résolvez chaque conflit ci-dessus avant d'appliquer.",
+        "collisionDefault": "Choisir…",
+        "collisionSkip": "Ignorer (conserver la colonne existante)",
+        "collisionRename": "Renommer la colonne importée",
+        "collisionNewName": "Nouveau nom",
+        "sampleUploadTitle": "Lire des lignes d'exemple depuis un fichier de données",
+        "sampleDataHelper": "CSV, JSON, NDJSON, Parquet ou .xlsx — les lignes sont associées à vos colonnes existantes",
+        "sampleProposal": "« {{name}} » — {{count}} lignes détectées",
+        "sampleMismatchTitle": "Les colonnes de ce fichier ne correspondent pas au schéma.",
+        "sampleMismatchMissing": "Absentes du fichier : {{columns}}",
+        "sampleMismatchExtra": "Absentes du schéma : {{columns}}",
+        "applySampleData": "Utiliser ces lignes",
+        "confirmOverwriteSampleRowsTitle": "Remplacer les lignes d'exemple ?",
+        "confirmOverwriteSampleRows": "Vous avez déjà saisi des lignes d'exemple. Les remplacer par les lignes du fichier importé ?",
+        "confirmReplaceColumnsTitle": "Remplacer toutes les colonnes ?",
+        "confirmReplaceColumns": "Remplacer toutes les colonnes existantes par celles importées ? Cette action est irréversible.",
+        "errors": {
+          "chooseFile": "Choisissez d'abord un fichier.",
+          "invalidFile": "Ce type de fichier n'est pas pris en charge. Utilisez CSV, JSON, NDJSON, Parquet ou .xlsx (le format .xls hérité n'est pas pris en charge).",
+          "uploadFailed": "L'importation a échoué. Vérifiez le fichier et réessayez."
+        }
       },
       "importWarnings": {
         "columnRenamed": "La colonne \"{{originalName}}\" a été renommée en \"{{newName}}\" pour être un identifiant valide.",
-        "sheetIgnored": "La feuille \"{{sheetName}}\" n'est pas encore prise en charge et a été ignorée.",
+        "multiSheetDropped": "Seule la première feuille a été importée ; les autres ont été ignorées.",
         "typeCoerced": "La colonne \"{{name}}\" a été lue comme {{type}} ; vérifiez que cela correspond à ce que vous attendez.",
+        "blankHeaderDropped": "La colonne {{column}} n'a pas d'en-tête et a été ignorée.",
+        "unsupportedLogicalType": "La colonne \"{{name}}\" a un type ({{type}}) non pris en charge et a été ignorée.",
+        "noSchemaFound": "Aucune ligne de données ni colonne n'a été détectée dans le fichier.",
+        "multiSchemaDropped": "Seul le premier modèle (\"{{model}}\") a été importé ; {{count}} modèle(s) supplémentaire(s) ont été ignorés.",
+        "sampleTruncated": "Le fichier contient {{rows}} lignes ; l'inférence du schéma se base sur les {{limit}} premières lignes.",
+        "headersOnly": "Le fichier contient des noms de colonnes mais aucune ligne de données ; le type texte a été supposé.",
+        "nestedPropertyDropped": "La colonne \"{{name}}\" a des champs/éléments imbriqués non pris en charge et a été ignorée.",
         "valueDropped": "Certaines valeurs de \"{{name}}\" n'ont pas pu être lues et ont été ignorées."
       },
       "sections": {

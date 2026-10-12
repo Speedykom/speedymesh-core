@@ -3,6 +3,7 @@ import { Plus, X, Save, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { isValidObjectOrPropertyName } from '@/common/utils/formValidators';
 import { LOGICAL_TYPES, AVAILABLE_CONSTRAINTS } from '../utils/constants';
+import { isDuplicatePropertyName } from '../utils/helpers';
 import type { Property } from '../interface';
 import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
@@ -14,6 +15,7 @@ interface PropertyFormProps {
   setIsAddingProperty: (value: boolean) => void;
   setEditingProperty: (index: number | null) => void;
   editingProperty: number | null;
+  existingProperties: Property[];
 }
 
 export const PropertyForm = ({
@@ -23,6 +25,7 @@ export const PropertyForm = ({
   setIsAddingProperty,
   setEditingProperty,
   editingProperty,
+  existingProperties,
 }: PropertyFormProps) => {
   const { t } = useTranslation();
 
@@ -37,8 +40,16 @@ export const PropertyForm = ({
 
   const nameValidation = isValidObjectOrPropertyName(newProperty.name, t);
 
+  const isDuplicateName = isDuplicatePropertyName(
+    newProperty.name,
+    existingProperties,
+    editingProperty
+  );
+
   const isPropertyValid = (): boolean =>
-    nameValidation.isValid && newProperty.logicalType !== '';
+    nameValidation.isValid &&
+    !isDuplicateName &&
+    newProperty.logicalType !== '';
 
   const cancel = () => {
     setIsAddingProperty(false);
@@ -86,7 +97,14 @@ export const PropertyForm = ({
         error={
           newProperty.name && !nameValidation.isValid
             ? nameValidation.errorMessage
-            : undefined
+            : newProperty.name && isDuplicateName
+              ? t(
+                  'dataContract.addDataContract.formValidation.propertyNameDuplicate',
+                  {
+                    name: newProperty.name,
+                  }
+                )
+              : undefined
         }
         data-testid="dc-prop-name"
       />

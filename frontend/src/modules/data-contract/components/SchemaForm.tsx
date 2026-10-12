@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { X, Plus, Edit3 } from 'lucide-react';
+import { X, Plus, Edit3, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { isValidObjectOrPropertyName } from '@/common/utils/formValidators';
 import {
@@ -8,8 +8,9 @@ import {
   LOGICAL_TYPES,
   AVAILABLE_CONSTRAINTS,
 } from '../utils/constants';
-import type { Property } from '../interface';
+import type { Property, ImportApplyPayload } from '../interface';
 import { PropertyForm } from './PropertyForm';
+import { ImportSchemaFromFile } from './ImportSchemaFromFile';
 import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 import Input from '@/common/components/ui/Input/Input';
 import Button from '@/common/components/ui/Button';
@@ -33,6 +34,9 @@ interface SchemaFormProps {
   setEditingProperty: (index: number | null) => void;
   handleAddProperty: () => void;
   removeProperty: (index: number) => void;
+  /** Wired by both views so the import panel can apply into
+   * formData.schema through the same owner-state pattern as handleAddProperty. */
+  handleImportSchema?: (payload: ImportApplyPayload) => void;
 }
 
 export const SchemaForm: React.FC<SchemaFormProps> = ({
@@ -46,15 +50,29 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
   setEditingProperty,
   handleAddProperty,
   removeProperty,
+  handleImportSchema,
 }) => {
   const { t } = useTranslation();
+  const [isImporting, setIsImporting] = useState(false);
+  const importPanelRef = useRef<HTMLDivElement>(null);
   const nameValidation = isValidObjectOrPropertyName(schema.name, t);
+
+  // When the import panel opens under a long property list, scroll it into
+  // view so it doesn't look like nothing happened.
+  useEffect(() => {
+    if (isImporting)
+      importPanelRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest',
+      });
+  }, [isImporting]);
 
   const startEditProperty = (index: number) => {
     const p = schema.properties[index];
     setNewProperty({ ...p, constraints: p.constraints || [] });
     setEditingProperty(index);
     setIsAddingProperty(true);
+    setIsImporting(false);
   };
 
   return (
@@ -111,15 +129,35 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
           <p className="text-[13px] font-medium text-ink">
             {t('dataContract.addDataContract.sections.properties')}
           </p>
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={Plus}
-            onClick={() => setIsAddingProperty(true)}
-            data-testid="dc-add-property"
-          >
-            {t('dataContract.addDataContract.buttons.addProperty')}
-          </Button>
+          <div className="flex items-center gap-2">
+            {handleImportSchema && (
+              <Button
+                variant={isImporting ? 'primary' : 'neutral'}
+                size="sm"
+                icon={Upload}
+                aria-pressed={isImporting}
+                onClick={() => {
+                  setIsImporting(!isImporting);
+                  if (!isImporting) setIsAddingProperty(false);
+                }}
+                data-testid="dc-import-schema"
+              >
+                {t('dataContract.addDataContract.buttons.importFromFile')}
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={Plus}
+              onClick={() => {
+                setIsAddingProperty(true);
+                setIsImporting(false);
+              }}
+              data-testid="dc-add-property"
+            >
+              {t('dataContract.addDataContract.buttons.addProperty')}
+            </Button>
+          </div>
         </div>
 
         {/* Properties table */}
@@ -215,8 +253,23 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
           </div>
         )}
 
-        {/* Add/Edit property form */}
+        {/* Import panel and property form are independently toggleable:
+            navigating between them never loses state. Cancelling the import
+            leaves the form as it was. */}
         <AnimatePresence>
+          {isImporting && handleImportSchema && (
+            <div ref={importPanelRef}>
+              <ImportSchemaFromFile
+                key="import"
+                existingProperties={schema.properties}
+                onApply={(payload) => {
+                  setIsImporting(false);
+                  handleImportSchema(payload);
+                }}
+                onCancel={() => setIsImporting(false)}
+              />
+            </div>
+          )}
           {isAddingProperty && (
             <PropertyForm
               newProperty={newProperty}
@@ -225,6 +278,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
               setIsAddingProperty={setIsAddingProperty}
               setEditingProperty={setEditingProperty}
               editingProperty={editingProperty}
+              existingProperties={schema.properties}
             />
           )}
         </AnimatePresence>

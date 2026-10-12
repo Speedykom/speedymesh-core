@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Plus, X, AlertCircle } from 'lucide-react';
+import { Plus, Upload, X, AlertCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Property } from '../interface';
 import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
+import { ImportSampleDataFromFile } from './ImportSampleDataFromFile';
 
 interface DummyDataTableProps {
   dummyRows: Record<string, any>[];
@@ -16,6 +18,10 @@ interface DummyDataTableProps {
   ) => void;
   addDummyRow: () => void;
   removeDummyRow: (index: number) => void;
+  /** Wired by both views so the import panel can apply rows through the
+   * same owner-state pattern as handleDummyDataChange. Requires a schema
+   * already on the form -- the button is disabled until one exists. */
+  handleImportSampleData?: (rows: Record<string, any>[]) => void;
 }
 
 export const DummyDataTableForm = ({
@@ -25,8 +31,11 @@ export const DummyDataTableForm = ({
   handleDummyDataChange,
   addDummyRow,
   removeDummyRow,
+  handleImportSampleData,
 }: DummyDataTableProps) => {
   const { t } = useTranslation();
+  const [isImporting, setIsImporting] = useState(false);
+  const hasSchema = formData.schema.properties.length > 0;
 
   return (
     <div className="space-y-4">
@@ -34,17 +43,47 @@ export const DummyDataTableForm = ({
         <p className="text-[13px] font-medium text-ink">
           {t('dataContract.addDataContract.sections.sampleData')}
         </p>
-        <Button
-          variant="secondary"
-          size="sm"
-          icon={Plus}
-          onClick={addDummyRow}
-          disabled={dummyRows.length >= 10}
-          data-testid="dc-sample-add-row"
-        >
-          {t('dataContract.addDataContract.buttons.addRow')}
-        </Button>
+        <div className="flex items-center gap-2">
+          {handleImportSampleData && (
+            <Button
+              variant="neutral"
+              size="sm"
+              icon={Upload}
+              onClick={() => setIsImporting(true)}
+              disabled={!hasSchema}
+              title={
+                hasSchema
+                  ? undefined
+                  : t('dataContract.addDataContract.defineProperties')
+              }
+              data-testid="dc-sample-import"
+            >
+              {t('dataContract.addDataContract.buttons.importFromFile')}
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={Plus}
+            onClick={addDummyRow}
+            disabled={dummyRows.length >= 10}
+            data-testid="dc-sample-add-row"
+          >
+            {t('dataContract.addDataContract.buttons.addRow')}
+          </Button>
+        </div>
       </div>
+
+      {isImporting && handleImportSampleData && (
+        <ImportSampleDataFromFile
+          existingProperties={formData.schema.properties}
+          onApply={(rows) => {
+            setIsImporting(false);
+            handleImportSampleData(rows);
+          }}
+          onCancel={() => setIsImporting(false)}
+        />
+      )}
 
       {formData.schema.properties.length > 0 ? (
         <div

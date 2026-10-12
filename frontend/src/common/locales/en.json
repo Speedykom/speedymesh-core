@@ -1079,7 +1079,7 @@
     "noSearchResults": "No data contracts match \"{{query}}\".",
     "getStartedCreating": "Get started by creating a new data contract.",
     "tryDifferentSearch": "Try adjusting your search or filter criteria.",
-    "searchPlaceholder": "Search for data contracts by name",
+    "searchPlaceholder": "Search data contracts by name or column",
     "pageTitle": "Data Contracts",
     "pageSubtitle": "Manage and explore your data contracts ecosystem.",
     "noSharedContracts": "No data contracts have been shared by your team yet.",
@@ -1328,7 +1328,7 @@
       "teamOnly": "Team Only",
       "noSearchResultsTitle": "No data products match \"{{query}}\".",
       "tryDifferentSearch": "Try adjusting your search or filter criteria.",
-      "searchPlaceholder": "Search for data products by name",
+      "searchPlaceholder": "Search your data products by name, purpose, tag or column",
       "filtersButton": "Filters",
       "clearFilters": "Clear",
       "clickToSelect": "Click to select",
@@ -1561,6 +1561,80 @@
         "backend_db": "Backend DB",
         "superset": "Superset",
         "hop_input": "Hop Input"
+      },
+      "graph": {
+        "subtitle": "Where the data comes from, how it is processed and stored, and what is built on it.",
+        "lanes": {
+          "sources": "Sources",
+          "pipeline": "Pipeline",
+          "storage": "Storage",
+          "product": "Data product",
+          "consumers": "Consumers"
+        },
+        "impact": "Used by {{charts}} charts on {{dashboards}} dashboards",
+        "impactProducts": "feeds {{count}} other data products",
+        "noConsumers": "No chart or dashboard you can see uses this data product yet",
+        "fallback": {
+          "disabled": "Showing the standard pipeline stages.",
+          "notYet": "The catalogue has no lineage for this product yet; showing the standard pipeline stages.",
+          "outage": "The catalogue cannot be reached right now; showing the standard pipeline stages.",
+          "tooLarge": "This product has more connections than the lineage view can show; showing the standard pipeline stages."
+        },
+        "emptyLane": "Nothing here",
+        "status": {
+          "ok": "Catalogued",
+          "removed": "Removed",
+          "not_catalogued": "Not catalogued",
+          "unknown": "Unknown"
+        },
+        "type": {
+          "source": "Source",
+          "dataFlow": "Pipeline",
+          "dataJob": "Task",
+          "dataset": "Dataset",
+          "dataProduct": "Data product",
+          "dataContract": "Data contract",
+          "chart": "Chart",
+          "dashboard": "Dashboard",
+          "stage": "Stage"
+        },
+        "details": {
+          "owners": "Owners",
+          "team": "Team",
+          "domain": "Domain",
+          "tags": "Tags",
+          "ports": "Output ports",
+          "version": "Version",
+          "contractStatus": "Contract status",
+          "lastValidation": "Last validation",
+          "transforms": "Transforms ({{count}})",
+          "reads": "Reads",
+          "links": "Links",
+          "lastChanged": "Last changed",
+          "platform": "Platform",
+          "open": "Open in {{appName}}",
+          "noOwner": "No owner recorded",
+          "none": "None",
+          "close": "Close details"
+        },
+        "hop": "Hop pipeline",
+        "port": "Output port",
+        "transformCount": "{{count}} transforms",
+        "pipelineTasks": "{{count}} tasks",
+        "tools": {
+          "apacheHop": "Apache Hop",
+          "dataHubContract": "{{appName}} data contract"
+        },
+        "contractStatus": {
+          "draft": "Draft",
+          "active": "Active",
+          "deprecated": "Deprecated"
+        },
+        "validation": {
+          "passed": "Passed",
+          "failed": "Failed"
+        },
+        "validationSummary": "{{result}} · {{time}}"
       }
     },
     "errorLoadingProductDetails": "Error loading data product details",
@@ -3278,6 +3352,26 @@
     "teamsLabel": "Creation Date"
   },
   "search": {
+    "home": {
+      "label": "Search everything",
+      "shortcut": "Ctrl K"
+    },
+    "match": {
+      "in": "Matched in {{field}}:",
+      "fields": {
+        "name": "name",
+        "purpose": "purpose",
+        "owner": "owner",
+        "team": "team",
+        "domain": "domain",
+        "tag": "tag",
+        "description": "description",
+        "schema_field": "column",
+        "port": "dataset",
+        "flow": "pipeline",
+        "task": "pipeline task"
+      }
+    },
     "title": "Search",
     "resultsFor": "Results for “{{query}}”",
     "count": "{{count}} results",

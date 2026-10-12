@@ -90,12 +90,10 @@ def _is_id(value: object) -> bool:
 
 
 def _query(filters: List[dict], columns: List[str], page: int = 0) -> dict:
-    """A listing query in id order, so the pages are the same from one call to the next."""
+    """A listing query in Superset's default order; Superset 6.1 answers 400 to an order by id."""
     spec = {
         "filters": filters,
         "columns": columns,
-        "order_column": "id",
-        "order_direction": "asc",
         "page": page,
         "page_size": PAGE_SIZE,
     }
@@ -106,20 +104,39 @@ def _listing(headers: dict, kind: str, title_column: str, query: str) -> List[Tu
     """(id, title) of the dashboards or charts whose title contains the query, page by page, up to one past the bound.
 
     A page that cannot be read, the first or a later one, discards the whole
-    listing: a partial listing would pass for an exhausted one.
+    listing: a partial listing would pass for an exhausted one. Pages come in
+    Superset's default order, so a row that moves between pages shows up twice
+    or not at all; a repeated id, a count that changes or is missing, or a
+    finished listing whose rows do not add up to the count discards it too,
+    as the DataHub emitter does (superset_emitter._listing).
     """
     listing: List[Tuple[str, str]] = []
+    seen = set()
+    count = None
     page = 0
     while len(listing) <= CANDIDATE_BOUND:
         filters = [{"col": title_column, "opr": "ct", "value": query}]
         body = _get(headers, f"/{kind}/", _query(filters, ["id", title_column], page))
         if body is None:
             return []
+        page_count = body.get("count")
+        if not _is_id(page_count) or (count is not None and page_count != count):
+            logger.warning("Superset /%s/ count is missing or changed while it was read; nothing listed", kind)
+            return []
+        count = page_count
         rows = _rows(body)
         for row in rows:
+            row_id = str(row.get("id"))
+            if row_id in seen:
+                logger.warning("Superset /%s/ listed one id twice while it was read; nothing listed", kind)
+                return []
+            seen.add(row_id)
             if _is_id(row.get("id")) and row.get(title_column):
-                listing.append((str(row["id"]), str(row[title_column])))
+                listing.append((row_id, str(row[title_column])))
         if len(rows) < PAGE_SIZE:
+            if len(seen) != count:
+                logger.warning("Superset /%s/ rows do not add up to its count; nothing listed", kind)
+                return []
             break
         page += 1
     return listing[: CANDIDATE_BOUND + 1]
@@ -159,3 +176,39 @@ def chart_tables_of(chart_ids: List[str]) -> Dict[str, List[str]]:
         if _is_id(row.get("id")) and table:
             tables[str(row["id"])] = [table]
     return tables
+
+
+def listed_among(kind: str, ids: List[str]) -> Dict[str, str]:
+    """Id to title of those dashboards or charts among ``ids`` that Superset lists for the caller.
+
+    Listings filtered on the ids, ``PAGE_SIZE`` ids per request, read as the
+    caller like the rest of this module. A dashboard or chart Superset does
+    not list for the caller is absent. A chunk that cannot be read, or more
+    ids than the candidate bound, answers nothing: fail closed, since a
+    partial answer would pass for a complete one.
+    """
+    title_column = {"dashboard": "dashboard_title", "chart": "slice_name"}[kind]
+    wanted = sorted({int(asset_id) for asset_id in ids if str(asset_id).isdigit()})
+    if not wanted:
+        return {}
+    if len(wanted) > CANDIDATE_BOUND:
+        logger.warning(
+            "Superset %s listing of %s ids is past the bound of %s; nothing is listed",
+            kind,
+            len(wanted),
+            CANDIDATE_BOUND,
+        )
+        return {}
+    listed: Dict[str, str] = {}
+    with _session() as headers:
+        if not headers:
+            return {}
+        for start in range(0, len(wanted), PAGE_SIZE):
+            filters = [{"col": "id", "opr": "in", "value": wanted[start : start + PAGE_SIZE]}]
+            body = _get(headers, f"/{kind}/", _query(filters, ["id", title_column]))
+            if body is None:
+                return {}
+            for row in _rows(body):
+                if _is_id(row.get("id")):
+                    listed[str(row["id"])] = str(row.get(title_column) or "")
+    return listed

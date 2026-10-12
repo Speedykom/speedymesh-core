@@ -3,10 +3,9 @@
 The Superset ingestion recipe cannot sign in (Superset holds Keycloak's
 public key only, so its API login cannot mint a token), so the backend
 reads Superset and writes the two entity kinds itself, the way it writes
-products. It reads with the token exchange every Superset call of the
-backend uses, as ``SUPERSET_USER``, the backend's own Superset login
-(``BACKEND_SUPERSET_USER`` in the deployment env); no new credential. The
-exchanged session is released when the read is over.
+products. It reads with the backend client's own Keycloak service account,
+using the client-credentials grant and the client secret the backend already
+has. A returned refresh-token session is ended when the read is over.
 
 What is written, per dashboard: ``dashboardInfo`` (title, an empty
 description, since Superset dashboards have none, the portal page as
@@ -38,9 +37,9 @@ import requests
 from django.apps import apps
 from keycloak.exceptions import KeycloakError
 
-from core.keycloak_impersonation import get_auth_token, release_auth_token
 from data_lineage import urns
 from data_product.models import DataProduct
+from utils.keycloak_auth import get_keycloak_openid
 
 from .datasets import logical_dataset_urn, port_names
 from .emitters import owners, portal_url
@@ -85,27 +84,31 @@ class Snapshot:
 # -- reading Superset ------------------------------------------------------
 
 
-def subject() -> str:
-    return (os.getenv("SUPERSET_USER") or "").strip()
-
-
 @contextmanager
 def _session() -> Iterator[dict]:
     try:
-        tokens = get_auth_token(requested_subject=subject())
-    except (KeycloakError, KeyError) as exc:
-        raise SupersetUnreadable(f"the token exchange failed: {type(exc).__name__}") from exc
+        keycloak = get_keycloak_openid()
+        tokens = keycloak.token(grant_type="client_credentials")
+    except KeycloakError as exc:
+        raise SupersetUnreadable(f"the client-credentials grant failed: {type(exc).__name__}") from exc
     try:
-        access = (tokens or {}).get("access_token")
+        access = tokens.get("access_token") if isinstance(tokens, dict) else None
         if not access:
-            raise SupersetUnreadable("the token exchange answered no access token")
+            raise SupersetUnreadable("the client-credentials grant answered no access token")
         yield {"Authorization": f"Bearer {access}", "Content-Type": "application/json"}
     finally:
-        release_auth_token(tokens)
+        refresh_token = tokens.get("refresh_token") if isinstance(tokens, dict) else None
+        if refresh_token:
+            try:
+                keycloak.logout(refresh_token)
+            except Exception:
+                logger.warning("Could not close the backend service account's Keycloak session", exc_info=True)
 
 
 def _page(headers: dict, kind: str, columns: List[str], page: int) -> Tuple[List[dict], int]:
-    spec = {"columns": columns, "order_column": "id", "order_direction": "asc", "page": page, "page_size": PAGE_SIZE}
+    # Superset 6.1 refuses ordering by id on these lists, so pages come in its
+    # default order; _listing checks that no row moved between pages.
+    spec = {"columns": columns, "page": page, "page_size": PAGE_SIZE}
     try:
         response = requests.get(
             f"{os.getenv('SUPERSET_BASE_URL')}/{kind}/",
@@ -183,10 +186,14 @@ def _valid_row(kind: str, row: object) -> bool:
 
 
 def _listing(headers: dict, kind: str, columns: List[str]) -> Dict[int, dict]:
-    """Every row of one kind, page by page in id order."""
+    """Every row of one kind, page by page.
+
+    A row that moves between pages (an edit reorders the default listing, a
+    delete shifts it) shows up twice or not at all; a repeated id, a count
+    that changes or a total that does not match the count fails the read.
+    """
     rows: Dict[int, dict] = {}
     count = None
-    last_id = None
     for page in range(MAX_PAGES + 1):
         batch, page_count = _page(headers, kind, columns, page)
         if count is None:
@@ -194,10 +201,9 @@ def _listing(headers: dict, kind: str, columns: List[str]) -> Dict[int, dict]:
         elif page_count != count:
             raise SupersetUnreadable(f"/{kind}/ count changed while it was being read")
         for row in batch:
-            if last_id is not None and row["id"] <= last_id:
-                raise SupersetUnreadable(f"/{kind}/ ids are not strictly increasing")
+            if row["id"] in rows:
+                raise SupersetUnreadable(f"/{kind}/ listed one id twice while it was being read")
             rows[row["id"]] = row
-            last_id = row["id"]
         if page == MAX_PAGES:
             if batch:
                 raise SupersetUnreadable(f"/{kind}/ lists more than {MAX_PAGES * PAGE_SIZE} rows")
@@ -210,12 +216,9 @@ def _listing(headers: dict, kind: str, columns: List[str]) -> Dict[int, dict]:
 
 
 def read() -> Optional[Snapshot]:
-    """Every dashboard, chart and dataset; None when Superset is off or has no backend login configured."""
+    """Every dashboard, chart and dataset; None when Superset is off."""
     if not apps.is_installed(MODULE) or not os.getenv("SUPERSET_BASE_URL"):
         logger.info("Superset is off; dashboards and charts are not emitted")
-        return None
-    if not subject():
-        logger.warning("SUPERSET_USER is not set; dashboards and charts are not emitted and none is retired")
         return None
     if not _connection():
         raise SupersetUnreadable("SUPERSET_SPEEDYMESH_DB_NAME is missing or blank")

@@ -3,8 +3,9 @@ import { Status } from '@/common/components/ui/Status';
 import type { SearchHit } from '../interface';
 import { searchHitActions } from '../utils/grouping';
 import { HIT_TYPE_ICONS } from './hitTypes';
+import HitMatchLine from './HitMatchLine';
 
-/** One hit: type icon, name, owner, team, domain, tags, lock and action. */
+/** One hit: type icon, name, owner, team, domain, match, tags, lock and action. */
 export default function SearchHitRow({ hit }: { hit: SearchHit }) {
   const { t } = useTranslation();
   const Icon = HIT_TYPE_ICONS[hit.type];
@@ -30,6 +31,7 @@ export default function SearchHitRow({ hit }: { hit: SearchHit }) {
             {meta.join(' · ')}
           </p>
         )}
+        <HitMatchLine hit={hit} />
         {hit.tags.length > 0 && (
           <div className="mt-1.5 flex flex-wrap gap-1">
             {hit.tags.map((tag) => (

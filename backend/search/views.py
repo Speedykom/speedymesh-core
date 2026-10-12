@@ -55,6 +55,8 @@ class Params:
     owner: Optional[str]
     page: int
     page_size: int
+    # Only the products the caller or one of the caller's teams holds (a list page's own and team tabs).
+    held: bool = False
 
 
 def _csv(value) -> List[str]:
@@ -85,7 +87,11 @@ def parse(query_params) -> Params:
     if page < 1 or page_size < 1:
         raise ValueError("page and page_size must be at least 1")
     owner = str(query_params.get("owner") or "").strip() or None
-    return Params(query, types, domain, _csv(query_params.get("tags")), owner, page, min(page_size, MAX_PAGE_SIZE))
+    held = str(query_params.get("held") or "").strip().lower()
+    if held not in ("", "0", "1", "true", "false"):
+        raise ValueError("held must be true or false")
+    tags = _csv(query_params.get("tags"))
+    return Params(query, types, domain, tags, owner, page, min(page_size, MAX_PAGE_SIZE), held=held in ("1", "true"))
 
 
 def owner_id_of(username: str) -> Optional[str]:
@@ -291,11 +297,15 @@ class SearchView(APIView):
         else:
             candidates, provider = collect(params.query, filters, types)
         hits = results.build(candidates, caller, params.query)
+        # Decided after authorization: only authorized hits past the bound prove "more than the bound",
+        # so a total never says that dropped hits exist. Before the held filter, so a held list cut by
+        # the bound still says it was cut.
+        truncated = len(hits) > CANDIDATE_BOUND
+        if params.held:
+            # The hit past the bound only proves there are more; it is not one of the bounded hits.
+            hits = [hit for hit in hits[:CANDIDATE_BOUND] if results.held_by(hit, caller)]
         page = hits[(params.page - 1) * params.page_size : params.page * params.page_size]
         results.settle_rows(page, caller)
-        # Decided after authorization: only authorized hits past the bound prove "more than the bound",
-        # so a total never says that dropped hits exist.
-        truncated = len(hits) > CANDIDATE_BOUND
         return Response(
             {
                 "query": params.query,

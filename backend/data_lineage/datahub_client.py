@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import os
 import threading
-from typing import Any, Optional
+from typing import Any, Optional, Tuple
 from urllib.parse import quote
 
 import requests
@@ -38,6 +38,10 @@ class DataHubUnavailable(DataHubError):
 
 class DataHubAuthError(DataHubUnavailable):
     pass
+
+
+class DataHubTooMany(DataHubError):
+    """More relationships than a caller is bounded to read; a partial list must not pass for the whole."""
 
 
 class _TokenCache:
@@ -303,24 +307,49 @@ class DataHubClient:
 
         if resp.status_code in (401, 403):
             raise DataHubAuthError(f"GMS rejected credentials ({resp.status_code}) for GraphQL")
-        if resp.status_code >= 500:
+        if resp.status_code != 200:
+            # A throttle, a bad request or a server error is a failed read, never an empty answer.
             raise DataHubUnavailable(f"GraphQL {resp.status_code}")
         try:
             body = resp.json()
         except ValueError as exc:
             raise DataHubUnavailable("Invalid JSON from GraphQL") from exc
-
+        if not isinstance(body, dict):
+            raise DataHubUnavailable("GraphQL answered something other than an object")
         if body.get("errors"):
-            logger.warning("GraphQL returned errors: %s", body["errors"])
+            # Partial data next to errors would pass for the whole answer.
+            raise DataHubUnavailable(f"GraphQL errors: {body['errors']}")
         return body.get("data") or {}
 
-    def get_relationships(self, urn: str, types: list, direction: str = "INCOMING", count: int = 100) -> list:
+    def get_relationships(
+        self, urn: str, types: list, direction: str = "INCOMING", count: int = 100, start: int = 0
+    ) -> list:
+        return self._relationship_page(urn, types, direction, count, start)[0]
+
+    def get_all_relationships(
+        self, urn: str, types: list, direction: str = "INCOMING", page: int = 100, bound: int = 500
+    ) -> list:
+        """Every relationship of these types, page by page; DataHubTooMany past ``bound``."""
+        found: list = []
+        start = 0
+        while True:
+            rows, total = self._relationship_page(urn, types, direction, page, start)
+            if (total or 0) > bound or len(found) + len(rows) > bound:
+                raise DataHubTooMany(f"{urn} has more than {bound} {'/'.join(types)} relationships")
+            found.extend(rows)
+            start += page
+            if len(rows) < page or (total is not None and start >= total):
+                return found
+
+    def _relationship_page(
+        self, urn: str, types: list, direction: str, count: int, start: int
+    ) -> Tuple[list, Optional[int]]:
         query = (
             "query rel($urn: String!, $types: [String!]!, $direction: RelationshipDirection!, "
-            "$count: Int!) {\n"
+            "$start: Int!, $count: Int!) {\n"
             "  entity(urn: $urn) {\n"
             "    urn\n"
-            "    relationships(input: {types: $types, direction: $direction, start: 0, count: $count}) {\n"
+            "    relationships(input: {types: $types, direction: $direction, start: $start, count: $count}) {\n"
             "      total\n"
             "      relationships { type direction entity { urn type } }\n"
             "    }\n"
@@ -333,9 +362,11 @@ class DataHubClient:
                 "urn": urn,
                 "types": types,
                 "direction": direction,
+                "start": start,
                 "count": count,
             },
         )
         entity = data.get("entity") or {}
         rel = entity.get("relationships") or {}
-        return rel.get("relationships") or []
+        total = rel.get("total")
+        return rel.get("relationships") or [], total if isinstance(total, int) else None

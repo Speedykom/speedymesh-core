@@ -44,6 +44,9 @@ import secureLocalStorage from 'react-secure-storage';
 import Pagination from '@/common/components/ui/Pagination';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import Button from '@/common/components/ui/Button';
+import ListSearchResults from '@/modules/search/components/ListSearchResults';
+import { MIN_QUERY_LENGTH } from '@/modules/search/components/SearchPalette';
+import { normalizeListQuery } from '@/modules/search/utils/listSearch';
 
 function GrantedProductCard({
   resourceId,
@@ -156,13 +159,20 @@ export default function DataProductList() {
     setCurrentPage(1);
   }, [searchQuery]);
 
-  const { data: DataProduct, isError } = useListDataProductsQuery({
-    page: currentPage,
-    filter,
-    tab: activeTab,
-    tags: selectedTags.join(','),
-    search: searchQuery,
-  });
+  // A query goes to the global search, kept to the products the caller or
+  // the caller's teams hold; without one the page keeps its tabs.
+  const query = normalizeListQuery(searchQuery);
+  const searching = query.length >= MIN_QUERY_LENGTH;
+  const { data: DataProduct, isError } = useListDataProductsQuery(
+    {
+      page: currentPage,
+      filter,
+      tab: activeTab,
+      tags: selectedTags.join(','),
+      search: query,
+    },
+    { skip: searching }
+  );
 
   const { data: myAccessRequests } = useGetMyAccessRequestsQuery();
   const grantedProducts = useMemo(
@@ -170,10 +180,10 @@ export default function DataProductList() {
       (myAccessRequests?.requests ?? []).filter(
         (r) =>
           r.status === 'APPROVED' &&
-          (!searchQuery ||
-            r.resource.name.toLowerCase().includes(searchQuery.toLowerCase()))
+          (!query ||
+            r.resource.name.toLowerCase().includes(query.toLowerCase()))
       ),
-    [myAccessRequests, searchQuery]
+    [myAccessRequests, query]
   );
 
   const PAGE_SIZE = 6;
@@ -183,27 +193,36 @@ export default function DataProductList() {
     currentPage * PAGE_SIZE
   );
 
-  const { data: myTabCount } = useListDataProductsQuery({
-    page: 1,
-    filter,
-    tab: '2',
-    tags: selectedTags.join(','),
-    search: searchQuery,
-  });
-  const { data: teamTabCount } = useListDataProductsQuery({
-    page: 1,
-    filter,
-    tab: '3',
-    tags: selectedTags.join(','),
-    search: searchQuery,
-  });
-  const { data: orgTabCount } = useListDataProductsQuery({
-    page: 1,
-    filter,
-    tab: '4',
-    tags: selectedTags.join(','),
-    search: searchQuery,
-  });
+  const { data: myTabCount } = useListDataProductsQuery(
+    {
+      page: 1,
+      filter,
+      tab: '2',
+      tags: selectedTags.join(','),
+      search: query,
+    },
+    { skip: searching }
+  );
+  const { data: teamTabCount } = useListDataProductsQuery(
+    {
+      page: 1,
+      filter,
+      tab: '3',
+      tags: selectedTags.join(','),
+      search: query,
+    },
+    { skip: searching }
+  );
+  const { data: orgTabCount } = useListDataProductsQuery(
+    {
+      page: 1,
+      filter,
+      tab: '4',
+      tags: selectedTags.join(','),
+      search: query,
+    },
+    { skip: searching }
+  );
 
   const {
     data: permissionsData,
@@ -294,9 +313,7 @@ export default function DataProductList() {
   );
 
   const filteredProducts = sortedProducts
-    .filter((p) =>
-      (p.name ?? '').toLowerCase().includes(searchQuery.toLowerCase())
-    )
+    .filter((p) => (p.name ?? '').toLowerCase().includes(query.toLowerCase()))
     .filter((p) => {
       if (filter === 'all') return true;
       return p.access_type === filter;
@@ -410,7 +427,7 @@ export default function DataProductList() {
     ? ((orgTabCount as any)?.total_count ?? 0)
     : ((teamTabCount as any)?.total_count ?? 0);
 
-  const showMergeButton = canShowMergeButton && !isMergeMode;
+  const showMergeButton = canShowMergeButton && !isMergeMode && !searching;
 
   return (
     <div className="min-h-full">
@@ -499,7 +516,7 @@ export default function DataProductList() {
 
           {/* Filters dropdown */}
           <FilterPanel
-            className="w-full sm:w-auto"
+            className={searching ? 'hidden' : 'w-full sm:w-auto'}
             label={t('dataProduct.list.filtersButton', {
               defaultValue: 'Filters',
             })}
@@ -579,16 +596,17 @@ export default function DataProductList() {
             ]}
           />
 
-          {/* Grid/list toggle — stretch fills the row on mobile, matching
-              the other buttons; sm:w-auto + no stretch effect at rest
-              width reverts to its compact natural size on desktop. */}
-          <div className="w-full sm:w-auto">
-            <GridListToggle value={viewMode} onChange={setViewMode} stretch />
-          </div>
+          {!searching && (
+            <div className="w-full sm:w-auto">
+              <GridListToggle value={viewMode} onChange={setViewMode} stretch />
+            </div>
+          )}
         </div>
       </div>
 
-      {permissionsLoading ? (
+      {searching ? (
+        <ListSearchResults q={query} type="data_product" held />
+      ) : permissionsLoading ? (
         <div className="bg-white rounded-[16px] border border-gray-200 min-h-[200px] flex items-center justify-center">
           <PageLoader />
         </div>
@@ -687,14 +705,14 @@ export default function DataProductList() {
               <EmptyState
                 icon={Database}
                 title={
-                  searchQuery
+                  query
                     ? t('dataProduct.list.noSearchResults', {
-                        query: searchQuery,
+                        query,
                       })
                     : t('dataProduct.list.noGrantedAccess')
                 }
                 description={
-                  searchQuery
+                  query
                     ? t('dataProduct.list.tryDifferentSearch')
                     : t('dataProduct.list.noGrantedAccessDesc')
                 }
@@ -775,16 +793,16 @@ export default function DataProductList() {
               /* Empty state — tab-aware */
               (() => {
                 const isTeamOrOrgTab = activeTab === thirdTabValue;
-                const emptyTitle = searchQuery
+                const emptyTitle = query
                   ? t('dataProduct.list.noSearchResults', {
-                      query: searchQuery,
+                      query,
                     })
                   : isTeamOrOrgTab && isOrgAdmin
                     ? t('dataProduct.list.noProductsCreatedByOrg')
                     : isTeamOrOrgTab
                       ? t('dataProduct.list.noProductsCreatedByTeam')
                       : t('dataProduct.list.noProductsCreatedByMe');
-                const emptyDesc = searchQuery
+                const emptyDesc = query
                   ? t('dataProduct.list.tryDifferentSearch', {
                       defaultValue: 'Try a different search term.',
                     })

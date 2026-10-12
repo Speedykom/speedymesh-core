@@ -3,6 +3,7 @@ API layer exposing composed DataHub lineage for data products.
 """
 
 import logging
+from typing import Callable, Dict, List
 
 from django.shortcuts import get_object_or_404
 from drf_yasg import openapi
@@ -12,12 +13,44 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from data_product.models import DataProduct
+from search import superset
 from utils.keycloak_auth import DataProductScope, user_has_dp_permission
 
 from .datahub_client import DataHubNotConfigured
+from .graph import LineageGraphBuilder, Viewer
 from .lineage import LineageService
 
 logger = logging.getLogger(__name__)
+
+# The scope a token must hold for a consumer kind to be listed at all (search.results.SCOPE_OF).
+_LIST_SCOPES = {"dashboard": "dashboard:read", "chart": "chart:read"}
+
+
+def viewer_of(request) -> Viewer:
+    """What the caller may see among a product's consumers.
+
+    Charts and dashboards: the token must hold the listing scope and
+    Superset must list the asset for the caller, read with the caller's own
+    exchanged token exactly as the search reads it. Downstream products: the
+    view scope on the product. Nothing else is shown.
+    """
+    granted = frozenset(getattr(request, "keycloak_scopes", None) or ())
+
+    def listed(kind: str) -> Callable[[List[str]], Dict[str, str]]:
+        if _LIST_SCOPES[kind] not in granted:
+            return lambda ids: {}
+        return lambda ids: superset.listed_among(kind, ids) if ids else {}
+
+    def may_view_product(product_id: str) -> bool:
+        try:
+            return user_has_dp_permission(request, product_id, DataProductScope.VIEW)
+        except Exception:
+            # A permission lookup that fails grants nothing.
+            logger.warning("View scope lookup on downstream product %s failed; it is left out", product_id)
+            return False
+
+    return Viewer(charts=listed("chart"), dashboards=listed("dashboard"), may_view_product=may_view_product)
+
 
 _LINEAGE_RESPONSE = openapi.Response(
     description="Composed end-to-end lineage for the data product.",
@@ -61,6 +94,48 @@ _LINEAGE_RESPONSE = openapi.Response(
                     "datahub_available": True,
                 },
             },
+            # The graph read from DataHub (source "datahub"), or the fixed stages above in the same
+            # lanes (source "fixed_stages", with the reason). Charts, dashboards and downstream
+            # products are only those the caller may see.
+            "graph": {
+                "source": "datahub",
+                "fallback_reason": None,
+                "lanes": ["sources", "pipeline", "storage", "product", "consumers"],
+                "nodes": [
+                    {
+                        "id": "urn:li:chart:(superset,12)",
+                        "urn": "urn:li:chart:(superset,12)",
+                        "lane": "consumers",
+                        "type": "chart",
+                        "subtype": None,
+                        "name": "Cases by week",
+                        "platform": "superset",
+                        "description": None,
+                        "owners": [
+                            {
+                                "urn": "urn:li:corpuser:amina",
+                                "name": "Amina Diallo",
+                                "kind": "user",
+                                "type": "TECHNICAL_OWNER",
+                            }
+                        ],
+                        "team": {"urn": "urn:li:corpGroup:health-team", "name": "Health Team"},
+                        "domain": {"urn": "urn:li:domain:1f2e...", "name": "Health"},
+                        "tags": ["measles"],
+                        "status": "ok",
+                        "last_changed": "2026-10-07T08:00:00+00:00",
+                        "portal_url": "/charts/12",
+                    }
+                ],
+                "edges": [
+                    {
+                        "from": "urn:li:dataProduct:8f1c...",
+                        "to": "urn:li:chart:(superset,12)",
+                        "relationship": "CONSUMED_BY",
+                    }
+                ],
+                "impact": {"charts": 1, "dashboards": 0, "products": 0},
+            },
         }
     },
 )
@@ -80,6 +155,7 @@ class _BaseLineageView(APIView):
                 {"error": "DataHub GMS is not configured (DATAHUB_BASE_URL_GMS / DATAHUB_TOKEN_GMS missing)."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
+        document["graph"] = LineageGraphBuilder(viewer=viewer_of(request)).build(data_product, document)
         return Response(document, status=status.HTTP_200_OK)
 
 

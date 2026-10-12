@@ -27,7 +27,7 @@ from datahub.reconcile import (
 
 logger = logging.getLogger(__name__)
 
-SUPERSET_NOT_CONFIGURED = "Superset is off, or SUPERSET_BASE_URL or SUPERSET_USER is not set"
+SUPERSET_NOT_CONFIGURED = "Superset is off, or SUPERSET_BASE_URL is not set"
 
 
 class Command(BaseCommand):

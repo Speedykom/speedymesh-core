@@ -27,6 +27,8 @@ interface CatalogCardProps {
   /** Off when the request endpoint is not offered for this product. */
   canRequestAccess?: boolean;
   variant?: 'grid' | 'list';
+  /** Where a search hit matched, under the purpose. */
+  matchLine?: React.ReactNode;
 }
 
 export default function CatalogCard({
@@ -48,10 +50,12 @@ export default function CatalogCard({
   onRequestAccess,
   canRequestAccess = true,
   variant = 'grid',
+  matchLine,
 }: CatalogCardProps) {
   const { t } = useTranslation();
   const router = useRouter();
 
+  const showPurpose = Boolean(purpose) && variant === 'grid';
   const isLocked = (accessType !== 'public' || viewOnly) && !hasFullAccess;
 
   // The badges get a row of their own so the title keeps its full width.
@@ -198,12 +202,19 @@ export default function CatalogCard({
       // to two lines instead of one; EntityCard keeps the full name on hover.
       className="[&_h3]:line-clamp-2 [&_h3]:whitespace-normal [&_h3]:break-words"
       metadata={metadata}
+      listContent={matchLine}
       secondaryAction={secondaryAction}
     >
-      {purpose && variant === 'grid' && (
-        <p className="text-[12px] text-gray-500 leading-[1.5] line-clamp-2">
-          {purpose}
-        </p>
+      {/* One child or none: EntityCard spaces the body only when it has one. */}
+      {(showPurpose || matchLine) && (
+        <>
+          {showPurpose && (
+            <p className="text-[12px] text-gray-500 leading-[1.5] line-clamp-2">
+              {purpose}
+            </p>
+          )}
+          {matchLine}
+        </>
       )}
     </EntityCard>
   );

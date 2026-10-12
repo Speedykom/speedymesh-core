@@ -400,6 +400,82 @@ export interface LineageDataProductContext {
   is_published_to_dataspace?: boolean;
 }
 
+export type LineageLane =
+  | 'sources'
+  | 'pipeline'
+  | 'storage'
+  | 'product'
+  | 'consumers';
+
+export type LineageGraphNodeType =
+  | 'source'
+  | 'dataFlow'
+  | 'dataJob'
+  | 'dataset'
+  | 'dataProduct'
+  | 'dataContract'
+  | 'chart'
+  | 'dashboard'
+  | 'stage';
+
+export interface LineageOwner {
+  urn: string | null;
+  name: string | null;
+  kind: 'user' | 'group';
+  type: string | null;
+}
+
+export interface LineageNamedRef {
+  urn: string | null;
+  name: string | null;
+}
+
+/** One card of the lineage graph, read from DataHub (or the fixed stages). */
+export interface LineageGraphNode {
+  id: string;
+  urn: string | null;
+  lane: LineageLane;
+  type: LineageGraphNodeType | string;
+  subtype: string | null;
+  name: string;
+  platform: string;
+  description: string | null;
+  owners: LineageOwner[];
+  team: LineageNamedRef | null;
+  domain: LineageNamedRef | null;
+  tags: string[];
+  status: 'ok' | 'removed' | 'not_catalogued' | 'unknown' | string;
+  last_changed: string | null;
+  portal_url: string | null;
+  ports?: { urn: string; name: string }[];
+  /** The port a logical dataset (subtype logical) stands for. */
+  port?: string;
+  /** The flow card that visually contains this task. */
+  flow_id?: string;
+  hop?: LineageHopDetail;
+  contract?: {
+    id: string;
+    version: string;
+    status: string;
+    last_validation: { result: string; time: string } | null;
+  };
+}
+
+export interface LineageGraphEdge {
+  from: string;
+  to: string;
+  relationship: string;
+}
+
+export interface LineageGraph {
+  source: 'datahub' | 'fixed_stages';
+  fallback_reason: string | null;
+  lanes: LineageLane[];
+  nodes: LineageGraphNode[];
+  edges: LineageGraphEdge[];
+  impact: { charts: number; dashboards: number; products: number };
+}
+
 export interface DataProductLineageResponse {
   data_product: LineageDataProductContext;
   lineage: {
@@ -408,4 +484,6 @@ export interface DataProductLineageResponse {
     edges: LineageEdge[];
     summary: LineageSummary;
   };
+  /** Absent from a backend older than the graph. */
+  graph?: LineageGraph;
 }

@@ -22,7 +22,9 @@ export type SearchMatchField =
   | 'tag'
   | 'description'
   | 'schema_field'
-  | 'port';
+  | 'port'
+  | 'flow'
+  | 'task';
 
 export interface SearchNamed {
   id: string;
@@ -76,4 +78,6 @@ export interface SearchParams {
   owner?: string;
   page?: number;
   pageSize?: number;
+  /** Only products the caller or one of the caller's teams holds. */
+  held?: boolean;
 }

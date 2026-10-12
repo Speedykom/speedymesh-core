@@ -9,6 +9,8 @@ import type { SearchResponse } from '@/modules/search/interface';
 import type { SearchUrlState } from '@/modules/search/utils/url';
 import { catalogCardFromHit } from '@/modules/search/utils/catalog';
 import SearchFacets from '@/modules/search/components/SearchFacets';
+import HitMatchLine from '@/modules/search/components/HitMatchLine';
+import { hitMatch } from '@/modules/search/utils/match';
 import CatalogCard from './CatalogCard';
 
 interface CatalogSearchResultsProps {
@@ -51,7 +53,7 @@ export default function CatalogSearchResults({
     () =>
       (currentData?.results ?? []).flatMap((hit) => {
         const card = catalogCardFromHit(hit);
-        return card ? [card] : [];
+        return card ? [{ card, hit }] : [];
       }),
     [currentData]
   );
@@ -109,7 +111,7 @@ export default function CatalogSearchResults({
                 : 'flex flex-col gap-3'
             }
           >
-            {hitCards.map((card) => (
+            {hitCards.map(({ card, hit }) => (
               <CatalogCard
                 key={card.productId}
                 productId={card.productId}
@@ -129,6 +131,9 @@ export default function CatalogSearchResults({
                   onRequestAccess({ id: card.productId, name: card.name })
                 }
                 variant={viewMode}
+                matchLine={
+                  hitMatch(hit) ? <HitMatchLine hit={hit} /> : undefined
+                }
               />
             ))}
           </div>

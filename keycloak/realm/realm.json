@@ -763,7 +763,8 @@
       "requiredActions": [],
       "realmRoles": ["default-roles-stack"],
       "clientRoles": {
-        "${KEYCLOAK_CLIENT_ID}": ["uma_protection"]
+        "${KEYCLOAK_CLIENT_ID}": ["uma_protection"],
+        "superset": ["superset_admin"]
       },
       "notBefore": 0,
       "groups": []

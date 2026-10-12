@@ -13,6 +13,9 @@ import { EmptyState } from '@/common/components/ui/EmptyState';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import Button from '@/common/components/ui/Button';
 import { ModuleGate } from '@/common/components/ui/ModuleGate';
+import ListSearchResults from '@/modules/search/components/ListSearchResults';
+import { MIN_QUERY_LENGTH } from '@/modules/search/components/SearchPalette';
+import { normalizeListQuery } from '@/modules/search/utils/listSearch';
 
 type StatusFilter = 'all' | 'published' | 'draft';
 type SortOption = 'default' | 'title_asc' | 'title_desc';
@@ -20,7 +23,13 @@ type SortOption = 'default' | 'title_asc' | 'title_desc';
 const EnabledDashboardList = () => {
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
-  const { data, isFetching } = useGetDashboardsQuery(searchQuery);
+  // A query goes to the global search, which matches more than the title;
+  // without one the page keeps Superset's own listing and its filters.
+  const query = normalizeListQuery(searchQuery);
+  const searching = query.length >= MIN_QUERY_LENGTH;
+  const { data, isFetching } = useGetDashboardsQuery(query, {
+    skip: searching,
+  });
 
   const [, setCurrentPage] = useState(1);
   const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);
@@ -79,7 +88,7 @@ const EnabledDashboardList = () => {
   }, [data?.result, statusFilter, showOnlyFavorites, favoriteStatuses, sortBy]);
 
   const hasActiveFilters =
-    !!searchQuery ||
+    !!query ||
     statusFilter !== 'all' ||
     showOnlyFavorites ||
     sortBy !== 'default';
@@ -122,7 +131,6 @@ const EnabledDashboardList = () => {
             value={searchQuery}
             onChange={setSearchQuery}
             placeholder={t('dashboardFeature.searchPlaceholder')}
-            debounceMs={0}
             isLoading={isFetching}
           />
         </div>
@@ -149,7 +157,7 @@ const EnabledDashboardList = () => {
             size="lg"
             icon={showOnlyFavorites ? StarSolid : StarOutline}
             onClick={() => setShowOnlyFavorites(!showOnlyFavorites)}
-            className="flex-1 sm:flex-none"
+            className={searching ? 'hidden' : 'flex-1 sm:flex-none'}
           >
             {showOnlyFavorites
               ? t('dashboardFeature.showAll')
@@ -157,7 +165,7 @@ const EnabledDashboardList = () => {
           </Button>
 
           <FilterPanel
-            className="flex-1 sm:flex-none"
+            className={searching ? 'hidden' : 'flex-1 sm:flex-none'}
             activeCount={
               (statusFilter !== 'all' ? 1 : 0) + (sortBy !== 'default' ? 1 : 0)
             }
@@ -219,7 +227,9 @@ const EnabledDashboardList = () => {
       </div>
 
       {/* ── Content ── */}
-      {isFetching ? (
+      {searching ? (
+        <ListSearchResults q={query} type="dashboard" />
+      ) : isFetching ? (
         <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
           <PageLoader />
         </div>
@@ -229,14 +239,14 @@ const EnabledDashboardList = () => {
           title={
             showOnlyFavorites
               ? t('dashboardFeature.noFavoriteDashboardsFound')
-              : searchQuery
-                ? t('dashboardFeature.noSearchResults', { query: searchQuery })
+              : query
+                ? t('dashboardFeature.noSearchResults', { query })
                 : t('dashboardFeature.noDashboardsFound')
           }
           description={
             showOnlyFavorites
               ? t('dashboardFeature.noFavoriteDashboardsDescription')
-              : searchQuery
+              : query
                 ? t('dashboardFeature.tryDifferentSearch')
                 : t('dashboardFeature.noDashboardsDescription')
           }

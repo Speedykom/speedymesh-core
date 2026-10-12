@@ -27,6 +27,12 @@ import { EmptyState } from '@/common/components/ui/EmptyState';
 import Pagination from '@/common/components/ui/Pagination';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import Modal from '@/common/components/ui/Modal';
+import ListSearchResults from '@/modules/search/components/ListSearchResults';
+import { MIN_QUERY_LENGTH } from '@/modules/search/components/SearchPalette';
+import {
+  listingRefetch,
+  normalizeListQuery,
+} from '@/modules/search/utils/listSearch';
 
 const SUCCESS_MESSAGE_KEYS = {
   create: 'pipeline.add.pipelineCreatedSuccessfully',
@@ -64,13 +70,20 @@ export const MyPipelines = () => {
   };
   const defaultPageSize = 6;
 
-  const { data, refetch, isFetching } = useGetAllPipelinesQuery({
-    page: currentPage,
-    pageSize: defaultPageSize,
-    search: search.length >= 2 ? search : undefined,
-    filter_field: filterField,
-    filter_value: filterValue,
-  });
+  // A query goes to the global search, which lists the caller's own
+  // pipelines as this page does; without one the page keeps its listing.
+  const query = normalizeListQuery(search);
+  const searching = query.length >= MIN_QUERY_LENGTH;
+  const { data, refetch, isFetching } = useGetAllPipelinesQuery(
+    {
+      page: currentPage,
+      pageSize: defaultPageSize,
+      search: query.length >= 2 ? query : undefined,
+      filter_field: filterField,
+      filter_value: filterValue,
+    },
+    { skip: searching }
+  );
 
   const { data: countAll } = useGetAllPipelinesQuery({ page: 1, pageSize: 1 });
   const { data: countValid } = useGetAllPipelinesQuery({
@@ -93,7 +106,7 @@ export const MyPipelines = () => {
     data !== undefined &&
     pipelines.length === 0 &&
     !filterValue &&
-    !(search && search.length >= 2);
+    query.length < 2;
 
   const [savePipelineAsTemplate] = useUploadTemplateMutation();
 
@@ -156,13 +169,13 @@ export const MyPipelines = () => {
           </div>
         );
       }
-      if (filterValue || (search && search.length >= 2)) {
+      if (filterValue || query.length >= 2) {
         return (
           <EmptyState
             icon={Workflow}
             title={
-              search && search.length >= 2
-                ? t('dataPipelines.noSearchResults', { query: search })
+              query.length >= 2
+                ? t('dataPipelines.noSearchResults', { query })
                 : t('dataPipelines.noFilterResults')
             }
             description={t('dataPipelines.tryDifferentSearch')}
@@ -275,7 +288,7 @@ export const MyPipelines = () => {
           )}
 
           <FilterPanel
-            className="w-full sm:w-auto"
+            className={searching ? 'hidden' : 'w-full sm:w-auto'}
             activeCount={selectedFilter ? 1 : 0}
             onClear={() => {
               setSelectedFilter('');
@@ -324,26 +337,32 @@ export const MyPipelines = () => {
             ]}
           />
 
-          <div className="w-full sm:w-auto">
-            <GridListToggle value={viewMode} onChange={setViewMode} stretch />
-          </div>
+          {!searching && (
+            <div className="w-full sm:w-auto">
+              <GridListToggle value={viewMode} onChange={setViewMode} stretch />
+            </div>
+          )}
         </div>
       </div>
 
-      {renderCards()}
+      {searching ? (
+        <ListSearchResults q={query} type="pipeline" />
+      ) : (
+        renderCards()
+      )}
       <Pagination
+        className={searching ? 'hidden' : 'mt-4'}
         currentPage={currentPage}
         totalItems={data?.pagination?.total_items ?? 0}
         pageSize={data?.pagination?.page_size ?? defaultPageSize}
         onPageChange={setCurrentPage}
         isLoading={isFetching}
-        className="mt-4"
       />
 
       <CreatePipelineModal
         isOpen={createModalOpen}
         onClose={() => setCreateModalOpen(false)}
-        refetch={refetch}
+        refetch={listingRefetch(searching, refetch)}
         onSuccess={() => setSuccessAction('create')}
       />
 

@@ -21,6 +21,8 @@ interface EntityCardProps {
   status?: React.ReactNode;
   metadata: EntityCardMetaItem[];
   children?: React.ReactNode;
+  /** Optional content rendered only by the list variant. */
+  listContent?: React.ReactNode;
   primaryAction?: EntityCardPrimaryAction;
   secondaryAction?: React.ReactNode;
   onClick?: () => void;
@@ -41,6 +43,7 @@ export default function EntityCard({
   status,
   metadata,
   children,
+  listContent,
   primaryAction,
   secondaryAction,
   onClick,
@@ -88,6 +91,12 @@ export default function EntityCard({
           </h3>
           {status && <div className="flex-shrink-0">{status}</div>}
         </div>
+
+        {listContent && (
+          <div className="w-full min-w-0 sm:w-[200px] sm:flex-shrink-0">
+            {listContent}
+          </div>
+        )}
 
         {/* Metadata — wraps instead of being clipped once it can't fit
             alongside the title/actions columns. */}

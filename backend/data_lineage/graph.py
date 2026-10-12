@@ -1,0 +1,708 @@
+"""The lineage of a data product as a graph read from DataHub.
+
+Five lanes, left to right: the sources a pipeline reads, the pipeline (the
+Airflow flow and its tasks, the Hop ``.hpl`` task among them), the storage
+it writes (the parquet object in MinIO, the ClickHouse table), the product
+with its logical datasets per port, and the consumers built on it (Superset
+charts and dashboards, other products downstream).
+
+Everything comes from DataHub relationships and aspects, starting at the
+product entity the backend emits:
+
+* the product's ``assets`` name its logical datasets and the flow of its DAG;
+* a logical dataset's ``upstreamLineage`` names the physical datasets behind it;
+* the flow's tasks are the jobs that are ``IsPartOf`` it, and each job's
+  ``dataJobInputOutput`` names what it reads and writes;
+* consumers point at the product's datasets: a chart ``Consumes`` a dataset,
+  a dashboard ``Contains`` a chart, another product's dataset is
+  ``DownstreamOf`` one of ours, another product's task ``Consumes`` one.
+
+Every node carries its owners and team from the DataHub ``ownership`` aspect.
+
+Nothing here decides access. The caller's own visibility does: a chart or
+dashboard is kept only when the caller's token may list that kind and
+Superset lists it for the caller, and a downstream product only when the
+caller holds the view scope on it. A consumer that cannot be checked is
+dropped. When DataHub is off, unreachable or does not know the product, the
+graph is built from the fixed stage template instead.
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from typing import Callable, Dict, Iterable, List, Optional
+from uuid import UUID
+
+from django.apps import apps
+
+from data_contract.models import DataContract
+from data_product.models import ValidationResult
+
+from . import urns
+from .datahub_client import DataHubClient, DataHubError, DataHubTooMany
+from .urns import logical_dataset_urn, port_names
+
+logger = logging.getLogger(__name__)
+
+LANE_SOURCES = "sources"
+LANE_PIPELINE = "pipeline"
+LANE_STORAGE = "storage"
+LANE_PRODUCT = "product"
+LANE_CONSUMERS = "consumers"
+LANES = [LANE_SOURCES, LANE_PIPELINE, LANE_STORAGE, LANE_PRODUCT, LANE_CONSUMERS]
+
+SOURCE_DATAHUB = "datahub"
+SOURCE_FIXED = "fixed_stages"
+
+STATUS_OK = "ok"
+STATUS_REMOVED = "removed"
+STATUS_NOT_CATALOGUED = "not_catalogued"
+# DataHub could not be asked, so whether it knows the entity is not known either.
+STATUS_UNKNOWN = "unknown"
+
+# The product's own status in the fallback, by the reason DataHub could not draw the graph.
+_FALLBACK_PRODUCT_STATUS = {
+    "product_not_in_datahub": STATUS_NOT_CATALOGUED,
+    "lineage_too_large": STATUS_OK,
+}
+
+LOGICAL_PLATFORM = "speedymesh"
+CHART_PREFIX = "urn:li:chart:(superset,"
+DASHBOARD_PREFIX = "urn:li:dashboard:(superset,"
+PRODUCT_PREFIX = "urn:li:dataProduct:"
+GROUP_PREFIX = "urn:li:corpGroup:"
+USER_PREFIX = "urn:li:corpuser:"
+
+# Where the portal opens a node; the DataHub UI is never linked (ADR 2026-10-06, section 2).
+PORTAL_PATHS = {
+    "dataProduct": "/data-products/{}",
+    "dataContract": "/data-contracts/{}",
+    "chart": "/charts/{}",
+    "dashboard": "/dashboards/{}",
+}
+
+# The fixed stage template's stages, by lane, for the fallback.
+_FIXED_LANES = {
+    "airflow": LANE_PIPELINE,
+    "hop": LANE_PIPELINE,
+    "minio": LANE_STORAGE,
+    "clickhouse": LANE_STORAGE,
+    "backend_db": LANE_PRODUCT,
+    "superset": LANE_CONSUMERS,
+}
+
+
+def product_urn(product_id) -> str:
+    """The urn the backend emits a product under (``datahub.emitters.product_urn``)."""
+    return f"{PRODUCT_PREFIX}{product_id}"
+
+
+def superset_id(urn: str, prefix: str) -> str:
+    """The Superset id in a chart or dashboard urn; empty for any other shape."""
+    if not urn.startswith(prefix) or not urn.endswith(")"):
+        return ""
+    name = urn[len(prefix) : -1].rsplit(".", 1)[-1]
+    return name if name.isdigit() else ""
+
+
+def dataset_platform(urn: str) -> str:
+    """The platform of a dataset urn, ``urn:li:dataset:(urn:li:dataPlatform:<p>,<name>,<env>)``."""
+    marker = "urn:li:dataPlatform:"
+    if marker not in urn:
+        return ""
+    return urn.split(marker, 1)[1].split(",", 1)[0]
+
+
+def dataset_name(urn: str) -> str:
+    """The name part of a dataset urn."""
+    parts = urn.rsplit(",", 2)
+    return parts[1] if len(parts) == 3 else urn
+
+
+def _iso(millis) -> Optional[str]:
+    try:
+        return datetime.fromtimestamp(int(millis) / 1000, tz=timezone.utc).isoformat()
+    except (TypeError, ValueError, OverflowError, OSError):
+        return None
+
+
+def _changed_at(info: dict) -> Optional[str]:
+    """The last-modified time an info aspect records, in either of DataHub's two shapes."""
+    stamp = (info or {}).get("lastModified")
+    if isinstance(stamp, dict) and isinstance(stamp.get("lastModified"), dict):
+        stamp = stamp["lastModified"]
+    if isinstance(stamp, dict):
+        return _iso(stamp.get("time"))
+    return None
+
+
+@dataclass
+class Viewer:
+    """What the caller may see among the consumers; everything answers nothing by default.
+
+    ``charts`` and ``dashboards`` map Superset ids to the titles Superset
+    lists for the caller; ``may_view_product`` answers for a product id.
+    """
+
+    charts: Callable[[List[str]], Dict[str, str]] = lambda ids: {}
+    dashboards: Callable[[List[str]], Dict[str, str]] = lambda ids: {}
+    may_view_product: Callable[[str], bool] = lambda product_id: False
+
+
+@dataclass
+class _Graph:
+    nodes: Dict[str, dict] = field(default_factory=dict)
+    edges: List[dict] = field(default_factory=list)
+
+    def add(self, node: dict) -> dict:
+        return self.nodes.setdefault(node["id"], node)
+
+    def link(self, upstream: str, downstream: str, relationship: str) -> None:
+        if upstream == downstream or upstream not in self.nodes or downstream not in self.nodes:
+            return
+        edge = {"from": upstream, "to": downstream, "relationship": relationship}
+        if not any(item["from"] == upstream and item["to"] == downstream for item in self.edges):
+            self.edges.append(edge)
+
+    def drop(self, node_id: str) -> None:
+        self.nodes.pop(node_id, None)
+        self.edges = [edge for edge in self.edges if node_id not in (edge["from"], edge["to"])]
+
+
+def _node(node_id: str, lane: str, node_type: str, name: str, platform: str, urn: Optional[str] = None) -> dict:
+    return {
+        "id": node_id,
+        "urn": urn,
+        "lane": lane,
+        "type": node_type,
+        "subtype": None,
+        "name": name,
+        "platform": platform,
+        "description": None,
+        "owners": [],
+        "team": None,
+        "domain": None,
+        "tags": [],
+        "status": STATUS_OK if urn else STATUS_NOT_CATALOGUED,
+        "last_changed": None,
+        "portal_url": None,
+    }
+
+
+def _summary(graph: _Graph, source: str, reason: Optional[str] = None) -> dict:
+    nodes = [node for lane in LANES for node in graph.nodes.values() if node["lane"] == lane]
+    consumers = [node for node in nodes if node["lane"] == LANE_CONSUMERS]
+    return {
+        "source": source,
+        "fallback_reason": reason,
+        "lanes": LANES,
+        "nodes": nodes,
+        "edges": graph.edges,
+        "impact": {
+            "charts": sum(1 for node in consumers if node["type"] == "chart"),
+            "dashboards": sum(1 for node in consumers if node["type"] == "dashboard"),
+            "products": sum(1 for node in consumers if node["type"] == "dataProduct"),
+        },
+    }
+
+
+class LineageGraphBuilder:
+    def __init__(
+        self,
+        client: Optional[DataHubClient] = None,
+        viewer: Optional[Viewer] = None,
+        enabled: Optional[bool] = None,
+    ) -> None:
+        # The manifest switches DataHub per deployment (DATAHUB_ENABLED installs the app).
+        # Off means configuration, not an outage: never call GMS, show the fixed stages.
+        self.enabled = apps.is_installed("datahub") if enabled is None else enabled
+        self.client = client or DataHubClient()
+        self.viewer = viewer or Viewer()
+        self._aspects: Dict[str, Optional[dict]] = {}
+        self._names: Dict[str, str] = {}
+
+    # -- entry point -------------------------------------------------------
+
+    def build(self, data_product, fixed_document: dict) -> dict:
+        """The graph from DataHub, or from the fixed stage document when DataHub cannot answer."""
+        if not self.enabled or not self.client.is_configured:
+            return self.fallback(data_product, fixed_document, "datahub_not_configured")
+        urn = product_urn(data_product.id)
+        try:
+            product = self.client.get_entity("dataproduct", urn)
+            if not product:
+                return self.fallback(data_product, fixed_document, "product_not_in_datahub")
+            return self._from_datahub(data_product, urn, product, fixed_document)
+        except DataHubTooMany as exc:
+            # A partial consumer list must not pass for the whole one.
+            logger.warning(
+                "Lineage graph of %s is past its bound and falls back to the fixed stages: %s", data_product.id, exc
+            )
+            return self.fallback(data_product, fixed_document, "lineage_too_large")
+        except DataHubError as exc:
+            logger.warning("Lineage graph of %s falls back to the fixed stages: %s", data_product.id, exc)
+            return self.fallback(data_product, fixed_document, "datahub_unavailable")
+
+    # -- DataHub -----------------------------------------------------------
+
+    def _from_datahub(self, data_product, urn: str, product: dict, fixed_document: dict) -> dict:
+        graph = _Graph()
+        self._aspects[urn] = product
+        properties = product.get("dataProductProperties") or {}
+        product_node = graph.add(
+            self._described(
+                _node(
+                    urn, LANE_PRODUCT, "dataProduct", properties.get("name") or data_product.name, LOGICAL_PLATFORM, urn
+                ),
+                product,
+            )
+        )
+        product_node["description"] = properties.get("description") or None
+        product_node["portal_url"] = PORTAL_PATHS["dataProduct"].format(data_product.id)
+        product_node["last_changed"] = data_product.last_update.isoformat() if data_product.last_update else None
+        product_node["ports"] = []
+
+        assets = [str((asset or {}).get("destinationUrn") or "") for asset in properties.get("assets") or []]
+        own_datasets: List[str] = []
+        for asset in assets:
+            if asset.startswith("urn:li:dataset:") and dataset_platform(asset) == LOGICAL_PLATFORM:
+                own_datasets.append(asset)
+                port = self._logical_node(asset, data_product.name)
+                product_node["ports"].append({"urn": asset, "name": port["port"]})
+                graph.add(port)
+                graph.link(asset, product_node["id"], "PART_OF")
+                for upstream in self._upstreams(asset):
+                    own_datasets.append(upstream)
+                    self._storage(graph, upstream, asset)
+            elif asset.startswith("urn:li:dataFlow:"):
+                self._pipeline(graph, asset)
+
+        self._product_contracts(graph, data_product, product_node)
+        self._hop_detail(graph, fixed_document)
+        self._connect_pipeline(graph)
+        self._fixed_sources(graph, fixed_document)
+        self._consumers(graph, urn, own_datasets, data_product)
+        return _summary(graph, SOURCE_DATAHUB)
+
+    def _aspects_of(self, entity_type: str, urn: str) -> Optional[dict]:
+        if urn not in self._aspects:
+            self._aspects[urn] = self.client.get_entity(entity_type, urn)
+        return self._aspects[urn]
+
+    def _upstreams(self, dataset_urn: str) -> List[str]:
+        aspects = self._aspects_of("dataset", dataset_urn) or {}
+        lineage = aspects.get("upstreamLineage") or {}
+        return [str(item.get("dataset")) for item in lineage.get("upstreams") or [] if item.get("dataset")]
+
+    def _dataset_node(self, urn: str, lane: str) -> dict:
+        aspects = self._aspects_of("dataset", urn)
+        platform = dataset_platform(urn)
+        node = _node(urn, lane, "dataset", dataset_name(urn), platform, urn)
+        node["subtype"] = {"s3": "parquet", "clickhouse": "table"}.get(platform)
+        if aspects is None:
+            node["status"] = STATUS_NOT_CATALOGUED
+            return node
+        properties = aspects.get("datasetProperties") or {}
+        node["name"] = properties.get("name") or node["name"]
+        node["description"] = properties.get("description") or None
+        node["last_changed"] = _changed_at(properties)
+        return self._described(node, aspects)
+
+    def _logical_node(self, urn: str, product_name: str) -> dict:
+        """One output port of the product: its logical dataset on the speedymesh platform."""
+        node = self._dataset_node(urn, LANE_PRODUCT)
+        node["subtype"] = "logical"
+        name = dataset_name(urn)
+        node["port"] = name[len(product_name) + 1 :] if name.startswith(f"{product_name}.") else name
+        return node
+
+    def _storage(self, graph: _Graph, urn: str, downstream: str) -> None:
+        """A physical dataset behind the product, and the physical datasets behind it in turn."""
+        known = urn in graph.nodes
+        graph.add(self._dataset_node(urn, LANE_STORAGE))
+        graph.link(urn, downstream, "UPSTREAM_OF")
+        if known:
+            return
+        for upstream in self._upstreams(urn):
+            if dataset_platform(upstream) == LOGICAL_PLATFORM:
+                continue
+            self._storage(graph, upstream, urn)
+
+    def _pipeline(self, graph: _Graph, flow_urn: str) -> None:
+        flow = self._aspects_of("dataflow", flow_urn)
+        info = (flow or {}).get("dataFlowInfo") or {}
+        node = _node(flow_urn, LANE_PIPELINE, "dataFlow", info.get("name") or flow_urn, urns.PLATFORM_AIRFLOW, flow_urn)
+        if flow is None:
+            node["status"] = STATUS_NOT_CATALOGUED
+        else:
+            node["description"] = info.get("description") or None
+            node["last_changed"] = _changed_at(info)
+            self._described(node, flow)
+        graph.add(node)
+        for rel in self.client.get_all_relationships(flow_urn, ["IsPartOf"], direction="INCOMING"):
+            job_urn = str(((rel or {}).get("entity") or {}).get("urn") or "")
+            if job_urn.startswith("urn:li:dataJob:"):
+                self._job(graph, job_urn, flow_urn)
+
+    def _job(self, graph: _Graph, job_urn: str, flow_urn: str) -> None:
+        aspects = self._aspects_of("datajob", job_urn)
+        job = aspects or {}
+        info = job.get("dataJobInfo") or {}
+        task_id = job_urn.rsplit(",", 1)[-1].rstrip(")")
+        node = _node(job_urn, LANE_PIPELINE, "dataJob", info.get("name") or task_id, urns.PLATFORM_AIRFLOW, job_urn)
+        if task_id.endswith(".hpl"):
+            node["subtype"] = "hop"
+            node["platform"] = "hop"
+        node["flow_id"] = flow_urn
+        node["description"] = info.get("description") or None
+        node["last_changed"] = _changed_at(info)
+        node["io"] = job.get("dataJobInputOutput") or {}
+        if aspects is None:
+            node["status"] = STATUS_NOT_CATALOGUED
+        graph.add(self._described(node, job))
+
+    def _connect_pipeline(self, graph: _Graph) -> None:
+        """Inputs become sources and task outputs meet storage."""
+        for job in [node for node in graph.nodes.values() if node["type"] == "dataJob"]:
+            io = job.pop("io", {})
+            for source in io.get("inputDatasets") or []:
+                source = str(source)
+                if source not in graph.nodes:
+                    graph.add(self._dataset_node(source, LANE_SOURCES))
+                graph.link(source, job["id"], "READ_BY")
+            for output in io.get("outputDatasets") or []:
+                output = str(output)
+                if output not in graph.nodes:
+                    graph.add(self._dataset_node(output, LANE_STORAGE))
+                graph.link(job["id"], output, "WRITES")
+
+    def _hop_detail(self, graph: _Graph, fixed_document: dict) -> None:
+        """Carry the already-parsed Hop document onto the matching graph task."""
+        detail = next(
+            (
+                node.get("hop")
+                for node in ((fixed_document or {}).get("lineage") or {}).get("nodes") or []
+                if node.get("stage") == "hop"
+            ),
+            None,
+        )
+        if not isinstance(detail, dict) or not detail.get("transform_count"):
+            return
+        hop = next((node for node in graph.nodes.values() if node.get("subtype") == "hop"), None)
+        if hop is not None:
+            hop["hop"] = detail
+
+    def _product_contracts(self, graph: _Graph, data_product, product_node: dict) -> None:
+        """Add one database-backed contract card beside each bound output port."""
+        ports = data_product.output_ports if isinstance(data_product.output_ports, list) else []
+        names = port_names(ports)
+        contract_ids = []
+        for port in ports:
+            raw = str((port or {}).get("dataContractId") or "").strip()
+            try:
+                contract_ids.append(str(UUID(raw)))
+            except (TypeError, ValueError, AttributeError):
+                contract_ids.append("")
+
+        contracts = {
+            str(contract.id): contract
+            for contract in DataContract.objects.filter(
+                id__in=[contract_id for contract_id in contract_ids if contract_id]
+            )
+        }
+        latest = {}
+        if contracts:
+            results = ValidationResult.objects.filter(
+                data_product=data_product,
+                data_contract_id__in=contracts,
+            ).order_by("-timestamp_end")
+            for result in results:
+                latest.setdefault(str(result.data_contract_id), result)
+
+        product_node.setdefault("ports", [])
+        known_ports = {port.get("urn") for port in product_node["ports"]}
+        for _port, name, contract_id in zip(ports, names, contract_ids, strict=True):
+            logical = logical_dataset_urn(data_product.name, name)
+            if logical not in graph.nodes:
+                node = _node(
+                    logical,
+                    LANE_PRODUCT,
+                    "dataset",
+                    f"{data_product.name}.{name}",
+                    LOGICAL_PLATFORM,
+                    logical,
+                )
+                node.update(subtype="logical", port=name, status=STATUS_NOT_CATALOGUED)
+                graph.add(node)
+            if logical not in known_ports:
+                product_node["ports"].append({"urn": logical, "name": name})
+                known_ports.add(logical)
+            graph.link(logical, product_node["id"], "PART_OF")
+
+            contract = contracts.get(contract_id)
+            if contract is None:
+                continue
+            node_id = f"urn:li:dataContract:{contract.id}-{name}"
+            validation = latest.get(contract_id)
+            node = _node(node_id, LANE_PRODUCT, "dataContract", contract.name, "datahub", node_id)
+            node.update(
+                subtype="contract",
+                portal_url=PORTAL_PATHS["dataContract"].format(contract.id),
+                last_changed=contract.contractCreatedTs.isoformat() if contract.contractCreatedTs else None,
+                contract={
+                    "id": str(contract.id),
+                    "version": contract.version,
+                    "status": contract.status,
+                    "last_validation": {
+                        "result": validation.result,
+                        "time": validation.timestamp_end.isoformat(),
+                    }
+                    if validation
+                    else None,
+                },
+            )
+            graph.add(node)
+            graph.link(node_id, logical, "GOVERNS")
+
+    def _fixed_sources(self, graph: _Graph, fixed_document: dict) -> None:
+        """The Hop pipeline's own inputs that DataHub does not list: an HTTP source system, an upload."""
+        hop_job = next((node for node in graph.nodes.values() if node.get("subtype") == "hop"), None)
+        target = hop_job or next((node for node in graph.nodes.values() if node["type"] == "dataFlow"), None)
+        if target is None:
+            return
+        for stage in ((fixed_document or {}).get("lineage") or {}).get("nodes") or []:
+            if not str(stage.get("stage") or "").startswith("hop_input_"):
+                continue
+            node_id = stage.get("urn") or f"source:{stage['stage']}"
+            if node_id not in graph.nodes:
+                node = _node(
+                    node_id, LANE_SOURCES, "source", stage.get("title") or node_id, stage.get("platform") or ""
+                )
+                node["urn"] = stage.get("urn")
+                node["status"] = STATUS_OK if stage.get("exists_in_datahub") else STATUS_NOT_CATALOGUED
+                node["description"] = (stage.get("context") or {}).get("role")
+                graph.add(node)
+            graph.link(node_id, target["id"], "READ_BY")
+
+    # -- consumers ---------------------------------------------------------
+
+    def _consumers(self, graph: _Graph, own_urn: str, own_datasets: Iterable[str], data_product) -> None:
+        own = set(own_datasets)
+        charts: Dict[str, str] = {}
+        dashboards: Dict[str, str] = {}
+        products: Dict[str, str] = {}
+        for dataset in own:
+            for rel in self.client.get_all_relationships(dataset, ["Consumes", "DownstreamOf"], direction="INCOMING"):
+                urn = str(((rel or {}).get("entity") or {}).get("urn") or "")
+                if superset_id(urn, CHART_PREFIX):
+                    charts[urn] = dataset
+                elif superset_id(urn, DASHBOARD_PREFIX):
+                    dashboards[urn] = dataset
+                elif urn.startswith("urn:li:dataJob:"):
+                    products.update(self._product_of_job(urn, data_product.name))
+                elif urn.startswith("urn:li:dataset:") and urn not in own:
+                    products.update(self._product_of_dataset(urn))
+
+        contains: Dict[str, List[str]] = {}
+        for chart in charts:
+            for rel in self.client.get_all_relationships(chart, ["Contains"], direction="INCOMING"):
+                urn = str(((rel or {}).get("entity") or {}).get("urn") or "")
+                if superset_id(urn, DASHBOARD_PREFIX):
+                    contains.setdefault(urn, []).append(chart)
+
+        visible_charts = self.viewer.charts([superset_id(urn, CHART_PREFIX) for urn in charts])
+        for urn in charts:
+            chart_id = superset_id(urn, CHART_PREFIX)
+            if chart_id not in visible_charts:
+                continue
+            self._consumer(graph, "chart", "chart", urn, chart_id, visible_charts[chart_id])
+            graph.link(own_urn, urn, "CONSUMED_BY")
+
+        # A dashboard is filtered on its own scope and listing, never through its charts: a caller
+        # who may list dashboards but not charts still sees the dashboards built on the product.
+        candidates = set(dashboards) | set(contains)
+        visible_dashboards = self.viewer.dashboards([superset_id(urn, DASHBOARD_PREFIX) for urn in candidates])
+        for urn in sorted(candidates):
+            dashboard_id = superset_id(urn, DASHBOARD_PREFIX)
+            if dashboard_id not in visible_dashboards:
+                continue
+            self._consumer(graph, "dashboard", "dashboard", urn, dashboard_id, visible_dashboards[dashboard_id])
+            held = [chart for chart in contains.get(urn, []) if chart in graph.nodes]
+            for chart in held:
+                graph.link(chart, urn, "SHOWN_ON")
+            if not held:
+                graph.link(own_urn, urn, "CONSUMED_BY")
+
+        for product_id, name in products.items():
+            if product_id == str(data_product.id) or not self.viewer.may_view_product(product_id):
+                continue
+            urn = product_urn(product_id)
+            node = _node(urn, LANE_CONSUMERS, "dataProduct", name, LOGICAL_PLATFORM, urn)
+            node["portal_url"] = PORTAL_PATHS["dataProduct"].format(product_id)
+            aspects = self._aspects_of("dataproduct", urn)
+            if aspects is None:
+                node["status"] = STATUS_NOT_CATALOGUED
+            graph.add(self._described(node, aspects) if aspects else node)
+            graph.link(own_urn, urn, "FEEDS")
+
+    def _consumer(self, graph: _Graph, entity_type: str, node_type: str, urn: str, asset_id: str, title: str) -> None:
+        found = self._aspects_of(entity_type, urn)
+        aspects = found or {}
+        info = aspects.get(f"{entity_type}Info") or {}
+        node = _node(urn, LANE_CONSUMERS, node_type, title or info.get("title") or urn, "superset", urn)
+        if found is None:
+            node["status"] = STATUS_NOT_CATALOGUED
+        node["description"] = info.get("description") or None
+        node["last_changed"] = _changed_at(info)
+        node["portal_url"] = PORTAL_PATHS[node_type].format(asset_id)
+        graph.add(self._described(node, aspects))
+
+    def _product_of_job(self, job_urn: str, own_name: str) -> Dict[str, str]:
+        """The product whose DAG this task belongs to: the DAG id is the product's name."""
+        flow = job_urn[len("urn:li:dataJob:(") :].rsplit(",", 1)[0]
+        dag_id = flow.split(",")[1] if flow.count(",") >= 2 else ""
+        if not dag_id or dag_id == own_name:
+            return {}
+        from data_product.models import DataProduct
+
+        product = DataProduct.objects.filter(name=dag_id).only("id", "name").first()
+        return {str(product.id): product.name} if product else {}
+
+    def _product_of_dataset(self, dataset_urn: str) -> Dict[str, str]:
+        """The product a downstream logical dataset belongs to, through DataHub's product membership."""
+        if dataset_platform(dataset_urn) != LOGICAL_PLATFORM:
+            return {}
+        found = {}
+        for rel in self.client.get_all_relationships(dataset_urn, ["DataProductContains"], direction="INCOMING"):
+            urn = str(((rel or {}).get("entity") or {}).get("urn") or "")
+            if urn.startswith(PRODUCT_PREFIX):
+                aspects = self._aspects_of("dataproduct", urn) or {}
+                name = (aspects.get("dataProductProperties") or {}).get("name") or dataset_name(dataset_urn)
+                found[urn[len(PRODUCT_PREFIX) :]] = name
+        return found
+
+    # -- ownership, domain, tags -------------------------------------------
+
+    def _described(self, node: dict, aspects: Optional[dict]) -> dict:
+        aspects = aspects or {}
+        if (aspects.get("status") or {}).get("removed"):
+            node["status"] = STATUS_REMOVED
+        for entry in (aspects.get("ownership") or {}).get("owners") or []:
+            owner = str(entry.get("owner") or "")
+            if not owner:
+                continue
+            kind = "group" if owner.startswith(GROUP_PREFIX) else "user"
+            person = {"urn": owner, "name": self._display_name(owner), "kind": kind, "type": entry.get("type")}
+            node["owners"].append(person)
+            if kind == "group" and node["team"] is None:
+                node["team"] = {"urn": owner, "name": person["name"]}
+        domains = (aspects.get("domains") or {}).get("domains") or []
+        if domains:
+            node["domain"] = {"urn": domains[0], "name": self._display_name(domains[0])}
+        node["tags"] = [
+            str(tag.get("tag") or "").removeprefix("urn:li:tag:")
+            for tag in (aspects.get("globalTags") or {}).get("tags") or []
+            if tag.get("tag")
+        ]
+        return node
+
+    def _display_name(self, urn: str) -> str:
+        """A person's, group's or domain's display name; the name in the urn when DataHub has none."""
+        if urn in self._names:
+            return self._names[urn]
+        fallback = urn.rsplit(":", 1)[-1]
+        name = fallback
+        try:
+            if urn.startswith(USER_PREFIX):
+                aspects = self.client.get_entity("corpuser", urn) or {}
+                info = aspects.get("corpUserEditableInfo") or {}
+                basic = aspects.get("corpUserInfo") or {}
+                name = info.get("displayName") or basic.get("displayName") or basic.get("fullName") or fallback
+            elif urn.startswith(GROUP_PREFIX):
+                aspects = self.client.get_entity("corpgroup", urn) or {}
+                name = (aspects.get("corpGroupInfo") or {}).get("displayName") or fallback
+            elif urn.startswith("urn:li:domain:"):
+                aspects = self.client.get_entity("domain", urn) or {}
+                name = (aspects.get("domainProperties") or {}).get("name") or fallback
+        except DataHubError:
+            name = fallback
+        self._names[urn] = name
+        return name
+
+    # -- fallback ----------------------------------------------------------
+
+    def fallback(self, data_product, fixed_document: dict, reason: str) -> dict:
+        """Today's fixed stages, laid out in the same lanes; the product node carries its owner and team."""
+        graph = _Graph()
+        lineage = (fixed_document or {}).get("lineage") or {}
+        context = (fixed_document or {}).get("data_product") or {}
+        product = product_urn(data_product.id)
+
+        def node_id(key: Optional[str]) -> str:
+            # The registry stage stands for the product itself, under the product's urn.
+            return product if key == "backend_db" else f"stage:{key}"
+
+        for stage in lineage.get("nodes") or []:
+            key = str(stage.get("stage") or "")
+            lane = LANE_SOURCES if key.startswith("hop_input_") else _FIXED_LANES.get(key)
+            if lane is None:
+                continue
+            # A generic stage, whatever the template calls it: the fixed Superset stage is an anchor,
+            # not a chart the caller was shown by Superset, so it must never pass for one or count.
+            node = _node(node_id(key), lane, "stage", stage.get("title") or key, stage.get("platform") or "")
+            node["urn"] = stage.get("urn")
+            node["subtype"] = key
+            node["status"] = STATUS_OK if stage.get("exists_in_datahub") else STATUS_NOT_CATALOGUED
+            node["description"] = (stage.get("context") or {}).get("role")
+            if key == "hop":
+                node["flow_id"] = node_id("airflow")
+                detail = stage.get("hop")
+                if isinstance(detail, dict) and detail.get("transform_count"):
+                    node["hop"] = detail
+            if key == "backend_db":
+                node.update(self._fixed_product(data_product, context))
+                node.update(urn=product, subtype=None, status=_FALLBACK_PRODUCT_STATUS.get(reason, STATUS_UNKNOWN))
+            graph.add(node)
+        for edge in lineage.get("edges") or []:
+            upstream = node_id(edge.get("upstream"))
+            downstream = node_id(edge.get("downstream"))
+            if (
+                upstream in graph.nodes
+                and downstream in graph.nodes
+                and graph.nodes[upstream]["lane"] == LANE_PIPELINE
+                and graph.nodes[downstream]["lane"] == LANE_PIPELINE
+            ):
+                continue
+            if data_product.output_ports and upstream == node_id("clickhouse") and downstream == product:
+                continue
+            graph.link(upstream, downstream, edge.get("relationship") or "")
+
+        product_node = graph.nodes.get(product)
+        if product_node is not None:
+            self._product_contracts(graph, data_product, product_node)
+            clickhouse = node_id("clickhouse")
+            for node in graph.nodes.values():
+                if node.get("subtype") == "logical":
+                    graph.link(clickhouse, node["id"], "UPSTREAM_OF")
+        return _summary(graph, SOURCE_FIXED, reason)
+
+    @staticmethod
+    def _fixed_product(data_product, context: dict) -> dict:
+        owner = context.get("owner") or {}
+        team = context.get("team") or {}
+        team_name = team.get("name") if isinstance(team, dict) else None
+        return {
+            "type": "dataProduct",
+            "name": data_product.name,
+            "platform": LOGICAL_PLATFORM,
+            "owners": [{"urn": None, "name": owner.get("name"), "kind": "user", "type": "TECHNICAL_OWNER"}]
+            if owner.get("name")
+            else [],
+            "team": {"urn": None, "name": team_name} if team_name else None,
+            "domain": {"urn": None, "name": context["domain"]} if context.get("domain") else None,
+            "tags": list(context.get("tags") or []),
+            "last_changed": context.get("last_update"),
+            "portal_url": PORTAL_PATHS["dataProduct"].format(data_product.id),
+        }

@@ -1075,7 +1075,7 @@
     "noSearchResults": "Aucun contrat de données ne correspond à « {{query}} ».",
     "getStartedCreating": "Commencez par créer un contrat de données",
     "tryDifferentSearch": "Essayez d'ajuster vos critères de recherche ou de filtre.",
-    "searchPlaceholder": "Rechercher des contrats de données par nom",
+    "searchPlaceholder": "Rechercher des contrats de données par nom ou colonne",
     "pageTitle": "Contrats de Données",
     "pageSubtitle": "Gérez et explorez votre écosystème de contrats de données.",
     "noSharedContracts": "Aucun contrat de données n'a encore été partagé par votre équipe.",
@@ -1324,7 +1324,7 @@
       "teamOnly": "Équipe Seulement",
       "noSearchResultsTitle": "Aucun produit de données ne correspond à « {{query}} ».",
       "tryDifferentSearch": "Essayez d'ajuster vos critères de recherche ou de filtre.",
-      "searchPlaceholder": "Rechercher des produits de données par nom",
+      "searchPlaceholder": "Rechercher vos produits de données par nom, objectif, étiquette ou colonne",
       "filtersButton": "Filtres",
       "clearFilters": "Effacer",
       "clickToSelect": "Cliquez pour sélectionner",
@@ -1561,6 +1561,80 @@
         "backend_db": "Base backend",
         "superset": "Superset",
         "hop_input": "Entrée Hop"
+      },
+      "graph": {
+        "subtitle": "D'où viennent les données, comment elles sont traitées et stockées, et ce qui est construit dessus.",
+        "lanes": {
+          "sources": "Sources",
+          "pipeline": "Pipeline",
+          "storage": "Stockage",
+          "product": "Produit de données",
+          "consumers": "Consommateurs"
+        },
+        "impact": "Utilisé par {{charts}} graphiques dans {{dashboards}} tableaux de bord",
+        "impactProducts": "alimente {{count}} autres produits de données",
+        "noConsumers": "Aucun graphique ni tableau de bord visible pour vous n'utilise encore ce produit de données",
+        "fallback": {
+          "disabled": "Affichage des étapes standard du pipeline.",
+          "notYet": "Le catalogue n'a pas encore de lignage pour ce produit ; affichage des étapes standard du pipeline.",
+          "outage": "Le catalogue est injoignable pour le moment ; affichage des étapes standard du pipeline.",
+          "tooLarge": "Ce produit a plus de liens que la vue de lignage ne peut en afficher ; affichage des étapes standard du pipeline."
+        },
+        "emptyLane": "Rien ici",
+        "status": {
+          "ok": "Catalogué",
+          "removed": "Supprimé",
+          "not_catalogued": "Non catalogué",
+          "unknown": "Inconnu"
+        },
+        "type": {
+          "source": "Source",
+          "dataFlow": "Pipeline",
+          "dataJob": "Tâche",
+          "dataset": "Jeu de données",
+          "dataProduct": "Produit de données",
+          "dataContract": "Contrat de données",
+          "chart": "Graphique",
+          "dashboard": "Tableau de bord",
+          "stage": "Étape"
+        },
+        "details": {
+          "owners": "Propriétaires",
+          "team": "Équipe",
+          "domain": "Domaine",
+          "tags": "Tags",
+          "ports": "Ports de sortie",
+          "version": "Version",
+          "contractStatus": "Statut du contrat",
+          "lastValidation": "Dernière validation",
+          "transforms": "Transformations ({{count}})",
+          "reads": "Lit",
+          "links": "Liens",
+          "lastChanged": "Dernière modification",
+          "platform": "Plateforme",
+          "open": "Ouvrir dans {{appName}}",
+          "noOwner": "Aucun propriétaire enregistré",
+          "none": "Aucun",
+          "close": "Fermer les détails"
+        },
+        "hop": "Pipeline Hop",
+        "port": "Port de sortie",
+        "transformCount": "{{count}} transformations",
+        "pipelineTasks": "{{count}} tâches",
+        "tools": {
+          "apacheHop": "Apache Hop",
+          "dataHubContract": "Contrat de données {{appName}}"
+        },
+        "contractStatus": {
+          "draft": "Brouillon",
+          "active": "Actif",
+          "deprecated": "Obsolète"
+        },
+        "validation": {
+          "passed": "Réussie",
+          "failed": "Échouée"
+        },
+        "validationSummary": "{{result}} · {{time}}"
       }
     },
     "errorLoadingProductDetails": "Erreur lors du chargement des détails du produit de données",
@@ -3207,6 +3281,26 @@
     "teamsLabel": "Date de création"
   },
   "search": {
+    "home": {
+      "label": "Tout rechercher",
+      "shortcut": "Ctrl K"
+    },
+    "match": {
+      "in": "Trouvé dans {{field}} :",
+      "fields": {
+        "name": "nom",
+        "purpose": "objectif",
+        "owner": "propriétaire",
+        "team": "équipe",
+        "domain": "domaine",
+        "tag": "étiquette",
+        "description": "description",
+        "schema_field": "colonne",
+        "port": "jeu de données",
+        "flow": "pipeline",
+        "task": "tâche du pipeline"
+      }
+    },
     "title": "Recherche",
     "resultsFor": "Résultats pour « {{query}} »",
     "count": "{{count}} résultats",

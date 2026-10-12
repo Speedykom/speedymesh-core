@@ -86,6 +86,15 @@ class Caller:
         return scope is None or scope in self.granted
 
 
+def held_by(hit: dict, caller: Caller) -> bool:
+    """A consumable product the caller owns, or one of the caller's teams does."""
+    if hit.get("type") != "data_product" or hit.get("access") != CONSUMABLE:
+        return False
+    owner_id = str((hit.get("owner") or {}).get("id") or "")
+    team_id = str((hit.get("team") or {}).get("id") or "")
+    return bool(caller.id and owner_id == caller.id) or bool(team_id and team_id in caller.teams)
+
+
 def caller_of(request, current_user: dict) -> Caller:
     """The caller and the one permission lookup the request makes."""
     scopes = {str(permission.id): set(permission.scopes) for permission in get_user_dp_permissions(request)}

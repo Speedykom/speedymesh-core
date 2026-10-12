@@ -24,6 +24,9 @@ import PageHeading from '@/common/components/ui/PageHeading';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import Button from '@/common/components/ui/Button';
 import { ModuleGate } from '@/common/components/ui/ModuleGate';
+import ListSearchResults from '@/modules/search/components/ListSearchResults';
+import { MIN_QUERY_LENGTH } from '@/modules/search/components/SearchPalette';
+import { normalizeListQuery } from '@/modules/search/utils/listSearch';
 
 type ChartItem = {
   id: number;
@@ -465,7 +468,14 @@ const EnabledChartList = ({
 }: ChartListProps) => {
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
-  const { data, isFetching } = useGetChartsQuery(searchQuery);
+  // On the charts page a query goes to the global search, which matches
+  // more than the name; a product's own chart list keeps filtering its
+  // charts, which the search cannot narrow to one product.
+  const query = normalizeListQuery(searchQuery);
+  const searching = !filterByDagId && query.length >= MIN_QUERY_LENGTH;
+  const { data, isFetching } = useGetChartsQuery(query, {
+    skip: searching,
+  });
 
   const [vizTypeFilter, setVizTypeFilter] = useState('all');
   const [sortBy, setSortBy] = useState<ChartSortOption>('default');
@@ -516,7 +526,7 @@ const EnabledChartList = ({
   }, [data, filterByDagId, vizTypeFilter, sortBy]);
 
   const hasActiveFilters =
-    !!searchQuery || vizTypeFilter !== 'all' || sortBy !== 'default';
+    !!query || vizTypeFilter !== 'all' || sortBy !== 'default';
 
   const clearAll = () => {
     setSearchQuery('');
@@ -559,7 +569,7 @@ const EnabledChartList = ({
             value={searchQuery}
             onChange={setSearchQuery}
             placeholder={t('charts.searchPlaceholder')}
-            debounceMs={0}
+            debounceMs={filterByDagId ? 0 : undefined}
             isLoading={isFetching}
           />
         </div>
@@ -584,7 +594,7 @@ const EnabledChartList = ({
             ))}
 
           <FilterPanel
-            className="flex-1 sm:flex-none"
+            className={searching ? 'hidden' : 'flex-1 sm:flex-none'}
             activeCount={
               (vizTypeFilter !== 'all' ? 1 : 0) + (sortBy !== 'default' ? 1 : 0)
             }
@@ -642,7 +652,9 @@ const EnabledChartList = ({
       </div>
 
       {/* ── Content ── */}
-      {isFetching ? (
+      {searching ? (
+        <ListSearchResults q={query} type="chart" />
+      ) : isFetching ? (
         <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
           <PageLoader />
         </div>
@@ -650,14 +662,14 @@ const EnabledChartList = ({
         <EmptyState
           icon={BarChart2}
           title={
-            searchQuery
-              ? t('charts.noSearchResults', { query: searchQuery })
+            query
+              ? t('charts.noSearchResults', { query })
               : filterByDagId
                 ? t('charts.noChartsForDag')
                 : t('charts.noChartsAvailable')
           }
           description={
-            searchQuery
+            query
               ? t('charts.tryDifferentSearch')
               : filterByDagId
                 ? t('charts.noChartsForDagId', { dagId: filterByDagId })

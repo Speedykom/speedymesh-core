@@ -35,13 +35,14 @@ from django.core.exceptions import ValidationError
 
 from data_contract.models import DataContract
 from data_lineage import urns
+from data_lineage.urns import logical_dataset_urn, port_names
 from data_product.models import DataProduct
 
 from .gms import GmsWriter, with_marker
 
 logger = logging.getLogger(__name__)
 
-PLATFORM = "speedymesh"
+PLATFORM = urns.PLATFORM_SPEEDYMESH
 PLATFORM_URN = urns.data_platform_urn(PLATFORM)
 PLATFORM_INFO = {"name": PLATFORM, "displayName": "SpeedyMesh", "type": "OTHERS", "datasetNameDelimiter": "."}
 
@@ -80,26 +81,9 @@ def ensure_platform(writer: GmsWriter) -> None:
         _platform_registered = True
 
 
-def logical_dataset_urn(product_name: str, port_name: str) -> str:
-    return urns.dataset_urn(PLATFORM, f"{product_name}.{port_name}")
-
-
 def is_logical_dataset_urn(urn: str) -> bool:
     """Whether a urn names a dataset on the speedymesh platform, the only datasets the backend owns."""
     return str(urn or "").startswith(f"urn:li:dataset:({PLATFORM_URN},")
-
-
-def port_names(output_ports: Optional[List[dict]]) -> List[str]:
-    """A name per port: its own, else 'default', made unique with the first free -N suffix."""
-    names: List[str] = []
-    for port in output_ports or []:
-        base = str((port or {}).get("name") or "").strip() or "default"
-        name, suffix = base, 2
-        while name in names:
-            name = f"{base}-{suffix}"
-            suffix += 1
-        names.append(name)
-    return names
 
 
 def contract_for_port(contract_id: Optional[str]) -> Optional[DataContract]:

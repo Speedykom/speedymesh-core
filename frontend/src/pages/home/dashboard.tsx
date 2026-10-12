@@ -11,6 +11,7 @@ import GrowthChart, {
   ChartSeries,
 } from '@/modules/home/components/GrowthChart';
 import PageHeading from '@/common/components/ui/PageHeading';
+import HomeSearch from '@/modules/search/components/HomeSearch';
 import { useGetUserRolesQuery } from '@/modules/user/user';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import {
@@ -170,6 +171,7 @@ function SuperAdminDashboard() {
               subtitle={t('homeDashboard.welcomeBack')}
               className="mb-0"
             />
+            <HomeSearch />
           </header>
 
           {/* KPI Cards */}
@@ -343,6 +345,7 @@ function OrgAdminDashboard() {
               subtitle={t('orgDashboard.welcomeBack')}
               className="mb-0"
             />
+            <HomeSearch />
           </header>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
@@ -595,6 +598,7 @@ function TeamAdminDashboard() {
               subtitle={t('teamDashboard.welcomeBack')}
               className="mb-0"
             />
+            <HomeSearch />
           </header>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
@@ -984,6 +988,7 @@ function StandardUserDashboard() {
               )}
               className="mb-0"
             />
+            <HomeSearch />
           </header>
 
           {/* KPI Cards */}

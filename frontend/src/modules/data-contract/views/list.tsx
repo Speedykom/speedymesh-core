@@ -21,6 +21,9 @@ import Tabs from '@/common/components/ui/Tabs';
 import Button from '@/common/components/ui/Button';
 import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 import { useErrorFlash } from '@/common/hooks/use-error-flash';
+import ListSearchResults from '@/modules/search/components/ListSearchResults';
+import { MIN_QUERY_LENGTH } from '@/modules/search/components/SearchPalette';
+import { normalizeListQuery } from '@/modules/search/utils/listSearch';
 
 const PAGE_SIZE = 6;
 type Tab = 'mine' | 'shared';
@@ -86,10 +89,16 @@ export default function DataContractsList() {
     setCurrentPage(1);
   }, [statusFilter, activeTab]);
 
+  // A query goes to the global search, which matches column names too and
+  // lists the caller's contracts and the active ones of others; without one
+  // the page keeps its listing and its tabs.
+  const query = normalizeListQuery(searchQuery);
+  const searching = query.length >= MIN_QUERY_LENGTH;
   // @ts-ignore
-  const { data, isLoading } = useListDataContractsQuery({
-    searchName: searchQuery,
-  });
+  const { data, isLoading } = useListDataContractsQuery(
+    { searchName: query },
+    { skip: searching }
+  );
 
   const allContracts: DataContract[] = Array.isArray(data) ? data : [];
 
@@ -175,7 +184,7 @@ export default function DataContractsList() {
               'Create Data Contract'}
           </Button>
           <FilterPanel
-            className="w-full sm:w-auto"
+            className={searching ? 'hidden' : 'w-full sm:w-auto'}
             activeCount={statusFilter !== 'all' ? 1 : 0}
             onClear={() => setStatusFilter('all')}
             label={t('adminsManagement.filtersBtn')}
@@ -216,32 +225,38 @@ export default function DataContractsList() {
             ]}
           />
 
-          <div className="w-full sm:w-auto">
-            <GridListToggle value={viewMode} onChange={setViewMode} stretch />
-          </div>
+          {!searching && (
+            <div className="w-full sm:w-auto">
+              <GridListToggle value={viewMode} onChange={setViewMode} stretch />
+            </div>
+          )}
         </div>
       </div>
 
       {/* ── Tabs ── */}
-      <Tabs<Tab>
-        tabs={[
-          {
-            key: 'mine',
-            label: t('dataContract.tabs.mine') || 'My Contracts',
-            count: myContracts.length,
-          },
-          {
-            key: 'shared',
-            label: t('dataContract.tabs.shared') || 'Shared with me',
-            count: sharedContracts.length,
-          },
-        ]}
-        activeKey={activeTab}
-        onChange={handleTabChange}
-      />
+      {!searching && (
+        <Tabs<Tab>
+          tabs={[
+            {
+              key: 'mine',
+              label: t('dataContract.tabs.mine') || 'My Contracts',
+              count: myContracts.length,
+            },
+            {
+              key: 'shared',
+              label: t('dataContract.tabs.shared') || 'Shared with me',
+              count: sharedContracts.length,
+            },
+          ]}
+          activeKey={activeTab}
+          onChange={handleTabChange}
+        />
+      )}
 
       {/* ── Content ── */}
-      {isLoading ? (
+      {searching ? (
+        <ListSearchResults q={query} type="data_contract" />
+      ) : isLoading ? (
         <div className="bg-white rounded-[16px] border border-gray-200 min-h-[200px] flex items-center justify-center">
           <PageLoader />
         </div>
@@ -249,12 +264,12 @@ export default function DataContractsList() {
         <EmptyState
           icon={FileText}
           title={
-            searchQuery
-              ? t('dataContract.noSearchResults', { query: searchQuery })
+            query
+              ? t('dataContract.noSearchResults', { query })
               : t('dataContract.noContractsFoundMessage')
           }
           description={
-            searchQuery
+            query
               ? t('dataContract.tryDifferentSearch')
               : activeTab === 'mine'
                 ? t('dataContract.getStartedCreating')

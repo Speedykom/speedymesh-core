@@ -1,7 +1,7 @@
 run_id: "superset-ingestion-quickstart"
 
-# Optional: ingest_all_sources.sh runs this recipe only with Superset on
-# (SUPERSETS_ENABLED) and both DATAHUB_SUPERSET_INGEST_* values set.
+# Retained connector configuration. ingest_all_sources.sh always skips this
+# recipe because the backend is the only writer of Superset entities.
 source:
   type: superset
   config:
@@ -24,10 +24,8 @@ source:
     # Superset names each dataset's upstream <connection>.<database>.<table>,
     # the connection being the name Superset gives its ClickHouse connection
     # (SUPERSET_SPEEDYMESH_DB_NAME, a deployment value); the clickhouse recipe
-    # names the same table <database>.<table>. ingest_all_sources.sh adds a
-    # database_alias mapping that name to nothing into a temporary copy of
-    # this recipe at run time (the loader expands ${VAR} in values only), so
-    # both recipes emit one URN per table.
+    # names the same table <database>.<table>. This retained recipe has no alias
+    # because it is excluded; the backend constructs the ClickHouse URN directly.
 
     stateful_ingestion:
       enabled: true

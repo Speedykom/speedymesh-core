@@ -6,9 +6,10 @@ form. Credentials, token minting and the retry after a rejected credential
 come from the lineage client; nothing is added to them. The marker custom
 property sits on the property aspects that carry ``customProperties``
 (``dataProductProperties``, ``datasetProperties``, ``domainProperties``,
-``corpUserInfo``), not on every aspect; the reconcile recognises the
-entities the backend owns through those and tells them from the ones
-ingestion or the Airflow plugin own.
+``corpUserInfo``, ``assertionInfo`` and ``dataContractStatus``), not on every
+aspect. The reconcile uses it to recognise the datasets, contracts,
+assertions and domains the backend owns and tell them from the ones ingestion,
+the Airflow plugin or a steward owns.
 """
 
 import logging
@@ -88,6 +89,32 @@ class GmsWriter(DataHubClient):
         if resp.status_code == 404:
             return
         self._check(resp, f"delete {aspect} of {entity_type} {urn}")
+
+    def list_entities_page(
+        self,
+        entity_type: str,
+        *,
+        aspects: List[str],
+        count: int,
+        scroll_id: Optional[str] = None,
+    ) -> dict:
+        """Read one OpenAPI v3 entity-list page with the requested aspects."""
+        params = {"aspects": aspects, "count": count}
+        if scroll_id is not None:
+            params["scrollId"] = scroll_id
+        resp = self._send(
+            "GET",
+            f"{self.gms_root}/openapi/v3/entity/{entity_type.lower()}",
+            params=params,
+        )
+        self._check(resp, f"list {entity_type}")
+        try:
+            payload = resp.json()
+        except ValueError as exc:
+            raise DataHubUnavailable(f"Invalid JSON from GMS while listing {entity_type}") from exc
+        if not isinstance(payload, dict):
+            raise DataHubUnavailable(f"GMS answered the {entity_type} listing with something other than an object")
+        return payload
 
     def graphql(self, query: str, variables: Optional[dict] = None) -> dict:
         """Run one GraphQL operation and return its data, or raise."""

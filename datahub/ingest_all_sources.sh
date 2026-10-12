@@ -1,9 +1,9 @@
 #!/bin/bash
 #
-# Runs every recipe in ./datasources and records the outcome of each one in a
-# JSON status file, which the container healthcheck reads. Every recipe runs
-# even when an earlier one fails; the exit code is non-zero if any failed.
-# The Superset recipe is optional and may be skipped (see skip_reason).
+# Runs every scheduled recipe in ./datasources and records every outcome in a
+# JSON status file, which the container healthcheck reads. Scheduled recipes
+# continue after a failure; the exit code is non-zero if any failed.
+# The Superset recipe is always skipped because the backend owns those entities.
 
 FOLDER="./datasources"
 STATUS_FILE="${DATAHUB_INGESTION_STATUS_FILE:-/tmp/datahub-ingestion-status.json}"
@@ -13,54 +13,17 @@ datahub version
 
 now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
-# superset_ingestion.yaml is optional: Superset can be off in this stack
-# (SUPERSETS_ENABLED, the backend's flag, handed in by compose) and its
-# dedicated login may not exist yet. Prints why the recipe is skipped, or
-# nothing when it is to run. It never runs with a blank username or password:
-# the source would log in with nulls and fail every hour.
+# The backend is the only writer of Superset dashboards and charts. Never let
+# the periodic recipe become a second writer, regardless of flags or credentials.
 skip_reason() {
-    if [[ "$(basename "$1")" != "superset_ingestion.yaml" ]]; then
-        return
+    if [[ "$(basename "$1")" == "superset_ingestion.yaml" ]]; then
+        echo "the backend is the only writer of Superset entities"
     fi
-    case "$(printf '%s' "${SUPERSETS_ENABLED:-}" | tr '[:upper:]' '[:lower:]')" in
-        1|true) ;;
-        *) echo "Superset is off (SUPERSETS_ENABLED=${SUPERSETS_ENABLED:-unset})"; return ;;
-    esac
-    local username="${DATAHUB_SUPERSET_INGEST_USERNAME:-}" password="${DATAHUB_SUPERSET_INGEST_PASSWORD:-}"
-    # whitespace-only counts as empty: spaces are not a login
-    if [[ -z "${username//[[:space:]]/}" || -z "${password//[[:space:]]/}" ]]; then
-        echo "DATAHUB_SUPERSET_INGEST_USERNAME or DATAHUB_SUPERSET_INGEST_PASSWORD is empty"
-    fi
-}
-
-# The Superset recipe needs the name Superset gives its ClickHouse connection
-# (SUPERSET_SPEEDYMESH_DB_NAME, a deployment value handed in by compose) as a
-# database_alias key, and the recipe loader expands ${VAR} in values only. So
-# the alias is added here, at run time, into a temporary copy of the recipe by
-# a YAML-aware step: the name is data and is never evaluated. The committed
-# recipe carries no connection name.
-render_superset_recipe() {   # source recipe, target path
-    python3 - "$1" "$2" <<'PY'
-import os
-import sys
-
-import yaml
-
-source, target = sys.argv[1:3]
-# the configured default and quote handling
-name = os.environ.get("SUPERSET_SPEEDYMESH_DB_NAME", "").strip('"') or "SpeedyMesh ClickHouse"
-with open(source, encoding="utf-8") as fh:
-    recipe = yaml.safe_load(fh)
-recipe["source"]["config"]["database_alias"] = {name: ""}
-with open(target, "w", encoding="utf-8") as fh:
-    yaml.safe_dump(recipe, fh, sort_keys=False)
-PY
 }
 
 # one line per recipe: name, exit code, seconds, started, finished, skipped (1 or 0)
 RESULTS="$(mktemp)"
-RENDERED="$(mktemp)"
-trap 'rm -f "${RESULTS}" "${RENDERED}"' EXIT
+trap 'rm -f "${RESULTS}"' EXIT
 STARTED="$(now)"
 FAILED=0
 
@@ -76,20 +39,8 @@ for file in "$FOLDER"/*.yaml "$FOLDER"/*.yml; do
         echo "ingesting this $file... please wait"
         recipe_started="$(now)"
         t0=$SECONDS
-        recipe="$file"
-        rc=0
-        if [[ "$(basename "$file")" == "superset_ingestion.yaml" ]]; then
-            if render_superset_recipe "$file" "$RENDERED"; then
-                recipe="$RENDERED"
-            else
-                echo "error rendering $file, not run"
-                rc=1
-            fi
-        fi
-        if [[ $rc -eq 0 ]]; then
-            datahub ingest -c "$recipe"
-            rc=$?
-        fi
+        datahub ingest -c "$file"
+        rc=$?
         if [[ $rc -ne 0 ]]; then
             echo "error encountered in $file (exit ${rc}), continuing... please wait"
             FAILED=1

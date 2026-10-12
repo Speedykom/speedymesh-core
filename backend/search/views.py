@@ -189,7 +189,9 @@ def collect(query: str, filters: dict, types: List[str]) -> Tuple[List[Candidate
         try:
             candidates, _ = pull(primary, query, filters, wanted & primary.types, budget)
             candidates = listed_in_superset(query, candidates)
-            served = wanted & primary.types
+            # A type the primary holds only in part (pipelines: the index knows only those Airflow runs)
+            # is asked of the fallback as well; the builder keeps the first hit per entity.
+            served = (wanted & primary.types) - getattr(primary, "partial", frozenset())
         except SearchProviderUnavailable as exc:
             logger.warning("search provider %s cannot answer (%s); answering from %s", primary.name, exc, fallback.name)
             name = fallback.name

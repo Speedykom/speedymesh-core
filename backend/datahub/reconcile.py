@@ -4,8 +4,9 @@ One run, by hand or nightly, writes every domain, tag and product (with its
 logical datasets) through the emitters the metadata hook uses, so a hook
 emission that failed is repaired; then it lists the entities the backend
 emitter owns and soft-deletes the ones no row backs any more. Owned means:
-the custom property ``speedymesh.emitter=backend`` on the property aspect,
-which finds the logical datasets, domains and products. Entities
+the custom property ``speedymesh.emitter=backend`` on an aspect that supports
+custom properties, which finds logical datasets, data contracts, domains,
+assertions and products. Entities
 ingestion or the Airflow plugin wrote carry no marker, are never listed and
 never touched; nothing is ever hard-deleted.
 
@@ -18,6 +19,11 @@ The flow of a product's Airflow DAG belongs to the DataHub Airflow plugin.
 The product emitter adds the product's domain to a flow the plugin has
 published (``emit_flow``), and that write is counted under flows; a flow
 carries no marker, is never listed and never retired.
+
+Superset dashboards and charts are re-emitted on every run too when the
+Superset module is on (``superset_emitter``), and the marked ones Superset
+no longer has are retired. Superset is read in full before anything is
+written; a read that fails ends the run with zero counts, like an outage.
 
 The listing comes first and fails the run closed, before anything is
 written, when GMS is unreachable, rejects the credential or answers a page
@@ -44,7 +50,13 @@ from domain.models import Domain
 from tag.models import Tag
 from utils.audit_logger import audit_logger
 
-from . import emitters
+from . import emitters, superset_emitter
+from .contracts import (
+    MalformedContractListing,
+    expected_contract_and_assertion_urns,
+    marked_assertions,
+    marked_data_contracts,
+)
 from .datasets import is_logical_dataset_urn, logical_dataset_urn, port_names
 from .gms import EMITTER_MARKER_KEY, EMITTER_MARKER_VALUE, GmsRejected, GmsWriter, Write
 
@@ -57,8 +69,14 @@ SYSTEM_ACTOR_ID = uuid.UUID(int=0)
 
 PRODUCT_PREFIX = "urn:li:dataProduct:"
 DOMAIN_PREFIX = "urn:li:domain:"
+CONTRACT_PREFIX = "urn:li:dataContract:"
+ASSERTION_PREFIX = "urn:li:assertion:"
 
-# Datasets, domains and products carry the marker on their property aspect.
+# Datasets, domains and products carry the marker on an aspect with custom
+# properties, so a product a steward made in the DataHub UI is never listed.
+# Contracts and assertions are listed separately through OpenAPI:
+# DataHub 1.2 cannot materialise contracts in a GraphQL result and drops
+# assertions with run events from a custom-properties-filtered result.
 MARKED_TYPES = ["DATASET", "DOMAIN"]
 PRODUCT_TYPES = ["DATA_PRODUCT"]
 MARKER_FILTER = [
@@ -97,6 +115,7 @@ GMS_REJECTED = "GMS rejected the backend credentials"
 GMS_UNAVAILABLE = "GMS unreachable or answering an error"
 ENTITY_FAILURES = "one or more entities could not be written; the failure count says how many"
 AUDIT_FAILED = "the audit event could not be written; the counts are those of the run"
+SUPERSET_UNREADABLE = "Superset could not be read in full; nothing was written"
 UNEXPECTED_ERROR = "unexpected error; the service log names the exception type"
 
 
@@ -121,8 +140,14 @@ class ReconcileResult:
     started: str = ""
     finished: str = ""
     ok: bool = False
-    emitted: Dict[str, int] = field(default_factory=lambda: _counts("domains", "tags", "products", "datasets", "flows"))
-    retired: Dict[str, int] = field(default_factory=lambda: _counts("products", "datasets", "domains"))
+    emitted: Dict[str, int] = field(
+        default_factory=lambda: _counts(
+            "domains", "tags", "products", "datasets", "contracts", "flows", "dashboards", "charts"
+        )
+    )
+    retired: Dict[str, int] = field(
+        default_factory=lambda: _counts("products", "datasets", "contracts", "domains", "dashboards", "charts")
+    )
     skipped: int = 0
     failures: int = 0
     error: Optional[str] = None
@@ -172,8 +197,20 @@ def _scroll(writer: GmsWriter, types: List[str], filters: Optional[list]) -> Set
 
 
 def owned_urns(writer: GmsWriter) -> Set[str]:
-    """Every marked entity the backend emitter owns that GMS still lists."""
-    return _scroll(writer, MARKED_TYPES, MARKER_FILTER) | _scroll(writer, PRODUCT_TYPES, MARKER_FILTER)
+    """Every entity the backend owns: marked datasets, contracts, assertions, domains and products."""
+    marked = _scroll(writer, MARKED_TYPES, MARKER_FILTER)
+    try:
+        contracts = set(marked_data_contracts(writer))
+        assertions = set(marked_assertions(writer))
+    except MalformedContractListing as exc:
+        raise ReconcileError(GMS_MALFORMED) from exc
+    products = _scroll(writer, PRODUCT_TYPES, MARKER_FILTER)
+    return marked | contracts | assertions | products
+
+
+def owned_superset_urns(writer: GmsWriter) -> Set[str]:
+    """Every dashboard and chart carrying the emitter marker that GMS still lists."""
+    return _scroll(writer, superset_emitter.TYPES, MARKER_FILTER)
 
 
 # -- rows ------------------------------------------------------------------
@@ -188,7 +225,12 @@ def expected_datasets(products: List[DataProduct]) -> Dict[str, List[str]]:
 
 
 def orphans(
-    owned: Set[str], product_ids: Set[str], domain_ids: Set[str], dataset_urns: Set[str]
+    owned: Set[str],
+    product_ids: Set[str],
+    domain_ids: Set[str],
+    dataset_urns: Set[str],
+    contract_urns: Set[str],
+    assertion_urns: Set[str],
 ) -> List[Tuple[str, str]]:
     """(entity type, urn) for every owned entity no row backs, in urn order."""
     found = []
@@ -199,6 +241,12 @@ def orphans(
         elif urn.startswith(DOMAIN_PREFIX):
             if urn[len(DOMAIN_PREFIX) :] not in domain_ids:
                 found.append(("domain", urn))
+        elif urn.startswith(CONTRACT_PREFIX):
+            if urn not in contract_urns:
+                found.append(("dataContract", urn))
+        elif urn.startswith(ASSERTION_PREFIX):
+            if urn not in assertion_urns:
+                found.append(("assertion", urn))
         elif is_logical_dataset_urn(urn):
             if urn not in dataset_urns:
                 found.append(("dataset", urn))
@@ -237,10 +285,14 @@ def _tally(writes: List[Write], entity_type: str, removed: bool) -> int:
 def _reconcile(writer: GmsWriter) -> Tuple[Dict[str, int], Dict[str, int], int, int]:
     """List, re-emit, retire; the counts, the skipped tags and the failures once the loop is through."""
     owned = owned_urns(writer)
+    # Read in full before the first write, so a Superset that fails half way changes nothing.
+    superset = superset_emitter.read()
+    superset_owned = owned_superset_urns(writer) if superset is not None else set()
     domains = list(Domain.objects.order_by("name"))
     tags = list(Tag.objects.order_by("name"))
     products = list(DataProduct.objects.order_by("name"))
     datasets_by_product = expected_datasets(products)
+    contracts, assertions = expected_contract_and_assertion_urns(products)
     logger.info(
         "DataHub lists %d owned entities; %d domains, %d tags and %d products have rows",
         len(owned),
@@ -275,10 +327,15 @@ def _reconcile(writer: GmsWriter) -> Tuple[Dict[str, int], Dict[str, int], int, 
         set(datasets_by_product),
         {str(domain.id) for domain in domains},
         {urn for urns in datasets_by_product.values() for urn in urns},
+        contracts,
+        assertions,
     )
     for entity_type, urn in gone:
         if _attempt(entity_type, urn, writer.soft_delete, entity_type, urn) is None:
             failures += 1
+
+    if superset is not None:
+        failures += superset_emitter.sync(writer, superset, superset_owned)
 
     # Counted from the writes GMS accepted: a product that lost a dataset
     # write half way counts the datasets it did write and no product.
@@ -287,12 +344,18 @@ def _reconcile(writer: GmsWriter) -> Tuple[Dict[str, int], Dict[str, int], int, 
         "tags": _tally(writer.written, "tag", False),
         "products": _tally(writer.written, "dataProduct", False),
         "datasets": _tally(writer.written, "dataset", False),
+        "contracts": _tally(writer.written, "dataContract", False),
         "flows": _tally(writer.written, "dataFlow", False),
+        "dashboards": _tally(writer.written, "dashboard", False),
+        "charts": _tally(writer.written, "chart", False),
     }
     retired = {
         "products": _tally(writer.written, "dataProduct", True),
         "datasets": _tally(writer.written, "dataset", True),
+        "contracts": _tally(writer.written, "dataContract", True),
         "domains": _tally(writer.written, "domain", True),
+        "dashboards": _tally(writer.written, "dashboard", True),
+        "charts": _tally(writer.written, "chart", True),
     }
     return emitted, retired, skipped, failures
 
@@ -341,6 +404,10 @@ def run() -> ReconcileResult:
             result.error = ENTITY_FAILURES
     except ReconcileError as exc:
         result.error = str(exc)
+    except superset_emitter.SupersetUnreadable as exc:
+        # The reason goes to the log only; the status file and the audit event carry the fixed text.
+        logger.warning("DataHub reconcile could not read Superset: %s", exc)
+        result.error = SUPERSET_UNREADABLE
     except DataHubAuthError:
         result.error = GMS_REJECTED
     except DataHubError:

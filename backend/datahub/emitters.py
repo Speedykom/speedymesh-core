@@ -10,8 +10,9 @@ texts, the portal link, its logical datasets, domain, tags and two owners:
 the person and the team, under the urns the identity sync gives the same
 Keycloak user and group (``identity_sync.user_urn`` and ``group_urn``), so
 the owner links resolve to the entities the sync maintains. Team rosters,
-Keycloak subject ids, servers, validation results and consumer lists never
-leave the backend.
+Keycloak subject ids, servers, validation diagnostics and consumer lists
+never leave the backend. Contract validation outcomes leave only as
+assertion result states and timestamps.
 
 The slug of a tag name: lowercase, every run of whitespace or slashes
 becomes one dash, leading and trailing dashes dropped, so
@@ -56,7 +57,13 @@ from tag.models import Tag
 from utils.keycloak_auth import get_keycloak_admin
 from utils.usernames import is_reserved_username
 
-from .datasets import ensure_platform, is_logical_dataset_urn, logical_datasets
+from .contracts import (
+    contract_urns_for_product,
+    emit_data_contract,
+    retire_contract_entities_for_datasets,
+    retire_contract_urns,
+)
+from .datasets import ensure_platform, is_logical_dataset_urn, logical_dataset_entries
 from .gms import GmsWriter, with_marker
 from .identity_sync import IdentitySyncError, group_urn, user_urn
 
@@ -204,7 +211,11 @@ def asset_urns(product: DataProduct, dataset_urns: List[str]) -> List[str]:
 
 
 def product_aspects(
-    writer: GmsWriter, product: DataProduct, dataset_urns: List[str], external_url: Optional[str]
+    writer: GmsWriter,
+    product: DataProduct,
+    dataset_urns: List[str],
+    external_url: Optional[str],
+    resolved_owners: List[dict],
 ) -> Dict[str, dict]:
     properties = {
         "name": product.name,
@@ -222,9 +233,8 @@ def product_aspects(
         },
         "status": {"removed": False},
     }
-    resolved = owners(product)
-    if resolved:
-        aspects["ownership"] = {"owners": resolved}
+    if resolved_owners:
+        aspects["ownership"] = {"owners": resolved_owners}
     return aspects
 
 
@@ -278,18 +288,21 @@ def emit_flow(writer: GmsWriter, product: DataProduct) -> str:
 
 
 def emit_product(writer: GmsWriter, product_id: str, action: str, *, retire_stale_ports: bool = True) -> bool:
-    """The product and one logical dataset per port; the dataset of a port that is gone is soft-deleted.
+    """The product and one logical dataset per port, with dependent entities retired on deletion.
 
     GMS is read before anything is written: the assets it lists are the ports
     of the previous emission, and once the row is deleted they are the only
-    record of them. With ``retire_stale_ports`` off, nothing is read and the
-    dataset of a removed or renamed port is left to the caller: the reconcile
-    sweeps every stale dataset from its own listing, and a dataset retired
-    twice would count twice.
+    record of them. Deletion retires their contracts and assertions before the
+    datasets and product. With ``retire_stale_ports`` off, nothing is read and
+    the dataset of a removed or renamed port is left to the caller: the
+    reconcile sweeps every stale dataset from its own listing, and a dataset
+    retired twice would count twice.
     """
     urn = product_urn(product_id)
     if action == "deleted":
-        for dataset_urn in listed_assets(writer, urn):
+        dataset_urns = listed_assets(writer, urn)
+        retire_contract_entities_for_datasets(writer, dataset_urns)
+        for dataset_urn in dataset_urns:
             writer.soft_delete("dataset", dataset_urn)
         writer.soft_delete("dataProduct", urn)
         return True
@@ -300,25 +313,42 @@ def emit_product(writer: GmsWriter, product_id: str, action: str, *, retire_stal
     listed = listed_assets(writer, urn, flow_urn(product)) if retire_stale_ports else []
     ensure_platform(writer)
     external_url = portal_url(f"/data-products/{product.id}")
+    # A logical dataset carries the domain and the owners of its product, so it
+    # reads the same in DataHub search and on its own page.
+    resolved_owners = owners(product)
     dataset_urns = []
-    for dataset_urn, aspects in logical_datasets(product, description_text(product.description), external_url):
+    for dataset_urn, aspects, contract, port_name in logical_dataset_entries(
+        product, description_text(product.description), external_url
+    ):
+        aspects["domains"] = domains_aspect(product)
+        if resolved_owners:
+            aspects["ownership"] = {"owners": resolved_owners}
         writer.upsert_aspects("dataset", dataset_urn, aspects)
         if "schemaMetadata" not in aspects:
             # A port that lost its contract keeps the old schema otherwise.
             writer.delete_aspect("dataset", dataset_urn, "schemaMetadata")
+        else:
+            emit_data_contract(writer, product, contract, port_name, dataset_urn)
         dataset_urns.append(dataset_urn)
     for orphan in listed:
         if orphan not in dataset_urns:
             # The port was removed or renamed; its dataset would stay in search otherwise.
             writer.soft_delete("dataset", orphan)
-    writer.upsert_aspects("dataProduct", urn, product_aspects(writer, product, dataset_urns, external_url))
+    writer.upsert_aspects(
+        "dataProduct", urn, product_aspects(writer, product, dataset_urns, external_url, resolved_owners)
+    )
     emit_flow(writer, product)
     return True
 
 
 def emit_contract(writer: GmsWriter, contract_id: str, action: str) -> bool:
-    """A contract carries the schema of the ports naming it, so those products are re-emitted."""
+    """Re-emit products naming a contract, or retire their contract entities after deletion."""
     referencing = DataProduct.objects.filter(output_ports__contains=[{"dataContractId": str(contract_id)}])
+    if action == "deleted":
+        retired = set()
+        for product in referencing:
+            retired.update(contract_urns_for_product(product, contract_id))
+        retire_contract_urns(writer, retired)
     written = [emit_product(writer, str(product.id), "updated") for product in referencing]
     return all(written)
 

@@ -9,19 +9,34 @@ Private and team-only products are in the index on purpose.
 A dataProduct urn carries the product uuid; a logical dataset urn carries
 the product name and the port, and resolves to the product; a Superset
 dashboard or chart urn carries the Superset id; a corpuser urn carries the
-username. Anything else cannot be mapped and is dropped. Pipelines and
-contracts have no entity of their own in the index yet, so this provider
-does not list those types and the endpoint keeps asking the ORM provider
-for them.
+username. An Airflow dataFlow urn carries the DAG id, which is the name of
+the product the DAG builds; the pipeline is the one the product names
+(``data_pipeline``) under the product's owner, the rule the lineage view
+uses (``hop_source.locate``), and a dataJob of that DAG, the ``.hpl`` Hop
+task among them, maps to the same pipeline with the task name as its
+match. A DAG no product is named after maps to nothing. Anything else
+cannot be mapped and is dropped.
+
+The index knows only the pipelines Airflow runs, so ``pipeline`` is a
+partial type: the endpoint asks the ORM provider for pipelines as well.
+A domain, tag or owner filter leaves no pipeline in the index query, as
+in the ORM provider, which applies the owner filter to pipelines itself.
+Contracts have no entity of their own in the index, so they always come
+from the ORM provider.
 """
 
 import logging
+import uuid
 from collections import defaultdict
-from typing import Dict, List, Set, Tuple, Union
+from typing import Dict, List, Optional, Set, Tuple, Union
+
+from django.core.exceptions import ValidationError
 
 from core.search_providers import Batch, Candidate, SearchProviderUnavailable
 from data_lineage.datahub_client import DataHubError
+from data_lineage.hop_source import pipeline_stem
 from data_product.models import DataProduct
+from pipeline.models import Pipeline
 from utils.usernames import is_reserved_username
 
 from .datasets import PLATFORM_URN, is_logical_dataset_urn, logical_dataset_urn, port_names
@@ -35,8 +50,12 @@ ENTITY_TYPES: Dict[str, Tuple[str, ...]] = {
     "data_product": ("DATA_PRODUCT", "DATASET"),
     "dashboard": ("DASHBOARD",),
     "chart": ("CHART",),
+    "pipeline": ("DATA_FLOW", "DATA_JOB"),
     "user": ("CORP_USER",),
 }
+# Types the index holds only in part; the endpoint asks the fallback for them too.
+PARTIAL_TYPES = frozenset({"pipeline"})
+PIPELINE_ENTITIES = frozenset(ENTITY_TYPES["pipeline"])
 # DataHub's matched field names in the endpoint's vocabulary, per entity kind and discovery fields first. The
 # same DataHub field means different things on different kinds: a logical dataset's name is product.port, a
 # detail, never the product's name. A field not listed for its kind cannot be classified and gives no hint.
@@ -54,9 +73,13 @@ FIELDS: Dict[str, Dict[str, str]] = {
         "description": "description",
         "fieldPaths": "schema_field",
         "fieldDescriptions": "schema_field",
+        "editedFieldDescriptions": "schema_field",
     },
     "dashboard": {"name": "name", "title": "name", "description": "description"},
     "chart": {"name": "name", "title": "name", "description": "description"},
+    # The flow's name is the DAG id, a job's name the task id: details of the pipeline, its owner's to see.
+    "flow": {"name": "flow", "id": "flow", "description": "description"},
+    "job": {"name": "task", "id": "task", "description": "description"},
     "user": {"displayName": "name", "fullName": "name", "username": "name", "name": "name"},
 }
 PRODUCT_PREFIX = "urn:li:dataProduct:"
@@ -64,6 +87,8 @@ USER_PREFIX = "urn:li:corpuser:"
 DASHBOARD_PREFIX = "urn:li:dashboard:(superset,"
 CHART_PREFIX = "urn:li:chart:(superset,"
 DATASET_PREFIX = f"urn:li:dataset:({PLATFORM_URN},"
+FLOW_PREFIX = "urn:li:dataFlow:(airflow,"
+JOB_PREFIX = f"urn:li:dataJob:({FLOW_PREFIX}"
 
 QUERY = """query search($input: SearchAcrossEntitiesInput!) {
   searchAcrossEntities(input: $input) {
@@ -83,6 +108,8 @@ QUERY = """query search($input: SearchAcrossEntitiesInput!) {
 def search_input(query: str, filters: dict, start: int, count: int) -> dict:
     """The ``SearchAcrossEntitiesInput``: types mapped, one AND group of filters, a stable urn sort."""
     types = [entity for name in filters.get("types") or ENTITY_TYPES for entity in ENTITY_TYPES.get(name, ())]
+    if filters.get("domain") or filters.get("tags") or filters.get("owner"):
+        types = [entity for entity in types if entity not in PIPELINE_ENTITIES]
     criteria = []
     if filters.get("domain"):
         criteria.append({"field": "domains", "values": [domain_urn(filters["domain"])], "condition": "EQUAL"})
@@ -169,6 +196,42 @@ def _dataset_products(dataset_urns: List[str]) -> Dict[str, str]:
     return {urn: next(iter(ids)) for urn, ids in generators.items() if urn in wanted and len(ids) == 1}
 
 
+def _dag_of(urn: str) -> Optional[Tuple[str, str, str]]:
+    """(kind, DAG id, task id) of an Airflow flow or job urn; None for any other shape."""
+    if urn.startswith(JOB_PREFIX) and urn.endswith(")"):
+        flow, _, task = urn[len(JOB_PREFIX) : -1].partition("),")
+        dag, _, _ = flow.rpartition(",")
+        return ("job", dag, task) if dag and task else None
+    if urn.startswith(FLOW_PREFIX) and urn.endswith(")"):
+        dag, _, _ = urn[len(FLOW_PREFIX) : -1].rpartition(",")
+        return ("flow", dag, "") if dag else None
+    return None
+
+
+def _owner_of(product: DataProduct) -> str:
+    try:
+        return str(uuid.UUID(product.owner_id))
+    except (ValidationError, ValueError):
+        return ""
+
+
+def _dag_pipelines(dag_ids: Set[str]) -> Dict[str, str]:
+    """DAG id to the id of the pipeline it runs: the product's pipeline file under the product's owner."""
+    keys: Dict[str, Tuple[str, str]] = {}
+    for product in DataProduct.objects.filter(name__in=dag_ids).only("name", "data_pipeline", "team"):
+        stem, owner = pipeline_stem(product.data_pipeline), _owner_of(product)
+        if stem and owner:
+            keys[product.name] = (stem, owner)
+    if not keys:
+        return {}
+    rows = Pipeline.objects.filter(
+        name__in={stem for stem, _ in keys.values()}, owner_id__in={owner for _, owner in keys.values()}
+    ).values_list("name", "owner_id", "id")
+    # Names are unique per owner, so a (name, owner) pair is one pipeline at most.
+    ids = {(name, str(owner_id)): str(pipeline_id) for name, owner_id, pipeline_id in rows}
+    return {dag: ids[key] for dag, key in keys.items() if key in ids}
+
+
 def _title(entity: dict, *path: str) -> str:
     value = entity
     for key in path:
@@ -178,7 +241,7 @@ def _title(entity: dict, *path: str) -> str:
 
 def candidates_of(hits: List[object]) -> List[Candidate]:
     """The hits as candidates, in the index's order; a hit that maps to nothing is dropped."""
-    entries: List[Union[Candidate, Tuple[str, dict]]] = []
+    entries: List[Union[Candidate, Tuple[str, dict], Tuple[str, str, dict]]] = []
     for hit in hits:
         if not isinstance(hit, dict):
             continue
@@ -196,17 +259,26 @@ def candidates_of(hits: List[object]) -> List[Candidate]:
         elif _superset_id(urn, CHART_PREFIX):
             title = _title(entity, "properties", "name")
             entries.append(Candidate("chart", _superset_id(urn, CHART_PREFIX), _match(fields, "chart"), title=title))
+        elif dag_parts := _dag_of(urn):
+            entries.append(("dag", dag_parts[1], _match(fields, dag_parts[0])))
         elif urn.startswith(USER_PREFIX) and len(urn) > len(USER_PREFIX):
             title = _title(entity, "info", "displayName")
             entries.append(Candidate("user", urn[len(USER_PREFIX) :], _match(fields, "user"), title=title))
         else:
             logger.debug("a search hit of kind %s cannot be mapped to a SpeedyMesh entity and is dropped", _kind(urn))
-    dataset_urns = [entry[0] for entry in entries if isinstance(entry, tuple)]
+    dataset_urns = [entry[0] for entry in entries if isinstance(entry, tuple) and len(entry) == 2]
     product_ids = _dataset_products(dataset_urns) if dataset_urns else {}
+    dag_ids = {entry[1] for entry in entries if isinstance(entry, tuple) and len(entry) == 3}
+    pipeline_ids = _dag_pipelines(dag_ids) if dag_ids else {}
     candidates = []
     for entry in entries:
         if isinstance(entry, Candidate):
             candidates.append(entry)
+        elif len(entry) == 3:
+            if entry[1] in pipeline_ids:
+                candidates.append(Candidate("pipeline", pipeline_ids[entry[1]], entry[2]))
+            else:
+                logger.debug("an Airflow hit names no SpeedyMesh pipeline and is dropped")
         elif entry[0] in product_ids:
             candidates.append(Candidate("data_product", product_ids[entry[0]], entry[1]))
         else:
@@ -222,16 +294,21 @@ def _kind(urn: str) -> str:
 class DataHubProvider:
     name = "datahub"
     types = frozenset(ENTITY_TYPES)
+    partial = PARTIAL_TYPES
 
     def search(self, query: str, filters: dict, start: int, count: int) -> Batch:
-        writer = GmsWriter()
-        if not writer.is_configured:
-            raise SearchProviderUnavailable("GMS is not configured")
         if filters.get("owner") and is_reserved_username(str(filters["owner"])):
             # Nothing is owned by DataHub's root actor in the platform's sense.
             return Batch([], scanned=0)
+        spec = search_input(query, filters, start, count)
+        if not spec["types"]:
+            # An empty type list would search every entity type.
+            return Batch([], scanned=0)
+        writer = GmsWriter()
+        if not writer.is_configured:
+            raise SearchProviderUnavailable("GMS is not configured")
         try:
-            data = writer.graphql(QUERY, {"input": search_input(query, filters, start, count)})
+            data = writer.graphql(QUERY, {"input": spec})
         except DataHubError as exc:
             # The type alone: a GMS error text can echo the response body.
             raise SearchProviderUnavailable(type(exc).__name__) from exc

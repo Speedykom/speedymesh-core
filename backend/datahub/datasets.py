@@ -102,7 +102,7 @@ def port_names(output_ports: Optional[List[dict]]) -> List[str]:
     return names
 
 
-def _contract(contract_id: Optional[str]) -> Optional[DataContract]:
+def contract_for_port(contract_id: Optional[str]) -> Optional[DataContract]:
     if not contract_id:
         return None
     try:
@@ -166,6 +166,13 @@ def logical_datasets(
     product: DataProduct, description: str, external_url: Optional[str]
 ) -> List[Tuple[str, Dict[str, dict]]]:
     """(urn, aspects) for every output port of the product."""
+    return [(urn, aspects) for urn, aspects, _, _ in logical_dataset_entries(product, description, external_url)]
+
+
+def logical_dataset_entries(
+    product: DataProduct, description: str, external_url: Optional[str]
+) -> List[Tuple[str, Dict[str, dict], Optional[DataContract], str]]:
+    """(urn, aspects, contract, port name) for every output port of the product."""
     ports = product.output_ports or []
     names = port_names(ports)
     lineage = upstream_lineage(product)
@@ -183,10 +190,15 @@ def logical_datasets(
             "upstreamLineage": lineage,
             "status": {"removed": False},
         }
-        contract = _contract(str((port or {}).get("dataContractId") or "").strip())
+        contract = contract_for_port(str((port or {}).get("dataContractId") or "").strip())
         if contract is not None:
             aspects["schemaMetadata"] = schema_metadata(contract)
+            aspects["deprecation"] = {
+                "deprecated": contract.status == "deprecated",
+                "note": "The SpeedyMesh contract is deprecated." if contract.status == "deprecated" else "",
+                "actor": "urn:li:corpuser:datahub",
+            }
         else:
             logger.info("Data product %s port %s has no contract; no schema is emitted", product.id, name)
-        datasets.append((logical_dataset_urn(product.name, name), aspects))
+        datasets.append((logical_dataset_urn(product.name, name), aspects, contract, name))
     return datasets

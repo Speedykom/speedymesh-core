@@ -1041,6 +1041,7 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
 
             # Save validation result to database
             ValidationResult.objects.create(**validation_result)
+            hooks.metadata_changed_on_commit("contract", str(data_contract.id), "updated")
 
             # Notify consumers on validation failure
             if run.result.value == "failed":

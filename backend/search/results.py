@@ -52,8 +52,9 @@ CONSUMABLE_SCOPES = frozenset({DataProductScope.OWN, DataProductScope.EDIT, Data
 ROW_SCOPES = frozenset({DataProductScope.OWN, DataProductScope.CONSUME})
 # The match fields a discoverable hit may name.
 DISCOVERY_FIELDS = frozenset({"name", "purpose", "owner", "team", "domain", "tag"})
-# The details a consumable hit may name: limitations and usage, a contract column, a logical dataset (product.port).
-DETAIL_FIELDS = frozenset({"description", "schema_field", "port"})
+# The details a consumable hit may name: limitations and usage, a contract column, a logical dataset (product.port),
+# and of a pipeline the Airflow DAG (flow) or task (task) that runs it.
+DETAIL_FIELDS = frozenset({"description", "schema_field", "port", "flow", "task"})
 # The scope a token must hold for a hit type to be listed at all (the rest ride on data-product:read).
 SCOPE_OF = {"dashboard": "dashboard:read", "chart": "chart:read", "data_contract": "data-contract:read"}
 # Where a discoverable product is requested (POST with the product's id).

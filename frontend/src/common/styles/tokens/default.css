@@ -59,7 +59,7 @@
      buttons/toasts/alerts, which stay on --color-success. Kept in true
      green hue territory (not teal) so it doesn't get lost next to the
      primary brand teal (--color-primary, #56a09a). */
-  --color-success-muted: 76 175 80; /* #4caf50 */
+  --color-success-muted: 54 114 69; /* #367245, readable status pill text (WCAG AA) */
 
   --color-ink: 11 11 11; /* #0b0b0b */
   --color-muted: 113 113 113; /* #717171 */

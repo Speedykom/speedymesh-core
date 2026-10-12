@@ -1737,6 +1737,7 @@
         "status": {
           "ok": "Catalogué",
           "removed": "Supprimé",
+          "awaiting_first_run": "En attente de sa première exécution",
           "not_catalogued": "Non catalogué",
           "unknown": "Inconnu"
         },
@@ -1769,6 +1770,7 @@
           "open": "Ouvrir dans {{appName}}",
           "openContract": "Ouvrir le contrat de données",
           "noOwner": "Aucun propriétaire enregistré",
+          "awaitingFirstRun": "Ce pipeline n’a pas été exécuté depuis que le catalogue a été connecté. Ses étapes proviennent du fichier du pipeline.",
           "none": "Aucun",
           "close": "Fermer les détails"
         },

@@ -59,6 +59,7 @@ SOURCE_FIXED = "fixed_stages"
 STATUS_OK = "ok"
 STATUS_REMOVED = "removed"
 STATUS_NOT_CATALOGUED = "not_catalogued"
+STATUS_AWAITING_FIRST_RUN = "awaiting_first_run"
 # DataHub could not be asked, so whether it knows the entity is not known either.
 STATUS_UNKNOWN = "unknown"
 
@@ -119,6 +120,15 @@ def dataset_name(urn: str) -> str:
     """The name part of a dataset urn."""
     parts = urn.rsplit(",", 2)
     return parts[1] if len(parts) == 3 else urn
+
+
+def flow_dag_id(urn: str) -> str:
+    """The DAG id in ``urn:li:dataFlow:(airflow,<dag id>,<cluster>)``."""
+    prefix = "urn:li:dataFlow:("
+    if not urn.startswith(prefix) or not urn.endswith(")"):
+        return ""
+    parts = urn[len(prefix) : -1].split(",")
+    return parts[1].strip() if len(parts) == 3 else ""
 
 
 def _iso(millis) -> Optional[str]:
@@ -359,10 +369,17 @@ class LineageGraphBuilder:
     def _pipeline(self, graph: _Graph, flow_urn: str, data_product) -> None:
         flow = self._aspects_of("dataflow", flow_urn)
         info = (flow or {}).get("dataFlowInfo") or {}
-        node = _node(flow_urn, LANE_PIPELINE, "dataFlow", info.get("name") or flow_urn, urns.PLATFORM_AIRFLOW, flow_urn)
+        node = _node(
+            flow_urn,
+            LANE_PIPELINE,
+            "dataFlow",
+            info.get("name") or flow_dag_id(flow_urn) or data_product.name,
+            urns.PLATFORM_AIRFLOW,
+            flow_urn,
+        )
         node["schedule"] = _flow_schedule(info, data_product)
         if flow is None:
-            node["status"] = STATUS_NOT_CATALOGUED
+            node["status"] = STATUS_AWAITING_FIRST_RUN
         else:
             node["description"] = info.get("description") or None
             node["last_changed"] = _changed_at(info)
@@ -406,20 +423,69 @@ class LineageGraphBuilder:
                 graph.link(job["id"], output, "WRITES")
 
     def _hop_detail(self, graph: _Graph, fixed_document: dict) -> None:
-        """Carry the already-parsed Hop document onto the matching graph task."""
-        detail = next(
-            (
-                node.get("hop")
-                for node in ((fixed_document or {}).get("lineage") or {}).get("nodes") or []
-                if node.get("stage") == "hop"
-            ),
-            None,
-        )
-        if not isinstance(detail, dict) or not detail.get("transform_count"):
+        """Carry the parsed Hop document onto its task, creating it for an unpublished flow."""
+        lineage = (fixed_document or {}).get("lineage") or {}
+        stages = {
+            str(node.get("stage") or ""): node
+            for node in lineage.get("nodes") or []
+            if isinstance(node, dict) and node.get("stage")
+        }
+        stage = stages.get("hop") or {}
+        detail = stage.get("hop")
+        if (
+            not isinstance(detail, dict)
+            or not detail.get("transform_count")
+            or not isinstance(detail.get("transforms"), list)
+            or not detail["transforms"]
+        ):
             return
         hop = next((node for node in graph.nodes.values() if node.get("subtype") == "hop"), None)
         if hop is not None:
             hop["hop"] = detail
+            return
+
+        flow = next(
+            (
+                node
+                for node in graph.nodes.values()
+                if node["type"] == "dataFlow" and node["status"] == STATUS_AWAITING_FIRST_RUN
+            ),
+            None,
+        )
+        context = stage.get("context") or {}
+        pipeline_file = str(context.get("pipeline_file") or "").strip()
+        hop_urn = str(stage.get("urn") or "")
+        expected_urn = f"urn:li:dataJob:({flow['id']},{pipeline_file})" if flow is not None else ""
+        if flow is None or not pipeline_file.endswith(".hpl") or hop_urn != expected_urn:
+            return
+
+        inputs: List[str] = []
+        outputs: List[str] = []
+        for edge in lineage.get("edges") or []:
+            if not isinstance(edge, dict):
+                continue
+            upstream = str(edge.get("upstream") or "")
+            downstream = str(edge.get("downstream") or "")
+            if upstream.startswith("hop_input_") and downstream == "hop":
+                source = stages.get(upstream) or {}
+                if source.get("urn"):
+                    inputs.append(str(source["urn"]))
+            if upstream == "hop" and _FIXED_LANES.get(downstream) == LANE_STORAGE:
+                output = stages.get(downstream) or {}
+                if output.get("urn"):
+                    outputs.append(str(output["urn"]))
+
+        hop = _node(hop_urn, LANE_PIPELINE, "dataJob", pipeline_file, "hop", hop_urn)
+        hop.update(
+            subtype="hop",
+            flow_id=flow["id"],
+            description=context.get("role") or None,
+            status=STATUS_AWAITING_FIRST_RUN,
+            source="pipeline_file",
+            hop=detail,
+            io={"inputDatasets": inputs, "outputDatasets": outputs},
+        )
+        graph.add(hop)
 
     def _product_contracts(self, graph: _Graph, data_product, product_node: dict) -> None:
         """Add one database-backed contract card beside each bound output port."""
@@ -497,12 +563,25 @@ class LineageGraphBuilder:
 
     def _fixed_sources(self, graph: _Graph, fixed_document: dict) -> None:
         """The Hop pipeline's own inputs that DataHub does not list: an HTTP source system, an upload."""
+        lineage = (fixed_document or {}).get("lineage") or {}
         hop_job = next((node for node in graph.nodes.values() if node.get("subtype") == "hop"), None)
+        if hop_job is None and any(
+            isinstance(stage, dict) and stage.get("stage") == "hop" for stage in lineage.get("nodes") or []
+        ):
+            # A fixed Hop stage without parsed detail is not enough to claim inputs.
+            return
         target = hop_job or next((node for node in graph.nodes.values() if node["type"] == "dataFlow"), None)
         if target is None:
             return
-        for stage in ((fixed_document or {}).get("lineage") or {}).get("nodes") or []:
+        connected = {
+            str(edge.get("upstream") or "")
+            for edge in lineage.get("edges") or []
+            if isinstance(edge, dict) and edge.get("downstream") == "hop"
+        }
+        for stage in lineage.get("nodes") or []:
             if not str(stage.get("stage") or "").startswith("hop_input_"):
+                continue
+            if str(stage.get("stage") or "") not in connected:
                 continue
             node_id = stage.get("urn") or f"source:{stage['stage']}"
             if node_id not in graph.nodes:

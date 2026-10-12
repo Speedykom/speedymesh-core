@@ -492,7 +492,13 @@ export interface LineageGraphNode {
   team: LineageNamedRef | null;
   domain: LineageNamedRef | null;
   tags: string[];
-  status: 'ok' | 'removed' | 'not_catalogued' | 'unknown' | string;
+  status:
+    | 'ok'
+    | 'removed'
+    | 'awaiting_first_run'
+    | 'not_catalogued'
+    | 'unknown'
+    | string;
   last_changed: string | null;
   portal_url: string | null;
   ports?: { urn: string; name: string }[];
@@ -503,6 +509,8 @@ export interface LineageGraphNode {
   /** The Airflow schedule carried by a flow; null means none is recorded (unknown), "None" means manual. */
   schedule?: string | null;
   hop?: LineageHopDetail;
+  /** Local pipeline metadata used when the catalogue has not seen the first run. */
+  source?: 'pipeline_file' | string;
   contract?: {
     id: string;
     version: string;

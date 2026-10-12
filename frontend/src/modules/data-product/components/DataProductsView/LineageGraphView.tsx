@@ -46,6 +46,7 @@ import {
   layoutLineage,
   lineageNodeKind,
   lineageNodeLane,
+  lineageNodeTitle,
   lineagePlatformLabel,
   contractChipTitle,
   presentLineage,
@@ -85,6 +86,7 @@ const ICONS: Partial<Record<LineageNodeIcon, LucideIcon>> = {
 const STATUS_DOT: Record<string, string> = {
   ok: 'bg-success-muted',
   removed: 'bg-danger',
+  awaiting_first_run: 'bg-warning',
   not_catalogued: 'bg-secondary-300',
   unknown: 'bg-secondary-300',
 };
@@ -92,6 +94,7 @@ const STATUS_DOT: Record<string, string> = {
 const STATUS_PILL: Record<string, string> = {
   ok: 'success',
   removed: 'error',
+  awaiting_first_run: 'pending',
   not_catalogued: 'unknown',
   unknown: 'unknown',
 };
@@ -245,7 +248,7 @@ function SourceShape({ data }: NodeProps<Node<ShapeData>>) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-xs font-semibold text-ink">
-          {data.node.name}
+          {lineageNodeTitle(data.node)}
         </span>
         <span className="block truncate text-[10px] text-muted">
           {platformLabel(data.node.platform)}
@@ -277,9 +280,9 @@ function PipelineShape({ data }: NodeProps<Node<ShapeData>>) {
         <div className="min-w-0 flex-1">
           <p
             className="truncate text-[13px] font-semibold text-ink"
-            title={data.node.name}
+            title={lineageNodeTitle(data.node)}
           >
-            {data.node.name}
+            {lineageNodeTitle(data.node)}
           </p>
           <p className="truncate text-[11px] text-muted">
             {NODE_KINDS[data.kind].summary === 'tasks'
@@ -298,7 +301,9 @@ function PipelineShape({ data }: NodeProps<Node<ShapeData>>) {
         type="button"
         className="nodrag nopan mt-2 flex max-w-full items-center gap-1.5 rounded-full border border-primary-100 bg-primary-50 px-2 py-1 text-[10px] font-medium text-primary hover:border-primary-300"
         data-testid="lineage-schedule-badge"
-        title={data.pipeline?.flow?.name}
+        title={
+          data.pipeline?.flow ? lineageNodeTitle(data.pipeline.flow) : undefined
+        }
         onClick={(event) => {
           event.stopPropagation();
           data.selectNode(data.pipeline?.flow?.id ?? data.node.id);
@@ -344,7 +349,7 @@ function PipelineShape({ data }: NodeProps<Node<ShapeData>>) {
                 className="!-left-[17px] !h-2 !w-2 !border-0 !bg-secondary-300"
               />
               <Cog className="h-3 w-3 shrink-0" aria-hidden />
-              <span className="truncate">{task.name}</span>
+              <span className="truncate">{lineageNodeTitle(task)}</span>
               <Handle
                 id={taskHandleId(task.id)}
                 type="source"
@@ -377,9 +382,9 @@ function StorageShape({ data }: NodeProps<Node<ShapeData>>) {
       <span className="z-[1] min-w-0 flex-1">
         <span
           className="block truncate text-xs font-semibold text-ink"
-          title={data.node.name}
+          title={lineageNodeTitle(data.node)}
         >
-          {data.node.name}
+          {lineageNodeTitle(data.node)}
         </span>
         <span className="block truncate text-[10px] text-muted">
           {platformLabel(data.node.platform)}
@@ -486,9 +491,9 @@ function ProductShape({ data }: NodeProps<Node<ShapeData>>) {
         <div className="min-w-0 flex-1">
           <p
             className="truncate text-sm font-semibold text-ink"
-            title={data.node.name}
+            title={lineageNodeTitle(data.node)}
           >
-            {data.node.name}
+            {lineageNodeTitle(data.node)}
           </p>
           <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
             {owner ? (
@@ -568,9 +573,9 @@ function ConsumerShape({ data }: NodeProps<Node<ShapeData>>) {
       <span className="min-w-0 flex-1">
         <span
           className="block truncate text-xs font-semibold text-ink"
-          title={data.node.name}
+          title={lineageNodeTitle(data.node)}
         >
-          {data.node.name}
+          {lineageNodeTitle(data.node)}
         </span>
         <span className="block truncate text-[10px] text-muted">
           {t(`dataProductDetails.lineage.graph.type.${data.node.type}`, {
@@ -600,7 +605,7 @@ function GenericShape({ data }: NodeProps<Node<ShapeData>>) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-xs font-semibold text-ink">
-          {data.node.name}
+          {lineageNodeTitle(data.node)}
         </span>
         <span className="block truncate text-[10px] text-muted">
           {t(`dataProductDetails.lineage.graph.type.${data.node.type}`, {
@@ -676,7 +681,7 @@ function DetailsPanel({
   return (
     <aside
       className="absolute right-0 top-0 z-10 flex h-full w-80 flex-col border-l border-hairline bg-white shadow-lg"
-      aria-label={node.name}
+      aria-label={lineageNodeTitle(node)}
       data-testid="lineage-details"
     >
       <div className="flex items-start gap-2 border-b border-hairline px-4 py-3">
@@ -685,7 +690,7 @@ function DetailsPanel({
         </span>
         <div className="min-w-0 flex-1">
           <p className="break-words text-sm font-semibold text-ink">
-            {node.name}
+            {lineageNodeTitle(node)}
           </p>
           <p className="text-xs text-muted" data-testid="lineage-details-kind">
             {node.subtype === 'logical'
@@ -713,6 +718,11 @@ function DetailsPanel({
           })}
           display="dot"
         />
+        {node.status === 'awaiting_first_run' && (
+          <p className="text-muted" data-testid="lineage-awaiting-first-run">
+            {t('dataProductDetails.lineage.graph.details.awaitingFirstRun')}
+          </p>
+        )}
         {node.description && <p className="text-muted">{node.description}</p>}
         <Row label={t('dataProductDetails.lineage.graph.details.owners')}>
           {node.owners.length ? (

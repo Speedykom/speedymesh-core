@@ -1737,6 +1737,7 @@
         "status": {
           "ok": "Catalogued",
           "removed": "Removed",
+          "awaiting_first_run": "Waiting for its first run",
           "not_catalogued": "Not catalogued",
           "unknown": "Unknown"
         },
@@ -1769,6 +1770,7 @@
           "open": "Open in {{appName}}",
           "openContract": "Open data contract",
           "noOwner": "No owner recorded",
+          "awaitingFirstRun": "This pipeline has not run since the catalogue was connected. Its steps come from the pipeline file.",
           "none": "None",
           "close": "Close details"
         },

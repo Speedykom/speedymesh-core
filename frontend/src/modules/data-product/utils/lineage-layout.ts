@@ -272,6 +272,21 @@ export function lineageNodeSize(
   return NODE_KINDS[lineageNodeKind(node)].size(context);
 }
 
+/** A defensive card title: backend URNs are identifiers, never user-facing names. */
+export function lineageNodeTitle(node: LineageGraphNode): string {
+  const name = node.name?.trim() ?? '';
+  if (!name.startsWith('urn:li:')) return name;
+
+  if (name.startsWith('urn:li:dataFlow:(')) {
+    const parts = name.slice('urn:li:dataFlow:('.length, -1).split(',');
+    if (parts.length === 3 && parts[1]?.trim()) return parts[1].trim();
+  }
+  const trailingName = name.match(/,([^,)]+)\)$/)?.[1]?.trim();
+  return trailingName && !trailingName.startsWith('urn:li:')
+    ? trailingName
+    : node.type;
+}
+
 export const portHandleId = (portUrn: string) => `port:${portUrn}`;
 /** The handle of a task chip inside a pipeline card: its edges start and end on the chip. */
 export const taskHandleId = (taskId: string) => `task:${taskId}`;

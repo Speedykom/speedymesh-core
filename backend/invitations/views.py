@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 
 from utils.audit_logger import audit_logger
 from utils.keycloak_auth import get_current_user_id, get_keycloak_admin
+from utils.usernames import is_reserved_username
 
 from .models import INVITATION_EXPIRY_DAYS, UserInvitation
 from .serializers import UserInvitationSerializer
@@ -643,6 +644,12 @@ class InvitationAcceptView(APIView):
 
         if not all([username, first_name, last_name, password]):
             return Response({"error": "All fields are required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if is_reserved_username(username):
+            return Response(
+                {"error": "This username is reserved and cannot be used."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         if len(password) < 8:
             return Response(

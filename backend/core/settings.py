@@ -201,6 +201,7 @@ INSTALLED_APPS = [
     # even when the module's routes and background work are disabled.
     "dataspace",
     "platform_gate",
+    "search",
     "ai_fabric",
     "connection",
     *(app for app in ENABLED_APPS if app != "dataspace"),
@@ -399,6 +400,7 @@ REST_FRAMEWORK = {
         "auth": env.str("THROTTLE_AUTH", default="10/min"),
         "upload": env.str("THROTTLE_UPLOAD", default="30/min"),
         "hop": env.str("THROTTLE_HOP", default="30/min"),
+        "search": env.str("THROTTLE_SEARCH", default="30/min"),
         "platform_gate": env.str("THROTTLE_PLATFORM_GATE", default="10/min"),
     },
     # nginx is the one and only reverse proxy in front of the backend

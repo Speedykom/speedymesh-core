@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
+import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
 import { Database } from 'lucide-react';
 import GridListToggle from '@/common/components/ui/GridListToggle';
@@ -25,44 +26,104 @@ import {
   DataProductPermission,
   DataProductScope,
   Domain,
+  Tag,
 } from '@/modules/data-product/interface';
 import { RequestAccessModal } from '@/modules/data-product/components/RequestAccessModal';
+import { useSearchQuery } from '@/modules/search/search';
+import {
+  readSearchUrl,
+  writeSearchUrl,
+  type SearchUrlState,
+} from '@/modules/search/utils/url';
+import { tagIdsForNames } from '@/modules/search/utils/catalog';
+import { MIN_QUERY_LENGTH } from '@/modules/search/components/SearchPalette';
+import CatalogSearchResults from '@/modules/data-product/components/CatalogSearchResults';
+
+/** The listing endpoint pages by six; a search page size is chosen. */
+const LISTING_PAGE_SIZE = 6;
+const SEARCH_PAGE_SIZES = [6, 12, 24, 48];
 
 export default function DataCatalogPage() {
   const { t, i18n } = useTranslation();
   const { hasPermission: hasPagePermission } = usePermission();
   const { data: userData, isLoading: userLoading } = useMeQuery('');
   const isMemberOfTeamOrOrg = userData?.team_org_membership;
+  const router = useRouter();
 
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [domainFilter, setDomainFilter] = useState('');
-  const [tagsFilter, setTagsFilter] = useState<string[]>([]);
-  const [page, setPage] = useState(1);
+  // Query, filters and page live in the URL, as on /search. A query of two
+  // characters or more goes to the search endpoint, which refuses shorter
+  // ones; without one the page keeps the catalogue's own listing.
+  const state = useMemo(() => readSearchUrl(router.query), [router.query]);
+  const searching = router.isReady && state.q.length >= MIN_QUERY_LENGTH;
+  const [searchPageSize, setSearchPageSize] = useState(SEARCH_PAGE_SIZES[0]);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
-  const [requestModalProduct, setRequestModalProduct] =
-    useState<DataProduct | null>(null);
+  const [requestModalProduct, setRequestModalProduct] = useState<Pick<
+    DataProduct,
+    'id' | 'name'
+  > | null>(null);
+
+  const update = (next: Partial<SearchUrlState>) => {
+    const query = writeSearchUrl({ ...state, ...next });
+    if (JSON.stringify(query) === JSON.stringify(writeSearchUrl(state))) return;
+    router.replace({ pathname: '/data-catalog', query }, undefined, {
+      shallow: true,
+    });
+  };
 
   const handleSearchChange = (value: string) => {
-    setDebouncedSearch(value);
-    setPage(1);
+    // The input reports its value once on mount too; only a changed query
+    // goes back to page one. The listing has no owner filter, so leaving
+    // the search drops it.
+    if (value === state.q) return;
+    update({
+      q: value,
+      page: 1,
+      ...(value.trim().length < MIN_QUERY_LENGTH ? { owner: '' } : {}),
+    });
   };
+
+  const { data: domains } = useListDomainsQuery();
+  const { data: tagsData } = useGetTagsQuery();
+  const tagList: Tag[] = useMemo(() => tagsData?.tags ?? [], [tagsData]);
 
   const {
     data: productsData,
     isLoading,
     isFetching,
-  } = useListDataProductsCatalogQuery({
-    page,
-    search: debouncedSearch,
-    domain: domainFilter,
-    tags: tagsFilter.join(','),
-  });
+  } = useListDataProductsCatalogQuery(
+    {
+      page: state.page,
+      domain: state.domain,
+      tags: tagIdsForNames(state.tags, tagList).join(','),
+    },
+    {
+      skip:
+        !router.isReady || searching || (state.tags.length > 0 && !tagsData),
+    }
+  );
+  // Cards come from currentData, the answer to these very filters; the
+  // facets stay on data, disabled until currentData has caught up.
+  const {
+    data: searchData,
+    currentData: searchCurrent,
+    isFetching: searchFetching,
+    isError: searchError,
+  } = useSearchQuery(
+    {
+      q: state.q,
+      types: ['data_product'],
+      domain: state.domain,
+      tags: state.tags,
+      owner: state.owner,
+      page: state.page,
+      pageSize: searchPageSize,
+    },
+    { skip: !searching }
+  );
   const { data: permissionsData } = useGetDataProductsPermissionsQuery();
   const { data: myAccessRequests, refetch: refetchMyAccessRequests } =
     useGetMyAccessRequestsQuery();
-  const { data: domains } = useListDomainsQuery();
-  const { data: tagsData } = useGetTagsQuery();
 
   const domainMap = useMemo(
     () =>
@@ -83,7 +144,7 @@ export default function DataCatalogPage() {
   );
   const totalCount: number = (productsData as any)?.total_count ?? 0;
 
-  const activeFiltersCount = (domainFilter ? 1 : 0) + tagsFilter.length;
+  const activeFiltersCount = (state.domain ? 1 : 0) + state.tags.length;
 
   const pendingIds = useMemo(
     () =>
@@ -163,89 +224,97 @@ export default function DataCatalogPage() {
         {/* ── Search & Filter ── */}
         <div className="flex items-center gap-3">
           <SearchInput
-            value={debouncedSearch}
+            value={state.q}
             onChange={handleSearchChange}
             placeholder={t('dataCatalog.searchPlaceholder')}
+            isLoading={searching && searchFetching}
           />
 
-          <FilterPanel
-            label={t('dataCatalog.filtersTitle')}
-            clearLabel={t('buttons.clear', { defaultValue: 'Clear' })}
-            activeCount={activeFiltersCount}
-            onClear={() => {
-              setDomainFilter('');
-              setTagsFilter([]);
-              setPage(1);
-            }}
-            sections={[
-              {
-                type: 'radio-list',
-                label: t('dataCatalog.domainLabel'),
-                value: domainFilter,
-                onChange: (v) => {
-                  setDomainFilter(v);
-                  setPage(1);
+          {!searching && (
+            <FilterPanel
+              label={t('dataCatalog.filtersTitle')}
+              clearLabel={t('buttons.clear', { defaultValue: 'Clear' })}
+              activeCount={activeFiltersCount}
+              onClear={() => update({ domain: '', tags: [], page: 1 })}
+              sections={[
+                {
+                  type: 'radio-list',
+                  label: t('dataCatalog.domainLabel'),
+                  value: state.domain,
+                  onChange: (v) => update({ domain: v, page: 1 }),
+                  options: [
+                    { value: '', label: t('dataCatalog.allDomains') },
+                    ...(domains ?? []).map((d: Domain) => ({
+                      value: d.id,
+                      label: d.name,
+                    })),
+                  ],
                 },
-                options: [
-                  { value: '', label: t('dataCatalog.allDomains') },
-                  ...(domains ?? []).map((d: Domain) => ({
-                    value: d.id,
-                    label: d.name,
-                  })),
-                ],
-              },
-              ...((tagsData as any)?.tags?.length
-                ? [
-                    {
-                      type: 'chip-group-multi' as const,
-                      label: t('dataCatalog.tagsLabel', {
-                        defaultValue: 'Tags',
-                      }),
-                      value: tagsFilter,
-                      onChange: (v: string[]) => {
-                        setTagsFilter(v);
-                        setPage(1);
-                      },
-                      options: ((tagsData as any)?.tags ?? []).map(
-                        (tag: any) => ({
-                          value: tag.id,
+                ...(tagList.length
+                  ? [
+                      {
+                        type: 'chip-group-multi' as const,
+                        label: t('dataCatalog.tagsLabel', {
+                          defaultValue: 'Tags',
+                        }),
+                        // Tags are named in the URL, as the search takes
+                        // them; the listing gets their ids.
+                        value: state.tags,
+                        onChange: (v: string[]) => update({ tags: v, page: 1 }),
+                        options: tagList.map((tag) => ({
+                          value: tag.name,
                           label: tag.name,
-                        })
-                      ),
-                    },
-                  ]
-                : []),
-            ]}
-          />
+                        })),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          )}
 
           <GridListToggle value={viewMode} onChange={setViewMode} />
         </div>
 
+        {state.q && !searching && (
+          <p className="text-[14px] text-gray-500">
+            {t('search.minChars', { count: MIN_QUERY_LENGTH })}
+          </p>
+        )}
+
+        {searching && (
+          <CatalogSearchResults
+            state={state}
+            data={searchData}
+            currentData={searchCurrent}
+            isFetching={searchFetching}
+            isError={searchError}
+            viewMode={viewMode}
+            pageSize={searchPageSize}
+            pageSizeOptions={SEARCH_PAGE_SIZES}
+            onPageSizeChange={setSearchPageSize}
+            onChange={update}
+            pendingIds={pendingIds}
+            onRequestAccess={setRequestModalProduct}
+          />
+        )}
+
         {/* ── Results count ── */}
-        {!isLoading && !isFetching && totalCount > 0 && (
+        {!searching && !isLoading && !isFetching && totalCount > 0 && (
           <p className="text-[14px] text-[#6b7280]">
             {t('dataCatalog.showingAll', { count: totalCount })}
           </p>
         )}
 
         {/* ── Grid / Empty state ── */}
-        {isLoading || isFetching ? (
+        {searching ? null : isLoading || isFetching ? (
           <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
             <PageLoader />
           </div>
         ) : products.length === 0 ? (
           <EmptyState
             icon={Database}
-            title={
-              debouncedSearch
-                ? t('dataCatalog.noSearchResults', { query: debouncedSearch })
-                : t('dataCatalog.noResults')
-            }
-            description={
-              debouncedSearch
-                ? t('dataCatalog.tryDifferentSearch')
-                : t('dataCatalog.noResultsDesc')
-            }
+            title={t('dataCatalog.noResults')}
+            description={t('dataCatalog.noResultsDesc')}
           />
         ) : (
           <div
@@ -314,13 +383,15 @@ export default function DataCatalogPage() {
         )}
 
         {/* ── Pagination ── */}
-        <Pagination
-          currentPage={page}
-          totalItems={totalCount}
-          pageSize={6}
-          onPageChange={setPage}
-          className="mt-6"
-        />
+        {!searching && (
+          <Pagination
+            currentPage={state.page}
+            totalItems={totalCount}
+            pageSize={LISTING_PAGE_SIZE}
+            onPageChange={(page) => update({ page })}
+            className="mt-6"
+          />
+        )}
       </div>
 
       <RequestAccessModal

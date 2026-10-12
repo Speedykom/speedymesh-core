@@ -1,0 +1,384 @@
+"""From candidates to the hits the caller may see (ADR 2026-10-06, section 6).
+
+One permission lookup per request: the products the caller holds scopes on.
+Scopes are the only rule. Each product hit gets exactly one outcome, in
+this order: consumable when the caller holds the own, edit or consume
+scope; discoverable when the caller holds the view scope, which the realm
+grants on every public product and on team-only products within the team,
+so the lookup carries it; dropped otherwise, before anything is counted.
+A discoverable hit carries the discovery fields and nothing more: no
+schema, no preview, no data, and a match only on a discovery field.
+
+Dashboards and charts are listed for a caller whose token holds
+dashboard:read or chart:read, the scopes the lists require today; the
+middleware keeps the token's granted scopes on the request for that.
+Their rows stay behind the guest token's consumption gate, so such a hit
+is consumable only when the caller may consume (own or consume scope) a
+product behind it, and that is settled for the hits on the page alone.
+Pipelines are listed for their owner, the way the pipeline list is.
+Contracts are discoverable when active and consumable for their owner.
+Users follow the role branches of the user list: a super admin finds
+everyone, an organization admin the members of the organization, a team
+admin the members of the team, a standard user nobody.
+"""
+
+import logging
+import uuid
+from collections import defaultdict
+from dataclasses import dataclass
+from typing import Dict, FrozenSet, Iterable, List, Optional, Set, Tuple
+from urllib.parse import quote
+
+from django.core.exceptions import ImproperlyConfigured, ValidationError
+from keycloak.exceptions import KeycloakError
+
+from core.roles import UserRole
+from core.search_providers import Candidate
+from data_contract.models import DataContract
+from data_product.models import DataProduct
+from pipeline.models import Pipeline
+from utils.keycloak_auth import GOVERNANCE_GROUP, DataProductScope, get_keycloak_admin, get_user_dp_permissions
+
+from . import superset
+from .orm import excerpt
+
+logger = logging.getLogger(__name__)
+
+CONSUMABLE = "consumable"
+DISCOVERABLE = "discoverable"
+# What makes a product consumable in search.
+CONSUMABLE_SCOPES = frozenset({DataProductScope.OWN, DataProductScope.EDIT, DataProductScope.CONSUME})
+# What opens the rows behind a dashboard or chart (the guest token rules in supersets/views.py).
+ROW_SCOPES = frozenset({DataProductScope.OWN, DataProductScope.CONSUME})
+# The match fields a discoverable hit may name.
+DISCOVERY_FIELDS = frozenset({"name", "purpose", "owner", "team", "domain", "tag"})
+# The details a consumable hit may name: limitations and usage, a contract column, a logical dataset (product.port).
+DETAIL_FIELDS = frozenset({"description", "schema_field", "port"})
+# The scope a token must hold for a hit type to be listed at all (the rest ride on data-product:read).
+SCOPE_OF = {"dashboard": "dashboard:read", "chart": "chart:read", "data_contract": "data-contract:read"}
+# Where a discoverable product is requested (POST with the product's id).
+REQUEST_ACCESS = "/api/access_requests/"
+SNIPPET = 200
+OPEN = {
+    "data_product": "/data-products/{}",
+    "dashboard": "/dashboards/{}",
+    "chart": "/charts/{}",
+    "pipeline": "/pipelines/{}",
+    "data_contract": "/data-contracts/{}",
+    "user": "/organizations",
+}
+
+
+@dataclass
+class Caller:
+    id: str
+    username: str
+    roles: List[str]
+    teams: Set[str]
+    # Product id to the scopes the caller holds on it.
+    scopes: Dict[str, Set[DataProductScope]]
+    # Every scope the token holds, as the middleware evaluated it; empty when it did not say.
+    granted: FrozenSet[str]
+
+    def may_list(self, type_name: str) -> bool:
+        scope = SCOPE_OF.get(type_name)
+        return scope is None or scope in self.granted
+
+
+def caller_of(request, current_user: dict) -> Caller:
+    """The caller and the one permission lookup the request makes."""
+    scopes = {str(permission.id): set(permission.scopes) for permission in get_user_dp_permissions(request)}
+    return Caller(
+        id=str(current_user.get("id") or ""),
+        username=str(current_user.get("username") or ""),
+        roles=list(current_user.get("roles") or []),
+        teams={str(team) for team in current_user.get("teams") or []},
+        scopes=scopes,
+        granted=frozenset(getattr(request, "keycloak_scopes", None) or ()),
+    )
+
+
+# -- outcomes --------------------------------------------------------------
+
+
+def product_outcome(product: DataProduct, caller: Caller) -> Optional[str]:
+    """Scopes are the only rule; the lookup carries view on public products and on team-only ones within the team."""
+    held = caller.scopes.get(str(product.id), set())
+    if held & CONSUMABLE_SCOPES:
+        return CONSUMABLE
+    if DataProductScope.VIEW in held:
+        return DISCOVERABLE
+    return None
+
+
+def _contract_owner(contract: DataContract) -> Optional[dict]:
+    for member in contract.team if isinstance(contract.team, list) else []:
+        if isinstance(member, dict) and member.get("role") == "owner":
+            return {"id": str(member.get("userID") or ""), "name": str(member.get("username") or "")}
+    return None
+
+
+def contract_outcome(contract: DataContract, caller: Caller) -> Optional[str]:
+    owner = _contract_owner(contract)
+    if owner and owner["id"] and owner["id"] == caller.id:
+        return CONSUMABLE
+    return DISCOVERABLE if contract.status == "active" else None
+
+
+def pipeline_outcome(pipeline: Pipeline, caller: Caller) -> Optional[str]:
+    return CONSUMABLE if caller.id and str(pipeline.owner_id) == caller.id else None
+
+
+def match_for(access: str, match: dict, query: str, discovery: Iterable[Tuple[str, str]]) -> Optional[dict]:
+    """The match a hit carries, or None when the hit must be dropped.
+
+    A consumable hit keeps a classified detail as the provider gave it.
+    Every other match is rebuilt from the hit's own discovery values, the
+    authoritative local row, never the index's copy: the claimed field
+    first, then the others, and the first value that holds the query
+    becomes the match. That covers a discovery match, a discoverable hit's
+    detail, and a match the code cannot classify at all. When no discovery
+    value holds the query, the hit is dropped rather than listed with a
+    redacted hint, because listing it would still say that a detail holds
+    the query.
+    """
+    field = match.get("field")
+    if access == CONSUMABLE and field in DETAIL_FIELDS:
+        return dict(match)
+    needle = query.lower()
+    for name, text in sorted(discovery, key=lambda entry: entry[0] != field):
+        if text and needle in text.lower():
+            return {"field": name, "value": excerpt(text, query)}
+    return None
+
+
+def visible_users(caller: Caller) -> Optional[Set[str]]:
+    """None when every user is visible, else the usernames the caller's role lets them list; empty when a lookup fails."""
+    roles = set(caller.roles)
+    if UserRole.SUPER_ADMIN.value in roles:
+        return None
+    if not {UserRole.ORGANIZATION_ADMIN.value, UserRole.TEAM_ADMIN.value} & roles:
+        return set()
+    try:
+        admin = get_keycloak_admin()
+        groups = admin.get_user_groups(caller.id)
+        if UserRole.ORGANIZATION_ADMIN.value in roles:
+            organizations = [
+                group
+                for group in groups
+                if str(group.get("path") or "").count("/") == 1 and group.get("name") != GOVERNANCE_GROUP
+            ]
+            if not organizations:
+                return set()
+            organization = admin.get_group(organizations[0]["id"])
+            group_ids = [organization["id"]] + [team["id"] for team in organization.get("subGroups") or []]
+        else:
+            teams = [group for group in groups if str(group.get("path") or "").count("/") > 1]
+            if not teams:
+                return set()
+            group_ids = [teams[0]["id"]]
+        usernames = set()
+        for group_id in group_ids:
+            usernames.update(str(member.get("username") or "") for member in admin.get_group_members(group_id))
+        usernames.discard("")
+        return usernames
+    except (KeycloakError, ImproperlyConfigured, KeyError, TypeError) as exc:
+        logger.warning("Could not resolve the users visible to the caller: %s", type(exc).__name__)
+        return set()
+
+
+# -- hits ------------------------------------------------------------------
+
+
+def _hit(
+    candidate: Candidate, access: str, query: str, discovery: Iterable[Tuple[str, str]], **fields
+) -> Optional[dict]:
+    """The hit, or None when the outcome leaves nothing to list or the match is not the caller's to see."""
+    match = match_for(access, candidate.match, query, discovery)
+    if match is None:
+        return None
+    hit = {
+        "type": candidate.type,
+        "id": candidate.id,
+        "name": "",
+        "title": "",
+        "snippet": "",
+        "owner": None,
+        "team": None,
+        "domain": None,
+        "tags": [],
+        "access_type": None,
+        "access": access,
+        "actions": {"open": OPEN[candidate.type].format(candidate.id), "request_access": None},
+        "match": match,
+    }
+    hit.update(fields)
+    return hit
+
+
+def _team_id(product: DataProduct) -> str:
+    try:
+        return product.team_id
+    except ValidationError:
+        return ""
+
+
+def _owner(product: DataProduct) -> Optional[dict]:
+    try:
+        return {"id": product.owner_id, "name": product.owner_name}
+    except ValidationError:
+        return None
+
+
+def _snippet(text) -> str:
+    return str(text or "")[:SNIPPET]
+
+
+def _product_hit(candidate: Candidate, product: DataProduct, caller: Caller, query: str) -> Optional[dict]:
+    access = product_outcome(product, caller)
+    if access is None:
+        return None
+    description = product.description if isinstance(product.description, dict) else {"purpose": product.description}
+    owner = _owner(product)
+    team = {"id": _team_id(product), "name": str((product.team or {}).get("name") or "")}
+    domain = {"id": str(product.domain.id), "name": product.domain.name} if product.domain is not None else None
+    tags = [tag.name for tag in product.tags.all()]
+    discovery = [
+        ("name", product.name),
+        ("purpose", str(description.get("purpose") or "")),
+        *(("tag", tag) for tag in tags),
+        ("domain", domain["name"] if domain else ""),
+        ("owner", owner["name"] if owner else ""),
+        ("team", team["name"]),
+    ]
+    hit = _hit(
+        candidate,
+        access,
+        query,
+        discovery,
+        name=product.name,
+        title=product.name,
+        snippet=_snippet(description.get("purpose")),
+        owner=owner,
+        team=team,
+        domain=domain,
+        tags=tags,
+        access_type=product.access_type,
+    )
+    if hit is not None and access == DISCOVERABLE:
+        hit["actions"]["request_access"] = REQUEST_ACCESS
+    return hit
+
+
+def _contract_hit(candidate: Candidate, contract: DataContract, caller: Caller, query: str) -> Optional[dict]:
+    access = contract_outcome(contract, caller)
+    if access is None:
+        return None
+    description = contract.description if isinstance(contract.description, dict) else {}
+    discovery = [("name", contract.name), ("purpose", str(description.get("purpose") or ""))]
+    # The version is the owner's to see; a discoverable contract shows its name alone.
+    title = f"{contract.name} v{contract.version}" if access == CONSUMABLE else contract.name
+    return _hit(
+        candidate,
+        access,
+        query,
+        discovery,
+        name=contract.name,
+        title=title,
+        snippet=_snippet(description.get("purpose")),
+        owner=_contract_owner(contract),
+    )
+
+
+def _pipeline_hit(candidate: Candidate, pipeline: Pipeline, caller: Caller, query: str) -> Optional[dict]:
+    access = pipeline_outcome(pipeline, caller)
+    if access is None:
+        return None
+    hit = _hit(
+        candidate,
+        access,
+        query,
+        [("name", pipeline.name)],
+        name=pipeline.name,
+        title=pipeline.name,
+        snippet=_snippet(pipeline.description),
+        owner={"id": str(pipeline.owner_id), "name": caller.username},
+    )
+    if hit is not None:
+        # The portal routes a pipeline by its name (pages/pipelines/[name].tsx), not by its id.
+        hit["actions"]["open"] = f"/pipelines/{quote(pipeline.name, safe='')}"
+    return hit
+
+
+def _is_uuid(value: str) -> bool:
+    try:
+        uuid.UUID(str(value))
+    except ValueError:
+        return False
+    return True
+
+
+def _rows(queryset, ids: List[str]) -> dict:
+    valid = [entry for entry in ids if _is_uuid(entry)]
+    return {str(row.id): row for row in queryset.filter(id__in=valid)} if valid else {}
+
+
+def build(candidates: List[Candidate], caller: Caller, query: str) -> List[dict]:
+    """The hits the caller may see, in candidate order, one per entity; a dropped hit leaves no trace."""
+    unique: List[Candidate] = []
+    ids = defaultdict(list)
+    seen = set()
+    for candidate in candidates:
+        if (candidate.type, candidate.id) in seen:
+            continue
+        seen.add((candidate.type, candidate.id))
+        unique.append(candidate)
+        ids[candidate.type].append(candidate.id)
+    products = _rows(DataProduct.objects.select_related("domain").prefetch_related("tags"), ids["data_product"])
+    contracts = _rows(DataContract.objects.all(), ids["data_contract"])
+    pipelines = _rows(Pipeline.objects.all(), ids["pipeline"])
+    users = visible_users(caller) if ids["user"] else set()
+    hits = []
+    for candidate in unique:
+        hit = None
+        if candidate.type == "data_product" and candidate.id in products:
+            hit = _product_hit(candidate, products[candidate.id], caller, query)
+        elif candidate.type == "data_contract":
+            # Never the generic SCOPE_OF branch below: a contract the database no longer holds is no hit.
+            if candidate.id in contracts and caller.may_list("data_contract"):
+                hit = _contract_hit(candidate, contracts[candidate.id], caller, query)
+        elif candidate.type == "pipeline" and candidate.id in pipelines:
+            hit = _pipeline_hit(candidate, pipelines[candidate.id], caller, query)
+        elif candidate.type in SCOPE_OF and caller.may_list(candidate.type):
+            discovery = [("name", candidate.title)]
+            hit = _hit(candidate, DISCOVERABLE, query, discovery, name=candidate.title, title=candidate.title)
+        elif candidate.type == "user" and (users is None or candidate.id in users):
+            title = candidate.title or candidate.id
+            discovery = [("name", candidate.id), ("name", title)]
+            hit = _hit(candidate, DISCOVERABLE, query, discovery, name=candidate.id, title=title)
+        if hit is not None:
+            hits.append(hit)
+    return hits
+
+
+def settle_rows(page: List[dict], caller: Caller) -> None:
+    """Mark the page's dashboard and chart hits consumable when the caller may consume a product behind them.
+
+    The page's charts are read in one Superset listing; a dashboard's
+    datasets have no listing but their own, one read per dashboard.
+    """
+    chart_ids = [hit["id"] for hit in page if hit["type"] == "chart"]
+    chart_tables = superset.chart_tables_of(chart_ids) if chart_ids else {}
+    for hit in page:
+        if hit["type"] == "dashboard":
+            tables = superset.dashboard_tables(hit["id"])
+        elif hit["type"] == "chart":
+            tables = chart_tables.get(hit["id"], [])
+        else:
+            continue
+        if not tables:
+            continue
+        # A dataset is named after the data product it belongs to; that is how the pipeline creates it.
+        product_ids = DataProduct.objects.filter(name__in=tables).values_list("id", flat=True)
+        if any(caller.scopes.get(str(product_id), set()) & ROW_SCOPES for product_id in product_ids):
+            hit["access"] = CONSUMABLE

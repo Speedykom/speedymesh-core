@@ -34,7 +34,9 @@ source:
         env: PROD
         profiling:
             enabled: false
-        verify_ssl: false
+        stateful_ingestion:
+            enabled: true
+            remove_stale_metadata: true
         aws_config:
             aws_access_key_id: ${MINIO_ROOT_USER}
             aws_secret_access_key: ${MINIO_ROOT_PASSWORD}

@@ -1,7 +1,3 @@
-from django.urls import path
-
-from .views import DatahubView
-
-urlpatterns = [
-    path("", DatahubView.as_view(), name="datahub-list"),
-]
+# Included under /api/datahub/ by api.urls whenever the app is enabled. There
+# are no routes yet; the module stays so that include keeps resolving.
+urlpatterns = []

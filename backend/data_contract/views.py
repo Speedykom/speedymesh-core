@@ -28,6 +28,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
 
+from core import hooks
 from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_contract.models import DataContract as DataContractModel
 from data_contract.models import DataContractVersion
@@ -347,6 +348,7 @@ class DataContractViewSet(ViewSet):
 
                 updated_contract = serializer.save()
                 publish_data_contract_version(updated_contract)
+                hooks.metadata_changed_on_commit("contract", updated_contract.id, "updated")
 
             # Return the updated data-contract with success message and status code
             return Response(
@@ -429,6 +431,7 @@ class DataContractViewSet(ViewSet):
 
             # Delete the DataContract from the database
             data_contract.delete()
+            hooks.metadata_changed_on_commit("contract", pk, "deleted")
 
             # Retrieve all teams the owner belongs to using the helper function
             user_groups = get_current_user_teams(owner_id)
@@ -552,6 +555,7 @@ class DataContractViewSet(ViewSet):
             with transaction.atomic():
                 new_data_contract = serializer.save()
                 publish_data_contract_version(new_data_contract)
+                hooks.metadata_changed_on_commit("contract", new_data_contract.id, "created")
 
             user_groups = get_current_user_teams(owner_id)
             unique_admin_ids = set()
@@ -803,6 +807,7 @@ class DataContractViewSet(ViewSet):
                 if not serializer.is_valid():
                     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
                 publish_data_contract_version(serializer.save(), restored_from=restored_from)
+                hooks.metadata_changed_on_commit("contract", pk, "updated")
 
                 return Response({"message": "DataContract rolled back successfully"}, status=status.HTTP_200_OK)
         except DataContractModel.DoesNotExist:

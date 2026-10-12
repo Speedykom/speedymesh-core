@@ -69,6 +69,10 @@ import {
   DATA_PRODUCT_ORIGINS,
   parseDataProductOrigin,
 } from '@/modules/data-product/utils/origin';
+import {
+  availableDataProductTabs,
+  type DataProductTabId as TabId,
+} from '@/modules/data-product/utils/tabs';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import { getPublicEnv } from '@/common/config/public-env';
@@ -425,18 +429,6 @@ function DataProductPreviewTab({
   );
 }
 
-export type TabId =
-  | 'general'
-  | 'inputPorts'
-  | 'outputPorts'
-  | 'data'
-  | 'execution'
-  | 'charts'
-  | 'validation'
-  | 'lineage'
-  | 'auditTrail'
-  | 'governance';
-
 export default function DataProductDetailsPage() {
   const router = useRouter();
   const { id } = router.query;
@@ -722,40 +714,26 @@ export default function DataProductDetailsPage() {
     dataProduct.team?.members?.find((m: TeamMember) => m.role === 'owner')
       ?.name ?? t('common.notSet');
 
-  const tab = (key: TabId, label: string): TabItem<TabId> => ({ key, label });
+  const tabLabels: Record<TabId, string> = {
+    general: t('dataProductDetails.firstTabGeneral'),
+    inputPorts: t('dataProductDetails.firstTabInputPorts'),
+    outputPorts: t('dataProductDetails.firstTabOutputPorts'),
+    data: t('dataProductDetails.firstTabData'),
+    execution: t('dataProductDetails.secondTabExecution'),
+    charts: t('dataProductDetails.secondTabChart'),
+    validation: t('dataProductDetails.fourthCardDataContractLabel'),
+    lineage: t('dataProductDetails.secondTabLineage'),
+    auditTrail: t('dataProductDetails.firstTabAuditTrail'),
+    governance: t('dataProductDetails.firstTabGovernance'),
+  };
 
-  const tabItems: TabItem<TabId>[] = [
-    // Visible to all roles
-    tab('general', t('dataProductDetails.firstTabGeneral')),
-    tab('inputPorts', t('dataProductDetails.firstTabInputPorts')),
-    tab('outputPorts', t('dataProductDetails.firstTabOutputPorts')),
-    // Data tab: consumers+ and public viewers with preview enabled
-    ...(dataTabVisible
-      ? [tab('data', t('dataProductDetails.firstTabData'))]
-      : []),
-    // Consumer and above
-    ...(isOwner() || isEditor() || isConsumer()
-      ? [
-          tab('execution', t('dataProductDetails.secondTabExecution')),
-          ...(isModuleEnabled('charts')
-            ? [tab('charts', t('dataProductDetails.secondTabChart'))]
-            : []),
-          tab(
-            'validation',
-            t('dataProductDetails.fourthCardDataContractLabel')
-          ),
-        ]
-      : []),
-    // Visible to all roles
-    tab('lineage', t('dataProductDetails.secondTabLineage')),
-    // Editor and above
-    ...(isOwner() || isEditor()
-      ? [
-          tab('auditTrail', t('dataProductDetails.firstTabAuditTrail')),
-          tab('governance', t('dataProductDetails.firstTabGovernance')),
-        ]
-      : []),
-  ];
+  const tabItems: TabItem<TabId>[] = availableDataProductTabs({
+    dataTabVisible,
+    isConsumer: isOwner() || isEditor() || isConsumer(),
+    isEditor: isOwner() || isEditor(),
+    chartsEnabled: isModuleEnabled('charts'),
+    datahubEnabled: isModuleEnabled('datahub'),
+  }).map((key) => ({ key, label: tabLabels[key] }));
 
   return (
     <Layout>
@@ -1052,7 +1030,7 @@ export default function DataProductDetailsPage() {
               (isOwner() || isEditor() || isConsumer()) && (
                 <ValidationTab dataProductId={productId as string} />
               )}
-            {activeTab === 'lineage' && (
+            {activeTab === 'lineage' && isModuleEnabled('datahub') && (
               <DataProductLineage
                 dataProductId={productId}
                 dataProductName={dataProduct.name}

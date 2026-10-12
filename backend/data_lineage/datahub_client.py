@@ -256,11 +256,10 @@ class DataHubClient:
             return None
         if resp.status_code in (401, 403):
             raise DataHubAuthError(f"GMS rejected credentials ({resp.status_code}) for {urn}")
-        if resp.status_code >= 500:
-            raise DataHubUnavailable(f"GMS {resp.status_code} for {urn}")
         if resp.status_code != 200:
-            logger.warning("Unexpected GMS status %s for %s", resp.status_code, urn)
-            return None
+            # Only a 404 means "no such entity"; any other answer is a failed read,
+            # never an absence a caller may act on (an existence check, say).
+            raise DataHubUnavailable(f"GMS {resp.status_code} for {urn}")
 
         try:
             payload = resp.json()

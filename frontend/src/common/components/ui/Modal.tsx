@@ -16,6 +16,8 @@ interface ModalProps {
   height?: string;
   footer?: ReactNode;
   customHeader?: ReactNode;
+  /** Names the dialog when a `customHeader` replaces the title. */
+  'aria-label'?: string;
 }
 
 const Portal = ({ children }: { children: ReactNode }) => {
@@ -38,6 +40,7 @@ const Modal: React.FC<ModalProps> = ({
   height,
   footer,
   customHeader,
+  'aria-label': ariaLabel,
 }) => {
   const [mounted, setMounted] = useState(isOpen);
   const [visible, setVisible] = useState(false);
@@ -129,6 +132,7 @@ const Modal: React.FC<ModalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby={!customHeader && title ? titleId : undefined}
+          aria-label={ariaLabel}
           className={`relative bg-white rounded-2xl shadow-xl w-full flex flex-col transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
           style={{
             maxWidth,

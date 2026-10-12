@@ -26,6 +26,9 @@ source:
 
     profiling:
       enabled: false
+    stateful_ingestion:
+      enabled: true
+      remove_stale_metadata: true
 
     env: PROD
 

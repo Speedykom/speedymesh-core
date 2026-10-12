@@ -516,7 +516,7 @@
   "dataCatalog": {
     "title": "Data Catalog",
     "description": "Browse and request access to data products from across the platform",
-    "searchPlaceholder": "Search by name, owner, or description...",
+    "searchPlaceholder": "Search by name, purpose, owner, team, domain or tag...",
     "filtersTitle": "Filters",
     "domainLabel": "Domain",
     "allDomains": "All Domains",
@@ -566,7 +566,8 @@
       "errorMessage": "Failed to submit request. Please try again.",
       "successTitle": "Access Requested"
     },
-    "tagsLabel": "Tags"
+    "tagsLabel": "Tags",
+    "unknownOwner": "Unknown"
   },
   "charts": {
     "pageSubtitle": "Browse and manage your charts",
@@ -3276,6 +3277,43 @@
     "teamNameLabel": "Team Name",
     "teamsLabel": "Creation Date"
   },
+  "search": {
+    "title": "Search",
+    "resultsFor": "Results for “{{query}}”",
+    "count": "{{count}} results",
+    "countTruncated": "More than {{count}} results",
+    "searching": "Searching…",
+    "minChars": "Type at least {{count}} characters",
+    "error": "Search is unavailable right now. Try again in a moment.",
+    "results": "Search results",
+    "noResults": "No results for “{{query}}”",
+    "noResultsDesc": "Try another spelling or fewer filters.",
+    "seeAll": "See all results ({{count}})",
+    "requestAccess": "Request access",
+    "locked": "Locked",
+    "truncated": "Only the first matches were checked. Narrow the query or the filters to see the rest.",
+    "groups": {
+      "data_product": "Data products",
+      "dashboard": "Dashboards",
+      "chart": "Charts",
+      "pipeline": "Data pipelines",
+      "data_contract": "Data contracts",
+      "user": "Users"
+    },
+    "hints": {
+      "navigate": "to move",
+      "open": "to open",
+      "close": "to close"
+    },
+    "facets": {
+      "title": "Filters",
+      "type": "Type",
+      "domain": "Domain",
+      "tags": "Tags",
+      "owner": "Owner",
+      "clear": "Clear filters"
+    }
+  },
   "topbar": {
     "homeTitle": "{{appName}} Data Space Framework",
     "accessRequests": "Access Requests",
@@ -3287,11 +3325,14 @@
     "dataPipelines": "Data Pipelines",
     "dataProducts": "Data Products",
     "logOut": "Log Out",
+    "search": "Search",
     "searchCharts": "Search for superset charts by name",
     "searchDashboards": "Search for Dashboards by name...",
     "searchDataContracts": "Search for data contracts by name",
     "searchDataPipelines": "Search for data pipelines...",
     "searchDataProducts": "Search for data products by name",
+    "searchPlaceholder": "Search data products, dashboards, charts, pipelines, contracts, users…",
+    "searchShortcut": "Search (Ctrl+K or ⌘K)",
     "supersetDashboards": "Superset Dashboards",
     "user": "User",
     "yourProfile": "Your Profile",

@@ -2,6 +2,13 @@
 
 set -uo pipefail
 
+# Token lifetime: this runs on every scheduler start. A configured
+# DATAHUB_TOKEN_GMS that GMS still accepts is kept; otherwise a bounded token
+# (AIRFLOW_DATAHUB_TOKEN_DURATION, ONE_MONTH by default) is minted and lives in
+# this process's environment only. Nothing refreshes it while the scheduler
+# runs, so an expired or invalidated token needs a scheduler restart
+# (README, "Airflow lineage token lifetime").
+
 # Diagnostics must not go to stdout: mint_token's stdout is captured by the
 # caller as the token itself, so a log line there would become the password.
 log() { echo "[datahub-token] $*" >&2; }

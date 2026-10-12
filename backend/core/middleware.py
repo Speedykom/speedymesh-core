@@ -178,6 +178,9 @@ class KeycloakMiddleware(MiddlewareMixin):
                 has_scope_permission = True
 
         if has_scope_permission:
+            # Every scope the token holds, for a view that lists more than one
+            # resource kind and gates each by its own scope (the search).
+            request.keycloak_scopes = frozenset(scope for perm in user_permissions for scope in perm.scopes)
             # Add to userinfo to the view
             try:
                 request.userinfo = keycloak.userinfo(token)

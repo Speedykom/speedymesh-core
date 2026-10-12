@@ -26,6 +26,7 @@ import { orgDashboardApi } from '@/modules/org-dashboard/org-dashboard';
 import { teamDashboardApi } from '@/modules/team-dashboard/team-dashboard';
 import { userDashboardApi } from '@/modules/user-dashboard/user-dashboard';
 import { tenantMgmtApi } from '@/modules/tenant-mgmt/tenant-mgmt';
+import { searchApi } from '@/modules/search/search';
 import { isModuleEnabled } from '@/common/utils/modules';
 
 // Core slices — always registered regardless of NEXT_PUBLIC_MODULES
@@ -51,6 +52,7 @@ const coreApis = [
   teamDashboardApi,
   userDashboardApi,
   tenantMgmtApi,
+  searchApi,
 ];
 
 // Feature slices — registered only when the corresponding module is enabled

@@ -55,6 +55,7 @@ class AuditLog(models.Model):
         ("DATASPACE_PUBLICATION_DRAFT_CREATED", "Dataspace Publication Draft Created"),
         ("DATASPACE_PUBLICATION_SUBMITTED", "Dataspace Publication Submitted"),
         ("DATASPACE_PUBLICATION_DRAFT_DISCARDED", "Dataspace Publication Draft Discarded"),
+        ("DATAHUB_RECONCILED", "DataHub Reconciled"),
         ("DATASPACE_ADAPTER_CALL", "Dataspace Adapter API Call"),
     ]
 
@@ -70,6 +71,7 @@ class AuditLog(models.Model):
         ("team", "Team"),
         ("sovereign_tenant", "Sovereign Tenant"),
         ("dataspace_publication", "Dataspace Publication"),
+        ("datahub", "DataHub"),
     ]
 
     # Primary fields

@@ -46,6 +46,7 @@ import { store } from '@/common/redux/store';
 import { useWebSocket } from '@/common/websocket/WebSocketProvider';
 import { Avatar } from '@/common/components/ui/Avatar';
 import Button from '@/common/components/ui/Button';
+import GlobalSearch from '@/modules/search/components/GlobalSearch';
 
 interface LanguageOption {
   code: string;
@@ -319,6 +320,8 @@ export default function TopBar({ showSidebarToggle = true }: TopBarProps) {
               </>
             )}
           </Menu>
+
+          <GlobalSearch />
 
           <div className="relative" ref={notificationRef}>
             <Button

@@ -35,6 +35,7 @@ from ruamel.yaml import YAML
 from access_request.models import AccessRequest
 from ai_fabric.client import AIGovernanceError
 from ai_fabric.services import create_datalens_ai_session, governed_datalens_enabled
+from core import hooks
 from core.permissions import (
     IsKeycloakAuthenticated,
     IsNotOrganizationAdmin,
@@ -524,6 +525,23 @@ def referenced_contract_ids(payload):
             if port_contract_id:
                 ids.add(str(port_contract_id))
     return ids
+
+
+def attach_product_contract_to_ports(payload: dict) -> None:
+    """Write a top-level ``data_contract_id`` into every output port that names none.
+
+    The row has no contract column: a port's ``dataContractId`` is the only
+    place a contract link is stored, so a product-level id would otherwise be
+    lost at this boundary. Every id was validated by ``referenced_contract_ids``
+    and the ownership check before this runs.
+    """
+    contract_id = payload.get("data_contract_id")
+    ports = payload.get("output_ports")
+    if not contract_id or not isinstance(ports, list):
+        return
+    payload["output_ports"] = [
+        port if port.get("dataContractId") else {**port, "dataContractId": str(contract_id)} for port in ports
+    ]
 
 
 def caller_owns_contract(user_id, contract_id):
@@ -1127,6 +1145,7 @@ class DataProductViewSet(ViewSet):
                         {"status": "error", "message": "You do not have permission to use this data contract."},
                         status=status.HTTP_403_FORBIDDEN,
                     )
+            attach_product_contract_to_ports(payload)
 
             # Validate and create the data product. The team's id must resolve
             # to one of the caller's own memberships (SPEED-821) — the name,
@@ -1174,6 +1193,8 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             data_product = serializer.save(version="1.0.0")
+            # The row is committed from here on, whatever the steps below say next.
+            hooks.metadata_changed_on_commit("product", data_product.id, "created")
 
             # Use the pipeline name provided in the request
             if not getattr(data_product, "data_pipeline", None):
@@ -1892,6 +1913,7 @@ class DataProductViewSet(ViewSet):
                     {"message": "You do not have permission to use this data contract."},
                     status=status.HTTP_403_FORBIDDEN,
                 )
+        attach_product_contract_to_ports(payload)
 
         # Validate payload & Save DataProduct
         serializer = DataProductSerializer(data=payload)
@@ -1914,6 +1936,8 @@ class DataProductViewSet(ViewSet):
 
         # Associate tags
         data_product.tags.set(tag_objects)
+        # The row is committed from here on, whatever the object store says next.
+        hooks.metadata_changed_on_commit("product", data_product.id, "created")
 
         # Generate and upload YAML to MinIO
         yaml_generator = DataProductYamlGenerator()
@@ -2004,11 +2028,12 @@ class DataProductViewSet(ViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        payload = request.data.copy() if hasattr(request.data, "copy") else dict(request.data)
         # SPEED-920: an update that (re)points output_ports at a contract
         # must own every contract it references, same as create.
-        if "output_ports" in request.data:
+        if "output_ports" in payload or payload.get("data_contract_id"):
             try:
-                contract_ids = referenced_contract_ids(request.data)
+                contract_ids = referenced_contract_ids(payload)
             except MalformedOutputPorts:
                 return Response(
                     {"message": "output_ports must be a list of objects."},
@@ -2020,8 +2045,18 @@ class DataProductViewSet(ViewSet):
                         {"message": "You do not have permission to use this data contract."},
                         status=status.HTTP_403_FORBIDDEN,
                     )
+            if "output_ports" not in payload:
+                # A product-level contract alone applies to the ports the row already has.
+                stored = data_product.output_ports
+                if not isinstance(stored, list) or not all(isinstance(port, dict) for port in stored):
+                    return Response(
+                        {"message": "The stored output_ports are not a list of objects; send output_ports as well."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                payload["output_ports"] = stored
+            attach_product_contract_to_ports(payload)
 
-        serializer = DataProductSerializer(data_product, data=request.data, partial=True)
+        serializer = DataProductSerializer(data_product, data=payload, partial=True)
         serializer.is_valid(raise_exception=True)
 
         # bump patch on update
@@ -2041,6 +2076,7 @@ class DataProductViewSet(ViewSet):
             return Response(
                 {"error": f"An error occurred during update: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+        hooks.metadata_changed_on_commit("product", updated_product.id, "updated")
         # Generate and upload new YAML version to MinIO
         try:
             if not client.bucket_exists(bucket_name):
@@ -2171,6 +2207,7 @@ class DataProductViewSet(ViewSet):
                     bucket=os.getenv("DATA_PRODUCTS_BUCKET", "data-products"),
                 )
                 data_product.delete()
+                hooks.metadata_changed_on_commit("product", pk, "deleted")
         except Exception:
             logger.exception("Database deletion failed for data product %s", pk)
             return Response(

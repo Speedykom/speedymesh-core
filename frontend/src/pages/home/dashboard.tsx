@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
-import { ModuleGate } from '@/common/components/ui/ModuleGate';
+import { homeCatalogCarouselEnabled } from '@/modules/data-product/utils/home-catalog';
 import { isModuleEnabled } from '@/common/utils/modules';
 import { usePermission } from '@/common/hooks/use-permission';
 import GrowthChart, {
@@ -840,6 +840,7 @@ function StandardUserDashboard() {
     isLoading: requestsLoading,
     refetch: refetchMyAccessRequests,
   } = useGetMyAccessRequestsQuery();
+  const catalogEnabled = homeCatalogCarouselEnabled(isModuleEnabled);
   const {
     data: dataHubData,
     isLoading: dataHubLoading,
@@ -847,10 +848,17 @@ function StandardUserDashboard() {
     refetch: refetchDataHub,
   } = useListDataProductsCatalogQuery(
     { page: 1, recommended: true },
-    { skip: !isModuleEnabled('datahub') }
+    { skip: !catalogEnabled }
   );
-  const { data: permissionsData } = useGetDataProductsPermissionsQuery();
-  const { data: domainsData } = useListDomainsQuery();
+  // Both feed the carousel alone (its access badge and domain name), so they
+  // follow its gate: with data products off, neither is requested.
+  const { data: permissionsData } = useGetDataProductsPermissionsQuery(
+    undefined,
+    { skip: !catalogEnabled }
+  );
+  const { data: domainsData } = useListDomainsQuery(undefined, {
+    skip: !catalogEnabled,
+  });
   const [requestModalProduct, setRequestModalProduct] =
     useState<DataProduct | null>(null);
   const { hasPermission: hasGlobalPermission } = usePermission();
@@ -1173,7 +1181,7 @@ function StandardUserDashboard() {
             </div>
 
             {/* Data Catalog — live from the data product catalog */}
-            <ModuleGate module="datahub">
+            {catalogEnabled && (
               <div className="bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden">
                 <div className="px-6 py-5 border-b border-gray-100">
                   <h2 className="text-[17px] font-medium text-gray-900">
@@ -1341,7 +1349,7 @@ function StandardUserDashboard() {
                   </Link>
                 </div>
               </div>
-            </ModuleGate>
+            )}
           </div>
         </div>
       </div>

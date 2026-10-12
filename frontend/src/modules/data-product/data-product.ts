@@ -302,7 +302,7 @@ export const dataProductApi: any = createApi({
       }),
       invalidatesTags: ['Tag'],
     }),
-    getTags: builder.query<Tag[], void>({
+    getTags: builder.query<{ tags: Tag[] }, void>({
       query: () => '/tags/',
       providesTags: ['Tag'],
     }),

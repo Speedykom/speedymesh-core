@@ -27,6 +27,7 @@ from users import views as users_view
 urlpatterns = [
     path("ai-fabric/", include("ai_fabric.urls")),
     path("lineage/", include("data_lineage.urls")),
+    path("search/", include("search.urls")),
     path("map/", organizations_view.OrganizationMap.as_view()),
     ## ---------------------- Auth Endpoints -----------------------------------
     path("auth/token", auth_view.KeycloakTokenAPI.as_view()),

@@ -5,6 +5,7 @@ import { useRouter } from 'next/router';
 import EntityCard from '@/common/components/ui/EntityCard';
 import Button from '@/common/components/ui/Button';
 import { Status } from '@/common/components/ui/Status';
+import AccessTypeBadge from './AccessTypeBadge';
 
 interface CatalogCardProps {
   productId: string;
@@ -23,6 +24,8 @@ interface CatalogCardProps {
   isPending: boolean;
   viewOnly: boolean;
   onRequestAccess: () => void;
+  /** Off when the request endpoint is not offered for this product. */
+  canRequestAccess?: boolean;
   variant?: 'grid' | 'list';
 }
 
@@ -43,6 +46,7 @@ export default function CatalogCard({
   isPending,
   viewOnly,
   onRequestAccess,
+  canRequestAccess = true,
   variant = 'grid',
 }: CatalogCardProps) {
   const { t } = useTranslation();
@@ -50,16 +54,22 @@ export default function CatalogCard({
 
   const isLocked = (accessType !== 'public' || viewOnly) && !hasFullAccess;
 
-  const titleBadges = (
-    <>
-      {isLocked && <Status status="locked" label={t('dataCatalog.locked')} />}
-      {enablePreview && (
-        <Status status="preview" label={t('dataCatalog.preview')} />
-      )}
-    </>
-  );
+  // The badges get a row of their own so the title keeps its full width.
+  const accessRow = {
+    label: t('dataCatalog.accessTypeLabel'),
+    value: (
+      <span className="flex flex-wrap gap-1">
+        <AccessTypeBadge accessType={accessType} />
+        {isLocked && <Status status="locked" label={t('dataCatalog.locked')} />}
+        {enablePreview && (
+          <Status status="preview" label={t('dataCatalog.preview')} />
+        )}
+      </span>
+    ),
+  };
 
   const gridMetadata = [
+    accessRow,
     { label: t('dataCatalog.owner'), value: ownerName },
     ...(teamName ? [{ label: t('dataCatalog.team'), value: teamName }] : []),
     ...(domainName
@@ -99,6 +109,7 @@ export default function CatalogCard({
   ];
 
   const listMetadata = [
+    accessRow,
     { label: t('dataCatalog.owner'), value: ownerName },
     ...(teamName ? [{ label: t('dataCatalog.team'), value: teamName }] : []),
     ...(domainName
@@ -151,18 +162,20 @@ export default function CatalogCard({
           className="shrink-0"
           title={t('dataCatalog.viewPreview')}
         />
-        <Button
-          variant="secondary"
-          size="lg"
-          icon={Lock}
-          onClick={onRequestAccess}
-          className="flex-1"
-        >
-          {t('dataCatalog.requestAccess')}
-        </Button>
+        {canRequestAccess && (
+          <Button
+            variant="secondary"
+            size="lg"
+            icon={Lock}
+            onClick={onRequestAccess}
+            className="flex-1"
+          >
+            {t('dataCatalog.requestAccess')}
+          </Button>
+        )}
       </div>
     );
-  } else {
+  } else if (canRequestAccess) {
     secondaryAction = (
       <Button
         variant="secondary"
@@ -181,7 +194,9 @@ export default function CatalogCard({
       data-testid="catalog-card"
       variant={variant}
       title={name}
-      titleBadges={titleBadges}
+      // Names that differ only in a suffix must stay apart: the title wraps
+      // to two lines instead of one; EntityCard keeps the full name on hover.
+      className="[&_h3]:line-clamp-2 [&_h3]:whitespace-normal [&_h3]:break-words"
       metadata={metadata}
       secondaryAction={secondaryAction}
     >

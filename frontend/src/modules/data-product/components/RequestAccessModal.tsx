@@ -38,7 +38,7 @@ export function RequestAccessModal({
   onClose,
   onSuccess,
 }: {
-  product: DataProduct | null;
+  product: Pick<DataProduct, 'id' | 'name'> | null;
   onClose: () => void;
   onSuccess?: () => void;
 }) {

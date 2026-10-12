@@ -1,0 +1,44 @@
+run_id: "superset-ingestion-quickstart"
+
+# Optional: ingest_all_sources.sh runs this recipe only with Superset on
+# (SUPERSETS_ENABLED) and both DATAHUB_SUPERSET_INGEST_* values set.
+source:
+  type: superset
+  config:
+    # The compose-internal address for the API calls; display_uri is what the
+    # catalogue links to, so it is the public one.
+    connect_uri: "http://superset:8088"
+    display_uri: "${SUPERSET_PUBLIC_URL}"
+    # A dedicated read-only login; never the
+    # Superset admin, the root user or the backend's service login.
+    username: "${DATAHUB_SUPERSET_INGEST_USERNAME}"
+    password: "${DATAHUB_SUPERSET_INGEST_PASSWORD}"
+    provider: db
+
+    ingest_dashboards: true
+    ingest_charts: true
+    # Datasets carry the lineage to the ClickHouse tables; off by default
+    # upstream, so named here.
+    ingest_datasets: true
+
+    # Superset names each dataset's upstream <connection>.<database>.<table>,
+    # the connection being the name Superset gives its ClickHouse connection
+    # (SUPERSET_SPEEDYMESH_DB_NAME, a deployment value); the clickhouse recipe
+    # names the same table <database>.<table>. ingest_all_sources.sh adds a
+    # database_alias mapping that name to nothing into a temporary copy of
+    # this recipe at run time (the loader expands ${VAR} in values only), so
+    # both recipes emit one URN per table.
+
+    stateful_ingestion:
+      enabled: true
+      remove_stale_metadata: true
+
+    env: PROD
+
+sink:
+  type: datahub-rest
+  config:
+    server: "http://datahub-gms:8080"
+    token: "${DATAHUB_TOKEN_GMS}"
+
+pipeline_name: "superset_ingestion_pipeline"

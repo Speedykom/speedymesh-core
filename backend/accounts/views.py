@@ -224,6 +224,10 @@ def may_write_own_avatar(request, **kwargs):
     return get_current_user_id(request) == target_id
 
 
+# The fields a person may change on their own account (UserDetailView.put).
+SELF_EDITABLE_USER_FIELDS = frozenset({"firstName", "lastName"})
+
+
 class UserDetailView(APIView):
     """
     View class for listing, updating and deleting a single user
@@ -298,7 +302,19 @@ class UserDetailView(APIView):
 
             # Normal user actions, update user details
             if current_user_id == user_id:
-                keycloak_admin.update_user(user_id, user_data)
+                # A person may change their own name only. Everything else the
+                # Keycloak admin API would accept (username, email, attributes,
+                # required actions) is refused, so no one can rename themselves
+                # into a reserved actor such as DataHub's root user.
+                refused = sorted(set(user_data) - SELF_EDITABLE_USER_FIELDS)
+                if refused:
+                    return Response(
+                        {"errorMessage": f"These fields cannot be changed here: {', '.join(refused)}"},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                keycloak_admin.update_user(
+                    user_id, {key: user_data[key] for key in SELF_EDITABLE_USER_FIELDS & set(user_data)}
+                )
                 return Response({"message": "User updated successfully"}, status=status.HTTP_200_OK)
             else:
                 return Response(

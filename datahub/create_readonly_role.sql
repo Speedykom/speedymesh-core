@@ -1,9 +1,42 @@
 -- dedicated least-privilege read-only role for DataHub ingestion.
 -- Run once as a superuser/DB owner against the backend database.
--- No backend role/data is modified; credentials must be supplied out-of-band.
+-- Step 0 revokes two PostgreSQL defaults from PUBLIC, which reaches every role
+-- that is neither a superuser nor the owner; nothing else about backend roles
+-- or data is modified. Credentials must be supplied out-of-band.
 -- Use the metadata contract and
 -- role rotation/revocation procedure.
--- Database: speedymesh (replace with the actual dev DB name if needed).
+-- Run it connected to the backend database (psql -v ON_ERROR_STOP=1
+-- -d <BACKEND_DB_NAME>): :"DBNAME" below is that database, so no
+-- deployment name lives in this file. Everything runs in one transaction:
+-- a statement that fails (the role exists already, a table is missing)
+-- rolls the earlier revokes back instead of leaving them behind.
+
+BEGIN;
+
+-- 0. PostgreSQL 14 grants CREATE on schema public and TEMPORARY on every
+-- database to PUBLIC, and NOINHERIT below does not take a PUBLIC privilege
+-- away, so without these two lines the "read-only" role could still create
+-- persistent tables in public and temporary tables anywhere. Every role that
+-- is neither a superuser nor the owner loses both; the backend connects as
+-- the bootstrap superuser, so nothing else is affected.
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+REVOKE TEMPORARY ON DATABASE :"DBNAME" FROM PUBLIC;
+
+-- 0b. PUBLIC also holds CONNECT on every other database of the instance
+-- (postgres, and whatever else was created from the templates, each with
+-- CREATE on its own public schema), so the role could connect there and
+-- work outside the backend database. Take that CONNECT away from PUBLIC on
+-- every other non-template database; owners and superusers keep connecting.
+DO $$
+DECLARE other text;
+BEGIN
+    FOR other IN
+        SELECT datname FROM pg_database
+         WHERE NOT datistemplate AND datname <> current_database()
+    LOOP
+        EXECUTE format('REVOKE CONNECT ON DATABASE %I FROM PUBLIC', other);
+    END LOOP;
+END $$;
 
 -- 1. Dedicated login role
 CREATE ROLE datahub_ingest_ro WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
@@ -12,7 +45,7 @@ CREATE ROLE datahub_ingest_ro WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOI
 -- ALTER ROLE datahub_ingest_ro WITH PASSWORD '<value of DATAHUB_INGEST_DB_PASSWORD>';
 
 -- 2. Connection and schema usage only
-GRANT CONNECT ON DATABASE speedymesh TO datahub_ingest_ro;
+GRANT CONNECT ON DATABASE :"DBNAME" TO datahub_ingest_ro;
 GRANT USAGE ON SCHEMA public TO datahub_ingest_ro;
 
 -- 3. Explicit SELECT allowlist; keep in sync with the ingestion recipe.
@@ -67,3 +100,5 @@ TO datahub_ingest_ro;
 
 -- 6. No write or DDL privileges are granted.
 -- The role is SELECT-only on the five approved tables above.
+
+COMMIT;

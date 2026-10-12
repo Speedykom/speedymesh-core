@@ -9,8 +9,6 @@ COPY requirements.txt .
 
 RUN pip install --no-cache-dir -r requirements.txt
 
-RUN pip install --no-cache-dir 'acryl-datahub[clickhouse]==1.0.0.2'
-
 COPY datasources/ ./datasources/
 COPY ingest_all_sources.sh .
 COPY run_periodic.sh .

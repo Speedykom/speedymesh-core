@@ -1,0 +1,75 @@
+{
+  "roles": {
+    "realm": [
+      {
+        "name": "datahub_user",
+        "description": "May sign in to DataHub. Only holders are synced into DataHub by the identity sync, and DataHub admits only synced users. Granted to stewards and admins who need the catalogue UI.",
+        "composite": false,
+        "clientRole": false
+      }
+    ]
+  },
+  "users": [
+    {
+      "id": "9f740301-5dbd-46b6-82c4-5951b1852e8a",
+      "username": "service-account-datahub-identity-sync",
+      "emailVerified": false,
+      "createdTimestamp": 1791319167068,
+      "enabled": true,
+      "totp": false,
+      "serviceAccountClientId": "datahub-identity-sync",
+      "disableableCredentialTypes": [],
+      "requiredActions": [],
+      "clientRoles": {
+        "realm-management": ["view-users"]
+      },
+      "notBefore": 0,
+      "groups": []
+    }
+  ],
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "datahub-identity-sync",
+        "roles": ["view-users"]
+      }
+    ]
+  },
+  "clients": [
+    {
+      "id": "71077a13-0c3a-400e-b5df-7c3c095ed70f",
+      "clientId": "datahub-identity-sync",
+      "name": "datahub-identity-sync",
+      "description": "DataHub identity sync service account: reads users and groups (realm-management/view-users), nothing else, no browser login. No URL fields: a root URL, even empty, gives a client created through the admin API a /* redirect URI.",
+      "surrogateAuthRequired": false,
+      "enabled": true,
+      "alwaysDisplayInConsole": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${DATAHUB_IDENTITY_SYNC_CLIENT_SECRET}",
+      "redirectUris": [],
+      "webOrigins": [],
+      "notBefore": 0,
+      "bearerOnly": false,
+      "consentRequired": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "publicClient": false,
+      "frontchannelLogout": true,
+      "protocol": "openid-connect",
+      "attributes": {
+        "oidc.ciba.grant.enabled": "false",
+        "backchannel.logout.session.required": "true",
+        "display.on.consent.screen": "false",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "backchannel.logout.revoke.offline.tokens": "false"
+      },
+      "authenticationFlowBindingOverrides": {},
+      "fullScopeAllowed": false,
+      "nodeReRegistrationTimeout": -1,
+      "defaultClientScopes": ["roles"],
+      "optionalClientScopes": []
+    }
+  ]
+}

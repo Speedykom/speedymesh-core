@@ -512,7 +512,7 @@
   "dataCatalog": {
     "title": "Catalogue de données",
     "description": "Parcourez et demandez l'accès aux produits de données de toute la plateforme",
-    "searchPlaceholder": "Rechercher par nom, propriétaire ou description...",
+    "searchPlaceholder": "Rechercher par nom, objectif, propriétaire, équipe, domaine ou tag...",
     "filtersTitle": "Filtres",
     "domainLabel": "Domaine",
     "allDomains": "Tous les domaines",
@@ -562,7 +562,8 @@
       "errorMessage": "Échec de la soumission. Veuillez réessayer.",
       "successTitle": "Demande d'accès envoyée"
     },
-    "tagsLabel": "Étiquettes"
+    "tagsLabel": "Étiquettes",
+    "unknownOwner": "Inconnu"
   },
   "charts": {
     "pageSubtitle": "Parcourez et gérez vos graphiques",
@@ -3205,6 +3206,43 @@
     "teamNameLabel": "Nom de l'équipe",
     "teamsLabel": "Date de création"
   },
+  "search": {
+    "title": "Recherche",
+    "resultsFor": "Résultats pour « {{query}} »",
+    "count": "{{count}} résultats",
+    "countTruncated": "Plus de {{count}} résultats",
+    "searching": "Recherche en cours…",
+    "minChars": "Saisissez au moins {{count}} caractères",
+    "error": "La recherche est indisponible pour le moment. Réessayez dans un instant.",
+    "results": "Résultats de recherche",
+    "noResults": "Aucun résultat pour « {{query}} »",
+    "noResultsDesc": "Essayez une autre orthographe ou moins de filtres.",
+    "seeAll": "Voir tous les résultats ({{count}})",
+    "requestAccess": "Demander l'accès",
+    "locked": "Verrouillé",
+    "truncated": "Seules les premières correspondances ont été vérifiées. Affinez la requête ou les filtres pour voir le reste.",
+    "groups": {
+      "data_product": "Produits de données",
+      "dashboard": "Tableaux de bord",
+      "chart": "Graphiques",
+      "pipeline": "Pipelines de données",
+      "data_contract": "Contrats de données",
+      "user": "Utilisateurs"
+    },
+    "hints": {
+      "navigate": "pour naviguer",
+      "open": "pour ouvrir",
+      "close": "pour fermer"
+    },
+    "facets": {
+      "title": "Filtres",
+      "type": "Type",
+      "domain": "Domaine",
+      "tags": "Étiquettes",
+      "owner": "Propriétaire",
+      "clear": "Effacer les filtres"
+    }
+  },
   "topbar": {
     "homeTitle": "{{appName}} Data Space Framework",
     "accessRequests": "Demandes d'accès",
@@ -3216,11 +3254,14 @@
     "dataPipelines": "Pipelines de données",
     "dataProducts": "Produits de données",
     "logOut": "Déconnexion",
+    "search": "Rechercher",
     "searchCharts": "Rechercher des graphiques Superset par nom",
     "searchDashboards": "Rechercher des tableaux de bord par nom...",
     "searchDataContracts": "Rechercher des contrats de données par nom",
     "searchDataPipelines": "Rechercher des pipelines de données...",
     "searchDataProducts": "Rechercher des produits de données par nom",
+    "searchPlaceholder": "Rechercher des produits de données, tableaux de bord, graphiques, pipelines, contrats, utilisateurs…",
+    "searchShortcut": "Rechercher (Ctrl+K ou ⌘K)",
     "supersetDashboards": "Tableaux de bord Superset",
     "user": "Utilisateur",
     "yourProfile": "Votre Profil",

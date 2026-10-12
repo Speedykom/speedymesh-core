@@ -159,12 +159,20 @@ export const pipelineApi = createApi({
     }),
     getRessources: builder.mutation<
       any,
-      { resource: string; base_url: string; username: string; password: string }
+      | {
+          resource: string;
+          base_url: string;
+          username: string;
+          password: string;
+        }
+      | { resource: string; connection_id: string }
     >({
-      query: ({ resource, base_url, username, password }) => ({
+      // A saved connection (connection module) replaces the three
+      // credentials; its password stays on the server.
+      query: ({ resource, ...credentials }) => ({
         url: `/pipeline/dhis2/${resource}`,
         method: 'POST',
-        body: { base_url, username, password },
+        body: credentials,
       }),
     }),
     // COHIS Integration APIs

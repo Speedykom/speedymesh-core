@@ -8,6 +8,7 @@ import {
 import { processApi } from '@/modules/process/process';
 import authReducer, { authApi, hopAuthApi } from '@/modules/auth/auth';
 import { pipelineApi } from '@/modules/pipeline/pipeline';
+import { connectionApi } from '@/modules/connection/connection';
 import { hopApi } from '@/modules/pipeline/hop';
 import { userApi } from '@/modules/user/user';
 import { roleApi } from '@/modules/roles/role';
@@ -57,7 +58,9 @@ const featureApis = [
   ...(isModuleEnabled('data-contracts') ? [dataContractApi] : []),
   ...(isModuleEnabled('dashboards') ? [dashboardApi, thumbnailApi] : []),
   ...(isModuleEnabled('charts') ? [chartApi] : []),
-  ...(isModuleEnabled('pipelines') ? [pipelineApi, hopApi, processApi] : []),
+  ...(isModuleEnabled('pipelines')
+    ? [pipelineApi, hopApi, processApi, connectionApi]
+    : []),
   ...(isModuleEnabled('backups') ? [backupApi] : []),
 ];
 

@@ -49,6 +49,8 @@ import { periods } from '@/common/utils/dhis2';
 import type { Template, Period, Unit } from '../interface';
 import Button from '@/common/components/ui/Button';
 import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
+import Link from 'next/link';
+import { useListConnectionsQuery } from '@/modules/connection/connection';
 
 type TemplateConfig = {
   Icon: LucideIcon;
@@ -165,6 +167,9 @@ interface CreatePipelineModalProps {
   onSuccess?: () => void;
 }
 
+// The connection picker's "type the credentials by hand" choice.
+const MANUAL_CONNECTION = 'manual';
+
 const initialFormState = {
   name: '',
   description: '',
@@ -219,6 +224,9 @@ export const CreatePipelineModal = ({
   }>({ organisationUnitLevels: [], dataElements: [] });
   const [getRessources, { isLoading: resourcesIsLoading }] =
     useGetRessourcesMutation();
+  // A saved DHIS2 connection (connection module) in place of typed
+  // credentials. null = not chosen yet, MANUAL = type them by hand.
+  const [connectionId, setConnectionId] = useState<string | null>(null);
   const [addPipeline, { isLoading }] = useCreatePipelineMutation();
 
   // Submit-time errors (integration validation, create failures) surface through
@@ -292,6 +300,19 @@ export const CreatePipelineModal = ({
 
   const isDHIS2 =
     false;
+
+  const { data: connectionData } = useListConnectionsQuery(undefined, {
+    skip: !isOpen || !isDHIS2,
+  });
+  const dhis2Connections = (connectionData?.connections ?? []).filter(
+    (c) => c.type === 'dhis2'
+  );
+  // Start from the first saved connection when there is one: picking it is
+  // the whole point of saving it.
+  useEffect(() => {
+    if (!isDHIS2 || connectionId !== null || !connectionData) return;
+    setConnectionId(dhis2Connections[0]?.id ?? MANUAL_CONNECTION);
+  }, [isDHIS2, connectionId, connectionData]); // eslint-disable-line react-hooks/exhaustive-deps
   const isCohis =
     branding.features.cohis &&
     (selectedTemplate?.name?.toLowerCase().includes('cohis') ?? false);
@@ -356,7 +377,13 @@ export const CreatePipelineModal = ({
     }
   }, [nameHasError, t]);
 
+  const savedConnection =
+    connectionId && connectionId !== MANUAL_CONNECTION
+      ? dhis2Connections.find((c) => c.id === connectionId)
+      : undefined;
+
   const validateConnexion = () => {
+    if (savedConnection) return true;
     let valid = true;
     const newErrors = { userName: '', password: '', urlName: '' };
     if (!formData.urlName) {
@@ -402,7 +429,7 @@ export const CreatePipelineModal = ({
       newErrors.description = t('pipeline.validation.descriptionRequired');
       valid = false;
     }
-    if (isDHIS2 && selectedTabIndex === '1') {
+    if (isDHIS2 && selectedTabIndex === '1' && !savedConnection) {
       if (!formData.urlName) {
         newErrors.urlName = t('pipeline.validation.urlRequired');
         valid = false;
@@ -421,6 +448,8 @@ export const CreatePipelineModal = ({
         newErrors.password = t('pipeline.validation.InvalidPassword');
         valid = false;
       }
+    }
+    if (isDHIS2 && selectedTabIndex === '1') {
       if (!formData.orgUnitLevel) {
         newErrors.orgUnitLevel = t('pipeline.validation.orgUnitLevelRequired');
         valid = false;
@@ -461,20 +490,20 @@ export const CreatePipelineModal = ({
   const onConnexion = async () => {
     if (!validateConnexion()) return;
     setConnectionAlert(null);
+    const credentials = savedConnection
+      ? { connection_id: savedConnection.id }
+      : {
+          base_url: formData.urlName,
+          username: formData.userName,
+          password: formData.password,
+        };
     try {
       const [responseOrgUnits, responseDataElements] = await Promise.all([
         getRessources({
           resource: 'organisationUnitLevels',
-          base_url: formData.urlName,
-          username: formData.userName,
-          password: formData.password,
+          ...credentials,
         }).unwrap(),
-        getRessources({
-          resource: 'dataElements',
-          base_url: formData.urlName,
-          username: formData.userName,
-          password: formData.password,
-        }).unwrap(),
+        getRessources({ resource: 'dataElements', ...credentials }).unwrap(),
       ]);
       if (responseOrgUnits && responseDataElements) {
         setConnectionAlert({
@@ -513,6 +542,7 @@ export const CreatePipelineModal = ({
     setVisitedSteps(new Set([0]));
     setSubmitError(null);
     setConnectionAlert(null);
+    setConnectionId(null);
   };
 
   const hasDraftContent = () =>
@@ -581,7 +611,14 @@ export const CreatePipelineModal = ({
       description: formData.description,
       template: selectedTemplate!.name,
     };
-    if (isDHIS2) {
+    if (isDHIS2 && savedConnection) {
+      Object.assign(payload, {
+        connectionId: savedConnection.id,
+        orgUnitLevel: formData.orgUnitLevel,
+        period: formData.period,
+        dataElements: formData.dataElements,
+      });
+    } else if (isDHIS2) {
       Object.assign(payload, {
         urlName: formData.urlName,
         userName: formData.userName,
@@ -832,42 +869,93 @@ export const CreatePipelineModal = ({
                   {nameField}
                   {descriptionField}
 
-                  <Input
-                    data-testid="pipeline-url-input"
-                    type="text"
-                    label={t('pipeline.add.urlName')}
-                    required
-                    value={formData.urlName}
-                    placeholder={t('pipeline.add.enterURL')}
-                    onChange={(e) =>
-                      handleInputChange('urlName', e.target.value)
-                    }
-                    error={errors.urlName || connexionErrors.urlName}
-                  />
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <label className={labelClass}>
+                        {t('connections.picker.label')}
+                      </label>
+                      <Link
+                        href="/connections"
+                        className="text-[13px] font-medium text-primary hover:underline"
+                      >
+                        {t('connections.picker.manage')}
+                      </Link>
+                    </div>
+                    <Dropdown
+                      data-testid="pipeline-connection-select"
+                      placeholder={t('connections.picker.placeholder')}
+                      value={connectionId}
+                      onChange={(value: string) => {
+                        setConnectionId(value);
+                        setDisabledFields(true);
+                        setConnectionAlert(null);
+                        setAllResourcesData({
+                          organisationUnitLevels: [],
+                          dataElements: [],
+                        });
+                      }}
+                      options={[
+                        ...dhis2Connections.map((c) => ({
+                          value: c.id,
+                          label: c.name,
+                          description: c.summary,
+                        })),
+                        {
+                          value: MANUAL_CONNECTION,
+                          label: t('connections.picker.none'),
+                        },
+                      ]}
+                      emptyMessage={t('connections.picker.noneYet')}
+                    />
+                    {savedConnection && (
+                      <p className="text-[12.5px] text-tremor-content">
+                        {t('connections.picker.usingSaved', {
+                          name: savedConnection.name,
+                        })}
+                      </p>
+                    )}
+                  </div>
 
-                  <Input
-                    type="text"
-                    label={t('user.username')}
-                    required
-                    value={formData.userName}
-                    placeholder={t('user.enterUserName')}
-                    onChange={(e) =>
-                      handleInputChange('userName', e.target.value)
-                    }
-                    error={errors.userName || connexionErrors.userName}
-                  />
+                  {!savedConnection && (
+                    <>
+                      <Input
+                        data-testid="pipeline-url-input"
+                        type="text"
+                        label={t('pipeline.add.urlName')}
+                        required
+                        value={formData.urlName}
+                        placeholder={t('pipeline.add.enterURL')}
+                        onChange={(e) =>
+                          handleInputChange('urlName', e.target.value)
+                        }
+                        error={errors.urlName || connexionErrors.urlName}
+                      />
 
-                  <Input
-                    type="password"
-                    label={t('user.password')}
-                    required
-                    value={formData.password}
-                    placeholder={t('user.enterPassword')}
-                    onChange={(e) =>
-                      handleInputChange('password', e.target.value)
-                    }
-                    error={errors.password || connexionErrors.password}
-                  />
+                      <Input
+                        type="text"
+                        label={t('user.username')}
+                        required
+                        value={formData.userName}
+                        placeholder={t('user.enterUserName')}
+                        onChange={(e) =>
+                          handleInputChange('userName', e.target.value)
+                        }
+                        error={errors.userName || connexionErrors.userName}
+                      />
+
+                      <Input
+                        type="password"
+                        label={t('user.password')}
+                        required
+                        value={formData.password}
+                        placeholder={t('user.enterPassword')}
+                        onChange={(e) =>
+                          handleInputChange('password', e.target.value)
+                        }
+                        error={errors.password || connexionErrors.password}
+                      />
+                    </>
+                  )}
 
                   <div className="flex justify-center">
                     <Button

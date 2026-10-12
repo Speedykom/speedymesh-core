@@ -1,0 +1,80 @@
+export type ConnectionFieldKind =
+  | 'text'
+  | 'url'
+  | 'number'
+  | 'password'
+  | 'select';
+
+export interface ConnectionField {
+  key: string;
+  label: string;
+  kind: ConnectionFieldKind;
+  required: boolean;
+  secret: boolean;
+  default: string | number | null;
+  placeholder: string;
+  help: string;
+  options: { value: string; label: string }[];
+  /** Shown only when another field has one of these values. */
+  showIf: Record<string, string[]> | null;
+}
+
+export interface ConnectorType {
+  type: string;
+  label: string;
+  category: 'health' | 'database' | 'api' | 'files' | string;
+  description: string;
+  fields: ConnectionField[];
+}
+
+export type ConnectionScope = 'user' | 'team';
+
+export interface Connection {
+  id: string;
+  name: string;
+  description: string;
+  type: string;
+  typeLabel: string;
+  category: string;
+  summary: string;
+  config: Record<string, string | number>;
+  /** Secret fields that have a saved value. The values themselves never leave the server. */
+  secretsSet: string[];
+  scope: ConnectionScope;
+  teamId: string | null;
+  teamName: string | null;
+  ownerId: string;
+  createdBy: string;
+  updatedBy: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  lastTest: { ok: boolean | null; message: string; at: string | null };
+  usedBy: number;
+}
+
+export interface ConnectionTeam {
+  id: string;
+  name: string;
+}
+
+export interface ConnectionListResponse {
+  connections: Connection[];
+  teams: ConnectionTeam[];
+}
+
+export interface ConnectionTestResult {
+  ok: boolean;
+  message: string;
+  details?: Record<string, unknown>;
+}
+
+export type ConnectionValues = Record<string, string>;
+
+export interface ConnectionPayload {
+  name: string;
+  description?: string;
+  type?: string;
+  scope: ConnectionScope;
+  teamId?: string | null;
+  values: ConnectionValues;
+}

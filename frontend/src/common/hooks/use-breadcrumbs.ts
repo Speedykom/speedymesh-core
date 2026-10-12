@@ -23,6 +23,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   'data-products': 'menu.dataProducts',
   'data-contracts': 'menu.dataContracts',
   pipelines: 'menu.pipelines',
+  connections: 'menu.connections',
   dashboards: 'menu.dashboards',
   charts: 'menu.charts',
   'access-requests': 'menu.accessRequests',

@@ -2674,7 +2674,8 @@
     "switchTo": "Passer à {{name}}",
     "mainWorkspaceDescription": "Votre espace de données",
     "dataspaceWorkspaceDescription": "Partage entre organisations",
-    "noDataspaceAccess": "Vous n'avez encore accès à aucune section du Dataspace. Demandez à l'administrateur de votre organisation si vous en avez besoin."
+    "noDataspaceAccess": "Vous n'avez encore accès à aucune section du Dataspace. Demandez à l'administrateur de votre organisation si vous en avez besoin.",
+    "connections": "Connexions"
   },
   "mergeDataProductModal": {
     "description": "Vous allez fusionner les produits de données suivants.",
@@ -3947,5 +3948,85 @@
     "notFoundDescription": "La page que vous recherchez n'existe pas ou a peut-être été déplacée.",
     "reload": "Recharger",
     "home": "Aller à l'accueil"
+  },
+  "connections": {
+    "title": "Connexions",
+    "subtitle": "Connectez une source une seule fois. Chaque pipeline que vous ou votre équipe créez peut l'utiliser, sans copier de mots de passe.",
+    "search": "Rechercher des connexions",
+    "filters": {
+      "all": "Toutes",
+      "mine": "Moi uniquement",
+      "attention": "À vérifier"
+    },
+    "status": {
+      "connected": "Connectée",
+      "failing": "En échec",
+      "notTested": "Non testée"
+    },
+    "scope": {
+      "onlyMe": "Moi uniquement",
+      "teamNamed": "Équipe · {{team}}"
+    },
+    "categories": {
+      "health": "Systèmes de santé",
+      "database": "Bases de données",
+      "api": "API",
+      "files": "Fichiers et stockage"
+    },
+    "actions": {
+      "new": "Nouvelle connexion",
+      "test": "Tester la connexion",
+      "testing": "Test en cours…"
+    },
+    "card": {
+      "actions": "Actions de la connexion",
+      "edit": "Modifier",
+      "access": "Qui peut l'utiliser",
+      "usedBy": "Utilisée par",
+      "pipelineCountOne": "{{count}} pipeline",
+      "pipelineCountMany": "{{count}} pipelines",
+      "lastTested": "Dernier test",
+      "never": "Jamais"
+    },
+    "empty": {
+      "title": "Aucune connexion pour l'instant",
+      "description": "Enregistrez une fois un serveur DHIS2, un serveur FHIR ou une base de données, puis choisissez-le à chaque création de pipeline.",
+      "noMatch": "Aucune connexion ne correspond",
+      "tryOther": "Essayez une autre recherche ou un autre filtre."
+    },
+    "form": {
+      "newTitle": "Nouvelle connexion",
+      "editTitle": "Modifier {{name}}",
+      "chooseTypeSubtitle": "À quoi voulez-vous vous connecter ?",
+      "otherType": "Choisir un autre type de source",
+      "name": "Nom",
+      "namePlaceholder": "ex. SNIS Sierra Leone",
+      "description": "Description",
+      "whoCanUse": "Qui peut l'utiliser",
+      "personalHint": "Vous seul pouvez voir et utiliser cette connexion.",
+      "teamHint": "Toute l'équipe peut voir, utiliser et modifier cette connexion. Personne ne peut relire le mot de passe.",
+      "keepSaved": "Laissez vide pour garder la valeur enregistrée",
+      "save": "Enregistrer la connexion",
+      "saveChanges": "Enregistrer les modifications",
+      "saved": "{{name}} est enregistrée et connectée.",
+      "savedButFailing": "{{name}} est enregistrée, mais le test a échoué : {{message}}",
+      "testFailed": "Le test n'a pas pu s'exécuter. Vérifiez les paramètres et réessayez.",
+      "saveFailed": "La connexion n'a pas pu être enregistrée."
+    },
+    "delete": {
+      "title": "Supprimer {{name}} ?",
+      "message": "Les pipelines ne pourront plus utiliser cette connexion. Cette action est irréversible.",
+      "done": "{{name}} a été supprimée.",
+      "inUse": "{{name}} est encore utilisée par : {{pipelines}}. Déplacez d'abord ces pipelines vers une autre connexion.",
+      "failed": "La connexion n'a pas pu être supprimée."
+    },
+    "picker": {
+      "label": "Connexion enregistrée",
+      "none": "Saisir les informations du serveur à la main",
+      "placeholder": "Choisir une connexion DHIS2 enregistrée",
+      "manage": "Gérer les connexions",
+      "usingSaved": "Le pipeline lit ses identifiants depuis {{name}} à l'exécution. Aucun mot de passe n'est stocké dans le fichier du pipeline.",
+      "noneYet": "Aucune connexion DHIS2 enregistrée pour l'instant."
+    }
   }
 }

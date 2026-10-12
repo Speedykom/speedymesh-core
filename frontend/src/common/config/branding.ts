@@ -286,6 +286,18 @@ const DEFAULTS: BrandingConfig = {
       order: 80,
     },
     {
+      key: 'connections',
+      title: 'menu.connections',
+      href: '/connections',
+      icon: 'Plug',
+      scope: 'pipeline:read',
+      deniedRole: ['super_admin', 'organization_admin'],
+      module: 'pipelines',
+      section: 'main',
+      group: 'menu.groups.build',
+      order: 85,
+    },
+    {
       key: 'accessRequests',
       title: 'menu.accessRequests',
       href: '/access-requests',

@@ -2674,7 +2674,8 @@
     "switchTo": "Switch to {{name}}",
     "mainWorkspaceDescription": "Your data workspace",
     "dataspaceWorkspaceDescription": "Share data across orgs",
-    "noDataspaceAccess": "You don't have access to any Dataspace sections yet. Ask your organization admin if you need it."
+    "noDataspaceAccess": "You don't have access to any Dataspace sections yet. Ask your organization admin if you need it.",
+    "connections": "Connections"
   },
   "mergeDataProductModal": {
     "description": "You are about to merge the following data products.",
@@ -3947,5 +3948,85 @@
     "notFoundDescription": "The page you're looking for doesn't exist or may have been moved.",
     "reload": "Reload",
     "home": "Go to home"
+  },
+  "connections": {
+    "title": "Connections",
+    "subtitle": "Connect a source once. Every pipeline you or your team build can use it, and nobody copies passwords around.",
+    "search": "Search connections",
+    "filters": {
+      "all": "All",
+      "mine": "Only me",
+      "attention": "Needs attention"
+    },
+    "status": {
+      "connected": "Connected",
+      "failing": "Failing",
+      "notTested": "Not tested"
+    },
+    "scope": {
+      "onlyMe": "Only me",
+      "teamNamed": "Team · {{team}}"
+    },
+    "categories": {
+      "health": "Health systems",
+      "database": "Databases",
+      "api": "APIs",
+      "files": "Files and storage"
+    },
+    "actions": {
+      "new": "New connection",
+      "test": "Test connection",
+      "testing": "Testing…"
+    },
+    "card": {
+      "actions": "Connection actions",
+      "edit": "Edit",
+      "access": "Who can use it",
+      "usedBy": "Used by",
+      "pipelineCountOne": "{{count}} pipeline",
+      "pipelineCountMany": "{{count}} pipelines",
+      "lastTested": "Last tested",
+      "never": "Never"
+    },
+    "empty": {
+      "title": "No connections yet",
+      "description": "Save a DHIS2 server, a FHIR endpoint or a database once, then pick it whenever you build a pipeline.",
+      "noMatch": "No connections match",
+      "tryOther": "Try another search or filter."
+    },
+    "form": {
+      "newTitle": "New connection",
+      "editTitle": "Edit {{name}}",
+      "chooseTypeSubtitle": "What do you want to connect to?",
+      "otherType": "Choose another source type",
+      "name": "Name",
+      "namePlaceholder": "e.g. Sierra Leone HMIS",
+      "description": "Description",
+      "whoCanUse": "Who can use it",
+      "personalHint": "Only you can see and use this connection.",
+      "teamHint": "Everyone in the team can see, use and edit this connection. Nobody can read the password back.",
+      "keepSaved": "Leave empty to keep the saved value",
+      "save": "Save connection",
+      "saveChanges": "Save changes",
+      "saved": "{{name}} is saved and connected.",
+      "savedButFailing": "{{name}} is saved, but the test failed: {{message}}",
+      "testFailed": "The test could not run. Check the settings and try again.",
+      "saveFailed": "The connection could not be saved."
+    },
+    "delete": {
+      "title": "Delete {{name}}?",
+      "message": "Pipelines can no longer use this connection. This cannot be undone.",
+      "done": "{{name}} was deleted.",
+      "inUse": "{{name}} is still used by: {{pipelines}}. Move those pipelines to another connection first.",
+      "failed": "The connection could not be deleted."
+    },
+    "picker": {
+      "label": "Saved connection",
+      "none": "Enter the server details by hand",
+      "placeholder": "Choose a saved DHIS2 connection",
+      "manage": "Manage connections",
+      "usingSaved": "The pipeline reads its login from {{name}} at run time. No password is stored in the pipeline file.",
+      "noneYet": "No saved DHIS2 connections yet."
+    }
   }
 }

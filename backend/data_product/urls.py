@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .views import (
+    AgentAccessContractBindingView,
     DataProductAccessViewSet,
     DataProductCatalogView,
     DataProductViewSet,
@@ -43,6 +44,11 @@ urlpatterns = [
         "/<str:pk>/",
         DataProductViewSet.as_view({"get": "get", "put": "update", "delete": "destroy"}),
         name="data-product-detail",
+    ),
+    path(
+        "/<str:pk>/governing-contract/",
+        AgentAccessContractBindingView.as_view(),
+        name="data-product-governing-contract",
     ),
     # Preview a small sample of a specific DataProduct output
     path("/<str:pk>/preview/", DataProductViewSet.as_view({"get": "preview"}), name="data-product-preview"),

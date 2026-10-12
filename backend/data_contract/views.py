@@ -17,6 +17,7 @@ from channels.layers import get_channel_layer
 from datacontract.data_contract import DataContract as DataContractCLI
 from django.conf import settings
 from django.db import transaction
+from django.db.models.deletion import Collector, ProtectedError
 from django.utils import timezone
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -371,10 +372,12 @@ class DataContractViewSet(ViewSet):
             204: "Deleted successfully",
             401: "Unauthorized",
             404: "Data contract not found",
+            409: "Data contract governs a data product",
             500: "Unexpected error",
         },
     )
     @team_org_membership_required
+    @transaction.atomic
     def destroy(self, request, pk=None):
         """Delete a DataContract and all its versions from MinIO"""
         try:
@@ -399,6 +402,18 @@ class DataContractViewSet(ViewSet):
                 return Response(
                     {"message": "Unauthorized: You do not have permission to delete this DataContract."},
                     status=status.HTTP_401_UNAUTHORIZED,
+                )
+            # Lock the row first: a governing-contract binding written at the
+            # same time waits for this delete, so the preflight cannot go stale.
+            # Then preflight Django's deletion collector so PROTECT denies before
+            # any irreversible object-store operation begins.
+            list(DataContractModel.objects.select_for_update().filter(pk=data_contract.pk).values_list("pk"))
+            try:
+                Collector(using=data_contract._state.db).collect([data_contract])
+            except ProtectedError:
+                return Response(
+                    {"error": "DataContract governs a data product and cannot be deleted."},
+                    status=status.HTTP_409_CONFLICT,
                 )
             try:
                 keycloak_admin = get_keycloak_admin()
@@ -431,7 +446,13 @@ class DataContractViewSet(ViewSet):
             )
 
             # Delete the DataContract from the database
-            data_contract.delete()
+            try:
+                data_contract.delete()
+            except ProtectedError:
+                return Response(
+                    {"error": "DataContract governs a data product and cannot be deleted."},
+                    status=status.HTTP_409_CONFLICT,
+                )
             hooks.metadata_changed_on_commit("contract", pk, "deleted")
 
             # Retrieve all teams the owner belongs to using the helper function

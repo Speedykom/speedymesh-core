@@ -69,6 +69,18 @@ class DataProduct(models.Model):
         raise ValidationError("team.id must be set.")
 
 
+class AgentAccessContractBinding(models.Model):
+    product = models.OneToOneField(DataProduct, on_delete=models.CASCADE, related_name="agent_access_binding")
+    contract = models.ForeignKey(
+        "data_contract.DataContract", on_delete=models.PROTECT, related_name="governing_data_products"
+    )
+    set_by = models.CharField(max_length=255)
+    set_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"{self.product_id} -> {self.contract_id}"
+
+
 class DataProductCleanup(models.Model):
     """Durable external cleanup recorded in the same commit as product deletion."""
 

@@ -27,6 +27,7 @@ from minio.error import S3Error
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
@@ -86,7 +87,14 @@ from .datalens_superset import (
     verify_datalens_launch_token,
     verify_datalens_publish_token,
 )
-from .models import AccessToken, DataProduct, DataProductCleanup, ExposedDataProduct, ValidationResult
+from .models import (
+    AccessToken,
+    AgentAccessContractBinding,
+    DataProduct,
+    DataProductCleanup,
+    ExposedDataProduct,
+    ValidationResult,
+)
 from .serializers import (
     AccessTokenListSerializer,
     AccessTokenSerializer,
@@ -2673,7 +2681,7 @@ def _deny_if_not_owner(request, data_product):
     # EXCEPTION_HANDLER configured here.
     try:
         owner_id = str(data_product.owner_id)
-    except ValidationError:
+    except (ValidationError, TypeError, AttributeError):
         logger.warning("Data product %s carries no owner in its team; denying access.", data_product.pk)
         return denied
 
@@ -2681,6 +2689,82 @@ def _deny_if_not_owner(request, data_product):
         return denied
 
     return None
+
+
+class AgentAccessContractBindingView(APIView):
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
+    keycloak_scopes = {
+        "GET": "data-product:read",
+        "PUT": "data-product:update",
+        "DELETE": "data-product:update",
+    }
+
+    @staticmethod
+    def _get_product(pk: str) -> tuple[DataProduct | None, Response | None]:
+        try:
+            return DataProduct.objects.get(id=pk), None
+        except (DataProduct.DoesNotExist, ValidationError, ValueError):
+            return None, Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
+
+    @staticmethod
+    def _response(binding: AgentAccessContractBinding | None, product_id: object) -> Response:
+        return Response(
+            {
+                "product_id": str(product_id),
+                "contract_id": str(binding.contract_id) if binding else None,
+                "set_by": binding.set_by if binding else None,
+                "set_at": binding.set_at if binding else None,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def get(self, request: Request, pk: str) -> Response:
+        product, error = self._get_product(pk)
+        if error:
+            return error
+        if not user_has_dp_permission(request, pk, DataProductScope.VIEW):
+            return Response({"message": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
+        binding = AgentAccessContractBinding.objects.filter(product=product).first()
+        return self._response(binding, product.pk)
+
+    def put(self, request: Request, pk: str) -> Response:
+        product, error = self._get_product(pk)
+        if error:
+            return error
+        denied = _deny_if_not_owner(request, product)
+        if denied:
+            return denied
+
+        contract_id = request.data.get("contract_id") if hasattr(request.data, "get") else None
+        if not contract_id:
+            return Response({"contract_id": ["This field is required."]}, status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            # Same row lock as the contract delete, so a bind cannot slip in
+            # between its PROTECT preflight and the delete.
+            try:
+                contract = DataContract.objects.select_for_update().get(id=contract_id)
+            except (DataContract.DoesNotExist, ValidationError, ValueError):
+                return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
+            subject = str(get_current_user(request)["id"])
+            if contract_owner_id(contract) != subject:
+                return Response(
+                    {"detail": "The governing contract must be owned by the data product owner."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            binding, _ = AgentAccessContractBinding.objects.update_or_create(
+                product=product, defaults={"contract": contract, "set_by": subject}
+            )
+        return self._response(binding, product.pk)
+
+    def delete(self, request: Request, pk: str) -> Response:
+        product, error = self._get_product(pk)
+        if error:
+            return error
+        denied = _deny_if_not_owner(request, product)
+        if denied:
+            return denied
+        AgentAccessContractBinding.objects.filter(product=product).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class DataProductTokenViewSet(ViewSet):

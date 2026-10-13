@@ -57,10 +57,13 @@ from utils.notification_service import NotificationService
 from utils.schema_import import SchemaImportError, import_schema_file
 from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
 
+from .agent_access import agent_access_changed, agent_access_value, owns_all_governed_products
 from .quality import build_dimension_summary, format_cli_checks
 from .serializers import DataContractSerializer
 
 logger = logging.getLogger(__name__)
+
+GOVERNED_PRODUCT_OWNER_REQUIRED = "Only the owner of every governed data product may make this contract change."
 
 # MinIO bucket names as a global constant
 DATA_CONTRACTS_BUCKET_NAME = settings.DATA_CONTRACTS_BUCKET_NAME
@@ -341,6 +344,12 @@ class DataContractViewSet(ViewSet):
                 if not serializer.is_valid():
                     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+                old_custom_properties = data_contract.custom_properties
+                new_custom_properties = serializer.validated_data.get("custom_properties", old_custom_properties)
+                access_changed = agent_access_changed(old_custom_properties, new_custom_properties)
+                if access_changed and not owns_all_governed_products(data_contract, current_user_id):
+                    return Response({"detail": GOVERNED_PRODUCT_OWNER_REQUIRED}, status=status.HTTP_403_FORBIDDEN)
+
                 # Saving without changes must not add an identical version
                 if matches_current_version(data_contract, serializer.validated_data):
                     return Response(
@@ -350,6 +359,16 @@ class DataContractViewSet(ViewSet):
 
                 updated_contract = serializer.save()
                 publish_data_contract_version(updated_contract)
+                if access_changed:
+                    # No contract update audit event exists yet; the audit row
+                    # for agent access changes comes with SPEED-1359.
+                    logger.info(
+                        "agent access of data contract %s changed by %s on update: %s -> %s",
+                        updated_contract.id,
+                        current_user_id,
+                        agent_access_value(old_custom_properties),
+                        agent_access_value(new_custom_properties),
+                    )
                 hooks.metadata_changed_on_commit("contract", updated_contract.id, "updated")
 
             # Return the updated data-contract with success message and status code
@@ -828,7 +847,27 @@ class DataContractViewSet(ViewSet):
 
                 if not serializer.is_valid():
                     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-                publish_data_contract_version(serializer.save(), restored_from=restored_from)
+
+                old_custom_properties = data_contract.custom_properties
+                new_custom_properties = serializer.validated_data.get("custom_properties", [])
+                access_changed = agent_access_changed(old_custom_properties, new_custom_properties)
+                team_changed = serializer.validated_data.get("team", data_contract.team) != data_contract.team
+                current_user_id = retrieve_current_user_id(request)
+                if (access_changed or team_changed) and not owns_all_governed_products(data_contract, current_user_id):
+                    return Response({"detail": GOVERNED_PRODUCT_OWNER_REQUIRED}, status=status.HTTP_403_FORBIDDEN)
+
+                updated_contract = serializer.save()
+                publish_data_contract_version(updated_contract, restored_from=restored_from)
+                if access_changed:
+                    # No contract update audit event exists yet; the audit row
+                    # for agent access changes comes with SPEED-1359.
+                    logger.info(
+                        "agent access of data contract %s changed by %s on rollback: %s -> %s",
+                        updated_contract.id,
+                        current_user_id,
+                        agent_access_value(old_custom_properties),
+                        agent_access_value(new_custom_properties),
+                    )
                 hooks.metadata_changed_on_commit("contract", pk, "updated")
 
                 return Response({"message": "DataContract rolled back successfully"}, status=status.HTTP_200_OK)

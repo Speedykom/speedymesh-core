@@ -1,7 +1,13 @@
 import json
-from typing import Literal
+import logging
+from typing import TYPE_CHECKING, Literal
+
+if TYPE_CHECKING:
+    from .models import DataContract
 
 AGENT_ACCESS_PROPERTY = "speedymesh.agentAccess"
+
+logger = logging.getLogger(__name__)
 
 
 def validate_custom_properties(custom_properties: object) -> None:
@@ -36,3 +42,31 @@ def agent_access_value(custom_properties: object) -> Literal["allowed", "denied"
         if item["property"] == AGENT_ACCESS_PROPERTY:
             return "allowed" if item["value"] == "allowed" else "denied"
     return "denied"
+
+
+def _agent_access_entries(custom_properties: object) -> object:
+    # Raw values, not the normalized one: malformed or duplicate entries count too.
+    if not isinstance(custom_properties, list):
+        return ("not-a-list", repr(custom_properties))
+    return [
+        json.dumps(item.get("value"), sort_keys=True, default=repr)
+        for item in custom_properties
+        if isinstance(item, dict) and item.get("property") == AGENT_ACCESS_PROPERTY
+    ]
+
+
+def agent_access_changed(current: object, candidate: object) -> bool:
+    return _agent_access_entries(current) != _agent_access_entries(candidate)
+
+
+def owns_all_governed_products(data_contract: "DataContract", subject: object) -> bool:
+    if not subject:
+        return False
+    try:
+        for binding in data_contract.governing_data_products.select_related("product").select_for_update(of=("self",)):
+            if binding.product.owner_id != str(subject):
+                return False
+    except Exception:
+        logger.exception("Could not resolve every governed product owner for contract %s", data_contract.pk)
+        return False
+    return True

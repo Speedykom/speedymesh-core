@@ -54,3 +54,15 @@ export interface IncomingAccessRequest {
 export interface IncomingAccessRequestsResponse {
   access_requests: IncomingAccessRequest[];
 }
+
+// The places that carry a "new" badge. Opening one marks it as seen.
+export type BadgePlace =
+  | 'requests_received'
+  | 'requests_mine'
+  | 'products_team'
+  | 'products_granted';
+
+export interface BadgeCountsResponse {
+  access_requests: { received: number; mine: number };
+  data_products: { team: number; granted: number };
+}

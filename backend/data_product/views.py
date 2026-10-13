@@ -108,6 +108,7 @@ from .serializers import (
     ValidationResultSummarySerializer,
 )
 from .tasks import trigger_keycloak_resource_creation, trigger_notify_users_of_data_product_creation
+from .visibility import narrow_to_team_tab, visible_products
 
 logger = logging.getLogger(__name__)
 # SPEED-1010 defense in depth: the launch token is a bearer credential, so keep
@@ -655,9 +656,7 @@ class DataProductViewSet(ViewSet):
         authorized_ids = [dataproduct.id for dataproduct in authorized_data_products]
         if listing_filter == "all":
             # Include public and authorized "teamonly" DataProducts
-            data_products = DataProduct.objects.filter(access_type="public") | DataProduct.objects.filter(
-                id__in=authorized_ids
-            )
+            data_products = visible_products(authorized_ids)
 
         elif listing_filter == "private":
             # Include only private DataProducts owned by the user
@@ -677,10 +676,7 @@ class DataProductViewSet(ViewSet):
                 team__members__contains=[{"role": "owner", "id": str(current_user["id"])}]
             )
         elif tab_filter == "3":
-            team_ids = [str(t) for t in current_user.get("teams", [])]
-            data_products = data_products.filter(team__id__in=team_ids).exclude(
-                team__members__contains=[{"role": "owner", "id": str(current_user["id"])}]
-            )
+            data_products = narrow_to_team_tab(data_products, current_user)
         elif tab_filter == "4":
             org_names = current_user.get("organization_names", [])
             if org_names:

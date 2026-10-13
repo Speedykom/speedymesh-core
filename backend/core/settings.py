@@ -189,6 +189,7 @@ INSTALLED_APPS = [
     "domain",
     "data_contract",
     "access_request",
+    "badge_counts",
     "organization",
     "policy_team",
     "data_lineage",

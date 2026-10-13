@@ -3,6 +3,7 @@ from django.urls import include, path
 from access_request import views as access_request_view
 from accounts import views
 from auth import views as auth_view
+from badge_counts import views as badge_counts_view
 from core import settings
 from data_product.api_views import download_exposed_data_product, exposed_data_product_metadata
 from data_product.views import (
@@ -126,6 +127,7 @@ urlpatterns = [
     path("users/", users_view.UsersView.as_view()),
     # endpoint for access requests
     path("access_requests/", access_request_view.AccessRequests.as_view()),
+    path("badge_counts/", badge_counts_view.BadgeCounts.as_view(), name="badge-counts"),
     path("access_requests_dp/", access_request_view.AccessRequestsDataProducts.as_view()),
     path("access_requests/my_requests/", access_request_view.UserAccessRequests.as_view(), name="my-access-requests"),
     path(

@@ -2877,7 +2877,10 @@
     "usersBtn": "My Team"
   },
   "menu": {
-    "pendingRequests": "{{count}} pending",
+    "newItems_one": "{{count}} new",
+    "newItems_other": "{{count}} new",
+    "newPill_one": "{{count}} new",
+    "newPill_other": "{{count}} new",
     "groups": {
       "build": "Build",
       "explore": "Explore",

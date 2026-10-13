@@ -22,6 +22,10 @@ import type {
   PaginatedResponse,
   PipelineData,
 } from '@/modules/pipeline/interface';
+import {
+  useBadgeCounts,
+  useMarkSeenWhileOpen,
+} from '@/common/hooks/use-badge-counts';
 import { Zap, Database } from 'lucide-react';
 import GridListToggle from '@/common/components/ui/GridListToggle';
 import { EmptyState } from '@/common/components/ui/EmptyState';
@@ -110,6 +114,7 @@ export default function DataProductList() {
     ['2', '3', '4', 'granted'] as const,
     '2'
   );
+  const badgeCounts = useBadgeCounts().data_products;
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
@@ -163,7 +168,11 @@ export default function DataProductList() {
   // the caller's teams hold; without one the page keeps its tabs.
   const query = normalizeListQuery(searchQuery);
   const searching = query.length >= MIN_QUERY_LENGTH;
-  const { data: DataProduct, isError } = useListDataProductsQuery(
+  const {
+    data: DataProduct,
+    isError,
+    refetch: refetchList,
+  } = useListDataProductsQuery(
     {
       page: currentPage,
       filter,
@@ -174,7 +183,21 @@ export default function DataProductList() {
     { skip: searching }
   );
 
-  const { data: myAccessRequests } = useGetMyAccessRequestsQuery();
+  const { data: myAccessRequests, refetch: refetchMyAccessRequests } =
+    useGetMyAccessRequestsQuery();
+  // While searching, the list is skipped and the team tab is not on screen.
+  useMarkSeenWhileOpen(
+    'products_team',
+    activeTab === '3' && !searching,
+    badgeCounts.team,
+    refetchList
+  );
+  useMarkSeenWhileOpen(
+    'products_granted',
+    activeTab === 'granted',
+    badgeCounts.granted,
+    refetchMyAccessRequests
+  );
   const grantedProducts = useMemo(
     () =>
       (myAccessRequests?.requests ?? []).filter(
@@ -659,14 +682,17 @@ export default function DataProductList() {
                 key: thirdTabValue,
                 label: thirdTabLabel,
                 count: thirdTabCount,
+                newCount: isOrgAdmin ? 0 : badgeCounts.team,
               },
               {
                 key: 'granted',
                 label: t('dataProduct.list.grantedAccess'),
                 count: grantedProducts.length,
+                newCount: badgeCounts.granted,
               },
             ]}
             activeKey={activeTab}
+            formatNew={(count) => t('menu.newPill', { count })}
             onChange={(key) => {
               setActiveTab(key);
               setCurrentPage(1);

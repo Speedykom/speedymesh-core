@@ -28,7 +28,9 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
+import { motion } from 'framer-motion';
 import { useRouter } from 'next/router';
+import { useBadgeCounts } from '@/common/hooks/use-badge-counts';
 import { useMeQuery } from '@modules/auth/auth';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { useSelector } from 'react-redux';
@@ -37,7 +39,6 @@ import { isModuleEnabled } from '@/common/utils/modules';
 import { isNavItemVisible } from '@/common/utils/navVisibility';
 import branding from '@/common/config/branding';
 import type { NavItemConfig } from '@/common/config/branding';
-import { useGetIncomingAccessRequestsQuery } from '@/modules/access-request/access-request';
 import { useDataspaceRole } from '@/modules/dataspace/hooks';
 import { realmRolesFrom } from '@/modules/dataspace/roles';
 
@@ -129,17 +130,15 @@ export const SideNavLinks = ({
       .sort((a, b) => a.order - b.order);
   const mainItems = [...sortedNav('main'), ...sortedNav('management')];
 
-  // Only asked for when the link is shown, and never in the Dataspace sidebar.
-  const showsPendingBadge =
-    !inDataspace && mainItems.some((i) => i.badge === 'pendingAccessRequests');
-  const { data: incomingRequests } = useGetIncomingAccessRequestsQuery(
-    undefined,
-    { skip: !showsPendingBadge }
-  );
+  // Only asked for when a link that carries a badge is shown, and never in
+  // the Dataspace sidebar.
+  const showsBadge = !inDataspace && mainItems.some((i) => i.badge);
+  const newCounts = useBadgeCounts(!showsBadge);
   const badgeCounts: Record<string, number> = {
-    pendingAccessRequests:
-      incomingRequests?.access_requests?.filter((r) => r.status === 'PENDING')
-        .length ?? 0,
+    accessRequests:
+      newCounts.access_requests.received + newCounts.access_requests.mine,
+    dataProducts:
+      newCounts.data_products.team + newCounts.data_products.granted,
   };
 
   const fromCatalog = router.query.from === 'catalog';
@@ -221,20 +220,25 @@ export const SideNavLinks = ({
               />
               {isOpen && <span className="truncate">{t(item.title)}</span>}
               {badgeCount > 0 && (
-                <span
+                <motion.span
+                  // Re-keyed on the count so the badge pops each time it changes.
+                  key={badgeCount}
+                  initial={{ scale: 0.6, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 18 }}
                   className={
                     isOpen
-                      ? 'ml-auto min-w-[20px] rounded-full bg-primary px-1.5 text-center text-[11px] font-semibold leading-5 text-white'
-                      : 'absolute right-2 top-1.5 min-w-[16px] rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-4 text-white'
+                      ? 'ml-auto inline-flex h-5 min-w-[22px] items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold tabular-nums text-white ring-[3px] ring-primary/25'
+                      : 'absolute right-1.5 top-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold tabular-nums text-white ring-[3px] ring-primary/25'
                   }
-                  title={t('menu.pendingRequests', { count: badgeCount })}
+                  title={t('menu.newItems', { count: badgeCount })}
                 >
                   {badgeText}
                   <span className="sr-only">
                     {' '}
-                    {t('menu.pendingRequests', { count: badgeCount })}
+                    {t('menu.newItems', { count: badgeCount })}
                   </span>
-                </span>
+                </motion.span>
               )}
             </a>
           </Link>

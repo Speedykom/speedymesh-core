@@ -1,5 +1,9 @@
+import { useQueryParamState } from '@/common/hooks/use-query-param-state';
+import {
+  useBadgeCounts,
+  useMarkSeenWhileOpen,
+} from '@/common/hooks/use-badge-counts';
 import { Fragment, useState, useEffect } from 'react';
-import { useRouter } from 'next/router';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { Dialog, Transition } from '@headlessui/react';
 import {
@@ -751,16 +755,15 @@ function SentRequestDetailModal({
 // ── Main component ─────────────────────────────────────────────
 export default function AccessRequestList() {
   const { t } = useTranslation();
-  const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'received' | 'sent'>('received');
+  // The tab lives in the URL so a link (e.g. the home dashboard's "View all
+  // requests", ?tab=sent) can open straight onto it.
+  const [activeTab, setActiveTab] = useQueryParamState(
+    'tab',
+    ['received', 'sent'] as const,
+    'received'
+  );
+  const badgeCounts = useBadgeCounts().access_requests;
 
-  // Support deep-linking straight to the "Sent" tab, e.g. from the home
-  // dashboard's "View all requests" link (?tab=sent).
-  useEffect(() => {
-    if (router.query.tab === 'sent') {
-      setActiveTab('sent');
-    }
-  }, [router.query.tab]);
   const [statusFilter, setStatusFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [selectedRequest, setSelectedRequest] =
@@ -824,6 +827,19 @@ export default function AccessRequestList() {
   } = useGetMyAccessRequestsQuery(undefined, {
     refetchOnMountOrArgChange: true,
   });
+
+  useMarkSeenWhileOpen(
+    'requests_received',
+    activeTab === 'received',
+    badgeCounts.received,
+    refetchIncoming
+  );
+  useMarkSeenWhileOpen(
+    'requests_mine',
+    activeTab === 'sent',
+    badgeCounts.mine,
+    refetchMy
+  );
 
   const myRequests: AccessRequest[] = myData?.requests || [];
   const myPendingCount = myRequests.filter(
@@ -992,16 +1008,19 @@ export default function AccessRequestList() {
             label: t('accessRequestList.tabs.received'),
             icon: <Inbox className="w-4 h-4" />,
             count: incomingRequests.length,
+            newCount: badgeCounts.received,
           },
           {
             key: 'sent',
             label: t('accessRequestList.tabs.sent'),
             icon: <Send className="w-4 h-4" />,
             count: myRequests.length,
+            newCount: badgeCounts.mine,
           },
         ]}
         activeKey={activeTab}
         onChange={setActiveTab}
+        formatNew={(count) => t('menu.newPill', { count })}
         className=""
       />
 

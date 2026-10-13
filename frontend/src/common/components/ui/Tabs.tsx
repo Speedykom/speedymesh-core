@@ -4,6 +4,8 @@ export interface TabItem<K extends string = string> {
   key: K;
   label: ReactNode;
   count?: number;
+  /** How many items are new since the user last looked; shows a "N new" pill. */
+  newCount?: number;
   icon?: ReactNode;
 }
 
@@ -13,6 +15,8 @@ interface TabsProps<K extends string = string> {
   onChange: (key: K) => void;
   /** Wrapper spacing/util classes. Defaults to `mb-6`; pass to override. */
   className?: string;
+  /** Text of the "new" pill for a count, so each language can pluralise it. */
+  formatNew?: (count: number) => string;
   /**
    * `underline` (default) is the page-level tab bar. `pill` is the compact
    * sub-tab style: a row of rounded buttons with the active one filled in the
@@ -38,6 +42,7 @@ export default function Tabs<K extends string = string>({
   activeKey,
   onChange,
   className = 'mb-6',
+  formatNew = (count) => `${count} new`,
   variant = 'underline',
   idBase,
 }: TabsProps<K>) {
@@ -84,7 +89,7 @@ export default function Tabs<K extends string = string>({
         pill ? 'gap-2' : 'gap-5 sm:gap-8 border-b border-gray-200'
       } ${className}`}
     >
-      {tabs.map(({ key, label, count, icon }, index) => {
+      {tabs.map(({ key, label, count, newCount, icon }, index) => {
         const active = activeKey === key;
         return (
           <button
@@ -133,6 +138,15 @@ export default function Tabs<K extends string = string>({
                 }`}
               >
                 {count}
+              </span>
+            )}
+            {!!newCount && newCount > 0 && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 py-0.5 pl-1.5 pr-2 text-[10.5px] sm:text-[11px] font-semibold text-primary">
+                <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-primary opacity-60 motion-safe:animate-ping" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
+                </span>
+                {formatNew(newCount)}
               </span>
             )}
           </button>

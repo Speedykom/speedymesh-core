@@ -3,13 +3,15 @@ import { baseQuery } from '@/common/redux/api';
 import {
   AccessRequest,
   AccessRequestsResponse,
+  BadgeCountsResponse,
+  BadgePlace,
   IncomingAccessRequestsResponse,
 } from './interface';
 
 export const accessRequestApi = createApi({
   reducerPath: 'accessRequestApi',
   baseQuery,
-  tagTypes: ['AccessRequest'],
+  tagTypes: ['AccessRequest', 'BadgeCounts'],
   endpoints: (builder) => ({
     accessRequests: builder.query<AccessRequest[], void>({
       query: () => '/access_requests/',
@@ -25,6 +27,19 @@ export const accessRequestApi = createApi({
     >({
       query: () => '/access_requests/',
       providesTags: ['AccessRequest'],
+    }),
+    // How many new things are waiting in each place that carries a badge.
+    getBadgeCounts: builder.query<BadgeCountsResponse, void>({
+      query: () => '/badge_counts/',
+      providesTags: ['BadgeCounts', 'AccessRequest'],
+    }),
+    markBadgeSeen: builder.mutation<void, { place: BadgePlace }>({
+      query: ({ place }) => ({
+        url: '/badge_counts/',
+        method: 'POST',
+        body: { place },
+      }),
+      invalidatesTags: ['BadgeCounts'],
     }),
     cancelAccessRequest: builder.mutation<void, string>({
       query: (requestId) => ({
@@ -79,6 +94,8 @@ export const {
   useAccessRequestsQuery,
   useGetMyAccessRequestsQuery,
   useGetIncomingAccessRequestsQuery,
+  useGetBadgeCountsQuery,
+  useMarkBadgeSeenMutation,
   useCancelAccessRequestMutation,
   useDecideAccessRequestMutation,
   useRevokeAccessRequestMutation,

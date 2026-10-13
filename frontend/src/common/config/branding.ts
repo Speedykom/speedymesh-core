@@ -107,9 +107,10 @@ export interface NavItemConfig {
   // a group render under one heading; the heading disappears when none of its
   // items are visible. Items without a group render ungrouped.
   group?: string;
-  // Shows a count next to the link. 'pendingAccessRequests' is the number of
-  // access requests waiting for the user's decision.
-  badge?: 'pendingAccessRequests';
+  // Shows a count of what is new next to the link. 'accessRequests' adds up
+  // new requests received and answers to the user's own; 'dataProducts' adds
+  // up new products from the user's team and newly granted access.
+  badge?: 'accessRequests' | 'dataProducts';
   // Ascending sort order within its section. The defaults leave gaps (10,
   // 20, 30, ...) so a deployment can insert an item between two existing
   // ones without renumbering the rest.
@@ -268,6 +269,7 @@ const DEFAULTS: BrandingConfig = {
       module: 'data-products',
       section: 'main',
       group: 'menu.groups.build',
+      badge: 'dataProducts',
       order: 60,
     },
     {
@@ -318,7 +320,7 @@ const DEFAULTS: BrandingConfig = {
       module: 'access-requests',
       section: 'main',
       group: 'menu.groups.explore',
-      badge: 'pendingAccessRequests',
+      badge: 'accessRequests',
       order: 50,
     },
 

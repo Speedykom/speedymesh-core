@@ -2877,7 +2877,10 @@
     "usersBtn": "Mon Équipe"
   },
   "menu": {
-    "pendingRequests": "{{count}} en attente",
+    "newItems_one": "{{count}} nouveau",
+    "newItems_other": "{{count}} nouveaux",
+    "newPill_one": "{{count}} nouveau",
+    "newPill_other": "{{count}} nouveaux",
     "groups": {
       "build": "Construire",
       "explore": "Explorer",

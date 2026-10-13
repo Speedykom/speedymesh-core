@@ -20,6 +20,11 @@ class DataProduct(models.Model):
     version = models.CharField(max_length=20, default="1.0.0")
     description = JSONField(default=dict)  # purpose/limitations/usage
     creation_date = models.DateField(auto_now_add=True)
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        null=True,
+        help_text="Exact creation time; empty for products created before this field existed.",
+    )
     last_update = models.DateField(auto_now=True)
     output_ports = JSONField(default=list)
     input_ports = JSONField()

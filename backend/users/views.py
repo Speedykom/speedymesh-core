@@ -43,6 +43,23 @@ def _build_user_org_team_map(keycloak_admin):
     return mapping
 
 
+def _parse_role_filter(role, valid_roles):
+    """Parse and validate a comma-separated role filter.
+
+    An empty role means no role filter. If any requested role is invalid,
+    treat the entire filter as invalid and return an empty list.
+    """
+    if not role:
+        return []
+
+    requested_roles = [value.strip() for value in role.split(",") if value.strip()]
+
+    if not requested_roles or not all(value in valid_roles for value in requested_roles):
+        return []
+
+    return requested_roles
+
+
 class UsersView(APIView):
     keycloak_scopes = {
         "GET": "user:read",
@@ -75,6 +92,7 @@ class UsersView(APIView):
             current_user_id = retrieve_current_user_id(request)
 
             valid_roles = [r.value for r in UserRole]
+            requested_roles = _parse_role_filter(role, valid_roles)
 
             current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
             super_admin_exists = any(r["name"] == UserRole.SUPER_ADMIN.value for r in current_user_roles)
@@ -93,9 +111,6 @@ class UsersView(APIView):
 
                 users = _apply_search(users, search)
 
-                if role:
-                    users = [u for u in users if role in u.get("realm_role", [])]
-
                 # Enrich with org/team
                 org_team_map = _build_user_org_team_map(keycloak_admin)
                 for user in users:
@@ -105,10 +120,28 @@ class UsersView(APIView):
 
                 if filter_org:
                     users = [u for u in users if u.get("organization") and u["organization"]["name"] == filter_org]
+
                 if filter_team:
                     users = [u for u in users if u.get("team") and u["team"]["name"] == filter_team]
 
-                return JsonResponse({"users": users}, status=200)
+                # Facet counts must be calculated before applying the
+                # selected role filter, otherwise every other role can show 0.
+                role_counts = {
+                    "all": len(users),
+                    **{
+                        role_name: sum(role_name in u.get("realm_role", []) for u in users) for role_name in valid_roles
+                    },
+                }
+
+                if requested_roles:
+                    users = [
+                        u for u in users if any(role_name in u.get("realm_role", []) for role_name in requested_roles)
+                    ]
+
+                return JsonResponse(
+                    {"users": users, "role_counts": role_counts},
+                    status=200,
+                )
 
             # ── Organization admin ─────────────────────────────────────────
             if organization_admin_exists:
@@ -133,6 +166,7 @@ class UsersView(APIView):
                         sg = next((s for s in sub_groups if s["id"] == gid), None)
                         if sg:
                             team_info = {"id": sg["id"], "name": sg["name"]}
+
                     for m in keycloak_admin.get_group_members(gid):
                         if m["id"] not in seen_ids:
                             seen_ids.add(m["id"])
@@ -142,7 +176,9 @@ class UsersView(APIView):
                             m["team"] = team_info
                             members.append(m)
 
-                filtered_users = [u for u in members if UserRole.TEAM_ADMIN.value in u["realm_role"]]
+                # Organisation Admins only see Team Admins in their own organisation; a
+                # requested role is ignored so a crafted URL cannot expose other tiers.
+                filtered_users = [u for u in members if UserRole.TEAM_ADMIN.value in u.get("realm_role", [])]
                 filtered_users = _apply_search(filtered_users, search)
                 return JsonResponse({"users": filtered_users}, status=200)
 
@@ -156,12 +192,17 @@ class UsersView(APIView):
                 team_group = team_groups[0]
                 org_name = team_group["path"].split("/")[1]
                 members = keycloak_admin.get_group_members(team_group["id"])
+
                 for m in members:
                     all_roles = keycloak_admin.get_realm_roles_of_user(m["id"])
                     m["realm_role"] = [r["name"] for r in all_roles if r["name"] in valid_roles]
                     m["organization"] = {"id": None, "name": org_name}
-                    m["team"] = {"id": team_group["id"], "name": team_group["name"]}
+                    m["team"] = {
+                        "id": team_group["id"],
+                        "name": team_group["name"],
+                    }
 
+                # Team Admins only see Standard Users in their own team; a requested role is ignored.
                 users = [m for m in members if UserRole.STANDARD_USER.value in m.get("realm_role", [])]
                 users = _apply_search(users, search)
                 return JsonResponse({"users": users}, status=200)

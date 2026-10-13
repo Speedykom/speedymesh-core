@@ -197,7 +197,7 @@ function SuperAdminDashboard() {
               loading={statsLoading}
               icon={UserCog}
               accent="bg-[#655dfc]/10 text-[#655dfc]"
-              href="/accounts"
+              href="/accounts?role=organization_admin"
             />
 
             <StatCard
@@ -217,7 +217,6 @@ function SuperAdminDashboard() {
               loading={statsLoading}
               icon={Users}
               accent="bg-[#00426b]/10 text-[#00426b]"
-              href="/accounts"
             />
           </div>
 
@@ -366,7 +365,6 @@ function OrgAdminDashboard() {
               loading={statsLoading}
               icon={Users}
               accent="bg-[#00426b]/10 text-[#00426b]"
-              href="/accounts"
             />
 
             <StatCard

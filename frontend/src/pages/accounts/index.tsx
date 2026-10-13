@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
 import {
   Building2,
@@ -60,6 +61,21 @@ const ROLE_INVITE_PERMISSIONS: Record<string, string[]> = {
   organization_admin: ['team_admin'],
   team_admin: ['standard_user'],
 };
+
+const ROLE_VIEW_PERMISSIONS: Record<string, string[]> = {
+  super_admin: ['super_admin', 'organization_admin'],
+  organization_admin: ['team_admin'],
+  team_admin: ['standard_user'],
+};
+
+const ROLE_FILTER_VALUES = [
+  'super_admin',
+  'organization_admin',
+  'team_admin',
+  'standard_user',
+] as const;
+
+type RoleFilter = (typeof ROLE_FILTER_VALUES)[number];
 
 type UserTarget = { id: string; name: string; email: string };
 
@@ -1243,17 +1259,59 @@ export default function AccountsPage() {
     ['all', 'active', 'inactive'] as const,
     'all'
   );
+  const router = useRouter();
+
+  const roleFilter = useMemo(() => {
+    const raw = router.query.role;
+    const value = Array.isArray(raw) ? raw[0] : raw;
+
+    if (!value) return [];
+
+    const roles = value.split(',').filter(Boolean);
+
+    if (
+      roles.length === 0 ||
+      roles.some((role) => !ROLE_FILTER_VALUES.includes(role as RoleFilter))
+    ) {
+      return [];
+    }
+
+    return roles as RoleFilter[];
+  }, [router.query.role]);
+
+  const setRoleFilter = (roles: RoleFilter[]) => {
+    if (!router.isReady) return;
+
+    const nextQuery = { ...router.query };
+
+    if (roles.length === 0) {
+      delete nextQuery.role;
+    } else {
+      nextQuery.role = roles.join(',');
+    }
+
+    router.push({ pathname: router.pathname, query: nextQuery }, undefined, {
+      shallow: true,
+    });
+  };
   const [currentPage, setCurrentPage] = useState(1);
   const [invCurrentPage, setInvCurrentPage] = useState(1);
 
-  const { data, isLoading, isFetching, refetch } = useListAccountsQuery({
-    ...(searchQuery.trim() ? { search: searchQuery.trim() } : {}),
-  });
-
   const { data: roleData } = useGetRealmRoleOfUserQuery();
   const currentUserRole = roleData?.user_data?.role ?? '';
-  const isSuperAdmin = currentUserRole === 'super_admin';
   const allowedRoles = ROLE_INVITE_PERMISSIONS[currentUserRole] ?? [];
+  const visibleRoles = ROLE_VIEW_PERMISSIONS[currentUserRole] ?? [];
+  // A one-option role filter changes nothing, so only offer it when the viewer sees several roles.
+  const showRoleFilter = visibleRoles.length > 1;
+  const activeRoleFilter = useMemo(
+    () => (roleData && !showRoleFilter ? [] : roleFilter),
+    [roleData, showRoleFilter, roleFilter]
+  );
+
+  const { data, isLoading, isFetching, refetch } = useListAccountsQuery({
+    ...(searchQuery.trim() ? { search: searchQuery.trim() } : {}),
+    ...(activeRoleFilter.length ? { role: activeRoleFilter.join(',') } : {}),
+  });
   const hasContextColumn = CONTEXT_COLUMN[currentUserRole] !== null;
 
   const { data: invitationsData, isLoading: invitationsLoading } =
@@ -1268,30 +1326,48 @@ export default function AccountsPage() {
 
   const baseUsers = useMemo(() => {
     let all = data?.users ?? [];
-    if (isSuperAdmin) {
+
+    if (currentUserRole === 'super_admin') {
       all = all.filter((u) =>
         u.realm_role?.some((r: string) =>
           ['super_admin', 'organization_admin'].includes(r)
         )
       );
     }
+
     return all;
-  }, [data?.users, isSuperAdmin]);
+  }, [data?.users, currentUserRole]);
+
+  const roleFilteredUsers = useMemo(
+    () =>
+      activeRoleFilter.length
+        ? baseUsers.filter((u) =>
+            activeRoleFilter.some((role) => u.realm_role?.includes(role))
+          )
+        : baseUsers,
+    [baseUsers, activeRoleFilter]
+  );
 
   const statusCounts = useMemo(
     () => ({
-      all: baseUsers.length,
-      active: baseUsers.filter((u) => u.enabled).length,
-      inactive: baseUsers.filter((u) => !u.enabled).length,
+      all: roleFilteredUsers.length,
+      active: roleFilteredUsers.filter((u) => u.enabled).length,
+      inactive: roleFilteredUsers.filter((u) => !u.enabled).length,
     }),
-    [baseUsers]
+    [roleFilteredUsers]
   );
 
-  const filteredUsers = useMemo(() => {
-    if (statusFilter === 'active') return baseUsers.filter((u) => u.enabled);
-    if (statusFilter === 'inactive') return baseUsers.filter((u) => !u.enabled);
-    return baseUsers;
-  }, [baseUsers, statusFilter]);
+  const filteredUsers = useMemo(
+    () =>
+      roleFilteredUsers.filter((u) => {
+        return (
+          statusFilter === 'all' ||
+          (statusFilter === 'active' && u.enabled) ||
+          (statusFilter === 'inactive' && !u.enabled)
+        );
+      }),
+    [roleFilteredUsers, statusFilter]
+  );
 
   const totalUsers = filteredUsers.length;
   const pagedUsers = filteredUsers.slice(
@@ -1301,13 +1377,14 @@ export default function AccountsPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, statusFilter]);
+  }, [searchQuery, statusFilter, activeRoleFilter]);
 
   useEffect(() => {
     setInvCurrentPage(1);
   }, [activeTab]);
 
-  const activeFilterCount = statusFilter !== 'all' ? 1 : 0;
+  const activeFilterCount =
+    (statusFilter !== 'all' ? 1 : 0) + (activeRoleFilter.length ? 1 : 0);
 
   const filterSections: FilterSection[] = [
     {
@@ -1336,6 +1413,40 @@ export default function AccountsPage() {
         },
       ],
     },
+    ...(showRoleFilter
+      ? ([
+          {
+            type: 'chip-group-multi',
+            label: t('usersView.userTypeLabel'),
+            value: roleFilter,
+            onChange: (roles) => setRoleFilter(roles as RoleFilter[]),
+            options: [
+              {
+                value: 'organization_admin',
+                label: t('usersView.userTypes.organizationAdmin'),
+                count: data?.role_counts?.organization_admin ?? 0,
+              },
+              {
+                value: 'team_admin',
+                label: t('usersView.userTypes.teamAdmin'),
+                count: data?.role_counts?.team_admin ?? 0,
+              },
+              {
+                value: 'standard_user',
+                label: t('usersView.userTypes.standardUser'),
+                count: data?.role_counts?.standard_user ?? 0,
+              },
+              {
+                value: 'super_admin',
+                label: t('usersView.userTypes.superAdmin'),
+                count: data?.role_counts?.super_admin ?? 0,
+              },
+            ].filter((option) =>
+              visibleRoles.includes(option.value as RoleFilter)
+            ),
+          },
+        ] satisfies FilterSection[])
+      : []),
   ];
 
   const userColumns = useMemo(

@@ -241,6 +241,7 @@ export interface UserResponse {
     organization?: { id: string | null; name: string } | null;
     team?: { id: string | null; name: string } | null;
   }>;
+  role_counts?: Record<string, number>;
 }
 export interface UserWithNoTeams {
   users: never[];

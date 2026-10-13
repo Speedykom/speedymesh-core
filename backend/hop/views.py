@@ -38,7 +38,8 @@ redis_client_for_hop = redis.Redis(
     retry_on_timeout=True,
 )
 
-start_inactivity_cleanup(redis_client_for_hop)
+if not settings.TESTING:
+    start_inactivity_cleanup(redis_client_for_hop)
 
 
 def get_file_by_name(filename: str) -> any:

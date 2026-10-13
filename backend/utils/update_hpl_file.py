@@ -118,6 +118,69 @@ def update_hpl_file_data(
     posts their password to one.
     """
     root = ET.fromstring(xml_content)
+    if _declares(root, TEMPLATE_PARAMETERS):
+        _write_template_parameters(root, dataElements, period, orgUnitLevel, base_url)
+    else:
+        _write_legacy_placeholders(root, dataElements, period, orgUnitLevel, base_url)
+
+    if base_url:
+        point_every_call_at(root, base_url)
+
+    if username or encrypted_password:
+        if not base_url:
+            raise ValueError(
+                "A DHIS2 server is required before credentials can be written "
+                "into the pipeline: the template's own hosts are not yours."
+            )
+        write_credentials(root, username, encrypted_password)
+
+    return ET.tostring(root, encoding="unicode")
+
+
+# The current template reads everything it asks DHIS2 for from these pipeline
+# parameters, so it also runs as is in the Hop editor. Older copies (templates
+# users saved before it changed) still carry <placeholders> in a data grid and
+# go through _write_legacy_placeholders.
+TEMPLATE_PARAMETERS = ("DHIS2_URL", "DHIS2_DATA", "DHIS2_PERIOD", "DHIS2_ORG_UNIT_LEVEL")
+
+# Each value lands inside the analytics query string. Ids, relative period
+# names, ISO periods and level numbers only ever use these characters, and
+# none of them can end the parameter or start another one.
+_QUERY_SAFE = re.compile(r"^[A-Za-z0-9_.\-]+$")
+
+
+def _declares(root, names):
+    declared = {p.findtext("name") for p in root.findall("info/parameters/parameter")}
+    return all(name in declared for name in names)
+
+
+def _query_value(label, values):
+    for value in values:
+        if not isinstance(value, str) or not _QUERY_SAFE.match(value):
+            raise ValueError("The DHIS2 %s %r cannot be used in an analytics request" % (label, value))
+    return ";".join(values)
+
+
+def _write_template_parameters(root, dataElements, period, orgUnitLevel, base_url):
+    values = {
+        "DHIS2_DATA": _query_value("data element", list(dataElements or [])),
+        "DHIS2_PERIOD": _query_value("period", [p for p in str(period or "").split(";") if p]),
+        "DHIS2_ORG_UNIT_LEVEL": _query_value("organisation unit level", [str(orgUnitLevel or "")]),
+    }
+    if not values["DHIS2_DATA"] or not values["DHIS2_PERIOD"]:
+        raise ValueError("Choose at least one data element and a period")
+    if base_url:
+        values["DHIS2_URL"] = dhis2_api_root(base_url)
+    for parameter in root.findall("info/parameters/parameter"):
+        name = parameter.findtext("name")
+        if name in values:
+            default = parameter.find("default_value")
+            if default is None:
+                default = ET.SubElement(parameter, "default_value")
+            default.text = values[name]
+
+
+def _write_legacy_placeholders(root, dataElements, period, orgUnitLevel, base_url):
     dataElements_str = ";".join(dataElements)
     found = False
     for transform in root.findall("transform"):
@@ -164,19 +227,6 @@ def update_hpl_file_data(
                 period_written = True
     if not period_written:
         raise ValueError("The DHIS2 template carries no period row generator to configure")
-
-    if base_url:
-        point_every_call_at(root, base_url)
-
-    if username or encrypted_password:
-        if not base_url:
-            raise ValueError(
-                "A DHIS2 server is required before credentials can be written "
-                "into the pipeline: the template's own hosts are not yours."
-            )
-        write_credentials(root, username, encrypted_password)
-
-    return ET.tostring(root, encoding="unicode")
 
 
 def update_cohis_pipeline_template(xml_content, cohis_token, cohis_datasets):

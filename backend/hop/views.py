@@ -455,6 +455,8 @@ def provision_hop_instance(username, user_id):
         # allocator lock; the container already reserves its name and port.
         if is_new_container and not setup_complete:
             manager.run_one_time_setup(container, username, user_id)
+        # Every start, not only the first: connections change between sessions.
+        manager.write_saved_connections(container, user_id)
 
     except manager.WorkspaceMigrationRequired:
         # The old workspace stays up so its owner can save unsaved Hop RAP
@@ -1220,6 +1222,7 @@ class HopInstancesCheckout(APIView):
                         logger.info("recreated legacy container with hop_instance %s", queued_item)
                     elif container.status == "running":
                         logger.info("container already running with hop_instance %s", queued_item)
+                    manager.write_saved_connections(container, user_id)
                 else:
                     assigned_port = None
                     hop_instance_used_ports = set()
@@ -1260,6 +1263,7 @@ class HopInstancesCheckout(APIView):
                         )
                         created_container = container
                         manager.run_one_time_setup(container, username, user_id)
+                        manager.write_saved_connections(container, user_id)
 
                         logger.info("container started with name %s, hop_instance %s", container.name, queued_item)
                 # The workspace is now served (or was already running), so

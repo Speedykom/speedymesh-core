@@ -189,6 +189,7 @@ verify_bucket_is_usable "minio-remote" "data-contracts" || exit 1
 # run immediately after it unreliable.
 mc mirror --overwrite /tmp/templates/ minio-remote/pipelines/templates
 
+
 # Configure webhook for data-products bucket (.parquet uploads).
 # A failure here exits non-zero rather than falling through to `mc event add`
 # against an ARN that was never created — see set_webhook_when_backend_ready.

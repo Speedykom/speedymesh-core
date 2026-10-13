@@ -2,6 +2,7 @@
 
 import json
 import logging
+import uuid
 
 from django.db.models import Count, Q
 from django.utils import timezone
@@ -18,6 +19,41 @@ logger = logging.getLogger(__name__)
 # this name (a suffix allows several: SPEEDYMESH_CONNECTION_ID_LAB). Airflow
 # resolves every such parameter before a run.
 CONNECTION_PARAMETER = "SPEEDYMESH_CONNECTION_ID"
+
+# Every Hop variable a connection provides starts with this. Each connection
+# gets its own names (SM_CONN_<key>_USERNAME), so a Hop Web workspace can hold
+# all of a user's connections at once and a pipeline reads exactly its own.
+VARIABLE_PREFIX = "SM_CONN_"
+
+
+def variable_key(connection_id):
+    """A short, stable key for a connection's Hop variable names."""
+    return uuid.UUID(str(connection_id)).hex[:8].upper()
+
+
+def variable_name(connection_id, generic_name):
+    """``SM_CONN_USERNAME`` -> ``SM_CONN_1A2B3C4D_USERNAME`` for this connection."""
+    return f"{VARIABLE_PREFIX}{variable_key(connection_id)}_{generic_name[len(VARIABLE_PREFIX) :]}"
+
+
+def connection_variables(connection):
+    """The Hop variables of one connection, under its own names. Holds secrets."""
+    connector = get_connector(connection.connector_type)
+    if connector is None:
+        return {}
+    generic = connector.hop_variables(values_of(connection))
+    return {variable_name(connection.id, name): value for name, value in generic.items()}
+
+
+def workspace_variables(user_id):
+    """Every connection variable ``user_id`` may use, for their Hop Web workspace."""
+    variables = {}
+    for connection in visible_to(user_id, teams_of(user_id)):
+        try:
+            variables.update(connection_variables(connection))
+        except Exception:
+            logger.exception("Connection %s could not be read for the Hop workspace; skipped", connection.id)
+    return variables
 
 
 def secret_context(connection_id):
@@ -139,5 +175,8 @@ def runtime_bundle(user_id, connection_ids):
         if connector is None:
             missing.append(str(connection_id))
             continue
+        # The shared names serve pipelines created before connections had
+        # their own; the connection's own names serve everything newer.
         variables.update(connector.hop_variables(values_of(connection)))
+        variables.update(connection_variables(connection))
     return {"variables": variables, "missing": missing}

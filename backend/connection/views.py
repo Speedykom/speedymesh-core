@@ -12,7 +12,7 @@ from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from utils.aead import AeadError
 from utils.keycloak_auth import retrieve_current_user_id
 
-from . import services
+from . import hop_workspace, services
 from .connectors import ConnectorValidationError, all_connectors, get_connector
 from .models import Connection
 from .permissions import IsConnectionRuntimeCaller
@@ -58,6 +58,15 @@ def _check_name(name):
 
 def _validation_response(error):
     return _error("Some settings need fixing.", status.HTTP_400_BAD_REQUEST, fields=error.errors)
+
+
+def _sync_workspace(user_id):
+    # Best effort: the change is saved either way, and every workspace picks
+    # it up when it next starts. Teammates' running workspaces update then too.
+    try:
+        hop_workspace.sync_user_workspace(user_id)
+    except Exception:
+        logger.warning("Could not refresh saved connections in the user's Hop workspace", exc_info=True)
 
 
 class ConnectionTypesView(APIView):
@@ -144,6 +153,7 @@ class ConnectionListView(APIView):
 
         if request.data.get("test", True):
             services.record_test(connection, connector.test({**config, **secrets}))
+        _sync_workspace(user_id)
         return Response(services.serialize(connection), status=status.HTTP_201_CREATED)
 
 
@@ -221,6 +231,7 @@ class ConnectionDetailView(APIView):
 
         if request.data.get("test", True):
             services.record_test(connection, connector.test({**config, **secrets}))
+        _sync_workspace(user_id)
         usage = services.usage_counts([connection.id])
         return Response(services.serialize(connection, usage.get(str(connection.id), 0)))
 
@@ -240,6 +251,7 @@ class ConnectionDetailView(APIView):
                 pipelines=users,
             )
         connection.delete()
+        _sync_workspace(user_id)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

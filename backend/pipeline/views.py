@@ -24,6 +24,7 @@ from rest_framework.views import APIView
 from connection.connectors.dhis2 import PASSWORD_VARIABLE as DHIS2_PASSWORD_VARIABLE
 from connection.connectors.dhis2 import USERNAME_VARIABLE as DHIS2_USERNAME_VARIABLE
 from connection.services import CONNECTION_PARAMETER
+from connection.services import variable_name as connection_variable_name
 from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_product.models import DataProduct
 from hop import manager as hop_manager
@@ -494,8 +495,8 @@ class PipelineListView(APIView):
                     # Nothing to encrypt: the file references the run-time
                     # variables, and the values arrive with each run.
                     password = None
-                    encryptedPassword = "${%s}" % DHIS2_PASSWORD_VARIABLE
-                    file_username = "${%s}" % DHIS2_USERNAME_VARIABLE
+                    encryptedPassword = "${%s}" % connection_variable_name(saved_connection.id, DHIS2_PASSWORD_VARIABLE)
+                    file_username = "${%s}" % connection_variable_name(saved_connection.id, DHIS2_USERNAME_VARIABLE)
                 else:
                     file_username = dhis2_user
                     try:

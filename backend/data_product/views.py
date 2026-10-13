@@ -87,6 +87,7 @@ from .datalens_superset import (
     verify_datalens_launch_token,
     verify_datalens_publish_token,
 )
+from .governing_contracts import create_governing_contract_binding
 from .models import (
     AccessToken,
     AgentAccessContractBinding,
@@ -1201,6 +1202,7 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             data_product = serializer.save(version="1.0.0")
+            create_governing_contract_binding(data_product, current_user["id"])
             # The row is committed from here on, whatever the steps below say next.
             hooks.metadata_changed_on_commit("product", data_product.id, "created")
 
@@ -1931,6 +1933,7 @@ class DataProductViewSet(ViewSet):
         serializer = DataProductSerializer(data=payload)
         serializer.is_valid(raise_exception=True)
         data_product = serializer.save(team=updated_team, organization=organization)
+        create_governing_contract_binding(data_product, current_user["id"])
 
         # Handle tags
         tags_data = request.data.get("tags", [])

@@ -130,10 +130,21 @@ export default function AuditView() {
       <PageHeading
         title={t('dataspace.audit.title')}
         subtitle={t('dataspace.audit.subtitle')}
-        action={
+        className="mb-0"
+      />
+
+      {/* Toolbar: search, the main action and the filters, in one row (same as the data products page) */}
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder={t('dataspace.audit.searchPlaceholder')}
+        />
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 w-full sm:w-auto">
           <Button
+            className="w-full sm:w-auto"
             variant="neutral"
-            size="md"
+            size="lg"
             icon={Download}
             onClick={() =>
               reportGlobalInfo(
@@ -144,37 +155,27 @@ export default function AuditView() {
           >
             {t('dataspace.audit.exportCsv')}
           </Button>
-        }
-        className="mb-0"
-      />
-
-      {/* Toolbar: search + filter */}
-      <div className="flex items-center gap-3">
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder={t('dataspace.audit.searchPlaceholder')}
-          className="flex-1"
-        />
-        <FilterPanel
-          label={t('dataspace.audit.filtersLabel')}
-          clearLabel={t('dataspace.audit.clearAll')}
-          activeCount={types.length}
-          onClear={() => setTypes([])}
-          sections={[
-            {
-              type: 'chip-group-multi',
-              label: t('dataspace.audit.eventTypeLabel'),
-              value: types,
-              onChange: (v) => setTypes(v as AuditEventType[]),
-              options: FILTERS.map((f) => ({
-                value: f.key,
-                label: t(`dataspace.audit.filters.${f.labelKey}`),
-                count: filterCounts[f.key],
-              })),
-            },
-          ]}
-        />
+          <FilterPanel
+            className="w-full sm:w-auto"
+            label={t('dataspace.audit.filtersLabel')}
+            clearLabel={t('dataspace.audit.clearAll')}
+            activeCount={types.length}
+            onClear={() => setTypes([])}
+            sections={[
+              {
+                type: 'chip-group-multi',
+                label: t('dataspace.audit.eventTypeLabel'),
+                value: types,
+                onChange: (v) => setTypes(v as AuditEventType[]),
+                options: FILTERS.map((f) => ({
+                  value: f.key,
+                  label: t(`dataspace.audit.filters.${f.labelKey}`),
+                  count: filterCounts[f.key],
+                })),
+              },
+            ]}
+          />
+        </div>
       </div>
 
       {!isLoading && filtered.length === 0 ? (

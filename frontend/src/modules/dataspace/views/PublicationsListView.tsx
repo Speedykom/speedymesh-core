@@ -225,50 +225,51 @@ export default function PublicationsListView() {
       <PageHeading
         title={t('dataspace.publicationsList.pageTitle')}
         subtitle={t('dataspace.publicationsList.pageSubtitle')}
-        action={
-          isUser ? (
-            <Button
-              variant="primary"
-              size="md"
-              icon={Share2}
-              onClick={() => setPublishOpen(true)}
-            >
-              {t('dataspace.publicationsList.shareProductButton')}
-            </Button>
-          ) : undefined
-        }
         className="mb-0"
       />
 
-      {/* Toolbar: search + filter */}
-      <div className="flex items-center gap-3">
+      {/* Toolbar: search, the main action and the filters, in one row (same as the data products page) */}
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
         <SearchInput
           value={search}
           onChange={setSearch}
           placeholder={t(
             'dataspace.publicationsList.searchPublicationsPlaceholder'
           )}
-          className="flex-1"
         />
-        <FilterPanel
-          label={t('dataspace.publicationsList.filtersLabel')}
-          clearLabel={t('dataspace.publicationsList.clearAllLabel')}
-          activeCount={filter !== 'all' ? 1 : 0}
-          onClear={() => setFilter('all')}
-          sections={[
-            {
-              type: 'radio-list',
-              label: t('dataspace.publicationsList.statusFilterSectionLabel'),
-              value: filter,
-              onChange: (v) => setFilter(v as FilterKey),
-              options: FILTERS.map((f) => ({
-                value: f.key,
-                label: t(f.labelKey),
-                count: filterCounts[f.key],
-              })),
-            },
-          ]}
-        />
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 w-full sm:w-auto">
+          {isUser && (
+            <Button
+              className="w-full sm:w-auto"
+              variant="primary"
+              size="lg"
+              icon={Share2}
+              onClick={() => setPublishOpen(true)}
+            >
+              {t('dataspace.publicationsList.shareProductButton')}
+            </Button>
+          )}
+          <FilterPanel
+            className="w-full sm:w-auto"
+            label={t('dataspace.publicationsList.filtersLabel')}
+            clearLabel={t('dataspace.publicationsList.clearAllLabel')}
+            activeCount={filter !== 'all' ? 1 : 0}
+            onClear={() => setFilter('all')}
+            sections={[
+              {
+                type: 'radio-list',
+                label: t('dataspace.publicationsList.statusFilterSectionLabel'),
+                value: filter,
+                onChange: (v) => setFilter(v as FilterKey),
+                options: FILTERS.map((f) => ({
+                  value: f.key,
+                  label: t(f.labelKey),
+                  count: filterCounts[f.key],
+                })),
+              },
+            ]}
+          />
+        </div>
       </div>
 
       <EntityTable<Publication>

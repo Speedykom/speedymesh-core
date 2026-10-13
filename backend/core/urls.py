@@ -12,6 +12,8 @@ from drf_yasg import openapi
 from drf_yasg.views import get_schema_view
 from rest_framework import permissions
 
+from mcp.urls import well_known_urlpatterns as mcp_well_known_urlpatterns
+
 schema_view = get_schema_view(
     openapi.Info(
         title="Speedymesh API",
@@ -38,6 +40,8 @@ urlpatterns = [
     path("api/", include("api.urls")),
     path("admin/", admin.site.urls),
     path("swagger/", _swagger_ui, name="schema-swagger-ui"),
+    # Discovery documents of the MCP OAuth facade (SPEED-1326).
+    path(".well-known/", include(mcp_well_known_urlpatterns)),
 ]
 
 

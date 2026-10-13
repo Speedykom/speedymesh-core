@@ -1,0 +1,24 @@
+{% extends "mcp/base.html" %}
+{% block title %}Authorize agent access - SpeedyMesh{% endblock %}
+{% block content %}
+<h1>Allow {{ agent }} to access SpeedyMesh?</h1>
+<dl>
+<dt>Agent</dt><dd>{{ agent }}</dd>
+<dt>Client ID</dt><dd><code>{{ client_id }}</code></dd>
+<dt>Returns to</dt><dd>{{ redirect_host }}</dd>
+<dt>Signed in as</dt><dd>{{ signed_in_as }}</dd>
+{% if organization %}<dt>Organization</dt><dd>{{ organization }}</dd>{% endif %}
+</dl>
+<p>The agent asks for these permissions:</p>
+<ul>{% for scope, description in scopes %}<li><code>{{ scope }}</code> {{ description }}</li>{% endfor %}</ul>
+<p class="note">The agent acts with your own SpeedyMesh permissions and every call is recorded.
+The agent name is provided by the agent itself. You can revoke this access at any time.</p>
+<form method="post" action="{{ action_url }}">
+<input type="hidden" name="request" value="{{ request_id }}">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="actions">
+<button type="submit" name="decision" value="deny">Deny</button>
+<button type="submit" name="decision" value="approve" class="primary">Allow</button>
+</div>
+</form>
+{% endblock %}

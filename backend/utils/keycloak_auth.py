@@ -209,9 +209,10 @@ def get_client_id():
     return None
 
 
-def get_keycloak_openid(request=None) -> KeycloakOpenID:
+def get_keycloak_openid(request=None, *, timeout: int = 60) -> KeycloakOpenID:
     """
     :param get_response:
+    :param timeout: seconds per Keycloak HTTP request (python-keycloak's default is 60)
     """
     config = settings.KEYCLOAK_CONFIG
 
@@ -240,6 +241,7 @@ def get_keycloak_openid(request=None) -> KeycloakOpenID:
         client_secret_key=client_secret_key,
         custom_headers=custom_headers,
         verify=settings.KEYCLOAK_SSL_VERIFY,
+        timeout=timeout,
     )
     return keycloak
 

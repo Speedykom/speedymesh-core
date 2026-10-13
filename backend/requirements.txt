@@ -10,6 +10,7 @@ asgiref==3.6.0
 async-property==0.2.2
 async-timeout==4.0.2
 attrs==23.1.0
+Authlib==1.6.12
 autobahn==24.4.2
 Automat==25.4.16
 Babel==2.12.1

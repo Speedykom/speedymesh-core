@@ -57,6 +57,9 @@ class AuditLog(models.Model):
         ("DATASPACE_PUBLICATION_DRAFT_DISCARDED", "Dataspace Publication Draft Discarded"),
         ("DATAHUB_RECONCILED", "DataHub Reconciled"),
         ("DATASPACE_ADAPTER_CALL", "Dataspace Adapter API Call"),
+        ("MCP_GRANT_CREATED", "MCP Grant Created"),
+        ("MCP_GRANT_REVOKED", "MCP Grant Revoked"),
+        ("MCP_GRANT_DENIED", "MCP Grant Denied"),
     ]
 
     RESOURCE_TYPES = [
@@ -72,6 +75,7 @@ class AuditLog(models.Model):
         ("sovereign_tenant", "Sovereign Tenant"),
         ("dataspace_publication", "Dataspace Publication"),
         ("datahub", "DataHub"),
+        ("mcp_grant", "MCP Grant"),
     ]
 
     # Primary fields

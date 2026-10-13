@@ -22,6 +22,7 @@ from hop import manager
 from hop.views import clear_hop_proxy_session, redis_client_for_hop, start_workspace_async
 from mailer.sender import SendMail
 from mailer.templates.verify_email import verifyEmailTemplateView
+from mcp.facade import revoke_user_grants_on_logout
 from utils.env_configs import PASSWORD_RESET_SIGNING_KEY, REST_REDIRECT_URI
 from utils.keycloak_auth import (
     get_keycloak_admin,
@@ -332,6 +333,12 @@ class Logout(APIView):
         """Best-effort: stop the verified caller's Hop containers and revoke
         their Keycloak sessions. Each step is isolated so one failure (e.g.
         Keycloak or Docker down) never blocks the local session flush."""
+        try:
+            # First and independent of Keycloak: a portal logout ends the
+            # user's MCP grants even when Keycloak is unreachable (SPEED-1326).
+            revoke_user_grants_on_logout(user_id)
+        except Exception as e:
+            logger.warning("logout: MCP grant revocation failed for %s: %s", user_id, e)
         try:
             keycloak_admin = get_keycloak_admin()
         except Exception as e:

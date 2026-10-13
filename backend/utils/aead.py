@@ -95,6 +95,16 @@ def decrypt_text(envelope: str, *, context: str) -> str:
         raise AeadError() from None
 
 
+def key_is_valid() -> bool:
+    """Whether AEAD_KEY is set to a usable key, for startup checks of the features that need it."""
+
+    try:
+        _load_key()
+    except ValueError:
+        return False
+    return True
+
+
 def _load_key() -> bytes:
     encoded_key = os.getenv(KEY_ENVIRONMENT_VARIABLE, "")
     if not URLSAFE_BASE64_KEY.fullmatch(encoded_key):

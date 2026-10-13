@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}SpeedyMesh authorization{% endblock %}</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f4f5f7;color:#1d2129}
+main{max-width:480px;margin:48px auto;padding:32px;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+h1{font-size:20px;margin:0 0 16px}
+p,li{font-size:14px;line-height:1.5}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;font-size:14px}
+dt{color:#5e6c84}dd{margin:0;word-break:break-all}
+ul{padding-left:20px}
+code{background:#f4f5f7;padding:1px 4px;border-radius:4px}
+.note{color:#5e6c84;font-size:12px}
+.actions{display:flex;gap:12px;margin-top:24px}
+button{flex:1;padding:10px;font-size:14px;border-radius:6px;border:1px solid #c1c7d0;background:#fff;cursor:pointer}
+button.primary{background:#0052cc;border-color:#0052cc;color:#fff}
+@media (prefers-color-scheme:dark){body{background:#1d2125;color:#dee4ea}main{background:#22272b}code{background:#2c333a}button{background:#22272b;color:#dee4ea}}
+</style>
+</head>
+<body><main>{% block content %}{% endblock %}</main></body>
+</html>

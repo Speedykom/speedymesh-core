@@ -204,6 +204,7 @@ INSTALLED_APPS = [
     "platform_gate",
     "search",
     "ai_fabric",
+    "mcp",
     "connection",
     *(app for app in ENABLED_APPS if app != "dataspace"),
 ]
@@ -403,6 +404,8 @@ REST_FRAMEWORK = {
         "hop": env.str("THROTTLE_HOP", default="30/min"),
         "search": env.str("THROTTLE_SEARCH", default="30/min"),
         "platform_gate": env.str("THROTTLE_PLATFORM_GATE", default="10/min"),
+        # Anonymous dynamic client registration of the MCP OAuth facade, per client IP.
+        "mcp_register": env.str("THROTTLE_MCP_REGISTER", default="10/hour"),
     },
     # nginx is the one and only reverse proxy in front of the backend
     "NUM_PROXIES": 1,
@@ -488,6 +491,19 @@ KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
     # The platform gate's unlock form (SPEED-1144): the visitor has no token
     # yet, that is the point. The view checks the gate credentials itself.
     r"^api/platform-gate/unlock/?$",
+    # The MCP OAuth facade's discovery documents and client registration
+    # (SPEED-1326): agents find and register with the facade before any user
+    # has signed in. One exact route each; the rest of api/mcp/ stays behind
+    # the bearer. The views answer 404 while MCP_ENABLED is off.
+    r"^\.well-known/oauth-protected-resource/api/mcp$",
+    r"^\.well-known/oauth-authorization-server/api/mcp/oauth$",
+    r"^\.well-known/openid-configuration/api/mcp/oauth$",
+    r"^api/mcp/oauth/\.well-known/openid-configuration$",
+    r"^api/mcp/oauth/register/$",
+    # The facade's own OAuth endpoints: the browser (authorize, callback,
+    # consent) and the agent (token, revoke) carry no Keycloak bearer; the
+    # introspection endpoint checks the MCP server's service JWT itself.
+    r"^api/mcp/oauth/(authorize|callback|consent|token|revoke|introspect)/$",
     # Airflow fetches a pipeline run's connection secrets here; the view
     # accepts only the CONNECTION_RUNTIME_TOKEN bearer (connection/permissions.py).
     r"^api/connections/internal/runtime/?$",
@@ -596,6 +612,34 @@ AI_FABRIC_FEATURE_CATALOG = json.loads(
         ),
     )
 )
+
+# MCP OAuth facade (SPEED-1326, ADR 2026-10-09 §2-§3). features.mcp in the
+# manifest renders MCP_ENABLED; off, the default, every facade endpoint answers
+# 404. MCP_PUBLIC_URL is the API origin agents reach, without a trailing slash:
+# the protected resource is <origin>/api/mcp, the issuer <origin>/api/mcp/oauth.
+MCP_ENABLED = env.bool("MCP_ENABLED", False)
+MCP_PUBLIC_URL = env.str("MCP_PUBLIC_URL", default="").rstrip("/")
+# With MCP_ENABLED on, mcp.checks refuses to start without an https
+# MCP_PUBLIC_URL (http only on a loopback host) or without a valid AEAD_KEY.
+# Grants, codes and token hashes; the Keycloak tokens under a grant are
+# encrypted with AEAD_KEY. Defaults to the backend's existing Redis.
+MCP_REDIS_URL = env.str(
+    "MCP_REDIS_URL",
+    default=f"redis://{os.getenv('REDIS_HOST', 'backend_channels')}:{os.getenv('REDIS_PORT', '6379')}/0",
+)
+MCP_ACCESS_TOKEN_TTL = 30 * 60
+MCP_REFRESH_TOKEN_TTL = env.int("MCP_REFRESH_TOKEN_TTL", 7 * 24 * 3600)  # capped by the Keycloak session
+MCP_CODE_TTL = 60
+MCP_PENDING_TTL = 10 * 60
+# Private-use URI schemes (RFC 8252 §7.1) a native agent may register as its
+# redirect; anything else must be https or http on a loopback address.
+MCP_REDIRECT_SCHEMES = env.list("MCP_REDIRECT_SCHEMES", default=["cursor"])
+# The only principal that may introspect MCP tokens (ADR §4); it needs the
+# scope mcp:introspect in AI_FABRIC_SERVICE_PRINCIPALS_JSON.
+MCP_SERVICE_PRINCIPAL = env.str("MCP_SERVICE_PRINCIPAL", default="svc-speedymesh-mcp")
+# AI Fabric feature evaluated at consent (SPEED-1356); unconfigured denies.
+MCP_FABRIC_FEATURE_ID = "mcp"
+MCP_ADMIN_ROLE = "super_admin"
 
 AI_FABRIC_SERVICE_AUTH = {
     "ISSUER": os.getenv("AI_FABRIC_SERVICE_ISSUER", ""),

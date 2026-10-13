@@ -1,3 +1,4 @@
+import copy
 import logging
 import re
 import xml.etree.ElementTree as ET
@@ -284,4 +285,84 @@ def set_pipeline_parameter(xml_content, name, default_value, description=""):
     ET.SubElement(parameter, "name").text = name
     ET.SubElement(parameter, "default_value").text = default_value
     ET.SubElement(parameter, "description").text = description
+    return ET.tostring(root, encoding="unicode")
+
+
+# The FHIR template (Reading-Data-From-FHIR-Server.hpl) asks the server for
+# what these parameters say; its fetch step re-checks every value at run time.
+FHIR_TEMPLATE_PARAMETERS = ("FHIR_URL", "FHIR_RESOURCE", "FHIR_SEARCH", "FHIR_COLUMNS", "FHIR_CONNECTION")
+FHIR_BASE_COLUMNS = ("resource_type", "id", "last_updated", "resource_json")
+_FHIR_RESOURCE = re.compile(r"^[A-Z][A-Za-z]+$")
+_FHIR_COLUMN = re.compile(
+    r"^([A-Za-z_][A-Za-z0-9_]*)=([A-Za-z][A-Za-z0-9]*(?:\[\d+\])?(?:\.[A-Za-z][A-Za-z0-9]*(?:\[\d+\])?)*)$"
+)
+_FHIR_CONNECTION_KEY = re.compile(r"^[0-9A-F]{8}$")
+
+
+def fhir_columns(spec):
+    """``name=path;name=path`` as [(name, path)], refusing what the template would."""
+    columns, seen = [], set(FHIR_BASE_COLUMNS)
+    for entry in [part for part in str(spec or "").split(";") if part]:
+        match = _FHIR_COLUMN.match(entry)
+        if not match:
+            raise ValueError("The FHIR column %r must look like name=path.to.field[0]" % entry)
+        name, path = match.group(1), match.group(2)
+        if name in seen:
+            raise ValueError("The FHIR column name %r is used twice or is reserved" % name)
+        seen.add(name)
+        columns.append((name, path))
+    return columns
+
+
+def update_fhir_template(xml_content, resource, search="", columns="", base_url=None, connection_key=None):
+    """Write the wizard's answers into a copy of the FHIR template.
+
+    The JSON reader needs its fields listed, so the chosen columns are written
+    there too; the parquet output lists none and writes whatever it receives.
+    """
+    root = ET.fromstring(xml_content)
+    if not _declares(root, FHIR_TEMPLATE_PARAMETERS):
+        raise ValueError("This is not the FHIR template: its parameters are missing")
+    if not _FHIR_RESOURCE.match(str(resource or "")):
+        raise ValueError("Choose a FHIR resource type such as Patient or Immunization")
+    search = str(search or "").strip()
+    if any(ch.isspace() for ch in search) or "#" in search or search.startswith("?") or "_count=" in search:
+        raise ValueError("The FHIR search must be parameters such as status=completed&date=ge2026-01-01")
+    chosen = fhir_columns(columns)
+    if connection_key is not None and not _FHIR_CONNECTION_KEY.match(connection_key):
+        raise ValueError("Invalid connection key")
+
+    values = {
+        "FHIR_RESOURCE": resource,
+        "FHIR_SEARCH": search,
+        "FHIR_COLUMNS": ";".join(f"{name}={path}" for name, path in chosen),
+    }
+    if base_url:
+        parsed = urlsplit(base_url)
+        if parsed.scheme != "https" or not parsed.netloc or parsed.query or parsed.fragment:
+            raise ValueError("The FHIR server must be an https base address")
+        values["FHIR_URL"] = base_url if base_url.endswith("/") else base_url + "/"
+    if connection_key is not None:
+        values["FHIR_CONNECTION"] = connection_key
+    for parameter in root.findall("info/parameters/parameter"):
+        name = parameter.findtext("name")
+        if name in values:
+            default = parameter.find("default_value")
+            if default is None:
+                default = ET.SubElement(parameter, "default_value")
+            default.text = values[name]
+
+    reader = next((t for t in root.findall("transform") if t.findtext("type") == "JsonInput"), None)
+    fields = reader.find("fields") if reader is not None else None
+    if fields is None or fields.find("field") is None:
+        raise ValueError("The FHIR template carries no JSON reader to configure")
+    model = fields.find("field")
+    for field in list(fields):
+        fields.remove(field)
+    for name in list(FHIR_BASE_COLUMNS) + [name for name, _ in chosen]:
+        field = copy.deepcopy(model)
+        field.find("name").text = name
+        field.find("path").text = "$.rows[*].%s" % name
+        field.find("type").text = "String"
+        fields.append(field)
     return ET.tostring(root, encoding="unicode")

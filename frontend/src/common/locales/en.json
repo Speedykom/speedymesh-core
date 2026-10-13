@@ -4252,6 +4252,31 @@
     "home": "Go to home"
   },
   "connections": {
+    "fhir": {
+      "connectionPlaceholder": "Choose a saved FHIR connection",
+      "noConnection": "Use the template as it is (edit it in Hop)",
+      "usingSaved": "The pipeline signs in with this connection at run time. No password or token is stored in the pipeline file.",
+      "editInHop": "The pipeline is created with the template's example settings. Change them in Hop under Pipeline properties > Parameters.",
+      "resource": "Resource type",
+      "typesUnavailable": "This server's own list could not be read, so common resource types are shown.",
+      "search": "Search parameters",
+      "searchHint": "Optional. Standard FHIR search parameters, joined with &.",
+      "searchInvalid": "Use search parameters such as status=completed&date=ge2026-01-01, without spaces, ? or _count.",
+      "columns": "Columns",
+      "useSuggested": "Use suggested columns",
+      "columnsHint": "Each row also keeps its id, its last update and the full resource (resource_json), so nothing is lost.",
+      "columnName": "Column name",
+      "columnPath": "Field path",
+      "removeColumn": "Remove column",
+      "addColumn": "Add column",
+      "problem": {
+        "name": "Use letters, numbers and _ only",
+        "path": "Use a path such as name[0].family",
+        "reserved": "This name is already used for every row",
+        "duplicate": "This name is used twice"
+      },
+      "limits": "Reads up to 20 pages of 500 resources. A larger result stops with a clear message instead of being cut, so narrow the search if that happens."
+    },
     "title": "Connections",
     "subtitle": "Connect a source once. Every pipeline you or your team build can use it, and nobody copies passwords around.",
     "search": "Search connections",

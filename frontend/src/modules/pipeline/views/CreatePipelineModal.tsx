@@ -51,6 +51,13 @@ import Button from '@/common/components/ui/Button';
 import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 import Link from 'next/link';
 import { useListConnectionsQuery } from '@/modules/connection/connection';
+import FhirSourceForm, {
+  FHIR_NO_CONNECTION,
+  FhirSource,
+  fhirSourceIsValid,
+  initialFhirSource,
+} from '@/modules/connection/components/FhirSourceForm';
+import { serializeColumns } from '@/modules/connection/utils/fhirColumns';
 
 type TemplateConfig = {
   Icon: LucideIcon;
@@ -301,12 +308,29 @@ export const CreatePipelineModal = ({
   const isDHIS2 =
     false;
 
+  const isFHIR = selectedTemplate?.name === 'Reading-Data-From-FHIR-Server.hpl';
   const { data: connectionData } = useListConnectionsQuery(undefined, {
-    skip: !isOpen || !isDHIS2,
+    skip: !isOpen || !(isDHIS2 || isFHIR),
   });
   const dhis2Connections = (connectionData?.connections ?? []).filter(
     (c) => c.type === 'dhis2'
   );
+  const fhirConnections = (connectionData?.connections ?? []).filter(
+    (c) => c.type === 'fhir'
+  );
+  // The FHIR template's source: a saved FHIR connection and what to read.
+  const [fhirSource, setFhirSource] = useState<FhirSource>(initialFhirSource);
+  const fhirFromConnection =
+    isFHIR &&
+    !!fhirSource.connectionId &&
+    fhirSource.connectionId !== FHIR_NO_CONNECTION;
+  useEffect(() => {
+    if (!isFHIR || fhirSource.connectionId !== null || !connectionData) return;
+    setFhirSource((current) => ({
+      ...current,
+      connectionId: fhirConnections[0]?.id ?? FHIR_NO_CONNECTION,
+    }));
+  }, [isFHIR, fhirSource.connectionId, connectionData]); // eslint-disable-line react-hooks/exhaustive-deps
   // Start from the first saved connection when there is one: picking it is
   // the whole point of saving it.
   useEffect(() => {
@@ -543,6 +567,7 @@ export const CreatePipelineModal = ({
     setSubmitError(null);
     setConnectionAlert(null);
     setConnectionId(null);
+    setFhirSource(initialFhirSource());
   };
 
   const hasDraftContent = () =>
@@ -611,7 +636,14 @@ export const CreatePipelineModal = ({
       description: formData.description,
       template: selectedTemplate!.name,
     };
-    if (isDHIS2 && savedConnection) {
+    if (fhirFromConnection) {
+      Object.assign(payload, {
+        connectionId: fhirSource.connectionId,
+        fhirResource: fhirSource.resource,
+        fhirSearch: fhirSource.search.trim(),
+        fhirColumns: serializeColumns(fhirSource.columns),
+      });
+    } else if (isDHIS2 && savedConnection) {
       Object.assign(payload, {
         connectionId: savedConnection.id,
         orgUnitLevel: formData.orgUnitLevel,
@@ -730,7 +762,8 @@ export const CreatePipelineModal = ({
       cancelLabel={t('buttons.cancel')}
       isSubmitDisabled={
         nameHasError ||
-        (isCohis && (!cohisConnected || selectedCohisDatasets.length === 0))
+        (isCohis && (!cohisConnected || selectedCohisDatasets.length === 0)) ||
+        (isFHIR && !fhirSourceIsValid(fhirSource))
       }
       isSubmitting={isLoading}
       closeTestId="pipeline-close"
@@ -834,11 +867,28 @@ export const CreatePipelineModal = ({
           </div>
 
           {/* Simple form */}
-          {!isDHIS2 && !isCohis && (
+          {!isDHIS2 && !isCohis && !isFHIR && (
             <div className="flex flex-col gap-4">
               {selectedTemplateBox}
               {nameField}
               {descriptionField}
+            </div>
+          )}
+
+          {/* FHIR: a saved connection and what to read from it */}
+          {isFHIR && (
+            <div
+              className="flex flex-col gap-4 overflow-y-auto"
+              style={{ maxHeight: '460px' }}
+            >
+              {selectedTemplateBox}
+              {nameField}
+              {descriptionField}
+              <FhirSourceForm
+                connections={fhirConnections}
+                value={fhirSource}
+                onChange={setFhirSource}
+              />
             </div>
           )}
 

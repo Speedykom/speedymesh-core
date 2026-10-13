@@ -146,9 +146,18 @@ class FHIRConnector(Connector):
         )
 
     def hop_variables(self, values):
-        variables = {"SM_CONN_BASE_URL": values["base_url"]}
-        if values.get("auth_type") == AUTH_BASIC:
+        """What the FHIR template's fetch step signs in with (SM_CONN_<key>_...)."""
+        auth_type = values.get("auth_type", AUTH_NONE)
+        variables = {"SM_CONN_BASE_URL": values["base_url"], "SM_CONN_AUTH_TYPE": auth_type}
+        if auth_type == AUTH_BASIC:
             variables.update(SM_CONN_USERNAME=values["username"], SM_CONN_PASSWORD=values["password"])
-        elif values.get("auth_type") == AUTH_BEARER:
+        elif auth_type == AUTH_BEARER:
             variables["SM_CONN_TOKEN"] = values["token"]
+        elif auth_type == AUTH_OAUTH:
+            variables.update(
+                SM_CONN_TOKEN_URL=values["token_url"],
+                SM_CONN_CLIENT_ID=values["client_id"],
+                SM_CONN_CLIENT_SECRET=values["client_secret"],
+                SM_CONN_SCOPE=values.get("scope") or "",
+            )
         return variables

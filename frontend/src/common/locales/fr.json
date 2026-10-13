@@ -4252,6 +4252,31 @@
     "home": "Aller à l'accueil"
   },
   "connections": {
+    "fhir": {
+      "connectionPlaceholder": "Choisir une connexion FHIR enregistrée",
+      "noConnection": "Utiliser le modèle tel quel (le modifier dans Hop)",
+      "usingSaved": "Le pipeline se connecte avec cette connexion à l'exécution. Aucun mot de passe ni jeton n'est stocké dans le fichier du pipeline.",
+      "editInHop": "Le pipeline est créé avec les paramètres d'exemple du modèle. Modifiez-les dans Hop sous Propriétés du pipeline > Paramètres.",
+      "resource": "Type de ressource",
+      "typesUnavailable": "La liste propre à ce serveur n'a pas pu être lue, les types de ressources courants sont affichés.",
+      "search": "Paramètres de recherche",
+      "searchHint": "Facultatif. Paramètres de recherche FHIR standard, joints par &.",
+      "searchInvalid": "Utilisez des paramètres comme status=completed&date=ge2026-01-01, sans espaces, ? ni _count.",
+      "columns": "Colonnes",
+      "useSuggested": "Utiliser les colonnes suggérées",
+      "columnsHint": "Chaque ligne garde aussi son id, sa dernière mise à jour et la ressource complète (resource_json), rien n'est perdu.",
+      "columnName": "Nom de colonne",
+      "columnPath": "Chemin du champ",
+      "removeColumn": "Retirer la colonne",
+      "addColumn": "Ajouter une colonne",
+      "problem": {
+        "name": "Lettres, chiffres et _ uniquement",
+        "path": "Utilisez un chemin comme name[0].family",
+        "reserved": "Ce nom est déjà utilisé pour chaque ligne",
+        "duplicate": "Ce nom est utilisé deux fois"
+      },
+      "limits": "Lit jusqu'à 20 pages de 500 ressources. Un résultat plus grand s'arrête avec un message clair au lieu d'être tronqué ; affinez alors la recherche."
+    },
     "title": "Connexions",
     "subtitle": "Connectez une source une seule fois. Chaque pipeline que vous ou votre équipe créez peut l'utiliser, sans copier de mots de passe.",
     "search": "Rechercher des connexions",

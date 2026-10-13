@@ -24,6 +24,7 @@ from rest_framework.views import APIView
 from connection.connectors.dhis2 import PASSWORD_VARIABLE as DHIS2_PASSWORD_VARIABLE
 from connection.connectors.dhis2 import USERNAME_VARIABLE as DHIS2_USERNAME_VARIABLE
 from connection.services import CONNECTION_PARAMETER
+from connection.services import variable_key as connection_variable_key
 from connection.services import variable_name as connection_variable_name
 from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_product.models import DataProduct
@@ -46,6 +47,7 @@ from utils.update_hpl_file import (
     dhis2_api_root,
     set_pipeline_parameter,
     update_cohis_pipeline_template,
+    update_fhir_template,
     update_hpl_file_data,
 )
 from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
@@ -62,27 +64,34 @@ HOP_ENCRYPTED_PASSWORD = re.compile(r"Encrypted [0-9a-zA-Z]+")
 PIPELINES_BUCKET = "pipelines"
 
 
-def _saved_dhis2_login(user_id, connection_id):
-    """The settings of a saved DHIS2 connection ``user_id`` may use.
+FHIR_TEMPLATE = "Reading-Data-From-FHIR-Server.hpl"
+
+
+def _saved_connection(user_id, connection_id, connector_type, label):
+    """The settings of a saved connection of ``connector_type`` that ``user_id`` may use.
 
     Returns ``(values, None)``, or ``(None, response)`` to send back as is.
     """
     from connection import services as connection_services
 
     connection = connection_services.get_visible(user_id, connection_id) if user_id else None
-    if connection is None or connection.connector_type != "dhis2":
+    if connection is None or connection.connector_type != connector_type:
         return None, Response(
-            {"status": "error", "message": "Saved DHIS2 connection not found."},
+            {"status": "error", "message": f"Saved {label} connection not found."},
             status=status.HTTP_404_NOT_FOUND,
         )
     try:
         return {**connection_services.values_of(connection), "connection": connection}, None
     except AeadError:
-        logger.exception("Could not read the secrets of a saved DHIS2 connection")
+        logger.exception("Could not read the secrets of a saved %s connection", label)
         return None, Response(
             {"status": "error", "message": "Could not read the saved connection."},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
+
+
+def _saved_dhis2_login(user_id, connection_id):
+    return _saved_connection(user_id, connection_id, "dhis2", "DHIS2")
 
 
 def pipeline_directory_marker(user_id, name):
@@ -375,8 +384,18 @@ class PipelineListView(APIView):
         # references to the login; Airflow fills them in for each run
         # (airflow/plugins/speedymesh/connections.py).
         saved_connection = None
+        fhir_url = None
         connection_id = request.data.get("connectionId")
-        if connection_id:
+        if connection_id and template == FHIR_TEMPLATE:
+            saved, refusal = _saved_connection(user_id, connection_id, "fhir", "FHIR")
+            if refusal is not None:
+                return refusal
+            saved_connection, fhir_url = saved["connection"], saved["base_url"]
+            try:
+                validate_allowlisted_https_url(fhir_url, settings.FHIR_ALLOWED_HOSTS)
+            except UnsafeURLError as invalid:
+                return Response({"status": "error", "message": str(invalid)}, status=status.HTTP_400_BAD_REQUEST)
+        elif connection_id:
             saved, refusal = _saved_dhis2_login(user_id, connection_id)
             if refusal is not None:
                 return refusal
@@ -631,6 +650,47 @@ class PipelineListView(APIView):
                     length = len(updated_bytes_io.getvalue())
                     client.put_object(
                         "pipelines", hpl_file_path, data=updated_bytes_io, length=length, content_type="application/xml"
+                    )
+                except Exception:
+                    discard_created_pipeline(pipeline, user_id, name)
+                    return Response(
+                        {"status": "error", "message": "Updating file in Minio failed"},
+                        status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    )
+
+            # A FHIR pipeline from a saved connection: the parameters and the
+            # columns are written, the login stays a run-time variable.
+            if fhir_url:
+                try:
+                    xml_content = client.get_object("pipelines", hpl_file_path).read()
+                    updated_content = update_fhir_template(
+                        xml_content,
+                        request.data.get("fhirResource"),
+                        search=request.data.get("fhirSearch") or "",
+                        columns=request.data.get("fhirColumns") or "",
+                        base_url=fhir_url,
+                        connection_key=connection_variable_key(saved_connection.id),
+                    )
+                    updated_content = set_pipeline_parameter(
+                        updated_content,
+                        CONNECTION_PARAMETER,
+                        str(saved_connection.id),
+                        "Saved SpeedyMesh connection the FHIR login is read from at run time",
+                    )
+                except ValueError as unusable:
+                    discard_created_pipeline(pipeline, user_id, name)
+                    return Response(
+                        {"status": "error", "message": str(unusable)},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                try:
+                    updated_bytes_io = BytesIO(updated_content.encode("utf-8"))
+                    client.put_object(
+                        "pipelines",
+                        hpl_file_path,
+                        data=updated_bytes_io,
+                        length=len(updated_bytes_io.getvalue()),
+                        content_type="application/xml",
                     )
                 except Exception:
                     discard_created_pipeline(pipeline, user_id, name)

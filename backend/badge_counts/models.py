@@ -12,6 +12,7 @@ class BadgeSeen(models.Model):
         REQUESTS_MINE = "requests_mine", "My access request answers"
         PRODUCTS_TEAM = "products_team", "New team data products"
         PRODUCTS_GRANTED = "products_granted", "Newly granted data products"
+        CONTRACTS_GRANTED = "contracts_granted", "Newly granted data contracts"
 
     user_id = models.CharField(max_length=255, help_text="Keycloak user ID (sub).")
     place = models.CharField(max_length=40, choices=Place.choices)

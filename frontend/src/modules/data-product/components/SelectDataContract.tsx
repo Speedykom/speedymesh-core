@@ -23,6 +23,7 @@ export default function SelectDataContract({
   const { data, isLoading } = useListDataContractsQuery({
     searchName,
     active: true,
+    owned: true,
   });
 
   const containerVariants = {

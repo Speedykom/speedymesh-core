@@ -9,6 +9,8 @@ import {
 interface ListDataContractsParams {
   searchName: string;
   active?: boolean;
+  // Only the caller's own data contracts, for pickers: attaching another's is refused
+  owned?: boolean;
 }
 
 // Create the API slice for DataContract
@@ -18,8 +20,8 @@ export const dataContractApi = createApi({
   tagTypes: ['DataContract'],
   endpoints: (builder) => ({
     listDataContracts: builder.query<DataContract[], ListDataContractsParams>({
-      query: ({ searchName, active }) =>
-        `/datacontract/?search_name=${searchName}&active=${active}`,
+      query: ({ searchName, active, owned }) =>
+        `/datacontract/?search_name=${searchName}&active=${active}${owned ? '&owned=true' : ''}`,
       providesTags: ['DataContract'],
     }),
     // Fetch a single data contract by ID

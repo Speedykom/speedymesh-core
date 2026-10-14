@@ -4,7 +4,6 @@ import { useRouter } from 'next/router';
 import GridListToggle from '@/common/components/ui/GridListToggle';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { EmptyState } from '@/common/components/ui/EmptyState';
-import { useSelector } from 'react-redux';
 import ContractCard from '../components/ContractCard';
 import { useTranslation } from 'react-i18next';
 import { AddDataContract } from './add';
@@ -12,7 +11,6 @@ import { useListDataContractsQuery } from '../data-contract';
 import type { DataContract } from '../interface';
 import { useSearch } from '@/common/contexts/SearchContext';
 import { SearchInput } from '@/common/components/ui/SearchInput';
-import { selectCurrentUserId } from '@/modules/auth/auth';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { PageLoader } from '@/common/components/ui/PageLoader';
@@ -24,9 +22,13 @@ import { useErrorFlash } from '@/common/hooks/use-error-flash';
 import ListSearchResults from '@/modules/search/components/ListSearchResults';
 import { MIN_QUERY_LENGTH } from '@/modules/search/components/SearchPalette';
 import { normalizeListQuery } from '@/modules/search/utils/listSearch';
+import {
+  useBadgeCounts,
+  useMarkSeenWhileOpen,
+} from '@/common/hooks/use-badge-counts';
 
 const PAGE_SIZE = 6;
-type Tab = 'mine' | 'shared';
+type Tab = 'mine' | 'team' | 'granted';
 
 export default function DataContractsList() {
   const { searchQuery, setSearchQuery } = useSearch();
@@ -47,7 +49,6 @@ export default function DataContractsList() {
   const deleteErrorRef = useRef<HTMLDivElement>(null);
   const [statusFilter, setStatusFilter] = useState('all');
   const { t } = useTranslation();
-  const currentUserId = useSelector(selectCurrentUserId);
   const router = useRouter();
 
   const handleDeleteError = (message: string) => {
@@ -95,22 +96,31 @@ export default function DataContractsList() {
   const query = normalizeListQuery(searchQuery);
   const searching = query.length >= MIN_QUERY_LENGTH;
   // @ts-ignore
-  const { data, isLoading } = useListDataContractsQuery(
+  const { data, isLoading, refetch } = useListDataContractsQuery(
     { searchName: query },
     { skip: searching }
+  );
+  const newGranted = useBadgeCounts().data_contracts.granted;
+  // While searching, the list is skipped and the granted tab is not on screen.
+  useMarkSeenWhileOpen(
+    'contracts_granted',
+    activeTab === 'granted' && !searching,
+    newGranted,
+    refetch
   );
 
   const allContracts: DataContract[] = Array.isArray(data) ? data : [];
 
-  /* split by ownership */
-  const myContracts = allContracts.filter((c) =>
-    c.team?.some((m) => m.role === 'owner' && m.userID === currentUserId)
-  );
-  const sharedContracts = allContracts.filter(
-    (c) =>
-      !c.team?.some((m) => m.role === 'owner' && m.userID === currentUserId)
-  );
-  const tabContracts = activeTab === 'mine' ? myContracts : sharedContracts;
+  /* split by why the caller may read each one, as the server says */
+  const myContracts = allContracts.filter((c) => c.access === 'owner');
+  const teamContracts = allContracts.filter((c) => c.access === 'team');
+  const grantedContracts = allContracts.filter((c) => c.access === 'granted');
+  const tabContracts =
+    activeTab === 'mine'
+      ? myContracts
+      : activeTab === 'team'
+        ? teamContracts
+        : grantedContracts;
   const contracts =
     statusFilter === 'all'
       ? tabContracts
@@ -243,12 +253,19 @@ export default function DataContractsList() {
               count: myContracts.length,
             },
             {
-              key: 'shared',
-              label: t('dataContract.tabs.shared') || 'Shared with me',
-              count: sharedContracts.length,
+              key: 'team',
+              label: t('dataContract.tabs.team'),
+              count: teamContracts.length,
+            },
+            {
+              key: 'granted',
+              label: t('dataContract.tabs.granted'),
+              count: grantedContracts.length,
+              newCount: newGranted,
             },
           ]}
           activeKey={activeTab}
+          formatNew={(count) => t('menu.newPill', { count })}
           onChange={handleTabChange}
         />
       )}
@@ -273,8 +290,9 @@ export default function DataContractsList() {
               ? t('dataContract.tryDifferentSearch')
               : activeTab === 'mine'
                 ? t('dataContract.getStartedCreating')
-                : t('dataContract.noSharedContracts') ||
-                  'No shared contracts yet.'
+                : activeTab === 'team'
+                  ? t('dataContract.noTeamContracts')
+                  : t('dataContract.noGrantedContracts')
           }
         />
       ) : (

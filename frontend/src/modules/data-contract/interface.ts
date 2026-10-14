@@ -10,6 +10,8 @@ export interface DataContract {
   schema: Schema;
   servers: Array<{ [key: string]: any }>;
   contractCreatedTs: string;
+  // Why the caller may read it; set by the list endpoint only
+  access?: 'owner' | 'team' | 'granted';
 }
 
 export interface TeamMember {

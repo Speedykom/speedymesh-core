@@ -1200,10 +1200,12 @@
     "searchPlaceholder": "Search data contracts by name or column",
     "pageTitle": "Data Contracts",
     "pageSubtitle": "Manage and explore your data contracts ecosystem.",
-    "noSharedContracts": "No data contracts have been shared by your team yet.",
+    "noTeamContracts": "No data products of your team use a data contract yet.",
+    "noGrantedContracts": "No data contracts yet from data products you were granted access to.",
     "tabs": {
-      "mine": "My Data Contracts",
-      "shared": "Shared by Team"
+      "mine": "Created By Me",
+      "team": "Created By Team",
+      "granted": "Granted Access"
     },
     "rollback": {
       "buttonText": "Rollback",
@@ -3171,6 +3173,7 @@
     "schemaSection": "Schema",
     "noContractLinked": "No data contract linked",
     "contractError": "Could not load contract",
+    "contractNotAvailable": "This data contract is not available to you.",
     "helpText": "Output ports expose this Data Product's data through formal Data Contracts that define the schema, version, and access rules consumers must respect."
   },
   "pagination": {

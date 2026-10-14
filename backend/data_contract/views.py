@@ -39,6 +39,7 @@ from data_contract.versioning import (
     matches_current_version,
     publish_data_contract_version,
 )
+from data_contract.visibility import contract_access, contract_owner_id, may_read_contract
 from data_product.models import DataProduct as DataProductModel
 from data_product.models import ValidationResult
 from data_product.serializers import ValidationResultSerializer
@@ -93,29 +94,12 @@ def validate_and_format_yaml(yaml_content: str) -> str:
         raise ValueError(f"Invalid YAML format: {str(yaml_error)}") from yaml_error
 
 
-def contract_owner_id(data_contract):
-    """The contract's owner, as the secure mutation paths already define it.
-
-    Ownership lives in the ``team`` property, on the member whose role is
-    ``owner``. Factored out of ``update`` so the rollback gate cannot drift
-    into a second, subtly different notion of who owns a contract.
-
-    Returns ``None`` when the team data is missing or malformed, which callers
-    must treat as "cannot establish ownership", not as "no owner, so anyone".
-    """
-    try:
-        return next(member.get("userID") for member in data_contract.team if member.get("role") == "owner")
-    except (StopIteration, TypeError, AttributeError):
-        return None
-
-
 def may_roll_back_contract(request, pk=None, *args, **kwargs):
     """Only the owner may roll a contract back to an earlier version.
 
     Rollback rewrites the current contract from a historical version, so it is
-    a mutation and takes the same rule as ``update``. Reading history stays as
-    permissive as ``retrieve``, which is a separate design question noted on
-    SPEED-885 rather than tightened here.
+    a mutation and takes the same rule as ``update``. Reading history follows
+    ``may_read_contract`` instead.
     """
     if not pk:
         return False
@@ -151,7 +135,11 @@ class DataContractViewSet(ViewSet):
 
     @swagger_auto_schema(
         operation_summary="List data contracts",
-        operation_description="Returns all data contracts. Supports optional `search_name` and `active` query params.",
+        operation_description=(
+            "Returns the data contracts the caller may read: their own, and those reached through a data product "
+            "they may consume. Each carries `access`: `owner`, `team` or `granted`. "
+            "Supports optional `search_name`, `active` and `owned` query params."
+        ),
         tags=["Data Contracts"],
         manual_parameters=[
             openapi.Parameter(
@@ -166,6 +154,12 @@ class DataContractViewSet(ViewSet):
                 type=openapi.TYPE_STRING,
                 description="If set, returns only active contracts (latest 5)",
             ),
+            openapi.Parameter(
+                "owned",
+                openapi.IN_QUERY,
+                type=openapi.TYPE_STRING,
+                description="If `true`, returns only the caller's own contracts",
+            ),
         ],
         responses={200: DataContractSerializer(many=True)},
     )
@@ -176,8 +170,10 @@ class DataContractViewSet(ViewSet):
         # dp = request.GET.get('dataproduct')
         search_name = request.GET.get("search_name", "").strip()
         active = request.GET.get("active")
+        owned = request.GET.get("owned") == "true"
 
-        queryset = DataContractModel.objects.all()
+        access = contract_access(request, owned_only=owned)
+        queryset = DataContractModel.objects.filter(id__in=list(access))
 
         # Should be uncommented when filtering by team and data product is implemented
 
@@ -188,21 +184,27 @@ class DataContractViewSet(ViewSet):
         #     queryset = queryset.filter(data_product=dp)
         # Case-insensitive search by name
         if active != "undefined":
-            queryset = DataContractModel.objects.filter(status="active")
+            queryset = queryset.filter(status="active")
 
             if search_name != "":
                 queryset = queryset.filter(name__icontains=search_name)
 
             queryset = queryset.order_by("-contractCreatedTs")
             serializer = DataContractSerializer(queryset, many=True)
-            return Response(serializer.data, status=status.HTTP_200_OK)
+            return Response(self._with_access(serializer.data, access), status=status.HTTP_200_OK)
 
         if search_name:
             queryset = queryset.filter(name__icontains=search_name)
 
         queryset = queryset.order_by("-contractCreatedTs")
         serializer = DataContractSerializer(queryset, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response(self._with_access(serializer.data, access), status=status.HTTP_200_OK)
+
+    @staticmethod
+    def _with_access(rows, access):
+        for row in rows:
+            row["access"] = access.get(str(row.get("id")))
+        return rows
 
     @swagger_auto_schema(
         operation_summary="Retrieve a data contract",
@@ -219,11 +221,14 @@ class DataContractViewSet(ViewSet):
         try:
             # Fetch the DataContract object from the database
             data_contract = DataContractModel.objects.get(id=pk)
+            # A data contract the caller may not read is answered as missing
+            if not may_read_contract(request, data_contract):
+                return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
 
             keycloak_admin = get_keycloak_admin()
 
             # Retrieve the owner id from the data contract team property
-            owner_id = next((member.get("userID") for member in data_contract.team if member.get("role") == "owner"))
+            owner_id = contract_owner_id(data_contract)
             if owner_id:
                 try:
                     # Fetch the owner's email from Keycloak
@@ -654,6 +659,7 @@ class DataContractViewSet(ViewSet):
             500: "MinIO error",
         },
     )
+    @team_org_membership_required
     def list_versions(self, request, object_name):
         """
         List all versions of a specific DataContract YAML file in the MinIO bucket.
@@ -664,7 +670,8 @@ class DataContractViewSet(ViewSet):
         # used as an object-store prefix. Without this the caller picks the
         # prefix and can enumerate any path in the contracts bucket. The
         # sibling endpoint get_object_version is already bound this way.
-        if not DataContractModel.objects.filter(name=object_name).exists():
+        data_contract = DataContractModel.objects.filter(name=object_name).first()
+        if data_contract is None or not may_read_contract(request, data_contract):
             return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
 
         prefix = f"{object_name}/"
@@ -704,6 +711,7 @@ class DataContractViewSet(ViewSet):
             500: "MinIO error",
         },
     )
+    @team_org_membership_required
     def get_object_version(self, request, object_name, version_id, pk=None):
         """
         Get the content of a specific version of a DataContract YAML metadata file in MinIO.
@@ -711,6 +719,8 @@ class DataContractViewSet(ViewSet):
         try:
             # Fetch the DataContract object
             data_contract = DataContractModel.objects.get(id=pk)
+            if not may_read_contract(request, data_contract):
+                return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
 
             # Ensure the object_name ends with .yaml
             if not object_name.endswith(".yaml"):

@@ -60,9 +60,11 @@ export type BadgePlace =
   | 'requests_received'
   | 'requests_mine'
   | 'products_team'
-  | 'products_granted';
+  | 'products_granted'
+  | 'contracts_granted';
 
 export interface BadgeCountsResponse {
   access_requests: { received: number; mine: number };
   data_products: { team: number; granted: number };
+  data_contracts: { granted: number };
 }

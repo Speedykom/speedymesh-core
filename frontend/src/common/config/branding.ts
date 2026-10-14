@@ -109,8 +109,9 @@ export interface NavItemConfig {
   group?: string;
   // Shows a count of what is new next to the link. 'accessRequests' adds up
   // new requests received and answers to the user's own; 'dataProducts' adds
-  // up new products from the user's team and newly granted access.
-  badge?: 'accessRequests' | 'dataProducts';
+  // up new products from the user's team and newly granted access;
+  // 'dataContracts' counts newly granted data contracts.
+  badge?: 'accessRequests' | 'dataProducts' | 'dataContracts';
   // Ascending sort order within its section. The defaults leave gaps (10,
   // 20, 30, ...) so a deployment can insert an item between two existing
   // ones without renumbering the rest.
@@ -283,6 +284,7 @@ const DEFAULTS: BrandingConfig = {
       module: 'data-contracts',
       section: 'main',
       group: 'menu.groups.build',
+      badge: 'dataContracts',
       order: 70,
     },
     {

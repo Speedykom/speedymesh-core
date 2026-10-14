@@ -74,6 +74,7 @@ function ContractPortCard({ contractId }: { contractId: string }) {
     data: contract,
     isLoading,
     isError,
+    error,
   } = useGetDataContractQuery(contractId, { skip: !contractId });
 
   if (!contractId) {
@@ -98,6 +99,15 @@ function ContractPortCard({ contractId }: { contractId: string }) {
             </div>
           ))}
         </div>
+      </div>
+    );
+  }
+
+  // The API answers a data contract the caller may not read as missing
+  if (error && 'status' in error && error.status === 404) {
+    return (
+      <div className="bg-white border border-hairline rounded-lg px-6 py-4 text-sm text-muted">
+        {t('outputPorts.portLabel')} — {t('outputPorts.contractNotAvailable')}
       </div>
     );
   }

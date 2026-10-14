@@ -153,6 +153,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     useListDataContractsQuery({
       searchName: contractSearch,
       active: true,
+      owned: true,
     });
   const [selectedContractId, setSelectedContractId] = useState<string>('');
   const [selectedContractName, setSelectedContractName] = useState<string>('');

@@ -139,6 +139,7 @@ export const SideNavLinks = ({
       newCounts.access_requests.received + newCounts.access_requests.mine,
     dataProducts:
       newCounts.data_products.team + newCounts.data_products.granted,
+    dataContracts: newCounts.data_contracts.granted,
   };
 
   const fromCatalog = router.query.from === 'catalog';

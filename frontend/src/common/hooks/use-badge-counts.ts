@@ -11,6 +11,7 @@ import type {
 const NO_NEW: BadgeCountsResponse = {
   access_requests: { received: 0, mine: 0 },
   data_products: { team: 0, granted: 0 },
+  data_contracts: { granted: 0 },
 };
 
 // How long a tab has to be open before what is in it counts as seen.

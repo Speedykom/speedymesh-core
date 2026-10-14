@@ -64,7 +64,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
 
   const { data: contractsList, isLoading: isContractsLoading } =
     useListDataContractsQuery(
-      { searchName: '', active: true },
+      { searchName: '', active: true, owned: true },
       { skip: mode !== 'existing' }
     );
 

@@ -9,6 +9,8 @@ from rest_framework.views import APIView
 
 from access_request.models import AccessRequest
 from badge_counts.models import BadgeSeen
+from data_contract.visibility import GRANTED, contract_access
+from data_product.models import DataProduct
 from data_product.visibility import authorized_product_ids, narrow_to_team_tab, visible_products
 from utils.keycloak_auth import get_current_user
 
@@ -67,6 +69,36 @@ class BadgeCounts(APIView):
             return 0
         return narrow_to_team_tab(products, current_user).filter(created_at__gt=seen_at).count()
 
+    @staticmethod
+    def _new_granted_contracts(request, newly_granted):
+        """New data contracts on the Data Contracts "Granted access" tab, counted as that tab lists them.
+
+        Only the data contracts behind products whose request was approved since the user last
+        looked, and that the user still reaches only through such a grant. If that cannot be read,
+        the badge shows nothing rather than failing the whole request.
+        """
+        product_ids = [
+            str(resource)
+            for resource in newly_granted.filter(resource_type=AccessRequest.ResourceType.DATA_PRODUCT).values_list(
+                "resource", flat=True
+            )
+        ]
+        if not product_ids:
+            return 0
+        try:
+            contract_ids = set()
+            for product in DataProduct.objects.filter(id__in=product_ids).only("output_ports"):
+                for port in product.output_ports if isinstance(product.output_ports, list) else []:
+                    if isinstance(port, dict) and port.get("dataContractId"):
+                        contract_ids.add(str(port["dataContractId"]).strip().lower())
+            if not contract_ids:
+                return 0
+            access = contract_access(request)
+        except Exception:
+            logger.warning("Could not read the user's data contract access for the badge", exc_info=True)
+            return 0
+        return sum(1 for contract_id in contract_ids if access.get(contract_id) == GRANTED)
+
     @swagger_auto_schema(
         operation_summary="How many new things are waiting for the current user",
         tags=["Badge Counts"],
@@ -98,11 +130,16 @@ class BadgeCounts(APIView):
         )
 
         new_team_products = self._new_team_products(request, current_user, seen[Place.PRODUCTS_TEAM])
+        new_granted_contracts = self._new_granted_contracts(
+            request,
+            mine.filter(status=AccessRequest.Status.APPROVED, updated_at__gt=seen[Place.CONTRACTS_GRANTED]).distinct(),
+        )
 
         return Response(
             {
                 "access_requests": {"received": received, "mine": answered},
                 "data_products": {"team": new_team_products, "granted": granted},
+                "data_contracts": {"granted": new_granted_contracts},
             },
             status=status.HTTP_200_OK,
         )

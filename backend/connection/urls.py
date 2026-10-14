@@ -5,6 +5,7 @@ from .views import (
     ConnectionDraftTestView,
     ConnectionListView,
     ConnectionRuntimeView,
+    ConnectionSampleView,
     ConnectionTestView,
     ConnectionTypesView,
 )
@@ -16,4 +17,5 @@ urlpatterns = [
     path("internal/runtime/", ConnectionRuntimeView.as_view(), name="connection-runtime"),
     path("<uuid:connection_id>/", ConnectionDetailView.as_view(), name="connection-detail"),
     path("<uuid:connection_id>/test/", ConnectionTestView.as_view(), name="connection-test"),
+    path("<uuid:connection_id>/sample/", ConnectionSampleView.as_view(), name="connection-sample"),
 ]

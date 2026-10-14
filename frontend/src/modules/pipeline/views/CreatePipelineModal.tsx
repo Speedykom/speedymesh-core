@@ -58,6 +58,16 @@ import FhirSourceForm, {
   initialFhirSource,
 } from '@/modules/connection/components/FhirSourceForm';
 import { serializeColumns } from '@/modules/connection/utils/fhirColumns';
+import ApiSourceForm, {
+  API_NO_CONNECTION,
+  ApiSource,
+  apiSourceIsValid,
+  initialApiSource,
+} from '@/modules/connection/components/ApiSourceForm';
+import {
+  encodeQuerySpaces,
+  serializeApiColumns,
+} from '@/modules/connection/utils/apiSource';
 
 type TemplateConfig = {
   Icon: LucideIcon;
@@ -309,8 +319,9 @@ export const CreatePipelineModal = ({
     false;
 
   const isFHIR = selectedTemplate?.name === 'Reading-Data-From-FHIR-Server.hpl';
+  const isAPI = selectedTemplate?.name === 'Reading-Data-From-API.hpl';
   const { data: connectionData } = useListConnectionsQuery(undefined, {
-    skip: !isOpen || !(isDHIS2 || isFHIR),
+    skip: !isOpen || !(isDHIS2 || isFHIR || isAPI),
   });
   const dhis2Connections = (connectionData?.connections ?? []).filter(
     (c) => c.type === 'dhis2'
@@ -331,6 +342,22 @@ export const CreatePipelineModal = ({
       connectionId: fhirConnections[0]?.id ?? FHIR_NO_CONNECTION,
     }));
   }, [isFHIR, fhirSource.connectionId, connectionData]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The REST API template's source, the same way.
+  const apiConnections = (connectionData?.connections ?? []).filter(
+    (c) => c.type === 'rest_api'
+  );
+  const [apiSource, setApiSource] = useState<ApiSource>(initialApiSource);
+  const apiFromConnection =
+    isAPI &&
+    !!apiSource.connectionId &&
+    apiSource.connectionId !== API_NO_CONNECTION;
+  useEffect(() => {
+    if (!isAPI || apiSource.connectionId !== null || !connectionData) return;
+    setApiSource((current) => ({
+      ...current,
+      connectionId: apiConnections[0]?.id ?? API_NO_CONNECTION,
+    }));
+  }, [isAPI, apiSource.connectionId, connectionData]); // eslint-disable-line react-hooks/exhaustive-deps
   // Start from the first saved connection when there is one: picking it is
   // the whole point of saving it.
   useEffect(() => {
@@ -568,6 +595,7 @@ export const CreatePipelineModal = ({
     setConnectionAlert(null);
     setConnectionId(null);
     setFhirSource(initialFhirSource());
+    setApiSource(initialApiSource());
   };
 
   const hasDraftContent = () =>
@@ -636,7 +664,16 @@ export const CreatePipelineModal = ({
       description: formData.description,
       template: selectedTemplate!.name,
     };
-    if (fhirFromConnection) {
+    if (apiFromConnection) {
+      Object.assign(payload, {
+        connectionId: apiSource.connectionId,
+        apiPath: apiSource.path.trim(),
+        apiQuery: encodeQuerySpaces(apiSource.query),
+        apiRowsPath: apiSource.rowsPath.trim(),
+        apiNextPath: apiSource.nextPath.trim(),
+        apiColumns: serializeApiColumns(apiSource.columns),
+      });
+    } else if (fhirFromConnection) {
       Object.assign(payload, {
         connectionId: fhirSource.connectionId,
         fhirResource: fhirSource.resource,
@@ -763,7 +800,8 @@ export const CreatePipelineModal = ({
       isSubmitDisabled={
         nameHasError ||
         (isCohis && (!cohisConnected || selectedCohisDatasets.length === 0)) ||
-        (isFHIR && !fhirSourceIsValid(fhirSource))
+        (isFHIR && !fhirSourceIsValid(fhirSource)) ||
+        (isAPI && !apiSourceIsValid(apiSource))
       }
       isSubmitting={isLoading}
       closeTestId="pipeline-close"
@@ -867,7 +905,7 @@ export const CreatePipelineModal = ({
           </div>
 
           {/* Simple form */}
-          {!isDHIS2 && !isCohis && !isFHIR && (
+          {!isDHIS2 && !isCohis && !isFHIR && !isAPI && (
             <div className="flex flex-col gap-4">
               {selectedTemplateBox}
               {nameField}
@@ -888,6 +926,23 @@ export const CreatePipelineModal = ({
                 connections={fhirConnections}
                 value={fhirSource}
                 onChange={setFhirSource}
+              />
+            </div>
+          )}
+
+          {/* REST API: a saved connection and what to read from it */}
+          {isAPI && (
+            <div
+              className="flex flex-col gap-4 overflow-y-auto"
+              style={{ maxHeight: '460px' }}
+            >
+              {selectedTemplateBox}
+              {nameField}
+              {descriptionField}
+              <ApiSourceForm
+                connections={apiConnections}
+                value={apiSource}
+                onChange={setApiSource}
               />
             </div>
           )}

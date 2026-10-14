@@ -4,6 +4,7 @@ import {
   Connection,
   ConnectionListResponse,
   ConnectionPayload,
+  ConnectionSampleResult,
   ConnectionTestResult,
   ConnectionValues,
   ConnectorType,
@@ -53,6 +54,16 @@ export const connectionApi = createApi({
       invalidatesTags: (_result, _error, { values }) =>
         values ? [] : ['Connection'],
     }),
+    sampleConnection: builder.mutation<
+      ConnectionSampleResult,
+      { id: string; path: string; query: string; rowsPath?: string }
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/connections/${id}/sample/`,
+        method: 'POST',
+        body,
+      }),
+    }),
     testDraftConnection: builder.mutation<
       ConnectionTestResult,
       { type: string; values: ConnectionValues }
@@ -69,5 +80,6 @@ export const {
   useUpdateConnectionMutation,
   useDeleteConnectionMutation,
   useTestConnectionMutation,
+  useSampleConnectionMutation,
   useTestDraftConnectionMutation,
 } = connectionApi;

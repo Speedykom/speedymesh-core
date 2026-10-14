@@ -5,6 +5,7 @@
 const MARKS: Record<string, { text: string; color: string }> = {
   dhis2: { text: 'D2', color: '#2c6693' },
   fhir: { text: 'FH', color: '#c2492f' },
+  rest_api: { text: 'API', color: '#5b4bb7' },
 };
 const FALLBACK_COLOR = '#6b7280';
 

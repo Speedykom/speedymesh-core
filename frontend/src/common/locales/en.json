@@ -4255,6 +4255,36 @@
     "home": "Go to home"
   },
   "connections": {
+    "api": {
+      "connectionPlaceholder": "Choose a saved REST API connection",
+      "noConnection": "Use the template as it is (edit it in Hop)",
+      "usingSaved": "The pipeline signs in with this connection at run time. No key, password or token is stored in the pipeline file.",
+      "editInHop": "The pipeline is created with the template's example settings (WHO life expectancy). Change them in Hop under Pipeline properties > Parameters.",
+      "path": "Path",
+      "pathHint": "Under the connection's base URL, such as v1/indicators.",
+      "pathInvalid": "Use a path such as v1/indicators, without a leading /, ?, spaces or ..",
+      "query": "Query parameters",
+      "queryHint": "Optional, joined with &. Spaces become %20.",
+      "queryInvalid": "Use parameters such as country=KEN&year=2026, without ? or #.",
+      "look": "Look at the answer",
+      "lookFailed": "Could not read an answer through this connection.",
+      "rowsPath": "Where the rows are",
+      "rowsPathHint": "The list in the answer that holds one item per row. Empty when the answer is the list.",
+      "topLevel": "the whole answer",
+      "nextPath": "Next page field",
+      "nextPathHint": "The field holding the next page's address, such as next. Empty reads one page.",
+      "fieldPathInvalid": "Use a path such as data.items or name[0].family",
+      "columns": "Columns",
+      "useAllFields": "Use all {{number}} fields",
+      "columnsHint": "Each row also keeps the full item as JSON (row_json), so nothing is lost. Values are written as text.",
+      "problem": {
+        "name": "Use letters, numbers and _ only",
+        "reserved": "row_json is already used for every row",
+        "duplicate": "This name is used twice"
+      },
+      "preview": "Preview",
+      "limits": "Reads up to 20 pages. A larger result stops with a clear message instead of being cut, so add a filter if that happens."
+    },
     "fhir": {
       "connectionPlaceholder": "Choose a saved FHIR connection",
       "noConnection": "Use the template as it is (edit it in Hop)",
@@ -4320,7 +4350,7 @@
     },
     "empty": {
       "title": "No connections yet",
-      "description": "Save a DHIS2 server, a FHIR endpoint or a database once, then pick it whenever you build a pipeline.",
+      "description": "Save a DHIS2 server, a FHIR endpoint or an API once, then pick it whenever you build a pipeline.",
       "noMatch": "No connections match",
       "tryOther": "Try another search or filter."
     },

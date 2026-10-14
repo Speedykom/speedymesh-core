@@ -4255,6 +4255,36 @@
     "home": "Aller à l'accueil"
   },
   "connections": {
+    "api": {
+      "connectionPlaceholder": "Choisissez une connexion API REST enregistrée",
+      "noConnection": "Utiliser le modèle tel quel (le modifier dans Hop)",
+      "usingSaved": "Le pipeline se connecte avec cette connexion à l'exécution. Aucune clé, aucun mot de passe ni jeton n'est enregistré dans le fichier du pipeline.",
+      "editInHop": "Le pipeline est créé avec les réglages d'exemple du modèle (espérance de vie OMS). Modifiez-les dans Hop sous Pipeline properties > Parameters.",
+      "path": "Chemin",
+      "pathHint": "Sous l'URL de base de la connexion, par exemple v1/indicators.",
+      "pathInvalid": "Utilisez un chemin comme v1/indicators, sans / au début, ni ?, espaces ou ..",
+      "query": "Paramètres de requête",
+      "queryHint": "Facultatif, séparés par &. Les espaces deviennent %20.",
+      "queryInvalid": "Utilisez des paramètres comme country=KEN&year=2026, sans ? ni #.",
+      "look": "Voir la réponse",
+      "lookFailed": "Impossible de lire une réponse avec cette connexion.",
+      "rowsPath": "Emplacement des lignes",
+      "rowsPathHint": "La liste de la réponse qui contient un élément par ligne. Vide quand la réponse est la liste.",
+      "topLevel": "toute la réponse",
+      "nextPath": "Champ de la page suivante",
+      "nextPathHint": "Le champ qui contient l'adresse de la page suivante, par exemple next. Vide lit une seule page.",
+      "fieldPathInvalid": "Utilisez un chemin comme data.items ou name[0].family",
+      "columns": "Colonnes",
+      "useAllFields": "Utiliser les {{number}} champs",
+      "columnsHint": "Chaque ligne garde aussi l'élément complet en JSON (row_json), donc rien n'est perdu. Les valeurs sont écrites en texte.",
+      "problem": {
+        "name": "Utilisez uniquement des lettres, des chiffres et _",
+        "reserved": "row_json est déjà utilisé pour chaque ligne",
+        "duplicate": "Ce nom est utilisé deux fois"
+      },
+      "preview": "Aperçu",
+      "limits": "Lit jusqu'à 20 pages. Un résultat plus grand s'arrête avec un message clair au lieu d'être tronqué ; ajoutez alors un filtre."
+    },
     "fhir": {
       "connectionPlaceholder": "Choisir une connexion FHIR enregistrée",
       "noConnection": "Utiliser le modèle tel quel (le modifier dans Hop)",
@@ -4320,7 +4350,7 @@
     },
     "empty": {
       "title": "Aucune connexion pour l'instant",
-      "description": "Enregistrez une fois un serveur DHIS2, un serveur FHIR ou une base de données, puis choisissez-le à chaque création de pipeline.",
+      "description": "Enregistrez une fois un serveur DHIS2, un serveur FHIR ou une API, puis choisissez-la à chaque création de pipeline.",
       "noMatch": "Aucune connexion ne correspond",
       "tryOther": "Essayez une autre recherche ou un autre filtre."
     },

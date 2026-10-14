@@ -46,6 +46,7 @@ from utils.ssrf_guard import UnsafeURLError, validate_allowlisted_https_url
 from utils.update_hpl_file import (
     dhis2_api_root,
     set_pipeline_parameter,
+    update_api_template,
     update_cohis_pipeline_template,
     update_fhir_template,
     update_hpl_file_data,
@@ -65,6 +66,7 @@ PIPELINES_BUCKET = "pipelines"
 
 
 FHIR_TEMPLATE = "Reading-Data-From-FHIR-Server.hpl"
+API_TEMPLATE = "Reading-Data-From-API.hpl"
 
 
 def _saved_connection(user_id, connection_id, connector_type, label):
@@ -385,8 +387,18 @@ class PipelineListView(APIView):
         # (airflow/plugins/speedymesh/connections.py).
         saved_connection = None
         fhir_url = None
+        api_url = None
         connection_id = request.data.get("connectionId")
-        if connection_id and template == FHIR_TEMPLATE:
+        if connection_id and template == API_TEMPLATE:
+            saved, refusal = _saved_connection(user_id, connection_id, "rest_api", "REST API")
+            if refusal is not None:
+                return refusal
+            saved_connection, api_url = saved["connection"], saved["base_url"]
+            try:
+                validate_allowlisted_https_url(api_url, settings.REST_API_ALLOWED_HOSTS)
+            except UnsafeURLError as invalid:
+                return Response({"status": "error", "message": str(invalid)}, status=status.HTTP_400_BAD_REQUEST)
+        elif connection_id and template == FHIR_TEMPLATE:
             saved, refusal = _saved_connection(user_id, connection_id, "fhir", "FHIR")
             if refusal is not None:
                 return refusal
@@ -676,6 +688,48 @@ class PipelineListView(APIView):
                         CONNECTION_PARAMETER,
                         str(saved_connection.id),
                         "Saved SpeedyMesh connection the FHIR login is read from at run time",
+                    )
+                except ValueError as unusable:
+                    discard_created_pipeline(pipeline, user_id, name)
+                    return Response(
+                        {"status": "error", "message": str(unusable)},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                try:
+                    updated_bytes_io = BytesIO(updated_content.encode("utf-8"))
+                    client.put_object(
+                        "pipelines",
+                        hpl_file_path,
+                        data=updated_bytes_io,
+                        length=len(updated_bytes_io.getvalue()),
+                        content_type="application/xml",
+                    )
+                except Exception:
+                    discard_created_pipeline(pipeline, user_id, name)
+                    return Response(
+                        {"status": "error", "message": "Updating file in Minio failed"},
+                        status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    )
+
+            # A REST API pipeline from a saved connection, the same way.
+            if api_url:
+                try:
+                    xml_content = client.get_object("pipelines", hpl_file_path).read()
+                    updated_content = update_api_template(
+                        xml_content,
+                        path=request.data.get("apiPath") or "",
+                        query=request.data.get("apiQuery") or "",
+                        rows_path=request.data.get("apiRowsPath") or "",
+                        next_path=request.data.get("apiNextPath") or "",
+                        columns=request.data.get("apiColumns") or "",
+                        base_url=api_url,
+                        connection_key=connection_variable_key(saved_connection.id),
+                    )
+                    updated_content = set_pipeline_parameter(
+                        updated_content,
+                        CONNECTION_PARAMETER,
+                        str(saved_connection.id),
+                        "Saved SpeedyMesh connection the API login is read from at run time",
                     )
                 except ValueError as unusable:
                     discard_created_pipeline(pipeline, user_id, name)

@@ -3,11 +3,51 @@
   <info>
     <name>Reading-Data-From-API</name>
     <name_sync_with_filename>Y</name_sync_with_filename>
-    <description/>
-    <extended_description/>
-    <pipeline_version/>
+    <description>Reads the rows of any JSON API, every result page, through a saved connection.</description>
+    <extended_description />
+    <pipeline_version />
     <pipeline_type>Normal</pipeline_type>
     <parameters>
+      <parameter>
+        <name>API_URL</name>
+        <default_value>https://ghoapi.azureedge.net/api/</default_value>
+        <description>The API's base address, ending with a slash.</description>
+      </parameter>
+      <parameter>
+        <name>API_PATH</name>
+        <default_value>WHOSIS_000001</default_value>
+        <description>The path under API_URL to read, such as v1/indicators.</description>
+      </parameter>
+      <parameter>
+        <name>API_QUERY</name>
+        <default_value>$filter=SpatialDim%20eq%20'KEN'</default_value>
+        <description>Optional query parameters, such as country=KEN&amp;year=2026 (spaces as %20).</description>
+      </parameter>
+      <parameter>
+        <name>API_ROWS_PATH</name>
+        <default_value>value</default_value>
+        <description>Where the list of rows is in the answer, such as data.items; empty when the answer is the list.</description>
+      </parameter>
+      <parameter>
+        <name>API_NEXT_PATH</name>
+        <default_value>@odata.nextLink</default_value>
+        <description>The field holding the next page's address, such as next; empty for one request.</description>
+      </parameter>
+      <parameter>
+        <name>API_COLUMNS</name>
+        <default_value>country=SpatialDim;year=TimeDim;sex=Dim1;value=NumericValue</default_value>
+        <description>Fields that become columns, as name=path;name=path (path like items[0].name).</description>
+      </parameter>
+      <parameter>
+        <name>API_MAX_PAGES</name>
+        <default_value>20</default_value>
+        <description>Stop with API_PAGE_LIMIT beyond this many pages.</description>
+      </parameter>
+      <parameter>
+        <name>API_CONNECTION</name>
+        <default_value />
+        <description>Saved SpeedyMesh connection key; the login is read from SM_CONN_&lt;key&gt;_... variables.</description>
+      </parameter>
     </parameters>
     <capture_transform_performance>N</capture_transform_performance>
     <transform_performance_capturing_delay>1000</transform_performance_capturing_delay>
@@ -19,51 +59,6 @@
   </info>
   <notepads>
     <notepad>
-      <backgroundcolorblue>210</backgroundcolorblue>
-      <backgroundcolorgreen>136</backgroundcolorgreen>
-      <backgroundcolorred>15</backgroundcolorred>
-      <bordercolorblue>250</bordercolorblue>
-      <bordercolorgreen>231</bordercolorgreen>
-      <bordercolorred>200</bordercolorred>
-      <fontbold>N</fontbold>
-      <fontcolorblue>250</fontcolorblue>
-      <fontcolorgreen>231</fontcolorgreen>
-      <fontcolorred>200</fontcolorred>
-      <fontitalic>N</fontitalic>
-      <fontname>.AppleSystemUIFont</fontname>
-      <fontsize>13</fontsize>
-      <height>105</height>
-      <xloc>48</xloc>
-      <yloc>320</yloc>
-      <note>Please ensure that the URL, Login Username and
-password are entered correctly
-
-Please fill up in addition the Field tab with the
-fields you want to return from the api</note>
-      <width>370</width>
-    </notepad>
-    <notepad>
-      <backgroundcolorblue>210</backgroundcolorblue>
-      <backgroundcolorgreen>136</backgroundcolorgreen>
-      <backgroundcolorred>15</backgroundcolorred>
-      <bordercolorblue>250</bordercolorblue>
-      <bordercolorgreen>231</bordercolorgreen>
-      <bordercolorred>200</bordercolorred>
-      <fontbold>N</fontbold>
-      <fontcolorblue>250</fontcolorblue>
-      <fontcolorgreen>231</fontcolorgreen>
-      <fontcolorred>200</fontcolorred>
-      <fontitalic>N</fontitalic>
-      <fontname>.AppleSystemUIFont</fontname>
-      <fontsize>13</fontsize>
-      <height>48</height>
-      <xloc>160</xloc>
-      <yloc>32</yloc>
-      <note>Use these helper transformation if you have a
-date format different than MMM/dd/yyyy</note>
-      <width>341</width>
-    </notepad>
-    <notepad>
       <backgroundcolorblue>251</backgroundcolorblue>
       <backgroundcolorgreen>232</backgroundcolorgreen>
       <backgroundcolorred>201</backgroundcolorred>
@@ -77,124 +72,485 @@ date format different than MMM/dd/yyyy</note>
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>67</height>
-      <xloc>560</xloc>
+      <height>112</height>
+      <xloc>64</xloc>
       <yloc>32</yloc>
-      <note>Use the remove nulls transform if you want to clean up your data
-and remove nulls from a specific column
-An example of removing nulls from the Date column is provided</note>
-      <width>478</width>
-    </notepad>
-    <notepad>
-      <backgroundcolorblue>251</backgroundcolorblue>
-      <backgroundcolorgreen>232</backgroundcolorgreen>
-      <backgroundcolorred>201</backgroundcolorred>
-      <bordercolorblue>90</bordercolorblue>
-      <bordercolorgreen>58</bordercolorgreen>
-      <bordercolorred>14</bordercolorred>
-      <fontbold>N</fontbold>
-      <fontcolorblue>90</fontcolorblue>
-      <fontcolorgreen>58</fontcolorgreen>
-      <fontcolorred>14</fontcolorred>
-      <fontitalic>N</fontitalic>
-      <fontname>.AppleSystemUIFont</fontname>
-      <fontsize>13</fontsize>
-      <height>67</height>
-      <xloc>464</xloc>
-      <yloc>304</yloc>
-      <note>Use this transform to sort data ascending or descending.
-This transform is mandatory when trying to merge join
-different data from different sources</note>
-      <width>422</width>
-    </notepad>
-    <notepad>
-      <backgroundcolorblue>90</backgroundcolorblue>
-      <backgroundcolorgreen>98</backgroundcolorgreen>
-      <backgroundcolorred>188</backgroundcolorred>
-      <bordercolorblue>90</bordercolorblue>
-      <bordercolorgreen>58</bordercolorgreen>
-      <bordercolorred>14</bordercolorred>
-      <fontbold>N</fontbold>
-      <fontcolorblue>90</fontcolorblue>
-      <fontcolorgreen>58</fontcolorgreen>
-      <fontcolorred>14</fontcolorred>
-      <fontitalic>N</fontitalic>
-      <fontname>.AppleSystemUIFont</fontname>
-      <fontsize>13</fontsize>
-      <height>162</height>
-      <xloc>912</xloc>
-      <yloc>304</yloc>
-      <note>This is a mandatory transform! Please do not remove.
-Only add the fields you want to process.
-
-See the example fields provided for you when
-click on edit transform
-
-Target fields don't accept white spaces or
-specefic characters</note>
-      <width>399</width>
+      <note>Calls API_URL + API_PATH + API_QUERY and follows API_NEXT_PATH (pipeline parameters).
+Columns: row_json (the full row) and the fields in API_COLUMNS. A column added to
+API_COLUMNS in Hop also needs a field of the same name in 'read rows'
+(path $.rows[*].&lt;name&gt;). The login comes from the saved connection
+(SM_CONN_&lt;API_CONNECTION&gt;_...).</note>
+      <width>640</width>
     </notepad>
   </notepads>
   <order>
     <hop>
-      <from>Read-Data-From-API</from>
-      <to>Write data to parquet file</to>
+      <from>Start</from>
+      <to>Call API</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Call API</from>
+      <to>read rows</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>read rows</from>
+      <to>Parquet File Output</to>
       <enabled>Y</enabled>
     </hop>
   </order>
   <transform>
-    <name>Read-Data-From-API</name>
-    <type>Http</type>
-    <description/>
+    <name>Start</name>
+    <type>RowGenerator</type>
+    <description />
     <distribute>Y</distribute>
-    <custom_distribution/>
+    <custom_distribution />
     <copies>1</copies>
     <partitioning>
       <method>none</method>
-      <schema_name/>
+      <schema_name />
     </partitioning>
-    <url>&lt;to-be-filled></url>
-    <urlInField>N</urlInField>
-    <ignoreSsl>N</ignoreSsl>
-    <urlField/>
-    <encoding>UTF-8</encoding>
-    <httpLogin>&lt;to-be-filled></httpLogin>
-    <httpPassword></httpPassword>
-    <proxyHost/>
-    <proxyPort/>
-    <socketTimeout>10000</socketTimeout>
-    <connectionTimeout>10000</connectionTimeout>
-    <closeIdleConnectionsTime>-1</closeIdleConnectionsTime>
-    <lookup>
-    </lookup>
-    <result>
-      <name>result</name>
-      <code/>
-      <response_time/>
-      <response_header/>
-    </result>
-    <attributes/>
+    <fields>
+      </fields>
+    <interval_in_ms>5000</interval_in_ms>
+    <last_time_field>FiveSecondsAgo</last_time_field>
+    <limit>1</limit>
+    <never_ending>N</never_ending>
+    <row_time_field>now</row_time_field>
+    <attributes />
     <GUI>
-      <xloc>208</xloc>
-      <yloc>240</yloc>
+      <xloc>96</xloc>
+      <yloc>224</yloc>
     </GUI>
   </transform>
   <transform>
-    <name>Write data to parquet file</name>
-    <type>ParquetFileOutput</type>
-    <description/>
+    <name>Call API</name>
+    <type>ScriptValueMod</type>
+    <description>Sign in with the saved connection, read every result page, refuse failed or empty answers, and write one record per row.</description>
     <distribute>Y</distribute>
-    <custom_distribution/>
     <copies>1</copies>
     <partitioning>
       <method>none</method>
-      <schema_name/>
+      <schema_name />
+    </partitioning>
+    <optimizationLevel>9</optimizationLevel>
+    <jsScripts>
+      <jsScript>
+        <jsScript_type>0</jsScript_type>
+        <jsScript_name>Call the API and flatten its rows</jsScript_name>
+        <jsScript_script>// Call a JSON API, follow its next-page links, and turn each row of the answer
+// into one flat record: the columns asked for in API_COLUMNS and the full row
+// as JSON, so nothing is lost when a field was not chosen.
+//
+// The login comes from the saved connection's own variables
+// (SM_CONN_&lt;API_CONNECTION&gt;_...), which SpeedyMesh provides for scheduled
+// runs and writes into each user's Hop Web project. Without API_CONNECTION the
+// shared SM_CONN_... names are read, which can be set in the run dialog.
+//
+// Every refusal names its cause so the Airflow log says what went wrong
+// without printing the response, which can hold personal data.
+function fail(code, message) {
+  throw new Error(code + ": " + message);
+}
+
+var CONNECT_TIMEOUT_SECONDS = 30;
+var REQUEST_TIMEOUT_SECONDS = 120;
+var ROW_JSON = "row_json";
+// A path is keys separated by dots, each optionally indexed: data.items[0].name
+var SEGMENT = "[^.\\[\\];=\\s]+(?:\\[\\d+\\])?";
+var PATH = new RegExp("^" + SEGMENT + "(?:\\." + SEGMENT + ")*$");
+
+var connectionKey = String(getVariable("API_CONNECTION", "") || "");
+var prefix = connectionKey ? "SM_CONN_" + connectionKey + "_" : "SM_CONN_";
+function login(name, fallback) {
+  return String(getVariable(prefix + name, fallback === undefined ? "" : fallback) || "");
+}
+
+var baseUrl = String(getVariable("API_URL", "") || "");
+var path = String(getVariable("API_PATH", "") || "");
+var query = String(getVariable("API_QUERY", "") || "");
+var rowsPath = String(getVariable("API_ROWS_PATH", "") || "");
+var nextPath = String(getVariable("API_NEXT_PATH", "") || "");
+var columnSpec = String(getVariable("API_COLUMNS", "") || "");
+var maxPages = parseInt(String(getVariable("API_MAX_PAGES", "20") || "20"), 10);
+
+if (!/^https:\/\/[^\s\/?#]+(\/[^\s?#]*)?$/.test(baseUrl)) {
+  fail("API_CONFIG_ERROR", "API_URL must be the API's https base address");
+}
+if (baseUrl.charAt(baseUrl.length - 1) !== "/") {
+  baseUrl += "/";
+}
+if (/[\s?#]/.test(path) || path.charAt(0) === "/" || /(^|\/)\.\.?(\/|$)/.test(path)) {
+  fail("API_CONFIG_ERROR", "API_PATH must be a path under API_URL such as v1/indicators, without ? or spaces");
+}
+if (/[\s#]/.test(query) || query.charAt(0) === "?") {
+  fail("API_CONFIG_ERROR", "API_QUERY must be query parameters such as country=KEN&amp;year=2026, with spaces written as %20");
+}
+if (rowsPath &amp;&amp; !PATH.test(rowsPath)) {
+  fail("API_CONFIG_ERROR", "API_ROWS_PATH must be a path such as data.items, or empty when the answer is the list itself");
+}
+if (nextPath &amp;&amp; !PATH.test(nextPath)) {
+  fail("API_CONFIG_ERROR", "API_NEXT_PATH must be the field holding the next page's address, such as next or links.next");
+}
+if (!(maxPages &gt; 0)) {
+  fail("API_CONFIG_ERROR", "API_MAX_PAGES must be a positive number");
+}
+
+// "country=SpatialDim;year=TimeDim;value=NumericValue"
+var columns = [];
+if (columnSpec) {
+  var parts = columnSpec.split(";");
+  for (var c = 0; c &lt; parts.length; c++) {
+    if (!parts[c]) continue;
+    var pair = /^([A-Za-z_][A-Za-z0-9_]*)=(.+)$/.exec(parts[c]);
+    if (!pair || pair[1] === ROW_JSON || !PATH.test(pair[2])) {
+      fail("API_CONFIG_ERROR", "API_COLUMNS entry '" + parts[c] + "' must look like name=path.to.field[0]");
+    }
+    columns.push({ name: pair[1], path: pair[2] });
+  }
+}
+
+// A key that holds a dot (OData's @odata.nextLink) is found as it is first.
+function valueAt(value, path) {
+  if (value != null &amp;&amp; typeof value === "object" &amp;&amp; Object.prototype.hasOwnProperty.call(value, path)) {
+    return value[path];
+  }
+  var current = value;
+  var steps = path.split(".");
+  for (var s = 0; s &lt; steps.length &amp;&amp; current != null; s++) {
+    var step = /^(.+?)(?:\[(\d+)\])?$/.exec(steps[s]);
+    current = current[step[1]];
+    if (step[2] !== undefined &amp;&amp; current != null) {
+      current = current[+step[2]];
+    }
+  }
+  return current;
+}
+
+function text(value) {
+  if (value == null) return null;
+  return typeof value === "object" ? JSON.stringify(value) : String(value);
+}
+
+function originOf(url) {
+  var m = /^(https?:\/\/[^\/?#]+)/.exec(url);
+  return m ? m[1].toLowerCase() : "";
+}
+
+var HttpClient = java.net.http.HttpClient;
+var HttpRequest = java.net.http.HttpRequest;
+var BodyHandlers = java.net.http.HttpResponse.BodyHandlers;
+var URLEncoder = java.net.URLEncoder;
+var client = HttpClient.newBuilder()
+  .followRedirects(HttpClient.Redirect.NEVER)
+  .connectTimeout(java.time.Duration.ofSeconds(CONNECT_TIMEOUT_SECONDS))
+  .build();
+
+function basic(user, password) {
+  var bytes = new java.lang.String(user + ":" + password).getBytes("UTF-8");
+  return "Basic " + java.util.Base64.getEncoder().encodeToString(bytes);
+}
+
+function problem(body) {
+  try {
+    var answer = JSON.parse(String(body));
+    var message = answer &amp;&amp; (answer.message || answer.detail || answer.error_description || answer.error);
+    if (message &amp;&amp; typeof message === "object") message = message.message || JSON.stringify(message);
+    return message ? " (" + String(message).substring(0, 200) + ")" : "";
+  } catch (ignored) {
+    return "";
+  }
+}
+
+var authType = login("AUTH_TYPE", "none");
+var headers = {};
+var keyParameter = null;
+if (authType === "basic") {
+  headers.Authorization = basic(login("USERNAME"), login("PASSWORD"));
+} else if (authType === "bearer") {
+  headers.Authorization = "Bearer " + login("TOKEN");
+} else if (authType === "api_key") {
+  var keyName = login("API_KEY_NAME");
+  if (!/^[A-Za-z0-9_.\-]+$/.test(keyName)) {
+    fail("API_AUTH_ERROR", "the connection's API key name is missing or invalid");
+  }
+  if (login("API_KEY_IN", "header") === "query") {
+    keyParameter = URLEncoder.encode(keyName, "UTF-8") + "=" + URLEncoder.encode(login("API_KEY"), "UTF-8");
+  } else {
+    headers[keyName] = login("API_KEY");
+  }
+} else if (authType === "oauth_client_credentials") {
+  var tokenUrl = login("TOKEN_URL");
+  if (!/^https:\/\//.test(tokenUrl)) {
+    fail("API_AUTH_ERROR", "the connection's token URL must start with https://");
+  }
+  var form = "grant_type=client_credentials";
+  if (login("SCOPE")) {
+    form += "&amp;scope=" + URLEncoder.encode(login("SCOPE"), "UTF-8");
+  }
+  var tokenRequest = HttpRequest.newBuilder(java.net.URI.create(tokenUrl))
+    .timeout(java.time.Duration.ofSeconds(REQUEST_TIMEOUT_SECONDS))
+    .header("Content-Type", "application/x-www-form-urlencoded")
+    .header("Authorization", basic(login("CLIENT_ID"), login("CLIENT_SECRET")))
+    .POST(HttpRequest.BodyPublishers.ofString(form))
+    .build();
+  var tokenResponse = client.send(tokenRequest, BodyHandlers.ofString());
+  if (tokenResponse.statusCode() !== 200) {
+    fail("API_AUTH_ERROR", "the token URL answered HTTP " + tokenResponse.statusCode());
+  }
+  var accessToken = (JSON.parse(String(tokenResponse.body())) || {}).access_token;
+  if (!accessToken) {
+    fail("API_AUTH_ERROR", "the token URL answered without an access token");
+  }
+  headers.Authorization = "Bearer " + accessToken;
+} else if (authType !== "none") {
+  fail("API_AUTH_ERROR", "unknown sign-in method " + authType);
+}
+
+// Rate-limited or briefly unavailable APIs ask to come back later (HTTP 429
+// or 503): wait as long as they say, within limits, a few times.
+var RETRIES = 4;
+var MAX_WAIT_SECONDS = 60;
+function sendPolitely(request, page) {
+  for (var attempt = 0; ; attempt++) {
+    var response = client.send(request, BodyHandlers.ofString());
+    var status = response.statusCode();
+    if ((status !== 429 &amp;&amp; status !== 503) || attempt &gt;= RETRIES) {
+      return response;
+    }
+    var wait = parseInt(String(response.headers().firstValue("Retry-After").orElse("")), 10);
+    if (!(wait &gt;= 0)) wait = Math.pow(2, attempt + 1);
+    if (wait &gt; MAX_WAIT_SECONDS) {
+      fail("API_HTTP_ERROR", "page " + page + " returned HTTP " + status + " and asked to wait " + wait + " seconds");
+    }
+    writeToLog("m", "Page " + page + " returned HTTP " + status + "; retrying in " + wait + " s");
+    java.lang.Thread.sleep(wait * 1000);
+  }
+}
+
+function withKey(url) {
+  if (!keyParameter || url.indexOf(keyParameter) &gt;= 0) return url;
+  return url + (url.indexOf("?") &gt;= 0 ? "&amp;" : "?") + keyParameter;
+}
+
+var origin = originOf(baseUrl);
+var url = baseUrl + path + (query ? "?" + query : "");
+var records = [];
+var pages = 0;
+while (url) {
+  if (pages &gt;= maxPages) {
+    fail("API_PAGE_LIMIT", "more than " + maxPages + " pages; narrow API_QUERY or raise API_MAX_PAGES");
+  }
+  var builder;
+  try {
+    builder = HttpRequest.newBuilder(java.net.URI.create(withKey(url)));
+  } catch (badAddress) {
+    fail("API_CONFIG_ERROR", "page " + (pages + 1) + " has an invalid address; write spaces and special characters in API_QUERY as %20 and the like");
+  }
+  builder = builder
+    .timeout(java.time.Duration.ofSeconds(REQUEST_TIMEOUT_SECONDS))
+    .header("Accept", "application/json")
+    .GET();
+  for (var name in headers) {
+    builder = builder.header(name, headers[name]);
+  }
+  var response = sendPolitely(builder.build(), pages + 1);
+  var status = response.statusCode();
+  if (status &lt; 200 || status &gt;= 300) {
+    fail("API_HTTP_ERROR", "page " + (pages + 1) + " returned HTTP " + status + problem(response.body()));
+  }
+  var answer;
+  try {
+    answer = JSON.parse(String(response.body()));
+  } catch (error) {
+    fail("API_INVALID_RESPONSE", "page " + (pages + 1) + " is not JSON");
+  }
+  pages++;
+  var rows = rowsPath ? valueAt(answer, rowsPath) : answer;
+  if (rows == null) {
+    fail("API_INVALID_RESPONSE", "page " + (pages) + " has no field " + rowsPath + "; check API_ROWS_PATH");
+  }
+  // A single object (one record per call) is one row.
+  if (!(rows instanceof Array)) {
+    rows = [rows];
+  }
+  for (var r = 0; r &lt; rows.length; r++) {
+    var record = {};
+    record[ROW_JSON] = JSON.stringify(rows[r]);
+    for (var k = 0; k &lt; columns.length; k++) {
+      record[columns[k].name] = rows[r] != null &amp;&amp; typeof rows[r] === "object" ? text(valueAt(rows[r], columns[k].path)) : null;
+    }
+    records.push(record);
+  }
+  url = null;
+  if (nextPath) {
+    var next = valueAt(answer, nextPath);
+    if (next != null &amp;&amp; next !== "") {
+      // Relative addresses are resolved against the page that named them.
+      url = String(builder.build().uri().resolve(String(next)));
+      if (originOf(url) !== origin) {
+        fail("API_INVALID_RESPONSE", "the next page points at another host");
+      }
+    }
+  }
+}
+
+if (records.length === 0) {
+  fail("API_EMPTY_EXTRACTION", "the API returned no rows; check API_PATH, API_QUERY and API_ROWS_PATH");
+}
+writeToLog("m", "Read " + records.length + " rows in " + pages + " page(s)");
+
+var result = JSON.stringify({ rows: records });
+</jsScript_script>
+      </jsScript>
+    </jsScripts>
+    <fields>
+      <field>
+        <name>result</name>
+        <rename>result</rename>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+    </fields>
+    <attributes />
+    <GUI>
+      <xloc>304</xloc>
+      <yloc>224</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>read rows</name>
+    <type>JsonInput</type>
+    <description />
+    <distribute>N</distribute>
+    <custom_distribution />
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name />
+    </partitioning>
+    <include>N</include>
+    <include_field />
+    <rownum>N</rownum>
+    <addresultfile>N</addresultfile>
+    <readurl>N</readurl>
+    <removeSourceField>Y</removeSourceField>
+    <IsIgnoreEmptyFile>N</IsIgnoreEmptyFile>
+    <doNotFailIfNoFile>Y</doNotFailIfNoFile>
+    <ignoreMissingPath>Y</ignoreMissingPath>
+    <defaultPathLeafToNull>Y</defaultPathLeafToNull>
+    <rownum_field />
+    <file>
+      <name />
+      <filemask />
+      <exclude_filemask />
+      <file_required>N</file_required>
+      <include_subfolders>N</include_subfolders>
+    </file>
+    <fields>
+      <field>
+        <name>row_json</name>
+        <path>$.rows[*].row_json</path>
+        <type>String</type>
+        <format />
+        <currency />
+        <decimal />
+        <group />
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+        <repeat>N</repeat>
+      </field>
+      <field>
+        <name>country</name>
+        <path>$.rows[*].country</path>
+        <type>String</type>
+        <format />
+        <currency />
+        <decimal />
+        <group />
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+        <repeat>N</repeat>
+      </field>
+      <field>
+        <name>year</name>
+        <path>$.rows[*].year</path>
+        <type>String</type>
+        <format />
+        <currency />
+        <decimal />
+        <group />
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+        <repeat>N</repeat>
+      </field>
+      <field>
+        <name>sex</name>
+        <path>$.rows[*].sex</path>
+        <type>String</type>
+        <format />
+        <currency />
+        <decimal />
+        <group />
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+        <repeat>N</repeat>
+      </field>
+      <field>
+        <name>value</name>
+        <path>$.rows[*].value</path>
+        <type>String</type>
+        <format />
+        <currency />
+        <decimal />
+        <group />
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+        <repeat>N</repeat>
+      </field>
+    </fields>
+    <limit>0</limit>
+    <IsInFields>Y</IsInFields>
+    <IsAFile>N</IsAFile>
+    <valueField>result</valueField>
+    <shortFileFieldName />
+    <pathFieldName />
+    <hiddenFieldName />
+    <lastModificationTimeFieldName />
+    <uriNameFieldName />
+    <rootUriNameFieldName />
+    <extensionFieldName />
+    <sizeFieldName />
+    <attributes />
+    <GUI>
+      <xloc>512</xloc>
+      <yloc>224</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Parquet File Output</name>
+    <type>ParquetFileOutput</type>
+    <description />
+    <distribute>Y</distribute>
+    <custom_distribution />
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name />
     </partitioning>
     <compression_codec>UNCOMPRESSED</compression_codec>
     <data_page_size>1048576</data_page_size>
     <dictionary_page_size>1048576</dictionary_page_size>
     <fields>
-    </fields>
+      </fields>
     <filename_base>filename</filename_base>
     <filename_create_parent_folders>Y</filename_create_parent_folders>
     <filename_datetime_format>yyyyMMdd-HHmmss</filename_datetime_format>
@@ -207,13 +563,11 @@ specefic characters</note>
     <filename_split_size>1000000</filename_split_size>
     <row_group_size>20000</row_group_size>
     <version>1.0</version>
-    <attributes/>
+    <attributes />
     <GUI>
-      <xloc>960</xloc>
-      <yloc>240</yloc>
+      <xloc>720</xloc>
+      <yloc>224</yloc>
     </GUI>
   </transform>
-  <transform_error_handling>
-  </transform_error_handling>
-  <attributes/>
+  <attributes />
 </pipeline>

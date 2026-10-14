@@ -70,6 +70,22 @@ export interface ConnectionTestResult {
 
 export type ConnectionValues = Record<string, string>;
 
+/** What a REST API connection answered, as the wizard's preview shows it. */
+export interface ApiSampleDetails {
+  rowLists: { path: string; count: number }[];
+  rowsPath: string;
+  rowCount: number;
+  nextLinks: string[];
+  columns: { name: string; path: string; example: string | null }[];
+  sample: Record<string, string | null>[];
+}
+
+export interface ConnectionSampleResult {
+  ok: boolean;
+  message: string;
+  details?: ApiSampleDetails;
+}
+
 export interface ConnectionPayload {
   name: string;
   description?: string;

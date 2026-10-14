@@ -48,6 +48,10 @@ DHIS2_ALLOWED_HOSTS = [host.strip().lower() for host in os.getenv("DHIS2_ALLOWED
 # Saved FHIR connections (connection app) follow the DHIS2 rule: "*" allows
 # any host resolving to a public address, empty denies all.
 FHIR_ALLOWED_HOSTS = [host.strip().lower() for host in os.getenv("FHIR_ALLOWED_HOSTS", "").split(",") if host.strip()]
+# Saved REST API connections, the same rule.
+REST_API_ALLOWED_HOSTS = [
+    host.strip().lower() for host in os.getenv("REST_API_ALLOWED_HOSTS", "").split(",") if host.strip()
+]
 
 OPERATOR_DID = os.getenv("OPERATOR_DID", "did:web:example.org")
 

@@ -292,6 +292,36 @@ class ConnectionTestView(APIView):
         return Response({"ok": result.ok, "message": result.message, "details": result.details})
 
 
+class ConnectionSampleView(APIView):
+    """Read one answer through a saved connection and describe it (REST API wizard)."""
+
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
+    keycloak_scopes = {"POST": "pipeline:read"}
+
+    @swagger_auto_schema(operation_summary="Preview what a saved connection answers", tags=TAGS)
+    def post(self, request, connection_id):
+        user_id = _current_user(request)
+        if not user_id:
+            return _error("Could not determine current user", status.HTTP_401_UNAUTHORIZED)
+        connection = services.get_visible(user_id, connection_id)
+        if connection is None:
+            return _error("Connection not found.", status.HTTP_404_NOT_FOUND)
+        connector = get_connector(connection.connector_type)
+        if not hasattr(connector, "sample"):
+            return _error("This connection type has no preview.", status.HTTP_400_BAD_REQUEST)
+        try:
+            values = services.values_of(connection)
+        except AeadError:
+            return _error("Could not read the connection's saved secrets.", status.HTTP_500_INTERNAL_SERVER_ERROR)
+        result = connector.sample(
+            values,
+            str(request.data.get("path") or ""),
+            str(request.data.get("query") or ""),
+            str(request.data.get("rowsPath") or "") or None,
+        )
+        return Response({"ok": result.ok, "message": result.message, "details": result.details})
+
+
 class ConnectionDraftTestView(APIView):
     """Test settings before they are saved (the Test button in the Add form)."""
 

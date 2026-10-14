@@ -366,3 +366,105 @@ def update_fhir_template(xml_content, resource, search="", columns="", base_url=
         field.find("type").text = "String"
         fields.append(field)
     return ET.tostring(root, encoding="unicode")
+
+
+# The REST API template (Reading-Data-From-API.hpl) calls what these
+# parameters say; its fetch step re-checks every value at run time.
+API_TEMPLATE_PARAMETERS = (
+    "API_URL",
+    "API_PATH",
+    "API_QUERY",
+    "API_ROWS_PATH",
+    "API_NEXT_PATH",
+    "API_COLUMNS",
+    "API_CONNECTION",
+)
+API_ROW_JSON = "row_json"
+# A field path: keys separated by dots, each optionally indexed (data.items[0]).
+API_FIELD_SEGMENT = r"[^.\[\];=\s]+(?:\[\d+\])?"
+API_FIELD_PATH = re.compile(rf"^{API_FIELD_SEGMENT}(?:\.{API_FIELD_SEGMENT})*$")
+_API_COLUMN_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_API_PATH = re.compile(r"^[A-Za-z0-9._~!$&'()*+,;=:@%/-]*$")
+_API_DOT_SEGMENT = re.compile(r"(^|/)\.\.?(/|$)")
+
+
+def check_api_request(path, query):
+    """``(path, query)`` stripped, or ValueError when they could change where a request goes."""
+    path, query = str(path or "").strip(), str(query or "").strip()
+    if not _API_PATH.match(path) or path.startswith("/") or _API_DOT_SEGMENT.search(path):
+        raise ValueError("The path must be a path under the base URL, such as v1/indicators.")
+    if any(ch.isspace() for ch in query) or "#" in query or query.startswith("?"):
+        raise ValueError("The query must be parameters such as country=KEN&year=2026, with spaces written as %20.")
+    return path, query
+
+
+def api_columns(spec):
+    """``name=path;name=path`` as [(name, path)], refusing what the template would."""
+    columns, seen = [], {API_ROW_JSON}
+    for entry in [part for part in str(spec or "").split(";") if part]:
+        name, _, path = entry.partition("=")
+        if not _API_COLUMN_NAME.match(name) or not API_FIELD_PATH.match(path):
+            raise ValueError("The API column %r must look like name=path.to.field[0]" % entry)
+        if name in seen:
+            raise ValueError("The API column name %r is used twice or is reserved" % name)
+        seen.add(name)
+        columns.append((name, path))
+    return columns
+
+
+def update_api_template(
+    xml_content, path="", query="", rows_path="", next_path="", columns="", base_url=None, connection_key=None
+):
+    """Write the wizard's answers into a copy of the REST API template.
+
+    As for FHIR, the JSON reader needs its fields listed, so the chosen
+    columns are written there too.
+    """
+    root = ET.fromstring(xml_content)
+    if not _declares(root, API_TEMPLATE_PARAMETERS):
+        raise ValueError("This is not the REST API template: its parameters are missing")
+    path, query = check_api_request(path, query)
+    rows_path, next_path = str(rows_path or "").strip(), str(next_path or "").strip()
+    for label, value in (("rows path", rows_path), ("next page path", next_path)):
+        if value and not API_FIELD_PATH.match(value):
+            raise ValueError("The %s must look like data.items" % label)
+    chosen = api_columns(columns)
+    if connection_key is not None and not _FHIR_CONNECTION_KEY.match(connection_key):
+        raise ValueError("Invalid connection key")
+
+    values = {
+        "API_PATH": path,
+        "API_QUERY": query,
+        "API_ROWS_PATH": rows_path,
+        "API_NEXT_PATH": next_path,
+        "API_COLUMNS": ";".join(f"{name}={field}" for name, field in chosen),
+    }
+    if base_url:
+        parsed = urlsplit(base_url)
+        if parsed.scheme != "https" or not parsed.netloc or parsed.query or parsed.fragment:
+            raise ValueError("The API must be an https base address")
+        values["API_URL"] = base_url if base_url.endswith("/") else base_url + "/"
+    if connection_key is not None:
+        values["API_CONNECTION"] = connection_key
+    for parameter in root.findall("info/parameters/parameter"):
+        name = parameter.findtext("name")
+        if name in values:
+            default = parameter.find("default_value")
+            if default is None:
+                default = ET.SubElement(parameter, "default_value")
+            default.text = values[name]
+
+    reader = next((t for t in root.findall("transform") if t.findtext("type") == "JsonInput"), None)
+    fields = reader.find("fields") if reader is not None else None
+    if fields is None or fields.find("field") is None:
+        raise ValueError("The REST API template carries no JSON reader to configure")
+    model = fields.find("field")
+    for field in list(fields):
+        fields.remove(field)
+    for name in [API_ROW_JSON] + [name for name, _ in chosen]:
+        field = copy.deepcopy(model)
+        field.find("name").text = name
+        field.find("path").text = "$.rows[*].%s" % name
+        field.find("type").text = "String"
+        fields.append(field)
+    return ET.tostring(root, encoding="unicode")

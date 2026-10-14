@@ -121,6 +121,75 @@ class PublicationApprovalDecisionSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+def latest_organization_approval(publication):
+    """The organization-stage decision that made the publication live, or None.
+
+    The live list shows when the publication went live (SPEED-1286). SPEED-1285
+    snapshots ``approved_at`` on the publication itself; until then the moment
+    is derived from the approval decision record, which stamps ``decided_at``
+    when the publication moved to ``approved``.
+    """
+    approvals = [
+        decision
+        for decision in publication.approval_decisions.all()
+        if decision.stage == PublicationApprovalDecision.Stage.ORGANIZATION
+        and decision.decision == PublicationApprovalDecision.Decision.APPROVED
+    ]
+    if not approvals:
+        return None
+    return max(approvals, key=lambda decision: decision.decided_at)
+
+
+class LivePublicationSerializer(serializers.ModelSerializer):
+    """A live publication as the tenant's dataspace_manager sees it when
+    choosing one to withdraw (SPEED-1286).
+
+    Carries the revocation context a republisher needs — when it went live and
+    which rules (with their stable ids and authors) govern it — but no
+    reviewer identity: who approved it stays inside the decision records.
+    """
+
+    data_product = _DataProductSummarySerializer(read_only=True)
+    approved_at = serializers.SerializerMethodField(
+        help_text="When the organization reviewer approved the publication, or null for a legacy row."
+    )
+
+    class Meta:
+        model = DataspacePublication
+        fields = [
+            "id",
+            "asset_id",
+            "data_product",
+            "dataspace_id",
+            "visibility",
+            "revision",
+            "approved_at",
+            "description",
+            "rules",
+        ]
+        read_only_fields = fields
+
+    def get_approved_at(self, publication):
+        decision = latest_organization_approval(publication)
+        return decision.decided_at if decision is not None else None
+
+
+class RevokeRequestSerializer(serializers.Serializer):
+    """A ``dataspace_manager``'s request to withdraw a live publication.
+
+    The body carries a reason only, under the same rule as reject: a
+    withdrawal must come with a written reason the tenant can see
+    (ADR 2026-09-24 §3, SPEED-1286).
+    """
+
+    reason = serializers.CharField(required=False, allow_blank=True, default="")
+
+    def validate(self, attrs):
+        if not (attrs.get("reason") or "").strip():
+            raise serializers.ValidationError({"reason": "A reason is required when revoking a publication."})
+        return attrs
+
+
 # The only roles this endpoint may hand out: the two additive roles the
 # dataspace layer is built on (ADR 2026-09-24). Anything else — in
 # particular organization_admin or a platform role — is refused, so the
@@ -352,6 +421,8 @@ class PublicationDraftSerializer(serializers.ModelSerializer):
             "rules",
             "policy_template_ref",
             "published_at",
+            "revoked_at",
+            "revocation_reason",
             "sovereign_tenant",
             "latest_decision",
         ]
@@ -425,6 +496,13 @@ class TeamReviewPublicationSerializer(serializers.ModelSerializer):
             "sovereign_tenant",
         ]
         read_only_fields = fields
+
+
+class RevokeResponseSerializer(serializers.Serializer):
+    """The answer to a revoke: the publication as it stands afterwards.
+    Describes the response for the API docs (SPEED-1286)."""
+
+    publication = PublicationDraftSerializer(read_only=True)
 
 
 class TeamReviewDecisionResponseSerializer(serializers.Serializer):

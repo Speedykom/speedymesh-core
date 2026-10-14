@@ -62,6 +62,8 @@ class AuditLog(models.Model):
         ("DATASPACE_PUBLICATION_TEAM_REJECTED", "Dataspace Publication Rejected By Team"),
         ("DATASPACE_PUBLICATION_TEAM_REVIEW_DENIED", "Dataspace Publication Team Review Attempt Denied"),
         ("DATASPACE_PUBLICATION_WITHDRAWN", "Dataspace Publication Withdrawn By Its Drafter"),
+        ("DATASPACE_PUBLICATION_REVOKED", "Dataspace Publication Revoked"),
+        ("DATASPACE_PUBLICATION_REVOKE_DENIED", "Dataspace Publication Revoke Attempt Denied"),
         ("MCP_GRANT_CREATED", "MCP Grant Created"),
         ("MCP_GRANT_REVOKED", "MCP Grant Revoked"),
         ("MCP_GRANT_DENIED", "MCP Grant Denied"),

@@ -75,6 +75,11 @@
             "displayName": "Review a submitted dataspace publication as the owning team's team_admin"
           },
           {
+            "name": "dataspace-publication:revoke",
+            "iconUri": "",
+            "displayName": "Withdraw a live dataspace publication as its dataspace_manager"
+          },
+          {
             "name": "dataspace-role:update",
             "iconUri": "",
             "displayName": "Grant or revoke a tenant's dataspace roles"
@@ -105,12 +110,12 @@
           },
           {
             "name": "Dataspace Publication Approval",
-            "description": "Dataspace approval scopes for the tenant's dataspace_manager only (role + tenant Keycloak group membership). super_admin and organization_admin alone are excluded; separate from Data Product Management (SPEED-511, SPEED-1243).",
+            "description": "Dataspace approval scopes for the tenant's dataspace_manager only (role + tenant Keycloak group membership). super_admin and organization_admin alone are excluded; separate from Data Product Management (SPEED-511, SPEED-1243, SPEED-1286).",
             "type": "scope",
             "logic": "POSITIVE",
             "decisionStrategy": "AFFIRMATIVE",
             "config": {
-              "scopes": "[\"dataspace-publication:read\",\"dataspace-publication:approve\"]",
+              "scopes": "[\"dataspace-publication:read\",\"dataspace-publication:approve\",\"dataspace-publication:revoke\"]",
               "applyPolicies": "[\"dataspace_manager_policy\"]"
             }
           },

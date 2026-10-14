@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import Q
+from django.utils import timezone
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
@@ -12,7 +13,7 @@ from rest_framework.views import APIView
 
 from core.permissions import IsKeycloakAuthenticated
 from data_product.models import DataProduct
-from dataspace.models import DataspacePublication
+from dataspace.models import DataspacePublication, DataspaceTransfer
 from dataspace.policy_rules import build_policy_content, stamp_rules
 from tenant_mgmt.models import SovereignTenant
 from utils.audit_logger import audit_logger
@@ -31,11 +32,14 @@ from .serializers import (
     DATASPACE_ROLE_CHOICES,
     ApprovalDecisionRequestSerializer,
     DataspaceRoleGrantSerializer,
+    LivePublicationSerializer,
     PendingPublicationSerializer,
     PublicationApprovalDecisionSerializer,
     PublicationDraftCreateSerializer,
     PublicationDraftSerializer,
     PublicationDraftUpdateSerializer,
+    RevokeRequestSerializer,
+    RevokeResponseSerializer,
     TeamReviewDecisionRequestSerializer,
     TeamReviewDecisionResponseSerializer,
     TeamReviewPublicationSerializer,
@@ -304,6 +308,15 @@ class DecideApprovalView(APIView):
             return Response(
                 {"error": "You cannot approve or reject a publication whose team review you decided."},
                 status=status.HTTP_403_FORBIDDEN,
+            )
+
+        # A withdrawn publication is terminal (SPEED-1286): nothing decides it
+        # again, and the answer is the 409 every other act on a revoked
+        # publication gets, not the 400 of an already-decided one.
+        if publication.status == DataspacePublication.Status.REVOKED:
+            return Response(
+                {"error": "Publication has been revoked."},
+                status=status.HTTP_409_CONFLICT,
             )
 
         if publication.status != DataspacePublication.Status.PENDING_APPROVAL:
@@ -1086,7 +1099,9 @@ class PublicationDraftsView(APIView):
             "`approved` / `rejected`. A team review that asks for changes sends it to "
             "`changes_requested`; the drafter edits it and submits it again. While it is in "
             "`pending_team_review` or `changes_requested` the drafter can withdraw it "
-            "(`withdrawn`), which frees the product and dataspace for a new draft."
+            "(`withdrawn`), which frees the product and dataspace for a new draft. A live "
+            "publication can be revoked (`approved` → `revoked`); `revoked` is terminal — "
+            "to change a live offer, revoke it and publish a new one (SPEED-1286)."
         ),
         request_body=PublicationDraftCreateSerializer,
         responses={
@@ -1370,7 +1385,9 @@ class SubmitPublicationView(APIView):
             "Status flow: `draft` → (`pending_team_review` →) `pending_approval` → "
             "`approved` / `rejected`, with `changes_requested` → back to the drafter → submit "
             "again. While in `pending_team_review` or `changes_requested` the drafter can "
-            "withdraw it (`withdrawn`). Any other status answers 409."
+            "withdraw it (`withdrawn`). A live publication can be revoked (`approved` → "
+            "`revoked`); `revoked` is terminal — to change a live offer, revoke it and publish "
+            "a new one (SPEED-1286). Any other status answers 409."
         ),
         responses={
             200: openapi.Response("Publication submitted", PublicationDraftSerializer),
@@ -1838,3 +1855,188 @@ class DecideTeamReviewView(APIView):
                 "decision": PublicationApprovalDecisionSerializer(decision_record).data,
             }
         )
+
+
+# ---------------------------------------------------------------------------
+# Live publications and withdrawal (SPEED-1286)
+#
+# The Commit tier (ADR 2026-09-24 §3): a dataspace_manager of the tenant lists
+# the tenant's live publications and withdraws one with a reason. Revoking is
+# not rejecting: it ends a publication that was already live, and it does not
+# recall data already delivered or unmake agreements already signed. `revoked`
+# is terminal — to change a live offer the tenant revokes it and publishes a
+# new one (with a new asset ID and policy URN), never by editing the live one.
+# ---------------------------------------------------------------------------
+
+DATASPACE_LIVE_PUBLICATION_SCOPE = "dataspace-publication:read"
+
+# The withdrawal verb gets its own scope on the manager-only permission, so a
+# deployment can grant reading live publications without granting withdrawal
+# (SPEED-1286).
+DATASPACE_REVOKE_SCOPE = "dataspace-publication:revoke"
+
+
+class LivePublicationsView(APIView):
+    """Lists the tenant's live (``approved``) publications, newest first.
+
+    The ``dataspace_manager``'s starting point for withdrawal: only the
+    tenant's own live publications, never another tenant's. ``dataspace_user``
+    alone is refused, as for the approval queue.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated]
+    keycloak_scopes = {"GET": DATASPACE_LIVE_PUBLICATION_SCOPE}
+
+    @swagger_auto_schema(
+        operation_summary="List my tenant's live publications",
+        tags=["Dataspace"],
+        operation_description=(
+            "Returns the tenant's `approved` publications, newest first, as the "
+            "`dataspace_manager` sees them when choosing one to revoke. Each row carries "
+            "the asset id, the data product, the revision, when it went live and the "
+            "policy rules with their ids and authors. Scoped to the caller's tenant; "
+            "`dataspace_user` alone is refused (403)."
+        ),
+        responses={
+            200: openapi.Response("Live publications", LivePublicationSerializer(many=True)),
+            403: "Caller does not hold dataspace_manager",
+        },
+    )
+    def get(self, request):
+        keycloak_user_id = get_current_user_id(request)
+        if not keycloak_user_id:
+            return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
+
+        if DATASPACE_MANAGER_ROLE not in _caller_roles(request):
+            return Response(
+                {"error": "You do not hold the dataspace_manager role for any tenant."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        group_ids, group_names = _org_group_scope(keycloak_user_id)
+        publications = (
+            DataspacePublication.objects.filter(status=DataspacePublication.Status.APPROVED)
+            .filter(_tenant_scope_q(group_ids, group_names))
+            .select_related("data_product", "sovereign_tenant")
+            .prefetch_related("approval_decisions")
+            .distinct()
+            .order_by("-published_at", "-id")
+        )
+        return Response(LivePublicationSerializer(publications, many=True).data)
+
+
+class RevokePublicationView(APIView):
+    """Withdraws one of the tenant's live publications, with a reason.
+
+    Any ``dataspace_manager`` of the tenant may revoke — including the person
+    who approved or drafted it; the different-people rule applies to approval,
+    not to withdrawal (ADR 2026-09-24 §2). The status moves on a conditional
+    update, so two concurrent revokes cannot both win: the loser answers 409
+    and writes nothing. The publication looked up outside the caller's tenants
+    gets the same 404 as a missing id. Transfers accepted before the revoke
+    are untouched; the Adapter API refuses *new* ones from then on.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated]
+    keycloak_scopes = {"POST": DATASPACE_REVOKE_SCOPE}
+
+    @swagger_auto_schema(
+        operation_summary="Revoke a live publication",
+        tags=["Dataspace"],
+        operation_description=(
+            "Withdraws an `approved` publication: it moves to `revoked` (terminal) with "
+            "`revoked_at`, `revocation_reason` and the revoking manager recorded. The "
+            "Adapter API stops serving the asset and answers `409 asset-revoked` to new "
+            "transfers of it; transfers accepted earlier are untouched. `reason` is "
+            "required (400). A publication that is not `approved`, or was revoked first "
+            "by someone else, answers 409 and is not written (404 for another tenant's). "
+            "The caller's tenants are every organization they are directly a member of, as "
+            "for `pending-approvals/`. To change a live offer, revoke it and publish a new one."
+        ),
+        request_body=RevokeRequestSerializer,
+        responses={
+            200: openapi.Response("Publication revoked", RevokeResponseSerializer),
+            400: "Missing or blank reason",
+            403: "Caller does not hold dataspace_manager",
+            404: "Publication not found in the caller's tenant",
+            409: "Publication is not live (or was revoked first by someone else)",
+        },
+    )
+    def post(self, request, publication_id):
+        keycloak_user_id = get_current_user_id(request)
+        if not keycloak_user_id:
+            return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
+
+        if DATASPACE_MANAGER_ROLE not in _caller_roles(request):
+            return Response(
+                {"error": "You do not hold the dataspace_manager role for this tenant."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        group_ids, group_names = _org_group_scope(keycloak_user_id)
+        publication = (
+            DataspacePublication.objects.select_related("data_product", "sovereign_tenant")
+            .filter(_tenant_scope_q(group_ids, group_names))
+            .filter(pk=publication_id)
+            .first()
+        )
+
+        # Uniform answer: a publication outside the caller's tenants and a
+        # publication that does not exist are indistinguishable.
+        if publication is None:
+            return Response({"error": "Publication not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        body = RevokeRequestSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        reason = body.validated_data["reason"].strip()
+
+        tenant = publication.sovereign_tenant
+
+        with transaction.atomic():
+            # Conditional on the publication still being live: a concurrent
+            # revoke, or any other status, moves nothing and writes nothing.
+            revoked_at = timezone.now()
+            moved = DataspacePublication.objects.filter(
+                pk=publication.pk,
+                status=DataspacePublication.Status.APPROVED,
+            ).update(
+                status=DataspacePublication.Status.REVOKED,
+                revoked_at=revoked_at,
+                revoked_by_keycloak_id=keycloak_user_id,
+                revocation_reason=reason,
+            )
+            if not moved:
+                _audit_publication_event(
+                    "DATASPACE_PUBLICATION_REVOKE_DENIED",
+                    publication,
+                    keycloak_user_id,
+                    tenant=tenant,
+                    reason="not_live",
+                )
+                return Response(
+                    {"error": "Publication is not live."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+
+            running_transfers = (
+                DataspaceTransfer.objects.filter(publication=publication)
+                .exclude(state__in=DataspaceTransfer.TERMINAL_STATES)
+                .count()
+            )
+
+            publication.status = DataspacePublication.Status.REVOKED
+            publication.revoked_at = revoked_at
+            publication.revoked_by_keycloak_id = keycloak_user_id
+            publication.revocation_reason = reason
+
+            _audit_publication_event(
+                "DATASPACE_PUBLICATION_REVOKED",
+                publication,
+                keycloak_user_id,
+                tenant=tenant,
+                reason=reason,
+                asset_id=str(publication.asset_id),
+                running_transfers=running_transfers,
+            )
+
+        return Response({"publication": PublicationDraftSerializer(publication).data})

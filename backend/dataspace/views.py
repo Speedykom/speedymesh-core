@@ -839,16 +839,26 @@ class DataspaceTransferRequestView(AdapterAPIView):
             return self._accepted(existing)
 
         # Resolve the published asset. agreement_id is logged, not validated (§3.4).
-        pub = (
-            DataspacePublication.objects.select_related("data_product")
-            .filter(
-                asset_id=asset_id,
-                status=DataspacePublication.Status.APPROVED,
-                visibility=DataspacePublication.Visibility.LISTED,
+        # A withdrawn publication answers 409 `asset-revoked`, so a connector
+        # can tell "no longer published" from "never existed" (SPEED-1286,
+        # contract §3.4). Every other unpublished state — draft, in review,
+        # rejected, unlisted, unknown — still answers 404, so a draft's asset
+        # id never leaks.
+        pub = DataspacePublication.objects.select_related("data_product").filter(asset_id=asset_id).first()
+        if pub is not None and pub.status == DataspacePublication.Status.REVOKED:
+            return _problem(
+                409,
+                "asset-revoked",
+                "Asset no longer published",
+                f"Asset '{asset_id_raw}' is no longer published.",
+                request,
+                instance,
             )
-            .first()
-        )
-        if pub is None:
+        if (
+            pub is None
+            or pub.status != DataspacePublication.Status.APPROVED
+            or pub.visibility != DataspacePublication.Visibility.LISTED
+        ):
             return _problem(
                 404,
                 "asset-not-found",

@@ -117,6 +117,30 @@ class DataspacePublication(models.Model):
         related_name="publications",
         help_text="The sovereign tenant (independent DID/VC identity) this publication is attributed to, if any.",
     )
+    # Withdrawal (SPEED-1286): a live publication a dataspace_manager revoked.
+    # The three fields are written in the same transaction as the status move
+    # and stay internal to the tenant; the Adapter API never serves them.
+    # ``revoked_at`` is set exactly when the status becomes ``revoked``; the
+    # terminal state can never be reached again, so they never change after.
+    revoked_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="When a live publication was withdrawn by a dataspace_manager (SPEED-1286).",
+    )
+    revoked_by_keycloak_id = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        help_text=(
+            "Keycloak user id (sub) of the dataspace_manager who withdrew this publication. "
+            "Internal only: the publications view never returns it (SPEED-1286)."
+        ),
+    )
+    revocation_reason = models.TextField(
+        blank=True,
+        default="",
+        help_text="Why the publication was withdrawn. Shown to tenant members on the publications view (SPEED-1286).",
+    )
 
     class Meta:
         db_table = "dataproduct_dataspacepublication"

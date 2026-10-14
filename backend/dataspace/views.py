@@ -10,8 +10,8 @@ from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import URLValidator
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -86,6 +86,33 @@ def _parse_asset_id(value):
         return uuid.UUID(str(value).removeprefix(ASSET_URN_PREFIX))
     except (ValueError, AttributeError):
         return None
+
+
+# A publication is served on the Adapter API only when it is approved, listed
+# and attributed to a tenant that has a DID: the catalogue must name the
+# publishing organization, and a host DID may never stand in for it
+# (SPEED-1287, ADR 2026-09-24 §7). The queryset predicate and
+# ``_tenant_did`` must agree on what "has a DID" means.
+_NO_TENANT_DID = Q(sovereign_tenant__isnull=True) | Q(sovereign_tenant__did__isnull=True) | Q(sovereign_tenant__did="")
+
+
+def _tenant_did(publication) -> str:
+    """The publishing tenant's DID, or "" when it has none (SPEED-1287)."""
+    tenant = publication.sovereign_tenant
+    return (tenant.did or "") if tenant else ""
+
+
+def _warn_unserved_missing_tenant_did(publication):
+    """Warn that a publication is withheld because its tenant has no DID.
+
+    The publication and tenant IDs only, never the tenant name (SPEED-1287).
+    """
+    logger.warning(
+        "Dataspace publication %s (asset %s) is not served on the Adapter API: its tenant %s has no DID",
+        publication.pk,
+        publication.asset_id,
+        publication.sovereign_tenant_id,
+    )
 
 
 def _transfer_body(transfer):
@@ -396,7 +423,7 @@ class AdapterAPIView(APIView):
 
 
 class DataspaceAssetSerializer(serializers.ModelSerializer):
-    id = serializers.UUIDField(source="asset_id", read_only=True)
+    id = serializers.SerializerMethodField()
     title = serializers.CharField(source="data_product.name")
     policy_id = serializers.SerializerMethodField()
     modified = serializers.DateTimeField(source="published_at")
@@ -404,21 +431,29 @@ class DataspaceAssetSerializer(serializers.ModelSerializer):
     participant_did = serializers.SerializerMethodField()
     operator_did = serializers.SerializerMethodField()
 
+    def get_id(self, obj):
+        # The stable asset URN, the same identifier the detail and policy
+        # routes accept unchanged (contract §3.1, SPEED-1287).
+        return f"{ASSET_URN_PREFIX}{obj.asset_id}"
+
     def get_policy_id(self, obj):
         # The policy URN the policy endpoint serves as the document's uid
         # (contract §3.1: policy_id is required and stable per asset version).
         return policy_urn(obj.asset_id)
 
     def get_publisher_did(self, obj):
-        # TODO(v1.1): resolve per-publisher DID from tenant config
-        return settings.OPERATOR_DID
+        # The publishing organization's DID (ADR 2026-09-24 §7): the tenant,
+        # never the host. Only DID-bearing publications are served (SPEED-1287).
+        return obj.sovereign_tenant.did
 
     def get_participant_did(self, obj):
-        # TODO(v1.1): resolve per-participant DID; same as publisher in v1.0-draft
-        return settings.OPERATOR_DID
+        # The participant the catalogue is served to is the publishing tenant
+        # in v1.0-draft (ADR 2026-08-13 §4, SPEED-1287).
+        return obj.sovereign_tenant.did
 
     def get_operator_did(self, obj):
-        # TODO(v1.1): resolve per-operator DID; same as publisher in v1.0-draft
+        # The platform host's DID (ADR 2026-09-24 §7): distinct from the
+        # tenant's publisher/participant DIDs (SPEED-1287).
         return settings.OPERATOR_DID
 
     class Meta:
@@ -450,8 +485,12 @@ class DataspaceAssetsView(AdapterAPIView):
         operation_summary="List published dataspace assets",
         tags=["Dataspace"],
         operation_description=(
-            "Returns all approved, listed publications as dataspace assets. "
-            "Filter by dataspace ID and paginate with cursors."
+            "Returns all approved, listed publications of tenants that have a DID, as dataspace "
+            "assets. Each asset names its publishing organization: `publisher_did` and "
+            "`participant_did` are the tenant's DID, `operator_did` is the platform host's. "
+            "Asset `id` values are URNs (`urn:uuid:<uuid>`), usable unchanged on the detail "
+            "and policy routes. Filter by dataspace ID or participant DID and paginate with "
+            "cursors."
         ),
         manual_parameters=[
             openapi.Parameter(
@@ -460,6 +499,13 @@ class DataspaceAssetsView(AdapterAPIView):
                 type=openapi.TYPE_STRING,
                 required=False,
                 description="Filter by dataspace ID",
+            ),
+            openapi.Parameter(
+                "participant",
+                openapi.IN_QUERY,
+                type=openapi.TYPE_STRING,
+                required=False,
+                description="Filter by participant DID (the publishing tenant's DID); an unknown DID returns an empty page",
             ),
             openapi.Parameter(
                 "limit",
@@ -472,13 +518,32 @@ class DataspaceAssetsView(AdapterAPIView):
         responses={200: openapi.Response("Paginated list of dataspace assets")},
     )
     def get(self, request):
-        qs = DataspacePublication.objects.filter(
-            status=DataspacePublication.Status.APPROVED,
-            visibility=DataspacePublication.Visibility.LISTED,
-        ).select_related("data_product", "published_by")
+        qs = (
+            DataspacePublication.objects.filter(
+                status=DataspacePublication.Status.APPROVED,
+                visibility=DataspacePublication.Visibility.LISTED,
+            )
+            .exclude(_NO_TENANT_DID)
+            .select_related("data_product", "published_by", "sovereign_tenant")
+        )
         dataspace = request.query_params.get("dataspace")
         if dataspace:
             qs = qs.filter(dataspace_id=dataspace)
+        participant = request.query_params.get("participant")
+        if participant:
+            qs = qs.filter(sovereign_tenant__did=participant)
+
+        # A publication withheld for a missing tenant DID disappears from the
+        # list without a trace unless it is logged (SPEED-1287).
+        for publication in (
+            DataspacePublication.objects.filter(
+                status=DataspacePublication.Status.APPROVED,
+                visibility=DataspacePublication.Visibility.LISTED,
+            )
+            .filter(_NO_TENANT_DID)
+            .only("id", "asset_id", "sovereign_tenant_id")
+        ):
+            _warn_unserved_missing_tenant_did(publication)
 
         paginator = DataspaceAssetCursorPagination()
         page = paginator.paginate_queryset(qs, request)
@@ -492,7 +557,9 @@ class AssetPolicyView(AdapterAPIView):
         tags=["Dataspace"],
         operation_description=(
             "Returns the ODRL policy document governing access to the asset. "
-            "Only policies for approved publications can be retrieved. "
+            "The asset id may be sent as its URN (`urn:uuid:<uuid>`) or as a bare UUID. "
+            "Only policies for approved publications of tenants that have a DID can be "
+            "retrieved. "
             "The document includes a JsonWebSignature2020 proof block signed with "
             "the operator's private key (when DATASPACE_SIGNING_KEY_PEM is configured), "
             "allowing consumers to verify the policy has not been tampered with. "
@@ -508,14 +575,25 @@ class AssetPolicyView(AdapterAPIView):
     )
     def get(self, request, asset_id):
         req_id = _request_id(request)
+        # The path carries the id as sent: a malformed one answers a problem
+        # 404 that echoes it, never an HTML page (SPEED-1287).
+        parsed_asset_id = _parse_asset_id(asset_id)
 
-        try:
-            pub = DataspacePublication.objects.select_related("data_product").get(
-                asset_id=asset_id,
-                status=DataspacePublication.Status.APPROVED,
-                visibility=DataspacePublication.Visibility.LISTED,
+        pub = None
+        if parsed_asset_id is not None:
+            pub = (
+                DataspacePublication.objects.select_related("data_product", "sovereign_tenant")
+                .filter(
+                    asset_id=parsed_asset_id,
+                    status=DataspacePublication.Status.APPROVED,
+                    visibility=DataspacePublication.Visibility.LISTED,
+                )
+                .first()
             )
-        except DataspacePublication.DoesNotExist:
+            if pub is not None and not _tenant_did(pub):
+                _warn_unserved_missing_tenant_did(pub)
+                pub = None
+        if pub is None:
             return _problem_response(
                 404,
                 "policy-not-found",
@@ -572,6 +650,9 @@ class DataspaceAssetSelfDescriptionSerializer(serializers.ModelSerializer):
 
         keywords = [t.name for t in dp.tags.all()]
 
+        # The publishing organization is the tenant (ADR 2026-08-13 §4): its
+        # DID and name, never the host's (SPEED-1287).
+        tenant = pub.sovereign_tenant
         doc = {
             "@context": _DCAT_CONTEXT,
             "@type": "dcat:Dataset",
@@ -583,7 +664,8 @@ class DataspaceAssetSelfDescriptionSerializer(serializers.ModelSerializer):
             "dcat:version": dp.version,
             "dct:publisher": {
                 "@type": "foaf:Agent",
-                "@id": settings.OPERATOR_DID,
+                "@id": tenant.did,
+                "foaf:name": tenant.org_name,
             },
             "dcat:distribution": distributions,
         }
@@ -593,8 +675,11 @@ class DataspaceAssetSelfDescriptionSerializer(serializers.ModelSerializer):
         if dp.domain_id:
             doc["dcat:theme"] = dp.domain.name
         # Every publication carries a built policy; its URN is the one the
-        # policy endpoint serves (contract §3.2/§3.3, SPEED-1267 review).
+        # policy endpoint serves (contract §3.2/§3.3, SPEED-1267 review). The
+        # top-level policy_id links the self-description to that policy
+        # without a second call (contract §3.2, SPEED-1287).
         doc["odrl:hasPolicy"] = {"@id": policy_urn(pub.asset_id)}
+        doc["policy_id"] = policy_urn(pub.asset_id)
 
         return doc
 
@@ -609,7 +694,12 @@ class DataspaceAssetDetailView(AdapterAPIView):
         tags=["Dataspace"],
         operation_description=(
             "Returns the full DCAT v3 self-description of a published dataspace asset as JSON-LD. "
-            "Returns 404 if the asset does not exist or is not approved and listed."
+            "The asset id may be sent as its URN (`urn:uuid:<uuid>`, as returned by the asset "
+            "list) or as a bare UUID; anything else answers a 404 problem. "
+            "`dct:publisher` names the publishing organization (the tenant's DID and name), and "
+            "the top-level `policy_id` links the asset to its policy. "
+            "Returns 404 if the asset does not exist, is not approved and listed, or belongs to "
+            "a tenant without a DID."
         ),
         responses={
             200: openapi.Response("DCAT v3 JSON-LD self-description"),
@@ -617,14 +707,35 @@ class DataspaceAssetDetailView(AdapterAPIView):
         },
     )
     def get(self, request, asset_id):
-        pub = get_object_or_404(
-            DataspacePublication.objects.select_related(
-                "data_product", "data_product__domain", "published_by"
-            ).prefetch_related("data_product__tags"),
-            asset_id=asset_id,
-            status=DataspacePublication.Status.APPROVED,
-            visibility=DataspacePublication.Visibility.LISTED,
-        )
+        # The path carries the id as sent: a malformed one answers a problem
+        # 404 that echoes it, never an HTML page (SPEED-1287).
+        parsed_asset_id = _parse_asset_id(asset_id)
+
+        pub = None
+        if parsed_asset_id is not None:
+            pub = (
+                DataspacePublication.objects.select_related(
+                    "data_product", "data_product__domain", "published_by", "sovereign_tenant"
+                )
+                .prefetch_related("data_product__tags")
+                .filter(
+                    asset_id=parsed_asset_id,
+                    status=DataspacePublication.Status.APPROVED,
+                    visibility=DataspacePublication.Visibility.LISTED,
+                )
+                .first()
+            )
+            if pub is not None and not _tenant_did(pub):
+                _warn_unserved_missing_tenant_did(pub)
+                pub = None
+        if pub is None:
+            return _problem_response(
+                404,
+                "asset-not-found",
+                "Asset not found",
+                f"No published asset found for asset_id '{asset_id}'.",
+                _request_id(request),
+            )
         serializer = DataspaceAssetSelfDescriptionSerializer(pub)
         return Response(serializer.data, content_type="application/ld+json")
 
@@ -843,8 +954,13 @@ class DataspaceTransferRequestView(AdapterAPIView):
         # can tell "no longer published" from "never existed" (SPEED-1286,
         # contract §3.4). Every other unpublished state — draft, in review,
         # rejected, unlisted, unknown — still answers 404, so a draft's asset
-        # id never leaks.
-        pub = DataspacePublication.objects.select_related("data_product").filter(asset_id=asset_id).first()
+        # id never leaks. So does an approved asset whose tenant has no DID:
+        # the catalogue must name the publisher (SPEED-1287).
+        pub = (
+            DataspacePublication.objects.select_related("data_product", "sovereign_tenant")
+            .filter(asset_id=asset_id)
+            .first()
+        )
         if pub is not None and pub.status == DataspacePublication.Status.REVOKED:
             return _problem(
                 409,
@@ -854,11 +970,15 @@ class DataspaceTransferRequestView(AdapterAPIView):
                 request,
                 instance,
             )
-        if (
-            pub is None
-            or pub.status != DataspacePublication.Status.APPROVED
-            or pub.visibility != DataspacePublication.Visibility.LISTED
-        ):
+        served = (
+            pub is not None
+            and pub.status == DataspacePublication.Status.APPROVED
+            and pub.visibility == DataspacePublication.Visibility.LISTED
+        )
+        if served and not _tenant_did(pub):
+            _warn_unserved_missing_tenant_did(pub)
+            served = False
+        if not served:
             return _problem(
                 404,
                 "asset-not-found",

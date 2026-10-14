@@ -1,5 +1,6 @@
 from collections.abc import Mapping
 
+from django.db.models import Prefetch
 from rest_framework import serializers
 
 from dataspace.models import DataspacePublication
@@ -18,9 +19,64 @@ class _SovereignTenantSummarySerializer(serializers.Serializer):
     org_name = serializers.CharField()
 
 
+class _TeamDecisionSerializer(serializers.ModelSerializer):
+    """What the organization reviewer sees of the team stage: who, when, and the
+    comment the team reviewer left for them. The comment is for the organization
+    reviewer only, so this serializer is used on the organization side alone
+    (SPEED-1274)."""
+
+    class Meta:
+        model = PublicationApprovalDecision
+        fields = ["decided_by_keycloak_user_id", "decided_at", "comment"]
+        read_only_fields = fields
+
+
+# Attribute the pending-approvals queries prefetch the team decisions into, so
+# a list of rows costs one extra query rather than one per row.
+_TEAM_DECISIONS_ATTR = "team_decisions"
+
+
+def with_team_decisions(queryset):
+    """Prefetch each publication's team-stage decisions, newest first."""
+    return queryset.prefetch_related(
+        Prefetch(
+            "approval_decisions",
+            queryset=PublicationApprovalDecision.objects.filter(stage=PublicationApprovalDecision.Stage.TEAM).order_by(
+                "-decided_at"
+            ),
+            to_attr=_TEAM_DECISIONS_ATTR,
+        )
+    )
+
+
+def latest_team_decision(publication):
+    """The latest team-stage decision on the publication's *current* revision.
+
+    An approval applies to a specific version (ADR §5), so a team decision taken
+    on an earlier revision says nothing about this one.
+    """
+    prefetched = getattr(publication, _TEAM_DECISIONS_ATTR, None)
+    if prefetched is not None:
+        return next((d for d in prefetched if d.publication_revision == publication.revision), None)
+    return (
+        publication.approval_decisions.filter(
+            stage=PublicationApprovalDecision.Stage.TEAM,
+            publication_revision=publication.revision,
+        )
+        .order_by("-decided_at")
+        .first()
+    )
+
+
 class PendingPublicationSerializer(serializers.ModelSerializer):
     data_product = _DataProductSummarySerializer(read_only=True)
     sovereign_tenant = _SovereignTenantSummarySerializer(read_only=True)
+    team_decision = serializers.SerializerMethodField(
+        help_text=(
+            "The team reviewer's decision on this revision (who, when and the comment left for "
+            "the organization reviewer), or null when team review did not take part."
+        )
+    )
 
     class Meta:
         model = DataspacePublication
@@ -34,8 +90,13 @@ class PendingPublicationSerializer(serializers.ModelSerializer):
             "published_at",
             "sovereign_tenant",
             "policy_template_ref",
+            "team_decision",
         ]
         read_only_fields = fields
+
+    def get_team_decision(self, publication):
+        decision = latest_team_decision(publication)
+        return _TeamDecisionSerializer(decision).data if decision is not None else None
 
 
 class PublicationApprovalDecisionSerializer(serializers.ModelSerializer):
@@ -50,6 +111,8 @@ class PublicationApprovalDecisionSerializer(serializers.ModelSerializer):
             "stage",
             "decision",
             "reason",
+            "comment",
+            "publication_revision",
             "decided_by_keycloak_user_id",
             "sovereign_tenant_id_snapshot",
             "sovereign_tenant_org_name_snapshot",
@@ -92,6 +155,41 @@ class ApprovalDecisionRequestSerializer(serializers.Serializer):
         # tenant approval authority.
         if attrs["decision"] == "rejected" and not (attrs.get("reason") or "").strip():
             raise serializers.ValidationError({"reason": "A reason is required when rejecting a publication."})
+        return attrs
+
+
+TEAM_REVIEW_DECISIONS = ("approved", "changes_requested", "rejected")
+
+
+class TeamReviewDecisionRequestSerializer(serializers.Serializer):
+    """A team reviewer's decision: ``decision``, a ``reason`` and an optional ``comment``.
+
+    The team reviewer reviews; they do not write policy (ADR 2026-09-24 §3). To
+    change a rule they ask for changes and the drafter edits it. So the body
+    carries no rule or metadata field, and a body that does is refused with a
+    400 rather than having those fields silently ignored.
+
+    ``reason`` is shown to the drafter and is required when asking for changes
+    or rejecting. ``comment`` is for the organization reviewer only.
+    """
+
+    decision = serializers.ChoiceField(choices=TEAM_REVIEW_DECISIONS)
+    reason = serializers.CharField(required=False, allow_blank=True, default="")
+    comment = serializers.CharField(required=False, allow_blank=True, default="")
+
+    def validate(self, attrs):
+        unexpected = sorted(set(self.initial_data) - set(self.fields))
+        if unexpected:
+            raise serializers.ValidationError(
+                {
+                    field: "A team review carries only a decision, a reason and a comment; it cannot change the publication."
+                    for field in unexpected
+                }
+            )
+        if attrs["decision"] != "approved" and not (attrs.get("reason") or "").strip():
+            raise serializers.ValidationError(
+                {"reason": "A reason is required when asking for changes or rejecting a publication."}
+            )
         return attrs
 
 
@@ -198,11 +296,47 @@ class PublicationDraftUpdateSerializer(serializers.Serializer):
         return attrs
 
 
+class _LatestDecisionSerializer(serializers.ModelSerializer):
+    """Why a publication came back or was refused, as its drafter sees it.
+
+    Deliberately has no ``comment`` and no reviewer identity: the team
+    reviewer's comment is for the organization reviewer only (SPEED-1274).
+    """
+
+    class Meta:
+        model = PublicationApprovalDecision
+        fields = ["stage", "decision", "reason", "publication_revision", "decided_at"]
+        read_only_fields = fields
+
+
+# The outcomes a drafter has to act on or understand: a request for changes
+# sends the publication back to be edited, a rejection ends it.
+_DRAFTER_VISIBLE_DECISIONS = (
+    PublicationApprovalDecision.Decision.CHANGES_REQUESTED,
+    PublicationApprovalDecision.Decision.REJECTED,
+)
+
+# A drafter-visible decision is only current while the publication is still in
+# the drafter's hands. After a resubmit the publication is under review again
+# as a new revision, so the previous revision's "changes requested" must not
+# keep showing (SPEED-1274 review).
+_DRAFTER_VISIBLE_STATUSES = (
+    DataspacePublication.Status.CHANGES_REQUESTED,
+    DataspacePublication.Status.REJECTED,
+)
+
+
 class PublicationDraftSerializer(serializers.ModelSerializer):
     """The drafter-facing view of a publication: metadata, status and rules."""
 
     data_product = _DataProductSummarySerializer(read_only=True)
     sovereign_tenant = _SovereignTenantSummarySerializer(read_only=True)
+    latest_decision = serializers.SerializerMethodField(
+        help_text=(
+            "The latest decision's stage, outcome and reason when it asked for changes or rejected "
+            "the publication, otherwise null. The team reviewer's comment is never included."
+        )
+    )
 
     class Meta:
         model = DataspacePublication
@@ -219,8 +353,23 @@ class PublicationDraftSerializer(serializers.ModelSerializer):
             "policy_template_ref",
             "published_at",
             "sovereign_tenant",
+            "latest_decision",
         ]
         read_only_fields = fields
+
+    def get_latest_decision(self, publication):
+        # A decision belongs to the revision it decided and stops applying as
+        # soon as the drafter edits and resubmits the publication.
+        if publication.status not in _DRAFTER_VISIBLE_STATUSES:
+            return None
+        # ``all()`` reads the prefetch cache when a list view set one up.
+        decisions = list(publication.approval_decisions.all())
+        if not decisions:
+            return None
+        latest = max(decisions, key=lambda decision: decision.decided_at)
+        if latest.decision not in _DRAFTER_VISIBLE_DECISIONS:
+            return None
+        return _LatestDecisionSerializer(latest).data
 
 
 class _PublicationSummarySerializer(serializers.Serializer):
@@ -242,3 +391,45 @@ class _PublishableProductSerializer(serializers.Serializer):
     access_type = serializers.CharField()
     domain = serializers.CharField(allow_null=True)
     publications = _PublicationSummarySerializer(many=True)
+
+
+class TeamReviewPublicationSerializer(serializers.ModelSerializer):
+    """A publication waiting for team review, as the owning team's admin sees it.
+
+    Carries what the reviewer needs to judge it: the drafter's user id (so a
+    client can tell a publication the reviewer drafted, which they cannot
+    decide; their own submissions normally skip team review), the
+    revision, the structured rules with their ids and authors, and the metadata.
+    The team reviewer sees the rules but never edits them (ADR §3).
+    """
+
+    data_product = _DataProductSummarySerializer(read_only=True)
+    sovereign_tenant = _SovereignTenantSummarySerializer(read_only=True)
+    drafted_by_keycloak_user_id = serializers.CharField(source="published_by_keycloak_id", read_only=True)
+
+    class Meta:
+        model = DataspacePublication
+        fields = [
+            "id",
+            "data_product",
+            "dataspace_id",
+            "asset_id",
+            "visibility",
+            "status",
+            "description",
+            "revision",
+            "rules",
+            "policy_template_ref",
+            "drafted_by_keycloak_user_id",
+            "published_at",
+            "sovereign_tenant",
+        ]
+        read_only_fields = fields
+
+
+class TeamReviewDecisionResponseSerializer(serializers.Serializer):
+    """The answer to a team decision: the publication as it stands afterwards and
+    the team-stage decision record. Describes the response for the API docs."""
+
+    publication = TeamReviewPublicationSerializer(read_only=True)
+    decision = PublicationApprovalDecisionSerializer(read_only=True)

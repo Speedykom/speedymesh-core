@@ -1,4 +1,5 @@
 import logging
+from dataclasses import dataclass
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
@@ -22,6 +23,7 @@ from utils.keycloak_auth import (
     get_current_user_organizations,
     get_keycloak_admin,
     get_recorded_organization_admin_id,
+    get_recorded_team_admin_id,
 )
 
 from .models import PublicationApprovalDecision
@@ -34,8 +36,13 @@ from .serializers import (
     PublicationDraftCreateSerializer,
     PublicationDraftSerializer,
     PublicationDraftUpdateSerializer,
+    TeamReviewDecisionRequestSerializer,
+    TeamReviewDecisionResponseSerializer,
+    TeamReviewPublicationSerializer,
     _PublishableProductSerializer,
+    with_team_decisions,
 )
+from .team_review import team_review_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -91,18 +98,16 @@ def _org_group_scope(user_id):
     return group_ids, group_names
 
 
-def _organization_scope(admin, user_id):
-    """The organizations a user belongs to, direct or through a team.
+def _organization_groups(admin, user_id):
+    """The organizations a user belongs to, direct or through a team, as groups.
 
-    Returns a dict of top-level group path -> organization name, or ``None``
-    when Keycloak cannot be read, so callers fail closed. People sit either
-    in the organization group itself or in one of its teams
-    (``/organization/team``), so the top level of each group path is the
-    organization — the same reading ``may_administer_team`` uses for teams.
-    The Governance Group is a top-level group that is not an organization.
-
-    Kept separate from ``_org_group_scope`` on purpose: the approval views
-    keep their direct-membership semantics, which is its own decision.
+    Returns a dict of top-level group path -> the organization's Keycloak group
+    (``id``, ``name``, ``path``), or ``None`` when Keycloak cannot be read, so
+    callers fail closed. People sit either in the organization group itself or
+    in one of its teams (``/organization/team``), so the top level of each
+    group path is the organization — the same reading ``may_administer_team``
+    uses for teams. The Governance Group is a top-level group that is not an
+    organization.
     """
     try:
         user_groups = admin.get_user_groups(user_id) or []
@@ -110,21 +115,36 @@ def _organization_scope(admin, user_id):
     except Exception:
         return None
 
-    names_by_path = {
-        str(group.get("path")): str(group.get("name"))
+    organizations_by_path = {
+        str(group.get("path")): group
         for group in organizations
         if group.get("path") and group.get("name") and group.get("name") != GOVERNANCE_GROUP
     }
 
-    scope = {}
+    groups = {}
     for group in user_groups:
         parts = str(group.get("path") or "").split("/")
         if len(parts) < 2 or not parts[1]:
             continue
         top_level = f"/{parts[1]}"
-        if top_level in names_by_path:
-            scope[top_level] = names_by_path[top_level]
-    return scope
+        if top_level in organizations_by_path:
+            groups[top_level] = organizations_by_path[top_level]
+    return groups
+
+
+def _organization_scope(admin, user_id):
+    """The organizations a user belongs to, direct or through a team.
+
+    Returns a dict of top-level group path -> organization name, or ``None``
+    when Keycloak cannot be read, so callers fail closed.
+
+    Kept separate from ``_org_group_scope`` on purpose: the approval views
+    keep their direct-membership semantics, which is its own decision.
+    """
+    groups = _organization_groups(admin, user_id)
+    if groups is None:
+        return None
+    return {path: str(group.get("name")) for path, group in groups.items()}
 
 
 def _tenant_scope_q(group_ids, group_names):
@@ -160,6 +180,21 @@ def _is_drafter(publication, user_id):
     return str(user_id) in drafter_ids
 
 
+def _made_the_team_decision(publication, user_id):
+    """Whether ``user_id`` made a team-stage decision on the publication's current revision.
+
+    The organization reviewer is neither the drafter nor the team reviewer
+    (ADR 2026-09-24 §4). Only the team decision on the *current* revision
+    counts: an earlier revision's reviewer reviewed a different version.
+    Comparisons use user ids, never display names.
+    """
+    return publication.approval_decisions.filter(
+        stage=PublicationApprovalDecision.Stage.TEAM,
+        publication_revision=publication.revision,
+        decided_by_keycloak_user_id=str(user_id),
+    ).exists()
+
+
 class PendingApprovalsView(APIView):
     """Lists the pending publications the caller may decide.
 
@@ -185,7 +220,7 @@ class PendingApprovalsView(APIView):
             )
 
         group_ids, group_names = _org_group_scope(keycloak_user_id)
-        publications = (
+        publications = with_team_decisions(
             DataspacePublication.objects.filter(
                 status=DataspacePublication.Status.PENDING_APPROVAL,
             )
@@ -217,7 +252,11 @@ class DecideApprovalView(APIView):
             resource_type="dataspace_publication",
             resource_id=publication.asset_id,
             user_id=keycloak_user_id,
-            metadata={"reason": reason, "dataspace_id": publication.dataspace_id},
+            metadata={
+                "reason": reason,
+                "dataspace_id": publication.dataspace_id,
+                "revision": publication.revision,
+            },
         )
 
     def post(self, request, publication_id):
@@ -257,6 +296,16 @@ class DecideApprovalView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        # Different people at each stage (ADR §4): the organization reviewer is
+        # also not the team reviewer who decided this revision. Refused before
+        # the status check for the same reason as the drafter check above.
+        if _made_the_team_decision(publication, keycloak_user_id):
+            self._audit_denied(publication, keycloak_user_id, reason="team_reviewer_cannot_decide")
+            return Response(
+                {"error": "You cannot approve or reject a publication whose team review you decided."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         if publication.status != DataspacePublication.Status.PENDING_APPROVAL:
             return Response(
                 {"error": "Publication is not pending approval."},
@@ -279,10 +328,12 @@ class DecideApprovalView(APIView):
                     publication=publication,
                     action_type=ACTION_TYPE,
                     # This endpoint is the organization-review stage; the team
-                    # stage and the per-version decisions come later (ADR §3).
+                    # stage has its own endpoint (ADR §3).
                     stage=PublicationApprovalDecision.Stage.ORGANIZATION,
                     decision=decision,
                     reason=reason,
+                    # An approval applies to a specific version (ADR §5).
+                    publication_revision=publication.revision,
                     publication_asset_id_snapshot=publication.asset_id,
                     publication_dataspace_id_snapshot=publication.dataspace_id,
                     decided_by_keycloak_user_id=keycloak_user_id,
@@ -535,7 +586,7 @@ class DataspaceRoleGrantsView(APIView):
 DATASPACE_USER_ROLE = "dataspace_user"
 
 # One UMA scope covers the drafting surface: list/detail, the eligible
-# products list, create, edit, submit and discard. It is granted to
+# products list, create, edit, submit, withdraw and discard. It is granted to
 # dataspace_user only, and every view still re-checks the role and ownership.
 DATASPACE_DRAFTING_SCOPE = "dataspace-publication:draft"
 
@@ -544,21 +595,50 @@ _DRAFTING_EVENT_TYPES = {
     "created": "DATASPACE_PUBLICATION_DRAFT_CREATED",
     "submitted": "DATASPACE_PUBLICATION_SUBMITTED",
     "discarded": "DATASPACE_PUBLICATION_DRAFT_DISCARDED",
+    "withdrawn": "DATASPACE_PUBLICATION_WITHDRAWN",
 }
 
 # Non-draft publications of the caller's tenant are visible to every
-# dataspace_user of that tenant; drafts only to their drafter.
+# dataspace_user of that tenant; drafts only to their drafter. A publication a
+# team reviewer sent back (changes_requested) is the tenant's like any other
+# once it has been submitted (SPEED-1274).
 _NON_DRAFT_STATUSES = (
+    DataspacePublication.Status.PENDING_TEAM_REVIEW,
+    DataspacePublication.Status.CHANGES_REQUESTED,
     DataspacePublication.Status.PENDING_APPROVAL,
     DataspacePublication.Status.APPROVED,
     DataspacePublication.Status.REJECTED,
     DataspacePublication.Status.REVOKED,
+    DataspacePublication.Status.WITHDRAWN,
+)
+
+# The drafter edits and submits a publication in either of these the same way.
+# Discarding stays draft-only: a publication that has been submitted once is on
+# the record and is not deleted.
+_EDITABLE_STATUSES = (
+    DataspacePublication.Status.DRAFT,
+    DataspacePublication.Status.CHANGES_REQUESTED,
+)
+
+# The drafter may take back a submitted publication while it is still inside
+# the Prepare tier, which the ADR calls internal and reversible (ADR 2026-09-24
+# §3): waiting for the team's decision, or sent back by it. Both statuses are
+# open, and nobody but the drafter can move them on (only the team admin
+# decides, only pending_team_review, and never when the team has no recorded
+# admin), so without this a drafter who walks away blocks the
+# product/dataspace pair for good (SPEED-1274 review). It goes to the terminal
+# ``withdrawn`` status rather than being deleted, so the publication and its
+# team decisions stay on the record. Once it reaches organization review
+# (pending_approval) it is the dataspace_manager's to decide.
+_WITHDRAWABLE_STATUSES = (
+    DataspacePublication.Status.PENDING_TEAM_REVIEW,
+    DataspacePublication.Status.CHANGES_REQUESTED,
 )
 
 # A product/dataspace pair may have at most one publication still in play.
-# Until versioned approval lands (SPEED-1259), a second one could only
-# collide at decision time with the unique-approved constraint. The open
-# statuses live on the model, shared with the partial unique constraint.
+# The open statuses live on the model (DataspacePublication.OPEN_STATUSES),
+# shared with the partial unique constraint, so the view's conflict check and
+# the unique index can never disagree.
 _OPEN_PUBLICATION_CONFLICT = (
     "A publication for this data product and dataspace is already a draft, under review or approved."
 )
@@ -608,6 +688,23 @@ def _require_dataspace_user(request):
     return None
 
 
+def _sovereign_tenant_for_organization(organization):
+    """The sovereign tenant of an organization's Keycloak group, or ``None``."""
+    tenant = None
+    organization_id = str(organization.get("id") or "")
+    if organization_id:
+        tenant = SovereignTenant.objects.filter(keycloak_group_id=organization_id).order_by("created_at").first()
+    if tenant is None:
+        # Tenants provisioned before the group link existed are matched by
+        # name, the same fallback the approval queries use.
+        tenant = (
+            SovereignTenant.objects.filter(keycloak_group_id="", org_name=str(organization.get("name") or ""))
+            .order_by("created_at")
+            .first()
+        )
+    return tenant
+
+
 def _resolve_caller_tenant(request):
     """Resolve the single sovereign tenant the caller drafts for.
 
@@ -616,23 +713,38 @@ def _resolve_caller_tenant(request):
     one organization is refused with a 409, as the role-grant endpoint does:
     a realm identity cannot be attributed to an ambiguous tenant. A caller in
     no organization, or whose organization has no sovereign tenant, is
-    refused with a 403.
+    refused with a 403, and Keycloak being unreadable fails closed the same
+    way.
+
+    The organization is read from the caller's group paths, direct or through
+    a team, as the team-review endpoints and the role-grant targets read it
+    (ADR 2026-09-24 §2: a member "of that organization or of one of its
+    teams"). The app records a team admin, and a member invited to a team, in
+    the team's group only (``TeamsView.post``, invitation acceptance), and a
+    drafter always drafts for a product of one of their teams, so reading
+    direct membership only refused exactly the people the drafting flow is
+    for (SPEED-1274 testing). It widens nothing else: drafting still needs
+    ``dataspace_user``, and the product's team must be one of the caller's
+    teams inside this tenant.
     """
     keycloak_user_id = get_current_user_id(request)
     if not keycloak_user_id:
         return None, Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
 
     try:
-        organizations = get_current_user_organizations(keycloak_user_id) or []
+        groups = _organization_groups(get_keycloak_admin(), keycloak_user_id)
     except Exception:
+        groups = None
+    if groups is None:
         return None, Response(
             {"error": "Your organization could not be resolved."},
             status=status.HTTP_403_FORBIDDEN,
         )
 
-    # The Governance Group is a top-level group but not an organization, so
-    # membership of it never makes the caller's tenant ambiguous.
-    organizations = [org for org in organizations if (org.get("name") or "") != GOVERNANCE_GROUP]
+    # _organization_groups already leaves out the Governance Group, which is a
+    # top-level group but not an organization, so membership of it never
+    # makes the caller's tenant ambiguous.
+    organizations = list(groups.values())
     if len(organizations) > 1:
         return None, Response(
             {
@@ -648,19 +760,7 @@ def _resolve_caller_tenant(request):
             status=status.HTTP_403_FORBIDDEN,
         )
 
-    organization = organizations[0]
-    tenant = None
-    organization_id = str(organization.get("id") or "")
-    if organization_id:
-        tenant = SovereignTenant.objects.filter(keycloak_group_id=organization_id).order_by("created_at").first()
-    if tenant is None:
-        # Tenants provisioned before the group link existed are matched by
-        # name, the same fallback the approval queries use.
-        tenant = (
-            SovereignTenant.objects.filter(keycloak_group_id="", org_name=str(organization.get("name") or ""))
-            .order_by("created_at")
-            .first()
-        )
+    tenant = _sovereign_tenant_for_organization(organizations[0])
     if tenant is None:
         return None, Response(
             {"error": "Your organization is not provisioned as a sovereign tenant."},
@@ -770,17 +870,69 @@ def _rebuild_policy_content(publication):
     )
 
 
-def _next_status_after_submit(publication):
-    """The stage a submitted draft goes to.
+TEAM_REVIEW_SKIPPED_DRAFTER_IS_TEAM_ADMIN = "drafter_is_team_admin"
 
-    Straight to organization review for now. The team-review stage and the
-    tenant's switch for it (SPEED-1259) go here: when a tenant switches team
-    review on, a submitted draft goes to the team stage first.
+_NO_RECORDED_TEAM_ADMIN = (
+    "The data product's team has no recorded team admin, so nobody can make the team review decision. "
+    "Ask your organization admin to record a team admin for the team, or to switch team review off."
+)
+
+# The answer of _read_recorded_team_admin when the team cannot be read.
+_TEAM_UNREADABLE = object()
+
+
+def _read_recorded_team_admin(publication):
+    """The recorded ``team_admin`` user id of the product's team.
+
+    Returns the id, ``None`` (or an empty value) when the team was read and
+    records no admin, or ``_TEAM_UNREADABLE`` when the team cannot be read.
     """
-    return DataspacePublication.Status.PENDING_APPROVAL
+    team_id = _publication_team_id(publication)
+    if not team_id:
+        return _TEAM_UNREADABLE
+    try:
+        team = get_keycloak_admin().get_group(team_id)
+    except Exception:
+        logger.warning("submit: could not read team %s; keeping team review", team_id, exc_info=True)
+        return _TEAM_UNREADABLE
+    if not team:
+        return _TEAM_UNREADABLE
+    return get_recorded_team_admin_id(team)
 
 
-def _audit_publication_event(event_type, publication, keycloak_user_id, *, tenant, revision=None):
+def _next_status_after_submit(publication):
+    """The stage a submitted draft (or a publication with requested changes) goes to.
+
+    Returns ``(status, team_review_skipped)``, the second being the reason team
+    review was skipped or ``None``. To the owning team's admin first when the
+    publication's tenant has team review on, which is the default; straight to
+    organization review when the tenant has switched it off, or when the
+    drafter is the team's own recorded admin, since nobody else can make the
+    team decision (ADR 2026-09-24 §4). Organization review itself always
+    happens, and still refuses the drafter.
+
+    A team that is read and records no admin at all has nobody to make the
+    team decision either, but the ADR's skip covers only the drafter being
+    that admin, and the gap is fixed by recording an admin. So the submit is
+    refused with a 409 (``PublishEligibilityError``) and the publication stays
+    with the drafter, instead of waiting in a stage nobody can see or decide
+    (SPEED-1274 review). A team that cannot be read keeps team review: the
+    review it might have needed is not skipped, and the drafter can withdraw
+    the publication if it is never decided.
+    """
+    if not team_review_enabled(publication.sovereign_tenant):
+        return DataspacePublication.Status.PENDING_APPROVAL, None
+    recorded_admin = _read_recorded_team_admin(publication)
+    if recorded_admin is _TEAM_UNREADABLE:
+        return DataspacePublication.Status.PENDING_TEAM_REVIEW, None
+    if not recorded_admin:
+        raise PublishEligibilityError(status.HTTP_409_CONFLICT, _NO_RECORDED_TEAM_ADMIN)
+    if _drafted_by(publication, recorded_admin):
+        return DataspacePublication.Status.PENDING_APPROVAL, TEAM_REVIEW_SKIPPED_DRAFTER_IS_TEAM_ADMIN
+    return DataspacePublication.Status.PENDING_TEAM_REVIEW, None
+
+
+def _audit_publication_event(event_type, publication, keycloak_user_id, *, tenant, revision=None, **extra):
     audit_logger.log_event(
         event_type=event_type,
         resource_type="dataspace_publication",
@@ -792,6 +944,7 @@ def _audit_publication_event(event_type, publication, keycloak_user_id, *, tenan
             "sovereign_tenant": tenant.org_name,
             "status": publication.status,
             "revision": publication.revision if revision is None else revision,
+            **extra,
         },
     )
 
@@ -918,6 +1071,7 @@ class PublicationDraftsView(APIView):
                 | Q(status__in=_NON_DRAFT_STATUSES)
             )
             .select_related("data_product", "sovereign_tenant")
+            .prefetch_related("approval_decisions")
             .order_by("-published_at", "-id")
         )
         return Response(PublicationDraftSerializer(publications, many=True).data)
@@ -928,7 +1082,11 @@ class PublicationDraftsView(APIView):
         operation_description=(
             "Creates a draft for one of the caller's own team's data products. The "
             "drafter and tenant come from the token; body values for them are ignored. "
-            "Status flow: `draft` → `pending_approval` → `approved` / `rejected`."
+            "Status flow: `draft` → (`pending_team_review` →) `pending_approval` → "
+            "`approved` / `rejected`. A team review that asks for changes sends it to "
+            "`changes_requested`; the drafter edits it and submits it again. While it is in "
+            "`pending_team_review` or `changes_requested` the drafter can withdraw it "
+            "(`withdrawn`), which frees the product and dataspace for a new draft."
         ),
         request_body=PublicationDraftCreateSerializer,
         responses={
@@ -1001,8 +1159,11 @@ class PublicationDraftDetailView(APIView):
     """Reads, edits and discards one of the caller's drafts.
 
     Reads return the caller's tenant's publications, drafts only to their
-    drafter. Edits and discards require the caller to be that drafter and the
-    publication to still be a draft; otherwise the answer is 409.
+    drafter. Edits require the caller to be that drafter and the publication to
+    be a draft or to have had changes requested; discards require it to still
+    be a draft. Otherwise the answer is 409. A submitted publication is never
+    deleted; while it is still in team review or sent back, its drafter
+    withdraws it instead (``WithdrawPublicationView``).
     """
 
     permission_classes = [IsKeycloakAuthenticated]
@@ -1017,7 +1178,10 @@ class PublicationDraftDetailView(APIView):
         tags=["Dataspace"],
         operation_description=(
             "Returns one of the caller's tenant's publications. Another person's draft "
-            "answers 404, the same as a publication that does not exist."
+            "answers 404, the same as a publication that does not exist. When the latest "
+            "decision asked for changes or rejected the publication, `latest_decision` "
+            "carries its stage, outcome and reason; the team reviewer's comment for the "
+            "organization reviewer is never included."
         ),
         responses={
             200: openapi.Response("Publication", PublicationDraftSerializer),
@@ -1043,17 +1207,18 @@ class PublicationDraftDetailView(APIView):
         operation_summary="Edit a publication draft",
         tags=["Dataspace"],
         operation_description=(
-            "Edits a draft's metadata and rules. Only the drafter may edit, and only "
-            "while the publication is a draft; otherwise 409. Eligibility of the data "
-            "product is re-checked."
+            "Edits a publication's metadata and rules. Only the drafter may edit, and only "
+            "while the publication is a `draft` or a team reviewer has requested changes "
+            "(`changes_requested`); otherwise 409. Eligibility of the data product is "
+            "re-checked."
         ),
         request_body=PublicationDraftUpdateSerializer,
         responses={
-            200: openapi.Response("Draft updated", PublicationDraftSerializer),
+            200: openapi.Response("Publication updated", PublicationDraftSerializer),
             400: "Access type is not publishable (or malformed body)",
             403: "Caller does not hold dataspace_user",
             404: "Publication not found or not the caller's own draft",
-            409: "Publication is not a draft (or caller is in more than one organization)",
+            409: "Publication is not editable (or caller is in more than one organization)",
         },
     )
     def patch(self, request, publication_id):
@@ -1075,9 +1240,9 @@ class PublicationDraftDetailView(APIView):
             except PublishEligibilityError as exc:
                 return Response({"error": exc.detail}, status=exc.status_code)
 
-            if publication.status != DataspacePublication.Status.DRAFT:
+            if publication.status not in _EDITABLE_STATUSES:
                 return Response(
-                    {"error": "Only a draft can be edited."},
+                    {"error": "Only a draft, or a publication with requested changes, can be edited."},
                     status=status.HTTP_409_CONFLICT,
                 )
 
@@ -1138,7 +1303,8 @@ class PublicationDraftDetailView(APIView):
         tags=["Dataspace"],
         operation_description=(
             "Deletes the caller's own draft. Only the drafter may discard, and only "
-            "while the publication is a draft; otherwise 409."
+            "while the publication is a draft; otherwise 409. A publication that was "
+            "submitted is withdrawn instead (`publications/{id}/withdraw/`)."
         ),
         responses={
             204: "Draft discarded",
@@ -1173,11 +1339,16 @@ class PublicationDraftDetailView(APIView):
 
 
 class SubmitPublicationView(APIView):
-    """Submits the caller's own draft for review.
+    """Submits the caller's own draft, or the publication a team reviewer sent back.
 
-    The draft moves to ``pending_approval`` and its revision is incremented;
-    the first submit makes it 1. Eligibility of the data product is re-checked
-    so a product that became unpublishable after drafting is refused here too.
+    The publication moves to ``pending_team_review`` when the tenant has team
+    review on, and to ``pending_approval`` otherwise, or when the drafter is the
+    owning team's own recorded admin (``_next_status_after_submit``). With team
+    review on and no recorded admin on the team, it is refused with a 409 and
+    stays with the drafter. Its revision is incremented; the first submit makes
+    it 1 and each submit after a request for changes is a new revision. Eligibility of the data
+    product is re-checked so a product that became unpublishable after drafting
+    is refused here too.
     """
 
     permission_classes = [IsKeycloakAuthenticated]
@@ -1187,17 +1358,29 @@ class SubmitPublicationView(APIView):
         operation_summary="Submit a publication draft",
         tags=["Dataspace"],
         operation_description=(
-            "Moves the caller's own draft from `draft` to `pending_approval`. It then "
-            "appears in the organization reviewer's pending approvals, where the existing "
-            "decide endpoint approves or rejects it. Only a draft can be submitted; "
-            "otherwise 409."
+            "Submits the caller's own `draft`, or a publication whose team review asked for "
+            "changes (`changes_requested`), and increments its `revision`. With team review "
+            "on (the tenant's default) it moves to `pending_team_review`, where the owning "
+            "team's admin approves it, asks for changes or rejects it; otherwise it moves "
+            "straight to `pending_approval`, the organization reviewer's pending approvals. "
+            "A drafter who is the owning team's own recorded admin skips team review and goes "
+            "straight to `pending_approval`; the submit's audit row records why. With team "
+            "review on and no recorded admin on the product's team, nobody could decide it, so "
+            "the submit answers 409 and the publication stays with the drafter. "
+            "Status flow: `draft` → (`pending_team_review` →) `pending_approval` → "
+            "`approved` / `rejected`, with `changes_requested` → back to the drafter → submit "
+            "again. While in `pending_team_review` or `changes_requested` the drafter can "
+            "withdraw it (`withdrawn`). Any other status answers 409."
         ),
         responses={
-            200: openapi.Response("Draft submitted", PublicationDraftSerializer),
+            200: openapi.Response("Publication submitted", PublicationDraftSerializer),
             400: "Access type is not publishable",
             403: "Caller does not hold dataspace_user",
             404: "Publication not found or not the caller's own draft",
-            409: "Publication is not a draft (or caller is in more than one organization)",
+            409: (
+                "Publication is not submittable, team review is on and the product's team has no "
+                "recorded team admin, or caller is in more than one organization"
+            ),
         },
     )
     def post(self, request, publication_id):
@@ -1218,9 +1401,9 @@ class SubmitPublicationView(APIView):
             except PublishEligibilityError as exc:
                 return Response({"error": exc.detail}, status=exc.status_code)
 
-            if publication.status != DataspacePublication.Status.DRAFT:
+            if publication.status not in _EDITABLE_STATUSES:
                 return Response(
-                    {"error": "Only a draft can be submitted."},
+                    {"error": "Only a draft, or a publication with requested changes, can be submitted."},
                     status=status.HTTP_409_CONFLICT,
                 )
 
@@ -1231,10 +1414,427 @@ class SubmitPublicationView(APIView):
             except PublishEligibilityError as exc:
                 return Response({"error": exc.detail}, status=exc.status_code)
 
-            publication.status = _next_status_after_submit(publication)
+            try:
+                publication.status, team_review_skipped = _next_status_after_submit(publication)
+            except PublishEligibilityError as exc:
+                return Response({"error": exc.detail}, status=exc.status_code)
             publication.revision = publication.revision + 1
             publication.save(update_fields=["status", "revision"])
 
-            _audit_publication_event(_DRAFTING_EVENT_TYPES["submitted"], publication, keycloak_user_id, tenant=tenant)
+            # A skipped team review is recorded on the submit row with its
+            # reason, so the audit trail says why no team decision exists.
+            extra = {"team_review_skipped": team_review_skipped} if team_review_skipped else {}
+            _audit_publication_event(
+                _DRAFTING_EVENT_TYPES["submitted"], publication, keycloak_user_id, tenant=tenant, **extra
+            )
 
         return Response(PublicationDraftSerializer(publication).data)
+
+
+class WithdrawPublicationView(APIView):
+    """The drafter takes back their publication while it is still in team review.
+
+    From ``pending_team_review`` or ``changes_requested`` the publication moves
+    to ``withdrawn``: it stays on the record with its team decisions, and it
+    no longer occupies its product/dataspace pair, so a new draft can start
+    (``_WITHDRAWABLE_STATUSES``). Only the drafter, in their own tenant, as for
+    edit and submit; another person's publication answers 404. The data
+    product's eligibility is not re-checked, so a drafter who has since moved
+    to another team can still withdraw what they submitted. Audited.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated]
+    keycloak_scopes = {"POST": DATASPACE_DRAFTING_SCOPE}
+
+    @swagger_auto_schema(
+        operation_summary="Withdraw a publication from team review",
+        tags=["Dataspace"],
+        operation_description=(
+            "The drafter withdraws their own publication while it is in `pending_team_review` "
+            "or `changes_requested`. It moves to `withdrawn`, keeps its decisions on the record "
+            "and no longer blocks a new draft for the same data product and dataspace. Once it "
+            "has reached `pending_approval` it is the organization reviewer's to decide, and a "
+            "`draft` is discarded instead; any status other than the two above answers 409. "
+            "Takes no body."
+        ),
+        request_body=None,
+        responses={
+            200: openapi.Response("Publication withdrawn", PublicationDraftSerializer),
+            403: "Caller does not hold dataspace_user",
+            404: "Publication not found or not the caller's own",
+            409: "Publication is not in team review or sent back (or caller is in more than one organization)",
+        },
+    )
+    def post(self, request, publication_id):
+        denied = _require_dataspace_user(request)
+        if denied is not None:
+            return denied
+        tenant, error = _resolve_caller_tenant(request)
+        if error is not None:
+            return error
+        keycloak_user_id = get_current_user_id(request)
+
+        # Locked like edit and submit, so a withdraw cannot interleave with a
+        # resubmit; the team decide view moves the row only if it is still in
+        # team review at the revision it saw, so a withdraw that lands first
+        # turns a racing decision into its 409.
+        with transaction.atomic():
+            try:
+                publication = _get_owned_draft(publication_id, tenant, keycloak_user_id, for_update=True)
+            except PublishEligibilityError as exc:
+                return Response({"error": exc.detail}, status=exc.status_code)
+
+            if publication.status not in _WITHDRAWABLE_STATUSES:
+                return Response(
+                    {"error": "Only a publication in team review, or with requested changes, can be withdrawn."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+
+            withdrawn_from = publication.status
+            publication.status = DataspacePublication.Status.WITHDRAWN
+            publication.save(update_fields=["status"])
+            _audit_publication_event(
+                _DRAFTING_EVENT_TYPES["withdrawn"],
+                publication,
+                keycloak_user_id,
+                tenant=tenant,
+                withdrawn_from=withdrawn_from,
+            )
+
+        return Response(PublicationDraftSerializer(publication).data)
+
+
+# ---------------------------------------------------------------------------
+# Team review (SPEED-1274)
+#
+# The first review stage, inside the Prepare tier (ADR 2026-09-24 §3): the admin
+# of the team that owns a submitted publication's data product approves it (on
+# to organization review), asks the drafter for changes, or rejects it. The team
+# reviewer reviews and does not write policy, so a decision carries no rule or
+# metadata field. They may leave a comment for the organization reviewer, which
+# stays inside the organization.
+#
+# Authority is the team's *recorded* administrator (the ``team_admin`` attribute
+# on the team's Keycloak group), not the ``team_admin`` realm role and not the
+# parent organization's ``organization_admin``, which has no dataspace authority
+# on its own (ADR §2). The UMA scope below only lets the request reach the view;
+# the checks in the view decide.
+# ---------------------------------------------------------------------------
+
+DATASPACE_TEAM_REVIEW_SCOPE = "dataspace-publication:team-review"
+
+_TEAM_DECISION_TO_STATUS = {
+    PublicationApprovalDecision.Decision.APPROVED: DataspacePublication.Status.PENDING_APPROVAL,
+    PublicationApprovalDecision.Decision.CHANGES_REQUESTED: DataspacePublication.Status.CHANGES_REQUESTED,
+    PublicationApprovalDecision.Decision.REJECTED: DataspacePublication.Status.REJECTED,
+}
+
+_TEAM_EVENT_TYPE_FOR_DECISION = {
+    PublicationApprovalDecision.Decision.APPROVED: "DATASPACE_PUBLICATION_TEAM_APPROVED",
+    PublicationApprovalDecision.Decision.CHANGES_REQUESTED: "DATASPACE_PUBLICATION_TEAM_CHANGES_REQUESTED",
+    PublicationApprovalDecision.Decision.REJECTED: "DATASPACE_PUBLICATION_TEAM_REJECTED",
+}
+
+
+@dataclass(frozen=True)
+class _TeamReviewer:
+    """The caller of a team-review endpoint: who they are and which tenant they act in."""
+
+    user_id: str
+    admin: object
+    tenant: SovereignTenant
+    organization_path: str
+
+
+def _resolve_team_reviewer(request):
+    """Resolve the caller and their single tenant for a team-review request.
+
+    Returns ``(reviewer, error_response)``. Unlike ``_resolve_caller_tenant``,
+    the organization is read from the caller's group paths, direct or through a
+    team: a team admin is added to their team's group, not to the organization
+    group itself, so the direct-membership lookup would find no organization for
+    them. A caller in more than one organization is refused with a 409, as
+    elsewhere, and Keycloak being unreadable fails closed.
+    """
+    keycloak_user_id = get_current_user_id(request)
+    if not keycloak_user_id:
+        return None, Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
+
+    try:
+        admin = get_keycloak_admin()
+        organizations = _organization_groups(admin, keycloak_user_id)
+    except Exception:
+        logger.exception("team-review: could not read the organizations of user %s", keycloak_user_id)
+        organizations = None
+    if organizations is None:
+        return None, Response(
+            {"error": "Your organization could not be resolved."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    if len(organizations) > 1:
+        return None, Response(
+            {
+                "error": "You belong to more than one organization; a team review cannot be attributed to an ambiguous tenant."
+            },
+            status=status.HTTP_409_CONFLICT,
+        )
+    if not organizations:
+        return None, Response({"error": "You do not belong to an organization."}, status=status.HTTP_403_FORBIDDEN)
+
+    organization_path, organization = next(iter(organizations.items()))
+    tenant = _sovereign_tenant_for_organization(organization)
+    if tenant is None:
+        return None, Response(
+            {"error": "Your organization is not provisioned as a sovereign tenant."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    return _TeamReviewer(str(keycloak_user_id), admin, tenant, organization_path), None
+
+
+def _publication_team_id(publication):
+    """The Keycloak group id of the team that owns the publication's data product."""
+    try:
+        return str(publication.data_product.team_id)
+    except Exception:
+        # A product with no team id has no team admin to review it.
+        return ""
+
+
+def _administers_team(reviewer, team_id):
+    """Whether the caller is the recorded ``team_admin`` of the team ``team_id``.
+
+    The group attribute decides: not the ``team_admin`` realm role, and not the
+    organization-admin path ``may_administer_team`` also accepts. The team must
+    also sit inside the caller's tenant (``/organization/team``), so a team of
+    another organization never counts. Anything that cannot be read fails closed.
+    """
+    if not team_id:
+        return False
+    try:
+        team = reviewer.admin.get_group(team_id)
+    except Exception:
+        return False
+    if not team or not str(team.get("path") or "").startswith(f"{reviewer.organization_path}/"):
+        return False
+    recorded_admin = get_recorded_team_admin_id(team)
+    return recorded_admin is not None and str(recorded_admin) == reviewer.user_id
+
+
+def _drafted_by(publication, user_id):
+    """Whether ``user_id`` drafted the publication, by user id and never by name (ADR §4).
+
+    The team stage only ever sees publications submitted through the drafting
+    API, which always records the drafter, so the drafter is exactly the
+    recorded one. The product's owner is not the drafter: a team admin who
+    owns the product may still review a colleague's publication of it.
+    """
+    drafter_id = str(publication.published_by_keycloak_id or "")
+    return bool(drafter_id) and drafter_id == str(user_id)
+
+
+class TeamReviewsView(APIView):
+    """Lists the publications waiting for the caller's team review.
+
+    Publications in ``pending_team_review``, in the caller's tenant, whose data
+    product belongs to a team the caller is the recorded admin of. A team
+    admin's own submissions normally never reach this stage: they skip it and
+    go straight to organization review (ADR 2026-09-24 §4). One can still be
+    here when it was submitted before the caller became the team's recorded
+    admin, or while the team could not be read; it is listed with its
+    ``drafted_by_keycloak_user_id``, so a client can see it is the caller's and
+    hide the decide action, since the caller cannot decide it. Its drafter can
+    withdraw it.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated]
+    keycloak_scopes = {"GET": DATASPACE_TEAM_REVIEW_SCOPE}
+
+    @swagger_auto_schema(
+        operation_summary="List the publications waiting for my team's review",
+        tags=["Dataspace"],
+        operation_description=(
+            "Returns the publications in `pending_team_review`, in the caller's tenant, whose "
+            "data product belongs to a team the caller is the recorded `team_admin` of. Each row "
+            "carries the drafter's user id, the revision, the rules (with their ids and authors) "
+            "and the metadata. The caller is the team admin recorded on the team's group; "
+            "`organization_admin` of the parent organization does not count. The caller's own "
+            "submissions normally skip team review and go straight to `pending_approval`; one "
+            "submitted before the caller became the team's admin can still be listed here, and "
+            "`drafted_by_keycloak_user_id` shows it is theirs, which they cannot decide."
+        ),
+        responses={
+            200: openapi.Response("Publications awaiting team review", TeamReviewPublicationSerializer(many=True)),
+            403: "Caller has no organization, or it is not a sovereign tenant",
+            409: "Caller belongs to more than one organization",
+        },
+    )
+    def get(self, request):
+        reviewer, error = _resolve_team_reviewer(request)
+        if error is not None:
+            return error
+
+        publications = (
+            DataspacePublication.objects.filter(
+                status=DataspacePublication.Status.PENDING_TEAM_REVIEW,
+                sovereign_tenant=reviewer.tenant,
+            )
+            .select_related("data_product", "sovereign_tenant")
+            .order_by("published_at", "id")
+        )
+
+        administered = {}
+        rows = []
+        for publication in publications:
+            team_id = _publication_team_id(publication)
+            if team_id not in administered:
+                administered[team_id] = _administers_team(reviewer, team_id)
+            if administered[team_id]:
+                rows.append(publication)
+
+        return Response(TeamReviewPublicationSerializer(rows, many=True).data)
+
+
+class DecideTeamReviewView(APIView):
+    """Records the owning team's admin's decision on a publication in team review.
+
+    Approving sends the publication to organization review; asking for changes
+    sends it back to its drafter with the reason; rejecting ends it with the
+    reason. Each decision is recorded as a team-stage decision tied to the
+    revision it decided. The publication is looked up *within the caller's
+    tenant*, and a team the caller does not administer answers the same 404 as a
+    missing id, so other teams' publications stay hidden.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated]
+    keycloak_scopes = {"POST": DATASPACE_TEAM_REVIEW_SCOPE}
+
+    def _audit_denied(self, publication, reviewer, *, reason):
+        _audit_publication_event(
+            "DATASPACE_PUBLICATION_TEAM_REVIEW_DENIED",
+            publication,
+            reviewer.user_id,
+            tenant=reviewer.tenant,
+            reason=reason,
+        )
+
+    @swagger_auto_schema(
+        operation_summary="Decide a publication in team review",
+        tags=["Dataspace"],
+        operation_description=(
+            "The owning team's recorded `team_admin` approves the publication (it then moves to "
+            "`pending_approval`, the organization reviewer's queue), asks for changes "
+            "(`changes_requested`, back to the drafter) or rejects it (`rejected`). `reason` is "
+            "required for `changes_requested` and `rejected` and is shown to the drafter; "
+            "`comment` is optional and only for the organization reviewer. The body carries no "
+            "rule or metadata field: one that does answers 400. The caller must not be the "
+            "publication's drafter (403, audited). Status flow: `draft` → "
+            "(`pending_team_review` →) `pending_approval` → `approved` / `rejected`, with "
+            "`changes_requested` → back to the drafter → submit again."
+        ),
+        request_body=TeamReviewDecisionRequestSerializer,
+        responses={
+            200: openapi.Response("Decision recorded", TeamReviewDecisionResponseSerializer),
+            400: "Missing reason, unknown decision, or a field other than decision, reason and comment",
+            403: "The caller drafted this publication, or has no organization / tenant",
+            404: "Publication not found, or the caller is not the recorded admin of its team",
+            409: "Publication is not in team review (or caller belongs to more than one organization)",
+        },
+    )
+    def post(self, request, publication_id):
+        reviewer, error = _resolve_team_reviewer(request)
+        if error is not None:
+            return error
+
+        publication = (
+            DataspacePublication.objects.select_related("data_product", "sovereign_tenant")
+            .filter(pk=publication_id, sovereign_tenant=reviewer.tenant)
+            .first()
+        )
+
+        # Uniform answer: a publication outside the caller's tenant and a
+        # publication that does not exist are indistinguishable.
+        if publication is None:
+            return Response({"error": "Publication not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        # Anyone but the team's recorded admin (another team's admin, the parent
+        # organization's admin) gets the same 404, so the endpoint cannot be used
+        # to learn what other teams submitted. The publication is real, so the
+        # attempt is audited.
+        if not _administers_team(reviewer, _publication_team_id(publication)):
+            self._audit_denied(publication, reviewer, reason="not_team_admin")
+            return Response({"error": "Publication not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        # The team reviewer is not the drafter (ADR §4). Refused before the
+        # status check so it cannot be used to probe state.
+        if _drafted_by(publication, reviewer.user_id):
+            self._audit_denied(publication, reviewer, reason="self_review_refused")
+            return Response(
+                {"error": "You cannot review a publication you drafted."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        if publication.status != DataspacePublication.Status.PENDING_TEAM_REVIEW:
+            return Response(
+                {"error": "Publication is not pending team review."},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        body = TeamReviewDecisionRequestSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        decision = body.validated_data["decision"]
+        reason = body.validated_data["reason"].strip()
+        comment = body.validated_data["comment"].strip()
+
+        tenant = reviewer.tenant
+        new_status = _TEAM_DECISION_TO_STATUS[decision]
+
+        with transaction.atomic():
+            # Move the publication only if it is still in team review *at the
+            # revision the reviewer saw*: a concurrent decision, or a request for
+            # changes followed by a resubmit, must not have this decision applied
+            # to a version it never reviewed.
+            moved = DataspacePublication.objects.filter(
+                pk=publication.pk,
+                status=DataspacePublication.Status.PENDING_TEAM_REVIEW,
+                revision=publication.revision,
+            ).update(status=new_status)
+            decision_record = None
+            if moved:
+                decision_record = PublicationApprovalDecision.objects.create(
+                    publication=publication,
+                    action_type=ACTION_TYPE,
+                    stage=PublicationApprovalDecision.Stage.TEAM,
+                    decision=decision,
+                    reason=reason,
+                    comment=comment,
+                    publication_revision=publication.revision,
+                    publication_asset_id_snapshot=publication.asset_id,
+                    publication_dataspace_id_snapshot=publication.dataspace_id,
+                    decided_by_keycloak_user_id=reviewer.user_id,
+                    sovereign_tenant_id_snapshot=tenant.id,
+                    sovereign_tenant_org_name_snapshot=tenant.org_name,
+                )
+
+        if decision_record is None:
+            return Response(
+                {"error": "Publication is no longer pending team review."},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        publication.status = new_status
+        _audit_publication_event(
+            _TEAM_EVENT_TYPE_FOR_DECISION[decision],
+            publication,
+            reviewer.user_id,
+            tenant=tenant,
+            decided_by=reviewer.user_id,
+            reason=reason,
+            has_comment=bool(comment),
+        )
+
+        return Response(
+            {
+                "publication": TeamReviewPublicationSerializer(publication).data,
+                "decision": PublicationApprovalDecisionSerializer(decision_record).data,
+            }
+        )

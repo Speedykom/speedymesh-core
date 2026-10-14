@@ -3,11 +3,14 @@ from django.urls import path
 from .views import (
     DataspaceRoleGrantsView,
     DecideApprovalView,
+    DecideTeamReviewView,
     PendingApprovalsView,
     PublicationDraftDetailView,
     PublicationDraftsView,
     PublishableProductsView,
     SubmitPublicationView,
+    TeamReviewsView,
+    WithdrawPublicationView,
 )
 
 urlpatterns = [
@@ -16,6 +19,12 @@ urlpatterns = [
         "pending-approvals/<int:publication_id>/decide/",
         DecideApprovalView.as_view(),
         name="dataspace-decide-approval",
+    ),
+    path("team-reviews/", TeamReviewsView.as_view(), name="dataspace-team-reviews"),
+    path(
+        "team-reviews/<int:publication_id>/decide/",
+        DecideTeamReviewView.as_view(),
+        name="dataspace-decide-team-review",
     ),
     path("dataspace-roles/", DataspaceRoleGrantsView.as_view(), name="dataspace-role-grants"),
     path("publications/", PublicationDraftsView.as_view(), name="dataspace-publications"),
@@ -28,6 +37,11 @@ urlpatterns = [
         "publications/<int:publication_id>/submit/",
         SubmitPublicationView.as_view(),
         name="dataspace-publication-submit",
+    ),
+    path(
+        "publications/<int:publication_id>/withdraw/",
+        WithdrawPublicationView.as_view(),
+        name="dataspace-publication-withdraw",
     ),
     path(
         "publishable-products/",

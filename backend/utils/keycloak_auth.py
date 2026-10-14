@@ -381,6 +381,23 @@ def get_recorded_organization_admin_id(organization):
     return None
 
 
+def get_recorded_team_admin_id(team):
+    """The user id recorded in this team's own ``team_admin`` attribute, or
+    ``None`` if it was never recorded.
+
+    The team twin of ``get_recorded_organization_admin_id``: it reads the value
+    stored on the team group itself (``[name, username, email, user id]``, the
+    fourth element being the id), not the ``team_admin`` realm role, which is
+    global to the user and says nothing about *which* team they administer.
+    Unlike ``may_administer_team`` it never lets the parent organization's
+    ``organization_admin`` through, so it can answer "is this person the team's
+    administrator" and nothing wider (SPEED-1274). Takes the already fetched
+    group dict so callers avoid a redundant lookup.
+    """
+    recorded = (team.get("attributes") or {}).get("team_admin") or []
+    return recorded[3] if len(recorded) >= 4 else None
+
+
 def is_user_active_admin(user_id):
     """
     Check if a user is currently an active Super Admin, Team Admin, or

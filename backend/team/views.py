@@ -16,6 +16,7 @@ from utils.keycloak_auth import (
     get_current_user_teams,
     get_keycloak_admin,
     get_recorded_organization_admin_id,
+    get_recorded_team_admin_id,
     retrieve_current_user_id,
 )
 from utils.policy_team_manager import can_remove_from_group
@@ -66,8 +67,7 @@ def may_administer_team(request, *args, **kwargs):
     if not group:
         return False
 
-    recorded_admin = (group.get("attributes") or {}).get("team_admin") or []
-    if len(recorded_admin) >= 4 and recorded_admin[3] == actor_id:
+    if get_recorded_team_admin_id(group) == actor_id:
         return True
 
     current_user = get_current_user(request) or {}

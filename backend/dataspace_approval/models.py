@@ -23,9 +23,9 @@ class PublicationApprovalDecision(models.Model):
     The link is a ``ForeignKey``, not a ``OneToOneField``, because a publication
     collects several decisions over its life: a team review, an organization
     review, and a new one after every request for changes (ADR §3, amended
-    2026-09-29). Each decision carries the ``stage`` it belongs to; this PR
-    writes organization-stage decisions only. Tying a decision to a metadata or
-    policy version needs the draft/submit API and comes later.
+    2026-09-29). Each decision carries the ``stage`` it belongs to and the
+    ``publication_revision`` it decided, because an approval applies to a
+    specific version of the publication (ADR §5).
     """
 
     class ActionType(models.TextChoices):
@@ -40,6 +40,9 @@ class PublicationApprovalDecision(models.Model):
 
     class Decision(models.TextChoices):
         APPROVED = "approved", "Approved"
+        # Sends the publication back to its drafter, who edits it and submits
+        # it again as a new revision. The team stage writes it (SPEED-1274).
+        CHANGES_REQUESTED = "changes_requested", "Changes requested"
         # A rejection at review is not the same state as a live publication
         # withdrawn later; see DataspacePublication.Status.REJECTED.
         REJECTED = "rejected", "Rejected"
@@ -58,8 +61,8 @@ class PublicationApprovalDecision(models.Model):
         choices=ActionType.choices,
         default=ActionType.DATASPACE_PUBLICATION_APPROVAL,
     )
-    # The review stage that decided. Only ORGANIZATION is written here; TEAM
-    # is reserved for the team-review stage that follows this PR (ADR §3).
+    # The review stage that decided: the owning team's team_admin (TEAM) or the
+    # tenant's dataspace_manager (ORGANIZATION), ADR §3.
     stage = models.CharField(
         max_length=20,
         choices=Stage.choices,
@@ -69,7 +72,22 @@ class PublicationApprovalDecision(models.Model):
     reason = models.TextField(
         blank=True,
         default="",
-        help_text="Required when rejecting a publication; shown to the drafter.",
+        help_text="Required when rejecting a publication or asking for changes; shown to the drafter.",
+    )
+    comment = models.TextField(
+        blank=True,
+        default="",
+        help_text=(
+            "Optional note from the team reviewer for the organization reviewer. It stays inside "
+            "the organization and is never shown to the drafter or on the Adapter API."
+        ),
+    )
+    publication_revision = models.PositiveIntegerField(
+        default=0,
+        help_text=(
+            "The DataspacePublication.revision this decision was made on. 0 only on decisions "
+            "recorded before revisions existed; every new decision stores the revision it decided."
+        ),
     )
 
     # Snapshot fields: the authoritative record of who decided, under which
@@ -84,6 +102,17 @@ class PublicationApprovalDecision(models.Model):
 
     class Meta:
         ordering = ["-decided_at"]
+        constraints = [
+            # The team stage decides a given revision once: the conditional
+            # update in the view already refuses a second decision, and this
+            # guard makes two concurrent decisions impossible too (SPEED-1274
+            # review).
+            models.UniqueConstraint(
+                fields=["publication", "stage", "publication_revision"],
+                condition=models.Q(stage="team"),
+                name="unique_team_decision_per_publication_revision",
+            ),
+        ]
 
     def __str__(self):
         target = self.publication_id or self.publication_asset_id_snapshot or "deleted publication"

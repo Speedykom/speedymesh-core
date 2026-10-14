@@ -9,11 +9,14 @@ from data_product.models import DataProduct
 # of these statuses: at most one such row may exist for a pair, enforced by
 # the partial unique constraint in ``DataspacePublication.Meta``. The
 # constraint and the drafting views read the same tuple (the views as
-# ``DataspacePublication.OPEN_STATUSES``), so a status added for team review
-# (SPEED-1259) only has to be added here (SPEED-1267 review). The values are
-# the ``Status`` members' values below.
+# ``DataspacePublication.OPEN_STATUSES``), so a status only has to be added
+# here (SPEED-1267 review). Team review's two waiting statuses count as open
+# too, otherwise the view and the index would disagree (SPEED-1274 review).
+# The values are the ``Status`` members' values below.
 OPEN_PUBLICATION_STATUSES = (
     "draft",
+    "pending_team_review",
+    "changes_requested",
     "pending_approval",
     "approved",
 )
@@ -23,8 +26,14 @@ class DataspacePublication(models.Model):
     class Status(models.TextChoices):
         # A draft is the drafter's private work: it is not part of the
         # tenant's catalogue yet and is only visible to the person drafting
-        # it. Submitting moves it to pending_approval (SPEED-1267).
+        # it. Submitting moves it to team review when the tenant has that on,
+        # and to organization review otherwise (SPEED-1267, SPEED-1274).
         DRAFT = "draft", "Draft"
+        # Waiting for the owning team's team_admin (ADR 2026-09-24 §3). A team
+        # review that asks for changes sends the publication to
+        # changes_requested, which the drafter edits and submits again.
+        PENDING_TEAM_REVIEW = "pending_team_review", "Pending Team Review"
+        CHANGES_REQUESTED = "changes_requested", "Changes Requested"
         PENDING_APPROVAL = "pending_approval", "Pending Approval"
         APPROVED = "approved", "Approved"
         # A rejection at review is not the same state as a live publication
@@ -32,6 +41,12 @@ class DataspacePublication(models.Model):
         # an approved publication was withdrawn. See SPEED-1243.
         REJECTED = "rejected", "Rejected"
         REVOKED = "revoked", "Revoked"
+        # The drafter took back a publication still inside the Prepare tier
+        # (pending_team_review or changes_requested). It is kept on the record
+        # with its team decisions but no longer occupies its product/dataspace
+        # pair, so a new draft can start (SPEED-1274 review). Not the same as
+        # rejected (a reviewer refused it) or revoked (a live one withdrawn).
+        WITHDRAWN = "withdrawn", "Withdrawn"
 
     # The open set, named for callers that enter through the model (the
     # drafting views); the module tuple is the single source shared with the
@@ -110,10 +125,11 @@ class DataspacePublication(models.Model):
             # approved one: a concurrent create cannot slip a second draft
             # past the view's exists() check (SPEED-1267 review). The status
             # list comes from OPEN_PUBLICATION_STATUSES, the same tuple the
-            # drafting views read.
+            # drafting views read, widened for team review's two waiting
+            # statuses (SPEED-1274 review).
             models.UniqueConstraint(
                 fields=["data_product", "dataspace_id"],
-                condition=models.Q(status__in=list(OPEN_PUBLICATION_STATUSES)),
+                condition=models.Q(status__in=OPEN_PUBLICATION_STATUSES),
                 name="unique_open_publication_per_dataspace",
             )
         ]

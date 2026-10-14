@@ -70,6 +70,11 @@
             "displayName": "Draft, edit, submit and discard a dataspace publication as its dataspace_user"
           },
           {
+            "name": "dataspace-publication:team-review",
+            "iconUri": "",
+            "displayName": "Review a submitted dataspace publication as the owning team's team_admin"
+          },
+          {
             "name": "dataspace-role:update",
             "iconUri": "",
             "displayName": "Grant or revoke a tenant's dataspace roles"
@@ -118,6 +123,17 @@
             "config": {
               "scopes": "[\"dataspace-publication:draft\"]",
               "applyPolicies": "[\"dataspace_user_policy\"]"
+            }
+          },
+          {
+            "name": "Dataspace Publication Team Review",
+            "description": "Team-review scope for the owning team's team_admin only (Prepare tier, ADR 2026-09-24 §3). The view still decides by the team's recorded admin; super_admin and organization_admin alone are excluded (SPEED-1274).",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"dataspace-publication:team-review\"]",
+              "applyPolicies": "[\"team_owner_policy\"]"
             }
           },
           {

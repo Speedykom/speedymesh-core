@@ -218,6 +218,9 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Directly before CurrentUserMiddleware: swaps a grant's Keycloak token in
+    # for allow-listed calls from the MCP server, refuses the rest (SPEED-1358)
+    "mcp.resolver.MCPSessionResolverMiddleware",
     "core.current_user_middleware.CurrentUserMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -634,9 +637,16 @@ MCP_PENDING_TTL = 10 * 60
 # Private-use URI schemes (RFC 8252 §7.1) a native agent may register as its
 # redirect; anything else must be https or http on a loopback address.
 MCP_REDIRECT_SCHEMES = env.list("MCP_REDIRECT_SCHEMES", default=["cursor"])
-# The only principal that may introspect MCP tokens (ADR §4); it needs the
-# scope mcp:introspect in AI_FABRIC_SERVICE_PRINCIPALS_JSON.
+# The only principal that may introspect MCP tokens and call Core for a grant
+# (ADR §4). In AI_FABRIC_SERVICE_PRINCIPALS_JSON it holds exactly one scope,
+# the MCP-only MCP_SERVICE_SCOPE (mcp:introspect); mcp.resolver refuses it otherwise.
 MCP_SERVICE_PRINCIPAL = env.str("MCP_SERVICE_PRINCIPAL", default="svc-speedymesh-mcp")
+MCP_SERVICE_SCOPE = "mcp:introspect"
+# Core endpoints the MCP server may call for a grant (SPEED-1358, ADR §4), one
+# entry per tool: (method, path regex without the leading slash, MCP scope the
+# grant needs). Empty until the first tools land (SPEED-1361), so every call is
+# refused; mcp.resolver excludes exempt and self-authenticating paths anyway.
+MCP_ALLOWED_ENDPOINTS: list[tuple[str, str, str]] = []
 # AI Fabric feature evaluated at consent (SPEED-1356); unconfigured denies.
 MCP_FABRIC_FEATURE_ID = "mcp"
 MCP_ADMIN_ROLE = "super_admin"

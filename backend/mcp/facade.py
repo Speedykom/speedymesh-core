@@ -30,7 +30,7 @@ from .audit import GRANT_CREATED, GRANT_REVOKED, audit_denial, audit_grant
 from .models import OAuthClient
 from .oauth import MCP_SCOPES, issuer_url, resource_url
 from .records import AuthorizationCode, Grant, IssuedToken, PendingAuthorization, UserIdentity
-from .store import GrantStore, new_secret, seal, unseal
+from .store import GrantStore, new_secret, new_token, seal, unseal
 
 logger = logging.getLogger(__name__)
 
@@ -249,7 +249,7 @@ class Facade:
 
     def _issue_tokens(self, grant: Grant, scopes: list[str]) -> dict:
         now = int(time.time())
-        access, refresh = new_secret(), new_secret()
+        access, refresh = new_token("at"), new_token("rt")
         grant_ttl = self._grant_ttl(grant)
         record = IssuedToken(
             grant_id=grant.id,
@@ -347,6 +347,15 @@ class Facade:
             # credential (ADR §4); a credential, never to be logged.
             "grant_ref": grant.id,
         }
+
+    def call_grant(self, grant_ref: str) -> tuple[Grant, str] | None:
+        """The live grant and its current Keycloak access token, for the session
+        resolver (SPEED-1358); refreshed when about to expire, None when not live."""
+        grant = self._live_grant(grant_ref) if grant_ref else None
+        upstream = unseal(grant.upstream_tokens) if grant is not None else None
+        if upstream is None:
+            return None
+        return grant, upstream.access_token
 
     def revoke_token(self, client: OAuthClient, token: str) -> None:
         """RFC 7009: revoking either token of the client ends the whole grant."""

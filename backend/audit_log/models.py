@@ -60,6 +60,7 @@ class AuditLog(models.Model):
         ("MCP_GRANT_CREATED", "MCP Grant Created"),
         ("MCP_GRANT_REVOKED", "MCP Grant Revoked"),
         ("MCP_GRANT_DENIED", "MCP Grant Denied"),
+        ("MCP_TOOL_CALL_DENIED", "MCP Tool Call Denied"),
     ]
 
     RESOURCE_TYPES = [

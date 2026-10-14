@@ -46,6 +46,22 @@ def new_secret() -> str:
     return secrets.token_urlsafe(32)
 
 
+# Every MCP access and refresh token starts with this prefix, so Core recognises
+# one presented as a bearer even after it expired, was rotated or its grant was
+# revoked, when the store no longer holds it (SPEED-1358, ADR §4).
+MCP_TOKEN_PREFIX = "smcp_"
+
+
+def new_token(kind: str) -> str:
+    """A new MCP token of ``kind`` (``at`` or ``rt``): the prefix, the kind and a secret."""
+    return f"{MCP_TOKEN_PREFIX}{kind}_{new_secret()}"
+
+
+def is_mcp_token(token: str) -> bool:
+    """Whether ``token`` has the shape of an MCP token, live or not."""
+    return token.startswith(MCP_TOKEN_PREFIX)
+
+
 @lru_cache
 def redis_client() -> redis.Redis:
     return redis.Redis.from_url(

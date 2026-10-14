@@ -311,7 +311,10 @@ class IntrospectView(FacadeView):
 
     def post(self, request):
         principal = request.user
-        if principal.principal_id != settings.MCP_SERVICE_PRINCIPAL or "mcp:introspect" not in principal.scopes:
+        if (
+            principal.principal_id != settings.MCP_SERVICE_PRINCIPAL
+            or settings.MCP_SERVICE_SCOPE not in principal.scopes
+        ):
             return JsonResponse({"error": "forbidden"}, status=403, headers=NO_STORE)
         return JsonResponse(Facade().introspect(request.POST.get("token") or ""), headers=NO_STORE)
 

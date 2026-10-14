@@ -80,7 +80,8 @@ NEVER_ALLOWED_PATHS = (
 
 # reason -> (status, envelope code, message). The gate reasons carry the codes of ADR §5.
 REFUSALS = {
-    "mcp_disabled": (403, "MCP_DISABLED", "Agent access is switched off for this deployment."),
+    # Gates 1 to 5, shared with consent (mcp.gates).
+    **{gate: (403, code, message) for gate, (code, message) in gates.FABRIC_DENIALS.items()},
     "endpoint_not_allowed": (403, "MCP_ENDPOINT_NOT_ALLOWED", "This endpoint cannot be called through MCP."),
     "scope_not_granted": (403, "MCP_SCOPE_NOT_GRANTED", "The user did not grant the scope this endpoint needs."),
     "service_credential_invalid": (401, "MCP_SERVICE_CREDENTIAL_INVALID", "The MCP service credential is not valid."),
@@ -97,22 +98,12 @@ REFUSALS = {
         "The MCP grant store is unavailable, please retry.",
     ),
     "fabric_unavailable": (503, "AI_GOVERNANCE_UNAVAILABLE", "Agent access could not be confirmed, please retry."),
-    "feature_off": (403, "FEATURE_OFF", "Agent access is switched off on this platform."),
-    "org_not_entitled": (403, "ORG_NOT_ENTITLED", "Your organization is not entitled to agent access."),
-    "team_not_entitled": (403, "TEAM_NOT_ENTITLED", "Your team is not entitled to agent access."),
-    "user_opt_out": (403, "USER_OPT_OUT", "Agent access is switched off for your account."),
     # Gate 5, the user's own switch, and gate 7 (mcp.gates): deny until they exist.
     "user_not_opted_in": (403, "USER_OPT_OUT", "You have not switched on agent access for your account."),
     "agent_access_denied": (403, "AGENT_ACCESS_DENIED", "Agents may not access this data."),
 }
 # The AI Fabric level that denied -> the gate of ADR §5. A missing or unknown level denies too.
-FABRIC_GATES = {
-    "deployment": "mcp_disabled",
-    "feature": "feature_off",
-    "organization": "org_not_entitled",
-    "team": "team_not_entitled",
-    "user": "user_opt_out",
-}
+FABRIC_GATES = gates.FABRIC_GATES
 
 
 @dataclass(frozen=True)
@@ -305,6 +296,7 @@ class MCPSessionResolverMiddleware:
                 feature_id=settings.MCP_FABRIC_FEATURE_ID,
                 current_user={"id": grant.user.subject},
                 request_id=getattr(request, "request_id", None) or "-",
+                timeout=settings.MCP_GOVERNANCE_TIMEOUT_SECONDS,
             )
         except AIGovernanceError as exc:
             logger.warning("AI Fabric check for an MCP call failed: %s", exc.code)
@@ -312,9 +304,7 @@ class MCPSessionResolverMiddleware:
         except Exception:
             logger.exception("AI Fabric check for an MCP call failed")
             return "fabric_unavailable"
-        if access.get("launch_allowed") is True:
-            return None
-        return FABRIC_GATES.get(access.get("denied_at") or "", "feature_off")
+        return gates.fabric_denial(access)
 
     @staticmethod
     def _own_gate_denial(request, grant) -> str | None:

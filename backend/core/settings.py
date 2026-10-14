@@ -591,6 +591,14 @@ AI_FABRIC_FEATURES = json.loads(
                     "context_schema": "copilot/1",
                     "deployment_id": os.getenv("AI_GOVERNANCE_DEPLOYMENT_ID", "default"),
                 },
+                # Agent access through the MCP server (SPEED-1356): gates 1 to 5
+                # of ADR 2026-10-09 §5, evaluated at consent and on every tool
+                # call. Off unless the manifest's features.mcp renders MCP_ENABLED.
+                "mcp": {
+                    "enabled": env.bool("MCP_ENABLED", False),
+                    "context_schema": "mcp/1",
+                    "deployment_id": os.getenv("AI_GOVERNANCE_DEPLOYMENT_ID", "default"),
+                },
             }
         ),
     )
@@ -610,6 +618,11 @@ AI_FABRIC_FEATURE_CATALOG = json.loads(
                     "feature_id": "pipeline_copilot",
                     "label": "Pipeline Copilot",
                     "description": "Pipeline authoring and repair assistant.",
+                },
+                {
+                    "feature_id": "mcp",
+                    "label": "MCP agent access",
+                    "description": "Assistant clients acting for a user through the SpeedyMesh MCP server.",
                 },
             ]
         ),
@@ -641,6 +654,10 @@ MCP_REDIRECT_SCHEMES = env.list("MCP_REDIRECT_SCHEMES", default=["cursor"])
 # (ADR §4). In AI_FABRIC_SERVICE_PRINCIPALS_JSON it holds exactly one scope,
 # the MCP-only MCP_SERVICE_SCOPE (mcp:introspect); mcp.resolver refuses it otherwise.
 MCP_SERVICE_PRINCIPAL = env.str("MCP_SERVICE_PRINCIPAL", default="svc-speedymesh-mcp")
+# The AI Fabric check of gates 1 to 5 runs synchronously at consent and on every
+# tool call, so it gets its own short timeout (ADR §5); a timeout denies with a
+# retryable AI_GOVERNANCE_UNAVAILABLE.
+MCP_GOVERNANCE_TIMEOUT_SECONDS = env.float("MCP_GOVERNANCE_TIMEOUT_SECONDS", 2.0)
 MCP_SERVICE_SCOPE = "mcp:introspect"
 # Core endpoints the MCP server may call for a grant (SPEED-1358, ADR §4), one
 # entry per tool: (method, path regex without the leading slash, MCP scope the

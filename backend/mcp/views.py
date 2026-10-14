@@ -161,6 +161,13 @@ class CallbackView(FacadeView):
             logger.exception("Keycloak sign-in for an MCP authorization failed")
             facade.store.pop_pending(pending.id)
             return _redirect(_client_error_url(pending, "server_error", "SpeedyMesh sign-in failed"))
+        # The policy gates run before the consent screen (ADR §3) and again on approval,
+        # because a switch may change while the screen is open.
+        decision = evaluate_fabric_gate(pending.user)
+        if not decision.allowed:
+            facade.store.pop_pending(pending.id)
+            facade.deny(pending, reason=decision.gate or "fabric_switch")
+            return _redirect(_client_error_url(pending, "access_denied", decision.reason))
         response = _redirect(f"{issuer_url()}/consent/?{urlencode({'request': pending.id})}")
         response.set_cookie(
             _consent_cookie(pending.id),
@@ -235,7 +242,7 @@ class ConsentView(FacadeView):
         else:
             decision = evaluate_fabric_gate(pending.user)
             if not decision.allowed:
-                facade.deny(pending, reason="fabric_switch")
+                facade.deny(pending, reason=decision.gate or "fabric_switch")
                 response = _redirect(_client_error_url(pending, "access_denied", decision.reason))
             else:
                 response = _redirect(facade.approve(pending, client))

@@ -88,14 +88,15 @@ class AIGovernanceClient:
     _access_token = ""
     _access_token_expires_at = 0.0
 
-    def __init__(self, session: requests.Session | None = None):
+    def __init__(self, session: requests.Session | None = None, *, timeout: float | None = None):
         self.session = session or requests.Session()
         self.base_url = settings.AI_GOVERNANCE["BASE_URL"].rstrip("/")
         self.token_url = settings.AI_GOVERNANCE["TOKEN_URL"]
         self.client_id = settings.AI_GOVERNANCE["CLIENT_ID"]
         self.client_secret = settings.AI_GOVERNANCE["CLIENT_SECRET"]
         self.scope = settings.AI_GOVERNANCE["SCOPE"]
-        self.timeout = settings.AI_GOVERNANCE["TIMEOUT_SECONDS"]
+        # A caller on a latency budget (the per-call MCP gate) may ask for a shorter one.
+        self.timeout = settings.AI_GOVERNANCE["TIMEOUT_SECONDS"] if timeout is None else timeout
         self.verify_tls = settings.AI_GOVERNANCE["VERIFY_TLS"]
 
     @classmethod

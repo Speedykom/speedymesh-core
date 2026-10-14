@@ -120,7 +120,9 @@ def _safe_access_result(result: dict) -> dict:
     }
 
 
-def evaluate_feature_access(*, feature_id: str, current_user: dict, request_id: str) -> dict:
+def evaluate_feature_access(
+    *, feature_id: str, current_user: dict, request_id: str, timeout: float | None = None
+) -> dict:
     subject = str((current_user or {}).get("id") or "").strip()
     if not subject:
         raise AIGovernanceError(
@@ -140,7 +142,7 @@ def evaluate_feature_access(*, feature_id: str, current_user: dict, request_id: 
             "allowance": None,
         }
     membership = resolve_session_membership(subject)
-    result = AIGovernanceClient().evaluate_access(
+    result = AIGovernanceClient(timeout=timeout).evaluate_access(
         subject=subject,
         feature_id=feature_id,
         deployment_id=feature_configuration(feature_id).get("deployment_id", settings.AI_GOVERNANCE["DEPLOYMENT_ID"]),

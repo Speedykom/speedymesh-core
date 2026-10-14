@@ -25,7 +25,7 @@ from ai_fabric.client import AIGovernanceError
 from ai_fabric.services import evaluate_feature_access
 from core.request_id import get_request_id
 
-from . import keycloak
+from . import gates, keycloak
 from .audit import GRANT_CREATED, GRANT_REVOKED, audit_denial, audit_grant
 from .models import OAuthClient
 from .oauth import MCP_SCOPES, issuer_url, resource_url
@@ -56,6 +56,8 @@ class OAuthError(Exception):
 class ConsentDecision:
     allowed: bool
     reason: str | None = None
+    # The gate of ADR §5 that denied (mcp.gates), recorded in the audit row.
+    gate: str | None = None
 
 
 def callback_url() -> str:
@@ -78,21 +80,28 @@ def evaluate_fabric_gate(user: UserIdentity) -> ConsentDecision:
     """The AI Fabric switches of feature ``mcp``, evaluated synchronously at consent.
 
     A missing, unreadable or unreachable switch denies (Jira comment, ADR §5).
+    A denial names its gate and code, as the same switch does on a tool call.
     """
+    unconfirmed = ConsentDecision(
+        False, "AI_GOVERNANCE_UNAVAILABLE: Agent access could not be confirmed by the AI Fabric.", "fabric_unavailable"
+    )
     try:
         result = evaluate_feature_access(
             feature_id=settings.MCP_FABRIC_FEATURE_ID,
             current_user={"id": user.subject},
             request_id=get_request_id() or new_secret()[:16],
+            timeout=settings.MCP_GOVERNANCE_TIMEOUT_SECONDS,
         )
     except AIGovernanceError as exc:
         logger.warning("AI Fabric refused the MCP consent check: %s", exc.code)
-        return ConsentDecision(False, "Agent access could not be confirmed by the AI Fabric.")
+        return unconfirmed
     except Exception:
         logger.exception("AI Fabric check for MCP consent failed")
-        return ConsentDecision(False, "Agent access could not be confirmed by the AI Fabric.")
-    if not result.get("launch_allowed"):
-        return ConsentDecision(False, "Agent access is switched off for your account.")
+        return unconfirmed
+    gate = gates.fabric_denial(result)
+    if gate is not None:
+        code, message = gates.FABRIC_DENIALS[gate]
+        return ConsentDecision(False, f"{code}: {message}", gate)
     return ConsentDecision(True)
 
 

@@ -4276,7 +4276,7 @@
       "fieldPathInvalid": "Utilisez un chemin comme data.items ou name[0].family",
       "columns": "Colonnes",
       "useAllFields": "Utiliser les {{number}} champs",
-      "columnsHint": "Chaque ligne garde aussi l'élément complet en JSON (row_json), donc rien n'est perdu. Les valeurs sont écrites en texte.",
+      "columnsHint": "Chaque ligne garde aussi l'élément complet en JSON (row_json), donc rien n'est perdu. Une valeur qui ne correspond pas au type de sa colonne reste vide et est comptée dans le journal d'exécution.",
       "problem": {
         "name": "Utilisez uniquement des lettres, des chiffres et _",
         "reserved": "row_json est déjà utilisé pour chaque ligne",
@@ -4284,6 +4284,15 @@
       },
       "preview": "Aperçu",
       "limits": "Lit jusqu'à 20 pages. Un résultat plus grand s'arrête avec un message clair au lieu d'être tronqué ; ajoutez alors un filtre."
+    },
+    "columnType": {
+      "label": "Type de colonne",
+      "text": "Texte",
+      "number": "Nombre",
+      "integer": "Nombre entier",
+      "boolean": "Oui / non",
+      "date": "Date",
+      "datetime": "Date et heure"
     },
     "fhir": {
       "connectionPlaceholder": "Choisir une connexion FHIR enregistrée",
@@ -4297,7 +4306,7 @@
       "searchInvalid": "Utilisez des paramètres comme status=completed&date=ge2026-01-01, sans espaces, ? ni _count.",
       "columns": "Colonnes",
       "useSuggested": "Utiliser les colonnes suggérées",
-      "columnsHint": "Chaque ligne garde aussi son id, sa dernière mise à jour et la ressource complète (resource_json), rien n'est perdu.",
+      "columnsHint": "Chaque ligne garde aussi son id, sa dernière mise à jour et la ressource complète (resource_json), rien n'est perdu. Une valeur qui ne correspond pas au type de sa colonne reste vide et est comptée dans le journal d'exécution.",
       "columnName": "Nom de colonne",
       "columnPath": "Chemin du champ",
       "removeColumn": "Retirer la colonne",

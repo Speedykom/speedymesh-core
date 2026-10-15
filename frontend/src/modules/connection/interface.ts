@@ -70,13 +70,27 @@ export interface ConnectionTestResult {
 
 export type ConnectionValues = Record<string, string>;
 
+/** How a chosen column's value is written; text when not set. */
+export type ColumnType =
+  | 'text'
+  | 'number'
+  | 'integer'
+  | 'boolean'
+  | 'date'
+  | 'datetime';
+
 /** What a REST API connection answered, as the wizard's preview shows it. */
 export interface ApiSampleDetails {
   rowLists: { path: string; count: number }[];
   rowsPath: string;
   rowCount: number;
   nextLinks: string[];
-  columns: { name: string; path: string; example: string | null }[];
+  columns: {
+    name: string;
+    path: string;
+    type: ColumnType;
+    example: string | null;
+  }[];
   sample: Record<string, string | null>[];
 }
 

@@ -25,8 +25,8 @@
       </parameter>
       <parameter>
         <name>FHIR_COLUMNS</name>
-        <default_value>gender=gender;birth_date=birthDate;family_name=name[0].family;given_name=name[0].given[0]</default_value>
-        <description>Fields that become columns, as name=path;name=path (path like name[0].family).</description>
+        <default_value>gender=gender;birth_date:date=birthDate;family_name=name[0].family;given_name=name[0].given[0]</default_value>
+        <description>Fields that become columns, as name=path;name:type=path. Types: text (default), number, integer, boolean, date, datetime.</description>
       </parameter>
       <parameter>
         <name>FHIR_MAX_PAGES</name>
@@ -177,17 +177,91 @@ if (!(maxPages &gt; 0)) {
   fail("FHIR_CONFIG_ERROR", "FHIR_MAX_PAGES must be a positive number");
 }
 
-// "patient=patient.reference;vaccine=vaccineCode.coding[0].display"
+// A column is name=path, or name:type=path. The type decides how the value
+// is written: text (the default), number, integer, boolean, date
+// (yyyy-MM-dd) or datetime (yyyy-MM-dd HH:mm:ss, in UTC). A value that does
+// not fit its type is left empty and counted in the log, so one odd value
+// does not stop a run.
+var COLUMN_TYPES = ["text", "number", "integer", "boolean", "date", "datetime"];
+var unreadable = {};
+
+function pad(n, width) {
+  var s = String(n);
+  while (s.length &lt; (width || 2)) s = "0" + s;
+  return s;
+}
+
+// ISO 8601 dates as FHIR and most APIs write them: 2026, 2026-03,
+// 2026-03-31, 2026-03-31T10:15:00+02:00, 2026-03-31 10:15:00Z.
+function isoDate(text, type) {
+  var m = /^(\d{4})(?:-(\d{2})(?:-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?)?)?$/.exec(text);
+  if (!m) return null;
+  var year = +m[1], month = m[2] ? +m[2] : 1, day = m[3] ? +m[3] : 1;
+  var hour = m[4] ? +m[4] : 0, minute = m[5] ? +m[5] : 0, second = m[6] ? +m[6] : 0;
+  var check = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+  if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day || hour &gt; 23 || minute &gt; 59 || second &gt; 59) {
+    return null;
+  }
+  if (type === "date") {
+    return pad(year, 4) + "-" + pad(month) + "-" + pad(day);
+  }
+  var at = check.getTime();
+  if (m[7] &amp;&amp; m[7] !== "Z") {
+    var sign = m[7].charAt(0) === "-" ? -1 : 1;
+    var digits = m[7].replace(/[^0-9]/g, "");
+    at -= sign * (+digits.substring(0, 2) * 60 + +digits.substring(2, 4)) * 60000;
+  }
+  var utc = new Date(at);
+  return pad(utc.getUTCFullYear(), 4) + "-" + pad(utc.getUTCMonth() + 1) + "-" + pad(utc.getUTCDate()) +
+    " " + pad(utc.getUTCHours()) + ":" + pad(utc.getUTCMinutes()) + ":" + pad(utc.getUTCSeconds());
+}
+
+function typedValue(value, column) {
+  if (value == null) return null;
+  if (column.type === "text") {
+    return typeof value === "object" ? JSON.stringify(value) : String(value);
+  }
+  var text = typeof value === "object" ? "" : String(value).trim();
+  var out = null;
+  if (text === "") {
+    return null;
+  } else if (column.type === "number") {
+    if (/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(text)) out = parseFloat(text);
+  } else if (column.type === "integer") {
+    if (/^[-+]?\d{1,15}$/.test(text)) out = parseInt(text, 10);
+  } else if (column.type === "boolean") {
+    var lower = text.toLowerCase();
+    if (lower === "true" || lower === "yes" || lower === "1") out = true;
+    else if (lower === "false" || lower === "no" || lower === "0") out = false;
+  } else {
+    out = isoDate(text, column.type);
+  }
+  if (out === null) {
+    unreadable[column.name] = (unreadable[column.name] || 0) + 1;
+  }
+  return out;
+}
+
+function reportUnreadable(columns) {
+  for (var k = 0; k &lt; columns.length; k++) {
+    var count = unreadable[columns[k].name];
+    if (count) {
+      writeToLog("m", count + " value(s) of column " + columns[k].name + " are not a " + columns[k].type + " and were left empty");
+    }
+  }
+}
+
+// "patient=patient.reference;date:datetime=occurrenceDateTime"
 var columns = [];
 if (columnSpec) {
   var parts = columnSpec.split(";");
   for (var c = 0; c &lt; parts.length; c++) {
     if (!parts[c]) continue;
-    var pair = /^([A-Za-z_][A-Za-z0-9_]*)=([A-Za-z][A-Za-z0-9]*(\[\d+\])?(\.[A-Za-z][A-Za-z0-9]*(\[\d+\])?)*)$/.exec(parts[c]);
-    if (!pair || BASE_COLUMNS.indexOf(pair[1]) &gt;= 0) {
-      fail("FHIR_CONFIG_ERROR", "FHIR_COLUMNS entry '" + parts[c] + "' must look like name=path.to.field[0]");
+    var pair = /^([A-Za-z_][A-Za-z0-9_]*)(?::([a-z]+))?=([A-Za-z][A-Za-z0-9]*(\[\d+\])?(\.[A-Za-z][A-Za-z0-9]*(\[\d+\])?)*)$/.exec(parts[c]);
+    if (!pair || BASE_COLUMNS.indexOf(pair[1]) &gt;= 0 || (pair[2] &amp;&amp; COLUMN_TYPES.indexOf(pair[2]) &lt; 0)) {
+      fail("FHIR_CONFIG_ERROR", "FHIR_COLUMNS entry '" + parts[c] + "' must look like name=path.to.field[0] or name:number=path");
     }
-    columns.push({ name: pair[1], path: pair[2] });
+    columns.push({ name: pair[1], type: pair[2] || "text", path: pair[3] });
   }
 }
 
@@ -201,8 +275,7 @@ function valueAt(resource, path) {
       current = current[+step[2]];
     }
   }
-  if (current == null) return null;
-  return typeof current === "object" ? JSON.stringify(current) : String(current);
+  return current;
 }
 
 function originOf(url) {
@@ -310,7 +383,7 @@ while (url) {
       resource_json: JSON.stringify(resource)
     };
     for (var k = 0; k &lt; columns.length; k++) {
-      record[columns[k].name] = valueAt(resource, columns[k].path);
+      record[columns[k].name] = typedValue(valueAt(resource, columns[k].path), columns[k]);
     }
     records.push(record);
   }
@@ -329,6 +402,7 @@ while (url) {
 if (records.length === 0) {
   fail("FHIR_EMPTY_EXTRACTION", "the search returned no " + resourceType + " resources; check FHIR_SEARCH and the connection's access");
 }
+reportUnreadable(columns);
 writeToLog("m", "Read " + records.length + " " + resourceType + " resources in " + pages + " page(s)");
 
 var result = JSON.stringify({ rows: records });
@@ -449,8 +523,8 @@ var result = JSON.stringify({ rows: records });
       <field>
         <name>birth_date</name>
         <path>$.rows[*].birth_date</path>
-        <type>String</type>
-        <format />
+        <type>Date</type>
+        <format>yyyy-MM-dd</format>
         <currency />
         <decimal />
         <group />

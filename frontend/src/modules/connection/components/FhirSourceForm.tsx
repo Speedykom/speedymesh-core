@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
-import { Plus, Sparkles, X } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import Button from '@/common/components/ui/Button';
 import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 import Input from '@/common/components/ui/Input/Input';
 import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
+import ColumnsEditor from './ColumnsEditor';
 import { useTestConnectionMutation } from '../connection';
 import { Connection } from '../interface';
 import {
@@ -75,13 +76,6 @@ export default function FhirSourceForm({
 
   const resources = resourceTypes.length ? resourceTypes : COMMON_RESOURCES;
   const problems = columnProblems(value.columns);
-
-  const setColumn = (index: number, patch: Partial<FhirColumn>) =>
-    set({
-      columns: value.columns.map((c, i) =>
-        i === index ? { ...c, ...patch } : c
-      ),
-    });
 
   return (
     <div className="flex flex-col gap-4">
@@ -177,57 +171,22 @@ export default function FhirSourceForm({
             <p className="text-[12.5px] text-tremor-content">
               {t('connections.fhir.columnsHint')}
             </p>
-            {value.columns.map((column, index) => (
-              <div key={index} className="flex items-start gap-2">
-                <div className="flex-1 min-w-0">
-                  <Input
-                    aria-label={t('connections.fhir.columnName')}
-                    placeholder="vaccine"
-                    value={column.name}
-                    onChange={(e) => setColumn(index, { name: e.target.value })}
-                    error={
-                      problems[index] && problems[index] !== 'path'
-                        ? t(`connections.fhir.problem.${problems[index]}`)
-                        : undefined
-                    }
-                  />
-                </div>
-                <div className="flex-[2] min-w-0">
-                  <Input
-                    aria-label={t('connections.fhir.columnPath')}
-                    placeholder="vaccineCode.coding[0].display"
-                    value={column.path}
-                    onChange={(e) => setColumn(index, { path: e.target.value })}
-                    error={
-                      problems[index] === 'path'
-                        ? t('connections.fhir.problem.path')
-                        : undefined
-                    }
-                  />
-                </div>
-                <Button
-                  variant="ghost"
-                  icon={X}
-                  aria-label={t('connections.fhir.removeColumn')}
-                  onClick={() =>
-                    set({
-                      columns: value.columns.filter((_, i) => i !== index),
-                    })
-                  }
-                />
-              </div>
-            ))}
-            <Button
-              variant="neutral"
-              size="sm"
-              icon={Plus}
-              className="self-start"
-              onClick={() =>
-                set({ columns: [...value.columns, { name: '', path: '' }] })
+            <ColumnsEditor
+              columns={value.columns}
+              onChange={(columns) => set({ columns })}
+              namePlaceholder="vaccine"
+              pathPlaceholder="vaccineCode.coding[0].display"
+              nameError={(index) =>
+                problems[index] && problems[index] !== 'path'
+                  ? t(`connections.fhir.problem.${problems[index]}`)
+                  : undefined
               }
-            >
-              {t('connections.fhir.addColumn')}
-            </Button>
+              pathError={(index) =>
+                problems[index] === 'path'
+                  ? t('connections.fhir.problem.path')
+                  : undefined
+              }
+            />
           </div>
 
           <InlineAlert variant="info" message={t('connections.fhir.limits')} />

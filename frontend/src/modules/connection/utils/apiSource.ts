@@ -1,11 +1,13 @@
 // The REST API template's settings as the wizard edits them. Mirrors the
 // checks in backend/utils/update_hpl_file.py (check_api_request,
 // api_columns), so a form the wizard accepts is one the backend accepts.
-// Kept independent of application imports.
+// Type-only imports are erased, keeping this module independent.
+import type { ColumnType } from '../interface';
 
 export interface ApiColumn {
   name: string;
   path: string;
+  type?: ColumnType;
 }
 
 /** Every row keeps the full row as JSON under this name. */
@@ -44,11 +46,15 @@ export function isValidFieldPath(path: string): boolean {
   return value === '' || FIELD_PATH.test(value);
 }
 
-/** What the backend receives: name=path;name=path (empty rows skipped). */
+/** What the backend receives: name=path;name:type=path (empty rows skipped). */
 export function serializeApiColumns(columns: ApiColumn[]): string {
   return columns
     .filter((c) => c.name.trim() || c.path.trim())
-    .map((c) => `${c.name.trim()}=${c.path.trim()}`)
+    .map((c) =>
+      !c.type || c.type === 'text'
+        ? `${c.name.trim()}=${c.path.trim()}`
+        : `${c.name.trim()}:${c.type}=${c.path.trim()}`
+    )
     .join(';');
 }
 

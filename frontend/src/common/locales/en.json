@@ -4276,7 +4276,7 @@
       "fieldPathInvalid": "Use a path such as data.items or name[0].family",
       "columns": "Columns",
       "useAllFields": "Use all {{number}} fields",
-      "columnsHint": "Each row also keeps the full item as JSON (row_json), so nothing is lost. Values are written as text.",
+      "columnsHint": "Each row also keeps the full item as JSON (row_json), so nothing is lost. A value that does not fit its column type is left empty and counted in the run log.",
       "problem": {
         "name": "Use letters, numbers and _ only",
         "reserved": "row_json is already used for every row",
@@ -4284,6 +4284,15 @@
       },
       "preview": "Preview",
       "limits": "Reads up to 20 pages. A larger result stops with a clear message instead of being cut, so add a filter if that happens."
+    },
+    "columnType": {
+      "label": "Column type",
+      "text": "Text",
+      "number": "Number",
+      "integer": "Whole number",
+      "boolean": "Yes / no",
+      "date": "Date",
+      "datetime": "Date and time"
     },
     "fhir": {
       "connectionPlaceholder": "Choose a saved FHIR connection",
@@ -4297,7 +4306,7 @@
       "searchInvalid": "Use search parameters such as status=completed&date=ge2026-01-01, without spaces, ? or _count.",
       "columns": "Columns",
       "useSuggested": "Use suggested columns",
-      "columnsHint": "Each row also keeps its id, its last update and the full resource (resource_json), so nothing is lost.",
+      "columnsHint": "Each row also keeps its id, its last update and the full resource (resource_json), so nothing is lost. A value that does not fit its column type is left empty and counted in the run log.",
       "columnName": "Column name",
       "columnPath": "Field path",
       "removeColumn": "Remove column",

@@ -17,6 +17,8 @@ SAMPLE_ROWS = 5
 EXAMPLE_LENGTH = 80
 _KEY = re.compile(r"^[^.\[\];=\s]+$")
 _NEXT_NAME = re.compile(r"next", re.IGNORECASE)
+_ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_ISO_DATETIME = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$")
 
 
 def _join(parent, key):
@@ -109,8 +111,29 @@ def _example(value):
     return text if len(text) <= EXAMPLE_LENGTH else text[: EXAMPLE_LENGTH - 1] + "…"
 
 
+def column_type(values):
+    """The column type the values suggest; text unless every value fits another one.
+
+    Numbers written as strings stay text: they are often codes ("0012").
+    """
+    values = [value for value in values if value is not None and value != ""]
+    if not values:
+        return "text"
+    if all(isinstance(value, bool) for value in values):
+        return "boolean"
+    if all(isinstance(value, int) and not isinstance(value, bool) for value in values):
+        return "integer"
+    if all(isinstance(value, (int, float)) and not isinstance(value, bool) for value in values):
+        return "number"
+    if all(isinstance(value, str) and _ISO_DATE.match(value) for value in values):
+        return "date"
+    if all(isinstance(value, str) and (_ISO_DATE.match(value) or _ISO_DATETIME.match(value)) for value in values):
+        return "datetime"
+    return "text"
+
+
 def columns(rows):
-    """Suggested columns for ``rows``: [{"name", "path", "example"}], in the rows' order."""
+    """Suggested columns for ``rows``: [{"name", "path", "type", "example"}], in the rows' order."""
     paths = []
 
     def walk(value, parent, depth):
@@ -130,8 +153,11 @@ def columns(rows):
         walk(row, "", 0)
     taken, suggested = set(), []
     for path in paths[:MAX_COLUMNS]:
-        example = next((value_at(row, path) for row in rows if value_at(row, path) is not None), None)
-        suggested.append({"name": _column_name(path, taken), "path": path, "example": _example(example)})
+        values = [value_at(row, path) for row in rows[:50]]
+        example = next((value for value in values if value is not None), None)
+        suggested.append(
+            {"name": _column_name(path, taken), "path": path, "type": column_type(values), "example": _example(example)}
+        )
     return suggested
 
 

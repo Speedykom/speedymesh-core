@@ -1,10 +1,13 @@
 // The FHIR template's columns as the wizard edits them. Mirrors the checks
 // in backend/utils/update_hpl_file.py (fhir_columns), so a form the wizard
-// accepts is one the backend accepts. Kept independent of application imports.
+// accepts is one the backend accepts. Kept free of imports for
+// independent consumers (type-only imports are erased).
+import type { ColumnType } from '../interface';
 
 export interface FhirColumn {
   name: string;
   path: string;
+  type?: ColumnType;
 }
 
 /** Columns every row carries anyway; a chosen column may not reuse them. */
@@ -24,7 +27,7 @@ const RESOURCE = /^[A-Z][A-Za-z]+$/;
 export const SUGGESTED_COLUMNS: Record<string, FhirColumn[]> = {
   Patient: [
     { name: 'gender', path: 'gender' },
-    { name: 'birth_date', path: 'birthDate' },
+    { name: 'birth_date', path: 'birthDate', type: 'date' },
     { name: 'family_name', path: 'name[0].family' },
     { name: 'given_name', path: 'name[0].given[0]' },
   ],
@@ -32,28 +35,28 @@ export const SUGGESTED_COLUMNS: Record<string, FhirColumn[]> = {
     { name: 'status', path: 'status' },
     { name: 'vaccine', path: 'vaccineCode.coding[0].display' },
     { name: 'patient', path: 'patient.reference' },
-    { name: 'date', path: 'occurrenceDateTime' },
+    { name: 'date', path: 'occurrenceDateTime', type: 'datetime' },
   ],
   Observation: [
     { name: 'status', path: 'status' },
     { name: 'code', path: 'code.coding[0].display' },
     { name: 'patient', path: 'subject.reference' },
-    { name: 'date', path: 'effectiveDateTime' },
-    { name: 'value', path: 'valueQuantity.value' },
+    { name: 'date', path: 'effectiveDateTime', type: 'datetime' },
+    { name: 'value', path: 'valueQuantity.value', type: 'number' },
     { name: 'unit', path: 'valueQuantity.unit' },
   ],
   Encounter: [
     { name: 'status', path: 'status' },
     { name: 'class', path: 'class.code' },
     { name: 'patient', path: 'subject.reference' },
-    { name: 'start', path: 'period.start' },
-    { name: 'end', path: 'period.end' },
+    { name: 'start', path: 'period.start', type: 'datetime' },
+    { name: 'end', path: 'period.end', type: 'datetime' },
   ],
   Condition: [
     { name: 'code', path: 'code.coding[0].display' },
     { name: 'clinical_status', path: 'clinicalStatus.coding[0].code' },
     { name: 'patient', path: 'subject.reference' },
-    { name: 'onset', path: 'onsetDateTime' },
+    { name: 'onset', path: 'onsetDateTime', type: 'datetime' },
   ],
 };
 
@@ -77,11 +80,15 @@ export function suggestedColumns(resource: string): FhirColumn[] {
   return (SUGGESTED_COLUMNS[resource] ?? []).map((c) => ({ ...c }));
 }
 
-/** What the backend receives: name=path;name=path (empty rows skipped). */
+/** What the backend receives: name=path;name:type=path (empty rows skipped). */
 export function serializeColumns(columns: FhirColumn[]): string {
   return columns
     .filter((c) => c.name.trim() || c.path.trim())
-    .map((c) => `${c.name.trim()}=${c.path.trim()}`)
+    .map((c) =>
+      !c.type || c.type === 'text'
+        ? `${c.name.trim()}=${c.path.trim()}`
+        : `${c.name.trim()}:${c.type}=${c.path.trim()}`
+    )
     .join(';');
 }
 

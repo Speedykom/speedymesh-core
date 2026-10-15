@@ -294,23 +294,62 @@ FHIR_TEMPLATE_PARAMETERS = ("FHIR_URL", "FHIR_RESOURCE", "FHIR_SEARCH", "FHIR_CO
 FHIR_BASE_COLUMNS = ("resource_type", "id", "last_updated", "resource_json")
 _FHIR_RESOURCE = re.compile(r"^[A-Z][A-Za-z]+$")
 _FHIR_COLUMN = re.compile(
-    r"^([A-Za-z_][A-Za-z0-9_]*)=([A-Za-z][A-Za-z0-9]*(?:\[\d+\])?(?:\.[A-Za-z][A-Za-z0-9]*(?:\[\d+\])?)*)$"
+    r"^([A-Za-z_][A-Za-z0-9_]*)(?::([a-z]+))?=([A-Za-z][A-Za-z0-9]*(?:\[\d+\])?(?:\.[A-Za-z][A-Za-z0-9]*(?:\[\d+\])?)*)$"
 )
+
+# A chosen column's type, as the templates' fetch steps write the value, and
+# the (Hop type, format) the JSON reader reads it with.
+COLUMN_TYPES = {
+    "text": ("String", ""),
+    "number": ("Number", ""),
+    "integer": ("Integer", ""),
+    "boolean": ("Boolean", ""),
+    "date": ("Date", "yyyy-MM-dd"),
+    "datetime": ("Date", "yyyy-MM-dd HH:mm:ss"),
+}
+
+
+def _column_spec(columns):
+    """The parameter value for chosen ``(name, type, path)`` columns; text needs no type."""
+    return ";".join(f"{name}={path}" if kind == "text" else f"{name}:{kind}={path}" for name, kind, path in columns)
+
+
+def _write_reader_fields(root, base_columns, chosen, label):
+    """List ``base_columns`` (text) and the ``chosen`` columns in the template's JSON reader."""
+    reader = next((t for t in root.findall("transform") if t.findtext("type") == "JsonInput"), None)
+    fields = reader.find("fields") if reader is not None else None
+    if fields is None or fields.find("field") is None:
+        raise ValueError("The %s template carries no JSON reader to configure" % label)
+    model = fields.find("field")
+    for field in list(fields):
+        fields.remove(field)
+    for name, kind in [(name, "text") for name in base_columns] + [(name, kind) for name, kind, _ in chosen]:
+        field = copy.deepcopy(model)
+        hop_type, hop_format = COLUMN_TYPES[kind]
+        field.find("name").text = name
+        field.find("path").text = "$.rows[*].%s" % name
+        field.find("type").text = hop_type
+        if field.find("format") is None:
+            ET.SubElement(field, "format")
+        field.find("format").text = hop_format or None
+        fields.append(field)
+
+
 _FHIR_CONNECTION_KEY = re.compile(r"^[0-9A-F]{8}$")
 
 
 def fhir_columns(spec):
-    """``name=path;name=path`` as [(name, path)], refusing what the template would."""
+    """``name=path;name:type=path`` as [(name, type, path)], refusing what the template would."""
     columns, seen = [], set(FHIR_BASE_COLUMNS)
     for entry in [part for part in str(spec or "").split(";") if part]:
         match = _FHIR_COLUMN.match(entry)
-        if not match:
-            raise ValueError("The FHIR column %r must look like name=path.to.field[0]" % entry)
-        name, path = match.group(1), match.group(2)
+        if not match or (match.group(2) or "text") not in COLUMN_TYPES:
+            raise ValueError("The FHIR column %r must look like name=path.to.field[0] or name:number=path" % entry)
+        name, kind, path = match.group(1), match.group(2) or "text", match.group(3)
         if name in seen:
             raise ValueError("The FHIR column name %r is used twice or is reserved" % name)
         seen.add(name)
-        columns.append((name, path))
+        columns.append((name, kind, path))
     return columns
 
 
@@ -335,7 +374,7 @@ def update_fhir_template(xml_content, resource, search="", columns="", base_url=
     values = {
         "FHIR_RESOURCE": resource,
         "FHIR_SEARCH": search,
-        "FHIR_COLUMNS": ";".join(f"{name}={path}" for name, path in chosen),
+        "FHIR_COLUMNS": _column_spec(chosen),
     }
     if base_url:
         parsed = urlsplit(base_url)
@@ -352,19 +391,7 @@ def update_fhir_template(xml_content, resource, search="", columns="", base_url=
                 default = ET.SubElement(parameter, "default_value")
             default.text = values[name]
 
-    reader = next((t for t in root.findall("transform") if t.findtext("type") == "JsonInput"), None)
-    fields = reader.find("fields") if reader is not None else None
-    if fields is None or fields.find("field") is None:
-        raise ValueError("The FHIR template carries no JSON reader to configure")
-    model = fields.find("field")
-    for field in list(fields):
-        fields.remove(field)
-    for name in list(FHIR_BASE_COLUMNS) + [name for name, _ in chosen]:
-        field = copy.deepcopy(model)
-        field.find("name").text = name
-        field.find("path").text = "$.rows[*].%s" % name
-        field.find("type").text = "String"
-        fields.append(field)
+    _write_reader_fields(root, FHIR_BASE_COLUMNS, chosen, "FHIR")
     return ET.tostring(root, encoding="unicode")
 
 
@@ -399,16 +426,18 @@ def check_api_request(path, query):
 
 
 def api_columns(spec):
-    """``name=path;name=path`` as [(name, path)], refusing what the template would."""
+    """``name=path;name:type=path`` as [(name, type, path)], refusing what the template would."""
     columns, seen = [], {API_ROW_JSON}
     for entry in [part for part in str(spec or "").split(";") if part]:
-        name, _, path = entry.partition("=")
-        if not _API_COLUMN_NAME.match(name) or not API_FIELD_PATH.match(path):
-            raise ValueError("The API column %r must look like name=path.to.field[0]" % entry)
+        head, _, path = entry.partition("=")
+        name, _, kind = head.partition(":")
+        kind = kind or "text"
+        if not _API_COLUMN_NAME.match(name) or kind not in COLUMN_TYPES or not API_FIELD_PATH.match(path):
+            raise ValueError("The API column %r must look like name=path.to.field[0] or name:number=path" % entry)
         if name in seen:
             raise ValueError("The API column name %r is used twice or is reserved" % name)
         seen.add(name)
-        columns.append((name, path))
+        columns.append((name, kind, path))
     return columns
 
 
@@ -437,7 +466,7 @@ def update_api_template(
         "API_QUERY": query,
         "API_ROWS_PATH": rows_path,
         "API_NEXT_PATH": next_path,
-        "API_COLUMNS": ";".join(f"{name}={field}" for name, field in chosen),
+        "API_COLUMNS": _column_spec(chosen),
     }
     if base_url:
         parsed = urlsplit(base_url)
@@ -454,17 +483,5 @@ def update_api_template(
                 default = ET.SubElement(parameter, "default_value")
             default.text = values[name]
 
-    reader = next((t for t in root.findall("transform") if t.findtext("type") == "JsonInput"), None)
-    fields = reader.find("fields") if reader is not None else None
-    if fields is None or fields.find("field") is None:
-        raise ValueError("The REST API template carries no JSON reader to configure")
-    model = fields.find("field")
-    for field in list(fields):
-        fields.remove(field)
-    for name in [API_ROW_JSON] + [name for name, _ in chosen]:
-        field = copy.deepcopy(model)
-        field.find("name").text = name
-        field.find("path").text = "$.rows[*].%s" % name
-        field.find("type").text = "String"
-        fields.append(field)
+    _write_reader_fields(root, [API_ROW_JSON], chosen, "REST API")
     return ET.tostring(root, encoding="unicode")

@@ -465,13 +465,22 @@ class OrganizationMap(APIView):
             if not agreement["requester_team"] or not agreement["resource_team"]:
                 continue
 
-            requester_team = keycloak_admin.get_group(str(agreement["requester_team"]))
-            resource_team = keycloak_admin.get_group(str(agreement["resource_team"]))
-            if not isinstance(requester_team, dict) or not isinstance(resource_team, dict):
+            # One request whose team is gone, or whose team path has no organization, is left out
+            # of the map instead of failing the whole page.
+            try:
+                requester_team = keycloak_admin.get_group(str(agreement["requester_team"]))
+                resource_team = keycloak_admin.get_group(str(agreement["resource_team"]))
+                if not isinstance(requester_team, dict) or not isinstance(resource_team, dict):
+                    continue
+                requester_org_name = requester_team["path"].split("/")[1]
+                resource_org_name = resource_team["path"].split("/")[1]
+            except Exception:
+                logger.warning(
+                    "organization map: access request %s left out, its teams could not be read",
+                    agreement["id"],
+                    exc_info=True,
+                )
                 continue
-
-            requester_org_name = requester_team["path"].split("/")[1]
-            resource_org_name = resource_team["path"].split("/")[1]
 
             org_pair = "--".join(sorted([requester_org_name, resource_org_name]))
 
@@ -481,7 +490,7 @@ class OrganizationMap(APIView):
                 "resource_type": agreement["resource_type"],
                 "requester": str(agreement["requester"]),
                 "status": agreement["status"],
-                "creation_date": agreement["creation_date"].isoformat(),
+                "creation_date": agreement["created_at"].isoformat(),
                 "access_scope": agreement["access_scope"],
                 "purpose": agreement["purpose"],
                 "direction": f"{requester_org_name} → {resource_org_name}",

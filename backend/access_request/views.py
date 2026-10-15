@@ -43,6 +43,7 @@ from utils.keycloak_auth import (
     user_has_dp_permission,
 )
 from utils.notification_service import NotificationService
+from utils.superset_roles import refresh_superset_roles
 
 from .constants import *
 
@@ -141,6 +142,14 @@ def _get_cached_keycloak_value(cache, key, loader):
     if not loaded:
         raise value
     return value
+
+
+def _refresh_superset_roles_for(access_request):
+    # a team grant reaches every member, so every user re-checks
+    if (access_request.access_scope or "").upper() == SINGLE_USER_SCOPE:
+        refresh_superset_roles(user_ids=[access_request.requester])
+    else:
+        refresh_superset_roles(everyone=True)
 
 
 class AccessRequests(APIView):
@@ -574,6 +583,7 @@ class AccessRequests(APIView):
         access_request.save()
 
         if request_decision == STATUS_APPROVED:
+            _refresh_superset_roles_for(access_request)
             # Log access request approval event
             log_access_request_approved(
                 access_request_id=access_request.id,
@@ -1132,6 +1142,7 @@ class RevokeAccess(APIView):
         access_request.status = "REVOKED"
         access_request.save()
         logger.info(f"Successfully revoked access for request {request_id}")
+        _refresh_superset_roles_for(access_request)
 
         log_access_request_revoked(
             access_request_id=access_request.id,

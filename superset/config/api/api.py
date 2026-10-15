@@ -2,10 +2,13 @@
 import logging
 import os
 
+import redis
 from flask import Blueprint, request, jsonify
 from flask_appbuilder.security.sqla.models import Role
 from superset import db, security_manager
+from superset.extensions import csrf
 
+from config.auth import consumer_role_freshness
 from config.keycloak_utils import fetch_keycloak_openid_internal
 
 logger = logging.getLogger(__name__)
@@ -41,9 +44,13 @@ def _audit_grant(outcome, actor="anonymous", dataset_id=None, reason=""):
 
 
 def _get_provisioning_identity():
-    expected_client_id = os.getenv("AIRFLOW_KEYCLOAK_CLIENT_ID")
+    return _get_service_identity(os.getenv("AIRFLOW_KEYCLOAK_CLIENT_ID"), _audit_grant)
+
+
+def _get_service_identity(expected_client_id, audit):
+    """Accept only a bearer token of the given client's own service account."""
     if not expected_client_id:
-        _audit_grant("denied", reason="provisioning_identity_not_configured")
+        audit("denied", reason="provisioning_identity_not_configured")
         return None, (
             jsonify({"error": "Provisioning identity is not configured"}),
             503,
@@ -51,18 +58,18 @@ def _get_provisioning_identity():
 
     auth_header = request.headers.get("Authorization", "").split()
     if len(auth_header) != 2 or auth_header[0].lower() != "bearer":
-        _audit_grant("denied", reason="missing_bearer_token")
+        audit("denied", reason="missing_bearer_token")
         return None, (jsonify({"error": "Authentication required"}), 401)
 
     try:
         keycloak = fetch_keycloak_openid_internal()
         token_info = keycloak.introspect(auth_header[1])
     except Exception:
-        _audit_grant("denied", reason="token_validation_failed")
+        audit("denied", reason="token_validation_failed")
         return None, (jsonify({"error": "Invalid bearer token"}), 401)
 
     if not isinstance(token_info, dict) or not token_info.get("active"):
-        _audit_grant("denied", reason="inactive_bearer_token")
+        audit("denied", reason="inactive_bearer_token")
         return None, (jsonify({"error": "Invalid bearer token"}), 401)
 
     token_client_id = token_info.get("client_id") or token_info.get("azp")
@@ -74,7 +81,7 @@ def _get_provisioning_identity():
         token_client_id != expected_client_id
         or token_username != f"service-account-{expected_client_id}"
     ):
-        _audit_grant("denied", actor=actor, reason="unauthorized_identity")
+        audit("denied", actor=actor, reason="unauthorized_identity")
         return None, (jsonify({"error": "Insufficient permission"}), 403)
 
     return {"actor": actor}, None
@@ -245,3 +252,66 @@ def grant_dataset_access():
             reason="internal_error",
         )
         return jsonify({"error": "Unable to grant dataset access"}), 500
+
+
+MAX_INVALIDATED_USERNAMES = 500
+
+
+def _audit_invalidation(outcome, actor="anonymous", reason=""):
+    log = logger.info if outcome == "invalidated" else logger.warning
+    log(
+        "Consumer role invalidation outcome=%s actor=%s reason=%s",
+        outcome,
+        actor,
+        reason,
+    )
+
+
+# Authenticated by a bearer token only, never by a cookie, so CSRF does not
+# apply; the worst a call can do is make users' roles be re-checked.
+@api_bp.route("/consumer-roles/invalidate", methods=["POST"])
+@csrf.exempt
+def invalidate_consumer_roles():
+    """
+    Ask Superset to re-sync data-product consumer roles from Keycloak on the
+    affected users' next request, after the backend granted or revoked access.
+    Body: {"usernames": [...]} or {"all": true}.
+    """
+    identity, auth_error = _get_service_identity(
+        os.getenv("KEYCLOAK_CLIENT_ID"), _audit_invalidation
+    )
+    if auth_error:
+        return auth_error
+
+    data = request.get_json(silent=True)
+    everyone = isinstance(data, dict) and data.get("all") is True
+    usernames = data.get("usernames") if isinstance(data, dict) else None
+    valid_usernames = (
+        isinstance(usernames, list)
+        and 0 < len(usernames) <= MAX_INVALIDATED_USERNAMES
+        and all(isinstance(name, str) and name.strip() for name in usernames)
+    )
+    if not isinstance(data, dict) or set(data) - {"usernames", "all"} or everyone == valid_usernames:
+        _audit_invalidation("denied", actor=identity["actor"], reason="invalid_payload")
+        return (
+            jsonify(
+                {
+                    "error": 'Send either {"all": true} or {"usernames": [...]} '
+                    f"with 1 to {MAX_INVALIDATED_USERNAMES} names"
+                }
+            ),
+            400,
+        )
+
+    try:
+        if everyone:
+            consumer_role_freshness.invalidate_all()
+        else:
+            consumer_role_freshness.invalidate(usernames)
+    except redis.RedisError:
+        _audit_invalidation("failed", actor=identity["actor"], reason="store_unavailable")
+        return jsonify({"error": "Role freshness store unavailable"}), 503
+
+    scope = "all" if everyone else f"usernames={len(usernames)}"
+    _audit_invalidation("invalidated", actor=identity["actor"], reason=scope)
+    return jsonify({"invalidated": "all" if everyone else len(usernames)}), 200

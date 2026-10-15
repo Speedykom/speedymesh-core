@@ -10,11 +10,27 @@ import jose # type: ignore
 import requests
 from typing import Optional
 from config.auth.authview import CustomAuthOAuthView
+from config.auth import consumer_role_freshness as freshness
 from ..env import *
-from config.keycloak_utils import kc_tls_verify 
+from config.keycloak_utils import kc_tls_verify
 
 logger = logging.getLogger(__name__)
 timeout = (3.05, 10)
+
+CONSUME_SCOPE = "consume"
+CONSUMER_ROLE_SUFFIX = "_consumer"
+
+
+class ConsumerRoleSyncError(Exception):
+    """Keycloak could not say which data products the user may consume."""
+
+
+def _bearer_token(req) -> Optional[str]:
+    parts = req.headers.get("Authorization", "").split()
+    if len(parts) == 2 and parts[0].lower() == "bearer":
+        return parts[1]
+    return None
+
 
 class CustomSupersetSecurityManager(SupersetSecurityManager):
     # Superset 6.1 registers its own auth view by default. SpeedyMesh supplies
@@ -32,11 +48,14 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         verify=kc_tls_verify(),
     )
 
+    # Failures raise rather than return None, so a Keycloak outage is never
+    # cached as "no name" and never silently drops a role.
     @functools.lru_cache(maxsize=512)
-    def get_dp_name(self, dp_id: str) -> str:
+    def get_dp_name(self, dp_id: str) -> Optional[str]:
         """
-        Look up the display name for a given data product ID by querying Keycloak
-        """ 
+        Look up the display name for a given data product ID by querying Keycloak.
+        Returns None only when Keycloak has no such resource.
+        """
         try:
             headers = {"Content-Type": "application/x-www-form-urlencoded"}
             data = {
@@ -44,12 +63,6 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                     "client_id": KEYCLOAK_CLIENT_ID,
                     "client_secret": BACKEND_CLIENT_SECRET,
                 }
-            logger.debug(
-                "Fetching user resources from Keycloak (server_url=%s, client_id=%s, realm_name=%s)",
-                SUPERSET_KEYCLOAK_INTERNAL_URL,
-                KEYCLOAK_CLIENT_ID,
-                SUPERSET_KEYCLOAK_APP_REALM,
-            )
             token_resp = requests.post(
                 f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/protocol/openid-connect/token",
                 data=data,
@@ -60,19 +73,20 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
             token_resp.raise_for_status()
             token = token_resp.json().get("access_token")
             if not token:
-                logger.error("No access_token returned from token endpoint")
-                return None
+                raise ConsumerRoleSyncError("no access_token returned from the token endpoint")
             headers = {"Authorization": f"Bearer {token}"}
             url = f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/authz/protection/resource_set/{dp_id}"
-            logger.debug("Requesting Keycloak resource set")
             resp = requests.get(url,headers=headers, timeout=timeout, verify=kc_tls_verify())
+            if resp.status_code == 404:
+                return None
             resp.raise_for_status()
-            resource = resp.json()
-            logger.debug("Resolved data product name from Keycloak")
-            return resource.get("displayName")
+            return resp.json().get("displayName")
+        except ConsumerRoleSyncError:
+            raise
         except Exception as error:
-            logger.error("Failed to resolve data product name error_type=%s", type(error).__name__)
-            return None
+            raise ConsumerRoleSyncError(
+                f"data product name lookup failed: {type(error).__name__}"
+            ) from error
 
     @staticmethod
     def get_datasource_access_error_msg(datasource) -> str:
@@ -161,6 +175,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                     user = self.find_user(username=token_info['preferred_username'])
                     if user:
                         logger.info("Keycloak authentication succeeded")
+                        self.refresh_consumer_roles_if_stale(user, access_token)
                         return user
                     else:
                         try:
@@ -259,7 +274,9 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                     logger.info("Superset user already exists")
             except Exception as error:
                 logger.error("Request authentication failed error_type=%s", type(error).__name__)
-        elif current_user.is_authenticated and not api_token and session.get('oauth', ""):
+        # Not an elif: the header is caller-controlled and must not exempt a
+        # browser session from the liveness check or the role refresh below.
+        if current_user.is_authenticated and session.get('oauth', ""):
             access_token, _ = session.get('oauth', "")
             ts = time.time()
             last_check = session.get('last_sso_check', None)
@@ -297,6 +314,9 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                     logger.error("OAuth token refresh failed error_type=%s", type(error).__name__)
                     session.clear()
                     return redirect("/login")
+            # skipped when the SSO check above cleared the session
+            if access_token and session.get('oauth'):
+                sm.refresh_consumer_roles_if_stale(current_user._get_current_object(), access_token)
 
     # The default implementation will simply look for the numeric user ID in `sub`. Override in
     # order to implement a slightly more complex user account lookup logic
@@ -310,11 +330,15 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 if remote in SPEEDYMESH_JWT_USER_MAPPING:
                     superset_user_name = SPEEDYMESH_JWT_USER_MAPPING[remote]
                     break
+            mapped_user = superset_user_name is not None
             if superset_user_name is None:
                 superset_user_name = jwt_data["preferred_username"]
             user = self.find_user(username=superset_user_name)
             if user:
                 g.user = user
+                # Mapped service accounts carry no data-product consumer roles.
+                if not mapped_user:
+                    self.refresh_consumer_roles_if_stale(user, _bearer_token(request))
                 return user
             else:
                 client_roles = (
@@ -352,112 +376,125 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         if user is None:
             logger.warning("OAuth user authentication returned no Superset user")
             return None
-        logger.debug("Starting UMA role synchronization roles_count=%s", len(user.roles))
 
         access_token = userinfo.get("access_token")
         if not access_token:
             logger.warning("auth_user_oauth called without access_token; skipping UMA role sync")
             return user
 
+        generation = freshness.current_generation()
+        synced = self.sync_consumer_roles(user, access_token)
+        freshness.mark_synced(
+            user.username,
+            generation,
+            freshness.SYNC_TTL_SECONDS if synced else freshness.RETRY_TTL_SECONDS,
+        )
+        return user
+
+    def refresh_consumer_roles_if_stale(self, user, access_token: Optional[str]) -> None:
+        """Re-sync an already signed-in user's consumer roles when their stamp is
+        missing or invalidated, so access changes apply without a new login."""
+        if user is None or not access_token or freshness.is_fresh(user.username):
+            return
+        # read before the sync: an invalidation that lands during it forces another
+        generation = freshness.current_generation()
+        synced = self.sync_consumer_roles(user, access_token)
+        freshness.mark_synced(
+            user.username,
+            generation,
+            freshness.SYNC_TTL_SECONDS if synced else freshness.RETRY_TTL_SECONDS,
+        )
+
+    def sync_consumer_roles(self, user, access_token: str) -> bool:
+        """
+        Make the user's *_consumer roles match the data products Keycloak lets
+        them consume. Returns False and leaves the roles untouched when Keycloak
+        cannot answer, so an outage never strips anyone's access.
+        """
         try:
-            resources = CustomSupersetSecurityManager.get_user_resources(access_token)
-            logger.debug("Fetched UMA resources resources_count=%s", len(resources))
-
-            # 1) Drop any existing *_consumer roles to avoid stale permissions
-            for role in list(user.roles):
-                if role.name.endswith("_consumer"):
-                    user.roles.remove(role)
-
-            required_scope = "consume"
-
-            # 2) For each resource, only create a _consumer role if 'consume' is in keycloak scopes
-            for res in resources:
-                scopes = res.get("scopes") or []
-                if required_scope not in scopes:
-                    logger.debug("Skipping UMA resource without the required scope")
+            wanted = set()
+            for res in self.get_user_resources(access_token):
+                if CONSUME_SCOPE not in (res.get("scopes") or []):
                     continue
-
-                dp_id = res["resource_id"]
-                dp_name = self.get_dp_name(dp_id)
+                dp_name = self.get_dp_name(res["resource_id"])
                 if not dp_name:
                     logger.warning("UMA resource has no display name; skipping")
                     continue
-
-                rolename = f"{dp_name}_consumer"
-                role = self.find_role(rolename) or self.add_role(rolename)
-                if role not in user.roles:
-                    user.roles.append(role)
-                    logger.debug("Assigned UMA consumer role")
-
-            logger.info("UMA role synchronization completed roles_count=%s", len(user.roles))
-            self.update_user(user)
-
+                wanted.add(f"{dp_name}{CONSUMER_ROLE_SUFFIX}")
         except Exception as error:
-            logger.error("UMA role synchronization failed error_type=%s", type(error).__name__)
+            # expected degraded mode (e.g. Keycloak unreachable), not a fault
+            logger.warning("UMA role synchronization failed; roles left unchanged error_type=%s", type(error).__name__)
+            return False
 
-        return user
+        current = {role.name for role in user.roles if role.name.endswith(CONSUMER_ROLE_SUFFIX)}
+        if current == wanted:
+            return True
+
+        kept = [role for role in user.roles if not role.name.endswith(CONSUMER_ROLE_SUFFIX)]
+        added = [self.find_role(name) or self.add_role(name) for name in sorted(wanted)]
+        if any(role is None for role in added):
+            logger.error("UMA role synchronization could not create a consumer role; roles left unchanged")
+            return False
+        user.roles = kept + added
+        if self.update_user(user) is False:
+            logger.error("UMA role synchronization could not save the user's roles")
+            return False
+        logger.info(
+            "UMA role synchronization updated consumer roles granted=%s revoked=%s",
+            len(wanted - current),
+            len(current - wanted),
+        )
+        return True
 
     @staticmethod
     def get_user_resources(access_token: str) -> list[dict]:
         """
         Given a user's access token, fetch all Keycloak resources the user has access to
-        using the UMA Entitlement API (RPT).
+        using the UMA Entitlement API (RPT). Raises ConsumerRoleSyncError when
+        Keycloak cannot answer; an empty list means the user has no permissions.
         """
-        logger.debug(
-            "Fetching user resources from Keycloak (manual POST) "
-            "server_url=%s, client_id=%s, realm_name=%s",
-            SUPERSET_KEYCLOAK_INTERNAL_URL,
-            KEYCLOAK_CLIENT_ID,
-            SUPERSET_KEYCLOAK_APP_REALM,
-        )
+        token_url = f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/protocol/openid-connect/token"
+        payload = {
+            "grant_type": "urn:ietf:params:oauth:grant-type:uma-ticket",
+            "audience": KEYCLOAK_CLIENT_ID,
+            "response_mode": "permissions",
+            "claim_token": access_token,
+        }
         try:
-            keycloak_openid = KeycloakOpenID(
-                server_url=SUPERSET_KEYCLOAK_INTERNAL_URL,
-                client_id=KEYCLOAK_CLIENT_ID,
-                realm_name=SUPERSET_KEYCLOAK_APP_REALM,
-                client_secret_key=BACKEND_CLIENT_SECRET,
-                verify=kc_tls_verify(),
-            )
-
-            token_url = f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/protocol/openid-connect/token"
-
-            payload = {
-                "grant_type": "urn:ietf:params:oauth:grant-type:uma-ticket",
-                "audience": KEYCLOAK_CLIENT_ID,
-                "response_mode": "permissions",
-                "claim_token": access_token,
-            }
-
-            headers = {"Content-Type": "application/x-www-form-urlencoded"}
-
             resp = requests.post(
                 token_url,
                 data=payload,
-                headers=headers,
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
                 auth=(KEYCLOAK_CLIENT_ID, BACKEND_CLIENT_SECRET),
                 timeout=timeout,
                 verify=kc_tls_verify()
             )
-            
-            if resp.status_code != 200:
-                logger.error("Failed to get RPT status=%s", resp.status_code)
-                return []
-
-            rpt_token = resp.json()
-            if not rpt_token:
-                logger.warning("No RPT returned")
-                return []
-
-            resources = []
-            for perm in rpt_token:
-                resources.append({
-                    "resource_id": perm.get("rsid"),
-                    "resource_name": perm.get("rsname"),
-                    "scopes": perm.get("scopes", []),
-                })
-
-            return resources
-
         except Exception as error:
-            logger.error("Failed to fetch user resources error_type=%s", type(error).__name__)
+            raise ConsumerRoleSyncError(f"UMA request failed: {type(error).__name__}") from error
+
+        # Keycloak answers 403 access_denied when the user holds no permission at all.
+        if resp.status_code == 403 and _is_access_denied(resp):
             return []
+        if resp.status_code != 200:
+            raise ConsumerRoleSyncError(f"UMA request returned status {resp.status_code}")
+
+        try:
+            permissions = resp.json() or []
+        except ValueError as error:
+            raise ConsumerRoleSyncError("UMA response is not JSON") from error
+
+        return [
+            {
+                "resource_id": perm.get("rsid"),
+                "resource_name": perm.get("rsname"),
+                "scopes": perm.get("scopes", []),
+            }
+            for perm in permissions
+        ]
+
+
+def _is_access_denied(resp) -> bool:
+    try:
+        return resp.json().get("error") == "access_denied"
+    except Exception:
+        return False

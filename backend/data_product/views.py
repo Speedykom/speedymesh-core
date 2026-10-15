@@ -63,6 +63,7 @@ from utils.keycloak_auth import (
 )
 from utils.minio import client
 from utils.notification_service import NotificationService
+from utils.superset_roles import refresh_superset_roles
 from utils.superset_urls import compute_superset_urls
 from utils.yaml_generator import DataProductYamlGenerator
 
@@ -2080,6 +2081,7 @@ class DataProductViewSet(ViewSet):
 
         if request.data.get("access_type") and data_product.access_type != request.data["access_type"]:
             update_dp_access_type_in_keycloak(data_product, request.data["access_type"])
+            refresh_superset_roles(everyone=True)
 
         try:
             updated_product = serializer.save(

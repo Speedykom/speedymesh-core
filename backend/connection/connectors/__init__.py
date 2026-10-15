@@ -4,8 +4,12 @@ from .base import Connector, ConnectorValidationError, Field, TestResult
 from .dhis2 import DHIS2Connector
 from .fhir import FHIRConnector
 from .rest_api import RestApiConnector
+from .web_file import WebFileConnector
 
-REGISTRY = {connector.type: connector for connector in (DHIS2Connector(), FHIRConnector(), RestApiConnector())}
+REGISTRY = {
+    connector.type: connector
+    for connector in (DHIS2Connector(), FHIRConnector(), RestApiConnector(), WebFileConnector())
+}
 
 
 def get_connector(connector_type):

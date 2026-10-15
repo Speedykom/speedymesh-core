@@ -315,7 +315,10 @@ def _column_spec(columns):
 
 
 def _write_reader_fields(root, base_columns, chosen, label):
-    """List ``base_columns`` (text) and the ``chosen`` columns in the template's JSON reader."""
+    """List ``base_columns`` and the ``chosen`` columns in the template's JSON reader.
+
+    A base column is a name (text) or a ``(name, type)`` pair.
+    """
     reader = next((t for t in root.findall("transform") if t.findtext("type") == "JsonInput"), None)
     fields = reader.find("fields") if reader is not None else None
     if fields is None or fields.find("field") is None:
@@ -323,7 +326,8 @@ def _write_reader_fields(root, base_columns, chosen, label):
     model = fields.find("field")
     for field in list(fields):
         fields.remove(field)
-    for name, kind in [(name, "text") for name in base_columns] + [(name, kind) for name, kind, _ in chosen]:
+    base = [(column, "text") if isinstance(column, str) else column for column in base_columns]
+    for name, kind in base + [(name, kind) for name, kind, _ in chosen]:
         field = copy.deepcopy(model)
         hop_type, hop_format = COLUMN_TYPES[kind]
         field.find("name").text = name
@@ -484,4 +488,74 @@ def update_api_template(
             default.text = values[name]
 
     _write_reader_fields(root, [API_ROW_JSON], chosen, "REST API")
+    return ET.tostring(root, encoding="unicode")
+
+
+# The web CSV template (Reading-CSV-From-Web-Address.hpl) downloads the
+# connection's address (or FILE_URL without a connection) and reads the columns named in FILE_COLUMNS by their header; its download
+# step re-checks every value at run time.
+WEB_FILE_TEMPLATE_PARAMETERS = ("FILE_URL", "FILE_DELIMITER", "FILE_COLUMNS", "FILE_CONNECTION")
+WEB_FILE_ROW_NUMBER = "row_number"
+WEB_FILE_DELIMITERS = ("auto", "comma", "semicolon", "tab", "pipe")
+# A header may hold spaces and most punctuation, but not the separators of
+# FILE_COLUMNS itself.
+WEB_FILE_HEADER = re.compile(r"^[^;=\r\n]+$")
+
+
+def check_web_file_url(url):
+    """``url`` if it is an https address with a host and no fragment or login, else ValueError."""
+    parsed = urlsplit(str(url or ""))
+    if parsed.scheme != "https" or not parsed.netloc or parsed.fragment or any(ch.isspace() for ch in str(url)):
+        raise ValueError("The file must be an https address without spaces or #.")
+    # A user name or password in the address would bypass the sign-in fields.
+    if "@" in parsed.netloc:
+        raise ValueError("Put the user name and password in the sign-in fields, not in the file's address.")
+    return str(url)
+
+
+def web_file_columns(spec):
+    """``name=Header;name:type=Header`` as [(name, type, header)], refusing what the template would."""
+    columns, seen = [], {WEB_FILE_ROW_NUMBER}
+    for entry in [part for part in str(spec or "").split(";") if part]:
+        head, _, header = entry.partition("=")
+        name, _, kind = head.partition(":")
+        kind, header = kind or "text", header.strip()
+        if not _API_COLUMN_NAME.match(name) or kind not in COLUMN_TYPES or not WEB_FILE_HEADER.match(header):
+            raise ValueError("The file column %r must look like name=Header or name:number=Header" % entry)
+        if name in seen:
+            raise ValueError("The file column name %r is used twice or is reserved" % name)
+        seen.add(name)
+        columns.append((name, kind, header))
+    if not columns:
+        raise ValueError("Choose at least one column of the file")
+    return columns
+
+
+def update_web_file_template(xml_content, url, delimiter="auto", columns="", connection_key=None):
+    """Write the wizard's answers into a copy of the web CSV template."""
+    root = ET.fromstring(xml_content)
+    if not _declares(root, WEB_FILE_TEMPLATE_PARAMETERS):
+        raise ValueError("This is not the web CSV template: its parameters are missing")
+    url = check_web_file_url(url)
+    if delimiter not in WEB_FILE_DELIMITERS:
+        raise ValueError("The delimiter must be one of: %s" % ", ".join(WEB_FILE_DELIMITERS))
+    chosen = web_file_columns(columns)
+    if connection_key is not None and not _FHIR_CONNECTION_KEY.match(connection_key):
+        raise ValueError("Invalid connection key")
+
+    values = {"FILE_URL": url, "FILE_DELIMITER": delimiter, "FILE_COLUMNS": _column_spec(chosen)}
+    if connection_key is not None:
+        # The address can carry a secret (a presigned or SAS link), so with a
+        # connection it arrives at run time as SM_CONN_<key>_BASE_URL, like the
+        # login, and the pipeline file keeps none.
+        values["FILE_URL"] = ""
+        values["FILE_CONNECTION"] = connection_key
+    for parameter in root.findall("info/parameters/parameter"):
+        name = parameter.findtext("name")
+        if name in values:
+            default = parameter.find("default_value")
+            if default is None:
+                default = ET.SubElement(parameter, "default_value")
+            default.text = values[name]
+    _write_reader_fields(root, [(WEB_FILE_ROW_NUMBER, "integer")], chosen, "web CSV")
     return ET.tostring(root, encoding="unicode")

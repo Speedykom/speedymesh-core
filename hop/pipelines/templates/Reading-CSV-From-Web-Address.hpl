@@ -1,0 +1,631 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pipeline>
+  <info>
+    <name>Reading-CSV-From-Web-Address</name>
+    <name_sync_with_filename>Y</name_sync_with_filename>
+    <description>Reads a CSV file from a web address, such as a published Google Sheet, through a saved connection.</description>
+    <extended_description />
+    <pipeline_version />
+    <pipeline_type>Normal</pipeline_type>
+    <parameters>
+      <parameter>
+        <name>FILE_URL</name>
+        <default_value>https://raw.githubusercontent.com/datasets/population/main/data/population.csv</default_value>
+        <description>The CSV file's https address, used only without FILE_CONNECTION (a connection gives its own address at run time).</description>
+      </parameter>
+      <parameter>
+        <name>FILE_DELIMITER</name>
+        <default_value>auto</default_value>
+        <description>auto, comma, semicolon, tab or pipe.</description>
+      </parameter>
+      <parameter>
+        <name>FILE_COLUMNS</name>
+        <default_value>country=Country Name;code=Country Code;year:integer=Year;population:integer=Value</default_value>
+        <description>Columns as name=Header;name:type=Header. Types: text (default), number, integer, boolean, date, datetime.</description>
+      </parameter>
+      <parameter>
+        <name>FILE_MAX_MB</name>
+        <default_value>100</default_value>
+        <description>Stop with FILE_TOO_LARGE beyond this many megabytes.</description>
+      </parameter>
+      <parameter>
+        <name>FILE_CONNECTION</name>
+        <default_value />
+        <description>Saved SpeedyMesh connection key; the login is read from SM_CONN_&lt;key&gt;_... variables.</description>
+      </parameter>
+    </parameters>
+    <capture_transform_performance>N</capture_transform_performance>
+    <transform_performance_capturing_delay>1000</transform_performance_capturing_delay>
+    <transform_performance_capturing_size_limit>100</transform_performance_capturing_size_limit>
+    <created_user>Speedykom</created_user>
+    <created_date>2022/03/09 08:35:58.984</created_date>
+    <modified_user>-</modified_user>
+    <modified_date>2022/03/09 08:35:58.984</modified_date>
+  </info>
+  <notepads>
+    <notepad>
+      <backgroundcolorblue>251</backgroundcolorblue>
+      <backgroundcolorgreen>232</backgroundcolorgreen>
+      <backgroundcolorred>201</backgroundcolorred>
+      <bordercolorblue>90</bordercolorblue>
+      <bordercolorgreen>58</bordercolorgreen>
+      <bordercolorred>14</bordercolorred>
+      <fontbold>N</fontbold>
+      <fontcolorblue>90</fontcolorblue>
+      <fontcolorgreen>58</fontcolorgreen>
+      <fontcolorred>14</fontcolorred>
+      <fontitalic>N</fontitalic>
+      <fontname>.AppleSystemUIFont</fontname>
+      <fontsize>13</fontsize>
+      <height>112</height>
+      <xloc>64</xloc>
+      <yloc>32</yloc>
+      <note>Downloads the connection's address (FILE_URL without FILE_CONNECTION) and reads the CSV columns named in FILE_COLUMNS (pipeline parameters).
+Columns: row_number and the FILE_COLUMNS entries, by header name. A column added to
+FILE_COLUMNS in Hop also needs a field of the same name and type in 'read rows'
+(path $.rows[*].&lt;name&gt;). The address and the login come from the saved connection
+(SM_CONN_&lt;FILE_CONNECTION&gt;_...).</note>
+      <width>640</width>
+    </notepad>
+  </notepads>
+  <order>
+    <hop>
+      <from>Start</from>
+      <to>Download CSV</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Download CSV</from>
+      <to>read rows</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>read rows</from>
+      <to>Parquet File Output</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <transform>
+    <name>Start</name>
+    <type>RowGenerator</type>
+    <description />
+    <distribute>Y</distribute>
+    <custom_distribution />
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name />
+    </partitioning>
+    <fields>
+      </fields>
+    <interval_in_ms>5000</interval_in_ms>
+    <last_time_field>FiveSecondsAgo</last_time_field>
+    <limit>1</limit>
+    <never_ending>N</never_ending>
+    <row_time_field>now</row_time_field>
+    <attributes />
+    <GUI>
+      <xloc>96</xloc>
+      <yloc>224</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Download CSV</name>
+    <type>ScriptValueMod</type>
+    <description>Sign in with the saved connection, download the file (following redirects to public https hosts only), refuse failed or empty answers, and write one record per line.</description>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name />
+    </partitioning>
+    <optimizationLevel>9</optimizationLevel>
+    <jsScripts>
+      <jsScript>
+        <jsScript_type>0</jsScript_type>
+        <jsScript_name>Download and read the CSV file</jsScript_name>
+        <jsScript_script>// Download a CSV file from a web address (a published Google Sheet, an open
+// data portal, a raw file on GitHub) and turn each line into one record: its
+// line number and the columns asked for in FILE_COLUMNS, by header name.
+//
+// The login comes from the saved connection's own variables
+// (SM_CONN_&lt;FILE_CONNECTION&gt;_...), which SpeedyMesh provides for scheduled
+// runs and writes into each user's Hop Web project. Without FILE_CONNECTION the
+// shared SM_CONN_... names are read, which can be set in the run dialog.
+//
+// Every refusal names its cause so the Airflow log says what went wrong
+// without printing the file, which can hold personal data.
+function fail(code, message) {
+  throw new Error(code + ": " + message);
+}
+
+var CONNECT_TIMEOUT_SECONDS = 30;
+var REQUEST_TIMEOUT_SECONDS = 300;
+var MAX_REDIRECTS = 5;
+var ROW_NUMBER = "row_number";
+var DELIMITERS = { auto: null, comma: ",", semicolon: ";", tab: "\t", pipe: "|" };
+
+var connectionKey = String(getVariable("FILE_CONNECTION", "") || "");
+var prefix = connectionKey ? "SM_CONN_" + connectionKey + "_" : "SM_CONN_";
+function login(name, fallback) {
+  return String(getVariable(prefix + name, fallback === undefined ? "" : fallback) || "");
+}
+
+// With a connection the address is the connection's, given at run time like
+// the login, so a presigned or SAS link never sits in the pipeline file.
+var fileUrl = connectionKey ? login("BASE_URL") : String(getVariable("FILE_URL", "") || "");
+var delimiterName = String(getVariable("FILE_DELIMITER", "auto") || "auto");
+var columnSpec = String(getVariable("FILE_COLUMNS", "") || "");
+var maxMegabytes = parseInt(String(getVariable("FILE_MAX_MB", "100") || "100"), 10);
+
+if (!/^https:\/\/[^\s\/?#@]+[^\s#]*$/.test(fileUrl)) {
+  fail("FILE_CONFIG_ERROR", "the file's address must be an https address without a login in it");
+}
+if (!DELIMITERS.hasOwnProperty(delimiterName)) {
+  fail("FILE_CONFIG_ERROR", "FILE_DELIMITER must be auto, comma, semicolon, tab or pipe");
+}
+// The whole file is held in memory on the shared Hop server, so it is capped.
+var MAX_MEGABYTES_CAP = 200;
+if (!(maxMegabytes &gt; 0 &amp;&amp; maxMegabytes &lt;= MAX_MEGABYTES_CAP)) {
+  fail("FILE_CONFIG_ERROR", "FILE_MAX_MB must be a number from 1 to " + MAX_MEGABYTES_CAP);
+}
+
+// A column is name=path, or name:type=path. The type decides how the value
+// is written: text (the default), number, integer, boolean, date
+// (yyyy-MM-dd) or datetime (yyyy-MM-dd HH:mm:ss, in UTC). A value that does
+// not fit its type is left empty and counted in the log, so one odd value
+// does not stop a run.
+var COLUMN_TYPES = ["text", "number", "integer", "boolean", "date", "datetime"];
+var unreadable = {};
+
+function pad(n, width) {
+  var s = String(n);
+  while (s.length &lt; (width || 2)) s = "0" + s;
+  return s;
+}
+
+// ISO 8601 dates as FHIR and most APIs write them: 2026, 2026-03,
+// 2026-03-31, 2026-03-31T10:15:00+02:00, 2026-03-31 10:15:00Z.
+function isoDate(text, type) {
+  var m = /^(\d{4})(?:-(\d{2})(?:-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?)?)?$/.exec(text);
+  if (!m) return null;
+  var year = +m[1], month = m[2] ? +m[2] : 1, day = m[3] ? +m[3] : 1;
+  var hour = m[4] ? +m[4] : 0, minute = m[5] ? +m[5] : 0, second = m[6] ? +m[6] : 0;
+  var check = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+  if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day || hour &gt; 23 || minute &gt; 59 || second &gt; 59) {
+    return null;
+  }
+  if (type === "date") {
+    return pad(year, 4) + "-" + pad(month) + "-" + pad(day);
+  }
+  var at = check.getTime();
+  if (m[7] &amp;&amp; m[7] !== "Z") {
+    var sign = m[7].charAt(0) === "-" ? -1 : 1;
+    var digits = m[7].replace(/[^0-9]/g, "");
+    at -= sign * (+digits.substring(0, 2) * 60 + +digits.substring(2, 4)) * 60000;
+  }
+  var utc = new Date(at);
+  return pad(utc.getUTCFullYear(), 4) + "-" + pad(utc.getUTCMonth() + 1) + "-" + pad(utc.getUTCDate()) +
+    " " + pad(utc.getUTCHours()) + ":" + pad(utc.getUTCMinutes()) + ":" + pad(utc.getUTCSeconds());
+}
+
+function typedValue(value, column) {
+  if (value == null) return null;
+  if (column.type === "text") {
+    return typeof value === "object" ? JSON.stringify(value) : String(value);
+  }
+  var text = typeof value === "object" ? "" : String(value).trim();
+  var out = null;
+  if (text === "") {
+    return null;
+  } else if (column.type === "number") {
+    if (/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(text)) out = parseFloat(text);
+  } else if (column.type === "integer") {
+    if (/^[-+]?\d{1,15}$/.test(text)) out = parseInt(text, 10);
+  } else if (column.type === "boolean") {
+    var lower = text.toLowerCase();
+    if (lower === "true" || lower === "yes" || lower === "1") out = true;
+    else if (lower === "false" || lower === "no" || lower === "0") out = false;
+  } else {
+    out = isoDate(text, column.type);
+  }
+  if (out === null) {
+    unreadable[column.name] = (unreadable[column.name] || 0) + 1;
+  }
+  return out;
+}
+
+function reportUnreadable(columns) {
+  for (var k = 0; k &lt; columns.length; k++) {
+    var count = unreadable[columns[k].name];
+    if (count) {
+      writeToLog("m", count + " value(s) of column " + columns[k].name + " are not a " + columns[k].type + " and were left empty");
+    }
+  }
+}
+
+// "country=Country Name;year:integer=Year;population:integer=Value"
+var columns = [];
+var parts = columnSpec.split(";");
+for (var c = 0; c &lt; parts.length; c++) {
+  if (!parts[c]) continue;
+  var pair = /^([A-Za-z_][A-Za-z0-9_]*)(?::([a-z]+))?=([^=]+)$/.exec(parts[c]);
+  if (!pair || pair[1] === ROW_NUMBER || (pair[2] &amp;&amp; COLUMN_TYPES.indexOf(pair[2]) &lt; 0)) {
+    fail("FILE_CONFIG_ERROR", "FILE_COLUMNS entry '" + parts[c] + "' must look like name=Header or name:number=Header");
+  }
+  columns.push({ name: pair[1], type: pair[2] || "text", path: pair[3].trim() });
+}
+if (columns.length === 0) {
+  fail("FILE_CONFIG_ERROR", "FILE_COLUMNS must name at least one column of the file");
+}
+
+var HttpClient = java.net.http.HttpClient;
+var HttpRequest = java.net.http.HttpRequest;
+var BodyHandlers = java.net.http.HttpResponse.BodyHandlers;
+var URLEncoder = java.net.URLEncoder;
+// Redirects are followed by hand, so every address is checked first.
+var client = HttpClient.newBuilder()
+  .followRedirects(HttpClient.Redirect.NEVER)
+  .connectTimeout(java.time.Duration.ofSeconds(CONNECT_TIMEOUT_SECONDS))
+  .build();
+
+function originOf(url) {
+  var m = /^(https?:\/\/[^\/?#]+)/.exec(url);
+  return m ? m[1].toLowerCase() : "";
+}
+
+// A file is only read from a public https host: a redirect into the
+// platform's own network (localhost, 10.x, 192.168.x, ...) is refused.
+function checkPublicHttps(url) {
+  var uri = java.net.URI.create(url);
+  if (String(uri.getScheme()).toLowerCase() !== "https" || !uri.getHost()) {
+    fail("FILE_HTTP_ERROR", "the file moved to an address that is not https");
+  }
+  var addresses = java.net.InetAddress.getAllByName(uri.getHost());
+  for (var a = 0; a &lt; addresses.length; a++) {
+    var address = addresses[a];
+    var bytes = address.getAddress();
+    var uniqueLocal = bytes.length === 16 &amp;&amp; (bytes[0] &amp; 0xfe) === 0xfc;
+    if (address.isAnyLocalAddress() || address.isLoopbackAddress() || address.isLinkLocalAddress() ||
+        address.isSiteLocalAddress() || address.isMulticastAddress() || uniqueLocal) {
+      fail("FILE_HTTP_ERROR", "the file's address points into a private network");
+    }
+  }
+  return uri;
+}
+
+function basic(user, password) {
+  var bytes = new java.lang.String(user + ":" + password).getBytes("UTF-8");
+  return "Basic " + java.util.Base64.getEncoder().encodeToString(bytes);
+}
+
+var authType = login("AUTH_TYPE", "none");
+var headers = {};
+var url = fileUrl;
+if (authType === "basic") {
+  headers.Authorization = basic(login("USERNAME"), login("PASSWORD"));
+} else if (authType === "bearer") {
+  headers.Authorization = "Bearer " + login("TOKEN");
+} else if (authType === "api_key") {
+  var keyName = login("API_KEY_NAME");
+  if (!/^[A-Za-z0-9_.\-]+$/.test(keyName)) {
+    fail("FILE_AUTH_ERROR", "the connection's API key name is missing or invalid");
+  }
+  if (login("API_KEY_IN", "header") === "query") {
+    url += (url.indexOf("?") &gt;= 0 ? "&amp;" : "?") + URLEncoder.encode(keyName, "UTF-8") + "=" + URLEncoder.encode(login("API_KEY"), "UTF-8");
+  } else {
+    headers[keyName] = login("API_KEY");
+  }
+} else if (authType !== "none") {
+  fail("FILE_AUTH_ERROR", "unknown sign-in method " + authType);
+}
+
+// Read at most FILE_MAX_MB, following up to MAX_REDIRECTS redirects. The
+// login is only sent to the file's own host, never to a host it redirects to.
+var origin = originOf(fileUrl);
+var maxBytes = maxMegabytes * 1024 * 1024;
+var response = null;
+for (var hop = 0; ; hop++) {
+  var uri = checkPublicHttps(url);
+  var builder = HttpRequest.newBuilder(uri)
+    .timeout(java.time.Duration.ofSeconds(REQUEST_TIMEOUT_SECONDS))
+    .header("Accept", "text/csv, text/plain, */*")
+    .GET();
+  if (originOf(url) === origin) {
+    for (var name in headers) {
+      builder = builder.header(name, headers[name]);
+    }
+  }
+  response = client.send(builder.build(), BodyHandlers.ofInputStream());
+  var status = response.statusCode();
+  if (status &gt;= 300 &amp;&amp; status &lt; 400 &amp;&amp; response.headers().firstValue("Location").isPresent()) {
+    response.body().close();
+    if (hop &gt;= MAX_REDIRECTS) {
+      fail("FILE_HTTP_ERROR", "the file redirects more than " + MAX_REDIRECTS + " times");
+    }
+    url = String(uri.resolve(String(response.headers().firstValue("Location").get())));
+    continue;
+  }
+  if (status &lt; 200 || status &gt;= 300) {
+    response.body().close();
+    fail("FILE_HTTP_ERROR", "the file's address returned HTTP " + status);
+  }
+  break;
+}
+
+var stream = response.body();
+var buffer = new java.io.ByteArrayOutputStream();
+var chunk = java.lang.reflect.Array.newInstance(java.lang.Byte.TYPE, 65536);
+var read;
+while ((read = stream.read(chunk)) &gt; 0) {
+  buffer.write(chunk, 0, read);
+  if (buffer.size() &gt; maxBytes) {
+    stream.close();
+    fail("FILE_TOO_LARGE", "the file is larger than " + maxMegabytes + " MB; raise FILE_MAX_MB or publish a smaller extract");
+  }
+}
+stream.close();
+var text = String(new java.lang.String(buffer.toByteArray(), "UTF-8"));
+if (text.charCodeAt(0) === 0xfeff) {
+  text = text.substring(1);
+}
+var contentType = String(response.headers().firstValue("Content-Type").orElse("")).toLowerCase();
+if (contentType.indexOf("text/html") === 0 || /^\s*&lt;/.test(text.substring(0, 200))) {
+  fail("FILE_INVALID_RESPONSE", "the address answered with a web page, not a CSV file; for a Google Sheet use File &gt; Share &gt; Publish to web and choose CSV");
+}
+
+// The delimiter the header line uses most, outside quotes.
+function guessDelimiter(sample) {
+  var counts = { ",": 0, ";": 0, "\t": 0, "|": 0 };
+  var quoted = false;
+  for (var i = 0; i &lt; sample.length; i++) {
+    var ch = sample.charAt(i);
+    if (ch === '"') quoted = !quoted;
+    else if (!quoted &amp;&amp; (ch === "\n" || ch === "\r")) break;
+    else if (!quoted &amp;&amp; counts.hasOwnProperty(ch)) counts[ch]++;
+  }
+  var best = ",";
+  for (var d in counts) {
+    if (counts[d] &gt; counts[best]) best = d;
+  }
+  return best;
+}
+
+// RFC 4180: quoted fields may hold the delimiter, line breaks and "" quotes.
+function parseCsv(source, delimiter) {
+  var lines = [], row = [], field = "", quoted = false, i = 0, n = source.length;
+  while (i &lt; n) {
+    var ch = source.charAt(i);
+    if (quoted) {
+      if (ch === '"') {
+        if (source.charAt(i + 1) === '"') { field += '"'; i += 2; continue; }
+        quoted = false; i++; continue;
+      }
+      var close = source.indexOf('"', i);
+      if (close &lt; 0) { field += source.substring(i); i = n; continue; }
+      field += source.substring(i, close); i = close; continue;
+    }
+    if (ch === '"' &amp;&amp; field === "") { quoted = true; i++; continue; }
+    if (ch === delimiter) { row.push(field); field = ""; i++; continue; }
+    if (ch === "\r" || ch === "\n") {
+      row.push(field); field = "";
+      lines.push(row); row = [];
+      i += (ch === "\r" &amp;&amp; source.charAt(i + 1) === "\n") ? 2 : 1;
+      continue;
+    }
+    field += ch; i++;
+  }
+  if (field !== "" || row.length) {
+    row.push(field);
+    lines.push(row);
+  }
+  return lines;
+}
+
+var delimiter = DELIMITERS[delimiterName] || guessDelimiter(text.substring(0, 65536));
+var lines = parseCsv(text, delimiter);
+if (lines.length === 0) {
+  fail("FILE_EMPTY_EXTRACTION", "the file is empty");
+}
+var header = lines[0];
+var position = {};
+for (var h = 0; h &lt; header.length; h++) {
+  var title = String(header[h]).trim();
+  if (!position.hasOwnProperty(title)) position[title] = h;
+}
+for (var k = 0; k &lt; columns.length; k++) {
+  if (!position.hasOwnProperty(columns[k].path)) {
+    fail("FILE_INVALID_RESPONSE", "the file has no column " + columns[k].path + "; its header has " + header.length + " columns");
+  }
+}
+
+var records = [];
+for (var r = 1; r &lt; lines.length; r++) {
+  var line = lines[r];
+  // A trailing empty line is not a row.
+  if (line.length === 1 &amp;&amp; line[0] === "") continue;
+  var record = {};
+  record[ROW_NUMBER] = r;
+  for (var k = 0; k &lt; columns.length; k++) {
+    var cell = line[position[columns[k].path]];
+    record[columns[k].name] = typedValue(cell === undefined || cell === "" ? null : cell, columns[k]);
+  }
+  records.push(record);
+}
+
+if (records.length === 0) {
+  fail("FILE_EMPTY_EXTRACTION", "the file has a header but no rows");
+}
+reportUnreadable(columns);
+writeToLog("m", "Read " + records.length + " rows of " + header.length + " columns");
+
+var result = JSON.stringify({ rows: records });
+</jsScript_script>
+      </jsScript>
+    </jsScripts>
+    <fields>
+      <field>
+        <name>result</name>
+        <rename>result</rename>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+    </fields>
+    <attributes />
+    <GUI>
+      <xloc>304</xloc>
+      <yloc>224</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>read rows</name>
+    <type>JsonInput</type>
+    <description />
+    <distribute>N</distribute>
+    <custom_distribution />
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name />
+    </partitioning>
+    <include>N</include>
+    <include_field />
+    <rownum>N</rownum>
+    <addresultfile>N</addresultfile>
+    <readurl>N</readurl>
+    <removeSourceField>Y</removeSourceField>
+    <IsIgnoreEmptyFile>N</IsIgnoreEmptyFile>
+    <doNotFailIfNoFile>Y</doNotFailIfNoFile>
+    <ignoreMissingPath>Y</ignoreMissingPath>
+    <defaultPathLeafToNull>Y</defaultPathLeafToNull>
+    <rownum_field />
+    <file>
+      <name />
+      <filemask />
+      <exclude_filemask />
+      <file_required>N</file_required>
+      <include_subfolders>N</include_subfolders>
+    </file>
+    <fields>
+      <field>
+        <name>row_number</name>
+        <path>$.rows[*].row_number</path>
+        <type>Integer</type>
+        <format />
+        <currency />
+        <decimal />
+        <group />
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+        <repeat>N</repeat>
+      </field>
+      <field>
+        <name>country</name>
+        <path>$.rows[*].country</path>
+        <type>String</type>
+        <format />
+        <currency />
+        <decimal />
+        <group />
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+        <repeat>N</repeat>
+      </field>
+      <field>
+        <name>code</name>
+        <path>$.rows[*].code</path>
+        <type>String</type>
+        <format />
+        <currency />
+        <decimal />
+        <group />
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+        <repeat>N</repeat>
+      </field>
+      <field>
+        <name>year</name>
+        <path>$.rows[*].year</path>
+        <type>Integer</type>
+        <format />
+        <currency />
+        <decimal />
+        <group />
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+        <repeat>N</repeat>
+      </field>
+      <field>
+        <name>population</name>
+        <path>$.rows[*].population</path>
+        <type>Integer</type>
+        <format />
+        <currency />
+        <decimal />
+        <group />
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+        <repeat>N</repeat>
+      </field>
+    </fields>
+    <limit>0</limit>
+    <IsInFields>Y</IsInFields>
+    <IsAFile>N</IsAFile>
+    <valueField>result</valueField>
+    <shortFileFieldName />
+    <pathFieldName />
+    <hiddenFieldName />
+    <lastModificationTimeFieldName />
+    <uriNameFieldName />
+    <rootUriNameFieldName />
+    <extensionFieldName />
+    <sizeFieldName />
+    <attributes />
+    <GUI>
+      <xloc>512</xloc>
+      <yloc>224</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Parquet File Output</name>
+    <type>ParquetFileOutput</type>
+    <description />
+    <distribute>Y</distribute>
+    <custom_distribution />
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name />
+    </partitioning>
+    <compression_codec>UNCOMPRESSED</compression_codec>
+    <data_page_size>1048576</data_page_size>
+    <dictionary_page_size>1048576</dictionary_page_size>
+    <fields>
+      </fields>
+    <filename_base>filename</filename_base>
+    <filename_create_parent_folders>Y</filename_create_parent_folders>
+    <filename_datetime_format>yyyyMMdd-HHmmss</filename_datetime_format>
+    <filename_ext>parquet</filename_ext>
+    <filename_include_copy>N</filename_include_copy>
+    <filename_include_date>N</filename_include_date>
+    <filename_include_datetime>N</filename_include_datetime>
+    <filename_include_split>N</filename_include_split>
+    <filename_include_time>N</filename_include_time>
+    <filename_split_size>1000000</filename_split_size>
+    <row_group_size>20000</row_group_size>
+    <version>1.0</version>
+    <attributes />
+    <GUI>
+      <xloc>720</xloc>
+      <yloc>224</yloc>
+    </GUI>
+  </transform>
+  <attributes />
+</pipeline>

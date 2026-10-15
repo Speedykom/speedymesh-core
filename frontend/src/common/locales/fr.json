@@ -4294,6 +4294,31 @@
       "date": "Date",
       "datetime": "Date et heure"
     },
+    "file": {
+      "connectionPlaceholder": "Choisissez une connexion de fichier enregistrée",
+      "noConnection": "Utiliser le modèle tel quel (le modifier dans Hop)",
+      "usingSaved": "Le pipeline télécharge le fichier avec cette connexion à chaque exécution. Aucune clé ni aucun mot de passe n'est enregistré dans le fichier du pipeline.",
+      "editInHop": "Le pipeline est créé avec le fichier d'exemple du modèle (population mondiale par pays). Modifiez-le dans Hop sous Pipeline properties > Parameters.",
+      "delimiter": "Séparateur",
+      "delimiters": {
+        "auto": "Le détecter",
+        "comma": "Virgule (,)",
+        "semicolon": "Point-virgule (;)",
+        "tab": "Tabulation",
+        "pipe": "Barre verticale (|)"
+      },
+      "read": "Lire le fichier",
+      "readFailed": "Impossible de lire le fichier avec cette connexion.",
+      "columnsHint": "Lisez le fichier pour lister ses colonnes, puis gardez celles dont vous avez besoin. Chaque ligne garde aussi son numéro (row_number). Une valeur qui ne correspond pas au type de sa colonne reste vide et est comptée dans le journal d'exécution.",
+      "headerPlaceholder": "En-tête de colonne dans le fichier",
+      "problem": {
+        "name": "Utilisez uniquement des lettres, des chiffres et _",
+        "path": "Utilisez l'en-tête tel qu'il est dans le fichier, sans ; ni =",
+        "reserved": "row_number est déjà utilisé pour chaque ligne",
+        "duplicate": "Ce nom est utilisé deux fois"
+      },
+      "limits": "Lit des fichiers jusqu'à 100 Mo. Les redirections ne sont suivies que vers d'autres adresses https publiques ; l'identifiant n'est envoyé qu'à l'adresse du fichier."
+    },
     "fhir": {
       "connectionPlaceholder": "Choisir une connexion FHIR enregistrée",
       "noConnection": "Utiliser le modèle tel quel (le modifier dans Hop)",
@@ -4359,7 +4384,7 @@
     },
     "empty": {
       "title": "Aucune connexion pour l'instant",
-      "description": "Enregistrez une fois un serveur DHIS2, un serveur FHIR ou une API, puis choisissez-la à chaque création de pipeline.",
+      "description": "Enregistrez une fois un serveur DHIS2, un serveur FHIR, une API ou le lien d'un fichier, puis choisissez-le à chaque création de pipeline.",
       "noMatch": "Aucune connexion ne correspond",
       "tryOther": "Essayez une autre recherche ou un autre filtre."
     },

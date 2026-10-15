@@ -94,6 +94,26 @@ export interface ApiSampleDetails {
   sample: Record<string, string | null>[];
 }
 
+/** The start of a CSV file at a web address, as the wizard's preview shows it. */
+export interface FileSampleDetails {
+  delimiter: 'comma' | 'semicolon' | 'tab' | 'pipe';
+  header: string[];
+  rowCount: number;
+  columns: {
+    name: string;
+    path: string;
+    type: ColumnType;
+    example: string | null;
+  }[];
+  sample: Record<string, string | null>[];
+}
+
+export interface FileSampleResult {
+  ok: boolean;
+  message: string;
+  details?: FileSampleDetails;
+}
+
 export interface ConnectionSampleResult {
   ok: boolean;
   message: string;

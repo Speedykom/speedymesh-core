@@ -4294,6 +4294,31 @@
       "date": "Date",
       "datetime": "Date and time"
     },
+    "file": {
+      "connectionPlaceholder": "Choose a saved file connection",
+      "noConnection": "Use the template as it is (edit it in Hop)",
+      "usingSaved": "The pipeline downloads the file through this connection at each run. No key or password is stored in the pipeline file.",
+      "editInHop": "The pipeline is created with the template's example file (world population by country). Change it in Hop under Pipeline properties > Parameters.",
+      "delimiter": "Delimiter",
+      "delimiters": {
+        "auto": "Detect it",
+        "comma": "Comma (,)",
+        "semicolon": "Semicolon (;)",
+        "tab": "Tab",
+        "pipe": "Pipe (|)"
+      },
+      "read": "Read the file",
+      "readFailed": "Could not read the file through this connection.",
+      "columnsHint": "Read the file to list its columns, then keep the ones you need. Each row also keeps its line number (row_number). A value that does not fit its column type is left empty and counted in the run log.",
+      "headerPlaceholder": "Column header in the file",
+      "problem": {
+        "name": "Use letters, numbers and _ only",
+        "path": "Use the header as it is in the file, without ; or =",
+        "reserved": "row_number is already used for every row",
+        "duplicate": "This name is used twice"
+      },
+      "limits": "Reads files up to 100 MB. Redirects are followed to other public https addresses only; the login is only sent to the file's own address."
+    },
     "fhir": {
       "connectionPlaceholder": "Choose a saved FHIR connection",
       "noConnection": "Use the template as it is (edit it in Hop)",
@@ -4359,7 +4384,7 @@
     },
     "empty": {
       "title": "No connections yet",
-      "description": "Save a DHIS2 server, a FHIR endpoint or an API once, then pick it whenever you build a pipeline.",
+      "description": "Save a DHIS2 server, a FHIR endpoint, an API or a file link once, then pick it whenever you build a pipeline.",
       "noMatch": "No connections match",
       "tryOther": "Try another search or filter."
     },

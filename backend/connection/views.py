@@ -293,7 +293,7 @@ class ConnectionTestView(APIView):
 
 
 class ConnectionSampleView(APIView):
-    """Read one answer through a saved connection and describe it (REST API wizard)."""
+    """Read one answer or file through a saved connection and describe it (REST API and web CSV wizards)."""
 
     permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
     keycloak_scopes = {"POST": "pipeline:read"}
@@ -313,12 +313,15 @@ class ConnectionSampleView(APIView):
             values = services.values_of(connection)
         except AeadError:
             return _error("Could not read the connection's saved secrets.", status.HTTP_500_INTERNAL_SERVER_ERROR)
-        result = connector.sample(
-            values,
-            str(request.data.get("path") or ""),
-            str(request.data.get("query") or ""),
-            str(request.data.get("rowsPath") or "") or None,
-        )
+        if connection.connector_type == "web_file":
+            result = connector.sample(values, str(request.data.get("delimiter") or "auto"))
+        else:
+            result = connector.sample(
+                values,
+                str(request.data.get("path") or ""),
+                str(request.data.get("query") or ""),
+                str(request.data.get("rowsPath") or "") or None,
+            )
         return Response({"ok": result.ok, "message": result.message, "details": result.details})
 
 

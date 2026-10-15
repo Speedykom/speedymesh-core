@@ -50,6 +50,7 @@ from utils.update_hpl_file import (
     update_cohis_pipeline_template,
     update_fhir_template,
     update_hpl_file_data,
+    update_web_file_template,
 )
 from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
 
@@ -67,6 +68,7 @@ PIPELINES_BUCKET = "pipelines"
 
 FHIR_TEMPLATE = "Reading-Data-From-FHIR-Server.hpl"
 API_TEMPLATE = "Reading-Data-From-API.hpl"
+WEB_FILE_TEMPLATE = "Reading-CSV-From-Web-Address.hpl"
 
 
 def _saved_connection(user_id, connection_id, connector_type, label):
@@ -94,6 +96,40 @@ def _saved_connection(user_id, connection_id, connector_type, label):
 
 def _saved_dhis2_login(user_id, connection_id):
     return _saved_connection(user_id, connection_id, "dhis2", "DHIS2")
+
+
+def _fill_from_connection(pipeline, user_id, name, hpl_file_path, fill, connection):
+    """Fill the pipeline's copy of its template with ``fill`` and name ``connection`` in it.
+
+    Returns None, or a response to send back after the pipeline was discarded.
+    """
+    try:
+        xml_content = client.get_object("pipelines", hpl_file_path).read()
+        updated_content = set_pipeline_parameter(
+            fill(xml_content),
+            CONNECTION_PARAMETER,
+            str(connection.id),
+            "Saved SpeedyMesh connection the login is read from at run time",
+        )
+    except ValueError as unusable:
+        discard_created_pipeline(pipeline, user_id, name)
+        return Response({"status": "error", "message": str(unusable)}, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        updated_bytes_io = BytesIO(updated_content.encode("utf-8"))
+        client.put_object(
+            "pipelines",
+            hpl_file_path,
+            data=updated_bytes_io,
+            length=len(updated_bytes_io.getvalue()),
+            content_type="application/xml",
+        )
+    except Exception:
+        discard_created_pipeline(pipeline, user_id, name)
+        return Response(
+            {"status": "error", "message": "Updating file in Minio failed"},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
+    return None
 
 
 def pipeline_directory_marker(user_id, name):
@@ -388,8 +424,18 @@ class PipelineListView(APIView):
         saved_connection = None
         fhir_url = None
         api_url = None
+        file_url = None
         connection_id = request.data.get("connectionId")
-        if connection_id and template == API_TEMPLATE:
+        if connection_id and template == WEB_FILE_TEMPLATE:
+            saved, refusal = _saved_connection(user_id, connection_id, "web_file", "web CSV")
+            if refusal is not None:
+                return refusal
+            saved_connection, file_url = saved["connection"], saved["url"]
+            try:
+                validate_allowlisted_https_url(file_url, settings.WEB_FILE_ALLOWED_HOSTS)
+            except UnsafeURLError as invalid:
+                return Response({"status": "error", "message": str(invalid)}, status=status.HTTP_400_BAD_REQUEST)
+        elif connection_id and template == API_TEMPLATE:
             saved, refusal = _saved_connection(user_id, connection_id, "rest_api", "REST API")
             if refusal is not None:
                 return refusal
@@ -670,88 +716,49 @@ class PipelineListView(APIView):
                         status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                     )
 
-            # A FHIR pipeline from a saved connection: the parameters and the
-            # columns are written, the login stays a run-time variable.
-            if fhir_url:
-                try:
-                    xml_content = client.get_object("pipelines", hpl_file_path).read()
-                    updated_content = update_fhir_template(
-                        xml_content,
-                        request.data.get("fhirResource"),
-                        search=request.data.get("fhirSearch") or "",
-                        columns=request.data.get("fhirColumns") or "",
-                        base_url=fhir_url,
-                        connection_key=connection_variable_key(saved_connection.id),
-                    )
-                    updated_content = set_pipeline_parameter(
-                        updated_content,
-                        CONNECTION_PARAMETER,
-                        str(saved_connection.id),
-                        "Saved SpeedyMesh connection the FHIR login is read from at run time",
-                    )
-                except ValueError as unusable:
-                    discard_created_pipeline(pipeline, user_id, name)
-                    return Response(
-                        {"status": "error", "message": str(unusable)},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-                try:
-                    updated_bytes_io = BytesIO(updated_content.encode("utf-8"))
-                    client.put_object(
-                        "pipelines",
-                        hpl_file_path,
-                        data=updated_bytes_io,
-                        length=len(updated_bytes_io.getvalue()),
-                        content_type="application/xml",
-                    )
-                except Exception:
-                    discard_created_pipeline(pipeline, user_id, name)
-                    return Response(
-                        {"status": "error", "message": "Updating file in Minio failed"},
-                        status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    )
+            # A FHIR, REST API or web CSV pipeline from a saved connection:
+            # the parameters and the columns are written, the login stays a
+            # run-time variable.
+            if fhir_url or api_url or file_url:
+                key = connection_variable_key(saved_connection.id)
+                if fhir_url:
 
-            # A REST API pipeline from a saved connection, the same way.
-            if api_url:
-                try:
-                    xml_content = client.get_object("pipelines", hpl_file_path).read()
-                    updated_content = update_api_template(
-                        xml_content,
-                        path=request.data.get("apiPath") or "",
-                        query=request.data.get("apiQuery") or "",
-                        rows_path=request.data.get("apiRowsPath") or "",
-                        next_path=request.data.get("apiNextPath") or "",
-                        columns=request.data.get("apiColumns") or "",
-                        base_url=api_url,
-                        connection_key=connection_variable_key(saved_connection.id),
-                    )
-                    updated_content = set_pipeline_parameter(
-                        updated_content,
-                        CONNECTION_PARAMETER,
-                        str(saved_connection.id),
-                        "Saved SpeedyMesh connection the API login is read from at run time",
-                    )
-                except ValueError as unusable:
-                    discard_created_pipeline(pipeline, user_id, name)
-                    return Response(
-                        {"status": "error", "message": str(unusable)},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-                try:
-                    updated_bytes_io = BytesIO(updated_content.encode("utf-8"))
-                    client.put_object(
-                        "pipelines",
-                        hpl_file_path,
-                        data=updated_bytes_io,
-                        length=len(updated_bytes_io.getvalue()),
-                        content_type="application/xml",
-                    )
-                except Exception:
-                    discard_created_pipeline(pipeline, user_id, name)
-                    return Response(
-                        {"status": "error", "message": "Updating file in Minio failed"},
-                        status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    )
+                    def fill(xml):
+                        return update_fhir_template(
+                            xml,
+                            request.data.get("fhirResource"),
+                            search=request.data.get("fhirSearch") or "",
+                            columns=request.data.get("fhirColumns") or "",
+                            base_url=fhir_url,
+                            connection_key=key,
+                        )
+                elif api_url:
+
+                    def fill(xml):
+                        return update_api_template(
+                            xml,
+                            path=request.data.get("apiPath") or "",
+                            query=request.data.get("apiQuery") or "",
+                            rows_path=request.data.get("apiRowsPath") or "",
+                            next_path=request.data.get("apiNextPath") or "",
+                            columns=request.data.get("apiColumns") or "",
+                            base_url=api_url,
+                            connection_key=key,
+                        )
+                else:
+
+                    def fill(xml):
+                        return update_web_file_template(
+                            xml,
+                            file_url,
+                            delimiter=request.data.get("fileDelimiter") or "auto",
+                            columns=request.data.get("fileColumns") or "",
+                            connection_key=key,
+                        )
+
+                refusal = _fill_from_connection(pipeline, user_id, name, hpl_file_path, fill, saved_connection)
+                if refusal is not None:
+                    return refusal
 
             # Handle COHIS integration
             if cohis_token and cohis_datasets:

@@ -19,6 +19,7 @@ import {
   Workflow,
   Info,
   Settings,
+  FileDown,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -68,6 +69,13 @@ import {
   encodeQuerySpaces,
   serializeApiColumns,
 } from '@/modules/connection/utils/apiSource';
+import WebFileSourceForm, {
+  FILE_NO_CONNECTION,
+  FileSource,
+  fileSourceIsValid,
+  initialFileSource,
+} from '@/modules/connection/components/WebFileSourceForm';
+import { serializeFileColumns } from '@/modules/connection/utils/webFile';
 
 type TemplateConfig = {
   Icon: LucideIcon;
@@ -91,6 +99,13 @@ const getTemplateConfig = (name: string): TemplateConfig => {
       bg: '#fff7ed',
       color: '#f97316',
       description: 'DHIS2 data integration',
+    };
+  if (lower.includes('web-address'))
+    return {
+      Icon: FileDown,
+      bg: '#ecfdf5',
+      color: '#059669',
+      description: 'CSV at a web address, such as a published Google Sheet',
     };
   if (lower.includes('csv'))
     return {
@@ -320,8 +335,10 @@ export const CreatePipelineModal = ({
 
   const isFHIR = selectedTemplate?.name === 'Reading-Data-From-FHIR-Server.hpl';
   const isAPI = selectedTemplate?.name === 'Reading-Data-From-API.hpl';
+  const isWebFile =
+    selectedTemplate?.name === 'Reading-CSV-From-Web-Address.hpl';
   const { data: connectionData } = useListConnectionsQuery(undefined, {
-    skip: !isOpen || !(isDHIS2 || isFHIR || isAPI),
+    skip: !isOpen || !(isDHIS2 || isFHIR || isAPI || isWebFile),
   });
   const dhis2Connections = (connectionData?.connections ?? []).filter(
     (c) => c.type === 'dhis2'
@@ -358,6 +375,23 @@ export const CreatePipelineModal = ({
       connectionId: apiConnections[0]?.id ?? API_NO_CONNECTION,
     }));
   }, [isAPI, apiSource.connectionId, connectionData]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The web CSV template's source, the same way.
+  const fileConnections = (connectionData?.connections ?? []).filter(
+    (c) => c.type === 'web_file'
+  );
+  const [fileSource, setFileSource] = useState<FileSource>(initialFileSource);
+  const fileFromConnection =
+    isWebFile &&
+    !!fileSource.connectionId &&
+    fileSource.connectionId !== FILE_NO_CONNECTION;
+  useEffect(() => {
+    if (!isWebFile || fileSource.connectionId !== null || !connectionData)
+      return;
+    setFileSource((current) => ({
+      ...current,
+      connectionId: fileConnections[0]?.id ?? FILE_NO_CONNECTION,
+    }));
+  }, [isWebFile, fileSource.connectionId, connectionData]); // eslint-disable-line react-hooks/exhaustive-deps
   // Start from the first saved connection when there is one: picking it is
   // the whole point of saving it.
   useEffect(() => {
@@ -596,6 +630,7 @@ export const CreatePipelineModal = ({
     setConnectionId(null);
     setFhirSource(initialFhirSource());
     setApiSource(initialApiSource());
+    setFileSource(initialFileSource());
   };
 
   const hasDraftContent = () =>
@@ -664,7 +699,13 @@ export const CreatePipelineModal = ({
       description: formData.description,
       template: selectedTemplate!.name,
     };
-    if (apiFromConnection) {
+    if (fileFromConnection) {
+      Object.assign(payload, {
+        connectionId: fileSource.connectionId,
+        fileDelimiter: fileSource.delimiter,
+        fileColumns: serializeFileColumns(fileSource.columns),
+      });
+    } else if (apiFromConnection) {
       Object.assign(payload, {
         connectionId: apiSource.connectionId,
         apiPath: apiSource.path.trim(),
@@ -801,7 +842,8 @@ export const CreatePipelineModal = ({
         nameHasError ||
         (isCohis && (!cohisConnected || selectedCohisDatasets.length === 0)) ||
         (isFHIR && !fhirSourceIsValid(fhirSource)) ||
-        (isAPI && !apiSourceIsValid(apiSource))
+        (isAPI && !apiSourceIsValid(apiSource)) ||
+        (isWebFile && !fileSourceIsValid(fileSource))
       }
       isSubmitting={isLoading}
       closeTestId="pipeline-close"
@@ -905,7 +947,7 @@ export const CreatePipelineModal = ({
           </div>
 
           {/* Simple form */}
-          {!isDHIS2 && !isCohis && !isFHIR && !isAPI && (
+          {!isDHIS2 && !isCohis && !isFHIR && !isAPI && !isWebFile && (
             <div className="flex flex-col gap-4">
               {selectedTemplateBox}
               {nameField}
@@ -943,6 +985,23 @@ export const CreatePipelineModal = ({
                 connections={apiConnections}
                 value={apiSource}
                 onChange={setApiSource}
+              />
+            </div>
+          )}
+
+          {/* CSV at a web address: a saved connection and its columns */}
+          {isWebFile && (
+            <div
+              className="flex flex-col gap-4 overflow-y-auto"
+              style={{ maxHeight: '460px' }}
+            >
+              {selectedTemplateBox}
+              {nameField}
+              {descriptionField}
+              <WebFileSourceForm
+                connections={fileConnections}
+                value={fileSource}
+                onChange={setFileSource}
               />
             </div>
           )}

@@ -52,6 +52,10 @@ FHIR_ALLOWED_HOSTS = [host.strip().lower() for host in os.getenv("FHIR_ALLOWED_H
 REST_API_ALLOWED_HOSTS = [
     host.strip().lower() for host in os.getenv("REST_API_ALLOWED_HOSTS", "").split(",") if host.strip()
 ]
+# Saved CSV-at-a-web-address connections, the same rule for the first address.
+WEB_FILE_ALLOWED_HOSTS = [
+    host.strip().lower() for host in os.getenv("WEB_FILE_ALLOWED_HOSTS", "").split(",") if host.strip()
+]
 
 OPERATOR_DID = os.getenv("OPERATOR_DID", "did:web:example.org")
 

@@ -7,6 +7,7 @@ import {
   ConnectionSampleResult,
   ConnectionTestResult,
   ConnectionValues,
+  FileSampleResult,
   ConnectorType,
 } from './interface';
 
@@ -64,6 +65,16 @@ export const connectionApi = createApi({
         body,
       }),
     }),
+    sampleFileConnection: builder.mutation<
+      FileSampleResult,
+      { id: string; delimiter: string }
+    >({
+      query: ({ id, delimiter }) => ({
+        url: `/connections/${id}/sample/`,
+        method: 'POST',
+        body: { delimiter },
+      }),
+    }),
     testDraftConnection: builder.mutation<
       ConnectionTestResult,
       { type: string; values: ConnectionValues }
@@ -81,5 +92,6 @@ export const {
   useDeleteConnectionMutation,
   useTestConnectionMutation,
   useSampleConnectionMutation,
+  useSampleFileConnectionMutation,
   useTestDraftConnectionMutation,
 } = connectionApi;

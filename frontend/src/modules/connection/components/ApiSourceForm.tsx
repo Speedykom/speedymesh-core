@@ -16,6 +16,10 @@ import {
   isValidFieldPath,
   isValidQuery,
   isValidRequestPath,
+  PAGING,
+  Paging,
+  PagingField,
+  pagingProblems,
 } from '../utils/apiSource';
 
 /** "Use the template as it is": no saved connection, edited in Hop. */
@@ -31,7 +35,12 @@ export interface ApiSource {
   path: string;
   query: string;
   rowsPath: string;
+  paging: Paging;
   nextPath: string;
+  pageParam: string;
+  sizeParam: string;
+  pageSize: string;
+  pageStart: string;
   columns: ApiColumn[];
 }
 
@@ -40,7 +49,12 @@ export const initialApiSource = (): ApiSource => ({
   path: '',
   query: '',
   rowsPath: '',
+  paging: 'none',
   nextPath: '',
+  pageParam: '',
+  sizeParam: '',
+  pageSize: '',
+  pageStart: '',
   columns: [],
 });
 
@@ -71,6 +85,11 @@ export default function ApiSourceForm({
     !!value.connectionId && value.connectionId !== API_NO_CONNECTION;
   const set = (patch: Partial<ApiSource>) => onChange({ ...value, ...patch });
   const problems = apiColumnProblems(value.columns);
+  const pagingIssues = pagingProblems(value);
+  const pagingError = (field: PagingField) =>
+    pagingIssues[field]
+      ? t(`connections.api.paging.problem.${pagingIssues[field]}`)
+      : undefined;
   const requestIsValid =
     isValidRequestPath(value.path) && isValidQuery(value.query);
 
@@ -93,10 +112,10 @@ export default function ApiSourceForm({
         ...value,
         query,
         rowsPath: details.rowsPath,
-        nextPath:
-          rowsPath === undefined
-            ? (details.nextLinks[0] ?? '')
-            : value.nextPath,
+        // A next-page link in the answer is the simplest way to page.
+        ...(rowsPath === undefined && details.nextLinks[0]
+          ? { paging: 'next_link' as Paging, nextPath: details.nextLinks[0] }
+          : {}),
         columns: details.columns
           .slice(0, FIRST_COLUMNS)
           .map(({ name, path, type }) => ({ name, path, type })),
@@ -239,6 +258,26 @@ export default function ApiSourceForm({
                 </div>
               )}
             </div>
+            <div>
+              <label className={labelClass}>
+                {t('connections.api.paging.label')}
+              </label>
+              <Dropdown
+                ariaLabel={t('connections.api.paging.label')}
+                value={value.paging}
+                onChange={(paging: Paging) => set({ paging })}
+                options={PAGING.map((paging) => ({
+                  value: paging,
+                  label: t(`connections.api.paging.${paging}`),
+                }))}
+              />
+              <p className={`mt-1 ${hintClass}`}>
+                {t(`connections.api.paging.${value.paging}Hint`)}
+              </p>
+            </div>
+          </div>
+
+          {value.paging === 'next_link' && (
             <Input
               id="api-next-path"
               label={t('connections.api.nextPath')}
@@ -246,13 +285,46 @@ export default function ApiSourceForm({
               hint={t('connections.api.nextPathHint')}
               value={value.nextPath}
               onChange={(e) => set({ nextPath: e.target.value })}
-              error={
-                isValidFieldPath(value.nextPath)
-                  ? undefined
-                  : t('connections.api.fieldPathInvalid')
-              }
+              error={pagingError('nextPath')}
             />
-          </div>
+          )}
+          {(value.paging === 'page' || value.paging === 'offset') && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input
+                id="api-page-param"
+                label={t(`connections.api.paging.${value.paging}Param`)}
+                placeholder={value.paging === 'page' ? 'page' : 'offset'}
+                value={value.pageParam}
+                onChange={(e) => set({ pageParam: e.target.value })}
+                error={pagingError('pageParam')}
+              />
+              <Input
+                id="api-page-start"
+                label={t('connections.api.paging.start')}
+                placeholder={value.paging === 'page' ? '1' : '0'}
+                value={value.pageStart}
+                onChange={(e) => set({ pageStart: e.target.value })}
+                error={pagingError('pageStart')}
+              />
+              <Input
+                id="api-size-param"
+                label={t('connections.api.paging.sizeParam')}
+                placeholder="limit"
+                hint={t('connections.api.paging.sizeParamHint')}
+                value={value.sizeParam}
+                onChange={(e) => set({ sizeParam: e.target.value })}
+                error={pagingError('sizeParam')}
+              />
+              <Input
+                id="api-page-size"
+                label={t('connections.api.paging.pageSize')}
+                placeholder="100"
+                value={value.pageSize}
+                onChange={(e) => set({ pageSize: e.target.value })}
+                error={pagingError('pageSize')}
+              />
+            </div>
+          )}
 
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-3">
@@ -353,7 +425,7 @@ export function apiSourceIsValid(value: ApiSource): boolean {
     isValidRequestPath(value.path) &&
     isValidQuery(encodeQuerySpaces(value.query)) &&
     isValidFieldPath(value.rowsPath) &&
-    isValidFieldPath(value.nextPath) &&
+    Object.keys(pagingProblems(value)).length === 0 &&
     Object.keys(apiColumnProblems(value.columns)).length === 0
   );
 }

@@ -4272,7 +4272,7 @@
       "rowsPathHint": "La liste de la réponse qui contient un élément par ligne. Vide quand la réponse est la liste.",
       "topLevel": "toute la réponse",
       "nextPath": "Champ de la page suivante",
-      "nextPathHint": "Le champ qui contient l'adresse de la page suivante, par exemple next. Vide lit une seule page.",
+      "nextPathHint": "Le champ qui contient l'adresse de la page suivante, par exemple next, info.next ou @odata.nextLink.",
       "fieldPathInvalid": "Utilisez un chemin comme data.items ou name[0].family",
       "columns": "Colonnes",
       "useAllFields": "Utiliser les {{number}} champs",
@@ -4283,7 +4283,29 @@
         "duplicate": "Ce nom est utilisé deux fois"
       },
       "preview": "Aperçu",
-      "limits": "Lit jusqu'à 20 pages. Un résultat plus grand s'arrête avec un message clair au lieu d'être tronqué ; ajoutez alors un filtre."
+      "limits": "Lit jusqu'à 20 pages. Un résultat plus grand s'arrête avec un message clair au lieu d'être tronqué ; ajoutez alors un filtre.",
+      "paging": {
+        "label": "Pages",
+        "none": "Une seule requête",
+        "next_link": "Suivre le lien de la page suivante",
+        "page": "Numéro de page",
+        "offset": "Décalage (offset)",
+        "noneHint": "L'API répond tout en une fois.",
+        "next_linkHint": "Chaque réponse contient l'adresse de la page suivante.",
+        "pageHint": "Demande les pages 1, 2, 3… jusqu'à une page vide ou plus courte que la taille de page.",
+        "offsetHint": "Avance le décalage du nombre de lignes lues jusqu'à une page vide ou plus courte que la taille de page.",
+        "pageParam": "Paramètre de page",
+        "offsetParam": "Paramètre de décalage",
+        "start": "Première valeur",
+        "sizeParam": "Paramètre de taille de page",
+        "sizeParamHint": "Facultatif, par exemple limit, per_page ou $top.",
+        "pageSize": "Lignes par page",
+        "problem": {
+          "missing": "Obligatoire",
+          "invalid": "Utilisez un nom comme page, offset, limit ou $skip",
+          "inQuery": "Retirez-le des paramètres de requête ; la pagination le définit"
+        }
+      }
     },
     "columnType": {
       "label": "Type de colonne",

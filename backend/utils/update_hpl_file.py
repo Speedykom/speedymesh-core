@@ -407,6 +407,11 @@ API_TEMPLATE_PARAMETERS = (
     "API_QUERY",
     "API_ROWS_PATH",
     "API_NEXT_PATH",
+    "API_PAGING",
+    "API_PAGE_PARAM",
+    "API_SIZE_PARAM",
+    "API_PAGE_SIZE",
+    "API_PAGE_START",
     "API_COLUMNS",
     "API_CONNECTION",
 )
@@ -417,6 +422,8 @@ API_FIELD_PATH = re.compile(rf"^{API_FIELD_SEGMENT}(?:\.{API_FIELD_SEGMENT})*$")
 _API_COLUMN_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _API_PATH = re.compile(r"^[A-Za-z0-9._~!$&'()*+,;=:@%/-]*$")
 _API_DOT_SEGMENT = re.compile(r"(^|/)\.\.?(/|$)")
+API_PAGING = ("none", "next_link", "page", "offset")
+_API_PARAM_NAME = re.compile(r"^[A-Za-z0-9_.$\-\[\]]+$")
 
 
 def check_api_request(path, query):
@@ -445,8 +452,59 @@ def api_columns(spec):
     return columns
 
 
+def api_paging(paging, next_path, query, page_param="", size_param="", page_size="", page_start=""):
+    """The paging parameters of the API template, or ValueError.
+
+    ``paging`` defaults to next_link when a next-page field is given, else to
+    one request.
+    """
+    paging = str(paging or "") or ("next_link" if next_path else "none")
+    if paging not in API_PAGING:
+        raise ValueError("Paging must be one of: %s" % ", ".join(API_PAGING))
+    if paging == "next_link" and not next_path:
+        raise ValueError("Paging by next-page link needs the next page field")
+    values = {
+        "API_PAGING": paging,
+        "API_PAGE_PARAM": "",
+        "API_SIZE_PARAM": "",
+        "API_PAGE_SIZE": "",
+        "API_PAGE_START": "",
+    }
+    if paging not in ("page", "offset"):
+        return values
+    page_param, size_param = str(page_param or "").strip(), str(size_param or "").strip()
+    page_size, page_start = str(page_size or "").strip(), str(page_start or "").strip()
+    for label, name in (("page", page_param), ("page size", size_param)):
+        if name and re.search(r"(^|&)%s=" % re.escape(name), query):
+            raise ValueError("Remove %s= from the query: paging sets the %s parameter" % (name, label))
+    if not _API_PARAM_NAME.match(page_param):
+        raise ValueError("Paging by %s needs the query parameter it sets, such as %s" % (paging, paging))
+    if size_param and not _API_PARAM_NAME.match(size_param):
+        raise ValueError("The page size parameter must be a name such as limit or per_page")
+    if (page_size and not re.match(r"^[1-9]\d{0,5}$", page_size)) or (size_param and not page_size):
+        raise ValueError("The page size must be a number of rows, and is needed with its parameter")
+    if page_start and not re.match(r"^\d{1,9}$", page_start):
+        raise ValueError("The first page must be a whole number")
+    values.update(
+        API_PAGE_PARAM=page_param, API_SIZE_PARAM=size_param, API_PAGE_SIZE=page_size, API_PAGE_START=page_start
+    )
+    return values
+
+
 def update_api_template(
-    xml_content, path="", query="", rows_path="", next_path="", columns="", base_url=None, connection_key=None
+    xml_content,
+    path="",
+    query="",
+    rows_path="",
+    next_path="",
+    columns="",
+    base_url=None,
+    connection_key=None,
+    paging="",
+    page_param="",
+    size_param="",
+    page_size="",
+    page_start="",
 ):
     """Write the wizard's answers into a copy of the REST API template.
 
@@ -464,8 +522,10 @@ def update_api_template(
     chosen = api_columns(columns)
     if connection_key is not None and not _FHIR_CONNECTION_KEY.match(connection_key):
         raise ValueError("Invalid connection key")
+    paged = api_paging(paging, next_path, query, page_param, size_param, page_size, page_start)
 
     values = {
+        **paged,
         "API_PATH": path,
         "API_QUERY": query,
         "API_ROWS_PATH": rows_path,

@@ -4272,7 +4272,7 @@
       "rowsPathHint": "The list in the answer that holds one item per row. Empty when the answer is the list.",
       "topLevel": "the whole answer",
       "nextPath": "Next page field",
-      "nextPathHint": "The field holding the next page's address, such as next. Empty reads one page.",
+      "nextPathHint": "The field holding the next page's address, such as next, info.next or @odata.nextLink.",
       "fieldPathInvalid": "Use a path such as data.items or name[0].family",
       "columns": "Columns",
       "useAllFields": "Use all {{number}} fields",
@@ -4283,7 +4283,29 @@
         "duplicate": "This name is used twice"
       },
       "preview": "Preview",
-      "limits": "Reads up to 20 pages. A larger result stops with a clear message instead of being cut, so add a filter if that happens."
+      "limits": "Reads up to 20 pages. A larger result stops with a clear message instead of being cut, so add a filter if that happens.",
+      "paging": {
+        "label": "Pages",
+        "none": "One request",
+        "next_link": "Follow a next-page link",
+        "page": "Page number",
+        "offset": "Offset",
+        "noneHint": "The API answers everything at once.",
+        "next_linkHint": "Each answer holds the address of the next page.",
+        "pageHint": "Asks for page 1, 2, 3… until a page is empty or shorter than the page size.",
+        "offsetHint": "Moves the offset on by the rows read until a page is empty or shorter than the page size.",
+        "pageParam": "Page parameter",
+        "offsetParam": "Offset parameter",
+        "start": "First value",
+        "sizeParam": "Page size parameter",
+        "sizeParamHint": "Optional, such as limit, per_page or $top.",
+        "pageSize": "Rows per page",
+        "problem": {
+          "missing": "Required",
+          "invalid": "Use a name such as page, offset, limit or $skip",
+          "inQuery": "Remove it from the query parameters; paging sets it"
+        }
+      }
     },
     "columnType": {
       "label": "Column type",

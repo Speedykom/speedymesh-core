@@ -711,7 +711,13 @@ export const CreatePipelineModal = ({
         apiPath: apiSource.path.trim(),
         apiQuery: encodeQuerySpaces(apiSource.query),
         apiRowsPath: apiSource.rowsPath.trim(),
-        apiNextPath: apiSource.nextPath.trim(),
+        apiPaging: apiSource.paging,
+        apiNextPath:
+          apiSource.paging === 'next_link' ? apiSource.nextPath.trim() : '',
+        apiPageParam: apiSource.pageParam.trim(),
+        apiSizeParam: apiSource.sizeParam.trim(),
+        apiPageSize: apiSource.pageSize.trim(),
+        apiPageStart: apiSource.pageStart.trim(),
         apiColumns: serializeApiColumns(apiSource.columns),
       });
     } else if (fhirFromConnection) {

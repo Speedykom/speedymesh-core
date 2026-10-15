@@ -744,6 +744,11 @@ class PipelineListView(APIView):
                             columns=request.data.get("apiColumns") or "",
                             base_url=api_url,
                             connection_key=key,
+                            paging=request.data.get("apiPaging") or "",
+                            page_param=request.data.get("apiPageParam") or "",
+                            size_param=request.data.get("apiSizeParam") or "",
+                            page_size=str(request.data.get("apiPageSize") or ""),
+                            page_start=str(request.data.get("apiPageStart") or ""),
                         )
                 else:
 

@@ -34,6 +34,31 @@
         <description>The field holding the next page's address, such as next; empty for one request.</description>
       </parameter>
       <parameter>
+        <name>API_PAGING</name>
+        <default_value>next_link</default_value>
+        <description>How further pages are asked for: none, next_link (API_NEXT_PATH), page or offset.</description>
+      </parameter>
+      <parameter>
+        <name>API_PAGE_PARAM</name>
+        <default_value />
+        <description>For page or offset: the query parameter paging sets, such as page, offset or $skip.</description>
+      </parameter>
+      <parameter>
+        <name>API_SIZE_PARAM</name>
+        <default_value />
+        <description>Optional: the query parameter for the rows per page, such as limit, per_page or $top.</description>
+      </parameter>
+      <parameter>
+        <name>API_PAGE_SIZE</name>
+        <default_value />
+        <description>Rows per page sent with API_SIZE_PARAM; a shorter page is the last one.</description>
+      </parameter>
+      <parameter>
+        <name>API_PAGE_START</name>
+        <default_value />
+        <description>The first page or offset; 1 for page and 0 for offset when empty.</description>
+      </parameter>
+      <parameter>
         <name>API_COLUMNS</name>
         <default_value>country=SpatialDim;year:integer=TimeDim;sex=Dim1;value:number=NumericValue</default_value>
         <description>Fields that become columns, as name=path;name:type=path. Types: text (default), number, integer, boolean, date, datetime.</description>
@@ -75,11 +100,11 @@
       <height>112</height>
       <xloc>64</xloc>
       <yloc>32</yloc>
-      <note>Calls API_URL + API_PATH + API_QUERY and follows API_NEXT_PATH (pipeline parameters).
+      <note>Calls API_URL + API_PATH + API_QUERY and reads further pages as API_PAGING says:
+a next-page link (API_NEXT_PATH), or a page or offset query parameter (API_PAGE_PARAM).
 Columns: row_json (the full row) and the fields in API_COLUMNS. A column added to
-API_COLUMNS in Hop also needs a field of the same name in 'read rows'
-(path $.rows[*].&lt;name&gt;). The login comes from the saved connection
-(SM_CONN_&lt;API_CONNECTION&gt;_...).</note>
+API_COLUMNS in Hop also needs a field of the same name and type in 'read rows'
+(path $.rows[*].&lt;name&gt;). The login comes from the saved connection (SM_CONN_&lt;API_CONNECTION&gt;_...).</note>
       <width>640</width>
     </notepad>
   </notepads>
@@ -196,6 +221,39 @@ if (nextPath &amp;&amp; !PATH.test(nextPath)) {
 if (!(maxPages &gt; 0)) {
   fail("API_CONFIG_ERROR", "API_MAX_PAGES must be a positive number");
 }
+
+// How further pages are asked for. next_link follows API_NEXT_PATH. page
+// counts the query parameter API_PAGE_PARAM up from API_PAGE_START (1);
+// offset moves it on by the rows read so far, from API_PAGE_START (0). With
+// API_PAGE_SIZE, API_SIZE_PARAM asks for that many rows and a shorter page is
+// the last; otherwise an empty page (or HTTP 404 after the first) is.
+var paging = String(getVariable("API_PAGING", "") || "") || (nextPath ? "next_link" : "none");
+var pageParam = String(getVariable("API_PAGE_PARAM", "") || "");
+var sizeParam = String(getVariable("API_SIZE_PARAM", "") || "");
+var pageSizeText = String(getVariable("API_PAGE_SIZE", "") || "");
+var pageStartText = String(getVariable("API_PAGE_START", "") || "");
+var PARAM_NAME = /^[A-Za-z0-9_.$\-\[\]]+$/;
+if (["none", "next_link", "page", "offset"].indexOf(paging) &lt; 0) {
+  fail("API_CONFIG_ERROR", "API_PAGING must be none, next_link, page or offset");
+}
+var counted = paging === "page" || paging === "offset";
+if (paging === "next_link" &amp;&amp; !nextPath) {
+  fail("API_CONFIG_ERROR", "API_PAGING next_link needs API_NEXT_PATH");
+}
+if (counted &amp;&amp; !PARAM_NAME.test(pageParam)) {
+  fail("API_CONFIG_ERROR", "API_PAGING " + paging + " needs API_PAGE_PARAM, the query parameter such as page or offset");
+}
+if (sizeParam &amp;&amp; !PARAM_NAME.test(sizeParam)) {
+  fail("API_CONFIG_ERROR", "API_SIZE_PARAM must be a query parameter name such as limit or per_page");
+}
+if ((pageSizeText &amp;&amp; !/^[1-9]\d{0,5}$/.test(pageSizeText)) || (sizeParam &amp;&amp; !pageSizeText)) {
+  fail("API_CONFIG_ERROR", "API_PAGE_SIZE must be a number of rows per page, and is needed with API_SIZE_PARAM");
+}
+if (pageStartText &amp;&amp; !/^\d{1,9}$/.test(pageStartText)) {
+  fail("API_CONFIG_ERROR", "API_PAGE_START must be a whole number");
+}
+var pageSize = pageSizeText ? parseInt(pageSizeText, 10) : 0;
+var pageStart = pageStartText ? parseInt(pageStartText, 10) : (paging === "page" ? 1 : 0);
 
 // A column is name=path, or name:type=path. The type decides how the value
 // is written: text (the default), number, integer, boolean, date
@@ -378,8 +436,9 @@ if (authType === "basic") {
 }
 
 // Rate-limited or briefly unavailable APIs ask to come back later (HTTP 429
-// or 503): wait as long as they say, within limits, a few times.
-var RETRIES = 4;
+// or 503): wait as long as they say, and at least 2, 4, 8, 16 and 32 seconds
+// (some say 0), at most MAX_WAIT_SECONDS each time.
+var RETRIES = 5;
 var MAX_WAIT_SECONDS = 60;
 function sendPolitely(request, page) {
   for (var attempt = 0; ; attempt++) {
@@ -389,7 +448,7 @@ function sendPolitely(request, page) {
       return response;
     }
     var wait = parseInt(String(response.headers().firstValue("Retry-After").orElse("")), 10);
-    if (!(wait &gt;= 0)) wait = Math.pow(2, attempt + 1);
+    wait = Math.max(wait &gt;= 0 ? wait : 0, Math.pow(2, attempt + 1));
     if (wait &gt; MAX_WAIT_SECONDS) {
       fail("API_HTTP_ERROR", "page " + page + " returned HTTP " + status + " and asked to wait " + wait + " seconds");
     }
@@ -403,8 +462,23 @@ function withKey(url) {
   return url + (url.indexOf("?") &gt;= 0 ? "&amp;" : "?") + keyParameter;
 }
 
+// Brackets (JSON:API's page[number]) are escaped; the other allowed
+// characters may stand in a query as they are.
+function queryName(name) {
+  return name.replace(/\[/g, "%5B").replace(/\]/g, "%5D");
+}
+
+function pagedUrl(position) {
+  var parts = query ? [query] : [];
+  parts.push(queryName(pageParam) + "=" + position);
+  if (sizeParam) parts.push(queryName(sizeParam) + "=" + pageSize);
+  return baseUrl + path + "?" + parts.join("&amp;");
+}
+
 var origin = originOf(baseUrl);
-var url = baseUrl + path + (query ? "?" + query : "");
+var position = pageStart;
+var url = counted ? pagedUrl(position) : baseUrl + path + (query ? "?" + query : "");
+var previousBody = null;
 var records = [];
 var pages = 0;
 while (url) {
@@ -426,6 +500,10 @@ while (url) {
   }
   var response = sendPolitely(builder.build(), pages + 1);
   var status = response.statusCode();
+  if (counted &amp;&amp; pages &gt; 0 &amp;&amp; status === 404) {
+    // Some APIs answer "not found" past their last page.
+    break;
+  }
   if (status &lt; 200 || status &gt;= 300) {
     fail("API_HTTP_ERROR", "page " + (pages + 1) + " returned HTTP " + status + problem(response.body()));
   }
@@ -437,6 +515,10 @@ while (url) {
   }
   pages++;
   var rows = rowsPath ? valueAt(answer, rowsPath) : answer;
+  if (rows == null &amp;&amp; counted &amp;&amp; pages &gt; 1) {
+    // Some APIs leave the list out of an empty page.
+    rows = [];
+  }
   if (rows == null) {
     fail("API_INVALID_RESPONSE", "page " + (pages) + " has no field " + rowsPath + "; check API_ROWS_PATH");
   }
@@ -453,7 +535,18 @@ while (url) {
     records.push(record);
   }
   url = null;
-  if (nextPath) {
+  if (counted) {
+    var body = String(response.body());
+    if (rows.length === 0 || (pageSize &gt; 0 &amp;&amp; rows.length &lt; pageSize)) {
+      url = null;
+    } else if (body === previousBody) {
+      fail("API_INVALID_RESPONSE", "page " + pages + " is the same as the page before; the API ignores " + pageParam);
+    } else {
+      position = paging === "page" ? position + 1 : position + rows.length;
+      url = pagedUrl(position);
+    }
+    previousBody = body;
+  } else if (paging === "next_link") {
     var next = valueAt(answer, nextPath);
     if (next != null &amp;&amp; next !== "") {
       // Relative addresses are resolved against the page that named them.

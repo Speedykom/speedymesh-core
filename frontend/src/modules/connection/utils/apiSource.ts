@@ -78,3 +78,60 @@ export function apiColumnProblems(
   });
   return problems;
 }
+
+/** How further pages are asked for. */
+export const PAGING = ['none', 'next_link', 'page', 'offset'] as const;
+export type Paging = (typeof PAGING)[number];
+
+export interface PagingSettings {
+  paging: Paging;
+  query: string;
+  nextPath: string;
+  pageParam: string;
+  sizeParam: string;
+  pageSize: string;
+  pageStart: string;
+}
+
+export type PagingField =
+  | 'nextPath'
+  | 'pageParam'
+  | 'sizeParam'
+  | 'pageSize'
+  | 'pageStart';
+export type PagingProblem = 'missing' | 'invalid' | 'inQuery';
+
+const PARAM_NAME = /^[A-Za-z0-9_.$\-[\]]+$/;
+
+function inQuery(query: string, name: string): boolean {
+  return `&${query.trim()}`.includes(`&${name}=`);
+}
+
+/** The paging fields that would be refused, like the backend's api_paging. */
+export function pagingProblems(
+  settings: PagingSettings
+): Partial<Record<PagingField, PagingProblem>> {
+  const problems: Partial<Record<PagingField, PagingProblem>> = {};
+  const { paging, query } = settings;
+  const nextPath = settings.nextPath.trim();
+  const pageParam = settings.pageParam.trim();
+  const sizeParam = settings.sizeParam.trim();
+  const pageSize = settings.pageSize.trim();
+  const pageStart = settings.pageStart.trim();
+  if (paging === 'next_link') {
+    if (!nextPath) problems.nextPath = 'missing';
+    else if (!FIELD_PATH.test(nextPath)) problems.nextPath = 'invalid';
+  }
+  if (paging !== 'page' && paging !== 'offset') return problems;
+  if (!pageParam) problems.pageParam = 'missing';
+  else if (!PARAM_NAME.test(pageParam)) problems.pageParam = 'invalid';
+  else if (inQuery(query, pageParam)) problems.pageParam = 'inQuery';
+  if (sizeParam && !PARAM_NAME.test(sizeParam)) problems.sizeParam = 'invalid';
+  else if (sizeParam && inQuery(query, sizeParam))
+    problems.sizeParam = 'inQuery';
+  if (pageSize && !/^[1-9]\d{0,5}$/.test(pageSize))
+    problems.pageSize = 'invalid';
+  else if (sizeParam && !pageSize) problems.pageSize = 'missing';
+  if (pageStart && !/^\d{1,9}$/.test(pageStart)) problems.pageStart = 'invalid';
+  return problems;
+}

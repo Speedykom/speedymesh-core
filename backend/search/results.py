@@ -16,7 +16,8 @@ Their rows stay behind the guest token's consumption gate, so such a hit
 is consumable only when the caller may consume (own or consume scope) a
 product behind it, and that is settled for the hits on the page alone.
 Pipelines are listed for their owner, the way the pipeline list is.
-Contracts are discoverable when active and consumable for their owner.
+Contracts are listed for their owner, or when active and referenced by a
+product of the same owner that the caller may consume (SPEED-902).
 Users follow the role branches of the user list: a super admin finds
 everyone, an organization admin the members of the organization, and a team
 admin the members of the team. A standard user finds only people who own a
@@ -367,11 +368,42 @@ def _contract_owner(contract: DataContract) -> Optional[dict]:
     return None
 
 
-def contract_outcome(contract: DataContract, caller: Caller) -> Optional[str]:
+def _consumable_contract_ids(caller: Caller, owners: Dict[str, str]) -> Set[str]:
+    """Contracts referenced by a product the caller may consume, from any of its output ports.
+
+    The caller's product scopes already say who may consume: the owner, the
+    owning team and an approved requester. A reference counts only when the
+    product's owner is also the contract's owner (``owners``: contract id to
+    owner id), so a reference planted before SPEED-920 grants nothing. Fails
+    closed: an unreadable product or port grants nothing.
+    """
+    product_ids = [product_id for product_id, held in caller.scopes.items() if held & CONSUMABLE_SCOPES]
+    if not product_ids:
+        return set()
+    contracts = set()
+    try:
+        products = DataProduct.objects.filter(id__in=product_ids).only("output_ports", "team")
+        for product in products:
+            try:
+                product_owner = str(product.owner_id).lower()
+            except Exception:
+                continue
+            ports = product.output_ports if isinstance(product.output_ports, list) else []
+            for port in ports:
+                contract_id = str(port.get("dataContractId") or "").lower() if isinstance(port, dict) else ""
+                if contract_id and owners.get(contract_id) == product_owner:
+                    contracts.add(contract_id)
+    except Exception as exc:
+        logger.warning("Could not resolve the contracts behind the caller's products: %s", type(exc).__name__)
+        return set()
+    return contracts
+
+
+def contract_outcome(contract: DataContract, caller: Caller, approved_contract_ids: Set[str]) -> Optional[str]:
     owner = _contract_owner(contract)
     if owner and owner["id"] and owner["id"] == caller.id:
         return CONSUMABLE
-    return DISCOVERABLE if contract.status == "active" else None
+    return CONSUMABLE if contract.status == "active" and str(contract.id).lower() in approved_contract_ids else None
 
 
 def pipeline_outcome(pipeline: Pipeline, caller: Caller) -> Optional[str]:
@@ -580,8 +612,14 @@ def _product_hit(candidate: Candidate, product: DataProduct, caller: Caller, que
     return hit
 
 
-def _contract_hit(candidate: Candidate, contract: DataContract, caller: Caller, query: str) -> Optional[dict]:
-    access = contract_outcome(contract, caller)
+def _contract_hit(
+    candidate: Candidate,
+    contract: DataContract,
+    caller: Caller,
+    query: str,
+    approved_contract_ids: Set[str],
+) -> Optional[dict]:
+    access = contract_outcome(contract, caller, approved_contract_ids)
     if access is None:
         return None
     description = contract.description if isinstance(contract.description, dict) else {}
@@ -680,6 +718,16 @@ def build(
         ids[candidate.type].append(candidate.id)
     products = _rows(DataProduct.objects.select_related("domain").prefetch_related("tags"), ids["data_product"])
     contracts = _rows(DataContract.objects.all(), ids["data_contract"])
+    # Resolved once per call, and only when a contract of someone else could be shown.
+    # Ids compared lower-case: the same UUID may be stored in either case.
+    others = {
+        str(contract.id).lower(): str((_contract_owner(contract) or {}).get("id") or "").lower()
+        for contract in contracts.values()
+        if contract.status == "active" and (_contract_owner(contract) or {}).get("id") != caller.id
+    }
+    approved_contract_ids = (
+        _consumable_contract_ids(caller, others) if others and caller.may_list("data_contract") else set()
+    )
     pipelines = _rows(Pipeline.objects.all(), ids["pipeline"])
     users = set()
     if ids["user"]:
@@ -695,7 +743,7 @@ def build(
         elif candidate.type == "data_contract":
             # Never the generic SCOPE_OF branch below: a contract the database no longer holds is no hit.
             if candidate.id in contracts and caller.may_list("data_contract"):
-                hit = _contract_hit(candidate, contracts[candidate.id], caller, query)
+                hit = _contract_hit(candidate, contracts[candidate.id], caller, query, approved_contract_ids)
         elif candidate.type == "pipeline" and candidate.id in pipelines:
             hit = _pipeline_hit(candidate, pipelines[candidate.id], caller, query)
         elif candidate.type in SCOPE_OF and caller.may_list(candidate.type):

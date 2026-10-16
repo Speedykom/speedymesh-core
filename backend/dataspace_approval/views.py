@@ -22,13 +22,26 @@ from utils.keycloak_auth import (
     GOVERNANCE_GROUP,
     get_current_user,
     get_current_user_id,
-    get_current_user_organizations,
     get_keycloak_admin,
     get_recorded_organization_admin_id,
     get_recorded_team_admin_id,
 )
 
 from .models import PublicationApprovalDecision
+
+# DATASPACE_MANAGER_ROLE is not used here; it stays importable from views for
+# callers that read it from this module.
+from .permissions import (  # noqa: F401
+    DATASPACE_MANAGER_ROLE,
+    DATASPACE_USER_ROLE,
+    IsTenantDataspaceManager,
+    caller_roles,
+)
+
+# Old names, kept until #1371, #1373, #1375 and #1465 stop using them.
+from .permissions import caller_roles as _caller_roles  # noqa: F401
+from .permissions import org_group_scope as _org_group_scope  # noqa: F401
+from .permissions import tenant_scope_q as _tenant_scope_q  # noqa: F401
 from .serializers import (
     DATASPACE_ROLE_CHOICES,
     ApprovalDecisionRequestSerializer,
@@ -53,12 +66,6 @@ logger = logging.getLogger(__name__)
 
 ACTION_TYPE = PublicationApprovalDecision.ActionType.DATASPACE_PUBLICATION_APPROVAL
 
-# Authority is the additive realm role plus membership of the publishing
-# tenant's Keycloak group. A platform privilege (super_admin) does not grant
-# it, and an organization_admin only decides when they also hold the role.
-# Authority requires both tenant membership and the manager role.
-DATASPACE_MANAGER_ROLE = "dataspace_manager"
-
 # Who may hand those roles out: the tenant's own organization admin, and only
 # inside their own organization (same ADR, "granted by the tenant's own
 # organization admin"). A platform privilege does not grant this either.
@@ -78,29 +85,6 @@ _EVENT_TYPE_FOR_ROLE_ACTION = {
     "grant": "DATASPACE_ROLE_GRANTED",
     "revoke": "DATASPACE_ROLE_REVOKED",
 }
-
-
-def _caller_roles(request):
-    """The caller's composite realm roles, as a set of role names."""
-    current_user = get_current_user(request) or {}
-    return set(current_user.get("roles") or [])
-
-
-def _org_group_scope(user_id):
-    """Return (group_ids, group_names) for a user's top-level Keycloak groups.
-
-    Organizations are Keycloak top-level groups; the group id is the org id.
-    Works for any user id, so the same lookup scopes the caller *and* the
-    member being acted on. Returns empty sets if Keycloak cannot be reached,
-    so authority fails closed rather than admitting anyone.
-    """
-    try:
-        organizations = get_current_user_organizations(user_id) or []
-    except Exception:
-        return set(), set()
-    group_ids = {str(org.get("id")) for org in organizations if org.get("id")}
-    group_names = {str(org.get("name")) for org in organizations if org.get("name")}
-    return group_ids, group_names
 
 
 def _organization_groups(admin, user_id, organizations=None):
@@ -147,28 +131,13 @@ def _organization_scope(admin, user_id, organizations=None):
     Returns a dict of top-level group path -> organization name, or ``None``
     when Keycloak cannot be read, so callers fail closed.
 
-    Kept separate from ``_org_group_scope`` on purpose: the approval views
+    Kept separate from ``permissions.org_group_scope`` on purpose: the approval views
     keep their direct-membership semantics, which is its own decision.
     """
     groups = _organization_groups(admin, user_id, organizations)
     if groups is None:
         return None
     return {path: str(group.get("name")) for path, group in groups.items()}
-
-
-def _tenant_scope_q(group_ids, group_names):
-    """A Q limiting publications to tenants the caller belongs to.
-
-    ``SovereignTenant.keycloak_group_id`` is the link to the Keycloak group.
-    Tenants provisioned before the link existed fall back to matching the
-    stored ``org_name`` against the caller's group names. The fallback can be
-    dropped once ``backfill_tenant_keycloak_group_ids`` has been run on every
-    host, so the tenant link is never derived from a renameable group name.
-    """
-    q = Q(sovereign_tenant__keycloak_group_id__in=group_ids)
-    if group_names:
-        q |= Q(sovereign_tenant__keycloak_group_id="", sovereign_tenant__org_name__in=group_names)
-    return q
 
 
 def _is_drafter(publication, user_id):
@@ -214,7 +183,7 @@ class PendingApprovalsView(APIView):
 
     # KeycloakMiddleware reads keycloak_scopes off view_func.cls before DRF
     # runs and denies any view that does not declare it.
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsTenantDataspaceManager]
     keycloak_scopes = {"GET": "dataspace-publication:read"}
 
     def get(self, request):
@@ -222,18 +191,11 @@ class PendingApprovalsView(APIView):
         if not keycloak_user_id:
             return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
 
-        if DATASPACE_MANAGER_ROLE not in _caller_roles(request):
-            return Response(
-                {"error": "You do not hold the dataspace_manager role for any tenant."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        group_ids, group_names = _org_group_scope(keycloak_user_id)
         publications = with_team_decisions(
-            DataspacePublication.objects.filter(
-                status=DataspacePublication.Status.PENDING_APPROVAL,
+            IsTenantDataspaceManager.scope_to_caller_tenants(
+                request,
+                DataspacePublication.objects.filter(status=DataspacePublication.Status.PENDING_APPROVAL),
             )
-            .filter(_tenant_scope_q(group_ids, group_names))
             .select_related("data_product", "sovereign_tenant")
             .distinct()
         )
@@ -250,7 +212,7 @@ class DecideApprovalView(APIView):
     missing id and for an id that belongs to tenant B — no id oracle.
     """
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsTenantDataspaceManager]
     keycloak_scopes = {"POST": "dataspace-publication:approve"}
 
     def _audit_denied(self, publication, keycloak_user_id, *, reason):
@@ -273,16 +235,11 @@ class DecideApprovalView(APIView):
         if not keycloak_user_id:
             return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
 
-        if DATASPACE_MANAGER_ROLE not in _caller_roles(request):
-            return Response(
-                {"error": "You do not hold the dataspace_manager role for this tenant."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        group_ids, group_names = _org_group_scope(keycloak_user_id)
         publication = (
-            DataspacePublication.objects.select_related("data_product", "sovereign_tenant")
-            .filter(_tenant_scope_q(group_ids, group_names))
+            IsTenantDataspaceManager.scope_to_caller_tenants(
+                request,
+                DataspacePublication.objects.select_related("data_product", "sovereign_tenant"),
+            )
             .filter(pk=publication_id)
             .first()
         )
@@ -294,6 +251,10 @@ class DecideApprovalView(APIView):
                 {"error": "Publication not found."},
                 status=status.HTTP_404_NOT_FOUND,
             )
+
+        # Already implied by the scoped lookup above; checked on the object too
+        # so the tenant half of the permission does not rest on the query alone.
+        self.check_object_permissions(request, publication)
 
         # No self-approval: the organization reviewer must be a different person
         # from the drafter. Refused before the status check so it cannot be used
@@ -713,7 +674,7 @@ class DataspaceRoleGrantsView(APIView):
         if not actor_id:
             return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
 
-        if ORGANIZATION_ADMIN_ROLE not in _caller_roles(request):
+        if ORGANIZATION_ADMIN_ROLE not in caller_roles(request):
             logger.warning("dataspace-role DENIED: actor=%s reason=not_organization_admin", actor_id)
             self._audit_denied(actor_id, reason="not_organization_admin")
             return Response(
@@ -908,8 +869,6 @@ class DataspaceRoleGrantsView(APIView):
 # recording its author; the ODRL policy_content built from them never does.
 # ---------------------------------------------------------------------------
 
-DATASPACE_USER_ROLE = "dataspace_user"
-
 # One UMA scope covers the drafting surface: list/detail, the eligible
 # products list, create, edit, submit, withdraw and discard. It is granted to
 # dataspace_user only, and every view still re-checks the role and ownership.
@@ -1005,7 +964,7 @@ def _require_dataspace_user(request):
     ``role`` field, so a person who also holds ``organization_admin`` can
     draft (ADR 2026-09-24 §2).
     """
-    if DATASPACE_USER_ROLE not in _caller_roles(request):
+    if DATASPACE_USER_ROLE not in caller_roles(request):
         return Response(
             {"error": "You do not hold the dataspace_user role for any tenant."},
             status=status.HTTP_403_FORBIDDEN,
@@ -1013,12 +972,29 @@ def _require_dataspace_user(request):
     return None
 
 
+class AmbiguousTenantError(Exception):
+    """More than one sovereign tenant is linked to one organization's group."""
+
+    message = "More than one tenant is linked to your organization; the tenant cannot be determined."
+
+
 def _sovereign_tenant_for_organization(organization):
-    """The sovereign tenant of an organization's Keycloak group, or ``None``."""
+    """The sovereign tenant of an organization's Keycloak group, or ``None``.
+
+    Raises ``AmbiguousTenantError`` when more than one tenant is linked to the
+    group: ``keycloak_group_id`` is indexed but not unique, and two tenants on
+    one organization is a data error (only an admin or a direct write can make
+    one), so every caller refuses rather than binding the caller to either of
+    them. ``org_name`` is unique, so the name fallback cannot be ambiguous.
+    """
     tenant = None
     organization_id = str(organization.get("id") or "")
     if organization_id:
-        tenant = SovereignTenant.objects.filter(keycloak_group_id=organization_id).order_by("created_at").first()
+        linked = list(SovereignTenant.objects.filter(keycloak_group_id=organization_id)[:2])
+        if len(linked) > 1:
+            logger.error("more than one sovereign tenant is linked to organization %s", organization_id)
+            raise AmbiguousTenantError(organization_id)
+        tenant = linked[0] if linked else None
     if tenant is None:
         # Tenants provisioned before the group link existed are matched by
         # name, the same fallback the approval queries use.
@@ -1036,10 +1012,11 @@ def _resolve_caller_tenant(request):
     Returns ``(tenant, error_response)``. The tenant comes from the signed-in
     person's organization, never from the request body. A caller in more than
     one organization is refused with a 409, as the role-grant endpoint does:
-    a realm identity cannot be attributed to an ambiguous tenant. A caller in
-    no organization, or whose organization has no sovereign tenant, is
-    refused with a 403, and Keycloak being unreadable fails closed the same
-    way.
+    a realm identity cannot be attributed to an ambiguous tenant. An
+    organization linked to more than one sovereign tenant is refused with a
+    409 for the same reason. A caller in no organization, or whose
+    organization has no sovereign tenant, is refused with a 403, and Keycloak
+    being unreadable fails closed the same way.
 
     The organization is read from the caller's group paths, direct or through
     a team, as the team-review endpoints and the role-grant targets read it
@@ -1085,7 +1062,10 @@ def _resolve_caller_tenant(request):
             status=status.HTTP_403_FORBIDDEN,
         )
 
-    tenant = _sovereign_tenant_for_organization(organizations[0])
+    try:
+        tenant = _sovereign_tenant_for_organization(organizations[0])
+    except AmbiguousTenantError:
+        return None, Response({"error": AmbiguousTenantError.message}, status=status.HTTP_409_CONFLICT)
     if tenant is None:
         return None, Response(
             {"error": "Your organization is not provisioned as a sovereign tenant."},
@@ -1882,8 +1862,9 @@ def _resolve_team_reviewer(request):
     the organization is read from the caller's group paths, direct or through a
     team: a team admin is added to their team's group, not to the organization
     group itself, so the direct-membership lookup would find no organization for
-    them. A caller in more than one organization is refused with a 409, as
-    elsewhere, and Keycloak being unreadable fails closed.
+    them. A caller in more than one organization, or whose organization is
+    linked to more than one tenant, is refused with a 409, as elsewhere, and
+    Keycloak being unreadable fails closed.
     """
     keycloak_user_id = get_current_user_id(request)
     if not keycloak_user_id:
@@ -1911,7 +1892,10 @@ def _resolve_team_reviewer(request):
         return None, Response({"error": "You do not belong to an organization."}, status=status.HTTP_403_FORBIDDEN)
 
     organization_path, organization = next(iter(organizations.items()))
-    tenant = _sovereign_tenant_for_organization(organization)
+    try:
+        tenant = _sovereign_tenant_for_organization(organization)
+    except AmbiguousTenantError:
+        return None, Response({"error": AmbiguousTenantError.message}, status=status.HTTP_409_CONFLICT)
     if tenant is None:
         return None, Response(
             {"error": "Your organization is not provisioned as a sovereign tenant."},

@@ -1,0 +1,138 @@
+"""Who may commit for a tenant in the dataspace.
+
+Authority is the additive ``dataspace_manager`` realm role *and* membership of
+the owning tenant's Keycloak group, checked together: the role alone lets a
+manager of tenant B act on tenant A, and membership alone lets any member of
+tenant A act for it.
+
+A platform privilege grants none of this. ``super_admin`` is not exempt here
+the way it is from ``IsNotOrganizationAdmin``: the host takes no part in a
+tenant's decisions, in any deployment , so a super admin without
+the role is refused like anyone else. ``organization_admin`` on its own is
+refused too, and is not blocked when it comes with the role.
+"""
+
+import logging
+
+from django.db.models import Count, Q
+from rest_framework.permissions import BasePermission
+
+from tenant_mgmt.models import SovereignTenant
+from utils.keycloak_auth import get_current_user, get_current_user_id, get_current_user_organizations
+
+logger = logging.getLogger(__name__)
+
+DATASPACE_MANAGER_ROLE = "dataspace_manager"
+DATASPACE_USER_ROLE = "dataspace_user"
+
+
+def caller_roles(request):
+    """The caller's composite realm roles, as a set of role names."""
+    current_user = get_current_user(request) or {}
+    return set(current_user.get("roles") or [])
+
+
+def org_group_scope(user_id):
+    """Return (group_ids, group_names) for a user's top-level Keycloak groups.
+
+    Organizations are Keycloak top-level groups; the group id is the org id.
+    Works for any user id, so the same lookup scopes the caller *and* the
+    member being acted on. Returns empty sets if Keycloak cannot be reached,
+    so authority fails closed rather than admitting anyone.
+    """
+    try:
+        organizations = get_current_user_organizations(user_id) or []
+    except Exception:
+        return set(), set()
+    group_ids = {str(org.get("id")) for org in organizations if org.get("id")}
+    group_names = {str(org.get("name")) for org in organizations if org.get("name")}
+    return group_ids, group_names
+
+
+def tenant_scope_q(group_ids, group_names):
+    """A Q limiting publications to tenants the caller belongs to.
+
+    ``SovereignTenant.keycloak_group_id`` is the link to the Keycloak group.
+    Tenants provisioned before the link existed fall back to matching the
+    stored ``org_name`` against the caller's group names. The fallback can be
+    dropped once ``backfill_tenant_keycloak_group_ids`` has been run on every
+    host, so the tenant link is never derived from a renameable group name.
+    """
+    q = Q(sovereign_tenant__keycloak_group_id__in=group_ids)
+    if group_names:
+        q |= Q(sovereign_tenant__keycloak_group_id="", sovereign_tenant__org_name__in=group_names)
+    return q
+
+
+def _without_ambiguous_groups(group_ids):
+    """Drop the groups linked to more than one sovereign tenant.
+
+    ``keycloak_group_id`` is indexed but not unique. Two tenants on one
+    organization is a data error, and drafting refuses it with a 409; here
+    such a group counts as none of the caller's tenants, so the manager gets
+    the same empty queue and 404 as for a tenant that is not theirs, rather
+    than deciding for either. ``org_name`` is unique, so the name fallback
+    cannot be ambiguous.
+    """
+    if not group_ids:
+        return group_ids
+    ambiguous = set(
+        SovereignTenant.objects.filter(keycloak_group_id__in=group_ids)
+        .values("keycloak_group_id")
+        .annotate(tenants=Count("id"))
+        .filter(tenants__gt=1)
+        .values_list("keycloak_group_id", flat=True)
+    )
+    for group_id in sorted(ambiguous):
+        logger.error("dataspace manager scope: more than one sovereign tenant is linked to organization %s", group_id)
+    return group_ids - ambiguous
+
+
+def _caller_tenant_scope(request):
+    """``org_group_scope`` for the caller, read from Keycloak once per request.
+
+    A group linked to more than one tenant is left out
+    (``_without_ambiguous_groups``).
+    """
+    scope = getattr(request, "_dataspace_tenant_scope", None)
+    if scope is None:
+        user_id = get_current_user_id(request)
+        group_ids, group_names = org_group_scope(user_id) if user_id else (set(), set())
+        scope = (_without_ambiguous_groups(group_ids), group_names)
+        request._dataspace_tenant_scope = scope
+    return scope
+
+
+class IsTenantDataspaceManager(BasePermission):
+    """The caller holds ``dataspace_manager`` and belongs to the resource's tenant.
+
+    ``has_permission`` checks the role, so a caller without it is refused
+    before any lookup. The tenant half needs the resource: views look it up
+    through ``scope_to_caller_tenants`` so that an id in another tenant and an
+    id that does not exist both answer 404 (no id oracle), and
+    ``has_object_permission`` checks the object they got, for views that look
+    it up any other way. Both read the same tenant link.
+
+    The resource must carry a ``sovereign_tenant``; a resource without one
+    belongs to no tenant and is refused.
+    """
+
+    message = "You do not hold the dataspace_manager role for this tenant."
+
+    def has_permission(self, request, view):
+        return DATASPACE_MANAGER_ROLE in caller_roles(request)
+
+    def has_object_permission(self, request, view, obj):
+        tenant = getattr(obj, "sovereign_tenant", None)
+        if tenant is None:
+            return False
+        group_ids, group_names = _caller_tenant_scope(request)
+        if tenant.keycloak_group_id:
+            return tenant.keycloak_group_id in group_ids
+        return tenant.org_name in group_names
+
+    @staticmethod
+    def scope_to_caller_tenants(request, queryset):
+        """Limit ``queryset`` to resources of the tenants the caller belongs to."""
+        group_ids, group_names = _caller_tenant_scope(request)
+        return queryset.filter(tenant_scope_q(group_ids, group_names))

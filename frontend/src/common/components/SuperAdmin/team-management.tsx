@@ -10,7 +10,7 @@ import { Edit3, Trash2, Users } from 'lucide-react';
 
 const PAGE_SIZE = 10;
 import DeleteTeamModal from './delete-team';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import CreateTeamModal from './sidebars/add-team';
 import EditTeam from './sidebars/edit-team';
 import { SearchInput } from '@/common/components/ui/SearchInput';
@@ -27,6 +27,8 @@ export default function TeamManagement({
   organization_name,
   isLoading = false,
   allowManageTeams = true,
+  extraColumns,
+  belowTable,
 }: {
   teams: OrganizationResponse['teams'];
   organization_name: OrganizationResponse['organization_name'];
@@ -42,6 +44,14 @@ export default function TeamManagement({
    * then fail on click.
    */
   allowManageTeams?: boolean;
+  /**
+   * Columns a feature adds to the table, placed right after the
+   * administrator (for example a role the organization admin gives to a team's
+   * admin). The table knows nothing about the feature, it only makes room.
+   */
+  extraColumns?: Column<TeamRow>[];
+  /** Whatever the feature needs to show under the table (notices, dialogs). */
+  belowTable?: ReactNode;
 }) {
   const { t } = useTranslation();
   const { hasPermission } = usePermission();
@@ -103,11 +113,12 @@ export default function TeamManagement({
 
   const startIdx = (currentPage - 1) * PAGE_SIZE;
   const pagedTeams = filteredTeams.slice(startIdx, startIdx + PAGE_SIZE);
+  const hasExtraColumns = !!extraColumns?.length;
   const columns: Column<TeamRow>[] = [
     {
       key: 'team',
       header: t('organizationDetails.teamHeader'),
-      widthClass: 'w-[22%]',
+      widthClass: hasExtraColumns ? 'w-[18%]' : 'w-[22%]',
       mobilePrimary: true,
       render: (item) => (
         <span className="font-medium text-gray-800 text-sm">{item.name}</span>
@@ -116,7 +127,7 @@ export default function TeamManagement({
     {
       key: 'status',
       header: t('teamsPage.table.statusColumn'),
-      widthClass: 'w-[15%]',
+      widthClass: hasExtraColumns ? 'w-[12%]' : 'w-[15%]',
       render: (item) => {
         const hasAdmin = !!item.attributes?.team_admin?.[0];
         const hasPendingInvite = !!item.pending_invitation?.email;
@@ -143,7 +154,7 @@ export default function TeamManagement({
     {
       key: 'administrator',
       header: t('teamsPage.table.administratorColumn'),
-      widthClass: 'w-[33%]',
+      widthClass: hasExtraColumns ? 'w-[26%]' : 'w-[33%]',
       render: (item) => {
         const hasAdmin = !!item.attributes?.team_admin?.[0];
         const hasPendingInvite = !!item.pending_invitation?.email;
@@ -231,7 +242,7 @@ export default function TeamManagement({
     {
       key: 'members',
       header: t('teamsPage.table.membersColumn'),
-      widthClass: 'w-[12%]',
+      widthClass: hasExtraColumns ? 'w-[10%]' : 'w-[12%]',
       render: (item) => (
         <span className="text-sm text-gray-500">
           {item.member_count != null
@@ -280,6 +291,18 @@ export default function TeamManagement({
       },
     },
   ];
+
+  // A feature's columns go right after the administrator.
+  const administratorIndex = columns.findIndex(
+    (column) => column.key === 'administrator'
+  );
+  const tableColumns = extraColumns?.length
+    ? [
+        ...columns.slice(0, administratorIndex + 1),
+        ...extraColumns,
+        ...columns.slice(administratorIndex + 1),
+      ]
+    : columns;
 
   const filterSections: FilterSection[] = [
     {
@@ -414,10 +437,10 @@ export default function TeamManagement({
         />
       ) : (
         <EntityTable<TeamRow>
-          columns={columns}
+          columns={tableColumns}
           rows={pagedTeams}
           rowKey={(item) => item.id}
-          minWidthClass="min-w-[820px]"
+          minWidthClass={hasExtraColumns ? 'min-w-[980px]' : 'min-w-[820px]'}
           footer={
             <Pagination
               currentPage={currentPage}
@@ -429,6 +452,7 @@ export default function TeamManagement({
           }
         />
       )}
+      {belowTable}
     </div>
   );
 }

@@ -223,6 +223,7 @@ class TeamsView(APIView):
                 }
 
                 data = {
+                    "organization_id": most_parent_group["id"],
                     "organization_name": most_parent_group["name"],
                     "user": user_info,
                     "teams_count": len(subgroups),

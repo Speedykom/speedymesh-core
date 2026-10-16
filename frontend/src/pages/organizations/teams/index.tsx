@@ -9,6 +9,8 @@ import { useTranslation } from 'react-i18next';
 import TopBar from '@/common/components/layout/TopBar';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { PageLoader } from '@/common/components/ui/PageLoader';
+import { isModuleEnabled } from '@/common/utils/modules';
+import { useDataspaceRoleControls } from '@/modules/dataspace/components/useDataspaceRoleControls';
 
 export default function OrganizationDetails() {
   const { t } = useTranslation();
@@ -16,6 +18,13 @@ export default function OrganizationDetails() {
   const { data: roleData, isLoading: roleLoading } =
     useGetRealmRoleOfUserQuery();
   const isOrganizationAdmin = roleData?.user_data.role === 'organization_admin';
+  // The organization admin gives the Dataspace User role to team admins, in the
+  // Teams table, and handles their own Dataspace Manager role under it, on
+  // deployments that have the dataspace module.
+  const dataspaceRoles = useDataspaceRoleControls(
+    data?.organization_id || '',
+    isOrganizationAdmin && isModuleEnabled('dataspace')
+  );
 
   if (!roleLoading && !isOrganizationAdmin) {
     return (
@@ -43,6 +52,8 @@ export default function OrganizationDetails() {
             teams={data?.teams || []}
             organization_name={data?.organization_name || ''}
             isLoading={isLoading}
+            extraColumns={dataspaceRoles.extraColumns}
+            belowTable={dataspaceRoles.belowTable}
           />
         )}
       </div>

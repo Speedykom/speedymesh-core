@@ -29,6 +29,7 @@ import { tenantMgmtApi } from '@/modules/tenant-mgmt/tenant-mgmt';
 import { searchApi } from '@/modules/search/search';
 import { discoverApi } from '@/modules/discover/discover';
 import { profileApi } from '@/modules/profile/profile';
+import { dataspaceRolesApi } from '@/modules/dataspace/dataspace-roles-api';
 import { isModuleEnabled } from '@/common/utils/modules';
 
 // Core slices — always registered regardless of NEXT_PUBLIC_MODULES
@@ -68,6 +69,7 @@ const featureApis = [
     ? [pipelineApi, hopApi, processApi, connectionApi]
     : []),
   ...(isModuleEnabled('backups') ? [backupApi] : []),
+  ...(isModuleEnabled('dataspace') ? [dataspaceRolesApi] : []),
 ];
 
 const allApis = [...coreApis, ...featureApis];

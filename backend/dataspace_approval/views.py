@@ -7,6 +7,7 @@ from django.db.models import Q
 from django.utils import timezone
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
+from keycloak.exceptions import KeycloakGetError
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -102,7 +103,7 @@ def _org_group_scope(user_id):
     return group_ids, group_names
 
 
-def _organization_groups(admin, user_id):
+def _organization_groups(admin, user_id, organizations=None):
     """The organizations a user belongs to, direct or through a team, as groups.
 
     Returns a dict of top-level group path -> the organization's Keycloak group
@@ -112,10 +113,14 @@ def _organization_groups(admin, user_id):
     group path is the organization — the same reading ``may_administer_team``
     uses for teams. The Governance Group is a top-level group that is not an
     organization.
+
+    ``organizations`` is the list of top-level groups when the caller already
+    has it, so looking up many members does not read it once per member.
     """
     try:
         user_groups = admin.get_user_groups(user_id) or []
-        organizations = admin.get_groups() or []
+        if organizations is None:
+            organizations = admin.get_groups() or []
     except Exception:
         return None
 
@@ -136,7 +141,7 @@ def _organization_groups(admin, user_id):
     return groups
 
 
-def _organization_scope(admin, user_id):
+def _organization_scope(admin, user_id, organizations=None):
     """The organizations a user belongs to, direct or through a team.
 
     Returns a dict of top-level group path -> organization name, or ``None``
@@ -145,7 +150,7 @@ def _organization_scope(admin, user_id):
     Kept separate from ``_org_group_scope`` on purpose: the approval views
     keep their direct-membership semantics, which is its own decision.
     """
-    groups = _organization_groups(admin, user_id)
+    groups = _organization_groups(admin, user_id, organizations)
     if groups is None:
         return None
     return {path: str(group.get("name")) for path, group in groups.items()}
@@ -382,6 +387,179 @@ class DecideApprovalView(APIView):
         )
 
 
+_PAGE = 100
+_NOT_GRANTABLE_REASON = (
+    "The member belongs to more than one organization, so a dataspace role cannot be given to them. "
+    "It can still be removed."
+)
+_NOT_JOINED = "Your organization has not joined the dataspace yet, so no dataspace role can be given."
+_MANAGER_ONLY_TO_SELF = "The Dataspace Manager role can only be given to the organization admin themselves."
+_NOT_A_MANAGER_HOLDER = (
+    "The Dataspace Manager role can only be removed from the organization admin, a team admin or someone who still "
+    "holds it."
+)
+
+
+def organization_has_joined(organization):
+    """Whether the organization has joined the dataspace: it is provisioned as a sovereign tenant.
+
+    The same match drafting uses: the tenant linked to the organization's group, or, for tenants provisioned before
+    the group link existed, the one with the organization's name.
+    """
+    organization_id = str(organization.get("id") or "")
+    if organization_id and SovereignTenant.objects.filter(keycloak_group_id=organization_id).exists():
+        return True
+    return SovereignTenant.objects.filter(keycloak_group_id="", org_name=str(organization.get("name") or "")).exists()
+
+
+def _find_group(admin, group_id):
+    """The group, or ``None`` when it does not exist. Any other failure is raised, so it is not mistaken for 'not found'."""
+    try:
+        return admin.get_group(group_id)
+    except KeycloakGetError as exc:
+        if getattr(exc, "response_code", None) == 404:
+            return None
+        raise
+
+
+def _identity_provider_unavailable():
+    return Response(
+        {"error": "The identity provider could not be read. Try again."}, status=status.HTTP_503_SERVICE_UNAVAILABLE
+    )
+
+
+def _all_pages(fetch):
+    """Every row of a Keycloak list that is read a page at a time.
+
+    A page that adds nothing new ends the loop, so a source that ignores the paging can never loop forever.
+    """
+    rows, seen, first = [], set(), 0
+    while True:
+        page = fetch({"first": first, "max": _PAGE}) or []
+        fresh = [row for row in page if row.get("id") not in seen]
+        if not fresh:
+            return rows
+        seen.update(row.get("id") for row in fresh)
+        rows.extend(fresh)
+        if len(page) < _PAGE:
+            return rows
+        first += _PAGE
+
+
+def _recorded_team_admins(admin, organization):
+    """The people recorded as admin of a team of this organization, with the teams they administer.
+
+    A team's admin is the id recorded on the team's own group (the fourth value of its ``team_admin``
+    attribute), the same source the team endpoints trust, and not whoever holds the realm role. Teams are the
+    organization's sub-groups at any depth, as in the teams list. Returns ``{user_id: [team names]}``. Raises
+    when Keycloak cannot be read, so callers fail closed.
+    """
+    team_admins = {}
+
+    def visit(teams):
+        for team in teams or []:
+            if team.get("id"):
+                group = admin.get_group(team["id"]) or {}
+                recorded = (group.get("attributes") or {}).get("team_admin") or []
+                if len(recorded) >= 4 and recorded[3]:
+                    team_admins.setdefault(str(recorded[3]), []).append(str(team.get("name") or ""))
+            visit(team.get("subGroups"))
+
+    visit(organization.get("subGroups"))
+    return team_admins
+
+
+def _person_row(user_id, user, *, teams, team_admin, is_self, user_holders, manager_holders, joined, scope):
+    first_name = str(user.get("firstName") or "").strip()
+    last_name = str(user.get("lastName") or "").strip()
+    username = str(user.get("username") or "")
+    # Giving a role is refused for an organization that has not joined and for someone in several organizations.
+    # Taking a role away is always allowed.
+    in_one_organization = len(scope) <= 1
+    row = {
+        "user_id": user_id,
+        "name": f"{first_name} {last_name}".strip() or username,
+        "username": username,
+        "email": str(user.get("email") or ""),
+        "teams": teams,
+        "team_admin": team_admin,
+        "self": is_self,
+        DATASPACE_USER_ROLE: user_id in user_holders,
+        DATASPACE_MANAGER_ROLE: user_id in manager_holders,
+        "can_grant": joined and in_one_organization,
+        "can_remove": True,
+    }
+    if not joined:
+        row["reason"] = _NOT_JOINED
+    elif not in_one_organization:
+        row["reason"] = _NOT_GRANTABLE_REASON
+    return row
+
+
+def _team_admin_rows(admin, organization, actor_id, joined):
+    """The organization admin themselves and the organization's team admins, with the dataspace roles each holds.
+
+    The organization admin sees their team admins and themselves, nothing below that. Someone who still holds the
+    Dataspace Manager role here but is neither is listed too, so it can be taken away. A team's recorded admin who
+    no longer exists in Keycloak is left out. Raises when Keycloak cannot be read, so the caller answers 503 and
+    never a partial list. Who holds each role is read once, not once per person.
+    """
+    organization_path = str(organization.get("path") or "")
+    team_admins = _recorded_team_admins(admin, organization)
+    manager_holders = {
+        member["id"]: member for member in _all_pages(lambda q: admin.get_realm_role_members(DATASPACE_MANAGER_ROLE, q))
+    }
+    user_holders = {
+        member["id"]: member for member in _all_pages(lambda q: admin.get_realm_role_members(DATASPACE_USER_ROLE, q))
+    }
+    organizations = admin.get_groups() or []
+
+    people = {}
+    for user_id, teams in team_admins.items():
+        user = manager_holders.get(user_id) or user_holders.get(user_id)
+        if user is None:
+            try:
+                user = admin.get_user(user_id)
+            except KeycloakGetError as exc:
+                if getattr(exc, "response_code", None) == 404:
+                    continue
+                raise
+        people[user_id] = (user, sorted(teams))
+    if actor_id not in people:
+        people[actor_id] = (manager_holders.get(actor_id) or user_holders.get(actor_id) or admin.get_user(actor_id), [])
+    for user_id, user in manager_holders.items():
+        if user_id in people:
+            continue
+        scope = _organization_scope(admin, user_id, organizations)
+        if scope is None:
+            raise RuntimeError("the member's organizations could not be read")
+        if organization_path in scope:
+            people[user_id] = (user, [])
+
+    rows = []
+    for user_id, (user, teams) in people.items():
+        scope = _organization_scope(admin, user_id, organizations)
+        if scope is None:
+            raise RuntimeError("the member's organizations could not be read")
+        rows.append(
+            _person_row(
+                user_id,
+                user,
+                teams=teams,
+                team_admin=user_id in team_admins,
+                is_self=user_id == actor_id,
+                user_holders=user_holders,
+                manager_holders=manager_holders,
+                joined=joined,
+                scope=scope,
+            )
+        )
+
+    # The organization admin first, then the others by name.
+    rows.sort(key=lambda row: (not row["self"], row["name"].lower(), row["user_id"]))
+    return rows
+
+
 class DataspaceRoleGrantsView(APIView):
     """Grants or revokes a tenant's additive dataspace roles.
 
@@ -393,11 +571,15 @@ class DataspaceRoleGrantsView(APIView):
     what decides, exactly as ``may_create_team_in_org`` reads it.
 
     The target must belong to that organization, either directly or through
-    one of its teams (``/organization/team`` paths), and must sit in no other
-    organization: the dataspace roles are realm roles, so changing one for a
-    member of several organizations would change it for every organization
-    they belong to, which the caller does not administer. Such a request is
-    refused with a 409 until the roles are scoped per organization.
+    one of its teams (``/organization/team`` paths). Granting a role is
+    refused (409) for an organization that has not joined the dataspace and
+    for a member of several organizations: the dataspace roles are realm
+    roles, so a grant for one organization would take effect in every
+    organization the member belongs to. Taking a role away is always allowed,
+    since it only removes authority.
+
+    The Dataspace Manager role is the organization admin's own until it is
+    given automatically: they can grant it to themselves and to nobody else.
 
     Everything fails closed: an unreachable Keycloak means the caller cannot
     be confirmed as the recorded administrator or the member's organizations
@@ -408,7 +590,7 @@ class DataspaceRoleGrantsView(APIView):
     """
 
     permission_classes = [IsKeycloakAuthenticated]
-    keycloak_scopes = {"POST": "dataspace-role:update"}
+    keycloak_scopes = {"GET": "dataspace-role:update", "POST": "dataspace-role:update"}
 
     def _audit_denied(
         self,
@@ -432,6 +614,98 @@ class DataspaceRoleGrantsView(APIView):
                 "role": role_name,
                 "action": action,
             },
+        )
+
+    def _refuse(self, actor_id, target_user_id, organization_id, role_name, action, reason, message):
+        logger.warning(
+            "dataspace-role DENIED: actor=%s target=%s organization=%s reason=%s",
+            actor_id,
+            target_user_id,
+            organization_id,
+            reason,
+        )
+        self._audit_denied(
+            actor_id,
+            target_user_id=target_user_id,
+            organization_id=organization_id,
+            role_name=role_name,
+            action=action,
+            reason=reason,
+        )
+        return Response({"error": message}, status=status.HTTP_409_CONFLICT)
+
+    @swagger_auto_schema(
+        operation_summary="List the organization admin and their team admins with their dataspace roles",
+        tags=["Dataspace"],
+        operation_description=(
+            "Returns the organization admin themselves and the team admins of the organization's teams, with whether "
+            "each holds `dataspace_user` and `dataspace_manager`, plus anyone who still holds the manager role here "
+            "but is neither, so it can be taken away. Nothing below the team admins is listed. Only the "
+            "organization's recorded admin may ask. `organization_joined` says whether the organization has joined "
+            "the dataspace. Each row says whether a role can be given (`can_grant`) and removed (`can_remove`)."
+        ),
+        manual_parameters=[
+            openapi.Parameter(
+                "organization_id", openapi.IN_QUERY, description="The organization group id.", type=openapi.TYPE_STRING
+            )
+        ],
+        responses={
+            200: openapi.Response("The organization admin, the team admins and the dataspace roles they hold"),
+            400: "organization_id is missing",
+            404: "Unknown organization, or the caller is not its recorded admin",
+            503: "The identity provider could not be read; no partial list is returned",
+        },
+    )
+    def get(self, request):
+        actor_id = get_current_user_id(request)
+        if not actor_id:
+            return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
+
+        organization_id = str(request.query_params.get("organization_id") or "").strip()
+        if not organization_id:
+            return Response(
+                {"organization_id": ["This query parameter is required."]}, status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            keycloak_admin = get_keycloak_admin()
+            organization = _find_group(keycloak_admin, organization_id)
+        except Exception:
+            logger.exception(
+                "dataspace-role list FAILED: actor=%s organization=%s lookup failed", actor_id, organization_id
+            )
+            return _identity_provider_unavailable()
+
+        # The same test as for a change: the organization's own recorded admin. Anyone else, and an
+        # organization that does not exist, get the same answer, so this cannot be used to probe.
+        if not organization or get_recorded_organization_admin_id(organization) != actor_id:
+            logger.warning(
+                "dataspace-role list DENIED: actor=%s organization=%s reason=not_organization_admin_of_target",
+                actor_id,
+                organization_id,
+            )
+            self._audit_denied(
+                actor_id,
+                organization_id=organization_id,
+                action="list",
+                reason="not_organization_admin_of_target",
+            )
+            return Response({"error": "Organization not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        joined = organization_has_joined(organization)
+        try:
+            members = _team_admin_rows(keycloak_admin, organization, actor_id, joined)
+        except Exception:
+            logger.exception("dataspace-role list FAILED: actor=%s organization=%s", actor_id, organization_id)
+            return _identity_provider_unavailable()
+
+        return Response(
+            {
+                "organization_id": organization_id,
+                "organization_name": str(organization.get("name") or ""),
+                "organization_joined": joined,
+                "members": members,
+            }
         )
 
     def post(self, request):
@@ -520,30 +794,68 @@ class DataspaceRoleGrantsView(APIView):
             )
             return Response({"error": "Organization or member not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        # The roles are realm roles: for a member of several organizations a
-        # change made here would also take effect in the organizations the
-        # caller does not administer. Refuse until the roles are scoped.
-        if len(member_organizations) > 1:
-            logger.warning(
-                "dataspace-role DENIED: actor=%s target=%s organization=%s reason=member_in_multiple_organizations",
-                actor_id,
-                target_user_id,
-                organization_id,
-            )
-            self._audit_denied(
-                actor_id,
-                target_user_id=target_user_id,
-                organization_id=organization_id,
-                role_name=role_name,
-                action=action,
-                reason="member_in_multiple_organizations",
-            )
-            return Response(
-                {
-                    "error": "The member belongs to more than one organization; a dataspace role cannot be changed for them."
-                },
-                status=status.HTTP_409_CONFLICT,
-            )
+        # Granting is refused for an organization that has not joined the dataspace and for a member of several
+        # organizations (the roles are realm roles, so a grant here would also take effect in the others). Taking a
+        # role away is always allowed: it only removes authority, so it cannot carry anything into another
+        # organization, and a holder who joined a second organization after the grant can still be demoted.
+        if action == "grant":
+            if not organization_has_joined(organization):
+                return self._refuse(
+                    actor_id, target_user_id, organization_id, role_name, action, "organization_not_joined", _NOT_JOINED
+                )
+            if len(member_organizations) > 1:
+                return self._refuse(
+                    actor_id,
+                    target_user_id,
+                    organization_id,
+                    role_name,
+                    action,
+                    "member_in_multiple_organizations",
+                    _NOT_GRANTABLE_REASON,
+                )
+
+        # The Dataspace Manager role is the organization admin's own, until it is given automatically: they can
+        # give it to themselves and to nobody else. It can be taken away from them, a team admin or whoever still
+        # holds it. Dataspace User can still be given to or taken from any member, so drafters can be set up until
+        # the team admins' own route exists.
+        if role_name == DATASPACE_MANAGER_ROLE:
+            if action == "grant" and target_user_id != actor_id:
+                return self._refuse(
+                    actor_id,
+                    target_user_id,
+                    organization_id,
+                    role_name,
+                    action,
+                    "manager_only_to_self",
+                    _MANAGER_ONLY_TO_SELF,
+                )
+            if action == "revoke" and target_user_id != actor_id:
+                try:
+                    team_admins = _recorded_team_admins(keycloak_admin, organization)
+                    holds_it = target_user_id in team_admins or any(
+                        member["id"] == target_user_id
+                        for member in _all_pages(
+                            lambda q: keycloak_admin.get_realm_role_members(DATASPACE_MANAGER_ROLE, q)
+                        )
+                    )
+                except Exception:
+                    logger.exception(
+                        "dataspace-role FAILED: actor=%s target=%s organization=%s team admins unreadable",
+                        actor_id,
+                        target_user_id,
+                        organization_id,
+                    )
+                    return _identity_provider_unavailable()
+                if not holds_it:
+                    return self._refuse(
+                        actor_id,
+                        target_user_id,
+                        organization_id,
+                        role_name,
+                        action,
+                        "target_not_a_manager_holder",
+                        _NOT_A_MANAGER_HOLDER,
+                    )
 
         try:
             realm_role = keycloak_admin.get_realm_role(role_name)

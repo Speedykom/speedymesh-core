@@ -1,3 +1,4 @@
+import type { GetServerSideProps } from 'next';
 import { getPublicEnv } from '@/common/config/public-env';
 
 // Keep module names consistent with the backend feature-module mapping.
@@ -49,6 +50,17 @@ const _enabledModules = (() => {
 // application only uses the canonical module names listed above.
 export const isModuleEnabled = (module: string): boolean =>
   _enabledModules.has(module.trim().toLowerCase());
+
+/**
+ * A page's `getServerSideProps` for a feature module's route: answers 404 when
+ * the module is off, so the page never mounts, nothing it would query is
+ * called, and a direct link looks exactly like a route that does not exist.
+ * The sidebar hides the same entries by the same flag.
+ */
+export const notFoundUnlessModuleEnabled =
+  (module: FeatureModule): GetServerSideProps =>
+  async () =>
+    isModuleEnabled(module) ? { props: {} } : { notFound: true };
 
 export const isAnyModuleEnabled = (
   modules: readonly FeatureModule[]

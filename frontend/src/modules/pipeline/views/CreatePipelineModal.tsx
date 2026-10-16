@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useDebounce } from 'use-debounce';
@@ -76,6 +76,7 @@ import WebFileSourceForm, {
   initialFileSource,
 } from '@/modules/connection/components/WebFileSourceForm';
 import { serializeFileColumns } from '@/modules/connection/utils/webFile';
+import type { Connection } from '@/modules/connection/interface';
 
 type TemplateConfig = {
   Icon: LucideIcon;
@@ -197,7 +198,17 @@ interface CreatePipelineModalProps {
   onClose: () => void;
   refetch: () => void;
   onSuccess?: () => void;
+  /** Start from this saved connection: its template is chosen and the
+   * template step is skipped. */
+  initialConnection?: Connection;
 }
+
+// The template that reads each connection type.
+const TEMPLATE_FOR_CONNECTION: Record<string, string> = {
+  fhir: 'Reading-Data-From-FHIR-Server.hpl',
+  rest_api: 'Reading-Data-From-API.hpl',
+  web_file: 'Reading-CSV-From-Web-Address.hpl',
+};
 
 // The connection picker's "type the credentials by hand" choice.
 const MANUAL_CONNECTION = 'manual';
@@ -229,6 +240,7 @@ export const CreatePipelineModal = ({
   onClose,
   refetch,
   onSuccess,
+  initialConnection,
 }: CreatePipelineModalProps) => {
   const { t } = useTranslation();
 
@@ -392,6 +404,36 @@ export const CreatePipelineModal = ({
       connectionId: fileConnections[0]?.id ?? FILE_NO_CONNECTION,
     }));
   }, [isWebFile, fileSource.connectionId, connectionData]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Started from a connection card: choose the connection's template, pick
+  // the connection in its source form and go straight to the details step.
+  // Applied once per opening; a saved draft is not offered then.
+  const startedFrom = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isOpen) {
+      startedFrom.current = null;
+      return;
+    }
+    if (!initialConnection || startedFrom.current === initialConnection.id) {
+      return;
+    }
+    const template = (templates?.data || []).find(
+      (tmpl) => tmpl.name === TEMPLATE_FOR_CONNECTION[initialConnection.type]
+    );
+    if (!template) return;
+    startedFrom.current = initialConnection.id;
+    const id = initialConnection.id;
+    setSelectedTemplate(template);
+    if (initialConnection.type === 'dhis2') setConnectionId(id);
+    if (initialConnection.type === 'fhir')
+      setFhirSource((current) => ({ ...current, connectionId: id }));
+    if (initialConnection.type === 'rest_api')
+      setApiSource((current) => ({ ...current, connectionId: id }));
+    if (initialConnection.type === 'web_file')
+      setFileSource((current) => ({ ...current, connectionId: id }));
+    setPendingDraft(null);
+    setCurrentStep(1);
+  }, [isOpen, initialConnection, templates]);
   // Start from the first saved connection when there is one: picking it is
   // the whole point of saving it.
   useEffect(() => {

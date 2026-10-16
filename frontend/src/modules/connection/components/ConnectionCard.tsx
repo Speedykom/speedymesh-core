@@ -6,6 +6,7 @@ import {
   Pencil,
   PlugZap,
   Trash2,
+  Workflow,
 } from 'lucide-react';
 import EntityCard from '@/common/components/ui/EntityCard';
 import Button from '@/common/components/ui/Button';
@@ -21,6 +22,8 @@ interface ConnectionCardProps {
   onTest: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  /** Shown when the user may create pipelines. */
+  onCreatePipeline?: () => void;
 }
 
 const formatDate = (iso: string | null) =>
@@ -33,6 +36,7 @@ export default function ConnectionCard({
   onTest,
   onEdit,
   onDelete,
+  onCreatePipeline,
 }: ConnectionCardProps) {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -72,6 +76,18 @@ export default function ConnectionCard({
       />
       {menuOpen && (
         <div className="absolute right-0 bottom-[42px] z-10 bg-white border border-tremor-border rounded-[10px] shadow-lg py-1">
+          {onCreatePipeline && (
+            <button
+              onClick={() => {
+                onCreatePipeline();
+                setMenuOpen(false);
+              }}
+              className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-ink hover:bg-gray-50 transition-colors whitespace-nowrap"
+            >
+              <Workflow className="w-4 h-4 text-primary shrink-0" />
+              {t('connections.card.createPipeline')}
+            </button>
+          )}
           <button
             onClick={() => {
               onEdit();

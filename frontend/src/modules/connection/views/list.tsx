@@ -21,13 +21,14 @@ import { Connection } from '../interface';
 import { healthOf } from '../utils/fields';
 import ConnectionCard from '../components/ConnectionCard';
 import ConnectionFormModal from '../components/ConnectionFormModal';
+import { CreatePipelineModal } from '@/modules/pipeline/views/CreatePipelineModal';
 
 type Filter = 'all' | 'mine' | 'attention' | `team:${string}`;
 
 export default function ConnectionsList() {
   const { t } = useTranslation();
   const { hasPermission } = usePermission();
-  const { data, isLoading } = useListConnectionsQuery();
+  const { data, isLoading, refetch } = useListConnectionsQuery();
   const [deleteConnection] = useDeleteConnectionMutation();
   const [testConnection] = useTestConnectionMutation();
 
@@ -38,6 +39,8 @@ export default function ConnectionsList() {
   const [editing, setEditing] = useState<Connection | null>(null);
   const [toDelete, setToDelete] = useState<Connection | null>(null);
   const [testingId, setTestingId] = useState<string | null>(null);
+  // The connection a new pipeline is being created from, if any.
+  const [pipelineFrom, setPipelineFrom] = useState<Connection | null>(null);
   const [notice, setNotice] = useState<{
     variant: 'success' | 'error';
     message: string;
@@ -184,6 +187,11 @@ export default function ConnectionsList() {
               setFormOpen(true);
             }}
             onDelete={() => setToDelete(connection)}
+            onCreatePipeline={
+              hasPermission('pipeline:add')
+                ? () => setPipelineFrom(connection)
+                : undefined
+            }
           />
         ))}
       </div>
@@ -242,6 +250,21 @@ export default function ConnectionsList() {
       )}
 
       {renderBody()}
+
+      <CreatePipelineModal
+        isOpen={pipelineFrom !== null}
+        onClose={() => setPipelineFrom(null)}
+        refetch={refetch}
+        initialConnection={pipelineFrom ?? undefined}
+        onSuccess={() =>
+          show(
+            'success',
+            t('connections.card.pipelineCreated', {
+              name: pipelineFrom?.name ?? '',
+            })
+          )
+        }
+      />
 
       <ConnectionFormModal
         isOpen={formOpen}

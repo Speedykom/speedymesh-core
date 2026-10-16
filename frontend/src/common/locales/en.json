@@ -4407,7 +4407,9 @@
       "pipelineCountOne": "{{count}} pipeline",
       "pipelineCountMany": "{{count}} pipelines",
       "lastTested": "Last tested",
-      "never": "Never"
+      "never": "Never",
+      "createPipeline": "Create pipeline",
+      "pipelineCreated": "Pipeline created from {{name}}. Find it under Pipelines."
     },
     "empty": {
       "title": "No connections yet",

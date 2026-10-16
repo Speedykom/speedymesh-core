@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ShieldCheck, ShieldOff, Clock } from 'lucide-react';
-import Drawer from '@/common/components/ui/Drawer';
+import Modal from '@/common/components/ui/Modal';
 import InfoTooltip from '@/common/components/ui/InfoTooltip';
 import type { SovereignTenant } from '@/modules/tenant-mgmt/interface';
 import TenantDidValue from './tenant-did-value';
@@ -38,13 +38,7 @@ export default function TenantDetailDrawer({
   const { t } = useTranslation();
 
   return (
-    <Drawer
-      isOpen={tenant !== null}
-      onClose={onClose}
-      placement="right"
-      width={480}
-      title={tenant?.org_name ?? ''}
-    >
+    <Modal isOpen={tenant !== null} onClose={onClose} title={tenant?.org_name}>
       {tenant && (
         <div className="flex flex-col gap-6">
           <div
@@ -122,6 +116,6 @@ export default function TenantDetailDrawer({
           </div>
         </div>
       )}
-    </Drawer>
+    </Modal>
   );
 }

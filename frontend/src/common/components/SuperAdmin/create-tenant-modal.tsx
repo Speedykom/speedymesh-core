@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
+import { Building2, Plus } from 'lucide-react';
 import {
   useCreateSovereignTenantMutation,
   useListSovereignTenantsQuery,
 } from '@/modules/tenant-mgmt/tenant-mgmt';
 import { useListOrganizationsQuery } from '@/modules/admin/admin';
-import { reportGlobalSuccess } from '@/common/utils/globalNotificationStore';
-import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
+import { reportGlobalError } from '@/common/utils/globalNotificationStore';
+import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
+import Input from '@/common/components/ui/Input/Input';
+import Modal from '@/common/components/ui/Modal';
+import Button from '@/common/components/ui/Button';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 
 interface CreateTenantModalProps {
   isOpen: boolean;
@@ -26,7 +30,7 @@ export default function CreateTenantModal({
   const [selectedOrgName, setSelectedOrgName] = useState('');
   const [newOrgName, setNewOrgName] = useState('');
   const [orgNameError, setOrgNameError] = useState('');
-  const [submitError, setSubmitError] = useState('');
+  const [successOrgName, setSuccessOrgName] = useState<string | null>(null);
 
   const [createSovereignTenant, { isLoading }] =
     useCreateSovereignTenantMutation();
@@ -55,7 +59,7 @@ export default function CreateTenantModal({
     setSelectedOrgName('');
     setNewOrgName('');
     setOrgNameError('');
-    setSubmitError('');
+    setSuccessOrgName(null);
   };
 
   const handleClose = () => {
@@ -73,181 +77,187 @@ export default function CreateTenantModal({
       return;
     }
     setOrgNameError('');
-    setSubmitError('');
 
     try {
       await createSovereignTenant({ org_name: orgName }).unwrap();
-      reportGlobalSuccess(
-        'sovereign-tenant-created',
-        t('sovereignTenants.createModal.successMessage')
-      );
-      reset();
-      onClose();
+      setSuccessOrgName(orgName);
     } catch (err: any) {
       if (err?.status === 409) {
         setOrgNameError(t('sovereignTenants.createModal.orgNameAlreadyExists'));
         return;
       }
-      setSubmitError(t('sovereignTenants.createModal.errorMessage'));
+      reportGlobalError(
+        'sovereign-tenant-create-failed',
+        t('sovereignTenants.createModal.errorMessage')
+      );
     }
   };
 
-  if (!isOpen) return null;
+  if (successOrgName) {
+    return (
+      <ConfirmationModal
+        variant="success"
+        solidIcon
+        title={t('sovereignTenants.createModal.successTitle')}
+        message={t('sovereignTenants.createModal.successMessage')}
+        detail={successOrgName}
+        confirmLabel={t('buttons.close')}
+        onClose={() => {
+          reset();
+          onClose();
+        }}
+      />
+    );
+  }
 
   return (
-    <>
-      <div
-        className="fixed inset-0 bg-black/50 z-[10000]"
-        onClick={handleClose}
-      />
-
-      <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[10001] bg-white rounded-[16px] shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.25)] w-full max-w-[480px] overflow-hidden flex flex-col">
-        <div className="flex items-start justify-between px-6 pt-6 pb-6 border-b border-tremor-border">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-[20px] leading-7 font-normal text-tremor-content-strong">
-              {t('sovereignTenants.createModal.title')}
-            </h2>
-            <p className="text-[14px] leading-5 font-normal text-tremor-content">
-              {t('sovereignTenants.createModal.subtitle')}
-            </p>
-          </div>
-          <button
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      title={t('sovereignTenants.createModal.title')}
+      subtitle={t('sovereignTenants.createModal.subtitle')}
+      maxWidth="600px"
+      footer={
+        <>
+          <Button
+            variant="neutral"
+            size="lg"
             onClick={handleClose}
-            className="ml-3 p-1 rounded-lg hover:bg-gray-100 transition-colors flex-shrink-0"
+            disabled={isLoading}
           >
-            <X className="w-5 h-5 text-tremor-content" />
-          </button>
-        </div>
-
-        <div className="flex flex-col gap-6 px-6 py-6">
-          <div className="flex gap-2 p-1 bg-gray-100 rounded-[10px]">
+            {t('sovereignTenants.createModal.cancelBtn')}
+          </Button>
+          <Button
+            variant="primary"
+            size="lg"
+            onClick={handleSubmit}
+            disabled={isLoading}
+          >
+            {isLoading
+              ? t('sovereignTenants.createModal.creatingBtn')
+              : t('sovereignTenants.createModal.createBtn')}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-6">
+        <div className="grid grid-cols-2 gap-3">
+          {(
+            [
+              {
+                id: 'existing' as const,
+                Icon: Building2,
+                label: t('sovereignTenants.createModal.modeExisting'),
+                sub:
+                  availableOrgs.length === 0
+                    ? t('sovereignTenants.createModal.noAvailableOrgs')
+                    : t('sovereignTenants.createModal.modeExistingDesc'),
+                disabled: availableOrgs.length === 0,
+              },
+              {
+                id: 'new' as const,
+                Icon: Plus,
+                label: t('sovereignTenants.createModal.modeNew'),
+                sub: t('sovereignTenants.createModal.modeNewDesc'),
+                disabled: false,
+              },
+            ] as const
+          ).map(({ id, Icon, label, sub, disabled }) => (
             <button
+              key={id}
               type="button"
+              disabled={disabled}
+              aria-pressed={mode === id}
               onClick={() => {
-                setMode('existing');
+                setMode(id);
                 setOrgNameError('');
               }}
-              disabled={availableOrgs.length === 0}
-              className={`flex-1 py-2 rounded-[8px] text-[13.5px] font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                mode === 'existing'
-                  ? 'bg-white text-tremor-content-strong shadow-sm'
-                  : 'text-tremor-content hover:text-tremor-content-strong'
-              }`}
+              data-testid={`create-tenant-mode-${id}`}
+              className={`flex items-start gap-2.5 p-3 rounded-[10px] border-2 text-left transition-all duration-150 ${
+                mode === id
+                  ? 'border-primary bg-primary/5'
+                  : 'border-hairline bg-white hover:border-primary/40 hover:bg-neutral-50'
+              } ${disabled ? 'opacity-60 cursor-not-allowed hover:border-hairline hover:bg-white' : ''}`}
             >
-              {t('sovereignTenants.createModal.modeExisting')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('new');
-                setOrgNameError('');
-              }}
-              className={`flex-1 py-2 rounded-[8px] text-[13.5px] font-medium transition-colors ${
-                mode === 'new'
-                  ? 'bg-white text-tremor-content-strong shadow-sm'
-                  : 'text-tremor-content hover:text-tremor-content-strong'
-              }`}
-            >
-              {t('sovereignTenants.createModal.modeNew')}
-            </button>
-          </div>
-
-          {mode === 'existing' ? (
-            <div className="flex flex-col gap-2">
-              <label className="text-[14px] leading-5 text-tremor-content-strong">
-                {t('sovereignTenants.createModal.orgNameLabel')}{' '}
-                <span className="text-red-500">*</span>
-              </label>
-              {availableOrgs.length === 0 ? (
-                <p className="text-[13px] text-tremor-content leading-5">
-                  {t('sovereignTenants.createModal.noAvailableOrgs')}
+              <div
+                className={`mt-0.5 flex-shrink-0 w-7 h-7 rounded-[8px] flex items-center justify-center ${
+                  mode === id
+                    ? 'bg-primary/15 text-primary'
+                    : 'bg-gray-100 text-muted'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+              </div>
+              <div className="min-w-0">
+                <p
+                  className={`text-[13px] font-semibold leading-5 ${
+                    mode === id ? 'text-primary' : 'text-ink'
+                  }`}
+                >
+                  {label}
                 </p>
-              ) : (
-                <>
-                  <select
-                    value={selectedOrgName}
-                    onChange={(e) => {
-                      setSelectedOrgName(e.target.value);
-                      setOrgNameError('');
-                    }}
-                    className="w-full px-[16px] py-[13px] border border-tremor-border rounded-[10px] text-[14px] text-tremor-content-strong outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors bg-white"
-                  >
-                    <option value="">
-                      {t('sovereignTenants.createModal.orgNamePlaceholder')}
-                    </option>
-                    {availableOrgs.map((org) => (
-                      <option key={org.id} value={org.name}>
-                        {org.name}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="text-[12.5px] text-tremor-content">
-                    {t('sovereignTenants.createModal.orgNameHelp')}
-                  </p>
-                </>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <label className="text-[14px] leading-5 text-tremor-content-strong">
-                {t('sovereignTenants.createModal.newOrgNameLabel')}{' '}
-                <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                value={newOrgName}
-                onChange={(e) => {
-                  setNewOrgName(e.target.value);
-                  setOrgNameError('');
-                }}
-                placeholder={t(
-                  'sovereignTenants.createModal.newOrgNamePlaceholder'
-                )}
-                autoFocus
-                className="w-full px-[16px] py-[13px] border border-tremor-border rounded-[10px] text-[14px] text-tremor-content-strong placeholder-ink/45 outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
-              />
-              <p className="text-[12.5px] text-tremor-content">
-                {t('sovereignTenants.createModal.newOrgNameHelp')}
-              </p>
-            </div>
-          )}
-
-          {orgNameError && (
-            <span className="text-[13px] text-red-500 -mt-4">
-              {orgNameError}
-            </span>
-          )}
-
-          {submitError && (
-            <InlineAlert
-              variant="error"
-              message={submitError}
-              data-testid="create-tenant-modal-error"
-            />
-          )}
-
-          <div className="flex gap-3 pt-4">
-            <button
-              type="button"
-              onClick={handleClose}
-              disabled={isLoading}
-              className="flex-1 h-[46px] border border-tremor-border rounded-[10px] text-[14px] text-tremor-content hover:bg-gray-50 transition-colors disabled:opacity-50"
-            >
-              {t('sovereignTenants.createModal.cancelBtn')}
+                <p className="text-[11px] text-muted leading-4 mt-0.5">{sub}</p>
+              </div>
             </button>
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={isLoading}
-              className="flex-1 h-[46px] bg-accent hover:bg-accent-hover text-white text-[14px] rounded-[10px] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {isLoading
-                ? t('sovereignTenants.createModal.creatingBtn')
-                : t('sovereignTenants.createModal.createBtn')}
-            </button>
-          </div>
+          ))}
         </div>
+
+        {mode === 'existing' ? (
+          <div className="flex flex-col gap-2">
+            <label className="block text-[13.5px] font-medium text-gray-700">
+              {t('sovereignTenants.createModal.orgNameLabel')}
+              <span className="text-red-500 ml-1">*</span>
+            </label>
+            {availableOrgs.length === 0 ? (
+              <p className="text-[13px] text-gray-500 leading-5">
+                {t('sovereignTenants.createModal.noAvailableOrgs')}
+              </p>
+            ) : (
+              <>
+                <Dropdown
+                  options={availableOrgs.map((org) => ({
+                    value: org.name,
+                    label: org.name,
+                  }))}
+                  value={selectedOrgName || null}
+                  onChange={(value) => {
+                    setSelectedOrgName(value);
+                    setOrgNameError('');
+                  }}
+                  placeholder={t(
+                    'sovereignTenants.createModal.orgNamePlaceholder'
+                  )}
+                  searchable
+                />
+                <p className="text-[12.5px] text-gray-500">
+                  {t('sovereignTenants.createModal.orgNameHelp')}
+                </p>
+              </>
+            )}
+          </div>
+        ) : (
+          <Input
+            type="text"
+            label={t('sovereignTenants.createModal.newOrgNameLabel')}
+            required
+            value={newOrgName}
+            onChange={(e) => {
+              setNewOrgName(e.target.value);
+              setOrgNameError('');
+            }}
+            placeholder={t(
+              'sovereignTenants.createModal.newOrgNamePlaceholder'
+            )}
+            hint={t('sovereignTenants.createModal.newOrgNameHelp')}
+            error={orgNameError || undefined}
+            autoFocus
+          />
+        )}
+
+        {mode === 'existing' && orgNameError && (
+          <span className="text-[12px] text-red-500 -mt-4">{orgNameError}</span>
+        )}
       </div>
-    </>
+    </Modal>
   );
 }

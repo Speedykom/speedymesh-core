@@ -31,6 +31,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   organizations: 'managementSidebarMenu.orgBtn',
   teams: 'managementSidebarMenu.teamsBtn',
   'my-profile': 'topbar.yourProfile',
+  'sovereign-tenants': 'managementSidebarMenu.tenantsBtn',
   search: 'search.title',
 };
 

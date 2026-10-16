@@ -19,6 +19,7 @@ import {
 // - approved/denied/revoked: Access Requests, Team Dashboard
 // - success/running/queued/failed/error/unknown: Data Product / DAG pipeline status
 // - locked/preview: Data Catalog access-state badges
+// - draft/provisioning/active/failed/suspended: Sovereign Tenants
 
 type StatusVariant =
   | 'success'
@@ -38,6 +39,10 @@ const ICON_SIZE = 'h-3 w-3 flex-shrink-0';
 const STATUS_MAP: Record<string, StatusMeta> = {
   active: { variant: 'success', icon: <LuCheck className={ICON_SIZE} /> },
   draft: { variant: 'neutral', icon: <LuClock className={ICON_SIZE} /> },
+  provisioning: {
+    variant: 'warning',
+    icon: <LuLoader className={ICON_SIZE} />,
+  },
   enabled: { variant: 'success', icon: <LuCheck className={ICON_SIZE} /> },
   accepted: { variant: 'success', icon: <LuCheck className={ICON_SIZE} /> },
   approved: { variant: 'success', icon: <LuCheck className={ICON_SIZE} /> },

@@ -5,7 +5,6 @@ import {
   ShieldOff,
   RefreshCw,
   Building2,
-  Search,
   Eye,
   ShieldCheck,
   Clock,
@@ -16,6 +15,10 @@ import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import PageHeading from '@/common/components/ui/PageHeading';
 import InfoTooltip from '@/common/components/ui/InfoTooltip';
+import { StatCard } from '@/common/components/ui/StatCard';
+import { SearchInput } from '@/common/components/ui/SearchInput';
+import { FilterPanel } from '@/common/components/ui/FilterPanel';
+import { Status } from '@/common/components/ui/Status';
 import {
   useListSovereignTenantsQuery,
   useRefreshSovereignTenantStatusMutation,
@@ -48,60 +51,22 @@ function HeaderWithTooltip({
   );
 }
 
-const STATUS_STYLES: Record<
-  ProvisioningStatus,
-  { dot: string; bg: string; text: string; border: string }
-> = {
-  draft: {
-    dot: 'rgb(var(--color-tremor-content-subtle))',
-    bg: 'bg-gray-100',
-    text: 'text-gray-500',
-    border: 'border-gray-200',
-  },
-  provisioning: {
-    dot: 'rgb(var(--color-status-dot-warning))',
-    bg: 'bg-amber-50',
-    text: 'text-amber-700',
-    border: 'border-amber-200',
-  },
-  active: {
-    dot: 'rgb(var(--color-status-dot-success))',
-    bg: 'bg-emerald-50',
-    text: 'text-emerald-700',
-    border: 'border-emerald-200',
-  },
-  failed: {
-    dot: 'rgb(var(--color-status-dot-danger))',
-    bg: 'bg-red-50',
-    text: 'text-red-700',
-    border: 'border-red-200',
-  },
-  suspended: {
-    dot: 'rgb(var(--color-tremor-content-default))',
-    bg: 'bg-gray-100',
-    text: 'text-gray-600',
-    border: 'border-gray-200',
-  },
+// Mirrors ui/Status.tsx's variant color tokens (status-dot-success/warning/danger, purple, secondary-700).
+const STATUS_DOT_COLORS: Record<ProvisioningStatus, string> = {
+  active: 'rgb(var(--color-status-dot-success))',
+  provisioning: 'rgb(var(--color-status-dot-warning))',
+  suspended: 'rgb(var(--color-purple))',
+  failed: 'rgb(var(--color-status-dot-danger))',
+  draft: 'rgb(var(--color-secondary-700))',
 };
-
-function TenantStatusBadge({ status }: { status: ProvisioningStatus }) {
-  const { t } = useTranslation();
-  const style = STATUS_STYLES[status];
-  return (
-    <span
-      className={`inline-flex items-center gap-[6px] px-2.5 py-1 rounded-full text-[12.5px] font-medium ${style.bg} ${style.text} border ${style.border}`}
-    >
-      <svg className="w-2 h-2 flex-shrink-0" viewBox="0 0 8 8" fill="none">
-        <circle cx="4" cy="4" r="4" fill={style.dot} />
-      </svg>
-      {t(`sovereignTenants.status.${status}`)}
-    </span>
-  );
-}
 
 export default function SovereignTenantsList() {
   const { t } = useTranslation();
-  const { data: tenants, isFetching } = useListSovereignTenantsQuery();
+  const {
+    data: tenants,
+    isLoading,
+    isFetching,
+  } = useListSovereignTenantsQuery();
   const [refreshStatus] = useRefreshSovereignTenantStatusMutation();
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -115,15 +80,21 @@ export default function SovereignTenantsList() {
     null
   );
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | ProvisioningStatus>(
+    'all'
+  );
   const [refreshError, setRefreshError] = useState('');
   const { flashKey, flashClassName, triggerFlash } = useErrorFlash();
 
   const rows = tenants ?? [];
-  const filtered = rows.filter((item) =>
-    item.org_name.toLowerCase().includes(search.toLowerCase())
+  const filtered = rows.filter(
+    (item) =>
+      item.org_name.toLowerCase().includes(search.toLowerCase()) &&
+      (statusFilter === 'all' || item.provisioning_status === statusFilter)
   );
 
   const counts = {
+    draft: rows.filter((r) => r.provisioning_status === 'draft').length,
     active: rows.filter((r) => r.provisioning_status === 'active').length,
     provisioning: rows.filter((r) => r.provisioning_status === 'provisioning')
       .length,
@@ -173,7 +144,13 @@ export default function SovereignTenantsList() {
       ),
       widthClass: 'w-[15%]',
       mobileLabel: t('sovereignTenants.statusHeader'),
-      render: (item) => <TenantStatusBadge status={item.provisioning_status} />,
+      render: (item) => (
+        <Status
+          status={item.provisioning_status}
+          label={t(`sovereignTenants.status.${item.provisioning_status}`)}
+          display="dot"
+        />
+      ),
     },
     {
       key: 'did',
@@ -299,66 +276,99 @@ export default function SovereignTenantsList() {
       )}
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="flex items-center gap-3 bg-white rounded-xl border border-gray-200 px-4 py-3">
-          <ShieldCheck className="w-5 h-5 text-emerald-600" />
-          <div>
-            <p className="text-[20px] leading-6 font-medium text-gray-800">
-              {counts.active}
-            </p>
-            <p className="text-[12px] text-gray-500">
-              {t('sovereignTenants.status.active')}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3 bg-white rounded-xl border border-gray-200 px-4 py-3">
-          <Clock className="w-5 h-5 text-amber-600" />
-          <div>
-            <p className="text-[20px] leading-6 font-medium text-gray-800">
-              {counts.provisioning}
-            </p>
-            <p className="text-[12px] text-gray-500">
-              {t('sovereignTenants.status.provisioning')}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3 bg-white rounded-xl border border-gray-200 px-4 py-3">
-          <ShieldOff className="w-5 h-5 text-gray-500" />
-          <div>
-            <p className="text-[20px] leading-6 font-medium text-gray-800">
-              {counts.suspended}
-            </p>
-            <p className="text-[12px] text-gray-500">
-              {t('sovereignTenants.status.suspended')}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3 bg-white rounded-xl border border-gray-200 px-4 py-3">
-          <XCircle className="w-5 h-5 text-red-500" />
-          <div>
-            <p className="text-[20px] leading-6 font-medium text-gray-800">
-              {counts.failed}
-            </p>
-            <p className="text-[12px] text-gray-500">
-              {t('sovereignTenants.status.failed')}
-            </p>
-          </div>
-        </div>
+        <StatCard
+          variant="hero"
+          icon={ShieldCheck}
+          accent="bg-success-muted/10 text-success-muted"
+          value={counts.active}
+          label={t('sovereignTenants.status.active')}
+          loading={isLoading}
+        />
+        <StatCard
+          variant="hero"
+          icon={Clock}
+          accent="bg-warning/10 text-warning"
+          value={counts.provisioning}
+          label={t('sovereignTenants.status.provisioning')}
+          loading={isLoading}
+        />
+        <StatCard
+          variant="hero"
+          icon={ShieldOff}
+          accent="bg-purple/10 text-purple"
+          value={counts.suspended}
+          label={t('sovereignTenants.status.suspended')}
+          loading={isLoading}
+        />
+        <StatCard
+          variant="hero"
+          icon={XCircle}
+          accent="bg-danger/10 text-danger"
+          value={counts.failed}
+          label={t('sovereignTenants.status.failed')}
+          loading={isLoading}
+        />
       </div>
 
       <div className="flex items-center gap-3">
-        <div className="relative flex-1">
-          <Search
-            size={15}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-          />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('sovereignTenants.searchPlaceholder')}
-            className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-white"
-          />
-        </div>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder={t('sovereignTenants.searchPlaceholder')}
+        />
+        <FilterPanel
+          activeCount={statusFilter === 'all' ? 0 : 1}
+          onClear={() => setStatusFilter('all')}
+          label={t('adminsManagement.filtersBtn')}
+          clearLabel={t('buttons.clear')}
+          sections={[
+            {
+              type: 'radio-list',
+              label: t('adminsManagement.filterStatus'),
+              value: statusFilter,
+              onChange: (v: string) =>
+                setStatusFilter(v as 'all' | ProvisioningStatus),
+              options: [
+                {
+                  value: 'all',
+                  label: t('adminsManagement.filter_all'),
+                  count: rows.length,
+                  dot: null,
+                },
+                {
+                  value: 'active',
+                  label: t('sovereignTenants.status.active'),
+                  count: counts.active,
+                  dot: STATUS_DOT_COLORS.active,
+                },
+                {
+                  value: 'provisioning',
+                  label: t('sovereignTenants.status.provisioning'),
+                  count: counts.provisioning,
+                  dot: STATUS_DOT_COLORS.provisioning,
+                },
+                {
+                  value: 'suspended',
+                  label: t('sovereignTenants.status.suspended'),
+                  count: counts.suspended,
+                  dot: STATUS_DOT_COLORS.suspended,
+                },
+                {
+                  value: 'failed',
+                  label: t('sovereignTenants.status.failed'),
+                  count: counts.failed,
+                  dot: STATUS_DOT_COLORS.failed,
+                },
+                {
+                  value: 'draft',
+                  label: t('sovereignTenants.status.draft'),
+                  count: counts.draft,
+                  dot: STATUS_DOT_COLORS.draft,
+                },
+              ],
+            },
+          ]}
+        />
         <button
           onClick={() => setCreateModalOpen(true)}
           className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap"
@@ -368,11 +378,15 @@ export default function SovereignTenantsList() {
         </button>
       </div>
 
-      {filtered.length === 0 && search ? (
+      {filtered.length === 0 && (search || statusFilter !== 'all') ? (
         <EmptyState
           icon={Building2}
-          title={t('sovereignTenants.noSearchResults', { query: search })}
-          description={t('sovereignTenants.noFilterResultsDescription')}
+          title={
+            search
+              ? t('sovereignTenants.noSearchResults', { query: search })
+              : t('sovereignTenants.noFilterResults')
+          }
+          description={t('adminsManagement.noFilterResultsDescription')}
         />
       ) : !isFetching && rows.length === 0 ? (
         <EmptyState

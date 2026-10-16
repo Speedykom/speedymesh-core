@@ -365,7 +365,7 @@ const DEFAULTS: BrandingConfig = {
     {
       key: 'tenants',
       title: 'managementSidebarMenu.tenantsBtn',
-      href: '/admin/tenants',
+      href: '/sovereign-tenants',
       icon: 'ShieldCheck',
       scope: '',
       allowedRole: ['super_admin'],

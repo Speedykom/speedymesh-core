@@ -1950,14 +1950,6 @@
         "status": "Statut",
         "actions": "Actions"
       },
-      "status": {
-        "awaitingReview": "En attente de revue",
-        "changesRequested": "Modifications demandées",
-        "approved": "Approuvée",
-        "rejected": "Rejetée",
-        "refusedByDataspace": "Refusée par le dataspace",
-        "revoked": "Révoquée"
-      },
       "actions": {
         "view": "Voir",
         "review": "Examiner"
@@ -2029,14 +2021,6 @@
         "submitted": "Soumis",
         "status": "Statut",
         "actions": "Actions"
-      },
-      "status": {
-        "awaitingReview": "En attente d'examen",
-        "changesRequested": "Modifications demandées",
-        "approved": "Approuvée",
-        "rejected": "Rejetée",
-        "refusedByDataspace": "Refusée par le dataspace",
-        "revoked": "Révoquée"
       },
       "actions": {
         "view": "Voir",
@@ -2226,10 +2210,6 @@
       "policyClauseMay": "Peut",
       "policyClauseMustNot": "Ne doit pas",
       "policyClauseMust": "Doit",
-      "requestStatusPendingProviderReview": "Examen par le fournisseur",
-      "requestStatusAgreementSigned": "Accord signé",
-      "requestStatusDeclined": "Refusé",
-      "requestStatusError": "Erreur",
       "credentialVerifiedLabel": "Membre vérifié",
       "credentialVerifiedDescription": "Cette organisation détient un identifiant de dataspace valide délivré par l'autorité de confiance.",
       "credentialExpiredLabel": "Identifiant expiré",
@@ -2341,13 +2321,6 @@
       "noDataProductsDescription": "Vos équipes n'ont pas encore de produit de données que vous pouvez partager dans un espace de données."
     },
     "publicationsList": {
-      "statusPendingApproval": "En attente d'approbation",
-      "statusChangesRequested": "Modifications demandées",
-      "statusLive": "En ligne",
-      "statusRejected": "Rejeté",
-      "statusRefusedByDataspace": "Refusé par le dataspace",
-      "statusRevoked": "Révoqué",
-      "unlistedTag": "non listé",
       "filterAll": "Tous",
       "filterPendingApproval": "En attente d'approbation",
       "filterLiveListed": "En ligne (listé)",
@@ -2509,17 +2482,6 @@
       "welcomeTitle": "Bienvenue dans votre dataspace"
     },
     "publicationDetail": {
-      "statusPendingApproval": "En attente d'approbation",
-      "statusChangesRequested": "Modifications demandées",
-      "statusLive": "En ligne",
-      "statusRejected": "Rejeté",
-      "statusRefusedByDataspace": "Refusé par le dataspace",
-      "statusRevoked": "Révoqué",
-      "unlistedBadge": "non listé",
-      "transferStatusAwaitingReview": "En attente de votre validation",
-      "transferStatusApproved": "Approuvé",
-      "transferStatusDeclined": "Refusé",
-      "transferStatusError": "Erreur",
       "policyClauseMay": "Peut",
       "policyClauseMustNot": "Ne doit pas",
       "policyClauseMust": "Doit",
@@ -2582,6 +2544,22 @@
       "cancelSubmissionConfirmTitle": "Annuler cette soumission ?",
       "cancelSubmissionConfirmMessage": "Cette publication sera retirée de la file d'approbation. Vous pourrez démarrer une nouvelle soumission à tout moment.",
       "keepItButton": "Conserver"
+    },
+    "status": {
+      "pendingTeamReview": "Revue par l'équipe",
+      "pendingOrganizationReview": "Revue par l'organisation",
+      "changesRequested": "Modifications demandées",
+      "live": "En ligne",
+      "rejected": "Rejetée",
+      "refusedByDataspace": "Refusée par le dataspace",
+      "revoked": "Révoquée",
+      "unlisted": "non listée",
+      "transferAwaitingReview": "En attente de votre validation",
+      "transferApproved": "Approuvée",
+      "transferDeclined": "Déclinée",
+      "requestProviderReviewing": "Examen par le fournisseur",
+      "requestAgreementInPlace": "Accord en place",
+      "transferError": "Erreur"
     }
   },
   "days": {

@@ -3,17 +3,7 @@ import { useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
-import {
-  Package,
-  Eye,
-  Clock,
-  Ban,
-  XCircle,
-  ShieldAlert,
-  CheckCircle2,
-  Pencil,
-  Share2,
-} from 'lucide-react';
+import { Package, Eye, Share2 } from 'lucide-react';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { PageLoader } from '@/common/components/ui/PageLoader';
@@ -24,8 +14,9 @@ import Button from '@/common/components/ui/Button';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { formatRelativeTime } from '@/common/utils/datetime';
 import { usePublications, useDataspaceRoles } from '../hooks';
-import type { Publication, PublicationStatus, Visibility } from '../interface';
+import type { Publication } from '../interface';
 import PublishModal from '../components/PublishModal';
+import { PublicationStatusBadge } from '../status';
 
 type FilterKey =
   | 'all'
@@ -35,90 +26,6 @@ type FilterKey =
   | 'rejected'
   | 'refused'
   | 'revoked';
-
-// Hardcoded here for now — not a shared component.
-const PUBLICATION_STATUS_STYLE: Record<
-  PublicationStatus,
-  { labelKey: string; cls: string; iconBg: string; icon: typeof Clock }
-> = {
-  // Same visual treatment as PENDING_APPROVAL — from the submitter's own
-  // view both stages just read as "still pending."
-  PENDING_TEAM_REVIEW: {
-    labelKey: 'dataspace.publicationsList.statusPendingApproval',
-    cls: 'bg-amber-50 text-amber-700 border border-amber-200',
-    iconBg: 'bg-amber-100',
-    icon: Clock,
-  },
-  PENDING_APPROVAL: {
-    labelKey: 'dataspace.publicationsList.statusPendingApproval',
-    cls: 'bg-amber-50 text-amber-700 border border-amber-200',
-    iconBg: 'bg-amber-100',
-    icon: Clock,
-  },
-  // Distinct from the other pending states: this one is back in the
-  // drafter's own court, not awaiting anyone else's review.
-  CHANGES_REQUESTED: {
-    labelKey: 'dataspace.publicationsList.statusChangesRequested',
-    cls: 'bg-amber-50 text-amber-700 border border-amber-200',
-    iconBg: 'bg-amber-100',
-    icon: Pencil,
-  },
-  APPROVED: {
-    labelKey: 'dataspace.publicationsList.statusLive',
-    cls: 'bg-primary-50 text-primary-700 border border-primary-200',
-    iconBg: 'bg-primary/15',
-    icon: CheckCircle2,
-  },
-  REJECTED: {
-    labelKey: 'dataspace.publicationsList.statusRejected',
-    cls: 'bg-red-50 text-red-700 border border-red-200',
-    iconBg: 'bg-red-100',
-    icon: XCircle,
-  },
-  DATASPACE_REFUSED: {
-    labelKey: 'dataspace.publicationsList.statusRefusedByDataspace',
-    cls: 'bg-orange-50 text-orange-700 border border-orange-200',
-    iconBg: 'bg-orange-100',
-    icon: ShieldAlert,
-  },
-  REVOKED: {
-    labelKey: 'dataspace.publicationsList.statusRevoked',
-    cls: 'bg-gray-50 text-gray-600 border border-gray-200',
-    iconBg: 'bg-gray-200',
-    icon: Ban,
-  },
-};
-
-function PublicationStatusChip({
-  status,
-  visibility,
-}: {
-  status: PublicationStatus;
-  visibility?: Visibility;
-}) {
-  const { t } = useTranslation();
-  const s = PUBLICATION_STATUS_STYLE[status];
-  const Icon = s.icon;
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <span
-        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${s.cls}`}
-      >
-        <span
-          className={`inline-flex items-center justify-center rounded-full p-0.5 ${s.iconBg}`}
-        >
-          <Icon className="h-3 w-3 flex-shrink-0" />
-        </span>
-        {t(s.labelKey)}
-      </span>
-      {status === 'APPROVED' && visibility === 'UNLISTED' && (
-        <span className="text-[11px] text-[#6b7280] italic">
-          {t('dataspace.publicationsList.unlistedTag')}
-        </span>
-      )}
-    </span>
-  );
-}
 
 const FILTERS: { key: FilterKey; labelKey: string }[] = [
   { key: 'all', labelKey: 'dataspace.publicationsList.filterAll' },
@@ -326,7 +233,7 @@ export default function PublicationsListView() {
               key: 'status',
               header: t('dataspace.publicationsList.statusColumnHeader'),
               render: (p) => (
-                <PublicationStatusChip
+                <PublicationStatusBadge
                   status={p.status}
                   visibility={p.visibility}
                 />

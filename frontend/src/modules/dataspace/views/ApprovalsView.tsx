@@ -7,7 +7,6 @@ import { EmptyState } from '@/common/components/ui/EmptyState';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
-import { Status } from '@/common/components/ui/Status';
 import Button from '@/common/components/ui/Button';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { formatDateTime, formatRelativeTime } from '@/common/utils/datetime';
@@ -21,6 +20,7 @@ import type {
 } from '../interface';
 import { PublicationApprovalModal } from '../components/PublicationApprovalModal';
 import { RejectPublicationModal } from '../components/RejectPublicationModal';
+import { PublicationStatusBadge } from '../status';
 
 // Approvals only ever moderates publications still in play — DATASPACE_REFUSED
 // and REVOKED are later lifecycle states the organization reviewer can't act
@@ -32,35 +32,12 @@ const APPROVAL_SCOPE: PublicationStatus[] = [
   'REJECTED',
 ];
 
-const STATUS_META: Record<PublicationStatus, string> = {
-  // Not part of APPROVAL_SCOPE below — an org admin never actually sees
-  // these statuses — but the map must stay exhaustive over
-  // PublicationStatus.
-  PENDING_TEAM_REVIEW: 'pending',
-  CHANGES_REQUESTED: 'deprecated',
-  PENDING_APPROVAL: 'pending',
-  APPROVED: 'approved',
-  REJECTED: 'denied',
-  DATASPACE_REFUSED: 'denied',
-  REVOKED: 'revoked',
-};
-
 export default function ApprovalsView() {
   const { t, i18n } = useTranslation();
   const dateLocale = i18n.language === 'fr' ? 'fr-FR' : 'en-GB';
   const currentUserId = useCurrentUserId();
   const { data, isLoading } = usePublications();
   const { data: policies } = usePolicies();
-
-  const STATUS_LABEL: Record<PublicationStatus, string> = {
-    PENDING_TEAM_REVIEW: t('dataspace.approvals.status.awaitingReview'),
-    CHANGES_REQUESTED: t('dataspace.approvals.status.changesRequested'),
-    PENDING_APPROVAL: t('dataspace.approvals.status.awaitingReview'),
-    APPROVED: t('dataspace.approvals.status.approved'),
-    REJECTED: t('dataspace.approvals.status.rejected'),
-    DATASPACE_REFUSED: t('dataspace.approvals.status.refusedByDataspace'),
-    REVOKED: t('dataspace.approvals.status.revoked'),
-  };
 
   const [publications, setPublications] = useState<Publication[]>([]);
   useEffect(() => {
@@ -232,12 +209,7 @@ export default function ApprovalsView() {
       key: 'status',
       header: t('dataspace.approvals.table.status'),
       widthClass: 'w-[13%]',
-      render: (row) => (
-        <Status
-          status={STATUS_META[row.status]}
-          label={STATUS_LABEL[row.status]}
-        />
-      ),
+      render: (row) => <PublicationStatusBadge status={row.status} />,
     },
     {
       key: 'actions',

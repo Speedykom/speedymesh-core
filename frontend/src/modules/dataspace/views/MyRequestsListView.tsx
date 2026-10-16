@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Send, Download, Ban, Building2, Eye } from 'lucide-react';
+import { Send, Building2, Eye } from 'lucide-react';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { PageLoader } from '@/common/components/ui/PageLoader';
@@ -8,58 +8,13 @@ import { SearchInput } from '@/common/components/ui/SearchInput';
 import EntityTable, { Column } from '@/common/components/ui/EntityTable';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import Modal from '@/common/components/ui/Modal';
-import { Status } from '@/common/components/ui/Status';
 import { formatDateTime } from '@/common/utils/datetime';
 import { useMyRequests } from '../hooks';
+import { MyRequestStatusBadge } from '../status';
 import type { MyRequest, MyRequestStatus } from '../interface';
 import Button from '@/common/components/ui/Button';
 
 type FilterKey = 'all' | MyRequestStatus;
-
-// Reuses the same vocabulary/translations as the request-status chip already
-// shown on the catalogue asset detail page (dataspace.catalogueAssetDetail.*)
-// so a request looks identical wherever it's shown. AWAITING_DELIVERY keeps
-// its own brand-primary teal pill there too — Status has no teal variant and
-// it's the one state meant to visually stand out as "ready for you".
-const MY_REQUEST_STATUS_KEY: Record<
-  Exclude<MyRequestStatus, 'AWAITING_DELIVERY'>,
-  { status: string; labelKey: string; icon?: ReactNode }
-> = {
-  PENDING_PROVIDER_REVIEW: {
-    status: 'pending',
-    labelKey:
-      'dataspace.catalogueAssetDetail.requestStatusPendingProviderReview',
-  },
-  AGREEMENT_SIGNED: {
-    status: 'approved',
-    labelKey: 'dataspace.catalogueAssetDetail.requestStatusAgreementSigned',
-  },
-  DECLINED: {
-    status: 'unknown',
-    labelKey: 'dataspace.catalogueAssetDetail.requestStatusDeclined',
-    icon: <Ban className="h-3 w-3 flex-shrink-0" />,
-  },
-  ERROR: {
-    status: 'error',
-    labelKey: 'dataspace.catalogueAssetDetail.requestStatusError',
-  },
-};
-
-function MyRequestStatusChip({ status }: { status: MyRequestStatus }) {
-  const { t } = useTranslation();
-  if (status === 'AWAITING_DELIVERY') {
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium bg-primary-50 text-primary-700 border border-primary-200">
-        <span className="inline-flex items-center justify-center rounded-full p-0.5 bg-primary/15">
-          <Download className="h-3 w-3 flex-shrink-0" />
-        </span>
-        {t('dataspace.catalogueAssetDetail.readyToConsume')}
-      </span>
-    );
-  }
-  const cfg = MY_REQUEST_STATUS_KEY[status];
-  return <Status status={cfg.status} label={t(cfg.labelKey)} icon={cfg.icon} />;
-}
 
 const FILTERS: { key: FilterKey; labelKey: string }[] = [
   { key: 'all', labelKey: 'dataspace.myRequestsList.filterAll' },
@@ -124,7 +79,7 @@ function RequestDetailModal({
       {request && (
         <div className="flex flex-col gap-6">
           <Field label={t('dataspace.myRequestsList.statusLabel')}>
-            <MyRequestStatusChip status={request.status} />
+            <MyRequestStatusBadge status={request.status} />
           </Field>
 
           <Field label={t('dataspace.myRequestsList.assetLabel')}>
@@ -323,7 +278,7 @@ export default function MyRequestsListView() {
             {
               key: 'status',
               header: t('dataspace.myRequestsList.statusColumnHeader'),
-              render: (r) => <MyRequestStatusChip status={r.status} />,
+              render: (r) => <MyRequestStatusBadge status={r.status} />,
             },
             {
               key: 'action',

@@ -7,7 +7,6 @@ import { EmptyState } from '@/common/components/ui/EmptyState';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
-import { Status } from '@/common/components/ui/Status';
 import Button from '@/common/components/ui/Button';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { formatDateTime, formatRelativeTime } from '@/common/utils/datetime';
@@ -18,6 +17,7 @@ import type { Publication, PublicationStatus } from '../interface';
 import { TeamPublicationReviewModal } from '../components/TeamPublicationReviewModal';
 import { RejectPublicationModal } from '../components/RejectPublicationModal';
 import { RequestChangesModal } from '../components/RequestChangesModal';
+import { PublicationStatusBadge } from '../status';
 
 // Team Approvals only ever moderates submissions still in play — later
 // lifecycle states (DATASPACE_REFUSED, REVOKED) are the organization
@@ -41,31 +41,11 @@ const TEAM_APPROVAL_SCOPE: PublicationStatus[] = [
   'REJECTED',
 ];
 
-const STATUS_META: Record<PublicationStatus, string> = {
-  PENDING_TEAM_REVIEW: 'pending',
-  CHANGES_REQUESTED: 'deprecated',
-  PENDING_APPROVAL: 'pending',
-  APPROVED: 'approved',
-  REJECTED: 'denied',
-  DATASPACE_REFUSED: 'denied',
-  REVOKED: 'revoked',
-};
-
 export default function TeamApprovalsView() {
   const { t, i18n } = useTranslation();
   const dateLocale = i18n.language === 'fr' ? 'fr-FR' : 'en-GB';
   const currentUserId = useCurrentUserId();
   const { data, isLoading } = usePublications();
-
-  const STATUS_LABEL: Record<PublicationStatus, string> = {
-    PENDING_TEAM_REVIEW: t('dataspace.teamApprovals.status.awaitingReview'),
-    CHANGES_REQUESTED: t('dataspace.teamApprovals.status.changesRequested'),
-    PENDING_APPROVAL: t('dataspace.teamApprovals.status.awaitingReview'),
-    APPROVED: t('dataspace.teamApprovals.status.approved'),
-    REJECTED: t('dataspace.teamApprovals.status.rejected'),
-    DATASPACE_REFUSED: t('dataspace.teamApprovals.status.refusedByDataspace'),
-    REVOKED: t('dataspace.teamApprovals.status.revoked'),
-  };
 
   const [publications, setPublications] = useState<Publication[]>([]);
   useEffect(() => {
@@ -282,12 +262,7 @@ export default function TeamApprovalsView() {
       key: 'status',
       header: t('dataspace.teamApprovals.table.status'),
       widthClass: 'w-[11%]',
-      render: (row) => (
-        <Status
-          status={STATUS_META[row.status]}
-          label={STATUS_LABEL[row.status]}
-        />
-      ),
+      render: (row) => <PublicationStatusBadge status={row.status} />,
     },
     {
       key: 'actions',

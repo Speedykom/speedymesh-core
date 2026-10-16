@@ -1,17 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/router';
-import {
-  Inbox,
-  Building2,
-  Eye,
-  X,
-  Check,
-  Clock,
-  CheckCircle2,
-  Ban,
-  AlertCircle,
-} from 'lucide-react';
+import { Inbox, Building2, Eye, X, Check } from 'lucide-react';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { PageLoader } from '@/common/components/ui/PageLoader';
@@ -27,75 +17,25 @@ import { reportGlobalSuccess } from '@/common/utils/globalNotificationStore';
 import { formatDateTime } from '@/common/utils/datetime';
 import { useTransfers, useCurrentUserName } from '../hooks';
 import type { Transfer, TransferStatus } from '../interface';
+import { TransferStatusBadge } from '../status';
 
 type FilterKey = 'all' | TransferStatus;
-
-// Reuses the same vocabulary/translations as the transfer-status chip already
-// shown on a publication's own detail page (dataspace.publicationDetail.*) so
-// a request looks identical wherever it's shown.
-const TRANSFER_STATUS_STYLE: Record<
-  TransferStatus,
-  { labelKey: string; cls: string; iconBg: string; icon: typeof Clock }
-> = {
-  REQUESTED: {
-    labelKey: 'dataspace.publicationDetail.transferStatusAwaitingReview',
-    cls: 'bg-blue-50 text-blue-700 border border-blue-200',
-    iconBg: 'bg-blue-100',
-    icon: Clock,
-  },
-  AWAITING_DELIVERY: {
-    labelKey: 'dataspace.publicationDetail.transferStatusApproved',
-    cls: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-    iconBg: 'bg-emerald-100',
-    icon: CheckCircle2,
-  },
-  DECLINED: {
-    labelKey: 'dataspace.publicationDetail.transferStatusDeclined',
-    cls: 'bg-gray-50 text-gray-600 border border-gray-200',
-    iconBg: 'bg-gray-200',
-    icon: Ban,
-  },
-  ERROR: {
-    labelKey: 'dataspace.publicationDetail.transferStatusError',
-    cls: 'bg-red-50 text-red-700 border border-red-200',
-    iconBg: 'bg-red-100',
-    icon: AlertCircle,
-  },
-};
-
-function TransferStatusChip({ status }: { status: TransferStatus }) {
-  const { t } = useTranslation();
-  const s = TRANSFER_STATUS_STYLE[status];
-  const Icon = s.icon;
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${s.cls}`}
-    >
-      <span
-        className={`inline-flex items-center justify-center rounded-full p-0.5 ${s.iconBg}`}
-      >
-        <Icon className="h-3 w-3 flex-shrink-0" />
-      </span>
-      {t(s.labelKey)}
-    </span>
-  );
-}
 
 const FILTERS: { key: FilterKey; labelKey: string }[] = [
   { key: 'all', labelKey: 'dataspace.requestsReceivedList.filterAll' },
   {
     key: 'REQUESTED',
-    labelKey: 'dataspace.publicationDetail.transferStatusAwaitingReview',
+    labelKey: 'dataspace.status.transferAwaitingReview',
   },
   {
     key: 'AWAITING_DELIVERY',
-    labelKey: 'dataspace.publicationDetail.transferStatusApproved',
+    labelKey: 'dataspace.status.transferApproved',
   },
   {
     key: 'DECLINED',
-    labelKey: 'dataspace.publicationDetail.transferStatusDeclined',
+    labelKey: 'dataspace.status.transferDeclined',
   },
-  { key: 'ERROR', labelKey: 'dataspace.publicationDetail.transferStatusError' },
+  { key: 'ERROR', labelKey: 'dataspace.status.transferError' },
 ];
 
 function matchesSearch(r: Transfer, search: string) {
@@ -144,7 +84,7 @@ function RequestDetailModal({
       {transfer && (
         <div className="flex flex-col gap-6">
           <Field label={t('dataspace.requestsReceivedList.statusLabel')}>
-            <TransferStatusChip status={transfer.status} />
+            <TransferStatusBadge status={transfer.status} />
           </Field>
 
           {transfer.status === 'DECLINED' && transfer.declineReason && (
@@ -500,7 +440,7 @@ export default function RequestsReceivedListView() {
             {
               key: 'status',
               header: t('dataspace.requestsReceivedList.statusColumnHeader'),
-              render: (r) => <TransferStatusChip status={r.status} />,
+              render: (r) => <TransferStatusBadge status={r.status} />,
             },
             {
               key: 'action',

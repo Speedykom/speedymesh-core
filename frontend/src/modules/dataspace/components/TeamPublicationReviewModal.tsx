@@ -11,11 +11,11 @@ import {
 import Modal from '@/common/components/ui/Modal';
 import Button from '@/common/components/ui/Button';
 import Tabs from '@/common/components/ui/Tabs';
-import { Status } from '@/common/components/ui/Status';
 import NotificationBanner from '@/common/components/ui/NotificationBanner';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
-import type { Publication, PublicationStatus, OdrlAction } from '../interface';
+import type { Publication, OdrlAction } from '../interface';
 import { POLICY_CLAUSE_STYLE, describeConstraint } from '../policy-utils';
+import { PublicationStatusBadge } from '../status';
 
 interface TeamPublicationReviewModalProps {
   publication: Publication | null;
@@ -26,16 +26,6 @@ interface TeamPublicationReviewModalProps {
   onRequestChangesClick: () => void;
   isForwarding?: boolean;
 }
-
-const STATUS_META: Record<PublicationStatus, string> = {
-  PENDING_TEAM_REVIEW: 'pending',
-  CHANGES_REQUESTED: 'deprecated',
-  PENDING_APPROVAL: 'pending',
-  APPROVED: 'approved',
-  REJECTED: 'denied',
-  DATASPACE_REFUSED: 'denied',
-  REVOKED: 'revoked',
-};
 
 // Per the approval-authority ADR, the team reviewer only ever reviews these
 // rules — reviews and can comment, but never adds, edits or removes one.
@@ -79,16 +69,6 @@ export function TeamPublicationReviewModal({
   // No self-submitted check: a team admin's own publications skip team
   // review entirely (see TeamApprovalsView), so this never opens for one.
   const canDecide = publication?.status === 'PENDING_TEAM_REVIEW';
-
-  const STATUS_LABEL: Record<PublicationStatus, string> = {
-    PENDING_TEAM_REVIEW: t('dataspace.teamApprovals.status.awaitingReview'),
-    CHANGES_REQUESTED: t('dataspace.teamApprovals.status.changesRequested'),
-    PENDING_APPROVAL: t('dataspace.teamApprovals.status.awaitingReview'),
-    APPROVED: t('dataspace.teamApprovals.status.approved'),
-    REJECTED: t('dataspace.teamApprovals.status.rejected'),
-    DATASPACE_REFUSED: t('dataspace.teamApprovals.status.refusedByDataspace'),
-    REVOKED: t('dataspace.teamApprovals.status.revoked'),
-  };
 
   const ACTION_LABEL: Record<OdrlAction, string> = {
     use: t('dataspace.teamApprovals.reviewModal.policyActionUse'),
@@ -157,10 +137,7 @@ export function TeamPublicationReviewModal({
       {publication && (
         <div className="space-y-5">
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <Status
-              status={STATUS_META[publication.status]}
-              label={STATUS_LABEL[publication.status]}
-            />
+            <PublicationStatusBadge status={publication.status} />
             <span className="text-[12.5px] font-mono text-gray-500 truncate">
               {publication.outputPort}
             </span>

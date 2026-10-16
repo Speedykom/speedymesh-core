@@ -11,6 +11,8 @@ import {
   LuLoader,
   LuLock,
   LuEye,
+  LuPencil,
+  LuShieldAlert,
 } from 'react-icons/lu';
 
 // Vocabulary from every module currently rendering a status:
@@ -20,6 +22,7 @@ import {
 // - success/running/queued/failed/error/unknown: Data Product / DAG pipeline status
 // - locked/preview: Data Catalog access-state badges
 // - draft/provisioning/active/failed/suspended: Sovereign Tenants
+// - changes_requested/rejected/refused: Dataspace publication review
 
 type StatusVariant =
   | 'success'
@@ -78,6 +81,15 @@ const STATUS_MAP: Record<string, StatusMeta> = {
   disabled: { variant: 'danger', icon: <LuX className={ICON_SIZE} /> },
   cancelled: { variant: 'danger', icon: <LuX className={ICON_SIZE} /> },
   denied: { variant: 'danger', icon: <LuX className={ICON_SIZE} /> },
+  rejected: { variant: 'danger', icon: <LuX className={ICON_SIZE} /> },
+  refused: {
+    variant: 'danger',
+    icon: <LuShieldAlert className={ICON_SIZE} />,
+  },
+  changes_requested: {
+    variant: 'warning',
+    icon: <LuPencil className={ICON_SIZE} />,
+  },
   expired: {
     variant: 'danger',
     icon: <LuAlertCircle className={ICON_SIZE} />,

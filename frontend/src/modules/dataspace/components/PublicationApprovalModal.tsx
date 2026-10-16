@@ -11,11 +11,9 @@ import {
 import Modal from '@/common/components/ui/Modal';
 import Button from '@/common/components/ui/Button';
 import Tabs from '@/common/components/ui/Tabs';
-import { Status } from '@/common/components/ui/Status';
 import NotificationBanner from '@/common/components/ui/NotificationBanner';
 import type {
   Publication,
-  PublicationStatus,
   PolicyTemplate,
   CustomPolicyRule,
 } from '../interface';
@@ -23,6 +21,7 @@ import { useCurrentUserId } from '../hooks';
 import { canReviewSubmission, isOwnForward, isOwnSubmission } from '../roles';
 import { POLICY_CLAUSE_STYLE, describeRule } from '../policy-utils';
 import PolicyRuleBuilder from './PolicyRuleBuilder';
+import { PublicationStatusBadge } from '../status';
 
 interface PublicationApprovalModalProps {
   publication: Publication | null;
@@ -32,16 +31,6 @@ interface PublicationApprovalModalProps {
   onRejectClick: () => void;
   isApproving?: boolean;
 }
-
-const STATUS_META: Record<PublicationStatus, string> = {
-  PENDING_TEAM_REVIEW: 'pending',
-  CHANGES_REQUESTED: 'deprecated',
-  PENDING_APPROVAL: 'pending',
-  APPROVED: 'approved',
-  REJECTED: 'denied',
-  DATASPACE_REFUSED: 'denied',
-  REVOKED: 'revoked',
-};
 
 const TYPE_COLOR: Record<string, string> = {
   string: 'text-gray-500',
@@ -93,16 +82,6 @@ export function PublicationApprovalModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [publication?.id]);
 
-  const STATUS_LABEL: Record<PublicationStatus, string> = {
-    PENDING_TEAM_REVIEW: t('dataspace.approvals.status.awaitingReview'),
-    CHANGES_REQUESTED: t('dataspace.approvals.status.changesRequested'),
-    PENDING_APPROVAL: t('dataspace.approvals.status.awaitingReview'),
-    APPROVED: t('dataspace.approvals.status.approved'),
-    REJECTED: t('dataspace.approvals.status.rejected'),
-    DATASPACE_REFUSED: t('dataspace.approvals.status.refusedByDataspace'),
-    REVOKED: t('dataspace.approvals.status.revoked'),
-  };
-
   const tabs = [
     {
       key: 'data' as const,
@@ -152,10 +131,7 @@ export function PublicationApprovalModal({
       {publication && (
         <div className="space-y-5">
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <Status
-              status={STATUS_META[publication.status]}
-              label={STATUS_LABEL[publication.status]}
-            />
+            <PublicationStatusBadge status={publication.status} />
             <span className="text-[12.5px] font-mono text-gray-500 truncate">
               {publication.outputPort}
             </span>

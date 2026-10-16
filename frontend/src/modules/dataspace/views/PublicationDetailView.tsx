@@ -15,8 +15,6 @@ import {
   CheckCircle2,
   XCircle,
   FileSignature,
-  Clock,
-  AlertCircle,
   X,
 } from 'lucide-react';
 import { reportGlobalInfo } from '@/common/utils/globalNotificationStore';
@@ -36,151 +34,12 @@ import {
   usePolicies,
   useDataspaceRoles,
 } from '../hooks';
-import type {
-  PublicationStatus,
-  Visibility,
-  TransferStatus,
-  PolicyTemplate,
-  AuditEvent,
-  AuditEventType,
-} from '../interface';
+import type { PolicyTemplate, AuditEvent, AuditEventType } from '../interface';
 import { POLICY_CLAUSE_STYLE, describeRule } from '../policy-utils';
 import PublishModal from '../components/PublishModal';
+import { PublicationStatusBadge, TransferStatusBadge } from '../status';
 
 type Tab = 'overview' | 'requests' | 'audit';
-
-// Hardcoded here for now — not shared components.
-const PUBLICATION_STATUS_STYLE: Record<
-  PublicationStatus,
-  { labelKey: string; cls: string; iconBg: string; icon: typeof Clock }
-> = {
-  // Same visual treatment as PENDING_APPROVAL — from the submitter's own
-  // view both stages just read as "still pending," whichever team/org
-  // admin is currently sitting with it.
-  PENDING_TEAM_REVIEW: {
-    labelKey: 'dataspace.publicationDetail.statusPendingApproval',
-    cls: 'bg-amber-50 text-amber-700 border border-amber-200',
-    iconBg: 'bg-amber-100',
-    icon: Clock,
-  },
-  PENDING_APPROVAL: {
-    labelKey: 'dataspace.publicationDetail.statusPendingApproval',
-    cls: 'bg-amber-50 text-amber-700 border border-amber-200',
-    iconBg: 'bg-amber-100',
-    icon: Clock,
-  },
-  // Distinct from the other pending states: this one is back in the
-  // drafter's own court, not awaiting anyone else's review.
-  CHANGES_REQUESTED: {
-    labelKey: 'dataspace.publicationDetail.statusChangesRequested',
-    cls: 'bg-amber-50 text-amber-700 border border-amber-200',
-    iconBg: 'bg-amber-100',
-    icon: Pencil,
-  },
-  APPROVED: {
-    labelKey: 'dataspace.publicationDetail.statusLive',
-    cls: 'bg-primary-50 text-primary-700 border border-primary-200',
-    iconBg: 'bg-primary/15',
-    icon: CheckCircle2,
-  },
-  REJECTED: {
-    labelKey: 'dataspace.publicationDetail.statusRejected',
-    cls: 'bg-red-50 text-red-700 border border-red-200',
-    iconBg: 'bg-red-100',
-    icon: XCircle,
-  },
-  DATASPACE_REFUSED: {
-    labelKey: 'dataspace.publicationDetail.statusRefusedByDataspace',
-    cls: 'bg-orange-50 text-orange-700 border border-orange-200',
-    iconBg: 'bg-orange-100',
-    icon: ShieldAlert,
-  },
-  REVOKED: {
-    labelKey: 'dataspace.publicationDetail.statusRevoked',
-    cls: 'bg-gray-50 text-gray-600 border border-gray-200',
-    iconBg: 'bg-gray-200',
-    icon: Ban,
-  },
-};
-
-function PublicationStatusChip({
-  status,
-  visibility,
-}: {
-  status: PublicationStatus;
-  visibility?: Visibility;
-}) {
-  const { t } = useTranslation();
-  const s = PUBLICATION_STATUS_STYLE[status];
-  const Icon = s.icon;
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <span
-        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${s.cls}`}
-      >
-        <span
-          className={`inline-flex items-center justify-center rounded-full p-0.5 ${s.iconBg}`}
-        >
-          <Icon className="h-3 w-3 flex-shrink-0" />
-        </span>
-        {t(s.labelKey)}
-      </span>
-      {status === 'APPROVED' && visibility === 'UNLISTED' && (
-        <span className="text-[11px] text-[#6b7280] italic">
-          {t('dataspace.publicationDetail.unlistedBadge')}
-        </span>
-      )}
-    </span>
-  );
-}
-
-const TRANSFER_STATUS_STYLE: Record<
-  TransferStatus,
-  { labelKey: string; cls: string; iconBg: string; icon: typeof Clock }
-> = {
-  REQUESTED: {
-    labelKey: 'dataspace.publicationDetail.transferStatusAwaitingReview',
-    cls: 'bg-blue-50 text-blue-700 border border-blue-200',
-    iconBg: 'bg-blue-100',
-    icon: Clock,
-  },
-  AWAITING_DELIVERY: {
-    labelKey: 'dataspace.publicationDetail.transferStatusApproved',
-    cls: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-    iconBg: 'bg-emerald-100',
-    icon: CheckCircle2,
-  },
-  DECLINED: {
-    labelKey: 'dataspace.publicationDetail.transferStatusDeclined',
-    cls: 'bg-gray-50 text-gray-600 border border-gray-200',
-    iconBg: 'bg-gray-200',
-    icon: Ban,
-  },
-  ERROR: {
-    labelKey: 'dataspace.publicationDetail.transferStatusError',
-    cls: 'bg-red-50 text-red-700 border border-red-200',
-    iconBg: 'bg-red-100',
-    icon: AlertCircle,
-  },
-};
-
-function TransferStatusChip({ status }: { status: TransferStatus }) {
-  const { t } = useTranslation();
-  const s = TRANSFER_STATUS_STYLE[status];
-  const Icon = s.icon;
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${s.cls}`}
-    >
-      <span
-        className={`inline-flex items-center justify-center rounded-full p-0.5 ${s.iconBg}`}
-      >
-        <Icon className="h-3 w-3 flex-shrink-0" />
-      </span>
-      {t(s.labelKey)}
-    </span>
-  );
-}
 
 function PolicySummary({ policy }: { policy: PolicyTemplate }) {
   const { t } = useTranslation();
@@ -342,7 +201,7 @@ export default function PublicationDetailView() {
         title={publication.dataProductName}
         subtitle={
           <span className="inline-flex items-center gap-2">
-            <PublicationStatusChip
+            <PublicationStatusBadge
               status={publication.status}
               visibility={publication.visibility}
             />
@@ -661,7 +520,7 @@ export default function PublicationDetailView() {
               {
                 key: 'status',
                 header: t('dataspace.publicationDetail.requestStatusColumn'),
-                render: (t) => <TransferStatusChip status={t.status} />,
+                render: (t) => <TransferStatusBadge status={t.status} />,
               },
             ]}
           />

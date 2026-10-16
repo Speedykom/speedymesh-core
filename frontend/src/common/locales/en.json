@@ -1950,14 +1950,6 @@
         "status": "Status",
         "actions": "Actions"
       },
-      "status": {
-        "awaitingReview": "Awaiting review",
-        "changesRequested": "Changes requested",
-        "approved": "Approved",
-        "rejected": "Rejected",
-        "refusedByDataspace": "Refused by dataspace",
-        "revoked": "Revoked"
-      },
       "actions": {
         "view": "View",
         "review": "Review"
@@ -2029,14 +2021,6 @@
         "submitted": "Submitted",
         "status": "Status",
         "actions": "Actions"
-      },
-      "status": {
-        "awaitingReview": "Awaiting review",
-        "changesRequested": "Changes requested",
-        "approved": "Approved",
-        "rejected": "Rejected",
-        "refusedByDataspace": "Refused by dataspace",
-        "revoked": "Revoked"
       },
       "actions": {
         "view": "View",
@@ -2226,10 +2210,6 @@
       "policyClauseMay": "May",
       "policyClauseMustNot": "Must not",
       "policyClauseMust": "Must",
-      "requestStatusPendingProviderReview": "Provider reviewing",
-      "requestStatusAgreementSigned": "Agreement signed",
-      "requestStatusDeclined": "Declined",
-      "requestStatusError": "Error",
       "credentialVerifiedLabel": "Verified member",
       "credentialVerifiedDescription": "This organization holds a valid dataspace credential issued by the trust anchor.",
       "credentialExpiredLabel": "Credential expired",
@@ -2341,13 +2321,6 @@
       "noDataProductsDescription": "Your teams don't have any data products you can share in a dataspace yet."
     },
     "publicationsList": {
-      "statusPendingApproval": "Pending approval",
-      "statusChangesRequested": "Changes requested",
-      "statusLive": "Live",
-      "statusRejected": "Rejected",
-      "statusRefusedByDataspace": "Refused by dataspace",
-      "statusRevoked": "Revoked",
-      "unlistedTag": "unlisted",
       "filterAll": "All",
       "filterPendingApproval": "Pending approval",
       "filterLiveListed": "Live (listed)",
@@ -2509,17 +2482,6 @@
       "welcomeTitle": "Welcome to your dataspace"
     },
     "publicationDetail": {
-      "statusPendingApproval": "Pending approval",
-      "statusChangesRequested": "Changes requested",
-      "statusLive": "Live",
-      "statusRejected": "Rejected",
-      "statusRefusedByDataspace": "Refused by dataspace",
-      "statusRevoked": "Revoked",
-      "unlistedBadge": "unlisted",
-      "transferStatusAwaitingReview": "Awaiting your review",
-      "transferStatusApproved": "Approved",
-      "transferStatusDeclined": "Declined",
-      "transferStatusError": "Error",
       "policyClauseMay": "May",
       "policyClauseMustNot": "Must not",
       "policyClauseMust": "Must",
@@ -2582,6 +2544,22 @@
       "cancelSubmissionConfirmTitle": "Cancel this submission?",
       "cancelSubmissionConfirmMessage": "This publication will be withdrawn from the approval queue. You can start a new submission at any time.",
       "keepItButton": "Keep it"
+    },
+    "status": {
+      "pendingTeamReview": "Team review",
+      "pendingOrganizationReview": "Organization review",
+      "changesRequested": "Changes requested",
+      "live": "Live",
+      "rejected": "Rejected",
+      "refusedByDataspace": "Refused by dataspace",
+      "revoked": "Revoked",
+      "unlisted": "unlisted",
+      "transferAwaitingReview": "Awaiting your review",
+      "transferApproved": "Approved",
+      "transferDeclined": "Declined",
+      "requestProviderReviewing": "Provider reviewing",
+      "requestAgreementInPlace": "Agreement in place",
+      "transferError": "Error"
     }
   },
   "days": {

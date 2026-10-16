@@ -71,3 +71,21 @@ export interface HopResponse {
   container: HopContainer;
   hop_web_ui_url: string;
 }
+
+/** A test run of the pipeline the wizard is about to create (backend sample_run.py). */
+export interface TestRunColumn {
+  name: string;
+  /** The Parquet type, such as string, int64, double or timestamp[ms, tz=UTC]. */
+  type: string;
+  empty: number;
+}
+
+export interface TestRunState {
+  status: 'waiting' | 'running' | 'passed' | 'failed' | 'timed_out';
+  rowCount?: number;
+  columns?: TestRunColumn[];
+  rows?: Record<string, string | number | boolean | null>[];
+  /** A template's named reason, such as FHIR_PAGE_LIMIT, when it failed. */
+  reason?: string | null;
+  message?: string;
+}

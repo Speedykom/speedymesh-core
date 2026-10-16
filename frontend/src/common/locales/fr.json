@@ -1822,6 +1822,8 @@
     "copyLogs": "Copier les journaux (logs)"
   },
   "dataProductExecution": {
+    "lastRunFailed": "Dernière exécution échouée : {{problem}}",
+    "showLog": "Voir le journal",
     "controlProcess": "Contrôlez le processus d'exécution:",
     "executionDate": "Date d'exécution",
     "executionSummary": "Résumé d'exécution",
@@ -3155,6 +3157,31 @@
     "YESTERDAY": "HIER"
   },
   "pipeline": {
+    "testRun": {
+      "title": "Exécution de test",
+      "hint": "Exécute ce pipeline sur les 20 premières lignes, sans rien enregistrer.",
+      "needsSettings": "Choisissez une connexion enregistrée et complétez les réglages pour les tester.",
+      "run": "Tester",
+      "again": "Relancer",
+      "couldNotStart": "L'exécution de test n'a pas pu démarrer. Réessayez.",
+      "lost": "Le résultat de l'exécution de test n'a pas pu être lu. Relancez-la.",
+      "waiting": "En attente d'un créneau libre…",
+      "running": "Lecture des premières lignes de la source…",
+      "outdated": "Les réglages ont changé depuis ce test. Relancez-le pour voir le nouveau résultat.",
+      "passedFirst": "Test réussi. Voici les {{number}} premières lignes.",
+      "passedAll": "Test réussi. La source contient {{number}} lignes.",
+      "empty": "{{number}} vides",
+      "failure": {
+        "config": "Un réglage ne peut pas être utilisé",
+        "auth": "Les informations de connexion sont incomplètes",
+        "http": "La source a répondu par une erreur",
+        "invalid": "La réponse ne correspond pas à ce qu'attend le pipeline",
+        "limit": "Trop de données pour une exécution",
+        "empty": "Aucune ligne n'a été renvoyée",
+        "size": "Le fichier est trop volumineux",
+        "other": "Le pipeline s'est arrêté"
+      }
+    },
     "actionSuccess": {
       "create": "Pipeline créé",
       "delete": "Pipeline supprimé",

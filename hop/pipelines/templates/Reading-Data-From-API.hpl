@@ -179,6 +179,9 @@ function fail(code, message) {
   throw new Error(code + ": " + message);
 }
 
+// A test run from the pipeline wizard sets SM_SAMPLE_ROWS: the step then
+// stops after that many rows instead of reading every page.
+var SAMPLE_ROWS = parseInt(String(getVariable("SM_SAMPLE_ROWS", "") || "0"), 10) || 0;
 var CONNECT_TIMEOUT_SECONDS = 30;
 var REQUEST_TIMEOUT_SECONDS = 120;
 var ROW_JSON = "row_json";
@@ -555,6 +558,10 @@ while (url) {
         fail("API_INVALID_RESPONSE", "the next page points at another host");
       }
     }
+  }
+  if (SAMPLE_ROWS &gt; 0 &amp;&amp; records.length &gt;= SAMPLE_ROWS) {
+    records = records.slice(0, SAMPLE_ROWS);
+    url = null;
   }
 }
 

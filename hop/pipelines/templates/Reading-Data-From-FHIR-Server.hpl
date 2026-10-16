@@ -144,7 +144,10 @@ function fail(code, message) {
   throw new Error(code + ": " + message);
 }
 
-var PAGE_SIZE = 500;
+// A test run from the pipeline wizard sets SM_SAMPLE_ROWS: the step then
+// stops after that many rows instead of reading every page.
+var SAMPLE_ROWS = parseInt(String(getVariable("SM_SAMPLE_ROWS", "") || "0"), 10) || 0;
+var PAGE_SIZE = SAMPLE_ROWS &gt; 0 ? Math.min(500, SAMPLE_ROWS) : 500;
 var CONNECT_TIMEOUT_SECONDS = 30;
 var REQUEST_TIMEOUT_SECONDS = 120;
 var BASE_COLUMNS = ["resource_type", "id", "last_updated", "resource_json"];
@@ -393,6 +396,10 @@ while (url) {
     if (links[l].relation === "next" &amp;&amp; links[l].url) {
       url = String(links[l].url);
     }
+  }
+  if (SAMPLE_ROWS &gt; 0 &amp;&amp; records.length &gt;= SAMPLE_ROWS) {
+    records = records.slice(0, SAMPLE_ROWS);
+    url = null;
   }
   if (url &amp;&amp; originOf(url) !== origin) {
     fail("FHIR_INVALID_RESPONSE", "the server's next page points at another host");

@@ -1,5 +1,6 @@
 from django.urls import path
 
+from .sample_run_views import PipelineTestRunDetailView, PipelineTestRunView
 from .views import (
     DHIS2View,
     MergePipelineCreateView,
@@ -16,6 +17,8 @@ from .views import (
 urlpatterns = [
     path("", PipelineListView.as_view()),
     path("check-name/", PipelineCheckNameView.as_view()),
+    path("test-run/", PipelineTestRunView.as_view()),
+    path("test-run/<uuid:run_id>/", PipelineTestRunDetailView.as_view()),
     path("<str:name>", PipelineDetailView.as_view()),
     path("upload/", PipelineUploadView.as_view()),
     path("upload-external-files/", PipelineUploadExternalFilesView.as_view()),

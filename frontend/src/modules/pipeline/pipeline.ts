@@ -7,6 +7,7 @@ import type {
   PipelineData,
   PipelineDeleteRequest,
   TemplateList,
+  TestRunState,
 } from './interface';
 import { processApi } from '../process/process';
 import { errorMetadata, logger } from '@/common/utils/logger';
@@ -60,6 +61,15 @@ export const pipelineApi = createApi({
     }),
     templates: builder.query<TemplateList, string>({
       query: (query) => `/hop/${query}`,
+    }),
+    startTestRun: builder.mutation<
+      { id: string; status: TestRunState['status'] },
+      Record<string, unknown>
+    >({
+      query: (body) => ({ url: '/pipeline/test-run/', method: 'POST', body }),
+    }),
+    getTestRun: builder.query<TestRunState, string>({
+      query: (id) => `/pipeline/test-run/${id}/`,
     }),
     createPipeline: builder.mutation<any, string | Record<string, any>>({
       query: (body) => ({
@@ -205,6 +215,8 @@ export const {
   useUploadExternalFilesMutation,
   useUpdatePipelineMutation,
   useGetAllTemplatesQuery,
+  useStartTestRunMutation,
+  useGetTestRunQuery,
   useUploadTemplateMutation,
   useDeletePipelineMutation,
   useGetRessourcesMutation,

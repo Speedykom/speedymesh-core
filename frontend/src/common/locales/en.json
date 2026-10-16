@@ -1822,6 +1822,8 @@
     "copyLogs": "Copy Logs"
   },
   "dataProductExecution": {
+    "lastRunFailed": "Last run failed: {{problem}}",
+    "showLog": "Show the log",
     "controlProcess": "Control the execution process:",
     "executionDate": "Execution Date",
     "executionSummary": "Execution Summary",
@@ -3226,6 +3228,31 @@
     "YESTERDAY": "YESTERDAY"
   },
   "pipeline": {
+    "testRun": {
+      "title": "Test run",
+      "hint": "Runs this pipeline on the first 20 rows, without saving anything.",
+      "needsSettings": "Choose a saved connection and complete the settings to test them.",
+      "run": "Test run",
+      "again": "Run again",
+      "couldNotStart": "The test run could not start. Try again.",
+      "lost": "The test run's result could not be read. Run it again.",
+      "waiting": "Waiting for a free slot…",
+      "running": "Reading the first rows from the source…",
+      "outdated": "The settings changed since this test. Run it again to see the new result.",
+      "passedFirst": "Test run passed. These are the first {{number}} rows.",
+      "passedAll": "Test run passed. The source has {{number}} rows.",
+      "empty": "{{number}} empty",
+      "failure": {
+        "config": "A setting can't be used",
+        "auth": "The sign-in settings are incomplete",
+        "http": "The source answered with an error",
+        "invalid": "The answer isn't what the pipeline expects",
+        "limit": "Too much data for one run",
+        "empty": "No rows came back",
+        "size": "The file is too large",
+        "other": "The pipeline stopped"
+      }
+    },
     "actionSuccess": {
       "create": "Pipeline Created",
       "delete": "Pipeline Deleted",

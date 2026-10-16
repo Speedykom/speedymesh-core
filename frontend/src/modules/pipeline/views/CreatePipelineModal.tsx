@@ -48,6 +48,7 @@ import { branding } from '@/common/config/branding';
 import Tabs from '@/common/components/ui/Tabs';
 import { periods } from '@/common/utils/dhis2';
 import type { Template, Period, Unit } from '../interface';
+import TestRunPanel from '../components/TestRunPanel';
 import Button from '@/common/components/ui/Button';
 import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 import Link from 'next/link';
@@ -735,22 +736,17 @@ export const CreatePipelineModal = ({
     onClose();
   };
 
-  const onFinish = () => {
-    setSubmitError(null);
-    if (!validateForm()) return;
-    const payload: any = {
-      name: formData.name,
-      description: formData.description,
-      template: selectedTemplate!.name,
-    };
+  // The source fields Create sends for the chosen template; the test run
+  // sends the same, so it runs exactly the pipeline Create would save.
+  const sourceFields = (): Record<string, unknown> => {
     if (fileFromConnection) {
-      Object.assign(payload, {
+      return {
         connectionId: fileSource.connectionId,
         fileDelimiter: fileSource.delimiter,
         fileColumns: serializeFileColumns(fileSource.columns),
-      });
+      };
     } else if (apiFromConnection) {
-      Object.assign(payload, {
+      return {
         connectionId: apiSource.connectionId,
         apiPath: apiSource.path.trim(),
         apiQuery: encodeQuerySpaces(apiSource.query),
@@ -763,40 +759,68 @@ export const CreatePipelineModal = ({
         apiPageSize: apiSource.pageSize.trim(),
         apiPageStart: apiSource.pageStart.trim(),
         apiColumns: serializeApiColumns(apiSource.columns),
-      });
+      };
     } else if (fhirFromConnection) {
-      Object.assign(payload, {
+      return {
         connectionId: fhirSource.connectionId,
         fhirResource: fhirSource.resource,
         fhirSearch: fhirSource.search.trim(),
         fhirColumns: serializeColumns(fhirSource.columns),
-      });
+      };
     } else if (isDHIS2 && savedConnection) {
-      Object.assign(payload, {
+      return {
         connectionId: savedConnection.id,
         orgUnitLevel: formData.orgUnitLevel,
         period: formData.period,
         dataElements: formData.dataElements,
-      });
+      };
     } else if (isDHIS2) {
-      Object.assign(payload, {
+      return {
         urlName: formData.urlName,
         userName: formData.userName,
         password: formData.password,
         orgUnitLevel: formData.orgUnitLevel,
         period: formData.period,
         dataElements: formData.dataElements,
-      });
+      };
     } else if (isCohis) {
-      Object.assign(payload, {
+      return {
         cohisToken: cohisConfig.token,
         cohisDatasets: selectedCohisDatasets,
         cohisDataset:
           selectedCohisDatasets.length > 0
             ? selectedCohisDatasets[0]
             : undefined,
-      });
+      };
     }
+    return {};
+  };
+
+  // A test run reads through a saved connection, so it needs one and
+  // settings the backend would accept.
+  const testable =
+    (fileFromConnection && fileSourceIsValid(fileSource)) ||
+    (apiFromConnection && apiSourceIsValid(apiSource)) ||
+    (fhirFromConnection && fhirSourceIsValid(fhirSource)) ||
+    (isDHIS2 &&
+      !!savedConnection &&
+      formData.dataElements.length > 0 &&
+      !!formData.period &&
+      !!formData.orgUnitLevel);
+  const testRequest =
+    testable && selectedTemplate
+      ? { template: selectedTemplate.name, ...sourceFields() }
+      : null;
+
+  const onFinish = () => {
+    setSubmitError(null);
+    if (!validateForm()) return;
+    const payload: any = {
+      name: formData.name,
+      description: formData.description,
+      template: selectedTemplate!.name,
+      ...sourceFields(),
+    };
     addPipeline(payload).then((res: any) => {
       if (res.error) {
         // The live check above (nameHasError, gated in validateForm) is
@@ -1323,6 +1347,12 @@ export const CreatePipelineModal = ({
                   onDatasetSelect={setSelectedCohisDatasets}
                 />
               </div>
+            </div>
+          )}
+
+          {(isDHIS2 || isFHIR || isAPI || isWebFile) && (
+            <div className="border-t border-tremor-border pt-4">
+              <TestRunPanel request={testRequest} />
             </div>
           )}
         </div>

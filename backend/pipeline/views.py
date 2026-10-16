@@ -24,7 +24,6 @@ from rest_framework.views import APIView
 from connection.connectors.dhis2 import PASSWORD_VARIABLE as DHIS2_PASSWORD_VARIABLE
 from connection.connectors.dhis2 import USERNAME_VARIABLE as DHIS2_USERNAME_VARIABLE
 from connection.services import CONNECTION_PARAMETER
-from connection.services import variable_key as connection_variable_key
 from connection.services import variable_name as connection_variable_name
 from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_product.models import DataProduct
@@ -46,14 +45,12 @@ from utils.ssrf_guard import UnsafeURLError, validate_allowlisted_https_url
 from utils.update_hpl_file import (
     dhis2_api_root,
     set_pipeline_parameter,
-    update_api_template,
     update_cohis_pipeline_template,
-    update_fhir_template,
     update_hpl_file_data,
-    update_web_file_template,
 )
 from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
 
+from . import template_fill
 from .external_files import external_files_prefix
 from .models import Pipeline
 from .validator import check_pipeline_validity
@@ -66,9 +63,9 @@ HOP_ENCRYPTED_PASSWORD = re.compile(r"Encrypted [0-9a-zA-Z]+")
 PIPELINES_BUCKET = "pipelines"
 
 
-FHIR_TEMPLATE = "Reading-Data-From-FHIR-Server.hpl"
-API_TEMPLATE = "Reading-Data-From-API.hpl"
-WEB_FILE_TEMPLATE = "Reading-CSV-From-Web-Address.hpl"
+FHIR_TEMPLATE = template_fill.FHIR_TEMPLATE
+API_TEMPLATE = template_fill.API_TEMPLATE
+WEB_FILE_TEMPLATE = template_fill.WEB_FILE_TEMPLATE
 
 
 def _saved_connection(user_id, connection_id, connector_type, label):
@@ -720,46 +717,10 @@ class PipelineListView(APIView):
             # the parameters and the columns are written, the login stays a
             # run-time variable.
             if fhir_url or api_url or file_url:
-                key = connection_variable_key(saved_connection.id)
-                if fhir_url:
+                address = fhir_url or api_url or file_url
 
-                    def fill(xml):
-                        return update_fhir_template(
-                            xml,
-                            request.data.get("fhirResource"),
-                            search=request.data.get("fhirSearch") or "",
-                            columns=request.data.get("fhirColumns") or "",
-                            base_url=fhir_url,
-                            connection_key=key,
-                        )
-                elif api_url:
-
-                    def fill(xml):
-                        return update_api_template(
-                            xml,
-                            path=request.data.get("apiPath") or "",
-                            query=request.data.get("apiQuery") or "",
-                            rows_path=request.data.get("apiRowsPath") or "",
-                            next_path=request.data.get("apiNextPath") or "",
-                            columns=request.data.get("apiColumns") or "",
-                            base_url=api_url,
-                            connection_key=key,
-                            paging=request.data.get("apiPaging") or "",
-                            page_param=request.data.get("apiPageParam") or "",
-                            size_param=request.data.get("apiSizeParam") or "",
-                            page_size=str(request.data.get("apiPageSize") or ""),
-                            page_start=str(request.data.get("apiPageStart") or ""),
-                        )
-                else:
-
-                    def fill(xml):
-                        return update_web_file_template(
-                            xml,
-                            file_url,
-                            delimiter=request.data.get("fileDelimiter") or "auto",
-                            columns=request.data.get("fileColumns") or "",
-                            connection_key=key,
-                        )
+                def fill(xml):
+                    return template_fill.fill(template, xml, request.data, saved_connection, address)
 
                 refusal = _fill_from_connection(pipeline, user_id, name, hpl_file_path, fill, saved_connection)
                 if refusal is not None:

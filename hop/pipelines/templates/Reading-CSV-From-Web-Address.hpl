@@ -139,6 +139,9 @@ function fail(code, message) {
   throw new Error(code + ": " + message);
 }
 
+// A test run from the pipeline wizard sets SM_SAMPLE_ROWS: the step then
+// stops after that many rows instead of reading every page.
+var SAMPLE_ROWS = parseInt(String(getVariable("SM_SAMPLE_ROWS", "") || "0"), 10) || 0;
 var CONNECT_TIMEOUT_SECONDS = 30;
 var REQUEST_TIMEOUT_SECONDS = 300;
 var MAX_REDIRECTS = 5;
@@ -441,6 +444,7 @@ for (var k = 0; k &lt; columns.length; k++) {
 
 var records = [];
 for (var r = 1; r &lt; lines.length; r++) {
+  if (SAMPLE_ROWS &gt; 0 &amp;&amp; records.length &gt;= SAMPLE_ROWS) break;
   var line = lines[r];
   // A trailing empty line is not a row.
   if (line.length === 1 &amp;&amp; line[0] === "") continue;

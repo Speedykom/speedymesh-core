@@ -22,6 +22,7 @@ import {
 import { DagDetails } from '@/modules/process/interface';
 import { useState, useEffect } from 'react';
 import TaskLogModal from '@/modules/process/components/TaskLogModal';
+import RunFailureNotice from '@/modules/process/components/RunFailureNotice';
 import Button from '@/common/components/ui/Button';
 
 const formatDate = (dateString?: string) => {
@@ -138,6 +139,9 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
     setSelectedTask(null);
   };
 
+  // The latest run's first failed task, whose log may say why.
+  const failedTask = sortedTasks.find((task) => task.state === 'failed');
+
   return (
     <div className="flex flex-col">
       <div className="flex items-center justify-between mb-4">
@@ -148,6 +152,16 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
 
       <div className="flex flex-grow">
         <div className="w-2/3">
+          {latestDagRunId && failedTask && (
+            <div className="mb-3">
+              <RunFailureNotice
+                dag_id={processId}
+                dag_run_id={latestDagRunId}
+                task_id={failedTask.task_id}
+                onShowLog={() => handleLogClick(failedTask.task_id)}
+              />
+            </div>
+          )}
           {!latestDagRunId ? (
             <div className="flex items-center justify-center h-40 text-gray-500">
               {t('dataProductExecution.noExecutionData') ||

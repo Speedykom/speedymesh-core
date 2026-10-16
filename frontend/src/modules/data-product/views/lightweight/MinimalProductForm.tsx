@@ -9,6 +9,7 @@ import Input from '@/common/components/ui/Input/Input';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
 import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
+import AccessTypeSelector from '../../components/AccessTypeSelector';
 
 interface MinimalProductFormProps {
   formData: {
@@ -16,6 +17,7 @@ interface MinimalProductFormProps {
     description: { purpose: string; limitations: string; usage: string };
     tags: string[];
     domain: string;
+    access_type: string;
     scheduleInterval: string;
     scheduleDate: Date | undefined;
   };
@@ -407,6 +409,22 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
             data-testid="product-tag-create-error"
           />
         )}
+      </div>
+
+      {/* Who can see the product */}
+      <div>
+        <label className="block text-[13px] font-medium text-ink mb-1.5">
+          {t('dataProduct.add.accessType')}{' '}
+          <span className="text-red-500">*</span>
+        </label>
+        <p className="mb-2 text-[12px] leading-snug text-muted">
+          {t('lightweightProduct.productStep.accessTypeHelp')}
+        </p>
+        <AccessTypeSelector
+          current={null}
+          value={formData.access_type}
+          onChange={(type) => handleInputChange('access_type', type)}
+        />
       </div>
     </div>
   );

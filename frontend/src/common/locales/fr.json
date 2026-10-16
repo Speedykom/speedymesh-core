@@ -1358,6 +1358,12 @@
     "tags": "Étiquettes",
     "add": {
       "accessType": "Type d'accès",
+      "publicConfirm": {
+        "title": "Créer ce produit en public ?",
+        "message": "\"{{name}}\" sera visible par tout le monde sur la plateforme dès sa création. Un produit public ne peut jamais redevenir réservé à l'équipe ou privé.",
+        "warning": "Cette action est irréversible.",
+        "confirm": "Oui, le créer en public"
+      },
       "addNewTag": "Ajouter un nouveau Tag",
       "description": "Description",
       "descriptionPurposePlaceholder": "Décrivez l'objectif de ce produit de données...",
@@ -2810,6 +2816,7 @@
       "noResults": "Aucun pipeline trouvé"
     },
     "productStep": {
+      "accessTypeHelp": "Choisissez qui peut voir ce produit. Vous pourrez l'ouvrir à plus de monde plus tard, mais jamais à moins de monde.",
       "addNewTag": "Ajouter un tag",
       "description": "Description",
       "descriptionPlaceholder": "Entrez une brève description...",

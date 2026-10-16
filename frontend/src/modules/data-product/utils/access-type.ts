@@ -31,6 +31,13 @@ export const ACCESS_TYPES: Record<AccessType, AccessTypeSettings> = {
   },
 };
 
+/**
+ * What a product made in a creation flow starts as: the narrowest type, so a
+ * product only becomes public when the user picks it. Access can be widened
+ * later but never narrowed, so the safe choice is the one to start from.
+ */
+export const DEFAULT_NEW_ACCESS_TYPE: AccessType = 'private';
+
 /** The access type named by a data product's `access_type`, or null for anything else. */
 export function parseAccessType(
   value: string | null | undefined

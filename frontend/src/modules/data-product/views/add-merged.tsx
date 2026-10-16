@@ -31,6 +31,8 @@ import MergeStep from './lightweight/MergeStep';
 import WireStep from './lightweight/WireStep';
 import MinimalContractForm from './lightweight/MinimalContractForm';
 import MinimalProductForm from './lightweight/MinimalProductForm';
+import PublicOnCreateConfirmation from '../components/PublicOnCreateConfirmation';
+import { DEFAULT_NEW_ACCESS_TYPE, parseAccessType } from '../utils/access-type';
 import {
   isAlreadyMergedUnderThisName,
   resolveOrphanedPipelineName,
@@ -169,6 +171,7 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
   );
   const [supersetRootUrl, setSupersetRootUrl] = useState<string | null>(null);
   const [isDone, setIsDone] = useState(false);
+  const [confirmPublic, setConfirmPublic] = useState(false);
 
   const initialState = {
     name: '',
@@ -177,6 +180,7 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
     organization: '',
     tags: [] as string[],
     domain: '',
+    access_type: DEFAULT_NEW_ACCESS_TYPE as string,
     scheduleDate: undefined as Date | undefined,
     scheduleInterval: '',
     pipelineData: {
@@ -694,7 +698,8 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
         output_ports: [{ dataContractId: contractIdToUse }],
         input_ports: {},
         consumers: 'default_consumer',
-        access_type: 'public',
+        access_type:
+          parseAccessType(formData.access_type) ?? DEFAULT_NEW_ACCESS_TYPE,
       };
 
       let createdId = createdDataProductId;
@@ -771,215 +776,240 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
     }
   };
 
+  // A product that would be created as public asks first: that cannot be
+  // undone. The form is checked before asking, so the question only comes
+  // when the product would really be created.
+  const handlePublish = () => {
+    if (formData.access_type !== 'public') {
+      handleSubmit();
+      return;
+    }
+    setFormError('');
+    if (!validateDetailsStep()) return;
+    setConfirmPublic(true);
+  };
+
   return (
-    <EntityModal
-      isOpen={isOpen}
-      onClose={handleOnClose}
-      title={t('dataProductMerge.wizardTitle', 'Merge Data Products')}
-      steps={STEPS}
-      currentStep={isDone ? STEPS.length : currentStep}
-      visitedSteps={visitedSteps}
-      isStepValid={isStepValid}
-      onStepClick={isDone ? () => {} : setCurrentStep}
-      onPrevious={() => setCurrentStep((s) => s - 1)}
-      onNext={handleNext}
-      onSubmit={handleSubmit}
-      previousLabel={t('createProduct.prev')}
-      nextLabel={
-        currentStep === 0
-          ? isMerging
-            ? t('mergeDataProductModal.merging')
-            : t('mergeDataProductModal.merge')
-          : t('dataProduct.add.nextButton')
-      }
-      submitLabel={
-        isSubmitting
-          ? t('addLightweightProduct.publishing')
-          : t('addLightweightProduct.publish')
-      }
-      cancelLabel={t('common.cancel')}
-      isSubmitDisabled={
-        !isStepValid(1) || !isStepValid(3) || isSubmitting || isNameChecking
-      }
-      isSubmitting={isSubmitting}
-      hideFooter={isDone}
-      error={formError}
-      data-testid="merged-add-panel"
-      closeTestId="merged-add-close"
-      prevTestId="wizard-prev"
-      nextTestId="wizard-next"
-      cancelTestId="wizard-cancel"
-      submitTestId="wizard-publish"
-    >
-      <div>
-        {Object.keys(errors).length > 0 && !isDone && (
-          <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-[10px]">
-            <p className="text-[12px] font-semibold text-red-700 mb-1.5">
-              {t(
-                'addLightweightProduct.errors.formHasErrors',
-                'Please fix the following errors:'
-              )}
-            </p>
-            <ul className="space-y-0.5">
-              {Object.values(errors).map((msg, i) => (
-                <li
-                  key={i}
-                  className="text-[12px] text-red-600 flex items-start gap-1.5"
-                >
-                  <span className="mt-1 w-1 h-1 rounded-full bg-red-500 flex-shrink-0" />
-                  {msg}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {currentStep === 0 && !isDone && (
-          <MergeStep
-            selectedProducts={selectedProducts}
-            pipelineName={formData.pipelineData.name}
-            onPipelineNameChange={(name) =>
-              handleInputChange('pipelineData', {
-                ...formData.pipelineData,
-                name,
-                saved: false,
-                // A previous wire check was for the old pipeline (or none
-                // yet) — never carry it over to a name that hasn't been
-                // merged, let alone wired, under this identity.
-                wired: false,
-              })
-            }
-            isMerging={isMerging}
-            errors={errors}
-          />
-        )}
-
-        {currentStep === 1 && !isDone && (
-          <WireStep
-            pipelineName={formData.pipelineData.name}
-            isWired={formData.pipelineData.wired}
-            isChecking={isCheckingWire}
-            hasChecked={hasCheckedWire}
-            checkText={wireCheckText}
-            onCheck={runWireCheck}
-          />
-        )}
-
-        {currentStep === 2 && !isDone && (
-          <MinimalContractForm
-            contractData={formData.contractData}
-            onChange={(contractData) =>
-              handleInputChange('contractData', contractData)
-            }
-            errors={{
-              ...errors,
-              ...(contractNameHasError &&
-              contractNameCheck &&
-              !errors.contractName
-                ? {
-                    contractName: t(
-                      'addLightweightProduct.errors.contractNameAlreadyExists'
-                    ),
-                  }
-                : {}),
-            }}
-            isContractNameChecking={isContractNameChecking}
-            existingContractId={selectedExistingContractId ?? undefined}
-            onSelectExistingContract={setSelectedExistingContractId}
-          />
-        )}
-
-        {currentStep === 3 && !isDone && (
-          <MinimalProductForm
-            formData={formData as any}
-            handleInputChange={handleInputChange}
-            errors={{
-              ...errors,
-              ...(nameHasError && nameCheck && !errors.name
-                ? {
-                    name: t('addLightweightProduct.errors.nameAlreadyExists'),
-                  }
-                : {}),
-            }}
-            domains={domainsData || []}
-            isNameChecking={isNameChecking}
-            teamName={formData.teamData.name}
-            isTeamsBusy={isTeamsBusy}
-            teamsError={!!teamsError}
-            onRetryTeam={refetchTeams}
-          />
-        )}
-
-        {isDone && (
-          <div className="py-8 flex flex-col items-center text-center">
-            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-              <Check className="w-8 h-8 text-primary" />
-            </div>
-            <h3 className="text-[18px] font-semibold text-ink mb-2">
-              {t('addLightweightProduct.confirmStepTitle')}
-            </h3>
-            <p className="text-[13px] text-muted mb-6 max-w-sm">
-              {t('addLightweightProduct.confirmStepMessage')}
-            </p>
-
-            <div className="w-full max-w-md grid grid-cols-2 gap-3 mb-6 text-left">
-              {[
-                {
-                  label: t('addLightweightProduct.labels.productName'),
-                  value: formData.name,
-                },
-                {
-                  label: t('addLightweightProduct.labels.pipelineName'),
-                  value: formData.pipelineData?.name,
-                },
-                {
-                  label: t('addLightweightProduct.labels.contractName'),
-                  value: formData.contractData?.name,
-                },
-                {
-                  label: t('addLightweightProduct.labels.scheduleInterval'),
-                  value: formData.scheduleInterval,
-                },
-              ].map(({ label, value }) => (
-                <div
-                  key={label}
-                  className="px-3 py-2.5 bg-primary/5 rounded-[8px] border border-primary/10"
-                >
-                  <p className="text-[11px] text-muted mb-0.5">{label}</p>
-                  <p className="text-[13px] font-medium text-ink truncate">
-                    {value || '—'}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-3">
-              <button
-                onClick={handleOnClose}
-                className="px-4 py-2 text-[13px] font-medium text-muted bg-white border border-hairline rounded-[8px] hover:border-ink/20 transition-colors"
-                data-testid="wizard-close"
-              >
-                {t('common.close')}
-              </button>
-              {supersetRootUrl && (
-                <AllModuleGate modules={['dashboards', 'charts']}>
-                  <a
-                    href={supersetRootUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium bg-primary text-white rounded-[8px] hover:bg-primary-hover transition-colors"
-                    data-testid="wizard-open-superset"
+    <>
+      <EntityModal
+        isOpen={isOpen}
+        onClose={handleOnClose}
+        title={t('dataProductMerge.wizardTitle', 'Merge Data Products')}
+        steps={STEPS}
+        currentStep={isDone ? STEPS.length : currentStep}
+        visitedSteps={visitedSteps}
+        isStepValid={isStepValid}
+        onStepClick={isDone ? () => {} : setCurrentStep}
+        onPrevious={() => setCurrentStep((s) => s - 1)}
+        onNext={handleNext}
+        onSubmit={handlePublish}
+        previousLabel={t('createProduct.prev')}
+        nextLabel={
+          currentStep === 0
+            ? isMerging
+              ? t('mergeDataProductModal.merging')
+              : t('mergeDataProductModal.merge')
+            : t('dataProduct.add.nextButton')
+        }
+        submitLabel={
+          isSubmitting
+            ? t('addLightweightProduct.publishing')
+            : t('addLightweightProduct.publish')
+        }
+        cancelLabel={t('common.cancel')}
+        isSubmitDisabled={
+          !isStepValid(1) || !isStepValid(3) || isSubmitting || isNameChecking
+        }
+        isSubmitting={isSubmitting}
+        hideFooter={isDone}
+        error={formError}
+        data-testid="merged-add-panel"
+        closeTestId="merged-add-close"
+        prevTestId="wizard-prev"
+        nextTestId="wizard-next"
+        cancelTestId="wizard-cancel"
+        submitTestId="wizard-publish"
+      >
+        <div>
+          {Object.keys(errors).length > 0 && !isDone && (
+            <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-[10px]">
+              <p className="text-[12px] font-semibold text-red-700 mb-1.5">
+                {t(
+                  'addLightweightProduct.errors.formHasErrors',
+                  'Please fix the following errors:'
+                )}
+              </p>
+              <ul className="space-y-0.5">
+                {Object.values(errors).map((msg, i) => (
+                  <li
+                    key={i}
+                    className="text-[12px] text-red-600 flex items-start gap-1.5"
                   >
-                    {t('addLightweightProduct.openInSupersetButton')}
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                </AllModuleGate>
-              )}
+                    <span className="mt-1 w-1 h-1 rounded-full bg-red-500 flex-shrink-0" />
+                    {msg}
+                  </li>
+                ))}
+              </ul>
             </div>
-          </div>
-        )}
-      </div>
-    </EntityModal>
+          )}
+
+          {currentStep === 0 && !isDone && (
+            <MergeStep
+              selectedProducts={selectedProducts}
+              pipelineName={formData.pipelineData.name}
+              onPipelineNameChange={(name) =>
+                handleInputChange('pipelineData', {
+                  ...formData.pipelineData,
+                  name,
+                  saved: false,
+                  // A previous wire check was for the old pipeline (or none
+                  // yet) — never carry it over to a name that hasn't been
+                  // merged, let alone wired, under this identity.
+                  wired: false,
+                })
+              }
+              isMerging={isMerging}
+              errors={errors}
+            />
+          )}
+
+          {currentStep === 1 && !isDone && (
+            <WireStep
+              pipelineName={formData.pipelineData.name}
+              isWired={formData.pipelineData.wired}
+              isChecking={isCheckingWire}
+              hasChecked={hasCheckedWire}
+              checkText={wireCheckText}
+              onCheck={runWireCheck}
+            />
+          )}
+
+          {currentStep === 2 && !isDone && (
+            <MinimalContractForm
+              contractData={formData.contractData}
+              onChange={(contractData) =>
+                handleInputChange('contractData', contractData)
+              }
+              errors={{
+                ...errors,
+                ...(contractNameHasError &&
+                contractNameCheck &&
+                !errors.contractName
+                  ? {
+                      contractName: t(
+                        'addLightweightProduct.errors.contractNameAlreadyExists'
+                      ),
+                    }
+                  : {}),
+              }}
+              isContractNameChecking={isContractNameChecking}
+              existingContractId={selectedExistingContractId ?? undefined}
+              onSelectExistingContract={setSelectedExistingContractId}
+            />
+          )}
+
+          {currentStep === 3 && !isDone && (
+            <MinimalProductForm
+              formData={formData as any}
+              handleInputChange={handleInputChange}
+              errors={{
+                ...errors,
+                ...(nameHasError && nameCheck && !errors.name
+                  ? {
+                      name: t('addLightweightProduct.errors.nameAlreadyExists'),
+                    }
+                  : {}),
+              }}
+              domains={domainsData || []}
+              isNameChecking={isNameChecking}
+              teamName={formData.teamData.name}
+              isTeamsBusy={isTeamsBusy}
+              teamsError={!!teamsError}
+              onRetryTeam={refetchTeams}
+            />
+          )}
+
+          {isDone && (
+            <div className="py-8 flex flex-col items-center text-center">
+              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+                <Check className="w-8 h-8 text-primary" />
+              </div>
+              <h3 className="text-[18px] font-semibold text-ink mb-2">
+                {t('addLightweightProduct.confirmStepTitle')}
+              </h3>
+              <p className="text-[13px] text-muted mb-6 max-w-sm">
+                {t('addLightweightProduct.confirmStepMessage')}
+              </p>
+
+              <div className="w-full max-w-md grid grid-cols-2 gap-3 mb-6 text-left">
+                {[
+                  {
+                    label: t('addLightweightProduct.labels.productName'),
+                    value: formData.name,
+                  },
+                  {
+                    label: t('addLightweightProduct.labels.pipelineName'),
+                    value: formData.pipelineData?.name,
+                  },
+                  {
+                    label: t('addLightweightProduct.labels.contractName'),
+                    value: formData.contractData?.name,
+                  },
+                  {
+                    label: t('addLightweightProduct.labels.scheduleInterval'),
+                    value: formData.scheduleInterval,
+                  },
+                ].map(({ label, value }) => (
+                  <div
+                    key={label}
+                    className="px-3 py-2.5 bg-primary/5 rounded-[8px] border border-primary/10"
+                  >
+                    <p className="text-[11px] text-muted mb-0.5">{label}</p>
+                    <p className="text-[13px] font-medium text-ink truncate">
+                      {value || '—'}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={handleOnClose}
+                  className="px-4 py-2 text-[13px] font-medium text-muted bg-white border border-hairline rounded-[8px] hover:border-ink/20 transition-colors"
+                  data-testid="wizard-close"
+                >
+                  {t('common.close')}
+                </button>
+                {supersetRootUrl && (
+                  <AllModuleGate modules={['dashboards', 'charts']}>
+                    <a
+                      href={supersetRootUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium bg-primary text-white rounded-[8px] hover:bg-primary-hover transition-colors"
+                      data-testid="wizard-open-superset"
+                    >
+                      {t('addLightweightProduct.openInSupersetButton')}
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </AllModuleGate>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </EntityModal>
+      {confirmPublic && (
+        <PublicOnCreateConfirmation
+          name={formData.name}
+          onConfirm={() => {
+            setConfirmPublic(false);
+            handleSubmit();
+          }}
+          onClose={() => setConfirmPublic(false)}
+        />
+      )}
+    </>
   );
 };
 

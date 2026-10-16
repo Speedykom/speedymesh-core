@@ -1362,6 +1362,12 @@
     "tags": "Tags",
     "add": {
       "accessType": "Access Type",
+      "publicConfirm": {
+        "title": "Create this product as public?",
+        "message": "\"{{name}}\" will be visible to everyone on the platform as soon as it is created. A public product can never go back to team only or private.",
+        "warning": "This cannot be undone.",
+        "confirm": "Yes, create it as public"
+      },
       "addNewTag": "Add New Tag",
       "description": "Description",
       "descriptionPurposePlaceholder": "Describe the purpose of this data product",
@@ -2810,6 +2816,7 @@
       "noResults": "No pipelines found"
     },
     "productStep": {
+      "accessTypeHelp": "Choose who can see this product. You can make it visible to more people later, but never to fewer.",
       "addNewTag": "Add Tag",
       "description": "Provide basic information about your lightweight data product.",
       "descriptionPlaceholder": "Enter a brief description...",

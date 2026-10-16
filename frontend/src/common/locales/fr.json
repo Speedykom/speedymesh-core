@@ -1313,6 +1313,13 @@
     "pipelineDownloadFailed": "Échec du téléchargement du pipeline de données",
     "saveBtn": "Enregistrer comme Modèle",
     "searchForTemplate": "Rechercher un modèle...",
+    "templateGroups": {
+      "source": "Se connecter à une source",
+      "file": "Utiliser un fichier téléversé",
+      "blank": "Partir de zéro",
+      "own": "Vos modèles",
+      "more": "Autres modèles ({{number}})"
+    },
     "validB": "Valide",
     "noPipelinesFound": "Aucun pipeline de données trouvé...",
     "getStartedCreating": "Commencez par créer votre premier pipeline de données pour automatiser vos flux de travail et optimiser vos processus.",

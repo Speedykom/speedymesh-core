@@ -46,6 +46,8 @@ export type TemplateList = {
 
 export interface Template {
   name: string;
+  /** Uploaded by the user, rather than shipped with SpeedyMesh. */
+  own?: boolean;
 }
 
 export interface Period {

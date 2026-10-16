@@ -1317,6 +1317,13 @@
     "pipelineDownloadFailed": "Failed to download the data pipeline",
     "saveBtn": "Save as Template",
     "searchForTemplate": "Search for template...",
+    "templateGroups": {
+      "source": "Connect to a source",
+      "file": "Use an uploaded file",
+      "blank": "Start from scratch",
+      "own": "Your templates",
+      "more": "More templates ({{number}})"
+    },
     "validB": "Valid",
     "noPipelinesFound": "No data pipelines found...",
     "getStartedCreating": "Get started by creating your first data pipeline to automate data workflows and streamline your processes.",

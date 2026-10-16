@@ -77,6 +77,7 @@ import WebFileSourceForm, {
 } from '@/modules/connection/components/WebFileSourceForm';
 import { serializeFileColumns } from '@/modules/connection/utils/webFile';
 import type { Connection } from '@/modules/connection/interface';
+import { groupTemplates } from '../utils/templateGroups';
 
 type TemplateConfig = {
   Icon: LucideIcon;
@@ -250,6 +251,7 @@ export const CreatePipelineModal = ({
     Template | undefined
   >();
   const { data: templates } = useGetAllTemplatesQuery(searchQuery);
+  const [showMoreTemplates, setShowMoreTemplates] = useState(false);
 
   // Step 1: pipeline form
   const { reset, handleSubmit } = useForm({ mode: 'onChange' });
@@ -820,6 +822,46 @@ export const CreatePipelineModal = ({
       branding.features.cohis || !tmpl.name.toLowerCase().includes('cohis')
   );
 
+  // Shown by kind: sources first, legacy templates folded away.
+  const templateGroups = groupTemplates(templateList);
+
+  const renderTemplateCard = (tmpl: Template) => {
+    const { Icon, bg, color, description } = getTemplateConfig(tmpl.name);
+    const isSelected = selectedTemplate?.name === tmpl.name;
+    return (
+      <button
+        key={tmpl.name}
+        data-testid="template-card"
+        onClick={() => setSelectedTemplate(tmpl)}
+        className={`flex flex-col items-center gap-3 p-5 rounded-[8px] border transition-all cursor-pointer ${
+          isSelected
+            ? 'border-primary bg-primary/10 shadow-sm'
+            : 'border-hairline bg-white hover:border-primary/50 hover:bg-gray-50'
+        }`}
+      >
+        <div
+          className="w-14 h-14 rounded-[12px] flex items-center justify-center shrink-0"
+          style={{ backgroundColor: isSelected ? '#dcfce7' : bg }}
+        >
+          <Icon
+            className="w-7 h-7"
+            style={{
+              color: isSelected ? 'rgb(var(--color-primary))' : color,
+            }}
+          />
+        </div>
+        <div className="flex flex-col items-center gap-1 w-full">
+          <p className="text-[13px] font-semibold text-ink text-center leading-4 break-all line-clamp-2">
+            {tmpl.name}
+          </p>
+          <p className="text-[12px] text-muted text-center leading-4">
+            {description}
+          </p>
+        </div>
+      </button>
+    );
+  };
+
   const labelClass = 'block text-[13px] font-medium text-ink mb-1.5';
   const errorClass = 'text-red-500 text-[12px] mt-1';
 
@@ -941,42 +983,38 @@ export const CreatePipelineModal = ({
                 </p>
               </div>
             )}
-            {templateList.map((tmpl, index) => {
-              const { Icon, bg, color, description } = getTemplateConfig(
-                tmpl.name
-              );
-              const isSelected = selectedTemplate?.name === tmpl.name;
+            {templateGroups.map(({ group, templates: inGroup }) => {
+              const collapsed =
+                group === 'more' && !showMoreTemplates && !searchQuery;
               return (
-                <button
-                  key={index}
-                  data-testid="template-card"
-                  onClick={() => setSelectedTemplate(tmpl)}
-                  className={`flex flex-col items-center gap-3 p-5 rounded-[8px] border transition-all cursor-pointer ${
-                    isSelected
-                      ? 'border-primary bg-primary/10 shadow-sm'
-                      : 'border-hairline bg-white hover:border-primary/50 hover:bg-gray-50'
-                  }`}
+                <div
+                  key={group}
+                  className="col-span-2 flex flex-col gap-2"
+                  data-testid={`template-group-${group}`}
                 >
-                  <div
-                    className="w-14 h-14 rounded-[12px] flex items-center justify-center shrink-0"
-                    style={{ backgroundColor: isSelected ? '#dcfce7' : bg }}
-                  >
-                    <Icon
-                      className="w-7 h-7"
-                      style={{
-                        color: isSelected ? 'rgb(var(--color-primary))' : color,
-                      }}
-                    />
-                  </div>
-                  <div className="flex flex-col items-center gap-1 w-full">
-                    <p className="text-[13px] font-semibold text-ink text-center leading-4 break-all line-clamp-2">
-                      {tmpl.name}
+                  {group === 'more' ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowMoreTemplates((open) => !open)}
+                      aria-expanded={!collapsed}
+                      className="self-start text-[12px] font-semibold uppercase tracking-wide text-muted hover:text-ink"
+                    >
+                      {collapsed ? '▸' : '▾'}{' '}
+                      {t('dataPipelines.templateGroups.more', {
+                        number: inGroup.length,
+                      })}
+                    </button>
+                  ) : (
+                    <p className="text-[12px] font-semibold uppercase tracking-wide text-muted">
+                      {t(`dataPipelines.templateGroups.${group}`)}
                     </p>
-                    <p className="text-[12px] text-muted text-center leading-4">
-                      {description}
-                    </p>
-                  </div>
-                </button>
+                  )}
+                  {!collapsed && (
+                    <div className="grid grid-cols-2 gap-3">
+                      {inGroup.map((tmpl) => renderTemplateCard(tmpl))}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>

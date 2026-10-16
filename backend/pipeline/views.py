@@ -1765,9 +1765,11 @@ class TemplateView(APIView):
 
         try:
             # Function to process template objects
-            def process_templates(templates, prefix):
+            # "own" marks the templates a user uploaded, so the wizard can
+            # list them apart from the ones SpeedyMesh ships.
+            def process_templates(templates, prefix, own=False):
                 return [
-                    {"name": template.object_name.removeprefix(prefix)}
+                    {"name": template.object_name.removeprefix(prefix), "own": own}
                     for template in templates
                     if template.object_name.endswith(".hpl")
                     and (not query or re.search(query, template.object_name.removeprefix(prefix), re.IGNORECASE))
@@ -1780,7 +1782,7 @@ class TemplateView(APIView):
             # Fetch user-specific templates
             if user_id:
                 user_templates = client.list_objects("pipelines", prefix=f"templates/{user_id}/")
-                pipelines_templates.extend(process_templates(user_templates, f"templates/{user_id}/"))
+                pipelines_templates.extend(process_templates(user_templates, f"templates/{user_id}/", own=True))
 
             if not settings.COHIS_ENABLED:
                 pipelines_templates = [t for t in pipelines_templates if "cohis" not in t["name"].lower()]

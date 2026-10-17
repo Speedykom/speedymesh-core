@@ -10,13 +10,15 @@ import os
 from datetime import datetime, timedelta
 
 from airflow import DAG
+from airflow.exceptions import AirflowException
 from airflow.operators.python import PythonOperator
+from airflow_hop.hooks import HopHook
 from airflow_hop.operators import HopPipelineOperator
 from datahub_airflow_plugin.entities import Urn
 
 import dag_paths
 from dag_factory import schema, store
-from speedymesh import connections
+from speedymesh import connections, hop_runs
 from speedymesh.clickhouse_ingest import ClickHouseIngestOperator
 from speedymesh.hop_lineage import hop_task_lineage
 from speedymesh.pipeline_download import download_pipeline, pipeline_project_path, pipeline_target_path
@@ -68,6 +70,7 @@ class _LineageRefreshingHopOperator(HopPipelineOperator):
     def __init__(self, *args, lineage_args, **kwargs):
         super().__init__(*args, **kwargs)
         self._lineage_args = lineage_args
+        self._hop_run = None
 
     def pre_execute(self, context):
         inlets, outlets = hop_task_lineage(*self._lineage_args)
@@ -85,13 +88,32 @@ class _LineageRefreshingHopOperator(HopPipelineOperator):
         pipeline_path, user_id = self._lineage_args[0], self._lineage_args[1]
         bundle = connections.resolve(pipeline_path, user_id)
         if bundle is None:
-            return super().execute(context)
+            return self._run_on_hop_server()
         own_params = self.task_params
         self.task_params = {**(own_params or {}), **bundle["variables"]}
         try:
-            return super().execute(context)
+            return self._run_on_hop_server()
         finally:
             self.task_params = own_params
+
+    def _run_on_hop_server(self):
+        conn = HopHook(self.project_name, self.environment, self.hop_conn_id, self.log_level).get_conn()
+
+        def remember(pipe_id):
+            self._hop_run = (conn, pipe_id)
+
+        try:
+            return hop_runs.run_pipeline(
+                conn, self.pipeline, self.pipe_config, self.task_params, remember, self._log_logging_string, log=self.log
+            )
+        except hop_runs.HopRunError as exc:
+            raise AirflowException(str(exc)) from exc
+
+    def on_kill(self):
+        """Stop the Hop run too, so a timed-out task does not keep loading Hop."""
+        if self._hop_run is not None:
+            conn, pipe_id = self._hop_run
+            hop_runs.stop_pipeline(conn, self.pipeline, pipe_id, log=self.log)
 
 
 def build_dag(config: dict) -> DAG:
@@ -115,6 +137,8 @@ def build_dag(config: dict) -> DAG:
         start_date=start_date,
         schedule=config["schedule"],
         catchup=False,
+        # A slow run is not overlapped by the next one of the same pipeline.
+        max_active_runs=1,
         is_paused_upon_creation=False,
     ) as dag:
         pipeline_minio = PythonOperator(
@@ -153,6 +177,9 @@ def build_dag(config: dict) -> DAG:
             inlets=_as_lineage_entities(hop_inlets),
             outlets=_as_lineage_entities(hop_outlets),
             lineage_args=hop_lineage_args,
+            # Bursts queue for the shared Hop server instead of filling its heap.
+            pool=hop_runs.HOP_POOL,
+            execution_timeout=hop_runs.hop_task_timeout(),
             hop_params={
                 "user_id": config["user_id"],
                 "dag_id": config["dag_id"],

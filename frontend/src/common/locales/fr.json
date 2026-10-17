@@ -3118,7 +3118,6 @@
       "template": "Modèle",
       "urlName": "Nom de domaine DHIS2"
     },
-    "advancedPipeline": "Pipeline de Données Personnalisé",
     "backToPipelines": "Retour aux Pipelines de Données",
     "delete": {
       "active": "Actif",
@@ -3151,7 +3150,6 @@
       "SearchingFor": "Recherche de",
       "typeAtLeastTwoChars": "Tapez au moins 2 caractères"
     },
-    "simplePipeline": "Pipeline de Données par Défaut",
     "toast": {
       "noPipelineData": "Aucune donnée de pipeline de données à sauvegarder",
       "pipelineSaved": "Pipeline de données enregistré avec succès",

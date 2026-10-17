@@ -1,0 +1,564 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pipeline>
+  <info>
+    <name>Reading-Data-From-DHIS2</name>
+    <name_sync_with_filename>Y</name_sync_with_filename>
+    <description>Reads aggregate data from any DHIS2 server through its analytics API.</description>
+    <extended_description />
+    <pipeline_version />
+    <pipeline_type>Normal</pipeline_type>
+    <parameters>
+      <parameter>
+        <name>DHIS2_URL</name>
+        <default_value>https://play.im.dhis2.org/stable-2-43-2/</default_value>
+        <description>The DHIS2 server, ending with a slash (the address you open DHIS2 at).</description>
+      </parameter>
+      <parameter>
+        <name>DHIS2_DATA</name>
+        <default_value>fbfJHSPpUQD;cYeuwXTCPkU;Jtf34kNZhzP;hfdmMSPBgLG</default_value>
+        <description>Data element, indicator or program indicator ids, separated by ;</description>
+      </parameter>
+      <parameter>
+        <name>DHIS2_PERIOD</name>
+        <default_value>LAST_12_MONTHS</default_value>
+        <description>A relative period such as LAST_12_MONTHS or LAST_4_QUARTERS, or ISO periods separated by ; (202601;202602)</description>
+      </parameter>
+      <parameter>
+        <name>DHIS2_ORG_UNIT_LEVEL</name>
+        <default_value>2</default_value>
+        <description>Organisation unit level, as a number (2) or a level id</description>
+      </parameter>
+    </parameters>
+    <capture_transform_performance>N</capture_transform_performance>
+    <transform_performance_capturing_delay>1000</transform_performance_capturing_delay>
+    <transform_performance_capturing_size_limit>100</transform_performance_capturing_size_limit>
+    <created_user>Speedykom</created_user>
+    <created_date>2022/03/09 08:35:58.984</created_date>
+    <modified_user>-</modified_user>
+    <modified_date>2022/03/09 08:35:58.984</modified_date>
+  </info>
+  <notepads>
+    <notepad>
+      <backgroundcolorblue>251</backgroundcolorblue>
+      <backgroundcolorgreen>232</backgroundcolorgreen>
+      <backgroundcolorred>201</backgroundcolorred>
+      <bordercolorblue>90</bordercolorblue>
+      <bordercolorgreen>58</bordercolorgreen>
+      <bordercolorred>14</bordercolorred>
+      <fontbold>N</fontbold>
+      <fontcolorblue>90</fontcolorblue>
+      <fontcolorgreen>58</fontcolorgreen>
+      <fontcolorred>14</fontcolorred>
+      <fontitalic>N</fontitalic>
+      <fontname>.AppleSystemUIFont</fontname>
+      <fontsize>13</fontsize>
+      <height>112</height>
+      <xloc>64</xloc>
+      <yloc>32</yloc>
+      <note>Reads DHIS2 analytics for the data, period and org unit level set in the pipeline
+parameters (Edit &gt; Pipeline properties &gt; Parameters). Works with any DHIS2 version
+and UI language: periods are kept as ISO codes and converted to dates by
+'Validate DHIS2 response', and names come from the response itself.
+Output columns: displayName, data_id, orgunit, orgunit_id, period, time, cases.</note>
+      <width>620</width>
+    </notepad>
+  </notepads>
+  <order>
+    <hop>
+      <from>Start</from>
+      <to>REST client</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>REST client</from>
+      <to>Validate DHIS2 response</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Validate DHIS2 response</from>
+      <to>Keep only result</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Keep only result</from>
+      <to>read data as json</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>read data as json</from>
+      <to>Parquet File Output</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <transform>
+    <name>Start</name>
+    <type>RowGenerator</type>
+    <description />
+    <distribute>Y</distribute>
+    <custom_distribution />
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name />
+    </partitioning>
+    <fields>
+      </fields>
+    <interval_in_ms>5000</interval_in_ms>
+    <last_time_field>FiveSecondsAgo</last_time_field>
+    <limit>1</limit>
+    <never_ending>N</never_ending>
+    <row_time_field>now</row_time_field>
+    <attributes />
+    <GUI>
+      <xloc>96</xloc>
+      <yloc>224</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>REST client</name>
+    <type>Rest</type>
+    <description />
+    <distribute>Y</distribute>
+    <custom_distribution />
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name />
+    </partitioning>
+    <applicationType>JSON</applicationType>
+    <dynamicMethod>N</dynamicMethod>
+    <headers>
+</headers>
+    <httpLogin>admin</httpLogin>
+    <httpPassword></httpPassword>
+    <ignoreSsl>N</ignoreSsl>
+    <matrixParameters>
+</matrixParameters>
+    <method>GET</method>
+    <parameters>
+</parameters>
+    <preemptive>N</preemptive>
+    <result>
+      <name>result</name>
+      <code>http_status</code>
+    </result>
+    <trustStorePassword>Encrypted </trustStorePassword>
+    <urlField />
+    <urlInField>N</urlInField>
+    <attributes />
+    <GUI>
+      <xloc>272</xloc>
+      <yloc>224</yloc>
+    </GUI>
+    <url>${DHIS2_URL}api/analytics.json?dimension=dx:${DHIS2_DATA}&amp;dimension=pe:${DHIS2_PERIOD}&amp;dimension=ou:LEVEL-${DHIS2_ORG_UNIT_LEVEL}&amp;displayProperty=NAME</url>
+  </transform>
+  <transform>
+    <name>Validate DHIS2 response</name>
+    <type>ScriptValueMod</type>
+    <description>Refuse a failed, empty or malformed response, then write one record per value with names, ids, the ISO period and the period's last day.</description>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name />
+    </partitioning>
+    <optimizationLevel>9</optimizationLevel>
+    <jsScripts>
+      <jsScript>
+        <jsScript_type>0</jsScript_type>
+        <jsScript_name>Validate and normalise analytics rows</jsScript_name>
+        <jsScript_script>// Validate the DHIS2 analytics response and turn it into one flat record per
+// value, so the steps after this one never depend on the DHIS2 version, its
+// UI language or the period type.
+//
+// - Columns are found by header name (dx, pe, ou, value), not by position.
+// - Names come from the response's own metaData; the ids are kept as well,
+//   because names repeat across a hierarchy and change with the language.
+// - Periods stay ISO codes (202601, 2026W5, 2026Q1, 2026S1, 2025Oct, ...) and
+//   are converted to the period's last day here, for every DHIS2 period type.
+// - Values stay text here and become decimal numbers in the next step, so an
+//   indicator such as 170.63 is kept as it is.
+//
+// Every refusal names its cause so the Airflow log says what went wrong
+// without printing the response, which can hold health data.
+function fail(code, message) {
+  throw new Error(code + ": " + message);
+}
+
+if (http_status &lt; 200 || http_status &gt;= 300) {
+  var reason = "";
+  try {
+    var problem = JSON.parse(result);
+    if (problem &amp;&amp; problem.message) {
+      reason = " (" + String(problem.message).substring(0, 200) + ")";
+    }
+  } catch (ignored) {
+    // not JSON: the status alone has to do
+  }
+  fail("DHIS2_HTTP_ERROR", "analytics request returned HTTP " + http_status + reason);
+}
+
+var analytics;
+try {
+  analytics = JSON.parse(result);
+} catch (error) {
+  fail("DHIS2_INVALID_RESPONSE", "analytics response is not valid JSON");
+}
+if (!analytics || !Array.isArray(analytics.rows)) {
+  fail("DHIS2_INVALID_RESPONSE", "analytics response has no rows array");
+}
+if (analytics.rows.length === 0) {
+  fail("DHIS2_EMPTY_EXTRACTION", "analytics request returned zero rows; check the period, the org unit level and that analytics tables were generated");
+}
+
+// Column positions, from the headers when DHIS2 sends them.
+var column = { dx: 0, pe: 1, ou: 2, value: 3 };
+if (Array.isArray(analytics.headers) &amp;&amp; analytics.headers.length &gt; 0) {
+  var found = {};
+  for (var h = 0; h &lt; analytics.headers.length; h++) {
+    found[analytics.headers[h].name] = h;
+  }
+  for (var key in column) {
+    if (found[key] === undefined) {
+      fail("DHIS2_INVALID_RESPONSE", "analytics response has no " + key + " column; the request must ask for dx, pe and ou");
+    }
+    column[key] = found[key];
+  }
+}
+
+var items = (analytics.metaData &amp;&amp; analytics.metaData.items) || {};
+function nameOf(id) {
+  var item = items[id];
+  return item &amp;&amp; item.name ? String(item.name) : String(id);
+}
+
+function pad(number) {
+  return (number &lt; 10 ? "0" : "") + number;
+}
+function day(year, month, date) {
+  return new Date(Date.UTC(year, month - 1, date));
+}
+function lastDayOfMonth(year, month) {
+  // month is 1-12 and may run past 12; day 0 of the next month is the last day
+  return new Date(Date.UTC(year, month, 0));
+}
+function plusDays(date, days) {
+  return new Date(date.getTime() + days * 86400000);
+}
+// Week 1 is the week that holds 4 January, starting on startDay (1 = Monday).
+function firstWeekStart(year, startDay) {
+  var january4 = day(year, 1, 4);
+  var back = (january4.getUTCDay() - startDay + 7) % 7;
+  return plusDays(january4, -back);
+}
+var WEEK_START = { Wed: 3, Thu: 4, Sat: 6, Sun: 0 };
+var FINANCIAL_YEAR_START = { April: 4, July: 7, Sep: 9, Oct: 10, Nov: 11 };
+
+// The last day of a DHIS2 ISO period, or null for a format this does not know.
+function periodEnd(period) {
+  var m;
+  if ((m = /^(\d{4})$/.exec(period))) return lastDayOfMonth(+m[1], 12);
+  if ((m = /^(\d{4})(\d{2})$/.exec(period))) return lastDayOfMonth(+m[1], +m[2]);
+  if ((m = /^(\d{4})(\d{2})(\d{2})$/.exec(period))) return day(+m[1], +m[2], +m[3]);
+  if ((m = /^(\d{4})(\d{2})B$/.exec(period))) return lastDayOfMonth(+m[1], +m[2] * 2);
+  if ((m = /^(\d{4})Q([1-4])$/.exec(period))) return lastDayOfMonth(+m[1], +m[2] * 3);
+  if ((m = /^(\d{4})NovQ([1-4])$/.exec(period))) return lastDayOfMonth(+m[1] - 1, 11 + +m[2] * 3 - 1);
+  if ((m = /^(\d{4})S([12])$/.exec(period))) return lastDayOfMonth(+m[1], +m[2] * 6);
+  if ((m = /^(\d{4})AprilS([12])$/.exec(period))) return lastDayOfMonth(+m[1], 3 + +m[2] * 6);
+  if ((m = /^(\d{4})NovS([12])$/.exec(period))) return lastDayOfMonth(+m[1] - 1, 10 + +m[2] * 6);
+  if ((m = /^(\d{4})W(\d{1,2})$/.exec(period))) return plusDays(firstWeekStart(+m[1], 1), (+m[2] - 1) * 7 + 6);
+  if ((m = /^(\d{4})(Wed|Thu|Sat|Sun)W(\d{1,2})$/.exec(period))) {
+    return plusDays(firstWeekStart(+m[1], WEEK_START[m[2]]), (+m[3] - 1) * 7 + 6);
+  }
+  if ((m = /^(\d{4})BiW(\d{1,2})$/.exec(period))) return plusDays(firstWeekStart(+m[1], 1), (+m[2] - 1) * 14 + 13);
+  if ((m = /^(\d{4})(April|July|Sep|Oct|Nov)$/.exec(period))) {
+    return lastDayOfMonth(+m[1] + 1, FINANCIAL_YEAR_START[m[2]] - 1);
+  }
+  return null;
+}
+
+// A test run from the pipeline wizard sets SM_SAMPLE_ROWS: only that many
+// values are written then, instead of every one the request returned.
+var SAMPLE_ROWS = parseInt(String(getVariable("SM_SAMPLE_ROWS", "") || "0"), 10) || 0;
+var rowCount = SAMPLE_ROWS &gt; 0 ? Math.min(SAMPLE_ROWS, analytics.rows.length) : analytics.rows.length;
+
+var records = [];
+for (var rowIndex = 0; rowIndex &lt; rowCount; rowIndex++) {
+  var row = analytics.rows[rowIndex];
+  if (!Array.isArray(row) || row.length &lt; 4) {
+    fail("DHIS2_INVALID_RESPONSE", "analytics row " + rowIndex + " is missing required dimensions");
+  }
+  var dataId = row[column.dx];
+  var periodId = row[column.pe];
+  var orgUnitId = row[column.ou];
+  var value = row[column.value];
+  if (dataId == null || periodId == null || orgUnitId == null) {
+    fail("DHIS2_INVALID_RESPONSE", "analytics row " + rowIndex + " is missing required dimensions");
+  }
+  if (value == null || String(value) === "" || isNaN(Number(value))) {
+    fail("DHIS2_INVALID_RESPONSE", "analytics row " + rowIndex + " has no numeric value");
+  }
+  var end = periodEnd(String(periodId));
+  if (end === null) {
+    fail("DHIS2_UNSUPPORTED_PERIOD", "period " + periodId + " has no known end date");
+  }
+  records.push({
+    displayName: nameOf(dataId),
+    data_id: String(dataId),
+    orgunit: nameOf(orgUnitId),
+    orgunit_id: String(orgUnitId),
+    period: String(periodId),
+    time: end.getUTCFullYear() + "-" + pad(end.getUTCMonth() + 1) + "-" + pad(end.getUTCDate()),
+    cases: String(value)
+  });
+}
+
+result = JSON.stringify({ rows: records });
+</jsScript_script>
+      </jsScript>
+    </jsScripts>
+    <fields>
+      <field>
+        <name>result</name>
+        <rename>result</rename>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <replace>Y</replace>
+      </field>
+    </fields>
+    <attributes />
+    <GUI>
+      <xloc>464</xloc>
+      <yloc>224</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Keep only result</name>
+    <type>SelectValues</type>
+    <description />
+    <distribute>Y</distribute>
+    <custom_distribution />
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name />
+    </partitioning>
+    <fields>
+      <field>
+        <length>-2</length>
+        <name>result</name>
+        <precision>-2</precision>
+      </field>
+      <select_unspecified>N</select_unspecified>
+    </fields>
+    <attributes />
+    <GUI>
+      <xloc>656</xloc>
+      <yloc>224</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>read data as json</name>
+    <type>JsonInput</type>
+    <description />
+    <distribute>N</distribute>
+    <custom_distribution />
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name />
+    </partitioning>
+    <include>N</include>
+    <include_field />
+    <rownum>N</rownum>
+    <addresultfile>N</addresultfile>
+    <readurl>N</readurl>
+    <removeSourceField>Y</removeSourceField>
+    <IsIgnoreEmptyFile>N</IsIgnoreEmptyFile>
+    <doNotFailIfNoFile>Y</doNotFailIfNoFile>
+    <ignoreMissingPath>Y</ignoreMissingPath>
+    <defaultPathLeafToNull>Y</defaultPathLeafToNull>
+    <rownum_field />
+    <file>
+      <name />
+      <filemask />
+      <exclude_filemask />
+      <file_required>N</file_required>
+      <include_subfolders>N</include_subfolders>
+    </file>
+    <fields>
+      <field>
+        <name>displayName</name>
+        <path>$.rows[*].displayName</path>
+        <type>String</type>
+        <format />
+        <currency />
+        <decimal />
+        <group />
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+        <repeat>N</repeat>
+      </field>
+      <field>
+        <name>data_id</name>
+        <path>$.rows[*].data_id</path>
+        <type>String</type>
+        <format />
+        <currency />
+        <decimal />
+        <group />
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+        <repeat>N</repeat>
+      </field>
+      <field>
+        <name>orgunit</name>
+        <path>$.rows[*].orgunit</path>
+        <type>String</type>
+        <format />
+        <currency />
+        <decimal />
+        <group />
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+        <repeat>N</repeat>
+      </field>
+      <field>
+        <name>orgunit_id</name>
+        <path>$.rows[*].orgunit_id</path>
+        <type>String</type>
+        <format />
+        <currency />
+        <decimal />
+        <group />
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+        <repeat>N</repeat>
+      </field>
+      <field>
+        <name>period</name>
+        <path>$.rows[*].period</path>
+        <type>String</type>
+        <format />
+        <currency />
+        <decimal />
+        <group />
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+        <repeat>N</repeat>
+      </field>
+      <field>
+        <name>time</name>
+        <path>$.rows[*].time</path>
+        <type>Date</type>
+        <format>yyyy-MM-dd</format>
+        <currency />
+        <decimal />
+        <group />
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+        <repeat>N</repeat>
+      </field>
+      <field>
+        <name>cases</name>
+        <path>$.rows[*].cases</path>
+        <type>Number</type>
+        <format />
+        <currency />
+        <decimal>.</decimal>
+        <group />
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+        <repeat>N</repeat>
+      </field>
+    </fields>
+    <limit>0</limit>
+    <IsInFields>Y</IsInFields>
+    <IsAFile>N</IsAFile>
+    <valueField>result</valueField>
+    <shortFileFieldName />
+    <pathFieldName />
+    <hiddenFieldName />
+    <lastModificationTimeFieldName />
+    <uriNameFieldName />
+    <rootUriNameFieldName />
+    <extensionFieldName />
+    <sizeFieldName />
+    <attributes />
+    <GUI>
+      <xloc>848</xloc>
+      <yloc>224</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Parquet File Output</name>
+    <type>ParquetFileOutput</type>
+    <description />
+    <distribute>Y</distribute>
+    <custom_distribution />
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name />
+    </partitioning>
+    <compression_codec>UNCOMPRESSED</compression_codec>
+    <data_page_size>1048576</data_page_size>
+    <dictionary_page_size>1048576</dictionary_page_size>
+    <fields>
+      <field>
+        <source_field>displayName</source_field>
+        <target_field>displayName</target_field>
+      </field>
+      <field>
+        <source_field>data_id</source_field>
+        <target_field>data_id</target_field>
+      </field>
+      <field>
+        <source_field>orgunit</source_field>
+        <target_field>orgunit</target_field>
+      </field>
+      <field>
+        <source_field>orgunit_id</source_field>
+        <target_field>orgunit_id</target_field>
+      </field>
+      <field>
+        <source_field>period</source_field>
+        <target_field>period</target_field>
+      </field>
+      <field>
+        <source_field>time</source_field>
+        <target_field>time</target_field>
+      </field>
+      <field>
+        <source_field>cases</source_field>
+        <target_field>cases</target_field>
+      </field>
+    </fields>
+    <filename_base>filename</filename_base>
+    <filename_create_parent_folders>Y</filename_create_parent_folders>
+    <filename_datetime_format>yyyyMMdd-HHmmss</filename_datetime_format>
+    <filename_ext>parquet</filename_ext>
+    <filename_include_copy>N</filename_include_copy>
+    <filename_include_date>N</filename_include_date>
+    <filename_include_datetime>N</filename_include_datetime>
+    <filename_include_split>N</filename_include_split>
+    <filename_include_time>N</filename_include_time>
+    <filename_split_size>1000000</filename_split_size>
+    <row_group_size>20000</row_group_size>
+    <version>1.0</version>
+    <attributes />
+    <GUI>
+      <xloc>1040</xloc>
+      <yloc>224</yloc>
+    </GUI>
+  </transform>
+  <attributes />
+</pipeline>

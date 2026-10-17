@@ -505,7 +505,7 @@ class PipelineListView(APIView):
             "period": period,
             "orgUnitLevel": orgUnitLevel,
         }
-        if False:  # No DHIS2 template is available in this version.
+        if template in template_fill.DHIS2_TEMPLATES:
             missing = [key for key, value in dhis2_parameters.items() if not value]
             if missing:
                 return Response(

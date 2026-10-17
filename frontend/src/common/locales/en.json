@@ -3189,7 +3189,6 @@
       "template": "Template",
       "urlName": "DHIS2 Domain Name"
     },
-    "advancedPipeline": "Customized Data Pipeline",
     "backToPipelines": "Back to Data Pipelines",
     "delete": {
       "active": "Active",
@@ -3222,7 +3221,6 @@
       "SearchingFor": "Searching for",
       "typeAtLeastTwoChars": "Type at least 2 characters"
     },
-    "simplePipeline": "Default Data Pipeline",
     "toast": {
       "noPipelineData": "No pipeline data to save",
       "pipelineSaved": "Data Pipeline saved successfully",

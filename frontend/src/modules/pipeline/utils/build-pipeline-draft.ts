@@ -14,7 +14,6 @@ export type PipelineDraftFormData = {
 export type PipelineDraft = {
   formData: PipelineDraftFormData;
   selectedTemplate?: Template;
-  selectedTabIndex: string;
   cohisConfig: { token: string };
   selectedCohisDatasets: string[];
   currentStep: number;

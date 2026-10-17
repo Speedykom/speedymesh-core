@@ -12,7 +12,26 @@ export const GROUP_ORDER: TemplateGroup[] = [
   'more',
 ];
 
+/** Available DHIS2 template names, in preference order. */
+export const DHIS2_TEMPLATES = ['Reading-Data-From-DHIS2.hpl'];
+
+export function isDhis2Template(name?: string): boolean {
+  return !!name && DHIS2_TEMPLATES.includes(name);
+}
+
+/** The DHIS2 template this server offers, by its current name when it has it. */
+export function offeredDhis2Template<T extends { name: string; own?: boolean }>(
+  templates: T[]
+): T | undefined {
+  for (const name of DHIS2_TEMPLATES) {
+    const found = templates.find((t) => t.name === name && !t.own);
+    if (found) return found;
+  }
+  return undefined;
+}
+
 const KNOWN: Record<string, TemplateGroup> = {
+  'Reading-Data-From-DHIS2.hpl': 'source',
   'Reading-Data-From-FHIR-Server.hpl': 'source',
   'Reading-Data-From-API.hpl': 'source',
   'Reading-CSV-From-Web-Address.hpl': 'source',

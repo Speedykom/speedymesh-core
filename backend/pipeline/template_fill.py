@@ -15,13 +15,15 @@ from utils.update_hpl_file import (
     update_web_file_template,
 )
 
-DHIS2_TEMPLATES = ()
+DHIS2_TEMPLATE = "Reading-Data-From-DHIS2.hpl"
+DHIS2_TEMPLATES = (DHIS2_TEMPLATE,)
 FHIR_TEMPLATE = "Reading-Data-From-FHIR-Server.hpl"
 API_TEMPLATE = "Reading-Data-From-API.hpl"
 WEB_FILE_TEMPLATE = "Reading-CSV-From-Web-Address.hpl"
 
 # The connection type each template reads, and the setting holding its address.
 CONNECTION_TEMPLATES = {
+    **{name: ("dhis2", "base_url") for name in DHIS2_TEMPLATES},
     FHIR_TEMPLATE: ("fhir", "base_url"),
     API_TEMPLATE: ("rest_api", "base_url"),
     WEB_FILE_TEMPLATE: ("web_file", "url"),

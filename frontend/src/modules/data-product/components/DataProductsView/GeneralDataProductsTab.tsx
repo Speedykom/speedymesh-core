@@ -104,7 +104,7 @@ export default function GeneralDataProducts({
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
           <div className="border border-hairline rounded-[8px] p-4 flex flex-col gap-2">
             <span className="text-[12px] font-semibold leading-4 text-muted">
-              {t('dataProductDetails.firstCardAccessTypeLabel')}
+              {t('dataProductDetails.firstCardVisibilityLabel')}
             </span>
             <span className="text-[14px] font-medium leading-5 text-ink capitalize">
               {dataProduct.access_type || '—'}

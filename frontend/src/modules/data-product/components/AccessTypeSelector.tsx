@@ -116,7 +116,7 @@ const AccessTypeSelector: React.FC<AccessTypeSelectorProps> = ({
     <div>
       <div
         role="radiogroup"
-        aria-label={t('dataProduct.add.accessType')}
+        aria-label={t('dataProduct.add.visibility')}
         onKeyDown={handleKeyDown}
         className="grid grid-cols-1 sm:grid-cols-3 gap-2"
       >

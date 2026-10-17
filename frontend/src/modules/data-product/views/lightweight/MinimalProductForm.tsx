@@ -414,7 +414,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
       {/* Who can see the product */}
       <div>
         <label className="block text-[13px] font-medium text-ink mb-1.5">
-          {t('dataProduct.add.accessType')}{' '}
+          {t('dataProduct.add.visibility')}{' '}
           <span className="text-red-500">*</span>
         </label>
         <p className="mb-2 text-[12px] leading-snug text-muted">

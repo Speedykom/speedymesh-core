@@ -1,6 +1,6 @@
 /**
  * The three access types of a data product and how each one is shown: the label
- * (the same translated text as the Access Type filter on the My Data Products
+ * (the same translated text as the Visibility filter on the My Data Products
  * page) and the colors of its badge. One place, so the cards and the product
  * page cannot drift apart.
  *

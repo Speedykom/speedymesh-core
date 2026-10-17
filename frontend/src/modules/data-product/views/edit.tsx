@@ -255,8 +255,8 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     {
       label: t('createProduct.editDataTitle'),
       icon: FileText,
-      title: 'Edit Data Product',
-      subtitle: 'Update the description, access type, domain, and tags.',
+      title: t('createProduct.editDataTitle'),
+      subtitle: t('createProduct.editDataSubtitle'),
     },
   ];
 
@@ -328,7 +328,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
         {/* Access Type */}
         <div>
           <label className="block text-[13px] font-medium text-ink mb-1.5">
-            {t('dataProduct.add.accessType')}{' '}
+            {t('dataProduct.add.visibility')}{' '}
             <span className="text-red-500">*</span>
           </label>
           <AccessTypeSelector

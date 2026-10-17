@@ -520,8 +520,8 @@
     "filtersTitle": "Filters",
     "domainLabel": "Domain",
     "allDomains": "All Domains",
-    "accessTypeLabel": "Access Type",
-    "allAccessTypes": "All Access Types",
+    "visibilityLabel": "Visibility",
+    "allVisibilities": "Any Visibility",
     "public": "Public",
     "private": "Private",
     "teamOnly": "Team Only",
@@ -687,7 +687,7 @@
     "DescLabel": "Description",
     "editDataDesc": "To modify a Data Product, you need to specify all the characteristics down below",
     "editDataTitle": "Edit Data Product",
-    "editDataSubtitle": "Update the description, access type, domain, and tags.",
+    "editDataSubtitle": "Update the description, visibility, domain, and tags.",
     "editDataLabel": "Data Product",
     "editSuccess": "Data Product modified successfully",
     "editFailed": "Failed to update data product",
@@ -1292,7 +1292,7 @@
     },
     "tags": "Tags",
     "add": {
-      "accessType": "Access Type",
+      "visibility": "Visibility",
       "publicConfirm": {
         "title": "Create this product as public?",
         "message": "\"{{name}}\" will be visible to everyone on the platform as soon as it is created. A public product can never go back to team only or private.",
@@ -1345,8 +1345,7 @@
       "title": "Delete Data Product: "
     },
     "list": {
-      "accessTypeLabel": "Access Type",
-      "accessTypeShort": "Access",
+      "visibilityLabel": "Visibility",
       "addNewDataProduct": "Create Data Product",
       "all": "All",
       "consumers": "Consumer(s):",
@@ -1379,7 +1378,7 @@
       "public": "Public",
       "resultsFoundFor": "results found for",
       "searchByTagPlaceholder": "Search by tag...",
-      "selectAccessTypePlaceholder": "Select access type...",
+      "selectVisibilityPlaceholder": "Select visibility...",
       "selectProductsToMerge": "Select {{count}} data products to merge them together",
       "team": "Team:",
       "teamOnly": "Team Only",
@@ -1454,7 +1453,7 @@
           "fromPublic": "A public product can't be made team only or private again.",
           "fromTeamOnly": "A team only product can't go back to private."
         },
-        "permanentNote": "This product is public. Its access type is permanent and can no longer be changed.",
+        "permanentNote": "This product is public. Its visibility is permanent and can no longer be changed.",
         "widenNotice": "You will be asked to confirm when you save. This change cannot be undone.",
         "confirm": {
           "teamOnly": {
@@ -1514,7 +1513,7 @@
     "errorLoadingValidationResult": " Failed to load validation result: no results have been saved",
     "noValidationResultNoData": "No validation results available; the data product has no data to validate",
     "domainLabel": "Domain",
-    "firstCardAccessTypeLabel": "Access Type",
+    "firstCardVisibilityLabel": "Visibility",
     "firstCardDescriptionLabel": "Description",
     "firstCardNameLabel": "Name",
     "firstCardOwnerLabel": "Owner",
@@ -2573,7 +2572,7 @@
     "deleteSuccessTitle": "Team Deleted"
   },
   "errors": {
-    "accessTypeRequired": "Access type is required",
+    "visibilityRequired": "Visibility is required",
     "dataContractRequired": "Data contract is required",
     "dateRequired": "Date is required",
     "descriptionRequired": "Description is required",

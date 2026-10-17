@@ -516,8 +516,8 @@
     "filtersTitle": "Filtres",
     "domainLabel": "Domaine",
     "allDomains": "Tous les domaines",
-    "accessTypeLabel": "Type d'accès",
-    "allAccessTypes": "Tous les types d'accès",
+    "visibilityLabel": "Visibilité",
+    "allVisibilities": "Toute visibilité",
     "public": "Public",
     "private": "Privé",
     "teamOnly": "Équipe seulement",
@@ -683,7 +683,7 @@
     "DescLabel": "Description",
     "editDataDesc": "Pour modifier un produit de données, veuillez préciser les changements dans les champs ci-dessous",
     "editDataTitle": "Modifier un produit de données",
-    "editDataSubtitle": "Mettez à jour la description, le type d'accès, le domaine et les tags.",
+    "editDataSubtitle": "Mettez à jour la description, la visibilité, le domaine et les tags.",
     "editDataLabel": "Produit de données",
     "editSuccess": "Produit de données modifié avec succès",
     "editFailed": "Échec de la mise à jour du produit de données",
@@ -1288,7 +1288,7 @@
     },
     "tags": "Étiquettes",
     "add": {
-      "accessType": "Type d'accès",
+      "visibility": "Visibilité",
       "publicConfirm": {
         "title": "Créer ce produit en public ?",
         "message": "\"{{name}}\" sera visible par tout le monde sur la plateforme dès sa création. Un produit public ne peut jamais redevenir réservé à l'équipe ou privé.",
@@ -1341,8 +1341,7 @@
       "title": "Supprimer le produit de données: "
     },
     "list": {
-      "accessTypeLabel": "Type d'accès",
-      "accessTypeShort": "Accès",
+      "visibilityLabel": "Visibilité",
       "addNewDataProduct": "Créer un produit de données",
       "all": "Tous",
       "consumers": "Consommateur(s):",
@@ -1375,7 +1374,7 @@
       "public": "Public",
       "resultsFoundFor": "résultats trouvés pour",
       "searchByTagPlaceholder": "Rechercher par tag...",
-      "selectAccessTypePlaceholder": "Sélectionner le type d'accès...",
+      "selectVisibilityPlaceholder": "Sélectionner la visibilité...",
       "selectProductsToMerge": "Sélectionnez au moins {{count}} produits pour les fusionner",
       "team": "Équipe:",
       "teamOnly": "Équipe Seulement",
@@ -1450,7 +1449,7 @@
           "fromPublic": "Un produit public ne peut plus redevenir réservé à l'équipe ni privé.",
           "fromTeamOnly": "Un produit réservé à l'équipe ne peut pas redevenir privé."
         },
-        "permanentNote": "Ce produit est public. Son type d'accès est définitif et ne peut plus être modifié.",
+        "permanentNote": "Ce produit est public. Sa visibilité est définitive et ne peut plus être modifiée.",
         "widenNotice": "Une confirmation vous sera demandée à l'enregistrement. Ce changement est irréversible.",
         "confirm": {
           "teamOnly": {
@@ -1514,7 +1513,7 @@
     "errorLoadingValidationResult": "Échec du chargement du résultat de validation : aucun résultat n'a été sauvegardé",
     "noValidationResultNoData": "Aucun résultat de validation disponible; le produit de données n'a aucune donnée à valider",
     "domainLabel": "Domaine",
-    "firstCardAccessTypeLabel": "Type d\"accès",
+    "firstCardVisibilityLabel": "Visibilité",
     "firstCardDescriptionLabel": "Description",
     "firstCardNameLabel": "Nom",
     "firstCardOwnerLabel": "Propriétaire",
@@ -2573,7 +2572,7 @@
     "deleteSuccessTitle": "Équipe supprimée"
   },
   "errors": {
-    "accessTypeRequired": "Type d'accès est requis",
+    "visibilityRequired": "La visibilité est requise",
     "dataContractRequired": "Contrat de données est requis",
     "dateRequired": "Date est requise",
     "descriptionRequired": "Description est requise",

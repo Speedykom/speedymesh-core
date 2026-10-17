@@ -60,7 +60,7 @@ export default function CatalogCard({
 
   // The badges get a row of their own so the title keeps its full width.
   const accessRow = {
-    label: t('dataCatalog.accessTypeLabel'),
+    label: t('dataCatalog.visibilityLabel'),
     value: (
       <span className="flex flex-wrap gap-1">
         <AccessTypeBadge accessType={accessType} />

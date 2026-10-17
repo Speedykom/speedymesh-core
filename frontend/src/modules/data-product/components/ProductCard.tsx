@@ -71,7 +71,7 @@ export default function ProductCard({
     ...(accessType
       ? [
           {
-            label: t('dataProduct.list.accessTypeLabel'),
+            label: t('dataProduct.list.visibilityLabel'),
             value: disabled ? (
               '···'
             ) : (
@@ -113,9 +113,7 @@ export default function ProductCard({
     ...(accessType
       ? [
           {
-            // Short: a list item is capped in width, and "Type d'accès" next to
-            // "Équipe Seulement" does not fit.
-            label: t('dataProduct.list.accessTypeShort'),
+            label: t('dataProduct.list.visibilityLabel'),
             value: disabled ? (
               '···'
             ) : (

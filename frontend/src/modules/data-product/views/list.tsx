@@ -555,7 +555,7 @@ export default function DataProductList() {
             sections={[
               {
                 type: 'radio-list',
-                label: t('dataProduct.list.accessTypeLabel'),
+                label: t('dataProduct.list.visibilityLabel'),
                 value: filter,
                 onChange: (v) => {
                   setFilter(v);

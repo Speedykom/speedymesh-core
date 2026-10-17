@@ -885,7 +885,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           {/* Access Type */}
           <div className="space-y-1.5">
             <label className="block text-[13px] font-medium text-ink">
-              {t('dataProduct.add.accessType')}{' '}
+              {t('dataProduct.add.visibility')}{' '}
               <span className="text-red-500">*</span>
             </label>
             <Dropdown
@@ -896,7 +896,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 if (value !== 'public')
                   handleInputChange('enable_preview', false);
               }}
-              placeholder="Select access level"
+              placeholder={t('dataProduct.list.selectVisibilityPlaceholder')}
               options={[
                 { value: 'public', label: t('accessType.public') },
                 { value: 'private', label: t('accessType.private') },
@@ -1207,7 +1207,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               value: formData.scheduleInterval,
             },
             { label: 'Data Pipeline', value: formData.data_pipeline },
-            { label: 'Access Type', value: formData.access_type },
+            { label: 'Visibility', value: formData.access_type },
             { label: 'Domain', value: domainName },
             { label: 'Team', value: formData.teamData?.name },
             { label: 'Tags', value: tagNames },

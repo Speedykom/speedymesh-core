@@ -5,7 +5,6 @@ import secrets
 import threading
 import time
 import uuid
-from urllib.parse import urlsplit
 
 import redis
 import requests
@@ -974,12 +973,10 @@ class HopWorkspaceProxyAccessAPIView(APIView):
         if session is None:
             return Response(status=401)
 
-        proxy_uri = urlsplit(request.headers.get("X-Hop-Proxy-URI", "")).path
-        prefix = "/hop/"
-        if not proxy_uri.startswith(prefix):
-            return Response(status=403)
-        slot, separator, _ = proxy_uri[len(prefix) :].partition("/")
-        if not separator or not slot.isdecimal():
+        # Set by the nginx location that proxies the request, never parsed from
+        # the client URI: dot segments there can name a different slot.
+        slot = request.headers.get("X-Hop-Proxy-Slot", "")
+        if not (slot.isascii() and slot.isdecimal()) or int(slot) >= manager.PORT_SLOTS:
             return Response(status=403)
 
         assigned_port = manager.PORT_BASE + int(slot)

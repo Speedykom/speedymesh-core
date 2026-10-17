@@ -34,7 +34,13 @@ from .models import DataspacePublication, DataspaceTransfer
 from .transfer_credentials import get_credential_resolver
 from .transfer_options import DEFAULT_FORMAT, FORMATS, HANDLED_DATA_PLANES
 from .transfer_target_guard import TargetNotAllowed, resolve_checked_target
-from .views import ASSET_URN_PREFIX, DATASPACE_AUDIT_NAMESPACE, TRANSFER_URN_PREFIX, _tenant_did
+from .views import (
+    ASSET_URN_PREFIX,
+    DATASPACE_AUDIT_NAMESPACE,
+    TRANSFER_URN_PREFIX,
+    _connector_serves_publication,
+    _tenant_did,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -158,8 +164,9 @@ def recover_interrupted(now=None):
 def _check_publication(transfer):
     """The publication must still be served on the Adapter API, else nothing is sent.
 
-    Served means approved, listed and attributed to a tenant with a DID, as in `views` (SPEED-1287). A tenant whose
-    DID was cleared after the transfer was accepted gets the same answer as an unlisted publication.
+    Served means approved, listed, attributed to a tenant with a DID (SPEED-1287), and that tenant still mapped to the
+    connector that asked for the transfer (SPEED-1288), as in `views`. A tenant whose DID was cleared, or that was
+    unmapped from the connector, after the transfer was accepted gets the same answer as an unlisted publication.
     """
     publication = (
         DataspacePublication.objects.select_related("sovereign_tenant").filter(pk=transfer.publication_id).first()
@@ -169,6 +176,7 @@ def _check_publication(transfer):
         and publication.status == DataspacePublication.Status.APPROVED
         and publication.visibility == DataspacePublication.Visibility.LISTED
         and _tenant_did(publication)
+        and _connector_serves_publication(publication, transfer.connector_client_id)
     ):
         return
     if publication is not None and publication.status == DataspacePublication.Status.REVOKED:

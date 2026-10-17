@@ -6,4 +6,5 @@ class DataspaceConfig(AppConfig):
     name = "dataspace"
 
     def ready(self):
-        from . import checks  # noqa: F401  (registers the system checks)
+        # Register the system checks and the connector-scope audit receivers (SPEED-1288).
+        from . import checks, signals  # noqa: F401

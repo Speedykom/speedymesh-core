@@ -296,3 +296,42 @@ class DataspaceTransfer(models.Model):
             self.State.TERMINATED,
             update_fields=["error_code", "error_reason", "error_occurred_at"],
         )
+
+
+class DataspaceConnector(models.Model):
+    """A dataspace connector and the tenants whose catalogue it serves (SPEED-1288).
+
+    The Adapter API serves a connector only the assets of the tenants mapped
+    here; a connector with no mapping serves nothing (ADR 2026-09-24 §7: the
+    catalogue is per viewer). The platform host maintains this mapping, like
+    the env allow-list — which stays a separate, coarser guard: the allow-list
+    says which connectors are trusted at all, this model says which tenants
+    each of them serves. Both are host configuration, never a tenant's own
+    choice. Every change is audited because removing a mapping withholds a
+    tenant's catalogue.
+
+    Unmapping a tenant is deliberately not retroactive: the connector keeps
+    reading the state of the transfers it already started for that tenant
+    (``GET /transfers/{id}``, and the idempotent replay of ``POST /transfers``)
+    because the transfer record is its own and carries state, not content; it
+    cannot start a new transfer for that tenant (the same call as a revoke).
+    As after a revoke, an accepted transfer that has not started sending yet
+    is stopped by the transfer worker (``TERMINATED``, ``ASSET_NOT_PUBLISHED``).
+    """
+
+    client_id = models.CharField(
+        max_length=255,
+        unique=True,
+        help_text="Keycloak client ID of the connector (the client-credentials caller on the Adapter API).",
+    )
+    tenants = models.ManyToManyField(
+        "tenant_mgmt.SovereignTenant",
+        related_name="dataspace_connectors",
+        blank=True,
+        help_text="Sovereign tenants whose assets this connector serves.",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"DataspaceConnector({self.client_id})"

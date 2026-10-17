@@ -99,6 +99,11 @@ DATASPACE_TRANSFER_ALLOW_INSECURE_TARGETS = env.bool("DATASPACE_TRANSFER_ALLOW_I
 DATASPACE_TRANSFER_PRIVATE_TARGET_HOSTS = env.list("DATASPACE_TRANSFER_PRIVATE_TARGET_HOSTS", default=[])
 # "refuse" rejects requests that ask for pseudonymization; "record_only" accepts and records that it was not applied.
 DATASPACE_TRANSFER_PSEUDONYMIZATION = os.getenv("DATASPACE_TRANSFER_PSEUDONYMIZATION", "refuse")
+# Transfer worker: how often it looks for work, the largest payload it sends, and how long a transfer may sit
+# in PROVISIONING or STARTED before it counts as interrupted (longer than the worst-case send).
+DATASPACE_TRANSFER_POLL_SECONDS = env.int("DATASPACE_TRANSFER_POLL_SECONDS", default=5)
+DATASPACE_TRANSFER_MAX_BYTES = env.int("DATASPACE_TRANSFER_MAX_BYTES", default=100 * 1024 * 1024)
+DATASPACE_TRANSFER_LEASE_SECONDS = env.int("DATASPACE_TRANSFER_LEASE_SECONDS", default=900)
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", get_random_secret_key())
 
 

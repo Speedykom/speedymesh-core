@@ -39,6 +39,7 @@ class AuditLog(models.Model):
         ("TRANSFER_STARTED", "Dataspace Transfer Started"),
         ("TRANSFER_COMPLETED", "Dataspace Transfer Completed"),
         ("TRANSFER_FAILED", "Dataspace Transfer Failed"),
+        ("TRANSFER_TERMINATED", "Dataspace Transfer Terminated"),
         ("POLICY_VIOLATION_OBSERVED", "Dataspace Policy Violation Observed"),
         ("ASSET_CATALOGUE_REGISTERED", "Dataspace Asset Catalogue Registered"),
         ("ASSET_CATALOGUE_WITHDRAWN", "Dataspace Asset Catalogue Withdrawn"),
@@ -67,6 +68,10 @@ class AuditLog(models.Model):
         ("MCP_GRANT_CREATED", "MCP Grant Created"),
         ("MCP_GRANT_REVOKED", "MCP Grant Revoked"),
         ("MCP_GRANT_DENIED", "MCP Grant Denied"),
+        ("DATASPACE_TRANSFER_STARTED", "Dataspace Transfer Started"),
+        ("DATASPACE_TRANSFER_COMPLETED", "Dataspace Transfer Completed"),
+        ("DATASPACE_TRANSFER_FAILED", "Dataspace Transfer Failed"),
+        ("DATASPACE_TRANSFER_TERMINATED", "Dataspace Transfer Terminated"),
         ("MCP_TOOL_CALL_DENIED", "MCP Tool Call Denied"),
     ]
 

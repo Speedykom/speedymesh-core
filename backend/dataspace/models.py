@@ -2,6 +2,7 @@ import uuid
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 from data_product.models import DataProduct
 
@@ -252,6 +253,19 @@ class DataspaceTransfer(models.Model):
             raise ValueError(f"Illegal transfer transition {self.state} -> {target_state}")
         self.state = target_state
         self.save(update_fields=[*update_fields, "state", "updated_at"])
+
+    @classmethod
+    def claim_requested(cls, pk):
+        """Move one REQUESTED transfer to PROVISIONING unless another worker already did.
+
+        The state check and the write are one conditional UPDATE, so of any number of workers racing for the
+        same row exactly one gets True. The move is the allowed REQUESTED -> PROVISIONING transition.
+        """
+        assert cls.State.PROVISIONING in cls._ALLOWED_TRANSITIONS[cls.State.REQUESTED]
+        claimed = cls.objects.filter(pk=pk, state=cls.State.REQUESTED).update(
+            state=cls.State.PROVISIONING, updated_at=timezone.now()
+        )
+        return claimed == 1
 
     def mark_provisioning(self):
         self._transition(self.State.PROVISIONING, update_fields=[])

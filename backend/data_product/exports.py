@@ -115,3 +115,22 @@ def list_parquet_files(dp_owner_id, dp_name):
     prefix = f"{dp_owner_id}/{dp_name}/"
     objects = client.list_objects(bucket_name, prefix=prefix, recursive=True)
     return [obj.object_name for obj in objects if obj.object_name.lower().endswith(".parquet")]
+
+
+def _bucket():
+    return os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
+
+
+def object_size(object_name):
+    """Size in bytes of one stored data product object."""
+    return client.stat_object(_bucket(), object_name).size
+
+
+def read_object(object_name):
+    """The whole content of one stored data product object."""
+    response = client.get_object(_bucket(), object_name)
+    try:
+        return response.read()
+    finally:
+        response.close()
+        response.release_conn()

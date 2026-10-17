@@ -26,6 +26,14 @@ from utils.policy_signing import build_odrl_policy, policy_etag, sign_odrl_polic
 from .authentication import ConnectorAllowListPermission, ConnectorAuthentication
 from .models import DataspacePublication, DataspaceTransfer
 from .policy_rules import policy_urn
+from .transfer_credentials import get_credential_resolver
+from .transfer_options import (
+    FORMATS,
+    PSEUDONYMIZATION_RECORD_ONLY,
+    SUPPORTED_TARGET_AUTH_TYPES,
+    supported_data_planes,
+)
+from .transfer_target_guard import InvalidTarget, validate_endpoint_scheme
 
 logger = logging.getLogger(__name__)
 
@@ -141,6 +149,12 @@ def _transfer_body(transfer):
     return body
 
 
+def _listed(values):
+    """The values for a "Supported: ..." message, or "none" when nothing is supported."""
+    values = list(values)
+    return ", ".join(values) if values else "none"
+
+
 def _problem(status_code, slug, title, detail, request=None, instance=None):
     """Build an RFC 7807 problem+json response (contract §2)."""
     body = {
@@ -181,6 +195,7 @@ class DataspaceAuditEventSerializer(serializers.Serializer):
     TRANSFER_STARTED = "TRANSFER_STARTED"
     TRANSFER_COMPLETED = "TRANSFER_COMPLETED"
     TRANSFER_FAILED = "TRANSFER_FAILED"
+    TRANSFER_TERMINATED = "TRANSFER_TERMINATED"
     POLICY_VIOLATION_OBSERVED = "POLICY_VIOLATION_OBSERVED"
     ASSET_CATALOGUE_REGISTERED = "ASSET_CATALOGUE_REGISTERED"
     ASSET_CATALOGUE_WITHDRAWN = "ASSET_CATALOGUE_WITHDRAWN"
@@ -193,6 +208,7 @@ class DataspaceAuditEventSerializer(serializers.Serializer):
         TRANSFER_STARTED,
         TRANSFER_COMPLETED,
         TRANSFER_FAILED,
+        TRANSFER_TERMINATED,
         POLICY_VIOLATION_OBSERVED,
         ASSET_CATALOGUE_REGISTERED,
         ASSET_CATALOGUE_WITHDRAWN,
@@ -216,6 +232,7 @@ class DataspaceAuditEventSerializer(serializers.Serializer):
         TRANSFER_STARTED: ["transfer_id", "agreement_id"],
         TRANSFER_COMPLETED: ["transfer_id"],
         TRANSFER_FAILED: ["transfer_id"],
+        TRANSFER_TERMINATED: ["transfer_id"],
         POLICY_VIOLATION_OBSERVED: ["actor_did", "asset_id"],
         ASSET_CATALOGUE_REGISTERED: ["asset_id"],
         ASSET_CATALOGUE_WITHDRAWN: ["asset_id"],
@@ -234,6 +251,8 @@ class DataspaceAuditEventSerializer(serializers.Serializer):
             raise serializers.ValidationError({"payload.reason": "This field is required for this event type."})
         if event_type == self.TRANSFER_FAILED and not payload.get("error_code"):
             raise serializers.ValidationError({"payload.error_code": "This field is required for this event type."})
+        if event_type == self.TRANSFER_TERMINATED and not payload.get("reason"):
+            raise serializers.ValidationError({"payload.reason": "This field is required for this event type."})
         return attrs
 
 
@@ -874,8 +893,7 @@ class DataspaceTransferRequestView(AdapterAPIView):
                 422,
                 "unsupported-data-plane",
                 "Unsupported data plane",
-                f"data_plane '{data_plane}' is not supported. "
-                f"Supported: {', '.join(DataspaceTransfer.DataPlane.values)}.",
+                f"data_plane '{data_plane}' is not supported. Supported: {_listed(supported_data_planes())}.",
                 request,
                 instance,
             )
@@ -949,6 +967,10 @@ class DataspaceTransferRequestView(AdapterAPIView):
                 )
             return self._accepted(existing)
 
+        refusal = self._refuse_unsupported_request(request, instance, data_plane, target, options)
+        if refusal is not None:
+            return refusal
+
         # Resolve the published asset. agreement_id is logged, not validated (§3.4).
         # A withdrawn publication answers 409 `asset-revoked`, so a connector
         # can tell "no longer published" from "never existed" (SPEED-1286,
@@ -988,14 +1010,18 @@ class DataspaceTransferRequestView(AdapterAPIView):
                 instance,
             )
 
+        pseudonymize_fields = options.get("pseudonymize_fields") or []
         applied_rules = {
             "policy": policy_urn(pub.asset_id),
             "data_contract_ids": [
                 port["dataContractId"] for port in (pub.data_product.output_ports or []) if port.get("dataContractId")
             ],
-            "pseudonymize_fields": options.get("pseudonymize_fields", []),
+            "pseudonymize_fields": pseudonymize_fields,
             "format_hint": options.get("format_hint"),
         }
+        if pseudonymize_fields:
+            # Accepted only in record_only mode: the fields are recorded, the data goes out unmodified.
+            applied_rules["pseudonymization_applied"] = False
 
         try:
             transfer = DataspaceTransfer.objects.create(
@@ -1029,6 +1055,85 @@ class DataspaceTransferRequestView(AdapterAPIView):
             return self._accepted(existing)
 
         return self._accepted(transfer)
+
+    @staticmethod
+    def _refuse_unsupported_request(request, instance, data_plane, target, options):
+        """The checks that need no database lookup of the asset. Returns a problem response, or None."""
+        supported_planes = supported_data_planes()
+        if data_plane not in supported_planes:
+            return _problem(
+                422,
+                "unsupported-data-plane",
+                "Unsupported data plane",
+                f"data_plane '{data_plane}' is not supported. Supported: {_listed(supported_planes)}.",
+                request,
+                instance,
+            )
+
+        auth_type = target.get("auth_type") or "none"
+        if auth_type not in SUPPORTED_TARGET_AUTH_TYPES:
+            return _problem(
+                422,
+                "unsupported-target-auth",
+                "Unsupported target authentication",
+                f"target.auth_type '{auth_type}' is not supported. Supported: {_listed(SUPPORTED_TARGET_AUTH_TYPES)}.",
+                request,
+                instance,
+            )
+        if auth_type == "bearer":
+            token_ref = target.get("auth_token_ref")
+            # Only whether the reference resolves is checked here; the token itself is never kept.
+            if not isinstance(token_ref, str) or not token_ref or get_credential_resolver().resolve(token_ref) is None:
+                return _problem(
+                    422,
+                    "unsupported-target-auth",
+                    "Unsupported target authentication",
+                    "target.auth_token_ref is missing or does not name a known credential.",
+                    request,
+                    instance,
+                )
+
+        try:
+            validate_endpoint_scheme(
+                target.get("endpoint"), allow_insecure=settings.DATASPACE_TRANSFER_ALLOW_INSECURE_TARGETS
+            )
+        except InvalidTarget as exc:
+            return _problem(422, "invalid-target", "Invalid transfer target", str(exc), request, instance)
+
+        format_hint = options.get("format_hint")
+        if format_hint is not None and (not isinstance(format_hint, str) or format_hint not in FORMATS):
+            return _problem(
+                422,
+                "unsupported-format",
+                "Unsupported format",
+                f"options.format_hint '{format_hint}' is not supported. Supported: {_listed(FORMATS)}.",
+                request,
+                instance,
+            )
+
+        pseudonymize_fields = options.get("pseudonymize_fields")
+        if pseudonymize_fields is not None and (
+            not isinstance(pseudonymize_fields, list) or not all(isinstance(f, str) for f in pseudonymize_fields)
+        ):
+            return _problem(
+                422,
+                "invalid-request",
+                "Invalid transfer request",
+                "options.pseudonymize_fields must be a list of field names.",
+                request,
+                instance,
+            )
+        if pseudonymize_fields and settings.DATASPACE_TRANSFER_PSEUDONYMIZATION != PSEUDONYMIZATION_RECORD_ONLY:
+            return _problem(
+                422,
+                "pseudonymization-unsupported",
+                "Pseudonymization is not supported",
+                "options.pseudonymize_fields cannot be applied by this adapter, so the transfer is refused "
+                "rather than sending the data unprotected.",
+                request,
+                instance,
+            )
+        return None
 
     @staticmethod
     def _accepted(transfer):

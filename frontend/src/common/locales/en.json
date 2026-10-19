@@ -1786,7 +1786,39 @@
     "viewLogs": "Logs",
     "noLogs": "No log output available for this task.",
     "notYetStarted": "This data product cannot run before its scheduled start date.",
-    "notYetStartedBanner": "This data product's first run is scheduled for {{date}}. It can't be run before then."
+    "notYetStartedBanner": "This data product's first run is scheduled for {{date}}. It can't be run before then.",
+    "live": "(live)",
+    "filterByStatus": "Filter by status",
+    "filters": {
+      "all": "All",
+      "success": "Success",
+      "failed": "Failed",
+      "running": "Running",
+      "queued": "Queued"
+    },
+    "statusUpdateError": "Failed to update process status.",
+    "processPaused": "Process paused.",
+    "processResumed": "Process resumed.",
+    "runError": "Failed to trigger run.",
+    "cancelError": "Failed to cancel the run.",
+    "runSingular": "run",
+    "runPlural": "runs",
+    "noRunsMatch": "No runs match \"{{term}}\"",
+    "noRunsWithStatus": "No runs with status \"{{status}}\"",
+    "tryDifferentKeyword": "Try a different keyword or clear the search to see all runs.",
+    "noRunsWithStatusDesc": "There are no runs with status \"{{status}}\". Try a different filter.",
+    "clearSearch": "Clear search",
+    "showAllRuns": "Show all runs",
+    "time": {
+      "daysAgo": "{{count}}d ago",
+      "hoursAgo": "{{count}}h ago",
+      "minutesAgo": "{{count}}m ago",
+      "justNow": "just now",
+      "inDays": "in {{count}}d",
+      "inHoursMinutes": "in {{hours}}h {{minutes}}m",
+      "inMinutes": "in {{count}}m",
+      "soon": "soon"
+    }
   },
   "dataProductHistory": {
     "loading": "Loading...",
@@ -3448,7 +3480,10 @@
   "tagDialog": {
     "createNewTag": "Create New Tag",
     "enterTagName": "Enter a tag name",
-    "failedToCreate": "Failed to create new tag"
+    "failedToCreate": "Failed to create new tag",
+    "loadingTags": "Loading tags...",
+    "createTag": "Create “{{name}}”",
+    "noTagsAvailable": "No tags available"
   },
   "teamDetails": {
     "activeMembersLabel": "Active Members",

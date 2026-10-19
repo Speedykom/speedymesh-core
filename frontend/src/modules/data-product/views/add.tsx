@@ -1021,7 +1021,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   if (e.key === 'Escape') setTagDropdownOpen(false);
                 }}
                 placeholder={
-                  isTagsLoading ? t('common.loading') : 'Search or create tags…'
+                  isTagsLoading
+                    ? t('common.loading')
+                    : t('createProduct.tagSearchPlaceholder')
                 }
                 disabled={isTagsLoading}
                 leadingIcon={<Search className="w-4 h-4" />}
@@ -1086,7 +1088,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                               ) : (
                                 <TagIcon className="w-3.5 h-3.5" />
                               )}
-                              Create &ldquo;{tagSearch.trim()}&rdquo;
+                              {t('tagDialog.createTag', {
+                                name: tagSearch.trim(),
+                              })}
                             </button>
                           </>
                         )}

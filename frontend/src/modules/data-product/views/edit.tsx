@@ -401,7 +401,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 setTagDropdownOpen(true);
               }}
               onFocus={() => setTagDropdownOpen(true)}
-              placeholder="Search or create a tag..."
+              placeholder={t('createProduct.tagSearchPlaceholder')}
             />
 
             {tagDropdownOpen && (
@@ -409,7 +409,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 {isTagsLoading ? (
                   <div className="flex items-center gap-2 px-3 py-2 text-[13px] text-muted">
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    Loading tags...
+                    {t('tagDialog.loadingTags')}
                   </div>
                 ) : (
                   <>
@@ -446,12 +446,12 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                           ) : (
                             <TagIcon className="w-3.5 h-3.5" />
                           )}
-                          Create &ldquo;{tagSearch.trim()}&rdquo;
+                          {t('tagDialog.createTag', { name: tagSearch.trim() })}
                         </button>
                       )}
                     {filteredTags.length === 0 && !tagSearch.trim() && (
                       <p className="px-3 py-2 text-[13px] text-muted">
-                        No tags available
+                        {t('tagDialog.noTagsAvailable')}
                       </p>
                     )}
                   </>

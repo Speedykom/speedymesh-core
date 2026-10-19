@@ -1786,7 +1786,39 @@
     "viewLogs": "Journaux",
     "noLogs": "Aucune sortie de journal disponible pour cette tâche.",
     "notYetStarted": "Ce produit de données ne peut pas être exécuté avant sa date de début planifiée.",
-    "notYetStartedBanner": "La première exécution de ce produit de données est prévue pour le {{date}}. Il ne peut pas être exécuté avant cette date."
+    "notYetStartedBanner": "La première exécution de ce produit de données est prévue pour le {{date}}. Il ne peut pas être exécuté avant cette date.",
+    "live": "(en direct)",
+    "filterByStatus": "Filtrer par statut",
+    "filters": {
+      "all": "Tous",
+      "success": "Succès",
+      "failed": "Échec",
+      "running": "En cours",
+      "queued": "En file d'attente"
+    },
+    "statusUpdateError": "Échec de la mise à jour du statut du processus.",
+    "processPaused": "Processus mis en pause.",
+    "processResumed": "Processus repris.",
+    "runError": "Échec du déclenchement de l'exécution.",
+    "cancelError": "Échec de l'annulation de l'exécution.",
+    "runSingular": "exécution",
+    "runPlural": "exécutions",
+    "noRunsMatch": "Aucune exécution ne correspond à « {{term}} »",
+    "noRunsWithStatus": "Aucune exécution avec le statut « {{status}} »",
+    "tryDifferentKeyword": "Essayez un autre mot-clé ou effacez la recherche pour afficher toutes les exécutions.",
+    "noRunsWithStatusDesc": "Aucune exécution n'a le statut « {{status}} ». Essayez un autre filtre.",
+    "clearSearch": "Effacer la recherche",
+    "showAllRuns": "Afficher toutes les exécutions",
+    "time": {
+      "daysAgo": "il y a {{count}} j",
+      "hoursAgo": "il y a {{count}} h",
+      "minutesAgo": "il y a {{count}} min",
+      "justNow": "à l'instant",
+      "inDays": "dans {{count}} j",
+      "inHoursMinutes": "dans {{hours}} h {{minutes}} min",
+      "inMinutes": "dans {{count}} min",
+      "soon": "bientôt"
+    }
   },
   "dataProductHistory": {
     "loading": "Chargement...",
@@ -3377,7 +3409,10 @@
   "tagDialog": {
     "createNewTag": "Créer un nouveau tag",
     "enterTagName": "Entrez un nom de tag",
-    "failedToCreate": "Échec de la création du nouveau tag"
+    "failedToCreate": "Échec de la création du nouveau tag",
+    "loadingTags": "Chargement des tags...",
+    "createTag": "Créer « {{name}} »",
+    "noTagsAvailable": "Aucun tag disponible"
   },
   "teamDetails": {
     "activeMembersLabel": "Membres actifs",

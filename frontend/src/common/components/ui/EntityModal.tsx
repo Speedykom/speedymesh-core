@@ -1,5 +1,6 @@
 import React, { ReactNode } from 'react';
 import ReactDom from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Check, X } from 'lucide-react';
 import Button from '@/common/components/ui/Button';
@@ -72,6 +73,7 @@ export const EntityModal = ({
   cancelTestId,
   submitTestId,
 }: EntityModalProps) => {
+  const { t } = useTranslation();
   if (!isOpen) return null;
 
   const totalSteps = steps.length;
@@ -104,7 +106,7 @@ export const EntityModal = ({
             variant="ghost-round"
             size="sm"
             icon={X}
-            aria-label="Close"
+            aria-label={t('buttons.close')}
             onClick={onClose}
             data-testid={closeTestId}
           />

@@ -40,6 +40,7 @@ const SEARCH_FETCH_LIMIT = 100;
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const formatDuration = (
+  t: TFunction,
   startDate?: string,
   endDate?: string,
   state?: string
@@ -58,7 +59,7 @@ const formatDuration = (
       : mins > 0
         ? `${mins}m ${secs}s`
         : `${totalSecs}s`;
-  return state === 'running' ? `${str} (live)` : str;
+  return state === 'running' ? `${str} ${t('dataProductExecution.live')}` : str;
 };
 
 const formatDateTime = (dateStr?: string) => {
@@ -72,7 +73,7 @@ const formatDateTime = (dateStr?: string) => {
   ).padStart(2, '0')}`;
 };
 
-const formatRelativeTime = (dateStr?: string | null): string => {
+const formatRelativeTime = (t: TFunction, dateStr?: string | null): string => {
   if (!dateStr) return '';
   const target = new Date(dateStr).getTime();
   const diffMs = target - Date.now();
@@ -83,20 +84,29 @@ const formatRelativeTime = (dateStr?: string | null): string => {
     const mins = Math.floor(abs / 60000);
     const hours = Math.floor(mins / 60);
     const days = Math.floor(hours / 24);
-    if (days >= 1) return `${days}d ago`;
-    if (hours >= 1) return `${hours}h ago`;
-    if (mins >= 1) return `${mins}m ago`;
-    return 'just now';
+    if (days >= 1)
+      return t('dataProductExecution.time.daysAgo', { count: days });
+    if (hours >= 1)
+      return t('dataProductExecution.time.hoursAgo', { count: hours });
+    if (mins >= 1)
+      return t('dataProductExecution.time.minutesAgo', { count: mins });
+    return t('dataProductExecution.time.justNow');
   }
 
   // Future date → "in X"
   const diffMins = Math.floor(diffMs / 60000);
   const diffHours = Math.floor(diffMins / 60);
   const diffDays = Math.floor(diffHours / 24);
-  if (diffDays >= 1) return `in ${diffDays}d`;
-  if (diffHours >= 1) return `in ${diffHours}h ${diffMins % 60}m`;
-  if (diffMins >= 1) return `in ${diffMins}m`;
-  return 'soon';
+  if (diffDays >= 1)
+    return t('dataProductExecution.time.inDays', { count: diffDays });
+  if (diffHours >= 1)
+    return t('dataProductExecution.time.inHoursMinutes', {
+      hours: diffHours,
+      minutes: diffMins % 60,
+    });
+  if (diffMins >= 1)
+    return t('dataProductExecution.time.inMinutes', { count: diffMins });
+  return t('dataProductExecution.time.soon');
 };
 
 const formatScheduleLabel = (interval: any): string => {
@@ -187,7 +197,7 @@ function ExecutionRow({
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [openLogsTaskId, setOpenLogsTaskId] = useState<string | null>(null);
-  const duration = formatDuration(run.start_date, run.end_date, run.state);
+  const duration = formatDuration(t, run.start_date, run.end_date, run.state);
   const isRerunningThis = rerunningId === run.dag_run_id;
   const isCancellingThis = cancellingId === run.dag_run_id;
 
@@ -376,12 +386,12 @@ function ExecutionRow({
 
 type StateFilter = 'all' | 'success' | 'failed' | 'running' | 'queued';
 
-const FILTERS: { key: StateFilter; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'success', label: 'Success' },
-  { key: 'failed', label: 'Failed' },
-  { key: 'running', label: 'Running' },
-  { key: 'queued', label: 'Queued' },
+const FILTERS: StateFilter[] = [
+  'all',
+  'success',
+  'failed',
+  'running',
+  'queued',
 ];
 
 function ExecutionHistory({ dagId }: { dagId: string }) {
@@ -524,11 +534,13 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
     const response = await toggleProcessStatus(dagId);
     setIsTogglingStatus(false);
     if ('error' in response) {
-      showFeedback('error', 'Failed to update process status.', false);
+      showFeedback('error', t('dataProductExecution.statusUpdateError'), false);
     } else {
       showFeedback(
         'success',
-        isActive ? 'Process paused.' : 'Process resumed.'
+        isActive
+          ? t('dataProductExecution.processPaused')
+          : t('dataProductExecution.processResumed')
       );
     }
   };
@@ -545,7 +557,7 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
         errData?.message ||
           errData?.status ||
           errData?.detail ||
-          'Failed to trigger run.',
+          t('dataProductExecution.runError'),
         false
       );
     } else {
@@ -565,7 +577,9 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
       const errData = (response.error as any)?.data;
       showFeedback(
         'error',
-        errData?.status || errData?.detail || 'Failed to cancel the run.',
+        errData?.status ||
+          errData?.detail ||
+          t('dataProductExecution.cancelError'),
         false
       );
     } else {
@@ -740,7 +754,7 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
                   label={statusLabel(t, latestRun.state)}
                 />
                 <span className="text-[13px] text-gray-500">
-                  {formatRelativeTime(latestRun.start_date)}
+                  {formatRelativeTime(t, latestRun.start_date)}
                 </span>
               </div>
             ) : (
@@ -768,7 +782,9 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
             <span className="text-[22px] font-bold text-gray-800 leading-none">
               {totalRuns}
               <span className="text-[13px] font-normal text-gray-400 ml-1.5">
-                {totalRuns === 1 ? 'run' : 'runs'}
+                {totalRuns === 1
+                  ? t('dataProductExecution.runSingular')
+                  : t('dataProductExecution.runPlural')}
               </span>
             </span>
           </div>
@@ -806,18 +822,22 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
             )}
           </div>
 
-          <div className="flex items-center rounded-lg border border-gray-200 overflow-hidden">
+          <div
+            role="group"
+            aria-label={t('dataProductExecution.filterByStatus')}
+            className="flex items-center rounded-lg border border-gray-200 overflow-hidden"
+          >
             {FILTERS.map((f) => (
               <button
-                key={f.key}
-                onClick={() => handleFilterChange(f.key)}
+                key={f}
+                onClick={() => handleFilterChange(f)}
                 className={`px-3 py-1.5 text-xs font-medium transition-colors border-r last:border-r-0 border-gray-200 ${
-                  stateFilter === f.key
+                  stateFilter === f
                     ? 'bg-primary text-white'
                     : 'bg-white text-gray-600 hover:bg-primary/5 hover:text-primary'
                 }`}
               >
-                {f.label}
+                {t(`dataProductExecution.filters.${f}`)}
               </button>
             ))}
           </div>
@@ -844,17 +864,21 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
           icon={isSearching ? FaSearch : FaHistory}
           title={
             isSearching
-              ? `No runs match "${searchTerm}"`
+              ? t('dataProductExecution.noRunsMatch', { term: searchTerm })
               : stateFilter !== 'all'
-                ? `No ${stateFilter} runs`
+                ? t('dataProductExecution.noRunsWithStatus', {
+                    status: t(`dataProductExecution.filters.${stateFilter}`),
+                  })
                 : t('dataProductExecution.noExecutionsTitle') ||
                   'No executions yet'
           }
           description={
             isSearching
-              ? 'Try a different keyword or clear the search to see all runs.'
+              ? t('dataProductExecution.tryDifferentKeyword')
               : stateFilter !== 'all'
-                ? `There are no runs with status "${stateFilter}". Try a different filter.`
+                ? t('dataProductExecution.noRunsWithStatusDesc', {
+                    status: t(`dataProductExecution.filters.${stateFilter}`),
+                  })
                 : notYetStarted
                   ? notYetStartedMessage
                   : t('dataProductExecution.noExecutionsDesc') ||
@@ -871,7 +895,9 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
                   : () => handleFilterChange('all')
               }
             >
-              {isSearching ? 'Clear search' : 'Show all runs'}
+              {isSearching
+                ? t('dataProductExecution.clearSearch')
+                : t('dataProductExecution.showAllRuns')}
             </Button>
           ) : (
             <Button

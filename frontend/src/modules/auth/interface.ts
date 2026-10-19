@@ -32,6 +32,7 @@ export interface JwtInfos {
   family_name: string;
   email: string;
   gender?: string;
+  locale?: string;
 }
 
 export interface Jwt extends JwtInfos {

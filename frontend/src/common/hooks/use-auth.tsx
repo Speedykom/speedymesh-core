@@ -3,17 +3,19 @@ import { useRouter } from 'next/router';
 import React, { useEffect, useRef } from 'react';
 import i18n from '@/i18n';
 import { useTranslation } from 'react-i18next';
+import jwt_decode from 'jwt-decode';
 import {
   loginWithKeycloak,
   promptLoginWithKeycloak,
 } from '@/common/config/keycloak';
+import { languageFromLocaleClaim } from '@/common/config/language';
 import {
   selectIsAuthenticated,
   setCredentials,
   useLoginMutation,
   useMeQuery,
 } from '@/modules/auth/auth';
-import { OAuthParams } from '@/modules/auth/interface';
+import { Jwt, OAuthParams } from '@/modules/auth/interface';
 import { useDispatch, useSelector } from 'react-redux';
 import { Loading } from '../components/ui/Loading';
 import { errorMetadata, logger } from '../utils/logger';
@@ -123,6 +125,15 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
               refreshToken: payload.refresh_token,
             })
           );
+
+          // The language picked on the Keycloak login page reaches the app only
+          // through the token's locale claim, so apply it before the first render.
+          const { locale } = jwt_decode<Jwt>(payload.access_token);
+          const language = languageFromLocaleClaim(locale);
+          if (language) {
+            i18n.changeLanguage(language);
+            localStorage.setItem('language', language);
+          }
 
           router.push('/home');
         });

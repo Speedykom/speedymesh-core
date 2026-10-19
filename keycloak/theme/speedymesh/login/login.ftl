@@ -84,9 +84,17 @@
         <div id="sm-form-panel" class="flex items-center justify-center bg-white" style="padding:40px 48px;">
             <div class="login-panel w-full mx-auto" style="max-width:${properties.formCardMaxWidth!'440px'};">
 
-                <!-- Back to home -->
+                <!-- Back to home. The default must be the SpeedyMesh home, not "/": Keycloak 25's
+                     login-actions URL carries no redirect_uri, so the script below often cannot
+                     rewrite it, and "/" on the Keycloak host is Keycloak's own root, which lands
+                     on the stock master-realm login (where SpeedyMesh users cannot sign in). -->
+                <#assign backHomeHref = "/">
+                <#assign homeFrontendUrl = (properties.frontendUrl!"")?trim>
+                <#if homeFrontendUrl?starts_with("http")>
+                    <#assign backHomeHref = homeFrontendUrl?remove_ending("/") + "/">
+                </#if>
                 <div style="margin-bottom:24px;">
-                    <a id="sm-back-btn" href="/" style="
+                    <a id="sm-back-btn" href="${backHomeHref}" style="
                         display:inline-flex; align-items:center; gap:6px;
                         font-size:13px; color:#6b7280; text-decoration:none;
                         transition:color .15s;

@@ -5,6 +5,7 @@ import Textarea from '@/common/components/ui/Textarea/Textarea';
 import {
   AlertTriangle,
   FileText,
+  Shield,
   Tag as TagIcon,
   Loader2,
   X,
@@ -34,6 +35,7 @@ import {
   widensAccess,
   type AccessType,
 } from '../utils/access-type';
+import { canOfferPreview, previewSetting } from '../utils/preview';
 
 interface EditDataProductProps {
   isOpen: boolean;
@@ -72,6 +74,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     name: '',
     description: { purpose: '', limitations: '', usage: '' } as Description,
     access_type: '',
+    enable_preview: false,
     domain: '',
     tags: [] as string[],
   });
@@ -109,6 +112,10 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
           usage: '',
         },
         access_type: formDataInput.access_type || '',
+        enable_preview: previewSetting(
+          formDataInput.access_type,
+          formDataInput.enable_preview
+        ),
         domain: formDataInput.domain || '',
         tags: Array.isArray(formDataInput.tags)
           ? formDataInput.tags.map((v: any) => String(v))
@@ -202,6 +209,10 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
         description: formData.description,
         tags: formData.tags,
         domain: formData.domain,
+        enable_preview: previewSetting(
+          formData.access_type,
+          formData.enable_preview
+        ),
       };
 
       const response: any = await updateDataProduct({
@@ -334,9 +345,42 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
           <AccessTypeSelector
             current={currentAccess}
             value={formData.access_type}
-            onChange={(type) => handleInputChange('access_type', type)}
+            onChange={(type) =>
+              setFormData((prev) => ({
+                ...prev,
+                access_type: type,
+                enable_preview: previewSetting(type, prev.enable_preview),
+              }))
+            }
           />
         </div>
+
+        {/* Enable Preview (public only) */}
+        {canOfferPreview(formData.access_type) && (
+          <div>
+            <label className="flex items-center justify-between p-3 border border-hairline rounded-[8px] cursor-pointer hover:bg-gray-50">
+              <div className="flex items-center gap-2">
+                <Shield className="w-4 h-4 text-primary" />
+                <span className="text-[13px] font-medium text-ink">
+                  {t('addDataProduct.enablePreview')}
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                data-testid="dp-enable-preview"
+                aria-label={t('addDataProduct.enablePreview')}
+                checked={formData.enable_preview}
+                onChange={(e) =>
+                  handleInputChange('enable_preview', e.target.checked)
+                }
+                className="w-4 h-4 accent-primary"
+              />
+            </label>
+            <p className="text-[12px] text-muted mt-1.5">
+              {t('addDataProduct.enablePreviewHelp')}
+            </p>
+          </div>
+        )}
 
         {/* Domain */}
         <div>

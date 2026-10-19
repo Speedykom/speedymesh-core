@@ -10,7 +10,6 @@ import {
   Clock,
   Download,
   FileCheck,
-  MessageSquare,
   Package,
   ShieldCheck,
   ShieldPlus,
@@ -71,10 +70,6 @@ export const EVENT_META: Record<string, { color: string; icon: ReactNode }> = {
   ACCESS_REQUEST_REVOKED: {
     color: '#f97316',
     icon: <CircleX size={20} />,
-  },
-  COMMENT_ADDED: {
-    color: '#6b7280',
-    icon: <MessageSquare size={20} />,
   },
   ORGANIZATION_CREATED: {
     color: 'rgb(var(--color-primary))',

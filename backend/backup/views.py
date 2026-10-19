@@ -1,5 +1,6 @@
 import os
 import re
+import uuid
 from typing import List
 
 import requests
@@ -351,7 +352,7 @@ class BackupRunView(ViewSet):
                     audit_logger.log_event(
                         event_type="SYSTEM_RESTORE_TRIGGERED",
                         resource_type="backup",
-                        resource_id=str(dag_id or "unknown"),
+                        resource_id=uuid.uuid4(),
                         request=request,
                         metadata={"dag_id": dag_id, "backup_date": backup_date},
                     )

@@ -187,6 +187,7 @@ def _build_datalens_launch_payload(
         "data_product": {
             "id": str(data_product.id),
             "name": data_product.name,
+            "data_product_name": data_product.name,
             "access_scope": access_scope,
             "organization": datalens_organization_context(data_product),
             "object_key": object_key,
@@ -1219,7 +1220,7 @@ class DataProductViewSet(ViewSet):
                 request=request,
                 user_id=current_user["id"],
                 metadata={
-                    "name": data_product.name,
+                    "data_product_name": data_product.name,
                     "team": data_product.team,
                     "organization": data_product.organization,
                     "access_type": data_product.access_type,
@@ -1984,7 +1985,7 @@ class DataProductViewSet(ViewSet):
             request=request,
             user_id=current_user["id"],
             metadata={
-                "name": data_product.name,
+                "data_product_name": data_product.name,
                 "team": data_product.team,
                 "organization": data_product.organization,
                 "access_type": data_product.access_type,
@@ -2236,7 +2237,7 @@ class DataProductViewSet(ViewSet):
             data_product_id=pk,
             request=request,
             metadata={
-                "name": data_product.name,
+                "data_product_name": data_product.name,
                 "team": data_product.team,
                 "organization": data_product.organization,
                 "access_type": original_access,
@@ -2276,7 +2277,7 @@ class DataProductViewSet(ViewSet):
                             metadata={
                                 "i18n_key": "notifications.dataProduct.deletedTeam",
                                 "params": {
-                                    "name": data_product.name,
+                                    "data_product_name": data_product.name,
                                     "username": current_user.get("username", "unknown"),
                                 },
                             },
@@ -2931,7 +2932,11 @@ class DataProductTokenViewSet(ViewSet):
                 log_data_product_downloaded(
                     data_product_id=data_product.id,
                     request=request,
-                    metadata={"name": data_product.name, "file_path": file_path, "download_method": "token_download"},
+                    metadata={
+                        "data_product_name": data_product.name,
+                        "file_path": file_path,
+                        "download_method": "token_download",
+                    },
                 )
 
                 return http_response

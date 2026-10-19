@@ -12,6 +12,7 @@ from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.views import APIView
 
+from utils.audit_logger import audit_logger
 from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
 from utils.policy_team_manager import PolicyTeamManager, auto_assign_existing_admins
 
@@ -197,6 +198,13 @@ class PolicyTeamMemberView(APIView):
             success = manager.remove_user_from_policy_team(user_id, force=False)
 
             if success:
+                audit_logger.log_event(
+                    event_type="POLICY_TEAM_MEMBER_REMOVED",
+                    resource_type="user",
+                    resource_id=user_id,
+                    request=request,
+                    metadata={"target_user_id": str(user_id)},
+                )
                 return JsonResponse({"message": "User removed from policy team successfully"})
             else:
                 return JsonResponse({"error": "Failed to remove user from policy team"}, status=500)

@@ -529,6 +529,18 @@ class InvitationDetailView(APIView):
         invitation.status = UserInvitation.STATUS_CANCELLED
         invitation.save(update_fields=["status"])
 
+        audit_logger.log_event(
+            event_type="INVITATION_CANCELLED",
+            resource_type="user",
+            resource_id=invitation.id,
+            request=request,
+            metadata={
+                "invitation_id": str(invitation.id),
+                "invited_email": invitation.invited_email,
+                "invited_role": invitation.invited_role,
+            },
+        )
+
         return Response(status=status.HTTP_200_OK)
 
 
@@ -567,6 +579,18 @@ class InvitationResendView(APIView):
             )
 
         send_invitation_email(invitation)
+
+        audit_logger.log_event(
+            event_type="INVITATION_RESENT",
+            resource_type="user",
+            resource_id=invitation.id,
+            request=request,
+            metadata={
+                "invitation_id": str(invitation.id),
+                "invited_email": invitation.invited_email,
+                "invited_role": invitation.invited_role,
+            },
+        )
 
         return Response(status=status.HTTP_200_OK)
 

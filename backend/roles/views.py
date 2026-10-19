@@ -1,3 +1,5 @@
+import logging
+
 from django.conf import settings
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -5,7 +7,10 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from utils.audit_logger import audit_logger
 from utils.keycloak_auth import get_keycloak_admin
+
+logger = logging.getLogger(__name__)
 
 
 # Api to create and list all roles
@@ -59,7 +64,7 @@ class RoleApiView(APIView):
     )
     def put(self, request, *args, **kwargs):
         """
-        Endpoint for updating keycloak client role
+        Endpoint for updating a Keycloak client role.
         """
         form_data = {
             "name": request.data.get("name", None),
@@ -69,7 +74,54 @@ class RoleApiView(APIView):
         try:
             keycloak_admin = get_keycloak_admin()
             client_id = keycloak_admin.get_client_id(settings.KEYCLOAK_CONFIG["KEYCLOAK_CLIENT_ID"])
-            keycloak_admin.update_client_role(client_role_id=client_id, role_name=kwargs["name"], payload=form_data)
-            return Response({"message": "Role update was successful"}, status=status.HTTP_200_OK)
+
+            # The role ID is needed only for audit metadata.
+            role_id = None
+            try:
+                role = keycloak_admin.get_client_role(
+                    client_id=client_id,
+                    role_name=kwargs["name"],
+                )
+                role_id = role.get("id") if role else None
+            except Exception as error:
+                logger.warning(
+                    "Could not resolve client role ID for audit metadata; continuing with role update (%s)",
+                    type(error).__name__,
+                )
+
+            keycloak_admin.update_client_role(
+                client_id=client_id,
+                role_name=kwargs["name"],
+                payload=form_data,
+            )
+
+            if role_id:
+                try:
+                    audit_logger.log_event(
+                        event_type="ROLE_UPDATED",
+                        resource_type="role",
+                        resource_id=role_id,
+                        request=request,
+                        metadata={
+                            "previous_name": kwargs["name"],
+                            "name": form_data["name"],
+                            "description": form_data["description"],
+                        },
+                    )
+                except Exception as error:
+                    logger.warning(
+                        "Could not record ROLE_UPDATED audit event (%s)",
+                        type(error).__name__,
+                    )
+            else:
+                logger.warning("Skipping ROLE_UPDATED audit event because the client role ID could not be resolved")
+
+            return Response(
+                {"message": "Role update was successful"},
+                status=status.HTTP_200_OK,
+            )
         except Exception:
-            return Response({"errorMessage": "Unable to update the role"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response(
+                {"errorMessage": "Unable to update the role"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )

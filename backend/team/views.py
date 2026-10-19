@@ -1,3 +1,5 @@
+import logging
+
 from django.http import JsonResponse
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -7,6 +9,7 @@ from rest_framework.views import APIView
 
 from core.roles import UserRole
 from invitations.models import UserInvitation
+from team.directory import teams_in_user_organization
 from utils.audit_logger import audit_logger
 from utils.decorators import DenySuperAdmin, object_access_required
 from utils.keycloak_auth import (
@@ -21,7 +24,7 @@ from utils.keycloak_auth import (
 )
 from utils.policy_team_manager import can_remove_from_group
 
-from .directory import teams_in_user_organization
+logger = logging.getLogger(__name__)
 
 
 def _target_team_id(kwargs, request):
@@ -355,7 +358,25 @@ class TeamsView(APIView):
             if not id:
                 return JsonResponse({"error": "team id is required"}, status=400)
 
+            team_name = ""
+            try:
+                group_details = admin.get_group(id)
+                team_name = group_details.get("name", "")
+            except Exception:
+                logger.warning("Could not resolve team name before deleting team %s", id)
+
             admin.delete_group(id)
+
+            audit_logger.log_event(
+                event_type="TEAM_DELETED",
+                resource_type="team",
+                resource_id=id,
+                request=request,
+                metadata={
+                    "team_id": str(id),
+                    "team_name": team_name,
+                },
+            )
 
             return JsonResponse({"success": "team deleted succesffuly"}, status=200)
 

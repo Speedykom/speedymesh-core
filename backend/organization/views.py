@@ -344,7 +344,26 @@ class OrganizationsView(APIView):
             except Exception:
                 logger.warning("Role cleanup failed for org %s, proceeding with deletion", id)
 
+            organization_name = ""
+            try:
+                group_details = keycloak_admin.get_group(id)
+                organization_name = group_details.get("name", "")
+            except Exception:
+                logger.warning("Could not resolve organization name before deleting organization %s", id)
+
             keycloak_admin.delete_group(id)
+
+            audit_logger.log_event(
+                event_type="ORGANIZATION_DELETED",
+                resource_type="organization",
+                resource_id=id,
+                request=request,
+                metadata={
+                    "organization_id": str(id),
+                    "organization_name": organization_name,
+                },
+            )
+
             return Response({"message": "org deleted successfully"})
 
         except Exception as e:

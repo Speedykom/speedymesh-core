@@ -792,7 +792,7 @@ class PipelineListView(APIView):
                 pipeline_id=pipeline.id,
                 request=request,
                 metadata={
-                    "name": pipeline.name,
+                    "pipeline_name": pipeline.name,
                     "description": pipeline.description,
                     "template": template,
                     "creation_method": "template",
@@ -950,7 +950,7 @@ class MergePipelineCreateView(APIView):
                 pipeline_id=pipeline.id,
                 request=request,
                 metadata={
-                    "name": pipeline.name,
+                    "pipeline_name": pipeline.name,
                     "creation_method": "merge_pipeline",
                     "data_products_count": len(data_products) if data_products else 0,
                 },
@@ -1305,7 +1305,7 @@ class PipelineUploadView(APIView):
                 pipeline_id=pipeline.id,
                 request=request,
                 metadata={
-                    "name": pipeline.name,
+                    "pipeline_name": pipeline.name,
                     "description": pipeline.description,
                     "creation_method": "upload",
                     "file_size": uploaded_file.size,
@@ -1588,17 +1588,6 @@ class PipelineDeleteView(APIView):
         # Delete from PostgreSQL if exists
         if postgres_exists:
             try:
-                # Log pipeline deletion event before deleting
-                log_pipeline_deleted(
-                    pipeline_id=pipeline.id,
-                    request=request,
-                    metadata={
-                        "name": pipeline.name,
-                        "description": pipeline.description,
-                        "minio_deleted": success_response["minio_deleted"],
-                    },
-                )
-
                 pipeline.delete()
                 success_response["postgres_deleted"] = True
             except Exception:
@@ -1612,6 +1601,20 @@ class PipelineDeleteView(APIView):
                         },
                         status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                     )
+            else:
+                # Record the completed deletion only after PostgreSQL succeeds.
+                try:
+                    log_pipeline_deleted(
+                        pipeline_id=pipeline.id,
+                        request=request,
+                        metadata={
+                            "pipeline_name": pipeline.name,
+                            "description": pipeline.description,
+                            "minio_deleted": success_response["minio_deleted"],
+                        },
+                    )
+                except Exception:
+                    logger.exception("Failed to log pipeline deletion audit event")
 
         if success_response["minio_deleted"] or success_response["postgres_deleted"]:
             return Response(success_response, status=status.HTTP_200_OK)

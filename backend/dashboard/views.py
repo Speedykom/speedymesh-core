@@ -28,6 +28,12 @@ SUPER_ADMIN_EVENT_TYPES = [
     "USER_DEACTIVATED",
     "USER_REACTIVATED",
     "USER_DELETED",
+    "ORGANIZATION_DELETED",
+    "TEAM_DELETED",
+    "PIPELINE_CREATED",
+    "PIPELINE_DELETED",
+    "DATA_PRODUCT_CREATED",
+    "DATA_PRODUCT_DELETED",
 ]
 
 # Data-scope event types excluded from the org-admin activity feed.
@@ -229,6 +235,7 @@ class DashboardRecentActivityView(APIView):
             resource_name = (
                 meta.get("data_product_name")
                 or meta.get("organization_name")
+                or meta.get("team_name")
                 or meta.get("pipeline_name")
                 or meta.get("resource_name")
                 or meta.get("email")

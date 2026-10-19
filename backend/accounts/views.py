@@ -42,6 +42,19 @@ def _log_safe(value):
     return re.sub(r"[^A-Za-z0-9._-]", "_", str(value))[:64]
 
 
+def _get_target_roles_best_effort(keycloak_admin, user_id):
+    """Resolve target roles for audit metadata without blocking the account action."""
+    try:
+        return {role["name"] for role in (keycloak_admin.get_realm_roles_of_user(user_id) or [])}
+    except Exception as error:
+        logger.warning(
+            "Could not resolve target roles for %s; continuing without role metadata: %s",
+            _log_safe(user_id),
+            type(error).__name__,
+        )
+        return set()
+
+
 def homepage():
     return HttpResponse('<h2 style="text-align:center">Welcome to SpeedyMesh API Page</h2>')
 
@@ -368,12 +381,17 @@ class UserDetailView(APIView):
                 )
 
             keycloak_admin = get_keycloak_admin()
+            target_roles = _get_target_roles_best_effort(keycloak_admin, user_id)
             user_data = {"attributes": {"status": "Archived"}, "enabled": False}
             keycloak_admin.update_user(user_id, user_data)
             audit_logger.log_user_deleted(
                 target_user_id=user_id,
                 request=request,
-                metadata={"target_user_id": user_id, "action": "soft_delete"},
+                metadata={
+                    "target_user_id": str(user_id),
+                    "target_roles": sorted(target_roles),
+                    "action": "soft_delete",
+                },
             )
             return Response({"message": "User archived successfully"}, status=status.HTTP_200_OK)
         except Exception:
@@ -398,13 +416,17 @@ class UserDetailView(APIView):
                 )
 
             keycloak_admin = get_keycloak_admin()
+            target_roles = _get_target_roles_best_effort(keycloak_admin, user_id)
             keycloak_admin.update_user(user_id, {"enabled": False})
             audit_logger.log_event(
                 event_type="USER_DEACTIVATED",
                 resource_type="user",
                 resource_id=user_id,
                 request=request,
-                metadata={"target_user_id": str(user_id)},
+                metadata={
+                    "target_user_id": str(user_id),
+                    "target_roles": sorted(target_roles),
+                },
             )
             return Response({"message": "User disabled successfully"}, status=status.HTTP_200_OK)
         except Exception as err:
@@ -426,13 +448,17 @@ class UserDetailView(APIView):
         try:
             user_id = kwargs["id"]
             keycloak_admin = get_keycloak_admin()
+            target_roles = _get_target_roles_best_effort(keycloak_admin, user_id)
             keycloak_admin.update_user(user_id, {"enabled": True})
             audit_logger.log_event(
                 event_type="USER_REACTIVATED",
                 resource_type="user",
                 resource_id=user_id,
                 request=request,
-                metadata={"target_user_id": str(user_id)},
+                metadata={
+                    "target_user_id": str(user_id),
+                    "target_roles": sorted(target_roles),
+                },
             )
             return Response({"message": "User enabled successfully"}, status=status.HTTP_200_OK)
         except Exception as err:
@@ -458,12 +484,17 @@ class UserDetailView(APIView):
                 )
 
             keycloak_admin = get_keycloak_admin()
+            target_roles = _get_target_roles_best_effort(keycloak_admin, user_id)
 
             keycloak_admin.delete_user(user_id)
             audit_logger.log_user_deleted(
                 target_user_id=user_id,
                 request=request,
-                metadata={"target_user_id": user_id, "action": "permanent_delete"},
+                metadata={
+                    "target_user_id": str(user_id),
+                    "target_roles": sorted(target_roles),
+                    "action": "permanent_delete",
+                },
             )
             return Response({"message": "User permanently deleted successfully"}, status=status.HTTP_200_OK)
         except Exception as err:

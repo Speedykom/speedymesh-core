@@ -23,6 +23,7 @@ from hop.views import clear_hop_proxy_session, redis_client_for_hop, start_works
 from mailer.sender import SendMail
 from mailer.templates.verify_email import verifyEmailTemplateView
 from mcp.facade import revoke_user_grants_on_logout
+from utils.audit_logger import audit_logger
 from utils.env_configs import PASSWORD_RESET_SIGNING_KEY, REST_REDIRECT_URI
 from utils.keycloak_auth import (
     get_keycloak_admin,
@@ -610,6 +611,16 @@ class PasswordAPI(APIView):
         try:
             keycloak_admin = get_keycloak_admin()
             keycloak_admin.set_user_password(user_id=user_id, password=newPassword, temporary=False)
+
+            audit_logger.log_event(
+                event_type="PASSWORD_RESET_COMPLETED",
+                resource_type="user",
+                resource_id=user_id,
+                request=request,
+                user_id=user_id,
+                metadata={"target_user_id": str(user_id)},
+            )
+
             return Response({"message": "Password created successfully"}, status=status.HTTP_200_OK)
         except KeycloakError as error:
             # Keycloak rejects a password that fails the realm policy with a 4xx.
@@ -700,6 +711,14 @@ class PasswordAPI(APIView):
                 user_id=user_id,
                 password=new_password,
                 temporary=False,
+            )
+
+            audit_logger.log_event(
+                event_type="PASSWORD_CHANGED",
+                resource_type="user",
+                resource_id=user_id,
+                request=request,
+                metadata={"target_user_id": str(user_id)},
             )
 
             return JsonResponse({"message": "Password updated successfully"}, status=status.HTTP_200_OK)

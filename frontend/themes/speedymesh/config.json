@@ -3,12 +3,12 @@
   "appDomain": "speedymesh.io",
   "theme": "speedymesh",
   "logos": {
-    "main": "/speedymesh/speedymesh.png",
-    "favicon": "/speedymesh/favicon-speedymesh.png",
+    "main": "/speedymesh/speedymesh-logo.svg",
+    "favicon": "/speedymesh/speedymesh-favicon.svg",
     "notification": "/speedymesh/notification.png",
     "drawer": "/speedykom/speedykom-logo.png",
-    "loader": "/speedymesh/favicon-speedymesh.png",
-    "mark": "/speedymesh/speedymesh-icon.png"
+    "loader": "/speedymesh/speedymesh-mark.svg",
+    "mark": "/speedymesh/speedymesh-mark.svg"
   },
   "footer": {
     "partnerLogo": { "enabled": false, "src": "", "alt": "", "href": null },

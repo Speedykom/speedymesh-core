@@ -531,7 +531,7 @@ function WhyMesh() {
           </svg>
           <div className="bg-white rounded-full px-4 py-2 shadow-sm flex items-center justify-center">
             <Image
-              src={branding.logos.favicon}
+              src={branding.logos.loader}
               alt={branding.appName}
               width={28}
               height={28}
@@ -1777,7 +1777,7 @@ function WelcomeFooter() {
         <div className="flex items-center gap-1.5">
           <span>{t('footer.poweredBy')}</span>
           <Image
-            src="/speedymesh/speedymesh.png"
+            src="/speedymesh/speedymesh-logo.svg"
             alt="SpeedyMesh"
             width={80}
             height={16}

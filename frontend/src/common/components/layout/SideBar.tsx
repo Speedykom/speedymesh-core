@@ -316,7 +316,7 @@ export default function SideBar() {
               width={130}
               height={36}
               alt={branding.appName}
-              className="h-9 w-auto max-w-full object-contain"
+              className="h-8 w-auto max-w-full object-contain"
               priority
             />
             <Button
@@ -354,13 +354,13 @@ export default function SideBar() {
               width={120}
               height={32}
               alt={branding.appName}
-              className="h-9 w-auto max-w-full object-contain"
+              className="h-8 w-auto max-w-full object-contain"
               priority
             />
           </motion.div>
         ) : (
           <Image
-            src={branding.logos.favicon}
+            src={branding.logos.loader}
             width={22}
             height={22}
             alt={branding.appName}

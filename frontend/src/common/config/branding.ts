@@ -145,9 +145,9 @@ export interface BrandingConfig {
     favicon: string;
     notification: string;
     drawer: string;
-    // Icon shown inside the spinning PageLoader/InlineLoader. Kept separate
-    // from `favicon` so a theme can tune it independently (the browser-tab
-    // favicon and the in-loader mark don't always want the same crop/size).
+    // Small icon that sits inside the app: the spinning PageLoader/InlineLoader,
+    // the collapsed sidebar and the landing page. Kept separate from `favicon`
+    // (the browser-tab icon) so a theme can tune each independently.
     loader: string;
     // Square brand mark used by product surfaces that need the glyph alone,
     // independent of `logos.main`.
@@ -175,12 +175,12 @@ const DEFAULTS: BrandingConfig = {
   appDomain: 'speedymesh.io',
   theme: 'speedymesh',
   logos: {
-    main: '/speedymesh/speedymesh.png',
-    favicon: '/speedymesh/favicon-speedymesh.png',
+    main: '/speedymesh/speedymesh-logo.svg',
+    favicon: '/speedymesh/speedymesh-favicon.svg',
     notification: '/speedymesh/notification.png',
     drawer: '/speedykom/speedykom-logo.png',
-    loader: '/speedymesh/favicon-speedymesh.png',
-    mark: '/speedymesh/speedymesh-icon.png',
+    loader: '/speedymesh/speedymesh-mark.svg',
+    mark: '/speedymesh/speedymesh-mark.svg',
   },
   footer: {
     partnerLogo: {

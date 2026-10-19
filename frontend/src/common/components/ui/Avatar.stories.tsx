@@ -50,7 +50,7 @@ export const DeterministicColors: Story = {
 
 export const WithImage: Story = {
   args: {
-    imageSrc: '/speedymesh/favicon-speedymesh.png',
+    imageSrc: '/speedymesh/speedymesh-mark.svg',
     alt: 'SpeedyMesh',
     size: 'lg',
   },

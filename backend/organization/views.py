@@ -13,6 +13,7 @@ from access_request.models import AccessRequest
 from core.roles import UserRole
 from data_contract.models import DataContract
 from data_product.models import DataProduct
+from tenant_mgmt.decider import move_manager_role, person_organization_has_joined
 from utils.audit_logger import audit_logger
 from utils.keycloak_auth import (
     get_all_org_admins,
@@ -295,6 +296,17 @@ class OrganizationsView(APIView):
 
                 _record_organization_admin(admin, id, organization_admin)
 
+                # An organization that has joined the dataspace: the decider role moves with the admin. Changing
+                # the admin has already succeeded, so a failure here is logged and never fails the update.
+                if not old_admin_member or old_admin_member["id"] != organization_admin:
+                    move_manager_role(
+                        id,
+                        old_admin_member["id"] if old_admin_member else None,
+                        organization_admin,
+                        request=request,
+                        admin=admin,
+                    )
+
             # Auto-assign new organization admin to policy team
             # add_user_to_policy_team(organization_admin)
 
@@ -442,6 +454,9 @@ class UserRealmRole(APIView):
                 "role": current_role,
                 "realm_roles": role_names,
                 "user_id": user_id,
+                # False when none of the person's organizations has a sovereign
+                # tenant, so the frontend can hide the dataspace screens.
+                "dataspace_joined": person_organization_has_joined(keycloak_admin, user_id),
             }
             return JsonResponse({"user_data": response_data}, status=200)
 

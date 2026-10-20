@@ -1870,6 +1870,12 @@ def _resolve_team_reviewer(request):
     if not keycloak_user_id:
         return None, Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
 
+    # A team admin reviews only once the organization admin has given them
+    # dataspace_user (SPEED-1445), the same role that lets people draft.
+    denied = _require_dataspace_user(request)
+    if denied is not None:
+        return None, denied
+
     try:
         admin = get_keycloak_admin()
         organizations = _organization_groups(admin, keycloak_user_id)

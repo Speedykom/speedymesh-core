@@ -4,6 +4,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils.timezone import now
 
 from tenant_mgmt import edc_client
+from tenant_mgmt.decider import DECIDER_ACTOR_ID, give_organization_admin_the_manager_role
 from tenant_mgmt.models import SovereignTenant
 from utils.audit_logger import audit_logger
 
@@ -63,4 +64,7 @@ class Command(BaseCommand):
             metadata={"org_name": org_name, "did": tenant.did},
         )
 
+        outcome = give_organization_admin_the_manager_role(tenant, actor_id=DECIDER_ACTOR_ID)
+
         self.stdout.write(self.style.SUCCESS(f"Provisioned tenant '{org_name}' (id={tenant.id}, did={tenant.did})"))
+        self.stdout.write(f"Dataspace manager role for the organization admin: {outcome}")

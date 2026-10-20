@@ -55,6 +55,18 @@ export function realmRolesFrom({
   return realmRoles;
 }
 
+// The dataspace is on for a person only when the deployment has the module and
+// their organization has joined it, meaning it has a sovereign tenant
+// (SPEED-1445). /myrealmrole/ answers `dataspace_joined`; while it is unknown
+// (loading, an older backend) the section stays on, since the endpoints
+// behind it refuse anyway and hiding it wrongly would lock people out.
+export function dataspaceAvailable(
+  moduleEnabled: boolean,
+  joined: boolean | undefined
+): boolean {
+  return moduleEnabled && joined !== false;
+}
+
 // Unknown roles (still loading, or a failed request) grant nothing: every
 // flag fails closed.
 export function dataspaceRoleFlags(

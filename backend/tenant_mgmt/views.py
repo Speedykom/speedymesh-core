@@ -10,6 +10,7 @@ from utils.audit_logger import audit_logger
 from utils.keycloak_auth import get_current_user
 
 from . import edc_client
+from .decider import give_organization_admin_the_manager_role
 from .models import SovereignTenant
 from .serializers import SovereignTenantSerializer
 
@@ -107,6 +108,10 @@ class SovereignTenantViewSet(viewsets.ViewSet):
             request=request,
             metadata={"org_name": org_name, "did": tenant.did},
         )
+
+        # The organization has joined the dataspace: its admin becomes its decider. Provisioning has already
+        # succeeded, so a failure here is logged and the grant can be repeated with the backfill command.
+        give_organization_admin_the_manager_role(tenant, request=request)
 
         return Response(SovereignTenantSerializer(tenant).data, status=status.HTTP_201_CREATED)
 

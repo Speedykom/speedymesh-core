@@ -257,6 +257,8 @@ export interface UserRealmRoleResponse {
     role: string;
     realm_roles: string[];
     user_id?: string;
+    // False when no organization of the person has a sovereign tenant.
+    dataspace_joined?: boolean;
   };
 }
 

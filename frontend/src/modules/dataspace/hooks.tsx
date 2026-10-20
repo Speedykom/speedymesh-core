@@ -26,6 +26,7 @@ import type {
   MyRequest,
 } from './interface';
 import {
+  dataspaceAvailable,
   dataspaceRoleFlags,
   dataspaceRoleOf,
   realmRolesFrom,
@@ -155,7 +156,13 @@ export function useDataspaceRoles(): DataspaceRoleFlags & {
   });
   return {
     isLoading,
-    ...dataspaceRoleFlags(realmRoles, isModuleEnabled('dataspace')),
+    ...dataspaceRoleFlags(
+      realmRoles,
+      dataspaceAvailable(
+        isModuleEnabled('dataspace'),
+        data?.user_data.dataspace_joined
+      )
+    ),
   };
 }
 

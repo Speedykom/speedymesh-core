@@ -11,6 +11,8 @@ import {
   X as XIcon,
 } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
+import { isModuleEnabled } from '@/common/utils/modules';
+import { useTeamDataspaceUserControls } from '@/modules/dataspace/components/useTeamDataspaceUserControls';
 import TopBar from '@/common/components/layout/TopBar';
 import { useQueryParamState } from '@/common/hooks/use-query-param-state';
 import { Unauthorized } from '@/common/components/ui/Unauth';
@@ -971,7 +973,8 @@ function buildUserColumns(
     enable: (u: AccountUser) => void;
     disable: (u: AccountUser) => void;
     del: (u: AccountUser) => void;
-  }
+  },
+  extraColumns?: Column<AccountUser>[]
 ): Column<AccountUser>[] {
   const context = CONTEXT_COLUMN[currentUserRole] ?? null;
 
@@ -1082,6 +1085,8 @@ function buildUserColumns(
         ),
     });
   }
+
+  if (extraColumns) columns.push(...extraColumns);
 
   columns.push({
     key: 'actions',
@@ -1313,6 +1318,11 @@ export default function AccountsPage() {
     ...(activeRoleFilter.length ? { role: activeRoleFilter.join(',') } : {}),
   });
   const hasContextColumn = CONTEXT_COLUMN[currentUserRole] !== null;
+  // A team admin gives the Dataspace User role to the members of their team
+  // from this table, where the dataspace module is on.
+  const dataspaceUserControls = useTeamDataspaceUserControls<AccountUser>(
+    currentUserRole === 'team_admin' && isModuleEnabled('dataspace')
+  );
 
   const { data: invitationsData, isLoading: invitationsLoading } =
     useListInvitationsQuery();
@@ -1451,27 +1461,32 @@ export default function AccountsPage() {
 
   const userColumns = useMemo(
     () =>
-      buildUserColumns(t, currentUserRole, {
-        enable: (u) =>
-          setEnableTarget({
-            id: u.id,
-            name: `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim(),
-            email: u.email,
-          }),
-        disable: (u) =>
-          setDisableTarget({
-            id: u.id,
-            name: `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim(),
-            email: u.email,
-          }),
-        del: (u) =>
-          setDeleteTarget({
-            id: u.id,
-            name: `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim(),
-            email: u.email,
-          }),
-      }),
-    [t, currentUserRole]
+      buildUserColumns(
+        t,
+        currentUserRole,
+        {
+          enable: (u) =>
+            setEnableTarget({
+              id: u.id,
+              name: `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim(),
+              email: u.email,
+            }),
+          disable: (u) =>
+            setDisableTarget({
+              id: u.id,
+              name: `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim(),
+              email: u.email,
+            }),
+          del: (u) =>
+            setDeleteTarget({
+              id: u.id,
+              name: `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim(),
+              email: u.email,
+            }),
+        },
+        dataspaceUserControls.extraColumns
+      ),
+    [t, currentUserRole, dataspaceUserControls.extraColumns]
   );
 
   const invitationColumns = useMemo(
@@ -1687,7 +1702,9 @@ export default function AccountsPage() {
                       </div>
                     }
                     minWidthClass={
-                      hasContextColumn ? 'min-w-[980px]' : 'min-w-[820px]'
+                      hasContextColumn || dataspaceUserControls.extraColumns
+                        ? 'min-w-[980px]'
+                        : 'min-w-[820px]'
                     }
                     emptyState={
                       <EmptyState
@@ -1714,6 +1731,7 @@ export default function AccountsPage() {
                       onPageChange={setCurrentPage}
                     />
                   </div>
+                  {dataspaceUserControls.belowTable}
                 </>
               )}
             </div>

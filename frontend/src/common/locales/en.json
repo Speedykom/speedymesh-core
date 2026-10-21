@@ -4536,5 +4536,19 @@
       "usingSaved": "The pipeline reads its login from {{name}} at run time. No password is stored in the pipeline file.",
       "noneYet": "No saved DHIS2 connections yet."
     }
+  },
+  "dataspaceUserRole": {
+    "columnHeader": "Dataspace User",
+    "columnHelp": "Lets this member prepare data-sharing offers and requests for outside data for the team's products.",
+    "caption": "A Dataspace User prepares data-sharing offers and requests for outside data for your team's products. You choose who in your team has this role.",
+    "switchLabel": "Dataspace User role for {{name}}",
+    "grantTitle": "Give the Dataspace User role?",
+    "grantMessage": "{{name}} will be able to prepare data-sharing offers and requests for outside data for your team's products.",
+    "grantConfirm": "Give the role",
+    "revokeTitle": "Remove the Dataspace User role?",
+    "revokeMessage": "{{name}} will no longer be able to prepare data-sharing offers or requests for outside data for your team's products.",
+    "revokeConfirm": "Remove the role",
+    "errorGone": "This person is no longer in your team. The list has been reloaded.",
+    "needsRole": "You need the Dataspace User role yourself before you can give it to your team. Your organization admin gives it to you. A role can still be removed."
   }
 }

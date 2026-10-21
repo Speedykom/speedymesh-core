@@ -1,5 +1,6 @@
 from django.urls import path
 
+from .team_role_views import TeamDataspaceRolesView
 from .views import (
     DataspaceRoleGrantsView,
     DecideAccessRequestView,
@@ -55,6 +56,7 @@ urlpatterns = [
         name="dataspace-decide-access-request",
     ),
     path("dataspace-roles/", DataspaceRoleGrantsView.as_view(), name="dataspace-role-grants"),
+    path("team-dataspace-roles/", TeamDataspaceRolesView.as_view(), name="team-dataspace-roles"),
     path("publications/", PublicationDraftsView.as_view(), name="dataspace-publications"),
     path(
         "publications/<int:publication_id>/",

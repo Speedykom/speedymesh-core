@@ -199,6 +199,9 @@ DATASPACE_ROLE_CHOICES = ("dataspace_manager", "dataspace_user")
 
 ROLE_ACTIONS = ("grant", "revoke")
 
+# The one role a team admin hands out, to the members of their own team (SPEED-1439).
+TEAM_ADMIN_ROLE_CHOICES = ("dataspace_user",)
+
 
 class DataspaceRoleGrantSerializer(serializers.Serializer):
     """A request to give or take back one tenant's dataspace roles.
@@ -524,6 +527,14 @@ class TeamReviewDecisionResponseSerializer(serializers.Serializer):
 
     publication = TeamReviewPublicationSerializer(read_only=True)
     decision = PublicationApprovalDecisionSerializer(read_only=True)
+
+
+class TeamDataspaceRoleSerializer(serializers.Serializer):
+    """A team admin's request to give or take back the Dataspace User role of one member of their own team."""
+
+    user_id = serializers.CharField()
+    role = serializers.ChoiceField(choices=TEAM_ADMIN_ROLE_CHOICES)
+    action = serializers.ChoiceField(choices=ROLE_ACTIONS)
 
 
 # ---------------------------------------------------------------------------

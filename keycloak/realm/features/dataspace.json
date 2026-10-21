@@ -93,6 +93,11 @@
             "name": "dataspace-role:update",
             "iconUri": "",
             "displayName": "Grant or revoke a tenant's dataspace roles"
+          },
+          {
+            "name": "dataspace-role:team-update",
+            "iconUri": "",
+            "displayName": "Grant or revoke the Dataspace User role for the members of one's own team"
           }
         ],
         "policies": [
@@ -160,6 +165,17 @@
             "config": {
               "scopes": "[\"dataspace-role:update\"]",
               "applyPolicies": "[\"organization_owner_policy\"]"
+            }
+          },
+          {
+            "name": "Dataspace Team Role Granting",
+            "description": "Lets a team admin hand the dataspace_user role to the members of their own team: team_owner_policy only, so organization admins and the host (super_admin) are excluded. The view then checks the team's recorded admin (SPEED-1439).",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"dataspace-role:team-update\"]",
+              "applyPolicies": "[\"team_owner_policy\"]"
             }
           },
           {

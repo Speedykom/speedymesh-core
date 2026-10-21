@@ -53,11 +53,50 @@ export interface ChangeDataspaceRoleResponse {
 }
 
 export const DATASPACE_MANAGER_ROLE = 'dataspace_manager';
+export const DATASPACE_USER_ROLE = 'dataspace_user';
+
+// A member of the team admin's own team and whether they hold the Dataspace
+// User role (/api/dataspace-approvals/team-dataspace-roles/).
+export interface TeamDataspaceMember {
+  user_id: string;
+  name: string;
+  username: string;
+  email: string;
+  teams: string[];
+  dataspace_user: boolean;
+  // Giving the role is refused until the organization has joined the dataspace,
+  // while the team admin does not hold the role themselves, and for a person in
+  // several organizations; `reason` then says why. Taking it away is always
+  // allowed.
+  can_grant: boolean;
+  can_remove: boolean;
+  reason?: string;
+}
+
+export interface TeamDataspaceMembersResponse {
+  teams: string[];
+  organization_joined: boolean;
+  // Whether the team admin holds the Dataspace User role themselves: they need
+  // it before they can give it to their team.
+  caller_holds_role: boolean;
+  members: TeamDataspaceMember[];
+}
+
+export interface ChangeTeamDataspaceRoleRequest {
+  user_id: string;
+  action: DataspaceRoleAction;
+}
+
+export interface ChangeTeamDataspaceRoleResponse {
+  user_id: string;
+  role: string;
+  action: DataspaceRoleAction;
+}
 
 export const dataspaceRolesApi = createApi({
   reducerPath: 'dataspaceRolesApi',
   baseQuery,
-  tagTypes: ['DataspaceRoleHolders'],
+  tagTypes: ['DataspaceRoleHolders', 'TeamDataspaceMembers'],
   endpoints: (builder) => ({
     listDataspaceRoleHolders: builder.query<
       DataspaceRoleHoldersResponse,
@@ -100,10 +139,49 @@ export const dataspaceRolesApi = createApi({
         }
       },
     }),
+    listTeamDataspaceMembers: builder.query<TeamDataspaceMembersResponse, void>(
+      {
+        query: () => ({ url: 'dataspace-approvals/team-dataspace-roles/' }),
+        providesTags: ['TeamDataspaceMembers'],
+      }
+    ),
+    changeTeamDataspaceRole: builder.mutation<
+      ChangeTeamDataspaceRoleResponse,
+      ChangeTeamDataspaceRoleRequest
+    >({
+      query: (body) => ({
+        url: 'dataspace-approvals/team-dataspace-roles/',
+        method: 'POST',
+        body: { ...body, role: DATASPACE_USER_ROLE },
+      }),
+      // As for the Dataspace Manager switch: the row follows what the server
+      // answered, never before, so a refused change leaves the switch alone.
+      async onQueryStarted(_request, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(
+            dataspaceRolesApi.util.updateQueryData(
+              'listTeamDataspaceMembers',
+              undefined,
+              (draft) => {
+                const row = draft.members.find(
+                  (member) => member.user_id === data.user_id
+                );
+                if (row) row.dataspace_user = data.action === 'grant';
+              }
+            )
+          );
+        } catch {
+          // The caller shows the error; the list stays as it was.
+        }
+      },
+    }),
   }),
 });
 
 export const {
   useListDataspaceRoleHoldersQuery,
   useChangeDataspaceRoleMutation,
+  useListTeamDataspaceMembersQuery,
+  useChangeTeamDataspaceRoleMutation,
 } = dataspaceRolesApi;

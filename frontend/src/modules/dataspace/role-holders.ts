@@ -43,7 +43,11 @@ export function otherManagerHolders(
 // be taken away; one that is not held can only be given while the backend says
 // so (the organization has joined and the person is in one organization).
 export function switchState(
-  row: DataspaceRoleHolder,
+  row: {
+    can_grant: boolean;
+    can_remove: boolean;
+    reason?: string;
+  } & Partial<Record<DataspaceRoleName, boolean>>,
   role: DataspaceRoleName
 ): { disabled: boolean; reason?: string } {
   if (row[role]) {

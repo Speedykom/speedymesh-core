@@ -4536,5 +4536,19 @@
       "usingSaved": "Le pipeline lit ses identifiants depuis {{name}} à l'exécution. Aucun mot de passe n'est stocké dans le fichier du pipeline.",
       "noneYet": "Aucune connexion DHIS2 enregistrée pour l'instant."
     }
+  },
+  "dataspaceUserRole": {
+    "columnHeader": "Dataspace User",
+    "columnHelp": "Permet à ce membre de préparer des offres de partage de données et des demandes de données externes pour les produits de l'équipe.",
+    "caption": "Un Dataspace User prépare des offres de partage de données et des demandes de données externes pour les produits de votre équipe. Vous choisissez qui, dans votre équipe, a ce rôle.",
+    "switchLabel": "Rôle Dataspace User de {{name}}",
+    "grantTitle": "Donner le rôle Dataspace User ?",
+    "grantMessage": "{{name}} pourra préparer des offres de partage de données et des demandes de données externes pour les produits de votre équipe.",
+    "grantConfirm": "Donner le rôle",
+    "revokeTitle": "Retirer le rôle Dataspace User ?",
+    "revokeMessage": "{{name}} ne pourra plus préparer d'offres de partage de données ni de demandes de données externes pour les produits de votre équipe.",
+    "revokeConfirm": "Retirer le rôle",
+    "errorGone": "Cette personne n'est plus dans votre équipe. La liste a été rechargée.",
+    "needsRole": "Il vous faut vous-même le rôle Dataspace User avant de pouvoir le donner à votre équipe. Votre administrateur d'organisation vous le donne. Un rôle peut toujours être retiré."
   }
 }

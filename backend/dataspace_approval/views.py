@@ -9,12 +9,13 @@ from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from keycloak.exceptions import KeycloakGetError
 from rest_framework import status
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.permissions import IsKeycloakAuthenticated
 from data_product.models import DataProduct
-from dataspace.models import DataspacePublication, DataspaceTransfer
+from dataspace.models import DataspaceAccessRequest, DataspacePublication, DataspaceTransfer
 from dataspace.policy_rules import build_policy_content, stamp_rules
 from tenant_mgmt.models import SovereignTenant
 from utils.audit_logger import audit_logger
@@ -44,14 +45,17 @@ from .permissions import org_group_scope as _org_group_scope  # noqa: F401
 from .permissions import tenant_scope_q as _tenant_scope_q  # noqa: F401
 from .serializers import (
     DATASPACE_ROLE_CHOICES,
+    AccessRequestDecisionSerializer,
     ApprovalDecisionRequestSerializer,
     DataspaceRoleGrantSerializer,
     LivePublicationSerializer,
+    ManualReviewToggleSerializer,
     PendingPublicationSerializer,
     PublicationApprovalDecisionSerializer,
     PublicationDraftCreateSerializer,
     PublicationDraftSerializer,
     PublicationDraftUpdateSerializer,
+    ReceivedAccessRequestSerializer,
     RevokeRequestSerializer,
     RevokeResponseSerializer,
     TeamReviewDecisionRequestSerializer,
@@ -1440,6 +1444,7 @@ class PublicationDraftsView(APIView):
             visibility=body.validated_data["visibility"],
             description=body.validated_data["description"],
             policy_template_ref=body.validated_data["policy_template_ref"],
+            manual_review_required=body.validated_data["manual_review_required"],
             rules=stamp_rules(body.validated_data.get("rules") or [], keycloak_user_id),
             status=DataspacePublication.Status.DRAFT,
             revision=0,
@@ -1582,7 +1587,7 @@ class PublicationDraftDetailView(APIView):
             if "rules" in update:
                 publication.rules = stamp_rules(update["rules"], keycloak_user_id)
                 update_fields.append("rules")
-            for field in ("dataspace_id", "visibility", "description", "policy_template_ref"):
+            for field in ("dataspace_id", "visibility", "description", "policy_template_ref", "manual_review_required"):
                 if field in update:
                     setattr(publication, field, update[field])
                     update_fields.append(field)
@@ -2340,5 +2345,432 @@ class RevokePublicationView(APIView):
                 asset_id=str(publication.asset_id),
                 running_transfers=running_transfers,
             )
+
+        return Response({"publication": PublicationDraftSerializer(publication).data})
+
+
+# ---------------------------------------------------------------------------
+# Received access requests and manual review (SPEED-1291)
+#
+# Every NEGOTIATION_* event about a publication the sending connector serves
+# lands in that tenant's queue with the policy engine's decision record, so an
+# automatic outcome is never unexplained. When a publication asks for manual
+# review, no transfer of it starts until a dataspace_manager of the tenant
+# decides the matching request. The flag is SpeedyMesh's own handling choice:
+# it never leaves the platform, least of all on the Adapter API.
+# ---------------------------------------------------------------------------
+
+DATASPACE_ACCESS_REQUEST_READ_SCOPE = "dataspace-access-request:read"
+
+# Covers the decide view and the live manual-review switch: both are the
+# dataspace_manager's authority (ADR 2026-09-24 §2).
+DATASPACE_ACCESS_REQUEST_DECIDE_SCOPE = "dataspace-access-request:decide"
+
+
+class ReceivedRequestsPagination(PageNumberPagination):
+    """Pagination for the received-requests queue.
+
+    Bounded page sizes keep the response — and the transfer look-up it carries
+    — within the queue's intent: an unreviewed backlog that someone works
+    through, not a long export. 50 is the smallest size that still lets a
+    manager see context without paging through every screen; 200 is the cap a
+    caller can dial up to when triaging a wave.
+    """
+
+    page_size = 50
+    page_size_query_param = "page_size"
+    max_page_size = 200
+
+
+def _require_dataspace_participant(request):
+    """Return a 403 response unless the caller holds a dataspace role.
+
+    The received-requests queue belongs to the tenant's dataspace people: its
+    ``dataspace_user`` and ``dataspace_manager``. A platform privilege is not
+    one of them (ADR 2026-09-24 §2).
+    """
+    if not _caller_roles(request) & {DATASPACE_MANAGER_ROLE, DATASPACE_USER_ROLE}:
+        return Response(
+            {"error": "You do not hold a dataspace role for any tenant."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    return None
+
+
+def _audit_access_request_event(event_type, access_request, keycloak_user_id, **extra):
+    audit_logger.log_event(
+        event_type=event_type,
+        resource_type="dataspace_publication",
+        resource_id=access_request.publication.asset_id,
+        user_id=keycloak_user_id,
+        metadata={
+            "access_request_id": access_request.pk,
+            "publication_id": access_request.publication_id,
+            "dataspace_id": access_request.publication.dataspace_id,
+            "requester_did": access_request.requester_did,
+            "agreement_id": access_request.agreement_id,
+            "review_status": access_request.review_status,
+            **extra,
+        },
+    )
+
+
+class ReceivedRequestsView(APIView):
+    """Lists the access requests the tenant's publications received.
+
+    Newest first, scoped to the caller's tenant exactly like the approval
+    queue. Every row carries the policy engine's decision record beside the
+    human review state, so an automatic outcome is never unexplained. The
+    sending connector's client id and the source event ids stay internal.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated]
+    keycloak_scopes = {"GET": DATASPACE_ACCESS_REQUEST_READ_SCOPE}
+    pagination_class = ReceivedRequestsPagination
+
+    @swagger_auto_schema(
+        operation_summary="List the access requests my tenant's publications received",
+        tags=["Dataspace"],
+        operation_description=(
+            "Returns the received access requests of the caller's tenant, newest first. Each "
+            "row carries the requester's DID and organization, purpose and the credentials "
+            "they showed, the policy engine's decision record (what it checked, which clauses "
+            "passed or failed, against which credential), the review state and the transfers "
+            "of the agreement. Filter with `?review_status=` and `?publication=`; a value that "
+            "names nothing answers 400. Paginated: "
+            "`page` (1-indexed) and `page_size` (default 50, max 200). The caller holds "
+            "`dataspace_user` or `dataspace_manager`."
+        ),
+        manual_parameters=[
+            openapi.Parameter("review_status", openapi.IN_QUERY, type=openapi.TYPE_STRING, required=False),
+            openapi.Parameter("publication", openapi.IN_QUERY, type=openapi.TYPE_INTEGER, required=False),
+            openapi.Parameter("page", openapi.IN_QUERY, type=openapi.TYPE_INTEGER, required=False),
+            openapi.Parameter("page_size", openapi.IN_QUERY, type=openapi.TYPE_INTEGER, required=False),
+        ],
+        responses={
+            200: openapi.Response("Received access requests", ReceivedAccessRequestSerializer(many=True)),
+            400: "Unknown review_status or a publication that is not an id",
+            403: "Caller holds no dataspace role",
+        },
+    )
+    def get(self, request):
+        denied = _require_dataspace_participant(request)
+        if denied is not None:
+            return denied
+
+        keycloak_user_id = get_current_user_id(request)
+        if not keycloak_user_id:
+            return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
+
+        group_ids, group_names = _org_group_scope(keycloak_user_id)
+        requests = DataspaceAccessRequest.objects.filter(_tenant_scope_q(group_ids, group_names)).select_related(
+            "publication", "publication__data_product", "sovereign_tenant"
+        )
+
+        # A filter value that names nothing answers 400 rather than an empty
+        # list (or, for a non-numeric publication, a server error).
+        review_status = request.query_params.get("review_status")
+        if review_status:
+            if review_status not in DataspaceAccessRequest.ReviewStatus.values:
+                return Response(
+                    {
+                        "error": "Invalid review_status. Must be one of: "
+                        f"{', '.join(DataspaceAccessRequest.ReviewStatus.values)}."
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            requests = requests.filter(review_status=review_status)
+        publication = request.query_params.get("publication")
+        if publication:
+            if not (publication.isascii() and publication.isdigit()) or int(publication) > 2**63 - 1:
+                return Response(
+                    {"error": "Invalid publication. Must be a publication id."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            requests = requests.filter(publication_id=int(publication))
+
+        requests = requests.distinct().order_by("-requested_at", "-id")
+
+        paginator = self.pagination_class()
+        page = paginator.paginate_queryset(requests, request, view=self)
+
+        # Bulk-load every transfer for the page in one query, keyed by the
+        # access request's (publication, connector, agreement) tuple, so each
+        # row does not open its own query (SPEED-1291 review, N+1 fix).
+        transfers_by_key = {}
+        if page:
+            transfers = DataspaceTransfer.objects.filter(
+                publication_id__in={item.publication_id for item in page},
+                connector_client_id__in={item.connector_client_id for item in page},
+                agreement_id__in={item.agreement_id for item in page},
+            ).order_by("created_at", "provider_pid")
+            for transfer in transfers:
+                transfers_by_key.setdefault(
+                    (transfer.publication_id, transfer.connector_client_id, transfer.agreement_id),
+                    [],
+                ).append(transfer)
+
+        serializer = ReceivedAccessRequestSerializer(
+            page,
+            many=True,
+            context={"transfers_by_key": transfers_by_key},
+        )
+        return paginator.get_paginated_response(serializer.data)
+
+
+class ReceivedRequestDetailView(APIView):
+    """One received access request, or 404 — another tenant's is never visible."""
+
+    permission_classes = [IsKeycloakAuthenticated]
+    keycloak_scopes = {"GET": DATASPACE_ACCESS_REQUEST_READ_SCOPE}
+
+    @swagger_auto_schema(
+        operation_summary="Get a received access request",
+        tags=["Dataspace"],
+        operation_description=(
+            "Returns one received access request of the caller's tenant, with the policy "
+            "engine's decision record and the review state. Another tenant's request answers "
+            "404, the same as an id that does not exist."
+        ),
+        responses={
+            200: openapi.Response("Received access request", ReceivedAccessRequestSerializer),
+            404: "Request not found in the caller's tenant",
+        },
+    )
+    def get(self, request, request_id):
+        denied = _require_dataspace_participant(request)
+        if denied is not None:
+            return denied
+
+        keycloak_user_id = get_current_user_id(request)
+        if not keycloak_user_id:
+            return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
+
+        group_ids, group_names = _org_group_scope(keycloak_user_id)
+        access_request = (
+            DataspaceAccessRequest.objects.filter(_tenant_scope_q(group_ids, group_names))
+            .select_related("publication", "publication__data_product", "sovereign_tenant")
+            .filter(pk=request_id)
+            .first()
+        )
+        if access_request is None:
+            return Response({"error": "Access request not found."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(ReceivedAccessRequestSerializer(access_request).data)
+
+
+class DecideAccessRequestView(APIView):
+    """A ``dataspace_manager`` approves or declines a received access request.
+
+    Only a manager of the request's tenant may decide. The decision moves the
+    request on a conditional update from ``pending``, so two concurrent
+    decisions cannot both win. A request that is not pending, one the policy
+    engine already declined, and one whose publication is no longer live are
+    all refused with 409 — and each of these refusals is recorded, so a denied
+    attempt by a manager of the tenant is as visible as a granted one. The 403
+    and 404 for a caller outside the tenant are not recorded.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated]
+    keycloak_scopes = {"POST": DATASPACE_ACCESS_REQUEST_DECIDE_SCOPE}
+
+    def _refuse(self, access_request, keycloak_user_id, *, reason, detail):
+        _audit_access_request_event(
+            "DATASPACE_ACCESS_REQUEST_DECIDE_DENIED",
+            access_request,
+            keycloak_user_id,
+            reason=reason,
+        )
+        return Response({"error": detail}, status=status.HTTP_409_CONFLICT)
+
+    @swagger_auto_schema(
+        operation_summary="Decide a received access request",
+        tags=["Dataspace"],
+        operation_description=(
+            "The tenant's `dataspace_manager` approves or declines a received access request. "
+            "`reason` is required for `declined` (400). Strict body: a field other than "
+            "`decision` and `reason` answers 400. A request that is not `pending`, one the "
+            "policy engine declined, or one whose publication is no longer `approved` answers "
+            "409 and is recorded as a denied attempt. Two concurrent decisions: one wins, the "
+            "other 409."
+        ),
+        request_body=AccessRequestDecisionSerializer,
+        responses={
+            200: openapi.Response("Decision recorded", ReceivedAccessRequestSerializer),
+            400: "Missing reason, unknown decision, or an unknown field",
+            403: "Caller does not hold dataspace_manager",
+            404: "Request not found in the caller's tenant",
+            409: "Request is not pending, was declined by the engine, or its publication is not live",
+        },
+    )
+    def post(self, request, request_id):
+        keycloak_user_id = get_current_user_id(request)
+        if not keycloak_user_id:
+            return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
+
+        if DATASPACE_MANAGER_ROLE not in _caller_roles(request):
+            return Response(
+                {"error": "You do not hold the dataspace_manager role for this tenant."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        group_ids, group_names = _org_group_scope(keycloak_user_id)
+        access_request = (
+            DataspaceAccessRequest.objects.select_related("publication", "sovereign_tenant")
+            .filter(_tenant_scope_q(group_ids, group_names))
+            .filter(pk=request_id)
+            .first()
+        )
+        if access_request is None:
+            return Response({"error": "Access request not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        body = AccessRequestDecisionSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        decision = body.validated_data["decision"]
+        reason = body.validated_data["reason"].strip()
+
+        if access_request.engine_outcome == DataspaceAccessRequest.EngineOutcome.DECLINED:
+            return self._refuse(
+                access_request,
+                keycloak_user_id,
+                reason="engine_declined",
+                detail="The policy engine already declined this request.",
+            )
+        if access_request.publication.status != DataspacePublication.Status.APPROVED:
+            return self._refuse(
+                access_request,
+                keycloak_user_id,
+                reason="publication_not_approved",
+                detail="The publication is no longer live.",
+            )
+
+        new_status = (
+            DataspaceAccessRequest.ReviewStatus.APPROVED
+            if decision == "approved"
+            else DataspaceAccessRequest.ReviewStatus.DECLINED
+        )
+        reviewed_at = timezone.now()
+
+        with transaction.atomic():
+            moved = DataspaceAccessRequest.objects.filter(
+                pk=access_request.pk,
+                review_status=DataspaceAccessRequest.ReviewStatus.PENDING,
+            ).update(
+                review_status=new_status,
+                reviewed_by_keycloak_id=keycloak_user_id,
+                reviewed_at=reviewed_at,
+                review_reason=reason,
+            )
+            if not moved:
+                return self._refuse(
+                    access_request,
+                    keycloak_user_id,
+                    reason="not_pending",
+                    detail="This request has already been decided.",
+                )
+
+        access_request.review_status = new_status
+        access_request.reviewed_by_keycloak_id = keycloak_user_id
+        access_request.reviewed_at = reviewed_at
+        access_request.review_reason = reason
+
+        _audit_access_request_event(
+            "DATASPACE_ACCESS_REQUEST_APPROVED" if decision == "approved" else "DATASPACE_ACCESS_REQUEST_DECLINED",
+            access_request,
+            keycloak_user_id,
+            reason=reason,
+            decided_by=keycloak_user_id,
+        )
+
+        return Response(ReceivedAccessRequestSerializer(access_request).data)
+
+
+class ManualReviewSwitchView(APIView):
+    """Switches a live publication's manual review on or off.
+
+    The flag is the tenant's internal handling choice: it is never served on
+    the Adapter API. A manager of the tenant switches it on a live publication
+    only — 409 elsewhere, and no revision is taken. Switching it changes
+    nothing for requests already received (they keep the flag they arrived
+    under); new ones follow it. A call that changes the flag is audited with
+    its old and new value; a call that changes nothing is not.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated]
+    keycloak_scopes = {"POST": DATASPACE_ACCESS_REQUEST_DECIDE_SCOPE}
+
+    @swagger_auto_schema(
+        operation_summary="Switch manual review on a live publication",
+        tags=["Dataspace"],
+        operation_description=(
+            "Sets the publication's `manual_review_required` flag: with it on, transfers of "
+            "this publication wait for the tenant's `dataspace_manager` to decide each access "
+            "request. The flag is an internal handling choice, never served on the Adapter "
+            "API. Strict body `{'enabled': true|false}` (unknown keys → 400). "
+            "`dataspace_manager` of the tenant only (403), 404 for another tenant's, 409 when "
+            "the publication is not `approved`. No new revision; a call that changes nothing "
+            "is not audited."
+        ),
+        request_body=ManualReviewToggleSerializer,
+        responses={
+            200: openapi.Response("Publication updated", PublicationDraftSerializer),
+            400: "Missing or unknown field",
+            403: "Caller does not hold dataspace_manager",
+            404: "Publication not found in the caller's tenant",
+            409: "Publication is not live",
+        },
+    )
+    def post(self, request, publication_id):
+        keycloak_user_id = get_current_user_id(request)
+        if not keycloak_user_id:
+            return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
+
+        if DATASPACE_MANAGER_ROLE not in _caller_roles(request):
+            return Response(
+                {"error": "You do not hold the dataspace_manager role for this tenant."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        group_ids, group_names = _org_group_scope(keycloak_user_id)
+        publication = (
+            DataspacePublication.objects.select_related("data_product", "sovereign_tenant")
+            .filter(_tenant_scope_q(group_ids, group_names))
+            .filter(pk=publication_id)
+            .first()
+        )
+        if publication is None:
+            return Response({"error": "Publication not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        body = ManualReviewToggleSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        enabled = body.validated_data["enabled"]
+
+        if publication.status != DataspacePublication.Status.APPROVED:
+            return Response(
+                {"error": "Manual review can only be switched on a live publication."},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        if publication.manual_review_required == enabled:
+            # A call that changes nothing is not audited (SPEED-1291).
+            return Response({"publication": PublicationDraftSerializer(publication).data})
+
+        old_value = publication.manual_review_required
+        # Conditional, so of two concurrent calls making the same change only
+        # the one that moves the flag is audited (SPEED-1291 review).
+        moved = DataspacePublication.objects.filter(pk=publication.pk, manual_review_required=old_value).update(
+            manual_review_required=enabled
+        )
+        publication.manual_review_required = enabled
+        if not moved:
+            return Response({"publication": PublicationDraftSerializer(publication).data})
+
+        _audit_publication_event(
+            "DATASPACE_PUBLICATION_MANUAL_REVIEW_CHANGED",
+            publication,
+            keycloak_user_id,
+            tenant=publication.sovereign_tenant,
+            old_value=old_value,
+            new_value=enabled,
+        )
 
         return Response({"publication": PublicationDraftSerializer(publication).data})

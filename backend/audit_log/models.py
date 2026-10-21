@@ -82,6 +82,10 @@ class AuditLog(models.Model):
         ("DATASPACE_TRANSFER_TERMINATED", "Dataspace Transfer Terminated"),
         ("MCP_TOOL_CALL_DENIED", "MCP Tool Call Denied"),
         ("DATASPACE_CONNECTOR_SCOPE_CHANGED", "Dataspace Connector Scope Changed"),
+        ("DATASPACE_ACCESS_REQUEST_APPROVED", "Dataspace Access Request Approved"),
+        ("DATASPACE_ACCESS_REQUEST_DECLINED", "Dataspace Access Request Declined"),
+        ("DATASPACE_ACCESS_REQUEST_DECIDE_DENIED", "Dataspace Access Request Decision Attempt Denied"),
+        ("DATASPACE_PUBLICATION_MANUAL_REVIEW_CHANGED", "Dataspace Publication Manual Review Changed"),
     ]
 
     RESOURCE_TYPES = [

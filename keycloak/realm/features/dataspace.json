@@ -80,6 +80,16 @@
             "displayName": "Withdraw a live dataspace publication as its dataspace_manager"
           },
           {
+            "name": "dataspace-access-request:read",
+            "iconUri": "",
+            "displayName": "Read the access requests your tenant's publications received"
+          },
+          {
+            "name": "dataspace-access-request:decide",
+            "iconUri": "",
+            "displayName": "Decide a received access request or switch manual review as a dataspace_manager"
+          },
+          {
             "name": "dataspace-role:update",
             "iconUri": "",
             "displayName": "Grant or revoke a tenant's dataspace roles"
@@ -150,6 +160,28 @@
             "config": {
               "scopes": "[\"dataspace-role:update\"]",
               "applyPolicies": "[\"organization_owner_policy\"]"
+            }
+          },
+          {
+            "name": "Dataspace Access Request Reading",
+            "description": "Received-requests reading for the tenant's dataspace_user and dataspace_manager (AFFIRMATIVE: either role is enough). super_admin and organization_admin alone are excluded (SPEED-1291).",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"dataspace-access-request:read\"]",
+              "applyPolicies": "[\"dataspace_user_policy\",\"dataspace_manager_policy\"]"
+            }
+          },
+          {
+            "name": "Dataspace Access Request Review",
+            "description": "Deciding received access requests and the live manual-review switch, for the tenant's dataspace_manager only. super_admin and organization_admin alone are excluded (SPEED-1291).",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"dataspace-access-request:decide\"]",
+              "applyPolicies": "[\"dataspace_manager_policy\"]"
             }
           }
         ]

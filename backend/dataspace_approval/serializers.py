@@ -3,7 +3,7 @@ from collections.abc import Mapping
 from django.db.models import Prefetch
 from rest_framework import serializers
 
-from dataspace.models import DataspacePublication
+from dataspace.models import DataspaceAccessRequest, DataspacePublication, DataspaceTransfer
 from dataspace.policy_rules import ACTIONS, LEFT_OPERANDS, OPERATORS, RULE_TYPE_CHOICES, normalize_rule_type
 
 from .models import PublicationApprovalDecision
@@ -88,6 +88,7 @@ class PendingPublicationSerializer(serializers.ModelSerializer):
             "visibility",
             "status",
             "published_at",
+            "manual_review_required",
             "sovereign_tenant",
             "policy_template_ref",
             "team_decision",
@@ -347,6 +348,15 @@ class PublicationDraftCreateSerializer(serializers.Serializer):
     )
     description = serializers.CharField(required=False, allow_blank=True, default="")
     policy_template_ref = serializers.CharField(required=False, allow_blank=True, max_length=255, default="")
+    manual_review_required = serializers.BooleanField(
+        required=False,
+        default=False,
+        help_text=(
+            "When on, transfers of this publication wait for a dataspace_manager's "
+            "decision on each access request (SPEED-1291). An internal handling "
+            "choice: never served on the Adapter API."
+        ),
+    )
     rules = PublicationRuleSerializer(many=True, required=False)
 
 
@@ -357,6 +367,7 @@ class PublicationDraftUpdateSerializer(serializers.Serializer):
     visibility = serializers.ChoiceField(choices=DataspacePublication.Visibility.choices, required=False)
     description = serializers.CharField(required=False, allow_blank=True)
     policy_template_ref = serializers.CharField(required=False, allow_blank=True, max_length=255)
+    manual_review_required = serializers.BooleanField(required=False)
     rules = PublicationRuleSerializer(many=True, required=False)
 
     def validate(self, attrs):
@@ -420,6 +431,7 @@ class PublicationDraftSerializer(serializers.ModelSerializer):
             "revision",
             "rules",
             "policy_template_ref",
+            "manual_review_required",
             "published_at",
             "revoked_at",
             "revocation_reason",
@@ -491,6 +503,7 @@ class TeamReviewPublicationSerializer(serializers.ModelSerializer):
             "revision",
             "rules",
             "policy_template_ref",
+            "manual_review_required",
             "drafted_by_keycloak_user_id",
             "published_at",
             "sovereign_tenant",
@@ -511,3 +524,116 @@ class TeamReviewDecisionResponseSerializer(serializers.Serializer):
 
     publication = TeamReviewPublicationSerializer(read_only=True)
     decision = PublicationApprovalDecisionSerializer(read_only=True)
+
+
+# ---------------------------------------------------------------------------
+# Received access requests (SPEED-1291)
+# ---------------------------------------------------------------------------
+
+
+class _AccessRequestPublicationSerializer(serializers.ModelSerializer):
+    """Which publication a received request targets: id, product name, dataspace."""
+
+    product_name = serializers.CharField(source="data_product.name", read_only=True)
+
+    class Meta:
+        model = DataspacePublication
+        fields = ["id", "product_name", "dataspace_id"]
+        read_only_fields = fields
+
+
+class _AccessRequestTransferSerializer(serializers.Serializer):
+    """One transfer of the request's agreement, as the queue shows it."""
+
+    id = serializers.CharField()
+    state = serializers.CharField()
+
+
+class ReceivedAccessRequestSerializer(serializers.ModelSerializer):
+    """A received access request as the tenant sees it (SPEED-1291).
+
+    Carries the requester's DID and organization, purpose and the credentials
+    they showed, the policy engine's decision record (what it checked, which
+    clauses passed or failed, against which credential), the human review, and
+    the transfers of this agreement. Deliberately not on the wire: the sending
+    connector's client id and the source event ids (internal traceability).
+    """
+
+    publication = _AccessRequestPublicationSerializer(read_only=True)
+    transfers = serializers.SerializerMethodField(
+        help_text="Transfers of the same publication, connector and agreement: id and state."
+    )
+
+    class Meta:
+        model = DataspaceAccessRequest
+        fields = [
+            "id",
+            "publication",
+            "requester_did",
+            "requester_org",
+            "purpose",
+            "consumer_credentials",
+            "requested_at",
+            "engine_outcome",
+            "engine_reason",
+            "engine_decided_at",
+            "agreement_id",
+            "decision_record",
+            "review_required",
+            "review_status",
+            "reviewed_by_keycloak_id",
+            "reviewed_at",
+            "review_reason",
+            "transfers",
+        ]
+        read_only_fields = fields
+
+    def get_transfers(self, access_request):
+        # The list view bulk-loads matching transfers into the serializer
+        # context under `transfers_by_key` to keep the response bounded
+        # regardless of queue size; a missing context (single-row serialize)
+        # falls back to a direct, bounded lookup. Either path keeps the work
+        # in one query, so an unbounded page does not turn into one query per
+        # row.
+        preloaded = self.context.get("transfers_by_key") if self.context else None
+        if preloaded is not None:
+            transfers = preloaded.get(
+                (access_request.publication_id, access_request.connector_client_id, access_request.agreement_id),
+                (),
+            )
+            return _AccessRequestTransferSerializer(
+                [{"id": str(transfer.provider_pid), "state": transfer.state} for transfer in transfers],
+                many=True,
+            ).data
+
+        transfers = DataspaceTransfer.objects.filter(
+            publication_id=access_request.publication_id,
+            connector_client_id=access_request.connector_client_id,
+            agreement_id=access_request.agreement_id,
+        ).order_by("created_at", "provider_pid")
+        return _AccessRequestTransferSerializer(
+            [{"id": str(transfer.provider_pid), "state": transfer.state} for transfer in transfers],
+            many=True,
+        ).data
+
+
+class AccessRequestDecisionSerializer(_StrictSerializer):
+    """A ``dataspace_manager``'s decision on a received access request.
+
+    Strict body (decision and reason only), and a decline must carry the
+    written reason the audit record keeps (SPEED-1291).
+    """
+
+    decision = serializers.ChoiceField(choices=["approved", "declined"])
+    reason = serializers.CharField(required=False, allow_blank=True, default="")
+
+    def validate(self, attrs):
+        if attrs["decision"] == "declined" and not (attrs.get("reason") or "").strip():
+            raise serializers.ValidationError({"reason": "A reason is required when declining an access request."})
+        return attrs
+
+
+class ManualReviewToggleSerializer(_StrictSerializer):
+    """Switch a live publication's manual review on or off. Strict body."""
+
+    enabled = serializers.BooleanField()

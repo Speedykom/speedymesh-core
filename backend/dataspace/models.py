@@ -142,6 +142,19 @@ class DataspacePublication(models.Model):
         default="",
         help_text="Why the publication was withdrawn. Shown to tenant members on the publications view (SPEED-1286).",
     )
+    # Manual review (SPEED-1291): an internal handling choice of the tenant,
+    # never served on the Adapter API. When on, a transfer of this publication
+    # waits for a dataspace_manager's decision on the matching access request.
+    # Writable by the drafter on a draft; switchable on a live publication by a
+    # dataspace_manager of the tenant.
+    manual_review_required = models.BooleanField(
+        default=False,
+        help_text=(
+            "When on, no transfer of this publication starts until a dataspace_manager "
+            "approves the matching access request (SPEED-1291). Never exposed outside "
+            "SpeedyMesh."
+        ),
+    )
 
     class Meta:
         db_table = "dataproduct_dataspacepublication"
@@ -335,3 +348,118 @@ class DataspaceConnector(models.Model):
 
     def __str__(self):
         return f"DataspaceConnector({self.client_id})"
+
+
+class DataspaceAccessRequest(models.Model):
+    """A received access request in a tenant's queue (SPEED-1291).
+
+    Created from the connector's ``NEGOTIATION_*`` events about a live (or just
+    revoked) publication of a tenant the sending connector serves. The policy
+    engine's automatic outcome is recorded alongside the human review the
+    publication's ``manual_review_required`` flag asks for, so an automatic
+    outcome is never unexplained: ``decision_record`` keeps what the engine
+    checked, which clauses passed or failed, and against which credential.
+
+    Identity fields are copied from the event at arrival and never rewritten:
+    what the requester showed then is what the reviewer judges.
+    """
+
+    class EngineOutcome(models.TextChoices):
+        PENDING = "pending", "Pending"
+        AGREED = "agreed", "Agreed"
+        DECLINED = "declined", "Declined"
+
+    class ReviewStatus(models.TextChoices):
+        NOT_REQUIRED = "not_required", "Not Required"
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        DECLINED = "declined", "Declined"
+
+    publication = models.ForeignKey(
+        DataspacePublication,
+        on_delete=models.PROTECT,
+        related_name="access_requests",
+        help_text="The publication the request targets. PROTECT: the record outlives an unpublish.",
+    )
+    sovereign_tenant = models.ForeignKey(
+        "tenant_mgmt.SovereignTenant",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="dataspace_access_requests",
+        help_text="Copied from the publication when the request arrived; scopes the queue to the tenant.",
+    )
+    connector_client_id = models.CharField(
+        max_length=255,
+        db_index=True,
+        help_text="The sending connector. Internal: never returned on the screen-facing API.",
+    )
+    requester_did = models.CharField(max_length=512, help_text="The event's actor_did.")
+    requester_org = models.CharField(
+        max_length=255, blank=True, default="", help_text="payload.consumer_org, optional."
+    )
+    negotiation_id = models.CharField(
+        max_length=255, blank=True, default="", help_text="payload.negotiation_id, optional."
+    )
+    purpose = models.TextField(blank=True, default="", help_text="payload.purpose.")
+    consumer_credentials = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="payload.consumer_credentials: references to the credentials the requester showed.",
+    )
+    requested_at = models.DateTimeField(help_text="occurred_at of the first event about this request.")
+
+    # The policy engine's automatic decision (SPEED-1291).
+    engine_outcome = models.CharField(
+        max_length=20,
+        choices=EngineOutcome.choices,
+        default=EngineOutcome.PENDING,
+    )
+    engine_decided_at = models.DateTimeField(null=True, blank=True)
+    engine_reason = models.TextField(blank=True, default="", help_text="From NEGOTIATION_DECLINED's payload.reason.")
+    agreement_id = models.CharField(max_length=255, blank=True, default="", help_text="From NEGOTIATION_AGREED.")
+    decision_record = models.JSONField(
+        null=True,
+        blank=True,
+        help_text=(
+            "The engine's decision snapshot (payload.decision_record): what it checked, "
+            "which clauses passed or failed, against which credential. References only."
+        ),
+    )
+
+    # The human review the publication's flag asked for on arrival.
+    review_required = models.BooleanField(
+        default=False, help_text="The publication's manual_review_required flag when this request arrived."
+    )
+    review_status = models.CharField(
+        max_length=20,
+        choices=ReviewStatus.choices,
+        default=ReviewStatus.NOT_REQUIRED,
+    )
+    reviewed_by_keycloak_id = models.CharField(max_length=255, blank=True, default="")
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    review_reason = models.TextField(blank=True, default="")
+
+    source_event_ids = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="The audit event ids this request was fed from, for traceability.",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-requested_at", "-id"]
+        constraints = [
+            # One request per (connector, negotiation) when the event carried a
+            # negotiation id: a replayed NEGOTIATION_REQUESTED with a fresh
+            # event id must not open a second request (SPEED-1291).
+            models.UniqueConstraint(
+                fields=["connector_client_id", "negotiation_id"],
+                condition=~models.Q(negotiation_id=""),
+                name="uniq_access_request_connector_negotiation",
+            ),
+        ]
+
+    def __str__(self):
+        return f"DataspaceAccessRequest({self.pk}, {self.engine_outcome}/{self.review_status})"

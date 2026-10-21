@@ -24,7 +24,7 @@ from audit_log.models import AuditLog
 from utils.policy_signing import build_odrl_policy, policy_etag, sign_odrl_policy
 
 from .authentication import ConnectorAllowListPermission, ConnectorAuthentication
-from .models import DataspaceConnector, DataspacePublication, DataspaceTransfer
+from .models import DataspaceAccessRequest, DataspaceConnector, DataspacePublication, DataspaceTransfer
 from .policy_rules import policy_urn
 from .transfer_credentials import get_credential_resolver
 from .transfer_options import (
@@ -265,6 +265,21 @@ class DataspaceAuditEventSerializer(serializers.Serializer):
     ]
     SEVERITIES = ["INFO", "WARN", "ERROR"]
 
+    # The three events that feed the tenant's received-request queue
+    # (SPEED-1291). Every other type is recorded in the audit log only.
+    NEGOTIATION_TYPES = (NEGOTIATION_REQUESTED, NEGOTIATION_AGREED, NEGOTIATION_DECLINED)
+
+    # payload.decision_record: the policy engine's decision snapshot. A closed
+    # schema at every level — an unknown key must answer 400 rather than ride
+    # along into the stored record (SPEED-1291).
+    DECISION_RECORD_KEYS = {"policy_id", "evaluated_at", "outcome", "credentials", "clauses"}
+    CREDENTIAL_KEYS = {"id", "type", "issuer"}
+    CLAUSE_KEYS = {"rule_id", "rule_type", "action", "constraint", "result", "credential_id"}
+    CLAUSE_REQUIRED_KEYS = {"rule_type", "action", "result"}
+    CLAUSE_RULE_TYPES = ("permission", "prohibition", "obligation")
+    CLAUSE_RESULTS = ("PASSED", "FAILED", "NOT_EVALUATED")
+    DECISION_OUTCOMES = ("PERMIT", "DENY")
+
     id = serializers.CharField(max_length=128)
     type = serializers.ChoiceField(choices=EVENT_TYPES)
     occurred_at = serializers.DateTimeField()
@@ -303,7 +318,117 @@ class DataspaceAuditEventSerializer(serializers.Serializer):
             raise serializers.ValidationError({"payload.error_code": "This field is required for this event type."})
         if event_type == self.TRANSFER_TERMINATED and not payload.get("reason"):
             raise serializers.ValidationError({"payload.reason": "This field is required for this event type."})
+        if event_type in self.NEGOTIATION_TYPES:
+            self._validate_negotiation_identity(attrs)
+            self._validate_negotiation_payload(payload, event_type)
         return attrs
+
+    # The access-request columns a NEGOTIATION_* event is copied into. A value
+    # over its column's length answers 400 naming the event, rather than
+    # failing the insert and losing the whole batch (SPEED-1291 review).
+    NEGOTIATION_FIELD_LIMITS = {"actor_did": 512, "agreement_id": 255}
+    NEGOTIATION_PAYLOAD_STRING_LIMITS = {"negotiation_id": 255, "consumer_org": 255, "purpose": None, "reason": None}
+
+    def _validate_negotiation_identity(self, attrs):
+        for field, limit in self.NEGOTIATION_FIELD_LIMITS.items():
+            value = attrs.get(field)
+            if value and len(value) > limit:
+                raise serializers.ValidationError({field: f"Must be at most {limit} characters."})
+
+    def _validate_negotiation_payload(self, payload, event_type):
+        """The NEGOTIATION_* payload schema (contract §3.6, SPEED-1291)."""
+        if not isinstance(payload, dict):
+            raise serializers.ValidationError({"payload": "This field must be an object."})
+
+        for key, limit in self.NEGOTIATION_PAYLOAD_STRING_LIMITS.items():
+            value = payload.get(key)
+            if value is None:
+                continue
+            if not isinstance(value, str):
+                raise serializers.ValidationError({f"payload.{key}": "This field must be a string."})
+            if limit is not None and len(value.strip()) > limit:
+                raise serializers.ValidationError({f"payload.{key}": f"Must be at most {limit} characters."})
+
+        credentials = payload.get("consumer_credentials")
+        if credentials is not None and (
+            not isinstance(credentials, list) or not all(isinstance(item, str) for item in credentials)
+        ):
+            raise serializers.ValidationError({"payload.consumer_credentials": "This field must be a list of strings."})
+
+        record = payload.get("decision_record")
+        if record is None:
+            # An event without a record is accepted; the request stores null.
+            return
+        if event_type == self.NEGOTIATION_REQUESTED:
+            # The engine has not decided when a negotiation is requested: a
+            # record only rides on its outcome, AGREED or DECLINED.
+            raise serializers.ValidationError(
+                {"payload.decision_record": f"A {event_type} event carries no decision record."}
+            )
+        self._validate_decision_record(record, event_type)
+
+    def _validate_decision_record(self, record, event_type):
+        def error(path, message):
+            raise serializers.ValidationError({f"payload.decision_record{path}": message})
+
+        # The closed key sets keep unknown fields out; the string checks keep a
+        # known field from carrying an object — a credential's `id` must not
+        # carry the whole credential (SPEED-1291 review).
+        def require_strings(item, keys, path):
+            for key in sorted(keys):
+                if key in item and not isinstance(item[key], str):
+                    error(f"{path}.{key}", "This field must be a string.")
+
+        if not isinstance(record, dict):
+            error("", "This field must be an object.")
+        unknown = sorted(set(record) - self.DECISION_RECORD_KEYS)
+        if unknown:
+            error(f".{unknown[0]}", "Unknown field.")
+        for key in sorted(self.DECISION_RECORD_KEYS):
+            if key not in record:
+                error(f".{key}", "This field is required.")
+        require_strings(record, ("policy_id", "evaluated_at", "outcome"), "")
+
+        outcome = record["outcome"]
+        if outcome not in self.DECISION_OUTCOMES:
+            error(".outcome", f"Must be one of: {', '.join(self.DECISION_OUTCOMES)}.")
+        expected = "PERMIT" if event_type == self.NEGOTIATION_AGREED else "DENY"
+        if outcome != expected:
+            error(".outcome", f"A {event_type} event carries a {expected} decision record.")
+
+        # Credential entries carry references only — never the credential
+        # content: the closed key set is what keeps them that way.
+        credentials = record["credentials"]
+        if not isinstance(credentials, list):
+            error(".credentials", "This field must be a list.")
+        for index, credential in enumerate(credentials):
+            if not isinstance(credential, dict):
+                error(f".credentials[{index}]", "Each credential must be an object.")
+            unknown = sorted(set(credential) - self.CREDENTIAL_KEYS)
+            if unknown:
+                error(f".credentials[{index}].{unknown[0]}", "Unknown field.")
+            for key in sorted(self.CREDENTIAL_KEYS):
+                if key not in credential:
+                    error(f".credentials[{index}].{key}", "This field is required.")
+            require_strings(credential, self.CREDENTIAL_KEYS, f".credentials[{index}]")
+
+        clauses = record["clauses"]
+        if not isinstance(clauses, list):
+            error(".clauses", "This field must be a list.")
+        for index, clause in enumerate(clauses):
+            if not isinstance(clause, dict):
+                error(f".clauses[{index}]", "Each clause must be an object.")
+            unknown = sorted(set(clause) - self.CLAUSE_KEYS)
+            if unknown:
+                error(f".clauses[{index}].{unknown[0]}", "Unknown field.")
+            for key in sorted(self.CLAUSE_REQUIRED_KEYS):
+                if key not in clause:
+                    error(f".clauses[{index}].{key}", "This field is required.")
+            require_strings(clause, self.CLAUSE_KEYS - {"constraint"}, f".clauses[{index}]")
+            if clause["rule_type"] not in self.CLAUSE_RULE_TYPES:
+                error(f".clauses[{index}].rule_type", f"Must be one of: {', '.join(self.CLAUSE_RULE_TYPES)}.")
+            if clause["result"] not in self.CLAUSE_RESULTS:
+                error(f".clauses[{index}].result", f"Must be one of: {', '.join(self.CLAUSE_RESULTS)}.")
 
 
 class DataspaceAuditBatchSerializer(serializers.Serializer):
@@ -353,6 +478,207 @@ def _dataspace_audit_metadata(event, request):
         "payload": event.get("payload") or {},
         "request_id": _request_id(request),
     }
+
+
+def _negotiation_payload(event):
+    payload = event.get("payload") or {}
+    return payload if isinstance(payload, dict) else {}
+
+
+def _queue_publication(event, connector_client_id):
+    """The publication whose tenant's queue this NEGOTIATION_* event feeds.
+
+    ``None`` means the event stays in the audit log alone (marked
+    ``queue=ignored``): an unknown or non-UUID asset id, no publication for it,
+    a tenant the calling connector does not serve (SPEED-1288), a tenant
+    without a DID (SPEED-1287), or a publication that is neither live nor just
+    revoked — a late event about a just-revoked publication is still recorded
+    (SPEED-1291).
+    """
+    asset_id = _parse_asset_id(event.get("asset_id") or "")
+    if asset_id is None:
+        return None
+    publication = DataspacePublication.objects.select_related("sovereign_tenant").filter(asset_id=asset_id).first()
+    if publication is None or not _connector_serves_publication(publication, connector_client_id):
+        return None
+    if not _tenant_did(publication):
+        return None
+    if publication.status not in (DataspacePublication.Status.APPROVED, DataspacePublication.Status.REVOKED):
+        return None
+    return publication
+
+
+def _record_source_event(access_request, source_event_id):
+    access_request.source_event_ids = [*access_request.source_event_ids, source_event_id]
+
+
+# The engine outcome an AGREED/DECLINED event may move a request to, from each
+# current outcome. A pending request takes either outcome. An agreed request
+# can still be declined later — the transfer gate fails closed on that
+# reversal — but a declined request is final, and a repeated outcome changes
+# nothing (SPEED-1291 review).
+_ENGINE_TRANSITIONS = {
+    DataspaceAccessRequest.EngineOutcome.PENDING: {
+        DataspaceAccessRequest.EngineOutcome.AGREED,
+        DataspaceAccessRequest.EngineOutcome.DECLINED,
+    },
+    DataspaceAccessRequest.EngineOutcome.AGREED: {DataspaceAccessRequest.EngineOutcome.DECLINED},
+    DataspaceAccessRequest.EngineOutcome.DECLINED: set(),
+}
+
+
+def _negotiation_request(connector_client_id, negotiation_id):
+    """The request of a (connector, negotiation), locked until the batch commits."""
+    return (
+        DataspaceAccessRequest.objects.select_for_update()
+        .filter(connector_client_id=connector_client_id, negotiation_id=negotiation_id)
+        .first()
+    )
+
+
+def _open_access_request(**fields):
+    """Create a request, or return ``None`` when a concurrent batch already
+    opened the same (connector, negotiation) — the caller then pairs with it.
+    """
+    try:
+        with transaction.atomic():
+            return DataspaceAccessRequest.objects.create(**fields)
+    except IntegrityError:
+        if not fields.get("negotiation_id"):
+            raise
+        return None
+
+
+def _unidentified_outcome_match(connector_client_id, publication, requester_did, *, is_agreed, agreement_id):
+    """The request an AGREED/DECLINED event without a negotiation id finishes.
+
+    The newest still-pending request from the same connector for the same
+    requester and asset. A ``NEGOTIATION_DECLINED`` can also come after the
+    agreement (§3.6: a later decline still refuses the transfer), so without a
+    pending request it matches the newest agreed one. A decline that names an
+    ``agreement_id`` matches the request with that agreement first, whatever
+    its outcome, since only a decided request carries one: a repeated decline
+    then finds the request it already declined and changes nothing, instead
+    of falling through to an unrelated pending request (SPEED-1291 review).
+    Locked until the batch commits.
+    """
+    same_requester = DataspaceAccessRequest.objects.select_for_update().filter(
+        connector_client_id=connector_client_id,
+        publication=publication,
+        requester_did=requester_did,
+    )
+    newest_first = ("-requested_at", "-id")
+    agreed = same_requester.filter(engine_outcome=DataspaceAccessRequest.EngineOutcome.AGREED)
+    if not is_agreed and agreement_id:
+        named = same_requester.filter(agreement_id=agreement_id).order_by(*newest_first).first()
+        if named is not None:
+            return named
+    pending = (
+        same_requester.filter(engine_outcome=DataspaceAccessRequest.EngineOutcome.PENDING)
+        .order_by(*newest_first)
+        .first()
+    )
+    if pending is not None or is_agreed or agreement_id:
+        return pending
+    return agreed.order_by(*newest_first).first()
+
+
+def _ingest_negotiation_event(event, publication, connector_client_id):
+    """Feed one NEGOTIATION_* event into the tenant's received-request queue.
+
+    ``NEGOTIATION_REQUESTED`` opens a request (one per connector and
+    negotiation). ``NEGOTIATION_AGREED`` / ``NEGOTIATION_DECLINED`` update the
+    request they finish — same connector and negotiation id, or without one see
+    ``_unidentified_outcome_match`` — and open a new request when nothing
+    matches (SPEED-1291).
+
+    Returns ``"ignored"`` when the event changed no request: its negotiation id
+    names a request for another asset or requester, or its outcome is not a
+    move the request may make (see ``_ENGINE_TRANSITIONS``). Two batches
+    carrying the same negotiation at once pair with one request rather than
+    failing on the (connector, negotiation) constraint.
+    """
+    payload = _negotiation_payload(event)
+    negotiation_id = (payload.get("negotiation_id") or "").strip()
+    requester_did = event.get("actor_did") or ""
+    source_event_id = event["id"]
+
+    review_required = publication.manual_review_required
+    review_status = (
+        DataspaceAccessRequest.ReviewStatus.PENDING
+        if review_required
+        else DataspaceAccessRequest.ReviewStatus.NOT_REQUIRED
+    )
+    new_request_fields = {
+        "publication": publication,
+        "sovereign_tenant": publication.sovereign_tenant,
+        "connector_client_id": connector_client_id,
+        "requester_did": requester_did,
+        "requester_org": (payload.get("consumer_org") or "").strip(),
+        "negotiation_id": negotiation_id,
+        "purpose": payload.get("purpose") or "",
+        "consumer_credentials": payload.get("consumer_credentials") or [],
+        "requested_at": event["occurred_at"],
+        "review_required": review_required,
+        "review_status": review_status,
+        "source_event_ids": [source_event_id],
+    }
+
+    def same_request(access_request):
+        return access_request.publication_id == publication.pk and access_request.requester_did == requester_did
+
+    if event["type"] == DataspaceAuditEventSerializer.NEGOTIATION_REQUESTED:
+        existing = _negotiation_request(connector_client_id, negotiation_id) if negotiation_id else None
+        if existing is None:
+            if _open_access_request(**new_request_fields, engine_outcome=DataspaceAccessRequest.EngineOutcome.PENDING):
+                return None
+            existing = _negotiation_request(connector_client_id, negotiation_id)
+        if not same_request(existing):
+            return "ignored"
+        # A second REQUESTED for the same negotiation opens nothing new;
+        # only the event id is added (SPEED-1291).
+        _record_source_event(existing, source_event_id)
+        existing.save(update_fields=["source_event_ids", "updated_at"])
+        return None
+
+    is_agreed = event["type"] == DataspaceAuditEventSerializer.NEGOTIATION_AGREED
+    decided_outcome = (
+        DataspaceAccessRequest.EngineOutcome.AGREED if is_agreed else DataspaceAccessRequest.EngineOutcome.DECLINED
+    )
+    decision_fields = {
+        "engine_outcome": decided_outcome,
+        "engine_decided_at": event["occurred_at"],
+        "decision_record": payload.get("decision_record"),
+    }
+    if is_agreed:
+        decision_fields["agreement_id"] = event.get("agreement_id") or ""
+    else:
+        decision_fields["engine_reason"] = payload.get("reason") or ""
+
+    if negotiation_id:
+        match = _negotiation_request(connector_client_id, negotiation_id)
+    else:
+        match = _unidentified_outcome_match(
+            connector_client_id,
+            publication,
+            requester_did,
+            is_agreed=is_agreed,
+            agreement_id=(event.get("agreement_id") or "").strip(),
+        )
+
+    if match is None:
+        if _open_access_request(**new_request_fields, **decision_fields):
+            return None
+        match = _negotiation_request(connector_client_id, negotiation_id)
+
+    if not same_request(match) or decided_outcome not in _ENGINE_TRANSITIONS[match.engine_outcome]:
+        return "ignored"
+
+    for field, value in decision_fields.items():
+        setattr(match, field, value)
+    _record_source_event(match, source_event_id)
+    match.save(update_fields=[*decision_fields, "source_event_ids", "updated_at"])
+    return None
 
 
 def _normalized_idempotency_key(request):
@@ -1067,6 +1393,70 @@ class DataspaceTransferRequestView(AdapterAPIView):
                 instance,
             )
 
+        # Manual review (SPEED-1291): when the publication asks for it, the
+        # transfer only goes ahead with an access request this connector has
+        # been cleared on — for this requester and this agreement, approved by
+        # a dataspace_manager, or not required when it arrived (the flag was
+        # switched on later). The policy engine's current `AGREED` is part of
+        # that clearance: a later `NEGOTIATION_DECLINED` rewrites
+        # `engine_outcome` to `declined` while leaving `agreement_id` and a
+        # prior human `approved` intact, and that reversal must not let the
+        # transfer through. A reviewer's decline refuses the transfer; a
+        # request still waiting, or none yet, answers "review pending". An
+        # engine-declined request, with or without a reviewer hand-down,
+        # answers "access request declined". Both are problem+json and name no
+        # reviewer.
+        #
+        # A request keeps the setting it arrived under: the gate also runs
+        # when the flag is off now but a matching request arrived while it
+        # was on, so switching review off never releases a request a manager
+        # declined or has not decided yet. That includes a request still
+        # waiting for the engine: it has no agreement_id to match yet, so a
+        # transfer arriving before its NEGOTIATION_AGREED is held as well.
+        # Trimmed like the audit events the requests were fed from, so a
+        # stray space never leaves a cleared request unmatched.
+        same_requester = DataspaceAccessRequest.objects.filter(
+            publication=pub,
+            connector_client_id=connector_client_id,
+            requester_did=str(consumer_did).strip(),
+        )
+        matching = same_requester.filter(agreement_id=str(agreement_id).strip())
+        if (
+            pub.manual_review_required
+            or matching.filter(review_required=True).exists()
+            or same_requester.filter(
+                review_required=True, engine_outcome=DataspaceAccessRequest.EngineOutcome.PENDING
+            ).exists()
+        ):
+            cleared = matching.filter(
+                engine_outcome=DataspaceAccessRequest.EngineOutcome.AGREED,
+                review_status__in=[
+                    DataspaceAccessRequest.ReviewStatus.APPROVED,
+                    DataspaceAccessRequest.ReviewStatus.NOT_REQUIRED,
+                ],
+            ).exists()
+            if not cleared:
+                if (
+                    matching.filter(engine_outcome=DataspaceAccessRequest.EngineOutcome.DECLINED).exists()
+                    or matching.filter(review_status=DataspaceAccessRequest.ReviewStatus.DECLINED).exists()
+                ):
+                    return _problem(
+                        409,
+                        "access-request-declined",
+                        "Access request declined",
+                        "The access request for this agreement was declined.",
+                        request,
+                        instance,
+                    )
+                return _problem(
+                    409,
+                    "access-review-pending",
+                    "Access review pending",
+                    "The access request for this agreement is still awaiting manual review.",
+                    request,
+                    instance,
+                )
+
         pseudonymize_fields = options.get("pseudonymize_fields") or []
         applied_rules = {
             "policy": policy_urn(pub.asset_id),
@@ -1343,18 +1733,44 @@ class DataspaceAuditView(AdapterAPIView):
             AuditLog.objects.filter(source_event_id__in=source_event_ids).values_list("source_event_id", flat=True)
         )
 
+        connector_client_id = getattr(request, "connector_client_id", "") or ""
         with transaction.atomic():
             for event in events:
                 if event["id"] in existing_event_ids:
                     continue
-                AuditLog.objects.create(
-                    event_type=event["type"],
-                    user_id=_dataspace_actor_uuid(event, request),
-                    timestamp=event["occurred_at"],
-                    resource_type="dataspace",
-                    resource_id=_dataspace_resource_uuid(event),
-                    metadata=_dataspace_audit_metadata(event, request),
-                    source_event_id=event["id"],
-                )
+                try:
+                    # One savepoint per event: when a concurrent batch records
+                    # the same event first, this one is skipped as the
+                    # duplicate it is and the rest of the batch still lands.
+                    with transaction.atomic():
+                        self._record_event(event, request, connector_client_id)
+                except IntegrityError:
+                    if not AuditLog.objects.filter(source_event_id=event["id"]).exists():
+                        raise
 
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @staticmethod
+    def _record_event(event, request, connector_client_id):
+        metadata = _dataspace_audit_metadata(event, request)
+        if event["type"] in DataspaceAuditEventSerializer.NEGOTIATION_TYPES:
+            publication = _queue_publication(event, connector_client_id)
+            if publication is None:
+                # Out of the queue's scope: recorded in the audit log, marked
+                # `ignored`, and no request is opened. The 204 is the same as a
+                # queued event's, so the connector cannot tell out of scope
+                # from unknown (SPEED-1291). An event that changed no request
+                # (another asset or requester, or a final outcome) is marked
+                # the same way.
+                metadata["queue"] = "ignored"
+            elif _ingest_negotiation_event(event, publication, connector_client_id) == "ignored":
+                metadata["queue"] = "ignored"
+        AuditLog.objects.create(
+            event_type=event["type"],
+            user_id=_dataspace_actor_uuid(event, request),
+            timestamp=event["occurred_at"],
+            resource_type="dataspace",
+            resource_id=_dataspace_resource_uuid(event),
+            metadata=metadata,
+            source_event_id=event["id"],
+        )

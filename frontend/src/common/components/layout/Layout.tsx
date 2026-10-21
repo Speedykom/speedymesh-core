@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import SideBar from './SideBar';
 import { selectSidebarExpanded } from '@/common/redux/SidebarSlice';
 import { PageLoader } from '../ui/PageLoader';
+import { SuperAdminTour } from '../tour/SuperAdminTour';
 
 interface LayoutProps {
   children: ReactNode;
@@ -29,6 +30,7 @@ export default function Layout({ children }: LayoutProps) {
 
   return (
     <>
+      <SuperAdminTour />
       <main className="flex min-h-screen">
         <SideBar />
         <div

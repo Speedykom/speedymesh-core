@@ -1,6 +1,13 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useRouter } from 'next/router';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useRouter } from 'next/router';
+import { useSelector, useDispatch } from 'react-redux';
+import {
+  selectTourModalRequest,
+  selectTourFilterOpenRequest,
+  selectTourTabRequest,
+  stopTour,
+} from '@/common/redux/TourSlice';
 import {
   Building2,
   Users,
@@ -519,6 +526,7 @@ function InviteUserModal({
             variant="primary"
             size="lg"
             onClick={handleSend}
+            data-testid="invite-send-button"
             disabled={
               isLoading ||
               isCreatingTeam ||
@@ -570,7 +578,7 @@ function InviteUserModal({
 
         {/* Organisation selector (super_admin → org_admin) */}
         {showOrgSelector && (
-          <div>
+          <div data-testid="invite-org-selector">
             <div className="flex items-center justify-between mb-1.5">
               <label className="block text-[13.5px] font-medium text-gray-700">
                 {t('usersView.inviteModal.orgLabel')}{' '}
@@ -1244,12 +1252,62 @@ function buildInvitationColumns(
 
 export default function AccountsPage() {
   const { t } = useTranslation();
+  const router = useRouter();
+  const dispatch = useDispatch();
+  const tourWantsInvite = useSelector(selectTourModalRequest) === 'invite-user';
+  const tourWantsFilterOpen = useSelector(selectTourFilterOpenRequest);
+  const tourWantsTab = useSelector(selectTourTabRequest);
   const [activeTab, setActiveTab] = useQueryParamState(
     'tab',
     ['allUsers', 'pendingInvitations'] as const,
     'allUsers'
   );
+
+  // The tour drives the active tab directly (rather than waiting for a real
+  // click) so a step can show that tab's real content. Guarded to only fire
+  // on an actual change — `setActiveTab` goes through `useQueryParamState`'s
+  // router.push, and even a shallow push triggers Layout's global
+  // `routeChangeStart` PageLoader overlay, which briefly blanks out
+  // whatever the tour is trying to spotlight underneath it.
+  //
+  // Remembers whatever tab the admin was actually on before the tour first
+  // touched it, and restores that once the tour stops requesting one
+  // (`tourWantsTab` back to null, whether from finishing or being
+  // skipped) — otherwise an admin who started the tour from
+  // "Pending Invitations" was silently left on "All Users" forever, since
+  // the tour's own last step always resets to `allUsers` on its way out.
+  const preTourTabRef = useRef<typeof activeTab | null>(null);
+  useEffect(() => {
+    if (tourWantsTab === 'allUsers' || tourWantsTab === 'pendingInvitations') {
+      if (preTourTabRef.current === null) {
+        preTourTabRef.current = activeTab;
+      }
+      if (tourWantsTab !== activeTab) {
+        setActiveTab(tourWantsTab);
+      }
+    } else if (preTourTabRef.current !== null) {
+      const restoreTo = preTourTabRef.current;
+      preTourTabRef.current = null;
+      if (restoreTo !== activeTab) setActiveTab(restoreTo);
+    }
+  }, [tourWantsTab, activeTab, setActiveTab]);
   const [showInviteModal, setShowInviteModal] = useState(false);
+
+  // The tour's completion screen links here with `?openInvite=1` for its
+  // "Invite your first user" CTA — a real click into the real modal (not
+  // the tour's own modalRequest mechanism, which only stays open while a
+  // tour step is actively asking for it and would block a normal close).
+  useEffect(() => {
+    if (!router.isReady || router.query.openInvite !== '1') return;
+    setShowInviteModal(true);
+    const rest = { ...router.query };
+    delete rest.openInvite;
+    router.replace({ pathname: router.pathname, query: rest }, undefined, {
+      shallow: true,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.isReady, router.query.openInvite]);
+
   const [invitedEmail, setInvitedEmail] = useState('');
   const [disableTarget, setDisableTarget] = useState<UserTarget | null>(null);
   const [enableTarget, setEnableTarget] = useState<UserTarget | null>(null);
@@ -1264,7 +1322,6 @@ export default function AccountsPage() {
     ['all', 'active', 'inactive'] as const,
     'all'
   );
-  const router = useRouter();
 
   const roleFilter = useMemo(() => {
     const raw = router.query.role;
@@ -1515,12 +1572,27 @@ export default function AccountsPage() {
   return (
     <Layout>
       <TopBar />
-      {showInviteModal && (
+      {(showInviteModal || tourWantsInvite) && (
         <InviteUserModal
-          onClose={() => setShowInviteModal(false)}
+          onClose={() => {
+            // The tour opened this itself and drives when it closes —
+            // ignore a manual close (X, backdrop, Escape) while it's active.
+            if (tourWantsInvite) return;
+            setShowInviteModal(false);
+          }}
           onSuccess={(email) => {
             setInvitedEmail(email);
-            setShowInviteModal(false);
+            if (!tourWantsInvite) {
+              setShowInviteModal(false);
+              return;
+            }
+            // The tour assistant's interactive invite_user task just
+            // actually sent a real invitation (its whole point is to let
+            // the admin type into and submit the real form) — end the
+            // walkthrough right here instead of continuing into this
+            // page's unrelated steps. stopTour() resets modalRequest too,
+            // so this also unmounts the modal on the next render.
+            dispatch(stopTour());
           }}
           allowedRoles={allowedRoles}
           currentUserRole={currentUserRole}
@@ -1614,6 +1686,7 @@ export default function AccountsPage() {
                   icon={UserPlus}
                   onClick={() => setShowInviteModal(true)}
                   className="flex-1 sm:flex-none"
+                  data-testid="invite-user-button"
                 >
                   {t('usersView.newUserButton')}
                 </Button>
@@ -1625,6 +1698,8 @@ export default function AccountsPage() {
                   clearLabel={t('usersView.filters.reset')}
                   align="right"
                   className="flex-1 sm:flex-none"
+                  testId="accounts-filter"
+                  forceOpen={tourWantsFilterOpen}
                 />
               </div>
             </div>
@@ -1648,7 +1723,10 @@ export default function AccountsPage() {
               onChange={setActiveTab}
             />
 
-            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+            <div
+              data-testid="accounts-table"
+              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm"
+            >
               {activeTab === 'pendingInvitations' && (
                 <>
                   <EntityTable

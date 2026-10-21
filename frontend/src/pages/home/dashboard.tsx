@@ -175,7 +175,10 @@ function SuperAdminDashboard() {
           </header>
 
           {/* KPI Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+          <div
+            data-testid="home-kpi-cards"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6"
+          >
             <StatCard
               variant="hero"
               label={t('homeDashboard.totalOrganisations')}
@@ -221,7 +224,10 @@ function SuperAdminDashboard() {
           </div>
 
           {/* Growth Chart */}
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6 min-w-0 overflow-hidden">
+          <div
+            data-testid="home-growth-chart"
+            className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6 min-w-0 overflow-hidden"
+          >
             <div className="px-6 py-5 border-b border-gray-100">
               <h2 className="text-[17px] font-medium text-gray-900">
                 {t('homeDashboard.chartTitle')}
@@ -240,7 +246,10 @@ function SuperAdminDashboard() {
           </div>
 
           {/* Recent Activity */}
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
+          <div
+            data-testid="home-recent-activity"
+            className="bg-white rounded-xl border border-gray-200 shadow-sm"
+          >
             <div className="p-6">
               <h2 className="text-[17px] font-medium text-gray-900 mb-6">
                 {t('homeDashboard.recentActivity')}

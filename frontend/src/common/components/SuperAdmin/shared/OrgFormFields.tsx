@@ -45,6 +45,7 @@ export function OrgFormFields({
           <div className="h-[42px] rounded-lg bg-gray-100 animate-pulse" />
         ) : (
           <Input
+            data-testid="create-org-name-input"
             type="text"
             value={orgName}
             onChange={(e) => onOrgNameChange(e.target.value)}
@@ -91,20 +92,22 @@ export function OrgFormFields({
         </div>
       ) : null}
 
-      <AdminSelector
-        variant="org"
-        label={
-          currentAdmin
-            ? t('editOrgSidebar.changeAdminLabel')
-            : t('createOrgModal.selectAdminLabel')
-        }
-        required={!currentAdmin}
-        onChange={onAdminChange}
-        emailError={emailError}
-        currentAdminId={currentAdmin?.id}
-        excludeTeamId={excludeOrgId}
-        inviteNote={inviteNote}
-      />
+      <div data-testid="create-org-admin-selector">
+        <AdminSelector
+          variant="org"
+          label={
+            currentAdmin
+              ? t('editOrgSidebar.changeAdminLabel')
+              : t('createOrgModal.selectAdminLabel')
+          }
+          required={!currentAdmin}
+          onChange={onAdminChange}
+          emailError={emailError}
+          currentAdminId={currentAdmin?.id}
+          excludeTeamId={excludeOrgId}
+          inviteNote={inviteNote}
+        />
+      </div>
     </div>
   );
 }

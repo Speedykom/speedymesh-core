@@ -49,6 +49,7 @@ export function InviteAdminFields({
     <div className={`space-y-3 ${className}`}>
       {/* Email */}
       <Input
+        data-testid="invite-email-input"
         type="email"
         label={t('usersView.inviteModal.emailLabel')}
         required
@@ -61,7 +62,7 @@ export function InviteAdminFields({
       />
 
       {/* Message */}
-      <div>
+      <div data-testid="invite-message-input">
         <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
           {t('usersView.inviteModal.messageLabel')}{' '}
           <span className="text-gray-400 text-[12px] font-normal">
@@ -84,7 +85,7 @@ export function InviteAdminFields({
       </div>
 
       {/* Language */}
-      <div>
+      <div data-testid="invite-language-toggle">
         <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
           {t('usersView.inviteModal.langLabel')}
         </label>

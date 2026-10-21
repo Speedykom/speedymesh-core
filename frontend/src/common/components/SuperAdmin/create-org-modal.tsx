@@ -20,11 +20,13 @@ import { reportGlobalWarning } from '@/common/utils/globalNotificationStore';
 interface CreateOrgModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onSuccess?: () => void;
 }
 
 export default function CreateOrgModal({
   isOpen,
   onClose,
+  onSuccess,
 }: CreateOrgModalProps) {
   const { t } = useTranslation();
 
@@ -137,6 +139,7 @@ export default function CreateOrgModal({
             : {}),
         }).unwrap();
         setSuccessState({ email: adminResult.email.trim() });
+        onSuccess?.();
         return;
       } catch (err: any) {
         const errorMsg: string = err?.data?.error?.toLowerCase() ?? '';
@@ -152,6 +155,7 @@ export default function CreateOrgModal({
               : t('createOrgModal.orgCreatedInviteFailed')
         );
         reset();
+        onSuccess?.();
         onClose();
         return;
       }
@@ -159,6 +163,7 @@ export default function CreateOrgModal({
 
     // Clean success (org created, no invite needed) — show a confirmation popup.
     setSuccessState({ email: null });
+    onSuccess?.();
   };
 
   if (successState) {
@@ -202,6 +207,7 @@ export default function CreateOrgModal({
             variant="primary"
             size="lg"
             onClick={handleSubmit}
+            data-testid="create-org-submit-button"
             disabled={isLoading || orgName.trim().length < 3 || isInviteInvalid}
           >
             {isLoading ? t('createOrgModal.creatingBtn') : t('buttons.create')}

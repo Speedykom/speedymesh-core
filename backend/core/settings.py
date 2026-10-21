@@ -209,6 +209,7 @@ INSTALLED_APPS = [
     "audit_log",
     "invitations",
     "dashboard",
+    "tour_assistant",
     "tenant_mgmt",
     "dataspace_approval",
     # Persistence must remain registered for cascades and protected relations,

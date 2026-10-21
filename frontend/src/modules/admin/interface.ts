@@ -276,6 +276,17 @@ export interface InvitationItem {
 export interface InvitationsResponse {
   invitations: InvitationItem[];
 }
+export interface TourAssistantAskRequest {
+  question: string;
+}
+export type TourAssistantTask = 'invite_user' | null;
+export interface TourAssistantAskResponse {
+  matched: boolean;
+  group: 'dashboard' | 'accounts' | 'organizations' | null;
+  stepIndex: number | null;
+  task: TourAssistantTask;
+  reply: string;
+}
 export interface OrganizationMap {
   organizations: {
     id: string;

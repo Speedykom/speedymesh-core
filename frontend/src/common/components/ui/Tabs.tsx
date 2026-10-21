@@ -99,6 +99,7 @@ export default function Tabs<K extends string = string>({
             }}
             type="button"
             role="tab"
+            data-testid={`tab-${key}`}
             id={idBase ? `${idBase}-tab-${key}` : undefined}
             aria-controls={idBase ? `${idBase}-panel-${key}` : undefined}
             aria-selected={active}

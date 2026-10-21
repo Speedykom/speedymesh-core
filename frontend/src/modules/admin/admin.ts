@@ -17,6 +17,8 @@ import {
   OrganizationMap,
   InvitationItem,
   InvitationsResponse,
+  TourAssistantAskRequest,
+  TourAssistantAskResponse,
 } from './interface';
 
 export const adminApi = createApi({
@@ -213,6 +215,16 @@ export const adminApi = createApi({
         method: 'GET',
       }),
     }),
+    askTourAssistant: builder.mutation<
+      TourAssistantAskResponse,
+      TourAssistantAskRequest
+    >({
+      query: (body) => ({
+        url: `/tour-assistant/ask/`,
+        method: 'POST',
+        body,
+      }),
+    }),
   }),
 });
 
@@ -245,4 +257,5 @@ export const {
   useCancelInvitationMutation,
   useResendInvitationMutation,
   useCheckEmailAvailabilityMutation,
+  useAskTourAssistantMutation,
 } = adminApi;

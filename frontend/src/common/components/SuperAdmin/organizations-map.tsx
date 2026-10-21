@@ -344,7 +344,10 @@ export default function OrganizationsMap() {
       {/* Canvas + Side panel */}
       <div className="flex flex-col lg:flex-row gap-3 h-auto lg:h-[520px]">
         {/* ReactFlow canvas */}
-        <div className="w-full lg:w-[65%] h-[420px] lg:h-full rounded-[14px] border border-tremor-border overflow-hidden">
+        <div
+          data-testid="org-map-canvas"
+          className="w-full lg:w-[65%] h-[420px] lg:h-full rounded-[14px] border border-tremor-border overflow-hidden"
+        >
           {filteredOrganizations.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full bg-white">
               <EmptyState
@@ -467,7 +470,10 @@ export default function OrganizationsMap() {
             </div>
           ) : (
             /* Stats */
-            <div className="flex flex-col h-full p-4">
+            <div
+              data-testid="org-map-stats"
+              className="flex flex-col h-full p-4"
+            >
               <p className="text-[11px] font-semibold text-tremor-content-subtle uppercase tracking-wide mb-3">
                 {t('OrgMap.overview')}
               </p>

@@ -192,6 +192,49 @@ body {
   animation: auth-fade-up 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes tour-tooltip-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.tour-tooltip-pop-in {
+  animation: tour-tooltip-pop-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* The tour spotlight is an SVG <path> (react-joyride v3) — pulse its glow so
+   the highlighted element keeps drawing the eye instead of sitting static. */
+@keyframes tour-spotlight-pulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 rgb(var(--color-primary) / 0.5));
+  }
+  50% {
+    filter: drop-shadow(0 0 8px rgb(var(--color-primary) / 0.55));
+  }
+}
+
+.tour-spotlight-pulse {
+  animation: tour-spotlight-pulse 1.8s ease-in-out infinite;
+}
+
+/* Respect the OS-level "reduce motion" preference: no pop-in, no infinite
+   pulse — the tooltip/spotlight still show, they just don't move. */
+@media (prefers-reduced-motion: reduce) {
+  .tour-tooltip-pop-in {
+    animation: none;
+  }
+
+  .tour-spotlight-pulse {
+    animation: none;
+  }
+}
+
 .auth-vis {
   background: linear-gradient(
     145deg,

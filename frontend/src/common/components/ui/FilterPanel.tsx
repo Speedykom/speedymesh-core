@@ -99,6 +99,10 @@ interface FilterPanelProps {
   width?: string;
   /** Applied to the outer wrapper, e.g. `flex-1` to let the toggle grow to fill a toolbar row. */
   className?: string;
+  /** Applied to the toggle button, e.g. for tour/test targeting. */
+  testId?: string;
+  /** Forces the panel open (e.g. the product tour walking through its filters) without taking over normal toggle/outside-click behavior. */
+  forceOpen?: boolean;
 }
 
 export function FilterPanel({
@@ -110,8 +114,21 @@ export function FilterPanel({
   align = 'right',
   width = 'w-72',
   className = '',
+  testId,
+  forceOpen = false,
 }: FilterPanelProps) {
   const [open, setOpen] = useState(false);
+
+  // Bidirectional: a caller that forces this open (the tour's filter step)
+  // also needs it to close again once it moves past that step. A one-way
+  // "only open" sync left the panel stuck open for the rest of the tour —
+  // and since the tour blocks outside clicks (`blockTargetInteraction`),
+  // there was no way for the admin to close it either. Safe for every
+  // other caller too: `forceOpen` defaults to `false` and stays constant
+  // when unused, so this never fires for them beyond the initial no-op.
+  useEffect(() => {
+    setOpen(forceOpen);
+  }, [forceOpen]);
   const ref = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [panelStyle, setPanelStyle] = useState<React.CSSProperties>({});
@@ -162,6 +179,7 @@ export function FilterPanel({
     <div className={`relative ${className}`} ref={ref}>
       <button
         onClick={() => setOpen((v) => !v)}
+        data-testid={testId}
         className={`flex items-center justify-center gap-2 h-[40px] px-4 w-full border rounded-[10px] text-[14px] transition-colors whitespace-nowrap ${
           activeCount > 0
             ? 'bg-primary-50 border-primary text-primary'

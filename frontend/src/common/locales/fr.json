@@ -3449,7 +3449,8 @@
     "supersetDashboards": "Tableaux de bord Superset",
     "user": "Utilisateur",
     "yourProfile": "Votre Profil",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "guide": "Guide"
   },
   "transformModal": {
     "apply": "Appliquer",
@@ -4536,6 +4537,163 @@
       "usingSaved": "Le pipeline lit ses identifiants depuis {{name}} à l'exécution. Aucun mot de passe n'est stocké dans le fichier du pipeline.",
       "noneYet": "Aucune connexion DHIS2 enregistrée pour l'instant."
     }
+  },
+  "superAdminTour": {
+    "kpis": {
+      "title": "Suivez votre plateforme en un coup d'œil",
+      "content": "Ces cartes affichent le nombre total d'organisations, d'administrateurs d'organisation, d'invitations en attente et d'utilisateurs actifs — mis à jour en temps réel."
+    },
+    "growthChart": {
+      "title": "Visualisez la croissance dans le temps",
+      "content": "Ce graphique suit l'évolution mensuelle des organisations et des utilisateurs, pour repérer les tendances tôt."
+    },
+    "recentActivity": {
+      "title": "Suivez l'activité récente",
+      "content": "Ce flux affiche les dernières actions sur la plateforme, pour toujours savoir ce qui vient de se passer."
+    },
+    "accounts": {
+      "title": "Gérer les comptes utilisateurs",
+      "content": "Gérez tous les utilisateurs de toutes les organisations ici — invitez, activez, désactivez ou supprimez des comptes. Allons voir à l'intérieur."
+    },
+    "inviteUser": {
+      "title": "Inviter un nouvel utilisateur",
+      "content": "C'est ici que vous inviteriez quelqu'un par e-mail. Voyons cela de plus près."
+    },
+    "inviteEmail": {
+      "title": "Saisissez son e-mail",
+      "content": "Saisissez ici l'adresse e-mail de la personne. Elle recevra un lien d'invitation pour rejoindre la plateforme."
+    },
+    "inviteOrgSelector": {
+      "title": "Attribuez une organisation",
+      "content": "En tant que super admin, chaque invitation envoyée ici crée un administrateur d'organisation — choisissez une organisation sans administrateur, ou créez-en une nouvelle directement."
+    },
+    "inviteMessage": {
+      "title": "Ajoutez une note personnelle (facultatif)",
+      "content": "Ce que vous saisissez ici est inclus dans l'e-mail d'invitation, jusqu'à 300 caractères — utile pour un peu de contexte ou un message de bienvenue."
+    },
+    "inviteLanguage": {
+      "title": "Choisissez la langue de l'invitation",
+      "content": "Choisissez anglais ou français — l'e-mail d'invitation et la langue initiale du compte correspondront à votre choix."
+    },
+    "inviteSend": {
+      "title": "Envoyez l'invitation",
+      "content": "Une fois que tout est correct, ce bouton envoie l'invitation. La personne apparaîtra dans les invitations en attente jusqu'à ce qu'elle l'accepte."
+    },
+    "accountsTable": {
+      "title": "Parcourez tous les comptes",
+      "content": "Chaque compte utilisateur de chaque organisation est listé ici, avec son rôle et son statut."
+    },
+    "accountsFilters": {
+      "title": "Filtrez la liste",
+      "content": "Utilisez le bouton Filtres pour affiner la liste aux comptes actifs ou inactifs lorsque vous cherchez quelque chose de précis."
+    },
+    "pendingInvitations": {
+      "title": "Suivez les invitations en attente",
+      "content": "Nous vous avons basculé sur cet onglet. Les invitations que vous avez envoyées mais qui n'ont pas encore été acceptées se trouvent ici, pour pouvoir relancer si besoin."
+    },
+    "pendingInvitationsTable": {
+      "title": "Gérez une invitation",
+      "content": "Chaque ligne indique qui a été invité, par qui et quand — renvoyez-la si elle est sur le point d'expirer, ou annulez-la si elle n'est plus nécessaire."
+    },
+    "organizations": {
+      "title": "Gérer les organisations",
+      "content": "Créez et gérez les organisations ici, et attribuez un administrateur à chacune. La gestion des équipes se fait ensuite au sein de chaque organisation. Allons voir à l'intérieur."
+    },
+    "createOrg": {
+      "title": "Créer une nouvelle organisation",
+      "content": "C'est ici que vous créeriez une nouvelle organisation. Voyons cela de plus près."
+    },
+    "createOrgName": {
+      "title": "Nommez l'organisation",
+      "content": "Donnez un nom à l'organisation ici. Vous pouvez lui attribuer un administrateur tout de suite ou le faire plus tard."
+    },
+    "createOrgAdminSelector": {
+      "title": "Attribuez son administrateur",
+      "content": "Sélectionnez un utilisateur existant à promouvoir administrateur, ou invitez-en un nouveau par e-mail — dans les deux cas, il gérera les équipes et membres de cette organisation."
+    },
+    "createOrgSubmit": {
+      "title": "Créez-la",
+      "content": "Une fois le nom correct, ce bouton crée l'organisation."
+    },
+    "organizationsTable": {
+      "title": "Parcourez toutes les organisations",
+      "content": "Chaque organisation de la plateforme est listée ici, avec son statut et son nombre d'équipes."
+    },
+    "organizationsFilters": {
+      "title": "Filtrez la liste",
+      "content": "Utilisez le bouton Filtres pour affiner la liste par statut ou par nombre d'équipes."
+    },
+    "orgMapOverview": {
+      "title": "Visualisez vos organisations sur une carte",
+      "content": "Il s'agit d'une vue réseau en temps réel de chaque organisation et des accords de partage de données qui les relient, réunis au même endroit."
+    },
+    "orgMapZoom": {
+      "title": "Déplacez-vous et zoomez",
+      "content": "Faites glisser n'importe où sur la zone pour vous déplacer, utilisez les boutons + / − dans le coin pour zoomer, et le bouton carré recadre tout à l'écran."
+    },
+    "orgMapLegend": {
+      "title": "Lisez l'aperçu et la légende",
+      "content": "Le panneau de droite totalise vos organisations, accords, produits de données et contrats — un trait plein signifie un accord actif entre deux organisations, un trait pointillé signifie qu'il n'est encore qu'à l'état d'aperçu."
+    },
+    "back": "Retour",
+    "close": "Fermer",
+    "last": "Terminé",
+    "next": "Suivant",
+    "skip": "Passer",
+    "clickRealButton": "Cliquez sur le bouton ci-dessous pour terminer",
+    "pageIndicator": "Page {{index}} sur {{total}}",
+    "interactive": {
+      "typeEmail": "Tapez-le directement dans le champ ci-dessous.",
+      "emailRequired": "Saisissez une adresse e-mail pour continuer.",
+      "emailInvalid": "Cela ne ressemble pas à un e-mail valide.",
+      "pickOrg": "Choisissez-en une dans la liste ci-dessous.",
+      "typeMessage": "Tapez-le directement dans le champ ci-dessous, ou laissez-le vide.",
+      "pickLanguage": "Cliquez sur votre choix ci-dessous.",
+      "typeOrgName": "Tapez-le directement dans le champ ci-dessous.",
+      "orgNameRequired": "Saisissez un nom pour continuer.",
+      "orgNameTooShort": "Doit contenir au moins 3 caractères.",
+      "pickOrgAdmin": "Sélectionnez un utilisateur existant ou invitez-en un nouveau ci-dessous.",
+      "orgRequired": "Choisissez une organisation pour continuer.",
+      "adminRequired": "Sélectionnez un utilisateur existant, ou saisissez un e-mail valide pour le nouvel administrateur."
+    },
+    "entryCallout": {
+      "title": "Retrouvez-la ici",
+      "content": "Vous pouvez faire la visite ou poser une question à tout moment — ici, dans votre menu de profil.",
+      "gotIt": "Compris"
+    },
+    "completion": {
+      "title": "Vous êtes prêt !",
+      "subtitle": "Vous avez terminé la visite complète — voici un petit récapitulatif.",
+      "recapDashboard": "Tableau de bord : votre plateforme en un coup d'œil",
+      "recapAccounts": "Comptes : invitez, gérez et suivez chaque utilisateur",
+      "recapOrganizations": "Organisations : créez des organisations et voyez leurs liens",
+      "inviteFirstUser": "Invitez votre premier utilisateur",
+      "done": "Compris"
+    }
+  },
+  "tourGuide": {
+    "title": "Guide",
+    "subtitle": "Demandez comment faire quelque chose, ou faites une visite du produit.",
+    "thisPage": "Cette page",
+    "thisPageDescription": "Parcourir uniquement la page sur laquelle vous êtes.",
+    "thisPageUnavailable": "Aucune visite n'est disponible pour cette page — essayez le tableau de bord, les comptes ou les organisations.",
+    "fullTour": "Visite complète",
+    "fullTourDescription": "Découvrez tout le parcours : tableau de bord, comptes, puis organisations.",
+    "or": "Ou faire une visite guidée",
+    "placeholder": "ex. Comment inviter un utilisateur ?",
+    "ask": "Demander",
+    "error": "Une erreur s'est produite — veuillez réessayer.",
+    "showMe": "Montrez-moi",
+    "suggestionsLabel": "Essayez :",
+    "noMatchSuggestions": "Je peux vous aider sur des sujets comme ceux-ci :",
+    "suggestions": {
+      "inviteUser": "Inviter un utilisateur",
+      "createOrg": "Créer une organisation",
+      "filterAccounts": "Filtrer les comptes",
+      "orgMap": "Carte des organisations"
+    },
+    "replyMatched": "Voici comment : {{title}}.",
+    "replyNoMatch": "Je n'ai trouvé aucune étape de la visite pour cela."
   },
   "dataspaceUserRole": {
     "columnHeader": "Dataspace User",

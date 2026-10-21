@@ -47,6 +47,8 @@ export type EntityTableProps<T> = {
    * Defaults to false — standalone usage gets the card.
    */
   bare?: boolean;
+  /** Applied to the card wrapper (ignored when `bare`), e.g. for tour/test targeting. */
+  testId?: string;
   /** Pin the header row while the table body scrolls. Requires
    *  `bodyMaxHeightClass` to actually create a scrollable area. */
   stickyHeader?: boolean;
@@ -75,6 +77,7 @@ export default function EntityTable<T>({
   footer,
   minWidthClass = 'min-w-[820px]',
   bare = false,
+  testId,
   stickyHeader = false,
   bodyMaxHeightClass,
   ariaLabel,
@@ -185,7 +188,10 @@ export default function EntityTable<T>({
   }
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+    <div
+      data-testid={testId}
+      className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm"
+    >
       {body}
       {footer}
     </div>

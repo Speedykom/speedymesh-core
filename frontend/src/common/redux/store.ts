@@ -13,6 +13,7 @@ import { hopApi } from '@/modules/pipeline/hop';
 import { userApi } from '@/modules/user/user';
 import { roleApi } from '@/modules/roles/role';
 import sidebarSlice from './SidebarSlice';
+import tourSlice from './TourSlice';
 import connectivitySlice from './connectivitySlice';
 import { dataContractApi } from '../../modules/data-contract/data-contract';
 import { dataProductApi } from '../../modules/data-product/data-product';
@@ -79,6 +80,7 @@ export const store = configureStore({
     ...Object.fromEntries(allApis.map((api) => [api.reducerPath, api.reducer])),
     auth: authReducer,
     sidebar: sidebarSlice,
+    tour: tourSlice,
     connectivity: connectivitySlice,
   },
   middleware: (getDefaultMiddleware) =>

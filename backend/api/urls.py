@@ -159,6 +159,7 @@ urlpatterns = [
     path("invitations/", include("invitations.urls")),
     # ---------------------- Dashboard Endpoints --------------------------------
     path("dashboard/", include("dashboard.urls")),
+    path("tour-assistant/", include("tour_assistant.urls")),
     # ---------------------- Sovereign Tenant Management Endpoints ---------------
     path("tenant-mgmt/", include("tenant_mgmt.urls")),
 ]

@@ -8,6 +8,12 @@ import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSelector, useDispatch } from 'react-redux';
+import {
+  selectTourModalRequest,
+  selectTourFilterOpenRequest,
+  stopTour,
+} from '@/common/redux/TourSlice';
 import { Edit3, Trash2, Building2, Mail, User, Clock } from 'lucide-react';
 import DeleteTeamModal from './delete-team';
 import CreateOrgModal from './create-org-modal';
@@ -28,6 +34,7 @@ type TeamsFilter = 'all' | '0' | '1-5' | '6+';
 
 export default function OrganizationList() {
   const { t } = useTranslation();
+  const dispatch = useDispatch();
   const {
     data: testData,
     isLoading,
@@ -51,6 +58,9 @@ export default function OrganizationList() {
   );
   const pendingOrgAdminInviteIds = new Set(pendingOrgAdminInvites.keys());
 
+  const tourWantsCreateOrg =
+    useSelector(selectTourModalRequest) === 'create-org';
+  const tourWantsFilterOpen = useSelector(selectTourFilterOpenRequest);
   const [isOpen, setIsOpen] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editSidebar, setEditSidebar] = useState(false);
@@ -262,8 +272,24 @@ export default function OrganizationList() {
   return (
     <div className="h-full flex flex-col overflow-visible gap-6">
       <CreateOrgModal
-        isOpen={createModalOpen}
-        onClose={() => setCreateModalOpen(false)}
+        isOpen={createModalOpen || tourWantsCreateOrg}
+        onClose={() => {
+          // The tour opened this itself and drives when it closes — ignore
+          // a manual close (X, backdrop, Escape) while it's active.
+          if (tourWantsCreateOrg) return;
+          setCreateModalOpen(false);
+        }}
+        onSuccess={() => {
+          if (!tourWantsCreateOrg) return;
+          // The tour assistant's interactive create_organization task just
+          // actually created a real organization — end the walkthrough
+          // right here instead of continuing into this page's unrelated
+          // steps (the table, filters, the map). stopTour() resets
+          // modalRequest too, so CreateOrgModal's own success confirmation
+          // (already showing, independent of `isOpen`) is what the admin
+          // sees next, not the tour tooltip.
+          dispatch(stopTour());
+        }}
       />
       <EditOrgSidebar
         isOpen={editSidebar}
@@ -301,11 +327,13 @@ export default function OrganizationList() {
             icon={Building2}
             onClick={() => setCreateModalOpen(true)}
             className="flex-1 sm:flex-none"
+            data-testid="create-org-button"
           >
             {t('adminsManagement.createOrgBtn')}
           </Button>
           <FilterPanel
             className="flex-1 sm:flex-none"
+            testId="organizations-filter"
             activeCount={activeFiltersCount}
             onClear={() => {
               setStatusFilter('all');
@@ -359,6 +387,7 @@ export default function OrganizationList() {
                 ],
               },
             ]}
+            forceOpen={tourWantsFilterOpen}
           />
         </div>
       </div>
@@ -386,6 +415,7 @@ export default function OrganizationList() {
         />
       ) : (
         <EntityTable<OrgRow>
+          testId="organizations-table"
           columns={columns}
           rows={pagedOrgs}
           rowKey={(item) => item.id}
@@ -402,7 +432,10 @@ export default function OrganizationList() {
         />
       )}
 
-      <div className="mt-6 bg-white rounded-[16px] border border-tremor-border overflow-hidden">
+      <div
+        data-testid="org-map-section"
+        className="mt-6 bg-white rounded-[16px] border border-tremor-border overflow-hidden"
+      >
         <div className="px-6 py-5 border-b border-tremor-border">
           <h3
             className="text-[20px] font-normal text-gray-800"

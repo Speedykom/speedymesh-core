@@ -3520,7 +3520,8 @@
     "supersetDashboards": "Superset Dashboards",
     "user": "User",
     "yourProfile": "Your Profile",
-    "settings": "Settings"
+    "settings": "Settings",
+    "guide": "Guide"
   },
   "transformModal": {
     "apply": "Apply",
@@ -4536,6 +4537,163 @@
       "usingSaved": "The pipeline reads its login from {{name}} at run time. No password is stored in the pipeline file.",
       "noneYet": "No saved DHIS2 connections yet."
     }
+  },
+  "superAdminTour": {
+    "kpis": {
+      "title": "Track your platform at a glance",
+      "content": "These cards show your total organizations, organization admins, pending invitations, and active users — updated in real time."
+    },
+    "growthChart": {
+      "title": "See growth over time",
+      "content": "This chart tracks how organizations and users have grown month over month, so you can spot trends early."
+    },
+    "recentActivity": {
+      "title": "Keep an eye on recent activity",
+      "content": "This feed shows the latest actions across the platform, so you always know what just happened."
+    },
+    "accounts": {
+      "title": "Manage user accounts",
+      "content": "Manage every user across all organizations from here — invite, enable, disable, or remove accounts. Let's take a look inside."
+    },
+    "inviteUser": {
+      "title": "Invite a new user",
+      "content": "This is where you'd invite someone by email. Let's open it and take a look."
+    },
+    "inviteEmail": {
+      "title": "Enter their email",
+      "content": "Type the person's email address here. They'll receive an invitation link to join."
+    },
+    "inviteOrgSelector": {
+      "title": "Assign an organization",
+      "content": "As super admin, every invite you send here becomes an organization admin — pick one of the organizations that doesn't have an admin yet, or create a brand new organization for them on the spot."
+    },
+    "inviteMessage": {
+      "title": "Add a personal note (optional)",
+      "content": "Anything you type here is included in the invitation email, up to 300 characters — useful for a bit of context or a welcome message."
+    },
+    "inviteLanguage": {
+      "title": "Choose the invitation language",
+      "content": "Pick English or French — the invitation email and the account's initial language will match whichever you choose."
+    },
+    "inviteSend": {
+      "title": "Send the invitation",
+      "content": "Once everything looks right, this sends the invitation. They'll show up under Pending Invitations until they accept."
+    },
+    "accountsTable": {
+      "title": "Browse all accounts",
+      "content": "Every user account across every organization is listed here, with their role and status."
+    },
+    "accountsFilters": {
+      "title": "Filter the list",
+      "content": "Use the Filters button to narrow the list down to active or inactive accounts when you're looking for something specific."
+    },
+    "pendingInvitations": {
+      "title": "Track pending invitations",
+      "content": "We've switched you to this tab. Invitations you've sent but that haven't been accepted yet live here, so you can follow up if needed."
+    },
+    "pendingInvitationsTable": {
+      "title": "Manage an invitation",
+      "content": "Each row shows who was invited, by whom, and when — resend it if it's about to expire, or cancel it if it's no longer needed."
+    },
+    "organizations": {
+      "title": "Manage organizations",
+      "content": "Create and manage organizations here, and assign each one an admin. Team management then happens inside each organization. Let's take a look inside."
+    },
+    "createOrg": {
+      "title": "Create a new organization",
+      "content": "This is where you'd set up a new organization. Let's open it and take a look."
+    },
+    "createOrgName": {
+      "title": "Name the organization",
+      "content": "Give the organization a name here. You can assign it an admin right away or leave that for later."
+    },
+    "createOrgAdminSelector": {
+      "title": "Assign its admin",
+      "content": "Select an existing user to promote to admin, or invite a brand new one by email — either way, they'll manage this organization's teams and members."
+    },
+    "createOrgSubmit": {
+      "title": "Create it",
+      "content": "Once the name looks right, this creates the organization."
+    },
+    "organizationsTable": {
+      "title": "Browse all organizations",
+      "content": "Every organization on the platform is listed here, along with its status and number of teams."
+    },
+    "organizationsFilters": {
+      "title": "Filter the list",
+      "content": "Use the Filters button to narrow the list down by status or by how many teams an organization has."
+    },
+    "orgMapOverview": {
+      "title": "See your organizations on a map",
+      "content": "This is a live network view of every organization and the data-sharing agreements between them, all in one place."
+    },
+    "orgMapZoom": {
+      "title": "Pan and zoom around",
+      "content": "Drag anywhere on the canvas to pan, use the + / − controls in the corner to zoom in and out, and the square button re-fits everything on screen."
+    },
+    "orgMapLegend": {
+      "title": "Read the overview and legend",
+      "content": "The panel on the right totals your organizations, agreements, data products, and contracts — a solid line means an active agreement between two organizations, a dashed line means it's still just a preview."
+    },
+    "back": "Back",
+    "close": "Close",
+    "last": "Done",
+    "next": "Next",
+    "skip": "Skip",
+    "clickRealButton": "Click the button below to finish",
+    "pageIndicator": "Page {{index}} of {{total}}",
+    "interactive": {
+      "typeEmail": "Type it directly into the field below.",
+      "emailRequired": "Enter an email address to continue.",
+      "emailInvalid": "That doesn't look like a valid email.",
+      "pickOrg": "Pick one from the list below.",
+      "typeMessage": "Type it directly into the field below, or leave it blank.",
+      "pickLanguage": "Click your choice below.",
+      "typeOrgName": "Type it directly into the field below.",
+      "orgNameRequired": "Enter a name to continue.",
+      "orgNameTooShort": "Must be at least 3 characters.",
+      "pickOrgAdmin": "Select an existing user or invite a new one below.",
+      "orgRequired": "Pick an organization to continue.",
+      "adminRequired": "Select an existing user, or enter a valid email for the new admin."
+    },
+    "entryCallout": {
+      "title": "Look for it here",
+      "content": "You can take the tour or ask a question anytime — right here in your profile menu.",
+      "gotIt": "Got it"
+    },
+    "completion": {
+      "title": "You're all set!",
+      "subtitle": "You've seen the full tour — here's a quick recap.",
+      "recapDashboard": "Dashboard: your platform at a glance",
+      "recapAccounts": "Accounts: invite, manage, and track every user",
+      "recapOrganizations": "Organizations: create orgs and see how they connect",
+      "inviteFirstUser": "Invite your first user",
+      "done": "Got it"
+    }
+  },
+  "tourGuide": {
+    "title": "Guide",
+    "subtitle": "Ask how to do something, or take a tour of the product.",
+    "thisPage": "This page",
+    "thisPageDescription": "Just walk through the page you're on right now.",
+    "thisPageUnavailable": "No tour is available for this page — try the dashboard, accounts, or organizations page.",
+    "fullTour": "Full tour",
+    "fullTourDescription": "See the whole flow: dashboard, accounts, then organizations.",
+    "or": "Or take a tour",
+    "placeholder": "e.g. How do I invite a user?",
+    "ask": "Ask",
+    "error": "Something went wrong — please try again.",
+    "showMe": "Show me",
+    "suggestionsLabel": "Try:",
+    "noMatchSuggestions": "I can help with topics like these:",
+    "suggestions": {
+      "inviteUser": "Invite a user",
+      "createOrg": "Create an organization",
+      "filterAccounts": "Filter accounts",
+      "orgMap": "Organizations map"
+    },
+    "replyMatched": "Here's how: {{title}}.",
+    "replyNoMatch": "I couldn't find a tour step for that."
   },
   "dataspaceUserRole": {
     "columnHeader": "Dataspace User",

@@ -211,6 +211,7 @@ export const SideNavLinks = ({
               title={isOpen ? undefined : t(item.title)}
               aria-current={active ? 'page' : undefined}
               onClick={onNavigate}
+              data-testid={`nav${item.href.replace(/\//g, '-')}`}
             >
               {activeAccent(active)}
               <Icon

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Bell,
   ChevronDown,
+  Compass,
   LogOut,
   Mail,
   Menu as MenuIcon,
@@ -17,6 +18,7 @@ import { Menu, Transition } from '@headlessui/react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useDispatch, useSelector } from 'react-redux';
+import { Joyride, STATUS, type EventData } from 'react-joyride';
 import {
   clearCredentials,
   selectCurrentUser,
@@ -30,6 +32,16 @@ import {
   setSidebarExpanded,
   toggleMobileNav,
 } from '@/common/redux/SidebarSlice';
+import {
+  selectEntryCalloutRequested,
+  dismissEntryCallout,
+} from '@/common/redux/TourSlice';
+import TourGuideModal from '@/common/components/tour/TourGuideModal';
+import {
+  JOYRIDE_OPTIONS,
+  JOYRIDE_STYLES,
+} from '@/common/components/tour/SuperAdminTour';
+import { TourTooltip } from '@/common/components/tour/TourTooltip';
 import Breadcrumbs from '@/common/components/ui/Breadcrumbs';
 import { reportGlobalError } from '@/common/utils/globalNotificationStore';
 import NotificationPopup from './NotificationPopup';
@@ -60,6 +72,12 @@ interface TopBarProps {
    * padding reserved for the sidebar's width. Defaults to true. */
   showSidebarToggle?: boolean;
 }
+
+// "Take a tour" only auto-runs once — after that it's just a menu item, and
+// a super admin who skipped the auto-run has no cue it's still there. A dot
+// badge on it until they've opened it themselves (however they found out
+// about it — the auto-tour or otherwise) fixes that discoverability gap.
+const TOUR_ENTRY_SEEN_KEY = 'superAdminTourEntrySeen';
 
 export default function TopBar({ showSidebarToggle = true }: TopBarProps) {
   const myId = selectCurrentUserId(store.getState());
@@ -94,6 +112,53 @@ export default function TopBar({ showSidebarToggle = true }: TopBarProps) {
   const username = currentUser?.given_name;
   const { t, i18n } = useTranslation();
   const [showNotifications, setShowNotifications] = useState(false);
+  const [guideModalOpen, setGuideModalOpen] = useState(false);
+  // Defaults to true (badge hidden) so there's no flash of a badge before
+  // the real localStorage value is checked.
+  const [tourEntrySeen, setTourEntrySeen] = useState(true);
+  const showEntryCallout = useSelector(selectEntryCalloutRequested);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  const markTourEntrySeen = () => {
+    setTourEntrySeen(true);
+    try {
+      window.localStorage.setItem(TOUR_ENTRY_SEEN_KEY, '1');
+    } catch {
+      // ignore — worst case the badge shows again next time
+    }
+  };
+
+  // Skipping the tour dispatches requestEntryCallout — react to it by
+  // opening our own profile menu (Headless UI's Menu has no controlled
+  // `open` prop, so a click on its own button is the standard way to
+  // toggle it programmatically) so the one-step callout below has a real,
+  // mounted "Take a tour" item to spotlight.
+  useEffect(() => {
+    if (!showEntryCallout) return;
+    menuButtonRef.current?.click();
+    // Being shown the callout is at least as good as clicking the item
+    // yourself — clear the badge too, not just the callout, so it doesn't
+    // keep advertising an item the admin was just pointed at directly.
+    markTourEntrySeen();
+
+    // Safety net: react-joyride's own "target not found" retry path can
+    // leave a single-step tour like this one stuck (its index goes out of
+    // bounds without ever reaching FINISHED/SKIPPED), and if the admin
+    // closes the menu some other way (clicking elsewhere, Escape) without
+    // hitting "Got it", the target unmounts and the callout never gets a
+    // dismiss event either — either way, without this it stays "on"
+    // forever and re-opens the menu on every subsequent page load. Bound
+    // it instead of relying on a dismiss event that might never come.
+    const timeout = setTimeout(() => dispatch(dismissEntryCallout()), 10000);
+    return () => clearTimeout(timeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showEntryCallout]);
+
+  const handleEntryCalloutEvent = (data: EventData) => {
+    if (data.status === STATUS.FINISHED || data.status === STATUS.SKIPPED) {
+      dispatch(dismissEntryCallout());
+    }
+  };
 
   const languages: LanguageOption[] = [
     {
@@ -202,6 +267,17 @@ export default function TopBar({ showSidebarToggle = true }: TopBarProps) {
   // user actually has, not whichever one the API happened to list first.
   const displayRole =
     validRoles.find((vr) => roles?.roles.includes(vr)) ?? 'unknown';
+
+  useEffect(() => {
+    if (displayRole !== 'super_admin') return;
+    try {
+      setTourEntrySeen(
+        window.localStorage.getItem(TOUR_ENTRY_SEEN_KEY) === '1'
+      );
+    } catch {
+      setTourEntrySeen(true);
+    }
+  }, [displayRole]);
 
   const toggleSidebar = () => {
     dispatch(setSidebarExpanded(!isSidebarExpanded));
@@ -357,6 +433,7 @@ export default function TopBar({ showSidebarToggle = true }: TopBarProps) {
             {({ open }) => (
               <>
                 <Menu.Button
+                  ref={menuButtonRef}
                   data-testid="user-menu"
                   className={`inline-flex items-center gap-2.5 pl-1 pr-2.5 py-1 rounded-lg transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 ${
                     open ? 'bg-gray-100' : 'hover:bg-gray-50'
@@ -436,6 +513,35 @@ export default function TopBar({ showSidebarToggle = true }: TopBarProps) {
                           </Link>
                         )}
                       </Menu.Item>
+                      {displayRole === 'super_admin' && (
+                        <Menu.Item>
+                          {({ active }) => (
+                            <button
+                              data-testid="open-guide"
+                              onClick={() => {
+                                setGuideModalOpen(true);
+                                if (!tourEntrySeen) markTourEntrySeen();
+                              }}
+                              className={`flex items-center gap-3 w-full px-3 py-2 text-sm transition-colors duration-100 ${
+                                active
+                                  ? 'bg-gray-50 text-gray-900'
+                                  : 'text-gray-700'
+                              }`}
+                            >
+                              <span className="relative shrink-0">
+                                <Compass className="h-4 w-4 text-gray-500" />
+                                {!tourEntrySeen && (
+                                  <span
+                                    className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-danger rounded-full ring-2 ring-white"
+                                    data-testid="open-guide-badge"
+                                  />
+                                )}
+                              </span>
+                              {t('topbar.guide')}
+                            </button>
+                          )}
+                        </Menu.Item>
+                      )}
                       <Menu.Item>
                         {({ active }) => (
                           <button
@@ -462,6 +568,29 @@ export default function TopBar({ showSidebarToggle = true }: TopBarProps) {
           </Menu>
         </div>
       </div>
+      <TourGuideModal
+        isOpen={guideModalOpen}
+        onClose={() => setGuideModalOpen(false)}
+      />
+      {showEntryCallout && (
+        <Joyride
+          run
+          steps={[
+            {
+              target: '[data-testid="open-guide"]',
+              title: t('superAdminTour.entryCallout.title'),
+              content: t('superAdminTour.entryCallout.content'),
+              placement: 'left',
+              skipBeacon: true,
+            },
+          ]}
+          onEvent={handleEntryCalloutEvent}
+          tooltipComponent={TourTooltip}
+          options={JOYRIDE_OPTIONS}
+          styles={JOYRIDE_STYLES}
+          locale={{ last: t('superAdminTour.entryCallout.gotIt') }}
+        />
+      )}
     </div>
   );
 }

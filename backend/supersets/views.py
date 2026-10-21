@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 import re
@@ -28,6 +29,24 @@ log = logging.getLogger("SupersetAPI")
 # into the query for the dataset they name, so an always false clause returns no
 # rows for that one dataset and leaves the rest of the dashboard alone.
 DENY_EVERY_ROW = "1 = 0"
+
+# A search fragment typed into a chart/dashboard list is short human text, never
+# a document. Cap it so a runaway path segment can never bloat the Superset
+# request, and reject anything longer before Superset is asked (SPEED-1576).
+MAX_SUPERSET_SEARCH_LENGTH = 200
+
+
+def _superset_list_filter(column, text, **extra):
+    """Build the ``q`` parameter of a Superset list request.
+
+    The old code stitched the caller's text straight into the JSON string, so a
+    quote, brace or backslash retargeted the filter (or broke the request).
+    Build one Python object and serialise it with json.dumps instead, so the
+    text always lands as a single literal filter value. Extra keys (columns,
+    page_size, ...) are folded into the same object.
+    """
+    payload = {"filters": [{"col": column, "opr": "ct", "value": text}], **extra}
+    return json.dumps(payload, separators=(",", ":"))
 
 
 def _guest_rls_rules(request, dashboard_id, headers):
@@ -202,7 +221,12 @@ class ListDashboardsAPI(SupersetAPI):
             }
         )
         if query:
-            params = {"q": '{"filters": [{"col": "dashboard_title", "opr": "ct", "value": "' + query + '"}]}'}
+            if len(query) > MAX_SUPERSET_SEARCH_LENGTH:
+                return Response(
+                    {"errorMessage": "Search text is too long"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            params = {"q": _superset_list_filter("dashboard_title", query)}
             superset_response = requests.get(url=url, headers=headers, params=params)
         else:
             params = {}
@@ -252,10 +276,26 @@ class ListChartsAPI(SupersetAPI):
         )
 
         if query:
+            if len(query) > MAX_SUPERSET_SEARCH_LENGTH:
+                return Response(
+                    {"errorMessage": "Search text is too long"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             params = {
-                "q": '{"filters": [{"col": "slice_name", "opr": "ct", "value": "'
-                + query
-                + '"}], "columns": ["slice_url", "slice_name", "viz_type", "datasource_name_text", "created_by", "created_on_delta_humanized", "changed_by"], "page_size": 1000000}'
+                "q": _superset_list_filter(
+                    "slice_name",
+                    query,
+                    columns=[
+                        "slice_url",
+                        "slice_name",
+                        "viz_type",
+                        "datasource_name_text",
+                        "created_by",
+                        "created_on_delta_humanized",
+                        "changed_by",
+                    ],
+                    page_size=1000000,
+                )
             }
             response = requests.get(url=url, headers=headers, params=params)
         else:

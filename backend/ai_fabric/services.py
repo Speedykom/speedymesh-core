@@ -4,6 +4,12 @@ from django.conf import settings
 
 from .client import AIGovernanceClient, AIGovernanceError
 from .membership import resolve_session_membership
+from .models import DataLensWorkspace
+
+#: The launch contexts a governed DataLens launch can carry. Which one is used
+#: is the deployment's setting (AI_GOVERNANCE["CONTEXT_SCHEMA"]), never the browser's.
+DATALENS_PRODUCT_SCHEMA = "datalens/1"
+DATALENS_WORKSPACE_SCHEMA = "datalens/2"
 
 _SAFE_DENIAL_LEVELS = {"feature", "organization", "team", "user"}
 _SAFE_DENIAL_CODES = {
@@ -232,6 +238,38 @@ def _require_launch_access(result: dict) -> None:
     )
 
 
+def _unconfigured(code: str, message: str) -> AIGovernanceError:
+    return AIGovernanceError(code=code, message=message, status_code=503, retryable=False)
+
+
+def identity_issuer() -> str:
+    """The issuer of the identities Core authenticates: its Keycloak realm.
+
+    One realm per deployment, so the issuer Core verifies service tokens
+    against is the issuer of the people it authenticates too. Empty means the
+    deployment is not configured for governed DataLens, which is an error and
+    never a workspace owned by "no issuer".
+    """
+    issuer = str(settings.AI_FABRIC_SERVICE_AUTH.get("ISSUER") or "").strip()
+    if not issuer:
+        raise _unconfigured(
+            "AI_IDENTITY_ISSUER_UNCONFIGURED",
+            "The identity issuer is not configured, so a DataLens workspace cannot be owned.",
+        )
+    return issuer
+
+
+def _owned_workspace(*, deployment_id: str, subject: str) -> DataLensWorkspace:
+    """The caller's workspace, created on first use. Ownership is the identity
+    Core authenticated, never a key the browser supplies."""
+    workspace, _ = DataLensWorkspace.objects.get_or_create(
+        deployment_id=deployment_id,
+        identity_issuer=identity_issuer(),
+        subject=subject,
+    )
+    return workspace
+
+
 def create_datalens_ai_session(*, data_product, current_user: dict, request_id: str) -> dict:
     if not deployment_is_enabled():
         raise AIGovernanceError(
@@ -240,33 +278,50 @@ def create_datalens_ai_session(*, data_product, current_user: dict, request_id: 
             status_code=503,
             retryable=False,
         )
+    schema = settings.AI_GOVERNANCE["CONTEXT_SCHEMA"]
+    if schema not in (DATALENS_PRODUCT_SCHEMA, DATALENS_WORKSPACE_SCHEMA):
+        raise _unconfigured(
+            "AI_CONTEXT_SCHEMA_UNSUPPORTED",
+            "The DataLens launch context schema configured for this deployment is not supported.",
+        )
+    if schema == DATALENS_WORKSPACE_SCHEMA:
+        # Fail on the missing issuer before Governance is asked for anything.
+        identity_issuer()
+    deployment_id = settings.AI_GOVERNANCE["DEPLOYMENT_ID"]
     # The querying user's own organization and team, not the data product's.
     # Governance bills the team level against whatever this session carries, so
     # sending the product's owner made a cross-team query spend the owning team's
     # allowance -- and left a Team Admin's allocation bounding strangers rather
     # than their own users, which inverts the role model the allocation exists to
-    # express. Which data product was queried stays recorded, in `resource` below.
+    # express. Which data product was queried stays recorded: in `resource` for
+    # datalens/1, and as the navigation hint of the launch for datalens/2.
     subject = str(current_user["id"])
     membership = resolve_session_membership(subject)
     client = AIGovernanceClient()
     access = client.evaluate_access(
         subject=subject,
         feature_id=settings.AI_GOVERNANCE["FEATURE_ID"],
-        deployment_id=settings.AI_GOVERNANCE["DEPLOYMENT_ID"],
+        deployment_id=deployment_id,
         organization_id=membership["organization_id"],
         team_id=membership["team_id"],
         request_id=request_id,
     )
     _require_launch_access(access)
-    return client.create_session(
+    workspace = None
+    if schema == DATALENS_WORKSPACE_SCHEMA:
+        workspace = _owned_workspace(deployment_id=deployment_id, subject=subject)
+        context = {"schema": schema, "resource": {"type": "datalens-workspace", "id": str(workspace.id)}}
+    else:
+        context = {"schema": schema, "resource": {"type": "data-product", "id": str(data_product.id)}}
+    session = client.create_session(
         subject=subject,
         feature_id=settings.AI_GOVERNANCE["FEATURE_ID"],
-        deployment_id=settings.AI_GOVERNANCE["DEPLOYMENT_ID"],
+        deployment_id=deployment_id,
         organization_id=membership["organization_id"],
         team_id=membership["team_id"],
-        context={
-            "schema": settings.AI_GOVERNANCE["CONTEXT_SCHEMA"],
-            "resource": {"type": "data-product", "id": str(data_product.id)},
-        },
+        context=context,
         request_id=request_id,
     )
+    if workspace is None:
+        return session
+    return {**session, "workspace_id": str(workspace.id), "initial_data_product_id": str(data_product.id)}

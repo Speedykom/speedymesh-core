@@ -464,6 +464,25 @@ def sanitize_dataframe_for_csv(df):
     return sanitized
 
 
+def _legacy_datalens_closed_response():
+    """The portal-signed DataLens paths are closed once DataLens is governed.
+
+    A governed deployment lists, authorizes and exchanges products only through
+    the workspace APIs, each of which checks the live permission. Keeping the
+    HMAC catalogue and launch redemption reachable would be a second, ungoverned
+    way in, so they answer 409 and never fall back.
+    """
+    return Response(
+        {
+            "status": "error",
+            "code": "LEGACY_DATALENS_DISABLED",
+            "message": "The portal-signed DataLens path is disabled because governed DataLens is on.",
+            "retryable": False,
+        },
+        status=status.HTTP_409_CONFLICT,
+    )
+
+
 class DataLensAvailableProductsView(APIView):
     """Return the caller's live DataLens product catalogue using signed-token auth."""
 
@@ -471,6 +490,8 @@ class DataLensAvailableProductsView(APIView):
     authentication_classes = []
 
     def get(self, request):
+        if governed_datalens_enabled():
+            return _legacy_datalens_closed_response()
         if os.getenv("DATA_LENS_ENABLED", "0").lower() not in ("1", "true", "yes"):
             return Response(
                 {
@@ -1394,23 +1415,27 @@ class DataProductViewSet(ViewSet):
         if data_lens_base_url:
             launch_url = f"{data_lens_base_url}#speedymesh_launch={launch_token}"
 
-        return Response(
-            {
-                "status": "success",
-                "contract_version": governed_session["contract_version"],
-                "ai_session_id": governed_session["ai_session_id"],
-                "launch_token": launch_token,
-                "launch_url": launch_url,
-                "expires_at": governed_session["expires_at"],
-                "ai_session_expires_at": governed_session["ai_session_expires_at"],
-                "data_product": {
-                    "id": str(dp.id),
-                    "name": dp.name,
-                    "version": dp.version,
-                },
+        payload = {
+            "status": "success",
+            "contract_version": governed_session["contract_version"],
+            "ai_session_id": governed_session["ai_session_id"],
+            "launch_token": launch_token,
+            "launch_url": launch_url,
+            "expires_at": governed_session["expires_at"],
+            "ai_session_expires_at": governed_session["ai_session_expires_at"],
+            "data_product": {
+                "id": str(dp.id),
+                "name": dp.name,
+                "version": dp.version,
             },
-            status=status.HTTP_200_OK,
-        )
+        }
+        # A workspace launch (datalens/2): the session is bound to the caller's
+        # workspace, and the product is only where the analysis opens. Core
+        # authorizes every product itself on each call, whatever this says.
+        if "workspace_id" in governed_session:
+            payload["workspace_id"] = governed_session["workspace_id"]
+            payload["initial_data_product_id"] = governed_session["initial_data_product_id"]
+        return Response(payload, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         operation_summary="Create a SpeedyMesh Data Lens launch session",
@@ -1595,6 +1620,8 @@ class DataProductViewSet(ViewSet):
         security=[],
     )
     def datalens_consume_launch(self, request, pk=None):
+        if governed_datalens_enabled():
+            return _legacy_datalens_closed_response()
         try:
             try:
                 dp = DataProduct.objects.get(id=pk)

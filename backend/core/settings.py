@@ -385,6 +385,9 @@ LOGGING = {
         # request-scoped app logs and Django's own request errors, correlated
         "request": {"handlers": ["console"], "level": "INFO", "propagate": False},
         "django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False},
+        # The governed DataLens decisions. Their own level, so a deployment that
+        # raises LOG_LEVEL above INFO does not silently lose the audit trail.
+        "ai_fabric.audit": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
 }
 
@@ -481,9 +484,14 @@ KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
     # requires the data-product:exchange scope, and health returns readiness
     # only. Without these the middleware rejects both with a flat 403 before DRF
     # authentication runs, because neither view declares keycloak_scopes.
+    # The workspace service APIs (session binding, and the catalogue and
+    # authorization routes that follow) use the same service JWT and one scope each.
     # Narrow by design: nothing else under api/ai-fabric/ becomes public.
     r"^api/ai-fabric/health/?$",
     r"^api/ai-fabric/internal/data-product-exchange/?$",
+    r"^api/ai-fabric/internal/datalens/session-binding/?$",
+    r"^api/ai-fabric/internal/datalens/catalogue/?$",
+    r"^api/ai-fabric/internal/datalens/authorize/?$",
     r"^api/dataproduct/[^/]+/datalens-publish-chart/?$",
     r"^api/datalens/available-products/?$",
     # The DataLens launch-consume endpoint authenticates with the
@@ -572,7 +580,7 @@ AI_GOVERNANCE = {
         "ai-session:create ai-session:read ai-access:read ai-admin:read ai-admin:write",
     ),
     "FEATURE_ID": os.getenv("AI_GOVERNANCE_FEATURE_ID", "datalens"),
-    "CONTEXT_SCHEMA": os.getenv("AI_GOVERNANCE_CONTEXT_SCHEMA", "datalens/1"),
+    "CONTEXT_SCHEMA": os.getenv("AI_GOVERNANCE_CONTEXT_SCHEMA", "datalens/2"),
     "DEPLOYMENT_ID": os.getenv("AI_GOVERNANCE_DEPLOYMENT_ID", "default"),
     "TIMEOUT_SECONDS": float(os.getenv("AI_GOVERNANCE_TIMEOUT_SECONDS", "5")),
     "VERIFY_TLS": env.bool("AI_GOVERNANCE_VERIFY_TLS", True),
@@ -596,7 +604,7 @@ AI_FABRIC_FEATURES = json.loads(
             {
                 "datalens": {
                     "enabled": env.bool("DATA_LENS_ENABLED", False),
-                    "context_schema": "datalens/1",
+                    "context_schema": os.getenv("AI_GOVERNANCE_CONTEXT_SCHEMA", "datalens/2"),
                     "deployment_id": os.getenv("AI_GOVERNANCE_DEPLOYMENT_ID", "default"),
                 },
                 "pipeline_copilot": {

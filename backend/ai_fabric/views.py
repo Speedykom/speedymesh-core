@@ -1,43 +1,43 @@
 import logging
-from datetime import timedelta
 
 from django.conf import settings
-from django.utils import timezone
-from django.utils.dateparse import parse_datetime
-from minio.error import S3Error
 from rest_framework import serializers as drf_serializers
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from data_product.datalens_catalogue import (
-    data_product_contract_context,
-    data_product_object_key,
-    datalens_organization_context,
-    datalens_subject_access_scope,
-)
-from data_product.datalens_superset import DataLensPublishError, datalens_user_has_consume_access
 from data_product.models import DataProduct
 from utils.keycloak_auth import DataProductScope, get_current_user, user_has_dp_permission
-from utils.minio import client as minio_client
 
 from .admin_scope import maximum_role, resolve_admin_scope
+from .authorization import authorize_batch
 from .catalog import feature_catalog
+from .catalogue import build_workspace_catalogue
 from .client import AIGovernanceClient, AIGovernanceError
+from .exchange import exchange_product
 from .serializers import (
     AISessionCreateSerializer,
+    DataLensAuthorizeSerializer,
+    DataLensCatalogueSerializer,
+    DataLensSessionBindingSerializer,
     DataProductExchangeSerializer,
     PersonalActivityQuerySerializer,
 )
 from .service_auth import FabricServiceJWTAuthentication, IsFabricServicePrincipal, require_service_scope
-from .service_scopes import DATA_PRODUCT_EXCHANGE
+from .service_scopes import (
+    DATA_PRODUCT_AUTHORIZE,
+    DATA_PRODUCT_CATALOGUE,
+    DATA_PRODUCT_EXCHANGE,
+    DATA_PRODUCT_SESSION_BINDING,
+)
 from .services import (
     create_datalens_ai_session,
     deployment_is_enabled,
     evaluate_current_user_access,
     governed_datalens_enabled,
 )
+from .workspace_session import verify_datalens_workspace_session
 
 logger = logging.getLogger(__name__)
 
@@ -155,8 +155,133 @@ class AISessionCreateView(APIView):
         return Response(result, status=status.HTTP_201_CREATED)
 
 
+class DataLensSessionBindingView(APIView):
+    """Which workspace an AI session is bound to, and that its owner is the subject.
+
+    The binding DataLens relies on before it stores or resumes an analysis. It
+    answers only after the shared verification: a session, a workspace or a
+    caller that do not agree gets a coded 403 and no metadata.
+    """
+
+    authentication_classes = [FabricServiceJWTAuthentication]
+    permission_classes = [IsFabricServicePrincipal]
+
+    def post(self, request):
+        require_service_scope(request.user, DATA_PRODUCT_SESSION_BINDING)
+        if not governed_datalens_enabled():
+            return _datalens_disabled_response(request)
+        serializer = DataLensSessionBindingSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        request_id = getattr(request, "request_id", "")
+        try:
+            verified = verify_datalens_workspace_session(
+                ai_session_id=str(serializer.validated_data["ai_session_id"]),
+                request_id=request_id,
+            )
+        except AIGovernanceError as error:
+            return _error_response(error, request_id)
+        return Response(
+            {
+                "contract_version": "1.0",
+                "ai_session_id": verified.ai_session_id,
+                "active": True,
+                "feature": verified.feature,
+                "subject": verified.subject,
+                "issuer": verified.issuer,
+                "deployment_id": verified.deployment_id,
+                "workspace_id": str(verified.workspace.id),
+                "owner_match": True,
+                "expires_at": verified.expires_at,
+            }
+        )
+
+
+class DataLensCatalogueView(APIView):
+    """The products a workspace session may open: names and metadata, never data.
+
+    A failure to decide (Governance, Keycloak, storage) is a retriable error and
+    never an empty or shorter catalogue.
+    """
+
+    authentication_classes = [FabricServiceJWTAuthentication]
+    permission_classes = [IsFabricServicePrincipal]
+
+    def post(self, request):
+        require_service_scope(request.user, DATA_PRODUCT_CATALOGUE)
+        if not governed_datalens_enabled():
+            return _datalens_disabled_response(request)
+        serializer = DataLensCatalogueSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        request_id = getattr(request, "request_id", "")
+        try:
+            verified = verify_datalens_workspace_session(
+                ai_session_id=str(serializer.validated_data["ai_session_id"]),
+                request_id=request_id,
+            )
+            page = build_workspace_catalogue(
+                subject=verified.subject,
+                page=serializer.validated_data["page"],
+                page_size=serializer.validated_data["page_size"],
+                search=serializer.validated_data["search"],
+            )
+        except AIGovernanceError as error:
+            return _error_response(error, request_id)
+        return Response(
+            {
+                "contract_version": "1.0",
+                "ai_session_id": verified.ai_session_id,
+                "workspace_id": str(verified.workspace.id),
+                **page,
+            }
+        )
+
+
+class DataLensAuthorizeView(APIView):
+    """Authorize a batch of products for a workspace session, all or nothing.
+
+    One product the subject cannot use fails the whole batch, and the refusal
+    names none of them. Failing to decide is a retriable error, never a refusal.
+    """
+
+    authentication_classes = [FabricServiceJWTAuthentication]
+    permission_classes = [IsFabricServicePrincipal]
+
+    def post(self, request):
+        require_service_scope(request.user, DATA_PRODUCT_AUTHORIZE)
+        if not governed_datalens_enabled():
+            return _datalens_disabled_response(request)
+        serializer = DataLensAuthorizeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        request_id = getattr(request, "request_id", "")
+        try:
+            verified = verify_datalens_workspace_session(
+                ai_session_id=str(serializer.validated_data["ai_session_id"]),
+                request_id=request_id,
+            )
+            decision = authorize_batch(
+                verified=verified,
+                product_ids=serializer.validated_data["data_product_ids"],
+                client_request_id=serializer.validated_data["request_id"],
+                request_id=request_id,
+            )
+        except AIGovernanceError as error:
+            return _error_response(error, request_id)
+        return Response(
+            {
+                "contract_version": "1.0",
+                "ai_session_id": verified.ai_session_id,
+                "workspace_id": str(verified.workspace.id),
+                **decision,
+            }
+        )
+
+
 class DataProductExchangeView(APIView):
-    """Exchange an active, DataLens-bound AI session for a short-lived data URL."""
+    """Exchange one product for a short-lived URL, for a governed workspace session.
+
+    The one place a product becomes data. The permission is checked live, as the
+    session's subject, on every call.
+    """
 
     authentication_classes = [FabricServiceJWTAuthentication]
     permission_classes = [IsFabricServicePrincipal]
@@ -167,144 +292,27 @@ class DataProductExchangeView(APIView):
             return _datalens_disabled_response(request)
         serializer = DataProductExchangeSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        ai_session_id = str(serializer.validated_data["ai_session_id"])
-        data_product_id = str(serializer.validated_data["data_product_id"])
         request_id = getattr(request, "request_id", "")
-
         try:
-            governed_session = AIGovernanceClient().get_session(ai_session_id, request_id)
+            verified = verify_datalens_workspace_session(
+                ai_session_id=str(serializer.validated_data["ai_session_id"]),
+                request_id=request_id,
+            )
+            exchange = exchange_product(
+                verified=verified,
+                data_product_id=str(serializer.validated_data["data_product_id"]),
+                client_request_id=serializer.validated_data["request_id"],
+                expected_version=serializer.validated_data.get("expected_version"),
+                request_id=request_id,
+            )
         except AIGovernanceError as error:
-            return _error_response(error)
-        if (
-            governed_session.get("active") is not True
-            or governed_session.get("feature") != "datalens"
-            or governed_session.get("resource")
-            != {
-                "type": "data-product",
-                "id": data_product_id,
-            }
-        ):
-            return Response(
-                {
-                    "code": "AI_SESSION_RESOURCE_MISMATCH",
-                    "message": "The AI session is not bound to this DataLens data product.",
-                    "request_id": request_id,
-                    "retryable": False,
-                },
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        try:
-            data_product = DataProduct.objects.get(id=data_product_id)
-        except DataProduct.DoesNotExist:
-            return Response(
-                {
-                    "code": "DATA_PRODUCT_NOT_FOUND",
-                    "message": "Data product not found.",
-                    "request_id": request_id,
-                    "retryable": False,
-                },
-                status=status.HTTP_404_NOT_FOUND,
-            )
-        subject = str(governed_session.get("subject") or "")
-        if not subject or not datalens_user_has_consume_access(subject, data_product):
-            return Response(
-                {
-                    "code": "DATA_PRODUCT_ACCESS_REVOKED",
-                    "message": "The governed user no longer has access to this data product.",
-                    "request_id": request_id,
-                    "retryable": False,
-                },
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        # Fail closed on the scope DataLens will be told it holds: a subject
-        # that is view-only or lost its permission gets no data and no scope.
-        try:
-            access_scope = datalens_subject_access_scope(subject, data_product)
-        except DataLensPublishError as error:
-            return Response(
-                {
-                    "code": error.code,
-                    "message": error.message,
-                    "request_id": request_id,
-                    "retryable": error.status_code >= 500,
-                },
-                status=error.status_code,
-            )
-        if access_scope is None:
-            return Response(
-                {
-                    "code": "DATA_PRODUCT_SCOPE_REVOKED",
-                    "message": "The governed user no longer has a DataLens scope on this data product.",
-                    "request_id": request_id,
-                    "retryable": False,
-                },
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        object_key = data_product_object_key(data_product)
-        bucket_name = settings.AI_GOVERNANCE.get("DATA_PRODUCTS_BUCKET", "data-products")
-        try:
-            object_stat = minio_client.stat_object(bucket_name, object_key)
-            if not object_stat.size or object_stat.size <= 0:
-                raise FileNotFoundError
-            session_expiry = parse_datetime(str(governed_session["expires_at"]))
-            remaining = session_expiry - timezone.now() if session_expiry else timedelta()
-            ttl = min(timedelta(minutes=5), remaining)
-            if ttl.total_seconds() <= 0:
-                raise FileNotFoundError
-            source_url = minio_client.presigned_get_object(bucket_name, object_key, expires=ttl)
-        except FileNotFoundError:
-            return Response(
-                {
-                    "code": "DATA_PRODUCT_NOT_READY",
-                    "message": "The governed data product has no available output.",
-                    "request_id": request_id,
-                    "retryable": False,
-                },
-                status=status.HTTP_404_NOT_FOUND,
-            )
-        except S3Error:
-            return Response(
-                {
-                    "code": "DATA_PRODUCT_EXCHANGE_UNAVAILABLE",
-                    "message": "The data product could not be exchanged.",
-                    "request_id": request_id,
-                    "retryable": True,
-                },
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-        except Exception:
-            logger.exception("Governed data-product exchange failed")
-            return Response(
-                {
-                    "code": "DATA_PRODUCT_EXCHANGE_UNAVAILABLE",
-                    "message": "The data product could not be exchanged.",
-                    "request_id": request_id,
-                    "retryable": True,
-                },
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-
+            return _error_response(error, request_id)
         return Response(
             {
                 "contract_version": "1.0",
-                "ai_session_id": ai_session_id,
-                "resource": {"type": "data-product", "id": data_product_id},
-                "data_product": {
-                    "id": data_product_id,
-                    "name": data_product.name,
-                    "organization": str(data_product.organization or ""),
-                    "object_key": object_key,
-                    "size": object_stat.size,
-                    "last_modified": (object_stat.last_modified.isoformat() if object_stat.last_modified else None),
-                },
-                "source_url": source_url,
-                "expires_at": (timezone.now() + ttl).isoformat(),
-                "access_scope": access_scope,
-                "data_contract": data_product_contract_context(data_product),
-                "organization": datalens_organization_context(data_product),
+                "ai_session_id": verified.ai_session_id,
+                "workspace_id": str(verified.workspace.id),
+                **exchange,
             }
         )
 

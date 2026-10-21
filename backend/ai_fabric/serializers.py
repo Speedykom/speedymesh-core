@@ -1,6 +1,7 @@
 import re
 
 from rest_framework import serializers
+from rest_framework.settings import api_settings
 
 #: One rule for an admin-chosen identifier (policy / profile ids). Shared by the
 #: create serializer and the activate view's path parameter so they cannot drift.
@@ -31,7 +32,9 @@ class AdminIdField(serializers.RegexField):
 class StrictSerializer(serializers.Serializer):
     def to_internal_value(self, data):
         if not isinstance(data, dict):
-            raise serializers.ValidationError("Expected a JSON object.")
+            # Keyed, like DRF's own: a bare message renders as a list, which
+            # DRF cannot turn into an error response, so a list body was a 500.
+            raise serializers.ValidationError({api_settings.NON_FIELD_ERRORS_KEY: ["Expected a JSON object."]})
         unknown = set(data) - set(self.fields)
         if unknown:
             raise serializers.ValidationError({"unknown_fields": sorted(unknown)})
@@ -50,9 +53,40 @@ class AISessionCreateSerializer(StrictSerializer):
     data_product_id = serializers.UUIDField()
 
 
+#: DataLens's own id for a call, kept in the audit record next to ours.
+CLIENT_REQUEST_ID_PATTERN = r"^[A-Za-z0-9._:-]{1,128}$"
+
+
 class DataProductExchangeSerializer(StrictSerializer):
     ai_session_id = serializers.UUIDField()
     data_product_id = serializers.UUIDField()
+    request_id = serializers.RegexField(CLIENT_REQUEST_ID_PATTERN)
+    #: The object version DataLens imported. A different current version is a 409.
+    #: An etag or a version id: no whitespace, quotes or control characters, so it is safe in logs.
+    expected_version = serializers.RegexField(r"^[A-Za-z0-9._:=+/-]{1,256}$", required=False)
+
+
+class DataLensSessionBindingSerializer(StrictSerializer):
+    ai_session_id = serializers.UUIDField()
+
+
+class DataLensCatalogueSerializer(StrictSerializer):
+    ai_session_id = serializers.UUIDField()
+    page = serializers.IntegerField(min_value=1, default=1)
+    page_size = serializers.IntegerField(min_value=1, max_value=100, default=50)
+    search = serializers.CharField(max_length=100, allow_blank=True, default="")
+
+
+class DataLensAuthorizeSerializer(StrictSerializer):
+    ai_session_id = serializers.UUIDField()
+    data_product_ids = serializers.ListField(child=serializers.UUIDField(), min_length=1, max_length=50)
+    request_id = serializers.RegexField(CLIENT_REQUEST_ID_PATTERN)
+
+    def validate_data_product_ids(self, value):
+        canonical = [str(product_id) for product_id in value]
+        if len(set(canonical)) != len(canonical):
+            raise serializers.ValidationError("Each product may appear once.")
+        return canonical
 
 
 class ChildBudgetWriteSerializer(StrictSerializer):

@@ -18,6 +18,9 @@ from .views import (
     AIFabricMyActivityView,
     AIGovernanceHealthView,
     AISessionCreateView,
+    DataLensAuthorizeView,
+    DataLensCatalogueView,
+    DataLensSessionBindingView,
     DataProductExchangeView,
 )
 
@@ -127,6 +130,21 @@ urlpatterns = [
         "admin/model-policies/<str:policy_id>/activate/",
         AIAdminModelPolicyActivateView.as_view(),
         name="ai-admin-model-policy-activate",
+    ),
+    path(
+        "internal/datalens/session-binding/",
+        DataLensSessionBindingView.as_view(),
+        name="ai-datalens-session-binding",
+    ),
+    path(
+        "internal/datalens/catalogue/",
+        DataLensCatalogueView.as_view(),
+        name="ai-datalens-catalogue",
+    ),
+    path(
+        "internal/datalens/authorize/",
+        DataLensAuthorizeView.as_view(),
+        name="ai-datalens-authorize",
     ),
     path(
         "internal/data-product-exchange/",

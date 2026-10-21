@@ -101,6 +101,24 @@ def select_datalens_access_scope(scopes: Iterable[object]) -> str | None:
     return next((scope for scope in _ALLOWED_SCOPES if scope in normalized), None)
 
 
+def _keycloak_error_mentions(exc: KeycloakPostError, *needles: str) -> bool:
+    """Whether Keycloak's error body or message contains one of ``needles``."""
+    for value in (exc.response_body, exc.error_message):
+        if isinstance(value, bytes):
+            value = value.decode("utf-8", "replace")
+        if any(needle in str(value or "") for needle in needles):
+            return True
+    return False
+
+
+def _is_uma_denial(exc: KeycloakPostError) -> bool:
+    """Keycloak's own answer when a user simply holds no permission: 403 access_denied.
+
+    A 403 from a misconfigured realm or client, or a 404 from a wrong realm or URL, says
+    nothing about this user, so it is not a denial."""
+    return exc.response_code == 403 and _keycloak_error_mentions(exc, "access_denied", "not_authorized")
+
+
 def _is_unknown_uma_resource(exc: KeycloakPostError) -> bool:
     """
     Keycloak rejects a permission check for a resource it does not know with
@@ -155,8 +173,15 @@ def get_datalens_product_permissions(username: str) -> dict[str, str]:
     }
 
 
-def _uma_product_scopes(keycloak_openid, access_token: str, username: str, product_id: str) -> set[object] | None:
-    """Effective UMA scopes for one product, or None when it is not accessible."""
+def _uma_product_scopes(
+    keycloak_openid, access_token: str, username: str, product_id: str, *, strict: bool = False
+) -> set[object] | None:
+    """Effective UMA scopes for one product, or None when it is not accessible.
+
+    By default any 403 or 404 reads as "not accessible", which the portal-signed catalogue
+    has always relied on. ``strict`` (the governed APIs) accepts only Keycloak's own denial
+    for that, so a misconfiguration fails the call as a retriable error instead of
+    silently shortening every list."""
     try:
         # An empty permission request asks Keycloak to enumerate every UMA
         # permission and is rejected by this realm. Checking each current
@@ -164,7 +189,7 @@ def _uma_product_scopes(keycloak_openid, access_token: str, username: str, produ
         # scopes while keeping inaccessible products out of the catalogue.
         raw_permissions = keycloak_openid.uma_permissions(access_token, [product_id]) or []
     except KeycloakPostError as exc:
-        if exc.response_code in (403, 404):
+        if _is_uma_denial(exc) if strict else exc.response_code in (403, 404):
             return None
         if _is_unknown_uma_resource(exc):
             logger.warning(
@@ -223,14 +248,34 @@ def _uma_scopes_by_product(keycloak_openid, access_token: str, username: str) ->
     return scopes_by_product
 
 
-def datalens_subject_access_scope(subject: str, data_product: DataProduct) -> str | None:
-    """Current DataLens scope (OWN/EDIT/CONSUME) of ``subject`` on one product.
+def _unverified_token_subject(access_token: str) -> str | None:
+    """The ``sub`` claim of a token Keycloak itself just issued to this process.
 
-    Used where there is no user request to read permissions from, such as the
-    governed exchange. Returns None when the subject has no scope that
-    select_datalens_access_scope accepts (revoked, or view-only). Raises
-    DataLensPublishError when the check cannot be made, so callers fail closed.
+    Not a verification of the token: it came straight from the token endpoint,
+    and what is checked is that it names the person the exchange was asked for.
     """
+    try:
+        payload = access_token.split(".")[1]
+        claims = json.loads(_b64url_decode(payload))
+    except (IndexError, ValueError, TypeError):
+        return None
+    subject = claims.get("sub") if isinstance(claims, dict) else None
+    return subject if isinstance(subject, str) else None
+
+
+def datalens_subject_access_scopes(subject: str, product_ids: Iterable[str]) -> dict[str, str | None]:
+    """Current DataLens scope (OWN/EDIT/CONSUME) of ``subject`` on each product.
+
+    ``subject`` is the stable Keycloak user id. One impersonation answers the
+    whole list, and it is refused unless the token it yields names exactly that
+    subject, so a lookup can never be answered for somebody else. A product the
+    subject cannot use (revoked, view-only, no Keycloak resource) maps to None.
+    Any failure to decide raises DataLensPublishError for the whole call, so a
+    product that was not checked is never reported as inaccessible.
+    """
+    unique_ids = list(dict.fromkeys(str(product_id) for product_id in product_ids))
+    if not unique_ids:
+        return {}
     tokens = None
     try:
         try:
@@ -240,16 +285,54 @@ def datalens_subject_access_scope(subject: str, data_product: DataProduct) -> st
                 raise ValueError("Keycloak token exchange did not return an access token")
             keycloak_openid = get_keycloak_openid()
         except Exception as exc:
-            logger.error("Could not resolve DataLens product scope for %s", subject, exc_info=True)
+            logger.error("Could not resolve DataLens product scopes for %s", subject, exc_info=True)
             raise DataLensPublishError(
                 "DATALENS_AUTHORIZATION_UNAVAILABLE",
                 "SpeedyMesh could not verify the user's current data product access.",
                 503,
             ) from exc
-        scopes = _uma_product_scopes(keycloak_openid, access_token, subject, str(data_product.id))
+        if _unverified_token_subject(access_token) != subject:
+            logger.error("The impersonation token does not represent the requested DataLens subject")
+            raise DataLensPublishError(
+                "DATALENS_SUBJECT_MISMATCH",
+                "The access check did not represent the governed user.",
+                403,
+            )
+        return {
+            product_id: select_datalens_access_scope(
+                _uma_product_scopes(keycloak_openid, access_token, subject, product_id, strict=True) or []
+            )
+            for product_id in unique_ids
+        }
     finally:
         release_auth_token(tokens)
-    return select_datalens_access_scope(scopes or [])
+
+
+def datalens_product_object_ready(data_product: DataProduct, *, storage_client, bucket_name: str) -> bool:
+    """Whether the product has a non-empty output a governed exchange could serve.
+
+    False for a product with no valid owner, no object or an empty one: it is
+    not offered, like any other product the caller cannot open. A storage
+    failure is not "not ready": it raises, so an outage never becomes a shorter
+    list.
+    """
+    try:
+        object_key = data_product_object_key(data_product)
+    except ValidationError:
+        logger.warning("Skipping DataLens product %s because it has no valid owner", data_product.id)
+        return False
+    try:
+        stat = storage_client.stat_object(bucket_name, object_key)
+    except Exception as exc:
+        if getattr(exc, "code", "") in _MISSING_OBJECT_CODES:
+            return False
+        logger.error("Could not stat DataLens product object %s", object_key, exc_info=True)
+        raise DataLensPublishError(
+            "DATALENS_CATALOGUE_STORAGE_ERROR",
+            "SpeedyMesh could not access data product storage while building the DataLens catalogue.",
+            503,
+        ) from exc
+    return bool(getattr(stat, "size", 0)) and stat.size > 0
 
 
 def datalens_organization_context(data_product: DataProduct) -> dict[str, str]:

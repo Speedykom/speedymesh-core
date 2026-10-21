@@ -31,6 +31,7 @@ from .serializers import (
     PersonalActivityQuerySerializer,
 )
 from .service_auth import FabricServiceJWTAuthentication, IsFabricServicePrincipal, require_service_scope
+from .service_scopes import DATA_PRODUCT_EXCHANGE
 from .services import (
     create_datalens_ai_session,
     deployment_is_enabled,
@@ -161,7 +162,7 @@ class DataProductExchangeView(APIView):
     permission_classes = [IsFabricServicePrincipal]
 
     def post(self, request):
-        require_service_scope(request.user, "data-product:exchange")
+        require_service_scope(request.user, DATA_PRODUCT_EXCHANGE)
         if not governed_datalens_enabled():
             return _datalens_disabled_response(request)
         serializer = DataProductExchangeSerializer(data=request.data)

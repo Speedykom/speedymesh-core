@@ -6,6 +6,8 @@ import EntityCard from '@/common/components/ui/EntityCard';
 import Button from '@/common/components/ui/Button';
 import { Status } from '@/common/components/ui/Status';
 import AccessTypeBadge from './AccessTypeBadge';
+import { ConformityBadge } from './conformity/ConformityBadge';
+import type { Conformity } from '../interface';
 
 interface CatalogCardProps {
   productId: string;
@@ -19,6 +21,7 @@ interface CatalogCardProps {
   scheduleInterval?: string;
   tagNames: string[];
   accessType?: string;
+  conformity?: Conformity | null;
   enablePreview?: boolean;
   hasFullAccess: boolean;
   isPending: boolean;
@@ -43,6 +46,7 @@ export default function CatalogCard({
   scheduleInterval,
   tagNames,
   accessType,
+  conformity,
   enablePreview,
   hasFullAccess,
   isPending,
@@ -64,6 +68,7 @@ export default function CatalogCard({
     value: (
       <span className="flex flex-wrap gap-1">
         <AccessTypeBadge accessType={accessType} />
+        <ConformityBadge conformity={conformity} />
         {isLocked && <Status status="locked" label={t('dataCatalog.locked')} />}
         {enablePreview && (
           <Status status="preview" label={t('dataCatalog.preview')} />

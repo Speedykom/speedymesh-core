@@ -27,6 +27,29 @@ export interface Domain {
   description?: string;
 }
 
+export type ConformityStandard = 'dhis2' | 'fhir';
+
+/** One fact behind a conformity badge (data_product/conformity.py). */
+export interface ConformityItem {
+  key: 'server' | 'source' | 'contract' | 'run';
+  ok: boolean;
+  reason?: string;
+  connection?: string;
+  server?: Record<string, string>;
+  pipeline?: string;
+  missing?: string[];
+  failed?: string[];
+}
+
+/** A product's conformity badge as of its latest contract validation. The
+ * catalog sends the standard and the level only. */
+export interface Conformity {
+  standard: ConformityStandard;
+  level: 'conformant' | 'source';
+  checkedAt?: string;
+  items?: ConformityItem[];
+}
+
 export interface DataProduct {
   id: string;
   apiVersion: string;
@@ -52,6 +75,7 @@ export interface DataProduct {
   access_type: string;
   enable_preview?: boolean;
   match_reason?: 'domain' | 'tag' | 'popular' | null;
+  conformity?: Conformity | null;
 }
 
 // Envelope returned by GET /dataproduct/catalog/ (DataProductCatalogView).

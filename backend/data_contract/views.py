@@ -40,6 +40,7 @@ from data_contract.versioning import (
     publish_data_contract_version,
 )
 from data_contract.visibility import contract_access, contract_owner_id, may_read_contract
+from data_product import conformity as product_conformity
 from data_product.models import DataProduct as DataProductModel
 from data_product.models import ValidationResult
 from data_product.serializers import ValidationResultSerializer
@@ -1104,6 +1105,8 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
             # Save validation result to database
             ValidationResult.objects.create(**validation_result)
             hooks.metadata_changed_on_commit("contract", str(data_contract.id), "updated")
+            if data_product is not None:
+                product_conformity.update_later(data_product, data_contract.schema, checks_results)
 
             # Notify consumers on validation failure
             if run.result.value == "failed":

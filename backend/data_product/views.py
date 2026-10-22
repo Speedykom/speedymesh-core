@@ -723,7 +723,9 @@ class DataProductViewSet(ViewSet):
         except EmptyPage:
             paginated_data_products = paginator.page(paginator.num_pages)
 
-        serializer = DataProductSerializer(paginated_data_products, many=True)
+        serializer = DataProductSerializer(
+            paginated_data_products, many=True, context={"conformity_viewer": current_user["id"]}
+        )
         response_data = {
             "resources": serializer.data,
             "page": paginated_data_products.number,
@@ -766,7 +768,7 @@ class DataProductViewSet(ViewSet):
             except DataProduct.DoesNotExist:
                 return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
-            serializer = DataProductSerializer(data_product)
+            serializer = DataProductSerializer(data_product, context={"conformity_viewer": current_user["id"]})
             return Response(serializer.data, status=status.HTTP_200_OK)
         except Exception as e:
             return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

@@ -6,6 +6,7 @@ from rest_framework import serializers
 from data_contract.quality import public_dimension_summary
 from tag.models import Tag
 
+from . import conformity
 from .models import AccessToken, DataProduct, ExposedDataProduct, ValidationResult
 
 
@@ -15,6 +16,9 @@ class DataProductSerializer(serializers.ModelSerializer):
     # id); this adds the human-readable name for display without touching
     # the writable field's contract.
     domain_name = serializers.CharField(source="domain.name", read_only=True, default=None)
+    # The conformity badge, with its evidence only for the product's team:
+    # context "conformity_viewer" is the requesting user's id.
+    conformity = serializers.SerializerMethodField()
 
     class Meta:
         model = DataProduct
@@ -39,12 +43,14 @@ class DataProductSerializer(serializers.ModelSerializer):
             "enable_preview",
             "metadata",
             "tags",
+            "conformity",
         ]
 
         # team and organization carry ownership
 
         read_only_fields = (
             "id",
+            "conformity",
             "api_version",
             "kind",
             "creation_date",
@@ -53,6 +59,9 @@ class DataProductSerializer(serializers.ModelSerializer):
         )
         extra_kwargs = {}
 
+    def get_conformity(self, obj):
+        return conformity.for_viewer(obj, self.context.get("conformity_viewer"))
+
 
 class CatalogDataProductSerializer(serializers.ModelSerializer):
     """Minimal serializer for the public catalog — omits sensitive pipeline/port/consumer fields."""
@@ -60,6 +69,7 @@ class CatalogDataProductSerializer(serializers.ModelSerializer):
     tags = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     match_reason = serializers.SerializerMethodField()
     team = serializers.SerializerMethodField()
+    conformity = serializers.SerializerMethodField()
 
     class Meta:
         model = DataProduct
@@ -76,7 +86,12 @@ class CatalogDataProductSerializer(serializers.ModelSerializer):
             "team",
             "tags",
             "match_reason",
+            "conformity",
         ]
+
+    def get_conformity(self, obj):
+        """The badge alone: the evidence names the connection and the server."""
+        return conformity.for_viewer(obj, None)
 
     def get_match_reason(self, obj):
         """Only set (by `_rank_by_relevance`) when ?recommended=true was requested."""

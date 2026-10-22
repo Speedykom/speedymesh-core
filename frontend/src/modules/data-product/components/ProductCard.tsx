@@ -5,6 +5,8 @@ import { useRouter } from 'next/router';
 import EntityCard from '@/common/components/ui/EntityCard';
 import Button from '@/common/components/ui/Button';
 import AccessTypeBadge from './AccessTypeBadge';
+import { ConformityBadge } from './conformity/ConformityBadge';
+import type { Conformity } from '../interface';
 import { Status } from '@/common/components/ui/Status';
 
 interface ProductCardProps {
@@ -21,6 +23,7 @@ interface ProductCardProps {
   disabled?: boolean;
   dagStatus?: string;
   accessType?: string;
+  conformity?: Conformity | null;
   onDelete?: () => void;
   variant?: 'grid' | 'list';
 }
@@ -39,6 +42,7 @@ export default function ProductCard({
   disabled = false,
   dagStatus,
   accessType,
+  conformity,
   onDelete,
   variant = 'grid',
 }: ProductCardProps) {
@@ -75,7 +79,10 @@ export default function ProductCard({
             value: disabled ? (
               '···'
             ) : (
-              <AccessTypeBadge accessType={accessType} />
+              <span className="flex flex-wrap gap-1">
+                <AccessTypeBadge accessType={accessType} />
+                <ConformityBadge conformity={conformity} />
+              </span>
             ),
           },
         ]
@@ -117,7 +124,10 @@ export default function ProductCard({
             value: disabled ? (
               '···'
             ) : (
-              <AccessTypeBadge accessType={accessType} />
+              <span className="flex flex-wrap gap-1">
+                <AccessTypeBadge accessType={accessType} />
+                <ConformityBadge conformity={conformity} />
+              </span>
             ),
           },
         ]

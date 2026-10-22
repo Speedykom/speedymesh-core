@@ -4538,6 +4538,61 @@
       "noneYet": "Aucune connexion DHIS2 enregistrée pour l'instant."
     }
   },
+  "conformity": {
+    "standard": {
+      "dhis2": "DHIS2",
+      "fhir": "FHIR"
+    },
+    "badge": {
+      "conformant": "{{standard}} · Conforme",
+      "source": "Source {{standard}}",
+      "conformantHint": "Lu depuis un serveur vérifié, et chaque ligne a gardé les identifiants du standard lors de la dernière exécution.",
+      "sourceHint": "Lu depuis un serveur DHIS2 ou FHIR. Ouvrez le produit pour voir ce qu'il manque pour la conformité."
+    },
+    "summary": {
+      "conformant": "Ce produit lit un serveur {{standard}} vérifié, et sa dernière exécution a gardé les identifiants {{standard}} dans chaque ligne.",
+      "source": "Ce produit lit un serveur {{standard}}. Pour être conforme, chaque élément ci-dessous doit être validé."
+    },
+    "items": {
+      "server": {
+        "ok": "Serveur vérifié : {{server}}, via la connexion {{connection}}.",
+        "notOk": "La connexion {{connection}} n'a pas répondu à la dernière vérification."
+      },
+      "source": {
+        "ok": "Le pipeline {{pipeline}} lit toujours la source comme à sa création.",
+        "notOk": "Les étapes de lecture du pipeline ont été modifiées depuis sa création.",
+        "noReference": "Aucune trace de la façon dont ce pipeline lisait sa source à sa création : elle ne peut pas être vérifiée.",
+        "unreadable": "Le fichier du pipeline n'a pas pu être lu pour cette vérification."
+      },
+      "contract": {
+        "ok": "Le contrat vérifie les identifiants {{standard}}.",
+        "notOk": "Le contrat ne vérifie pas encore ces identifiants {{standard}} : {{columns}}."
+      },
+      "run": {
+        "ok": "La dernière exécution a réussi les vérifications d'identifiants.",
+        "notOk": "La dernière exécution n'a pas encore réussi les vérifications d'identifiants.",
+        "failed": "Échec lors de la dernière exécution : {{columns}}."
+      }
+    },
+    "fix": {
+      "server": "Vérifier la connexion",
+      "contract": "Ajouter les vérifications d'identifiants {{standard}} au contrat",
+      "source": "Recréez le pipeline depuis sa connexion pour utiliser une nouvelle source."
+    },
+    "checkedAt": "Vérifié le {{date}}",
+    "identifierChecks": {
+      "title": "Vérifications des identifiants standard",
+      "hint": "Vérifie que chaque ligne garde les identifiants de sa source. Un produit de données en a besoin pour son badge de conformité.",
+      "add": {
+        "dhis2": "Ajouter les vérifications DHIS2",
+        "fhir": "Ajouter les vérifications FHIR"
+      },
+      "added": {
+        "dhis2": "Vérifications DHIS2 ajoutées",
+        "fhir": "Vérifications FHIR ajoutées"
+      }
+    }
+  },
   "superAdminTour": {
     "kpis": {
       "title": "Suivez votre plateforme en un coup d'œil",

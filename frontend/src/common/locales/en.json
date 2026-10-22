@@ -4538,6 +4538,61 @@
       "noneYet": "No saved DHIS2 connections yet."
     }
   },
+  "conformity": {
+    "standard": {
+      "dhis2": "DHIS2",
+      "fhir": "FHIR"
+    },
+    "badge": {
+      "conformant": "{{standard}} · Conformant",
+      "source": "{{standard}} source",
+      "conformantHint": "Read from a verified server, and every row kept the standard's identifiers in the latest run.",
+      "sourceHint": "Read from a DHIS2 or FHIR server. Open the product to see what conformity still needs."
+    },
+    "summary": {
+      "conformant": "This product reads a verified {{standard}} server, and its latest run kept the {{standard}} identifiers in every row.",
+      "source": "This product reads a {{standard}} server. To be conformant, every item below has to be checked."
+    },
+    "items": {
+      "server": {
+        "ok": "Server verified: {{server}}, through the connection {{connection}}.",
+        "notOk": "The connection {{connection}} didn't answer the last check."
+      },
+      "source": {
+        "ok": "The pipeline {{pipeline}} still reads the source the way it was created.",
+        "notOk": "The pipeline's fetch steps were changed since it was created.",
+        "noReference": "There is no record of how this pipeline read its source when it was created, so it can't be verified.",
+        "unreadable": "The pipeline's file couldn't be read for this check."
+      },
+      "contract": {
+        "ok": "The contract checks the {{standard}} identifiers.",
+        "notOk": "The contract doesn't check these {{standard}} identifiers yet: {{columns}}."
+      },
+      "run": {
+        "ok": "The latest run passed the identifier checks.",
+        "notOk": "The latest run hasn't passed the identifier checks yet.",
+        "failed": "Failed in the latest run: {{columns}}."
+      }
+    },
+    "fix": {
+      "server": "Check the connection",
+      "contract": "Add the {{standard}} identifier checks to the contract",
+      "source": "Create the pipeline again from its connection to use a new source."
+    },
+    "checkedAt": "Checked {{date}}",
+    "identifierChecks": {
+      "title": "Standard identifier checks",
+      "hint": "Check that every row keeps its source's identifiers. A data product needs these for its conformity badge.",
+      "add": {
+        "dhis2": "Add DHIS2 identifier checks",
+        "fhir": "Add FHIR identifier checks"
+      },
+      "added": {
+        "dhis2": "DHIS2 identifier checks added",
+        "fhir": "FHIR identifier checks added"
+      }
+    }
+  },
   "superAdminTour": {
     "kpis": {
       "title": "Track your platform at a glance",

@@ -152,11 +152,17 @@ def read_secrets_keys(connection):
         return set()
 
 
+# What a test keeps about the server it reached (connectors' TestResult.details).
+SERVER_DETAILS = ("version", "systemName", "fhirVersion", "software")
+
+
 def record_test(connection, result):
     connection.last_test_ok = result.ok
     connection.last_test_message = result.message
     connection.last_tested_at = timezone.now()
-    connection.save(update_fields=["last_test_ok", "last_test_message", "last_tested_at"])
+    details = result.details if result.ok else {}
+    connection.last_test_server = {key: details[key] for key in SERVER_DETAILS if details.get(key)}
+    connection.save(update_fields=["last_test_ok", "last_test_message", "last_tested_at", "last_test_server"])
 
 
 def runtime_bundle(user_id, connection_ids):

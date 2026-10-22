@@ -33,6 +33,11 @@ class Pipeline(models.Model):
     # The saved connection (connection app) a generated pipeline reads its
     # source through; None for pipelines that carry their own credentials.
     connection_id = models.UUIDField(null=True, blank=True, db_index=True)
+    # The template the pipeline was created from, and for one read through a
+    # saved connection the fingerprint of how it reads its source then
+    # (pipeline/conformity.py): what a conformity badge compares against.
+    template = models.CharField(max_length=255, blank=True, default="")
+    source_fingerprint = models.CharField(max_length=64, blank=True, default="")
 
     class Meta:
         db_table = "pipeline_pipeline"

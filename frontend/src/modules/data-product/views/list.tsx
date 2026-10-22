@@ -91,6 +91,7 @@ function GrantedProductCard({
       team={product.team?.name || 'Unknown'}
       tags={[]}
       accessType={product.access_type}
+      conformity={product.conformity}
       productId={product.id}
       disabled={false}
       variant={variant}
@@ -785,6 +786,7 @@ export default function DataProductList() {
                         team={product.team?.name || 'Unknown'}
                         tags={resolvedTags}
                         accessType={product.access_type}
+                        conformity={product.conformity}
                         productId={product.id}
                         disabled={!canView || (isMergeMode && !isAvailable)}
                         dagStatus={dagStatuses[product.name]}

@@ -59,6 +59,8 @@ import { StatCard } from '@/common/components/ui/StatCard';
 import ShareDataProductModal from '@/modules/data-product/components/ShareDataProduct';
 import EditDataProduct from '@/modules/data-product/views/edit';
 import AccessTypeBadge from '@/modules/data-product/components/AccessTypeBadge';
+import { ConformityBadge } from '@/modules/data-product/components/conformity/ConformityBadge';
+import { ConformityChecklist } from '@/modules/data-product/components/conformity/ConformityChecklist';
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 import {
@@ -437,6 +439,7 @@ export default function DataProductDetailsPage() {
   const [isAccessManagementDialogOpen, setIsAccessManagementDialogOpen] =
     useState<boolean>(false);
   const [isShareUIVisible, setIsShareUIVisible] = useState<boolean>(false);
+  const [isConformityOpen, setIsConformityOpen] = useState<boolean>(false);
   const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
 
   const productId = Array.isArray(id) ? id[0] : id;
@@ -756,7 +759,18 @@ export default function DataProductDetailsPage() {
               <PageHeading title={dataProduct.name} className="mb-0" />
               <div className="flex items-center gap-2 flex-wrap">
                 <AccessTypeBadge accessType={dataProduct.access_type} />
+                <ConformityBadge
+                  conformity={dataProduct.conformity}
+                  onClick={() => setIsConformityOpen((open) => !open)}
+                  expanded={isConformityOpen}
+                />
               </div>
+              {isConformityOpen && dataProduct.conformity && (
+                <ConformityChecklist
+                  conformity={dataProduct.conformity}
+                  contractId={dataProduct.output_ports?.[0]?.dataContractId}
+                />
+              )}
             </div>
 
             {/* Action buttons */}

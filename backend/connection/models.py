@@ -41,6 +41,9 @@ class Connection(models.Model):
     last_test_ok = models.BooleanField(null=True, blank=True)
     last_test_message = models.TextField(blank=True, default="")
     last_tested_at = models.DateTimeField(null=True, blank=True)
+    # The server the last passing test reached: DHIS2 version and system
+    # name, or FHIR version and server software. Empty after a failed test.
+    last_test_server = models.JSONField(blank=True, default=dict)
 
     class Meta:
         db_table = "connection_connection"

@@ -36,6 +36,10 @@ class DataProduct(models.Model):
     access_type = models.TextField()
     enable_preview = models.BooleanField(default=False)
     metadata = JSONField(default=dict)
+    # The conformity badge as of the latest contract validation
+    # (data_product/conformity.py); None when the product's pipeline doesn't
+    # read a saved DHIS2 or FHIR connection.
+    conformity = JSONField(null=True, blank=True, default=None)
     tags = models.ManyToManyField(
         Tag, related_name="data_products", blank=True, help_text="Tags associated with the data product."
     )

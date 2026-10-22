@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
@@ -40,6 +40,11 @@ import { BasicInfoForm } from '../components/BasicInfoForm';
 import { SchemaForm } from '../components/SchemaForm';
 import { DummyDataTableForm } from '../components/DummyDataTableForm';
 import { QualityCheckForm } from '../components/QualityCheckForm';
+import { IdentifierChecksPanel } from '../components/IdentifierChecksPanel';
+import {
+  addIdentifierChecks,
+  type IdentifierStandard,
+} from '../utils/identifier-checks';
 
 interface EditDataContractProps {
   panelState: boolean;
@@ -521,6 +526,34 @@ export const EditDataContract = ({
     setDummyRows(contractData.schema?.example || [{}]);
   }, [contractData]);
 
+  const addStandardIdentifierChecks = (standard: IdentifierStandard) =>
+    setFormData((prev) => ({
+      ...prev,
+      schema: {
+        ...prev.schema,
+        properties: addIdentifierChecks(prev.schema.properties, standard, () =>
+          crypto.randomUUID()
+        ),
+      },
+    }));
+
+  // A product's conformity badge links here with ?identifierChecks=dhis2|fhir:
+  // the checks are added to the loaded contract, for the owner to review and
+  // save. After the load above, so they land on the contract, not on blanks.
+  const identifierChecksFromLink = router.query.identifierChecks;
+  const linkedChecksAdded = useRef(false);
+  useEffect(() => {
+    if (!contractData || linkedChecksAdded.current) return;
+    if (
+      identifierChecksFromLink !== 'dhis2' &&
+      identifierChecksFromLink !== 'fhir'
+    )
+      return;
+    linkedChecksAdded.current = true;
+    addStandardIdentifierChecks(identifierChecksFromLink);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contractData, identifierChecksFromLink]);
+
   if (!panelState) return null;
 
   if (isLoading) {
@@ -623,6 +656,11 @@ export const EditDataContract = ({
               handleImportSampleData={handleImportSampleData}
             />
           )}
+
+          <IdentifierChecksPanel
+            properties={formData.schema.properties}
+            onAdd={addStandardIdentifierChecks}
+          />
 
           <QualityCheckForm
             formData={formData}

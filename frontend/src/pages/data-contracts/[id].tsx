@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import {
   useGetDataContractQuery,
@@ -100,6 +100,12 @@ export default function ContractDetailsPage() {
   );
   const currentUserId = useSelector(selectCurrentUser)?.id || '';
   const isOwner = currentUserId === owner?.userID;
+
+  // A product's conformity badge links here to add the identifier checks:
+  // open the editor for the owner, who reviews and saves them there.
+  useEffect(() => {
+    if (isOwner && router.query.identifierChecks) setShowEditForm(true);
+  }, [isOwner, router.query.identifierChecks]);
 
   const { data: versionsData, isLoading: isLoadingVersions } =
     useListDataContractVersionsQuery(contract?.name || '', {

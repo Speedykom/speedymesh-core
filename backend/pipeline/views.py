@@ -26,6 +26,7 @@ from connection.connectors.dhis2 import USERNAME_VARIABLE as DHIS2_USERNAME_VARI
 from connection.services import CONNECTION_PARAMETER
 from connection.services import variable_name as connection_variable_name
 from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
+from data_product import conformity as product_conformity
 from data_product.models import DataProduct
 from hop import manager as hop_manager
 from hop.views import read_workspace_state
@@ -50,7 +51,7 @@ from utils.update_hpl_file import (
 )
 from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
 
-from . import template_fill
+from . import conformity, template_fill
 from .external_files import external_files_prefix
 from .models import Pipeline
 from .validator import check_pipeline_validity
@@ -270,6 +271,15 @@ class EditAccessProcess:
                     time.sleep(self.retry_interval)
                 else:
                     raise Exception(f"Failed to edit file {self.file} after {self.max_retries} attempts.") from None
+
+
+def _source_fingerprint_of(hpl_file_path):
+    """The created pipeline's source fingerprint, or "" when its file can't be read."""
+    try:
+        return conformity.source_fingerprint(client.get_object("pipelines", hpl_file_path).read())
+    except Exception:
+        logger.warning("Could not fingerprint the source of %s", hpl_file_path)
+        return ""
 
 
 class PipelineListView(APIView):
@@ -785,6 +795,9 @@ class PipelineListView(APIView):
             valid_pipeline, check_text = check_pipeline_validity(name, user_id)
             pipeline.check_status = "success" if valid_pipeline else "failed"
             pipeline.check_text = check_text
+            pipeline.template = template or ""
+            if saved_connection and template in template_fill.CONNECTION_TEMPLATES:
+                pipeline.source_fingerprint = _source_fingerprint_of(hpl_file_path)
             pipeline.save()
 
             # Log pipeline creation event
@@ -1588,6 +1601,7 @@ class PipelineDeleteView(APIView):
         # Delete from PostgreSQL if exists
         if postgres_exists:
             try:
+                product_conformity.clear_for_pipeline(user_id, name)
                 pipeline.delete()
                 success_response["postgres_deleted"] = True
             except Exception:

@@ -370,6 +370,7 @@ export default function DataCatalogPage() {
                     (tag: string) => tagMap[tag] ?? tag
                   )}
                   accessType={product.access_type}
+                  conformity={product.conformity}
                   enablePreview={product.enable_preview}
                   hasFullAccess={hasFullAccess}
                   isPending={isPending}

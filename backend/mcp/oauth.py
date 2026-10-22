@@ -12,11 +12,12 @@ from urllib.parse import urlparse
 
 from authlib.integrations.django_oauth2 import AuthorizationServer
 from authlib.oauth2.rfc6749 import InvalidRequestError
-from authlib.oauth2.rfc7591 import ClientMetadataClaims, InvalidRedirectURIError
+from authlib.oauth2.rfc7591 import ClientMetadataClaims, InvalidClientMetadataError, InvalidRedirectURIError
 from authlib.oauth2.rfc7591 import ClientRegistrationEndpoint as _ClientRegistrationEndpoint
 from authlib.oauth2.rfc8414 import AuthorizationServerMetadata
 from django.conf import settings
 
+from . import cors
 from .models import OAuthClient, hash_client_secret
 
 MCP_SCOPES = ["mcp:read", "mcp:write", "mcp:admin"]
@@ -120,7 +121,13 @@ class ClientRegistrationEndpoint(_ClientRegistrationEndpoint):
             raise InvalidRequestError("The body must be a JSON object") from exc
         if not isinstance(data, dict):
             raise InvalidRequestError("The body must be a JSON object")
-        return super().extract_client_metadata(request)
+        metadata = super().extract_client_metadata(request)
+        if cors.is_cross_origin(request) and metadata.get("token_endpoint_auth_method") != "none":
+            # A page cannot keep a secret, and could use the one it asked for (SPEED-1477).
+            raise InvalidClientMetadataError(
+                "A client that registers from a web page must be public: set token_endpoint_auth_method to none"
+            )
+        return metadata
 
     def generate_client_info(self, request):
         info = super().generate_client_info(request)

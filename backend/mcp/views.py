@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 from ai_fabric.service_auth import FabricServiceJWTAuthentication, IsFabricServicePrincipal
 from utils.keycloak_auth import retrieve_verified_token_claims
 
+from . import cors
 from .facade import Facade, OAuthError, _same, evaluate_fabric_gate, redirect_with
 from .keycloak import KeycloakError
 from .models import OAuthClient
@@ -82,10 +83,17 @@ def _get_client(client_id) -> OAuthClient | None:
 class FacadeView(APIView):
     """Reached before any user signs in: no bearer, exempt from the Keycloak
     middleware (core/settings.py). With MCP_ENABLED off the facade refuses new
-    connections, so every endpoint answers 404 (ADR 2026-10-09 §2)."""
+    connections, so every endpoint answers 404 (ADR 2026-10-09 §2).
+
+    ``cors_policy`` is what a browser page on another origin may do (mcp/cors.py,
+    SPEED-1477). None, the default, leaves it to the portal's CORS settings, which
+    is what the portal's own bearer views need (grants, the opt-in switch).
+    Only an explicit ``DISCOVERY`` or ``CLIENT_ENDPOINT`` opens a view to other
+    origins; ``NONE`` closes it to every origin, the portal's included."""
 
     authentication_classes = []
     permission_classes = [AllowAny]
+    cors_policy = None
 
     def initial(self, request, *args, **kwargs):
         # Before throttling, so a disabled facade never answers anything but 404.
@@ -95,16 +103,21 @@ class FacadeView(APIView):
 
 
 class ProtectedResourceMetadataView(FacadeView):
+    cors_policy = cors.DISCOVERY
+
     def get(self, request):
         return JsonResponse(protected_resource_metadata())
 
 
 class AuthorizationServerMetadataView(FacadeView):
+    cors_policy = cors.DISCOVERY
+
     def get(self, request):
         return JsonResponse(dict(authorization_server_metadata()))
 
 
 class ClientRegistrationView(FacadeView):
+    cors_policy = cors.CLIENT_ENDPOINT
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "mcp_register"
 
@@ -113,6 +126,8 @@ class ClientRegistrationView(FacadeView):
 
 
 class AuthorizeView(FacadeView):
+    cors_policy = cors.NONE
+
     def get(self, request):
         params = request.query_params
         client = _get_client(params.get("client_id"))
@@ -144,6 +159,8 @@ class AuthorizeView(FacadeView):
 
 class CallbackView(FacadeView):
     """Keycloak returns the signed-in user here; the Keycloak code never reaches the agent."""
+
+    cors_policy = cors.NONE
 
     def get(self, request):
         facade = Facade()
@@ -189,6 +206,8 @@ def _client_error_url(pending, error: str, description: str) -> str:
 
 class ConsentView(FacadeView):
     """SpeedyMesh's own consent screen, bound to the browser that completed the Keycloak login."""
+
+    cors_policy = cors.NONE
 
     @staticmethod
     def _load(request, facade, pending_id, csrf):
@@ -277,6 +296,8 @@ def _authenticate_client(request) -> OAuthClient:
 
 
 class TokenView(FacadeView):
+    cors_policy = cors.CLIENT_ENDPOINT
+
     def post(self, request):
         facade = Facade()
         try:
@@ -296,6 +317,8 @@ class TokenView(FacadeView):
 
 
 class RevokeView(FacadeView):
+    cors_policy = cors.NONE
+
     def post(self, request):
         try:
             client = _authenticate_client(request)
@@ -313,6 +336,7 @@ class IntrospectView(FacadeView):
     """RFC 7662 for the MCP server only: its Keycloak service JWT (``svc-speedymesh-mcp``,
     verified by FabricServiceJWTAuthentication) with the scope ``mcp:introspect`` (ADR §4)."""
 
+    cors_policy = cors.NONE
     authentication_classes = [FabricServiceJWTAuthentication]
     permission_classes = [IsFabricServicePrincipal]
 
@@ -331,7 +355,10 @@ class GrantsView(FacadeView):
 
     Authenticated with the portal's Keycloak bearer, verified with signature,
     expiry and ``azp`` (the app client only). Not exempt from the Keycloak
-    middleware, which checks the scopes below like for the notification API."""
+    middleware, which checks the scopes below like for the notification API.
+
+    A portal API: the portal origin calls it with that bearer, so the portal's
+    CORS settings apply (the default ``cors_policy`` None), not the facade's."""
 
     keycloak_scopes = {"GET": "user:read", "DELETE": "user:update"}
 

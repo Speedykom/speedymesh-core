@@ -228,6 +228,9 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     # first, so a request id is set before anything else logs (SPEED-662)
     "core.request_id.RequestIDMiddleware",
+    # In front of corsheaders: the MCP OAuth facade's browser clients get their
+    # own CORS answer, whatever the portal's settings below say (SPEED-1477)
+    "mcp.cors.MCPBrowserClientCORSMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",

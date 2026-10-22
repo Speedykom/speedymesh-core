@@ -350,6 +350,10 @@ const DEFAULTS: BrandingConfig = {
       group: 'managementSidebarMenu.managementBtn',
       order: 30,
     },
+    // A management page, not part of the Dataspace workspace (the host holds
+    // no dataspace role), hence its own heading. Keep it the last management
+    // item: Menu.tsx starts a heading where the group changes, so an
+    // ungrouped item ordered after it would be drawn under this heading.
     {
       key: 'tenants',
       title: 'managementSidebarMenu.tenantsBtn',
@@ -357,9 +361,10 @@ const DEFAULTS: BrandingConfig = {
       icon: 'ShieldCheck',
       scope: '',
       allowedRole: ['super_admin'],
+      module: 'dataspace',
       section: 'management',
-      group: 'managementSidebarMenu.managementBtn',
-      order: 40,
+      group: 'managementSidebarMenu.dataspaceAdminGroup',
+      order: 60,
     },
 
     // The Dataspace workspace's own sidebar (see the switcher in SideBar.tsx).

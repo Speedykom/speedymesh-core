@@ -2830,6 +2830,7 @@
     "orgBtn": "Organizations",
     "teamsBtn": "My Teams",
     "tenantsBtn": "Sovereign Tenants",
+    "dataspaceAdminGroup": "Dataspace administration",
     "usersBtn": "My Team"
   },
   "menu": {

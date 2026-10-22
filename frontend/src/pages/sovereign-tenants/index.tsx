@@ -3,6 +3,7 @@ import TopBar from '@/common/components/layout/TopBar';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import SovereignTenantsList from '@/common/components/SuperAdmin/sovereign-tenants-list';
+import { notFoundUnlessModuleEnabled } from '@/common/utils/modules';
 
 export default function SovereignTenantsPage() {
   const { data: roleData, isLoading } = useGetRealmRoleOfUserQuery();
@@ -23,3 +24,6 @@ export default function SovereignTenantsPage() {
     </Layout>
   );
 }
+
+// 404 when the dataspace is off, like its sidebar entry is hidden.
+export const getServerSideProps = notFoundUnlessModuleEnabled('dataspace');

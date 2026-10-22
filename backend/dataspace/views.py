@@ -477,6 +477,7 @@ def _dataspace_audit_metadata(event, request):
         "transfer_id": event.get("transfer_id"),
         "payload": event.get("payload") or {},
         "request_id": _request_id(request),
+        "connector_client_id": getattr(request, "connector_client_id", "") or "",
     }
 
 

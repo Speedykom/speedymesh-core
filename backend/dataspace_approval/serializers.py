@@ -648,3 +648,49 @@ class ManualReviewToggleSerializer(_StrictSerializer):
     """Switch a live publication's manual review on or off. Strict body."""
 
     enabled = serializers.BooleanField()
+
+
+class _ActivityActorSerializer(serializers.Serializer):
+    type = serializers.ChoiceField(choices=["user", "connector", "system"])
+    user_id = serializers.CharField(
+        allow_null=True, help_text="The user's Keycloak id; null for the connector and the transfer worker."
+    )
+    display_name = serializers.CharField(
+        allow_null=True,
+        help_text=(
+            'The user\'s name, "connector", or "transfer worker" for the platform\'s own delivery rows. '
+            "Null when the user's profile could not be read."
+        ),
+    )
+
+
+class _ActivityResourceSerializer(serializers.Serializer):
+    type = serializers.ChoiceField(choices=["dataspace_publication", "user", "dataspace_asset", "dataspace_transfer"])
+    id = serializers.CharField(help_text="The publication's asset id, the member's user id, or the transfer id.")
+    publication_id = serializers.IntegerField(
+        allow_null=True, help_text="Null when the publication no longer exists or the row is about a member."
+    )
+    product_name = serializers.CharField(allow_null=True)
+
+
+class DataspaceActivitySerializer(serializers.Serializer):
+    """One row of the tenant's dataspace activity (SPEED-1468).
+
+    The field set agreed with the generic audit trail (#1342). The audit row's
+    ``metadata``, and with it the connector's payload, Idempotency-Key and
+    client id, is never returned; ``summary`` is built from fixed text only.
+    """
+
+    id = serializers.UUIDField()
+    time = serializers.DateTimeField()
+    type = serializers.CharField()
+    actor = _ActivityActorSerializer()
+    resource = _ActivityResourceSerializer()
+    summary = serializers.CharField()
+
+
+class DataspaceActivityPageSerializer(serializers.Serializer):
+    items = DataspaceActivitySerializer(many=True)
+    next_cursor = serializers.CharField(
+        allow_null=True, help_text="Pass as `?cursor=` for the next, older page; null on the last page."
+    )

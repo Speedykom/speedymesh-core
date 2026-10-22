@@ -2,6 +2,7 @@ from django.urls import path
 
 from .team_role_views import TeamDataspaceRolesView
 from .views import (
+    DataspaceActivityView,
     DataspaceRoleGrantsView,
     DecideAccessRequestView,
     DecideApprovalView,
@@ -78,4 +79,5 @@ urlpatterns = [
         PublishableProductsView.as_view(),
         name="dataspace-publishable-products",
     ),
+    path("dataspace-activity/", DataspaceActivityView.as_view(), name="dataspace-activity"),
 ]

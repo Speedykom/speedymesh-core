@@ -1,15 +1,18 @@
 import logging
 from dataclasses import dataclass
+from datetime import datetime, time
+from urllib.parse import parse_qs, urlparse
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.dateparse import parse_date, parse_datetime
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from keycloak.exceptions import KeycloakGetError
 from rest_framework import status
-from rest_framework.pagination import PageNumberPagination
+from rest_framework.pagination import CursorPagination, PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -28,6 +31,7 @@ from utils.keycloak_auth import (
     get_recorded_team_admin_id,
 )
 
+from . import activity
 from .models import PublicationApprovalDecision
 
 # DATASPACE_MANAGER_ROLE is not used here; it stays importable from views for
@@ -47,6 +51,7 @@ from .serializers import (
     DATASPACE_ROLE_CHOICES,
     AccessRequestDecisionSerializer,
     ApprovalDecisionRequestSerializer,
+    DataspaceActivityPageSerializer,
     DataspaceRoleGrantSerializer,
     LivePublicationSerializer,
     ManualReviewToggleSerializer,
@@ -231,6 +236,7 @@ class DecideApprovalView(APIView):
                 "reason": reason,
                 "dataspace_id": publication.dataspace_id,
                 "revision": publication.revision,
+                "sovereign_tenant_id": str(publication.sovereign_tenant_id or ""),
             },
         )
 
@@ -338,6 +344,7 @@ class DecideApprovalView(APIView):
                 "dataspace_id": publication.dataspace_id,
                 "data_product_id": str(publication.data_product_id),
                 "sovereign_tenant": tenant.org_name,
+                "sovereign_tenant_id": str(tenant.id),
                 "decided_by": keycloak_user_id,
                 "action_type": ACTION_TYPE,
                 "reason": reason,
@@ -1251,6 +1258,10 @@ def _audit_publication_event(event_type, publication, keycloak_user_id, *, tenan
             "dataspace_id": publication.dataspace_id,
             "data_product_id": str(publication.data_product_id),
             "sovereign_tenant": tenant.org_name,
+            # The tenant's id, not its name: the activity list ties a deleted
+            # publication's rows to a tenant by it, and a name can be renamed
+            # or reused (SPEED-1468).
+            "sovereign_tenant_id": str(tenant.id),
             "status": publication.status,
             "revision": publication.revision if revision is None else revision,
             **extra,
@@ -2774,3 +2785,169 @@ class ManualReviewSwitchView(APIView):
         )
 
         return Response({"publication": PublicationDraftSerializer(publication).data})
+
+
+# ---------------------------------------------------------------------------
+# The tenant's dataspace activity (SPEED-1468)
+#
+# Read only: the tenant's dataspace audit rows in one list, for its
+# dataspace_user or dataspace_manager. Which rows belong to a tenant, and the
+# row shape shared with the generic audit trail (#1342), live in activity.py.
+# ---------------------------------------------------------------------------
+
+DATASPACE_ACTIVITY_READ_SCOPE = "dataspace-activity:read"
+
+
+class DataspaceActivityCursorPagination(CursorPagination):
+    page_size = 50
+    # The id breaks ties between rows recorded in the same instant, so a page
+    # boundary never repeats or skips one.
+    ordering = ("-timestamp", "-id")
+    page_size_query_param = "limit"
+    max_page_size = 200
+
+    def get_paginated_response(self, data):
+        next_link = self.get_next_link()
+        next_cursor = None
+        if next_link:
+            next_cursor = parse_qs(urlparse(next_link).query).get(self.cursor_query_param, [None])[0]
+        return Response({"items": data, "next_cursor": next_cursor})
+
+
+def _parse_since(value):
+    """An ISO 8601 date or date-time, aware; ``None`` when it is neither."""
+    try:
+        moment = parse_datetime(value)
+        if moment is None:
+            day = parse_date(value)
+            if day is None:
+                return None
+            moment = datetime.combine(day, time.min)
+    except ValueError:
+        return None
+    if timezone.is_naive(moment):
+        moment = timezone.make_aware(moment)
+    return moment
+
+
+class DataspaceActivityView(APIView):
+    """Lists the tenant's dataspace activity, newest first.
+
+    The tenant is read from the caller's organizations, direct or through a
+    team, as the transfers list reads it. Every filter narrows the tenant's
+    own rows, so a filter naming another tenant's publication finds nothing
+    rather than that tenant's rows.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated]
+    keycloak_scopes = {"GET": DATASPACE_ACTIVITY_READ_SCOPE}
+
+    @swagger_auto_schema(
+        operation_summary="List my tenant's dataspace activity",
+        tags=["Dataspace"],
+        operation_description=(
+            "Returns the caller's tenant's dataspace audit rows, newest first: dataspace role "
+            "grants, revocations and refusals in its organization; publication drafts, "
+            "submissions, withdrawals, team and organization decisions, revocations and "
+            "manual-review changes; decisions on received access requests; the connector's "
+            "negotiation, transfer, policy and catalogue events about the tenant's assets, from a "
+            "connector that serves the tenant; and the transfer worker's delivery events. "
+            "Connector events the access-request queue marked as ignored are left out, and so "
+            "are the connector's per-call Adapter API rows. Each row carries its time, type, "
+            "actor (the user's id and display name, `connector`, or `system` for the transfer worker), resource (type, id, and the "
+            "publication's id and product name when there is one) and a short summary; no "
+            "token, payload or other audit metadata is ever returned. Filter with `?type=`, "
+            "`?publication=` (a publication id) and `?since=` (an ISO 8601 date or date-time, "
+            "inclusive); a value that names nothing answers 400. Page with `?cursor=` (from "
+            "`next_cursor`) and `?limit=` (at most 200). The caller holds `dataspace_user` or "
+            "`dataspace_manager`."
+        ),
+        manual_parameters=[
+            openapi.Parameter(
+                "type",
+                openapi.IN_QUERY,
+                type=openapi.TYPE_STRING,
+                enum=list(activity.ACTIVITY_EVENT_TYPES),
+                required=False,
+            ),
+            openapi.Parameter("publication", openapi.IN_QUERY, type=openapi.TYPE_INTEGER, required=False),
+            openapi.Parameter(
+                "since", openapi.IN_QUERY, type=openapi.TYPE_STRING, format=openapi.FORMAT_DATETIME, required=False
+            ),
+            openapi.Parameter("cursor", openapi.IN_QUERY, type=openapi.TYPE_STRING, required=False),
+            openapi.Parameter("limit", openapi.IN_QUERY, type=openapi.TYPE_INTEGER, required=False),
+        ],
+        responses={
+            200: openapi.Response("Activity", DataspaceActivityPageSerializer),
+            400: "Unknown type, a publication that is not an id, or a since that is not a date",
+            403: "Caller holds no dataspace role, or their organization could not be resolved",
+        },
+    )
+    def get(self, request):
+        keycloak_user_id = get_current_user_id(request)
+        if not keycloak_user_id:
+            return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
+
+        denied = _require_dataspace_participant(request)
+        if denied is not None:
+            return denied
+
+        event_type = request.query_params.get("type")
+        if event_type and event_type not in activity.ACTIVITY_EVENT_TYPES:
+            return Response(
+                {"error": f"Invalid type. Must be one of: {', '.join(activity.ACTIVITY_EVENT_TYPES)}."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        publication = request.query_params.get("publication")
+        if publication and (not (publication.isascii() and publication.isdigit()) or int(publication) > 2**63 - 1):
+            return Response(
+                {"error": "Invalid publication. Must be a publication id."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        since_raw = request.query_params.get("since")
+        since = _parse_since(since_raw) if since_raw else None
+        if since_raw and since is None:
+            return Response(
+                {"error": "Invalid since. Must be an ISO 8601 date or date-time."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            keycloak_admin = get_keycloak_admin()
+            groups = _organization_groups(keycloak_admin, keycloak_user_id)
+        except Exception:
+            keycloak_admin, groups = None, None
+        if groups is None:
+            return Response(
+                {"error": "Your organization could not be resolved."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        # Only the caller's organizations that are sovereign tenants count:
+        # their group ids scope the role rows, their tenants everything else.
+        tenants, group_ids = [], set()
+        for group in groups.values():
+            # A group linked to more than one tenant is a data error; like the
+            # manager scope, it counts as none of the caller's tenants rather
+            # than showing either's rows.
+            if SovereignTenant.objects.filter(keycloak_group_id=str(group.get("id") or "-")).count() > 1:
+                continue
+            tenant = _sovereign_tenant_for_organization(group)
+            if tenant is None:
+                continue
+            tenants.append(tenant)
+            if group.get("id"):
+                group_ids.add(str(group["id"]))
+
+        scope = activity.TenantActivityScope(tenants, group_ids)
+        rows = scope.queryset()
+        if event_type:
+            rows = rows.filter(event_type=event_type)
+        if publication:
+            rows = scope.for_publication(rows, int(publication))
+        if since:
+            rows = rows.filter(timestamp__gte=since)
+
+        paginator = DataspaceActivityCursorPagination()
+        page = paginator.paginate_queryset(rows, request, view=self)
+        return paginator.get_paginated_response(activity.build_rows(page, scope, keycloak_admin))

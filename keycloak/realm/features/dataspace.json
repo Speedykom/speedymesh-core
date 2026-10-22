@@ -98,6 +98,11 @@
             "name": "dataspace-role:team-update",
             "iconUri": "",
             "displayName": "Grant or revoke the Dataspace User role for the members of one's own team"
+          },
+          {
+            "name": "dataspace-activity:read",
+            "iconUri": "",
+            "displayName": "List your organization's dataspace activity"
           }
         ],
         "policies": [
@@ -198,6 +203,17 @@
             "config": {
               "scopes": "[\"dataspace-access-request:decide\"]",
               "applyPolicies": "[\"dataspace_manager_policy\"]"
+            }
+          },
+          {
+            "name": "Dataspace Activity Reading",
+            "description": "Listing the tenant's dataspace activity, for its dataspace_user or dataspace_manager (AFFIRMATIVE: either role is enough). Read only; super_admin and organization_admin alone are excluded (SPEED-1468).",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"dataspace-activity:read\"]",
+              "applyPolicies": "[\"dataspace_user_policy\",\"dataspace_manager_policy\"]"
             }
           }
         ]

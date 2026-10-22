@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRouter } from 'next/router';
 import { useSelector } from 'react-redux';
 import { ErrorState } from './ui/ErrorState';
 import { selectIsServerUnavailable } from '@/common/redux/connectivitySlice';
@@ -9,7 +8,6 @@ const RECONNECT_LINGER_MS = 900;
 
 export const ServerUnavailableOverlay = () => {
   const { t } = useTranslation();
-  const router = useRouter();
   const isServerUnavailable = useSelector(selectIsServerUnavailable);
   const [isReconnecting, setIsReconnecting] = useState(false);
   const wasUnavailable = useRef(false);
@@ -44,8 +42,13 @@ export const ServerUnavailableOverlay = () => {
     }
   };
 
-  const handleGoBack = () => {
-    router.back();
+  // A full load rather than router.push: the overlay is driven by Redux state
+  // that only clears once a request succeeds, so a client-side navigation
+  // would leave it covering the home page.
+  const handleGoHome = () => {
+    if (typeof window !== 'undefined') {
+      window.location.assign('/');
+    }
   };
 
   return (
@@ -69,8 +72,8 @@ export const ServerUnavailableOverlay = () => {
         }
         onRetry={isReconnecting ? undefined : handleRetry}
         retryLabel={t('serverUnavailable.retry')}
-        onHome={isReconnecting ? undefined : handleGoBack}
-        homeLabel={t('serverUnavailable.back')}
+        onHome={isReconnecting ? undefined : handleGoHome}
+        homeLabel={t('serverUnavailable.home')}
       />
     </div>
   );

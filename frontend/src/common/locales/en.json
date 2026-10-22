@@ -4341,7 +4341,7 @@
     "title": "We can't reach the server",
     "description": "The connection to SpeedyMesh was lost. This is usually temporary — try again in a moment.",
     "retry": "Try again",
-    "back": "Go back",
+    "home": "Go to home",
     "reconnectingTitle": "Reconnecting…",
     "reconnectingDescription": "The server is answering again — finishing up."
   },

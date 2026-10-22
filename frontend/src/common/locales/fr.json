@@ -4341,7 +4341,7 @@
     "title": "Impossible de joindre le serveur",
     "description": "La connexion à SpeedyMesh a été perdue. C'est généralement temporaire — réessayez dans un instant.",
     "retry": "Réessayer",
-    "back": "Retour",
+    "home": "Aller à l'accueil",
     "reconnectingTitle": "Reconnexion…",
     "reconnectingDescription": "Le serveur répond à nouveau — finalisation en cours."
   },

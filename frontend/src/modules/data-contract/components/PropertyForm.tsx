@@ -1,11 +1,13 @@
+import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, X, Save, Check } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { isValidObjectOrPropertyName } from '@/common/utils/formValidators';
 import { LOGICAL_TYPES, AVAILABLE_CONSTRAINTS } from '../utils/constants';
 import { isDuplicatePropertyName } from '../utils/helpers';
 import type { Property } from '../interface';
 import Button from '@/common/components/ui/Button';
+import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 import Input from '@/common/components/ui/Input/Input';
 
 interface PropertyFormProps {
@@ -28,6 +30,19 @@ export const PropertyForm = ({
   existingProperties,
 }: PropertyFormProps) => {
   const { t } = useTranslation();
+  const formRef = useRef<HTMLTableRowElement>(null);
+  // The form stays open after a new property is added, so the next one can
+  // follow: the cursor goes back to the name box, and Cancel becomes Done.
+  const startCount = useRef(existingProperties.length);
+  const addedSome =
+    editingProperty === null && existingProperties.length > startCount.current;
+
+  useEffect(() => {
+    if (!addedSome) return;
+    formRef.current
+      ?.querySelector<HTMLInputElement>('[data-testid="dc-prop-name"]')
+      ?.focus();
+  }, [addedSome, existingProperties.length]);
 
   const toggleConstraint = (constraint: string) => {
     setNewProperty({
@@ -57,149 +72,144 @@ export const PropertyForm = ({
     setNewProperty({ name: '', logicalType: '', constraints: [] });
   };
 
+  const typeLabel = (v: string) =>
+    t(`dataContract.addDataContract.logicalTypes.${v}`);
+
+  const constraintLabel = (v: string) =>
+    t(
+      `dataContract.addDataContract.constraints.${v.toLowerCase().replace(/\s+/g, '')}`
+    );
+
   return (
-    <motion.div
-      className="mt-4 border border-hairline rounded-[8px] bg-white p-5 space-y-5"
-      initial={{ opacity: 0, y: -8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -8 }}
+    <motion.tr
+      ref={formRef}
+      className="bg-primary/5 align-top"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
+      data-testid="dc-prop-form"
     >
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <p className="text-[13px] font-semibold text-ink flex items-center gap-1.5">
-          <Plus className="w-3.5 h-3.5 text-primary" />
-          {editingProperty !== null
-            ? t('dataContract.addDataContract.sections.editProperty')
-            : t('dataContract.addDataContract.sections.addNewProperty')}
-        </p>
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={X}
-          aria-label={t('buttons.cancel')}
-          onClick={cancel}
-          data-testid="dc-prop-close"
+      <td className="w-8 px-1 py-3" />
+      <td className="px-4 py-3">
+        <Input
+          type="text"
+          aria-label={t('dataContract.addDataContract.labels.propertyName')}
+          value={newProperty.name}
+          onChange={(e) =>
+            setNewProperty({ ...newProperty, name: e.target.value })
+          }
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && isPropertyValid()) handleAddProperty();
+          }}
+          placeholder={
+            t('dataContract.addDataContract.placeholders.propertyName') || ''
+          }
+          inputClassName="py-1.5"
+          error={
+            newProperty.name && !nameValidation.isValid
+              ? nameValidation.errorMessage
+              : newProperty.name && isDuplicateName
+                ? t(
+                    'dataContract.addDataContract.formValidation.propertyNameDuplicate',
+                    { name: newProperty.name }
+                  )
+                : undefined
+          }
+          data-testid="dc-prop-name"
         />
-      </div>
-
-      {/* Property Name */}
-      <Input
-        type="text"
-        label={t('dataContract.addDataContract.labels.propertyName')}
-        value={newProperty.name}
-        onChange={(e) =>
-          setNewProperty({ ...newProperty, name: e.target.value })
-        }
-        placeholder={
-          t('dataContract.addDataContract.placeholders.propertyName') || ''
-        }
-        error={
-          newProperty.name && !nameValidation.isValid
-            ? nameValidation.errorMessage
-            : newProperty.name && isDuplicateName
-              ? t(
-                  'dataContract.addDataContract.formValidation.propertyNameDuplicate',
-                  {
-                    name: newProperty.name,
-                  }
-                )
-              : undefined
-        }
-        data-testid="dc-prop-name"
-      />
-
-      {/* Logical Type */}
-      <div>
-        <label className="block text-[13px] font-medium text-ink mb-2">
-          {t('dataContract.addDataContract.labels.logicalType')}
-        </label>
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
-          {LOGICAL_TYPES.map((type) => {
-            const TypeIcon = type.icon;
-            const isSelected = newProperty.logicalType === type.value;
+      </td>
+      <td className="px-4 py-3 w-[170px]">
+        <Dropdown
+          portal
+          size="sm"
+          className="w-full"
+          value={newProperty.logicalType || null}
+          onChange={(value) =>
+            setNewProperty({ ...newProperty, logicalType: value })
+          }
+          options={LOGICAL_TYPES.map((type) => ({
+            value: type.value,
+            label: typeLabel(type.value),
+          }))}
+          placeholder={t('dataContract.addDataContract.labels.logicalType')}
+          ariaLabel={t('dataContract.addDataContract.labels.logicalType')}
+          data-testid="dc-prop-type"
+        />
+      </td>
+      <td className="px-4 py-3">
+        <div className="flex flex-wrap items-center gap-1">
+          {(newProperty.constraints ?? []).map((value) => {
+            const info = AVAILABLE_CONSTRAINTS.find((c) => c.value === value);
             return (
-              <button
-                key={type.value}
-                type="button"
-                onClick={() =>
-                  setNewProperty({ ...newProperty, logicalType: type.value })
-                }
-                className={`flex items-center gap-1.5 px-2.5 py-2 rounded-[6px] border text-[12px] font-medium transition-colors ${
-                  isSelected
-                    ? 'border-primary bg-primary/8 text-primary'
-                    : 'border-hairline text-muted hover:border-primary hover:text-primary'
-                }`}
-                data-testid={`dc-prop-type-${type.value}`}
+              <span
+                key={value}
+                className={`inline-flex items-center gap-1 rounded-full py-0.5 pl-2 pr-1 text-xs font-medium text-white ${info?.color || 'bg-gray-400'}`}
+                data-testid={`dc-prop-constraint-${value}`}
               >
-                <div
-                  className={`w-4 h-4 rounded flex items-center justify-center flex-shrink-0 ${type.color}`}
+                {value}
+                <button
+                  type="button"
+                  onClick={() => toggleConstraint(value)}
+                  aria-label={`${t('buttons.delete')} ${constraintLabel(value)}`}
+                  className="rounded-full p-0.5 hover:bg-white/25"
                 >
-                  <TypeIcon className="w-2.5 h-2.5 text-white" />
-                </div>
-                {t(`dataContract.addDataContract.logicalTypes.${type.value}`)}
-                {isSelected && (
-                  <Check className="w-3 h-3 ml-auto flex-shrink-0" />
-                )}
-              </button>
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
             );
           })}
+          <Dropdown
+            portal
+            size="sm"
+            className="w-[150px]"
+            value={null}
+            onChange={toggleConstraint}
+            options={AVAILABLE_CONSTRAINTS.filter(
+              (c) => !newProperty.constraints?.includes(c.value)
+            ).map((c) => ({ value: c.value, label: constraintLabel(c.value) }))}
+            placeholder={t('dataContract.addDataContract.labels.constraints')}
+            ariaLabel={t('dataContract.addDataContract.labels.constraints')}
+            emptyMessage={t('dataContract.addDataContract.import.allAdded')}
+            data-testid="dc-prop-constraints"
+          />
         </div>
-      </div>
-
-      {/* Constraints */}
-      <div>
-        <label className="block text-[13px] font-medium text-ink mb-2">
-          {t('dataContract.addDataContract.labels.constraints')}
-        </label>
-        <div className="flex flex-wrap gap-2">
-          {AVAILABLE_CONSTRAINTS.map((constraint) => {
-            const ConstraintIcon = constraint.icon;
-            const isSelected = newProperty.constraints?.includes(
-              constraint.value
-            );
-            return (
-              <button
-                key={constraint.value}
-                type="button"
-                onClick={() => toggleConstraint(constraint.value)}
-                className={`flex items-center gap-1.5 px-3 h-[32px] rounded-[6px] border text-[12px] font-medium transition-colors ${
-                  isSelected
-                    ? 'border-primary bg-primary/8 text-primary'
-                    : 'border-hairline text-muted hover:border-primary hover:text-primary'
-                }`}
-                data-testid={`dc-prop-constraint-${constraint.value}`}
-              >
-                <div
-                  className={`w-4 h-4 rounded flex items-center justify-center flex-shrink-0 ${constraint.color}`}
-                >
-                  <ConstraintIcon className="w-2.5 h-2.5 text-white" />
-                </div>
-                {t(
-                  `dataContract.addDataContract.constraints.${constraint.value.toLowerCase().replace(/\s+/g, '')}`
-                )}
-                {isSelected && <Check className="w-3 h-3" />}
-              </button>
-            );
-          })}
+      </td>
+      <td className="px-4 py-3">
+        <div className="flex items-center justify-center gap-2">
+          <Button
+            variant="primary"
+            size="sm"
+            icon={Check}
+            aria-label={
+              editingProperty !== null ? t('buttons.update') : t('buttons.add')
+            }
+            title={
+              editingProperty !== null ? t('buttons.update') : t('buttons.add')
+            }
+            onClick={handleAddProperty}
+            disabled={!isPropertyValid()}
+            data-testid="dc-prop-save"
+          />
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={X}
+            aria-label={
+              addedSome
+                ? t('dataContract.addDataContract.buttons.done')
+                : t('buttons.cancel')
+            }
+            title={
+              addedSome
+                ? t('dataContract.addDataContract.buttons.done')
+                : t('buttons.cancel')
+            }
+            onClick={cancel}
+            data-testid="dc-prop-cancel"
+          />
         </div>
-      </div>
-
-      {/* Actions */}
-      <div className="flex gap-2 pt-1">
-        <Button
-          variant="primary"
-          icon={Save}
-          onClick={handleAddProperty}
-          disabled={!isPropertyValid()}
-          data-testid="dc-prop-save"
-        >
-          {editingProperty !== null ? t('buttons.update') : t('buttons.add')}
-        </Button>
-        <Button variant="neutral" onClick={cancel} data-testid="dc-prop-cancel">
-          {t('buttons.cancel')}
-        </Button>
-      </div>
-    </motion.div>
+      </td>
+    </motion.tr>
   );
 };

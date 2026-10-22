@@ -196,6 +196,8 @@ export interface ImportApplyPayload {
   properties: Property[];
   /** True when this apply replaced all existing columns (drop sample data). */
   replaceAll: boolean;
+  /** Columns of the file left out because they already exist (add mode). */
+  skippedCount?: number;
   schemaName?: string;
   physicalType?: string;
 }

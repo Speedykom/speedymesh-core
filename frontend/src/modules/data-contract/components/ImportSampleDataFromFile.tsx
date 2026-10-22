@@ -1,19 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-  Loader2,
-  Table2,
-  UploadCloud,
-  X,
-} from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Loader2, Table2, X } from 'lucide-react';
 import {
   UploadZone,
   type UploadZoneFile,
   type UploadZoneHandle,
 } from '@/common/components/ui/UploadZone';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 import { getUploadErrorMessage } from '@/common/utils/uploadError';
 import { useImportSchemaFileMutation } from '../data-contract';
 import {
@@ -44,7 +37,8 @@ interface ImportSampleDataFromFileProps {
  * This never touches the schema: the file's columns must exactly match the
  * schema already on the form (whether typed by hand or imported earlier) --
  * anything missing or extra is rejected with no partial application, so
- * example rows can never silently drift from the schema they describe. */
+ * example rows can never silently drift from the schema they describe. The
+ * file is read as soon as it is chosen. */
 export const ImportSampleDataFromFile: React.FC<
   ImportSampleDataFromFileProps
 > = ({ onApply, onCancel, existingProperties }) => {
@@ -91,6 +85,8 @@ export const ImportSampleDataFromFile: React.FC<
     setFile(chosen);
     setUploadError(null);
     setMismatch(null);
+    // No separate "upload" click: the file is read as soon as it is chosen.
+    void runUpload(chosen);
   };
 
   const handleDropRejected = () => {
@@ -98,17 +94,11 @@ export const ImportSampleDataFromFile: React.FC<
     setUploadError(t('dataContract.addDataContract.import.errors.invalidFile'));
   };
 
-  const handleUpload = async () => {
-    if (!file) {
-      setUploadError(
-        t('dataContract.addDataContract.import.errors.chooseFile')
-      );
-      return;
-    }
+  const runUpload = async (chosen: File) => {
     setUploadError(null);
     setMismatch(null);
     const formData = new FormData();
-    formData.append('uploadedFile', file);
+    formData.append('uploadedFile', chosen);
     try {
       const proposal = await importSchemaFile(formData).unwrap();
       // Exact match: "id" and "ID" are different fields (the real validation
@@ -141,7 +131,7 @@ export const ImportSampleDataFromFile: React.FC<
           .filter((w) => !isSchemaStructureWarning(w.code))
           .map((w) => translateImportWarning(w, t))
       );
-      setFileLabel(proposal.schema_name || file.name);
+      setFileLabel(proposal.schema_name || chosen.name);
       setStep('preview');
     } catch (err) {
       setUploadError(
@@ -161,95 +151,155 @@ export const ImportSampleDataFromFile: React.FC<
 
   return (
     <div
-      className="mt-4 border border-hairline rounded-[8px] bg-white p-5 space-y-5"
+      className="mt-4 space-y-5 border-t border-hairline pt-5"
       ref={panelRef}
     >
       {step === 'upload' && (
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <Table2 className="w-4 h-4 text-primary" />
+            <Table2 className="h-4 w-4 text-primary" />
             <p className="text-[13px] font-medium text-ink">
               {t('dataContract.addDataContract.import.sampleUploadTitle')}
             </p>
           </div>
-          <UploadZone
-            ref={uploadZoneRef}
-            accept={DATA_ACCEPT}
-            maxFiles={1}
-            files={uploadFiles}
-            onDropAccepted={handleFile}
-            onDropRejected={handleDropRejected}
-            onRemoveFile={() => clearUpload()}
-            idleLabel={t('dataContract.addDataContract.import.dataIdle')}
-            dragActiveLabel={t(
-              'dataContract.addDataContract.import.dataDragActive'
-            )}
-            helperText={t(
-              'dataContract.addDataContract.import.sampleDataHelper'
-            )}
-            actionLabel={t('dataContract.addDataContract.import.chooseFile')}
-            error={uploadError}
-          />
+          {!isImporting && (
+            <>
+              <UploadZone
+                ref={uploadZoneRef}
+                accept={DATA_ACCEPT}
+                maxFiles={1}
+                disabled={isImporting}
+                files={uploadFiles}
+                onDropAccepted={handleFile}
+                onDropRejected={handleDropRejected}
+                onRemoveFile={() => clearUpload()}
+                idleLabel={t('dataContract.addDataContract.import.dataIdle')}
+                dragActiveLabel={t(
+                  'dataContract.addDataContract.import.dataDragActive'
+                )}
+                helperText={t(
+                  'dataContract.addDataContract.import.sampleDataHelper'
+                )}
+                actionLabel={t(
+                  'dataContract.addDataContract.import.chooseFile'
+                )}
+                error={uploadError}
+              />
+              <div
+                className="flex flex-wrap items-center justify-center gap-2"
+                data-testid="dc-sample-import-formats"
+              >
+                {['CSV', 'JSON', 'NDJSON', 'Parquet', 'XLSX'].map((format) => (
+                  <span
+                    key={format}
+                    className="rounded-full border border-gray-200 bg-white px-3 py-1 text-[12px] font-medium text-muted"
+                  >
+                    {format}
+                  </span>
+                ))}
+              </div>
+            </>
+          )}
+
+          {isImporting && (
+            <div className="space-y-3" data-testid="dc-sample-import-reading">
+              <p className="flex items-center gap-2 text-[13px] text-muted">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {t('dataContract.addDataContract.import.readingHint')}
+                {file && (
+                  <span className="truncate font-medium text-ink">
+                    {file.name}
+                  </span>
+                )}
+              </p>
+              <div className="animate-pulse space-y-2" aria-hidden="true">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="h-9 rounded-[8px] bg-gray-100" />
+                ))}
+              </div>
+            </div>
+          )}
 
           {mismatch && (
-            <div
-              className="p-3 bg-red-50 border border-red-200 rounded-[8px] text-[12px] text-red-700 space-y-1"
-              data-testid="dc-sample-import-mismatch"
-            >
-              <p className="font-medium">
-                {t('dataContract.addDataContract.import.sampleMismatchTitle')}
-              </p>
-              {mismatch.missing.length > 0 && (
-                <p>
-                  {t(
-                    'dataContract.addDataContract.import.sampleMismatchMissing',
-                    { columns: mismatch.missing.join(', ') }
+            <InlineAlert
+              variant="error"
+              message={
+                <span
+                  className="block space-y-1"
+                  data-testid="dc-sample-import-mismatch"
+                >
+                  <span className="block font-medium">
+                    {t(
+                      'dataContract.addDataContract.import.sampleMismatchTitle'
+                    )}
+                  </span>
+                  {mismatch.missing.length > 0 && (
+                    <span className="block">
+                      {t(
+                        'dataContract.addDataContract.import.sampleMismatchMissing',
+                        { columns: mismatch.missing.join(', ') }
+                      )}
+                    </span>
                   )}
-                </p>
-              )}
-              {mismatch.extra.length > 0 && (
-                <p>
-                  {t(
-                    'dataContract.addDataContract.import.sampleMismatchExtra',
-                    { columns: mismatch.extra.join(', ') }
+                  {mismatch.extra.length > 0 && (
+                    <span className="block">
+                      {t(
+                        'dataContract.addDataContract.import.sampleMismatchExtra',
+                        { columns: mismatch.extra.join(', ') }
+                      )}
+                    </span>
                   )}
-                </p>
-              )}
-            </div>
+                </span>
+              }
+            />
           )}
 
-          {file && (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={handleUpload}
-                disabled={isImporting}
-                className="flex items-center gap-2 h-[34px] px-4 bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
-                data-testid="dc-sample-import-upload"
-              >
-                {isImporting ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <UploadCloud className="w-3.5 h-3.5" />
-                )}
-                {t('dataContract.addDataContract.import.uploadAndPreview')}
-              </button>
-            </div>
+          {(mismatch || uploadError) && file && !isImporting && (
+            <button
+              type="button"
+              onClick={() => clearUpload()}
+              className="h-[44px] rounded-[8px] border border-gray-200 px-4 text-[14px] font-medium text-ink transition-colors hover:border-primary hover:text-primary"
+              data-testid="dc-sample-import-try-another"
+            >
+              {t('dataContract.addDataContract.import.tryAnother')}
+            </button>
           )}
+
+          <div className="flex items-center justify-end gap-3 pt-1">
+            <button
+              type="button"
+              onClick={handleCancel}
+              className="flex h-[44px] min-w-[120px] items-center justify-center gap-2 rounded-[8px] border border-hairline px-5 text-[14px] font-medium text-muted transition-colors hover:bg-gray-50"
+              data-testid="dc-sample-import-cancel"
+            >
+              <X className="h-4 w-4" />
+              {t('buttons.cancel')}
+            </button>
+          </div>
         </div>
       )}
 
       {step === 'preview' && (
         <div className="space-y-4">
+          <div className="min-w-0" data-testid="dc-sample-import-summary">
+            <p className="truncate text-[15px] font-medium leading-tight text-ink">
+              {fileLabel}
+            </p>
+            <p className="text-[13px] text-muted">
+              {t('dataContract.addDataContract.import.sampleFound', {
+                count: previewRows.length,
+              })}
+            </p>
+          </div>
+
           {warnings.length > 0 && (
-            <details className="p-3 bg-amber-50 border border-amber-200 rounded-[8px] text-[12px] text-amber-800">
-              <summary className="flex items-center gap-2 cursor-pointer font-medium">
-                <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+            <details className="text-[12px] text-amber-800">
+              <summary className="cursor-pointer">
                 {t('dataContract.addDataContract.import.warningsTitle', {
                   count: warnings.length,
                 })}
               </summary>
-              <div className="space-y-1 mt-2 max-h-40 overflow-y-auto">
+              <div className="mt-1 max-h-32 space-y-1 overflow-y-auto">
                 {warnings.map((w, i) => (
                   <p key={i}>{w}</p>
                 ))}
@@ -257,51 +307,73 @@ export const ImportSampleDataFromFile: React.FC<
             </details>
           )}
 
-          <div className="flex items-center gap-2 p-3 bg-gray-50 rounded-[8px] text-[12px] text-ink/75">
-            <Table2 className="w-4 h-4 text-primary shrink-0" />
-            <span className="truncate">
-              {t('dataContract.addDataContract.import.sampleProposal', {
-                name: fileLabel,
-                count: previewRows.length,
-              })}
-            </span>
-          </div>
+          {previewRows.length > 0 && (
+            <details data-testid="dc-sample-import-preview-details">
+              <summary className="cursor-pointer text-[13px] text-muted hover:text-ink">
+                {t('dataContract.addDataContract.import.sampleShowRows')}
+              </summary>
+              <div className="mt-2">
+                <div
+                  className="overflow-x-auto rounded-[8px] border border-hairline"
+                  data-testid="dc-sample-import-preview"
+                >
+                  <table className="w-full text-[12px]">
+                    <thead className="bg-gray-50 text-muted">
+                      <tr>
+                        {existingProperties.map((p) => (
+                          <th
+                            key={p.name}
+                            className="whitespace-nowrap px-3 py-2 text-left font-medium"
+                          >
+                            {p.name}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-hairline">
+                      {previewRows.map((row, i) => (
+                        <tr key={i}>
+                          {existingProperties.map((p) => (
+                            <td
+                              key={p.name}
+                              className="max-w-[180px] truncate px-3 py-1.5 text-ink"
+                            >
+                              {String(row?.[p.name] ?? '')}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </details>
+          )}
 
-          <div className="flex items-center justify-between pt-1">
+          <div className="flex items-center justify-between gap-3 pt-1">
             <button
               type="button"
-              onClick={() => setStep('upload')}
-              className="text-[12px] text-muted hover:text-ink flex items-center gap-1"
+              onClick={() => {
+                clearUpload();
+                setStep('upload');
+              }}
+              className="flex h-[44px] items-center justify-center gap-2 rounded-[8px] border border-gray-200 bg-white px-4 text-[14px] font-medium text-muted transition-colors hover:bg-gray-50"
               data-testid="dc-sample-import-back"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="h-4 w-4" />
               {t('dataContract.addDataContract.import.back')}
             </button>
             <button
               type="button"
               onClick={handleApply}
               disabled={previewRows.length === 0}
-              className="flex items-center gap-2 h-[34px] px-4 bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
+              className="flex h-[44px] items-center justify-center gap-2 rounded-[8px] bg-primary px-5 text-[14px] font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
               data-testid="dc-sample-import-apply"
             >
-              <CheckCircle2 className="w-3.5 h-3.5" />
+              <CheckCircle2 className="h-4 w-4" />
               {t('dataContract.addDataContract.import.applySampleData')}
             </button>
           </div>
-        </div>
-      )}
-
-      {step === 'upload' && (
-        <div className="flex justify-end pt-1">
-          <button
-            type="button"
-            onClick={handleCancel}
-            className="flex items-center gap-2 h-[34px] px-4 border border-hairline hover:bg-gray-50 text-muted rounded-[6px] text-[13px] font-medium transition-colors"
-            data-testid="dc-sample-import-cancel"
-          >
-            <X className="w-3.5 h-3.5" />
-            {t('buttons.cancel')}
-          </button>
         </div>
       )}
     </div>

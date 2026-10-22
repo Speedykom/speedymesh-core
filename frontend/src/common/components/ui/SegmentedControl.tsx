@@ -12,7 +12,8 @@ interface SegmentedControlProps<V extends string = string> {
   onChange: (value: V) => void;
   /** Accessible name of the group, e.g. "Date range". */
   'aria-label': string;
-  size?: 'sm' | 'md';
+  /** `lg` matches a 44 px input (same height and border), for use in a toolbar next to one. */
+  size?: 'sm' | 'md' | 'lg';
   /**
    * `solid` (default) fills the selection with the primary colour; `soft` uses
    * a pale primary tint with primary text, for a toggle that sits beside a
@@ -87,7 +88,9 @@ export default function SegmentedControl<V extends string = string>({
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className={`inline-flex items-center overflow-hidden rounded-[8px] border border-tremor-border bg-white flex-shrink-0 ${className}`}
+      className={`inline-flex items-center overflow-hidden rounded-[8px] border bg-white flex-shrink-0 ${
+        size === 'lg' ? 'h-[44px] border-gray-200' : 'border-tremor-border'
+      } ${className}`}
     >
       {options.map((option, index) => {
         const active = option.value === value;
@@ -107,7 +110,9 @@ export default function SegmentedControl<V extends string = string>({
             className={`font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 ${
               size === 'sm'
                 ? 'px-2.5 py-1 text-[12px]'
-                : 'px-3.5 py-1.5 text-[13px]'
+                : size === 'lg'
+                  ? 'h-full px-4 text-[14px]'
+                  : 'px-3.5 py-1.5 text-[13px]'
             } ${
               active
                 ? tone === 'soft'

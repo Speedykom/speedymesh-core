@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Plus, FileText, Database, Table2, ShieldCheck } from 'lucide-react';
@@ -38,6 +38,7 @@ import { createEmptyQualityCheckDraft } from '../utils/quality-templates';
 import { BasicInfoForm } from '../components/BasicInfoForm';
 import { SchemaForm } from '../components/SchemaForm';
 import { DummyDataTableForm } from '../components/DummyDataTableForm';
+import { useSampleImportUndo } from '../components/useSampleImportUndo';
 import { QualityCheckForm } from '../components/QualityCheckForm';
 import Button from '@/common/components/ui/Button';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
@@ -211,6 +212,7 @@ export const AddDataContract = ({
   };
 
   const handleAddProperty = () => {
+    const wasEditing = editingProperty !== null;
     if (editingProperty !== null) {
       setFormData((prev) => ({
         ...prev,
@@ -232,7 +234,8 @@ export const AddDataContract = ({
       }));
     }
     setNewProperty({ name: '', logicalType: '', constraints: [] });
-    setIsAddingProperty(false);
+    // Editing closes the form; adding keeps it open for the next property.
+    setIsAddingProperty(!wasEditing);
   };
 
   const removeProperty = (index: number) => {
@@ -272,7 +275,28 @@ export const AddDataContract = ({
   // never touches example data (that's a separate action, see
   // handleImportSampleData below), but replacing every column still
   // invalidates any sample rows keyed to the old ones.
+  // What the form held before the last import, so "Undo" can put it back.
+  const importUndoRef = useRef<{
+    schema: typeof formData.schema;
+    dummyRows: typeof dummyRows;
+    dummyDataErrors: typeof dummyDataErrors;
+  } | null>(null);
+
+  const handleUndoImport = () => {
+    const before = importUndoRef.current;
+    if (!before) return;
+    importUndoRef.current = null;
+    setFormData((prev) => ({ ...prev, schema: before.schema }));
+    setDummyRows(before.dummyRows);
+    setDummyDataErrors(before.dummyDataErrors);
+  };
+
   const handleImportSchema = (payload: ImportApplyPayload) => {
+    importUndoRef.current = {
+      schema: formData.schema,
+      dummyRows,
+      dummyDataErrors,
+    };
     const appliedProperties = payload.replaceAll
       ? payload.properties
       : [...formData.schema.properties, ...payload.properties];
@@ -305,7 +329,29 @@ export const AddDataContract = ({
   // Apply example rows imported from a file into the Sample Data step. The
   // import panel already rejected any file whose columns don't exactly
   // match the schema, so this only ever writes into existing columns.
+  // What the sample rows were before the last import, for "Undo".
+  const sampleUndo = useSampleImportUndo<{
+    rows: typeof dummyRows;
+    errors: typeof dummyDataErrors;
+  }>();
+
   const applySampleRows = (rows: Record<string, any>[]) => {
+    sampleUndo.save({ rows: dummyRows, errors: dummyDataErrors }, rows.length);
+    setDummyRows(rows);
+    revalidateDummyRows(rows, formData.schema.properties);
+  };
+
+  const handleUndoSampleImport = () => {
+    const before = sampleUndo.take();
+    if (!before) return;
+    setDummyRows(before.rows);
+    setDummyDataErrors(before.errors);
+  };
+
+  // A new order for the same rows: checked again, because the checks name
+  // rows by their place.
+  const reorderSampleRows = (rows: Record<string, any>[]) => {
+    sampleUndo.end();
     setDummyRows(rows);
     revalidateDummyRows(rows, formData.schema.properties);
   };
@@ -516,6 +562,7 @@ export const AddDataContract = ({
     fieldName: string,
     value: any
   ) => {
+    sampleUndo.end();
     const updatedRows = [...dummyRows];
     updatedRows[rowIndex] = { ...updatedRows[rowIndex], [fieldName]: value };
     setDummyRows(updatedRows);
@@ -535,10 +582,12 @@ export const AddDataContract = ({
   };
 
   const addDummyRow = () => {
+    sampleUndo.end();
     if (dummyRows.length < 10) setDummyRows([...dummyRows, {}]);
   };
 
   const removeDummyRow = (index: number) => {
+    sampleUndo.end();
     const updatedRows = dummyRows.filter((_, i) => i !== index);
     setDummyRows(updatedRows.length > 0 ? updatedRows : [{}]);
     const allErrors = new Set<string>();
@@ -670,6 +719,7 @@ export const AddDataContract = ({
   return (
     <>
       <EntityModal
+        size="lg"
         isOpen={panelState}
         onClose={handleClosePanel}
         title={t('dataContract.addDataContract.title')}
@@ -745,6 +795,11 @@ export const AddDataContract = ({
               handleAddProperty={handleAddProperty}
               removeProperty={removeProperty}
               handleImportSchema={handleImportSchema}
+              handleUndoImport={handleUndoImport}
+              onSchemaEditedAfterImport={() => {
+                importUndoRef.current = null;
+              }}
+              onContinue={isStepValid(1) ? nextStep : undefined}
             />
           </div>
         )}
@@ -761,6 +816,10 @@ export const AddDataContract = ({
               addDummyRow={addDummyRow}
               removeDummyRow={removeDummyRow}
               handleImportSampleData={handleImportSampleData}
+              handleUndoSampleImport={handleUndoSampleImport}
+              onReorderRows={reorderSampleRows}
+              importedRowCount={sampleUndo.importedCount}
+              onDismissImportNotice={sampleUndo.dismiss}
             />
           </div>
         )}

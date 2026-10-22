@@ -10,13 +10,24 @@ import { ChevronRight } from 'lucide-react';
  * a thick amber or red top border. Has no effect on the `bar` variant, which
  * already carries its own coloured left border.
  */
-export type StatCardTone = 'default' | 'positive' | 'warning' | 'danger';
+export type StatCardTone =
+  | 'default'
+  | 'positive'
+  | 'warning'
+  | 'danger'
+  | 'amber'
+  | 'rose';
 
 const TONE_SURFACE: Record<StatCardTone, string> = {
   default: 'bg-white border-hairline',
   positive: 'bg-primary-50 border-primary/40',
   warning: 'bg-white border-hairline border-t-[3px] border-t-warning',
   danger: 'bg-white border-hairline border-t-[3px] border-t-danger',
+  // The design review's own tints: a pale amber card with an amber top line
+  // (denials) and a pale rose card with a rose top line (cost).
+  amber:
+    'bg-warning-surface border-hairline border-t-[3px] border-t-warning-accent',
+  rose: 'bg-cost-surface border-hairline border-t-[3px] border-t-cost-accent',
 };
 
 interface BaseProps {

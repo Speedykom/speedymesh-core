@@ -13,6 +13,12 @@ interface SegmentedControlProps<V extends string = string> {
   /** Accessible name of the group, e.g. "Date range". */
   'aria-label': string;
   size?: 'sm' | 'md';
+  /**
+   * `solid` (default) fills the selection with the primary colour; `soft` uses
+   * a pale primary tint with primary text, for a toggle that sits beside a
+   * solid range selector.
+   */
+  tone?: 'solid' | 'soft';
   className?: string;
 }
 
@@ -30,6 +36,7 @@ export default function SegmentedControl<V extends string = string>({
   onChange,
   'aria-label': ariaLabel,
   size = 'md',
+  tone = 'solid',
   className = '',
 }: SegmentedControlProps<V>) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -103,7 +110,9 @@ export default function SegmentedControl<V extends string = string>({
                 : 'px-3.5 py-1.5 text-[13px]'
             } ${
               active
-                ? 'bg-primary text-white'
+                ? tone === 'soft'
+                  ? 'bg-primary-50 text-primary'
+                  : 'bg-primary text-white'
                 : 'bg-white text-muted hover:bg-gray-50'
             }`}
           >

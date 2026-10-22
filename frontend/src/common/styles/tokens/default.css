@@ -84,4 +84,28 @@
   --color-status-dot-success: 5 150 105; /* #059669 */
   --color-status-dot-warning: 217 119 6; /* #d97706 */
   --color-status-dot-danger: 220 38 38; /* #dc2626 */
+
+  /* Flat semantic tokens, same values the other
+     deployment themes already define. Without them the utilities that consume them
+     (bg-surface-muted, text-fg-muted, border-border, bg-warning-muted ...)
+     resolve to an invalid colour on this theme. */
+  --color-surface: 255 255 255; /* #ffffff */
+  --color-surface-muted: 243 244 246; /* #f3f4f6 */
+  --color-fg: 17 24 39; /* #111827, Tailwind gray-900 */
+  --color-fg-muted: 55 65 81; /* #374151, Tailwind gray-700 */
+  --color-fg-subtle: 107 114 128; /* #6b7280, Tailwind gray-500 */
+  --color-border: 229 231 235; /* #e5e7eb, Tailwind gray-200 */
+  --color-border-strong: 209 213 219; /* #d1d5db, Tailwind gray-300 */
+  --color-focus-ring: 86 160 154; /* #56a09a, this theme's primary */
+  --color-warning-muted: 255 251 235; /* #fffbeb, Tailwind amber-50 */
+  --color-danger-muted: 254 242 242; /* #fef2f2, Tailwind red-50 */
+
+  /* Soft and accent colours for status tiles and cards. */
+  --color-warning-soft: 254 243 199; /* #fef3c7, pale-yellow icon tile */
+  --color-warning-surface: 255 253 247; /* #fffdf7, Denial rate card */
+  --color-warning-accent: 252 211 77; /* #fcd34d, Denial rate top accent */
+  --color-cost: 225 29 72; /* #e11d48, Total cost icon */
+  --color-cost-soft: 255 241 242; /* #fff1f2, Total cost icon tile */
+  --color-cost-surface: 255 250 250; /* #fffafa, Total cost card */
+  --color-cost-accent: 253 164 175; /* #fda4af, Total cost top accent */
 }

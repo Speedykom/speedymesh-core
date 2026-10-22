@@ -128,6 +128,22 @@ module.exports = {
         'danger-muted': {
           DEFAULT: c('danger-muted'),
         },
+        // Soft and accent colours for status tiles and cards.
+        'warning-soft': {
+          DEFAULT: c('warning-soft'),
+        },
+        'warning-surface': {
+          DEFAULT: c('warning-surface'),
+        },
+        'warning-accent': {
+          DEFAULT: c('warning-accent'),
+        },
+        cost: {
+          DEFAULT: c('cost'),
+          soft: c('cost-soft'),
+          surface: c('cost-surface'),
+          accent: c('cost-accent'),
+        },
 
         // Flat semantic tokens. Deliberately not scale()d --
         // these name a role (a surface, a border, a text weight), not a hue

@@ -15,6 +15,13 @@ interface TooltipState {
   closestSeries: number;
 }
 
+/** A labelled colour marker drawn in the upper-right corner of the plot. */
+export interface ChartLegendItem {
+  key: string;
+  labelKey: string;
+  color: string;
+}
+
 export interface ChartAnnotation {
   /** Index into `months` where the marker is drawn. */
   index: number;
@@ -28,6 +35,8 @@ interface GrowthChartProps {
   isLoading?: boolean;
   /** Optional dashed vertical marker, e.g. "counting method changed here". */
   annotation?: ChartAnnotation;
+  /** Optional corner legend over the plot, in addition to the one below it. */
+  legend?: ChartLegendItem[];
   /** Formats y-axis values and tooltip values for the chart's unit. */
   formatValue?: (value: number) => string;
 }
@@ -37,6 +46,7 @@ export default function GrowthChart({
   series,
   isLoading,
   annotation,
+  legend,
   formatValue = (value) => String(value),
 }: GrowthChartProps) {
   const { t, i18n } = useTranslation();
@@ -376,6 +386,24 @@ export default function GrowthChart({
     <div>
       <div ref={wrapRef} className="w-full relative">
         <svg ref={svgRef} className="block" />
+
+        {legend && legend.length > 0 && (
+          <ul className="absolute right-3 top-1 z-10 m-0 list-none rounded-lg border border-border bg-surface px-2.5 py-1.5 shadow-sm">
+            {legend.map((item) => (
+              <li
+                key={item.key}
+                className="flex items-center gap-1.5 text-[11px] font-medium text-fg-muted"
+              >
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 flex-shrink-0 rounded-full"
+                  style={{ backgroundColor: item.color }}
+                />
+                {t(item.labelKey)}
+              </li>
+            ))}
+          </ul>
+        )}
 
         {tooltip !== null && (
           <div

@@ -53,6 +53,8 @@ from .serializers import (
     ApprovalDecisionRequestSerializer,
     DataspaceActivityPageSerializer,
     DataspaceRoleGrantSerializer,
+    DataspaceTransferPageSerializer,
+    DataspaceTransferSerializer,
     LivePublicationSerializer,
     ManualReviewToggleSerializer,
     PendingPublicationSerializer,
@@ -2785,6 +2787,192 @@ class ManualReviewSwitchView(APIView):
         )
 
         return Response({"publication": PublicationDraftSerializer(publication).data})
+
+
+# ---------------------------------------------------------------------------
+# The tenant's outgoing transfers (SPEED-1467)
+#
+# Read only: the transfers the worker moves forward (SPEED-1289) for the
+# tenant's own publications, for its dataspace_user or dataspace_manager. A
+# transfer with no publication cannot be tied to a tenant and is never shown,
+# and data the tenant received stays at the connector's sink (ADR §8).
+# ---------------------------------------------------------------------------
+
+DATASPACE_TRANSFER_READ_SCOPE = "dataspace-transfer:read"
+
+
+class TransfersPagination(PageNumberPagination):
+    """Pages of the tenant's transfers, newest first.
+
+    The same page size, cap and response shape as the review history
+    (SPEED-1508), so the screens page every dataspace list the same way. A
+    page past the end is served as the last page rather than a 404: a refetch
+    while transfers come and go must not turn into a load error, and a page
+    that is not a number is the first page.
+    """
+
+    page_size = 20
+    page_size_query_param = "page_size"
+    max_page_size = 100
+
+    def get_page_number(self, request, paginator):
+        page_number = super().get_page_number(request, paginator)
+        if page_number in self.last_page_strings:
+            return paginator.num_pages
+        try:
+            page_number = int(page_number)
+        except (TypeError, ValueError):
+            return 1
+        return min(max(page_number, 1), paginator.num_pages)
+
+    def get_paginated_response(self, data):
+        return Response(
+            {
+                "count": self.page.paginator.count,
+                "page": self.page.number,
+                "page_size": self.page.paginator.per_page,
+                "next": self.get_next_link(),
+                "previous": self.get_previous_link(),
+                "results": data,
+            }
+        )
+
+
+def _consumer_names(transfers):
+    """The consumer's organization name for each transfer, from its access request.
+
+    A transfer only carries the consumer's DID. The access request of the same
+    publication, connector and agreement (SPEED-1291) records the organization
+    the consumer named, when it named one; the latest such request wins. One
+    query for the whole page, keyed the way the received-requests queue keys
+    its transfers. The connector's client id is only matched here, never
+    returned.
+    """
+    if not transfers:
+        return {}
+    requests = (
+        DataspaceAccessRequest.objects.filter(
+            publication_id__in={transfer.publication_id for transfer in transfers},
+            connector_client_id__in={transfer.connector_client_id for transfer in transfers},
+            agreement_id__in={transfer.agreement_id for transfer in transfers},
+        )
+        .exclude(requester_org="")
+        .order_by("requested_at", "id")
+        .values_list("publication_id", "connector_client_id", "agreement_id", "requester_org")
+    )
+    return {
+        (publication_id, client_id, agreement_id): name for publication_id, client_id, agreement_id, name in requests
+    }
+
+
+class DataspaceTransfersView(APIView):
+    """Lists the transfers made from the tenant's publications, newest first.
+
+    The tenant is read from the caller's organizations, direct or through a
+    team, as drafting reads it: a dataspace_user is usually in a team's group
+    only, so direct membership alone would show them nothing. The scope is
+    applied in the query, so a filter naming another tenant's publication
+    finds nothing rather than that tenant's transfers.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated]
+    keycloak_scopes = {"GET": DATASPACE_TRANSFER_READ_SCOPE}
+    pagination_class = TransfersPagination
+
+    @swagger_auto_schema(
+        operation_summary="List the transfers made from my tenant's publications",
+        tags=["Dataspace"],
+        operation_description=(
+            "Returns the transfers made from the caller's tenant's publications, newest first. "
+            "Each row carries the transfer id (its provider PID), the publication and its data "
+            "product's name, the state, the consumer's DID and organization name (from its "
+            "access request, or null), the agreement id, the data plane, the target's host, the "
+            "bytes transferred, when it was created, started and completed, and the error code "
+            "(one of a fixed list, empty unless the transfer failed or was terminated). The full "
+            "target URL, the rest of the target and options (including the token reference), the "
+            "connector's client id and the Idempotency-Key are never returned. Filter with "
+            "`?publication=` and `?state=`; a value that names nothing answers 400. Paginated: "
+            "`page` (from 1) and `page_size` (default 20, max 100); a page past the end is the "
+            "last page. The caller holds `dataspace_user` or `dataspace_manager`."
+        ),
+        manual_parameters=[
+            openapi.Parameter("publication", openapi.IN_QUERY, type=openapi.TYPE_INTEGER, required=False),
+            openapi.Parameter(
+                "state",
+                openapi.IN_QUERY,
+                type=openapi.TYPE_STRING,
+                enum=list(DataspaceTransfer.State.values),
+                required=False,
+            ),
+            openapi.Parameter("page", openapi.IN_QUERY, description="Page number, from 1", type=openapi.TYPE_INTEGER),
+            openapi.Parameter(
+                "page_size",
+                openapi.IN_QUERY,
+                description="Rows per page (default 20, max 100)",
+                type=openapi.TYPE_INTEGER,
+            ),
+        ],
+        responses={
+            200: openapi.Response("A page of transfers", DataspaceTransferPageSerializer()),
+            400: "Unknown state or a publication that is not an id",
+            403: "Caller holds no dataspace role, or their organization could not be resolved",
+        },
+    )
+    def get(self, request):
+        keycloak_user_id = get_current_user_id(request)
+        if not keycloak_user_id:
+            return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
+
+        if not _caller_roles(request) & {DATASPACE_MANAGER_ROLE, DATASPACE_USER_ROLE}:
+            return Response(
+                {"error": "You do not hold a dataspace role for any tenant."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        # A filter value that names nothing answers 400 rather than an empty
+        # list (or, for a non-numeric publication, a server error).
+        state = request.query_params.get("state")
+        if state and state not in DataspaceTransfer.State.values:
+            return Response(
+                {"error": f"Invalid state. Must be one of: {', '.join(DataspaceTransfer.State.values)}."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        publication = request.query_params.get("publication")
+        if publication and (not (publication.isascii() and publication.isdigit()) or int(publication) > 2**63 - 1):
+            return Response(
+                {"error": "Invalid publication. Must be a publication id."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            groups = _organization_groups(get_keycloak_admin(), keycloak_user_id)
+        except Exception:
+            groups = None
+        if groups is None:
+            return Response(
+                {"error": "Your organization could not be resolved."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        group_ids = {str(group.get("id")) for group in groups.values() if group.get("id")}
+        group_names = {str(group.get("name")) for group in groups.values() if group.get("name")}
+
+        # Filtering on the tenant's publications also leaves out every
+        # transfer with no publication.
+        tenant_publications = DataspacePublication.objects.filter(_tenant_scope_q(group_ids, group_names))
+        transfers = DataspaceTransfer.objects.filter(publication__in=tenant_publications).select_related(
+            "publication__data_product"
+        )
+        if state:
+            transfers = transfers.filter(state=state)
+        if publication:
+            transfers = transfers.filter(publication_id=int(publication))
+
+        transfers = transfers.order_by("-created_at", "-provider_pid")
+
+        paginator = self.pagination_class()
+        page = paginator.paginate_queryset(transfers, request, view=self)
+        serializer = DataspaceTransferSerializer(page, many=True, context={"consumer_names": _consumer_names(page)})
+        return paginator.get_paginated_response(serializer.data)
 
 
 # ---------------------------------------------------------------------------

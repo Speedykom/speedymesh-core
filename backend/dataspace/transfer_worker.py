@@ -44,6 +44,8 @@ from .views import (
 
 logger = logging.getLogger(__name__)
 
+ErrorCode = DataspaceTransfer.ErrorCode
+
 # Waits between attempts: three attempts in total.
 RETRY_WAITS_SECONDS = (5, 30)
 
@@ -149,11 +151,11 @@ def recover_interrupted(now=None):
         if transfer.updated_at >= cutoff:
             continue
         transfer.mark_failed(
-            "WORKER_INTERRUPTED",
+            ErrorCode.WORKER_INTERRUPTED,
             "The transfer was interrupted before it finished. Request a new transfer.",
             now,
         )
-        _audit(transfer, DataspaceTransfer.State.FAILED, error_code="WORKER_INTERRUPTED", attempts=0)
+        _audit(transfer, DataspaceTransfer.State.FAILED, error_code=ErrorCode.WORKER_INTERRUPTED, attempts=0)
         recovered += 1
     return recovered
 
@@ -180,8 +182,8 @@ def _check_publication(transfer):
     ):
         return
     if publication is not None and publication.status == DataspacePublication.Status.REVOKED:
-        raise TransferTerminated("ASSET_REVOKED", "The publication was revoked before the data was sent.")
-    raise TransferTerminated("ASSET_NOT_PUBLISHED", "The publication is no longer published.")
+        raise TransferTerminated(ErrorCode.ASSET_REVOKED, "The publication was revoked before the data was sent.")
+    raise TransferTerminated(ErrorCode.ASSET_NOT_PUBLISHED, "The publication is no longer published.")
 
 
 def _check_pseudonymization(transfer):
@@ -199,7 +201,7 @@ def _check_pseudonymization(transfer):
     if applied_rules.get("pseudonymization_applied") is False:
         return
     raise TransferFailed(
-        "PSEUDONYMIZATION_UNSUPPORTED",
+        ErrorCode.PSEUDONYMIZATION_UNSUPPORTED,
         "The transfer asks for pseudonymization, which this adapter does not apply. Nothing was sent.",
     )
 
@@ -210,31 +212,31 @@ def _prepare(transfer):
     try:
         files = exports.list_parquet_files(product.owner_id, product.name)
     except Exception:
-        raise TransferFailed("DATA_NOT_FOUND", "The data could not be read.") from None
+        raise TransferFailed(ErrorCode.DATA_NOT_FOUND, "The data could not be read.") from None
     if not files:
-        raise TransferFailed("DATA_NOT_FOUND", "The published data product has no data file.")
+        raise TransferFailed(ErrorCode.DATA_NOT_FOUND, "The published data product has no data file.")
     if len(files) > 1:
         raise TransferFailed(
-            "MULTIPLE_DATA_FILES", "The data product has more than one data file. Part of it is never sent."
+            ErrorCode.MULTIPLE_DATA_FILES, "The data product has more than one data file. Part of it is never sent."
         )
 
     max_bytes = settings.DATASPACE_TRANSFER_MAX_BYTES
     format_hint = (transfer.options or {}).get("format_hint") or DEFAULT_FORMAT
     if format_hint not in FORMATS:
-        raise TransferFailed("CONVERSION_FAILED", "The requested format is not supported.")
+        raise TransferFailed(ErrorCode.CONVERSION_FAILED, "The requested format is not supported.")
 
     try:
         size = exports.object_size(files[0])
     except Exception:
-        raise TransferFailed("DATA_NOT_FOUND", "The data could not be read.") from None
+        raise TransferFailed(ErrorCode.DATA_NOT_FOUND, "The data could not be read.") from None
     # Converting a Parquet file does not make it smaller, so a file already over the limit never gets read.
     if size > max_bytes:
-        raise TransferFailed("PAYLOAD_TOO_LARGE", "The data is larger than the transfer limit.")
+        raise TransferFailed(ErrorCode.PAYLOAD_TOO_LARGE, "The data is larger than the transfer limit.")
 
     try:
         parquet_data = exports.read_object(files[0])
     except Exception:
-        raise TransferFailed("DATA_NOT_FOUND", "The data could not be read.") from None
+        raise TransferFailed(ErrorCode.DATA_NOT_FOUND, "The data could not be read.") from None
 
     export_format = FORMATS[format_hint]
     if export_format is None:
@@ -244,10 +246,10 @@ def _prepare(transfer):
             body, _ = exports.convert_parquet_to_format(parquet_data, export_format)
         except Exception:
             raise TransferFailed(
-                "CONVERSION_FAILED", "The data could not be converted to the requested format."
+                ErrorCode.CONVERSION_FAILED, "The data could not be converted to the requested format."
             ) from None
     if len(body) > max_bytes:
-        raise TransferFailed("PAYLOAD_TOO_LARGE", "The data is larger than the transfer limit.")
+        raise TransferFailed(ErrorCode.PAYLOAD_TOO_LARGE, "The data is larger than the transfer limit.")
     return body, format_hint
 
 
@@ -271,7 +273,7 @@ def _token_for(transfer):
         return None
     token = get_credential_resolver().resolve(target.get("auth_token_ref"))
     if not token:
-        raise TransferFailed("TARGET_NOT_ALLOWED", "No credential is available for the target.")
+        raise TransferFailed(ErrorCode.TARGET_NOT_ALLOWED, "No credential is available for the target.")
     return token
 
 
@@ -289,7 +291,7 @@ def _send(transfer, body, content_type, digest_b64, sleep, heartbeat):
                 private_hosts=settings.DATASPACE_TRANSFER_PRIVATE_TARGET_HOSTS,
             )
         except TargetNotAllowed as exc:
-            raise TransferFailed("TARGET_NOT_ALLOWED", str(exc), attempts) from None
+            raise TransferFailed(ErrorCode.TARGET_NOT_ALLOWED, str(exc), attempts) from None
         try:
             headers = _headers(transfer, content_type, digest_b64, _token_for(transfer))
         except TransferFailed as exc:
@@ -305,9 +307,11 @@ def _send(transfer, body, content_type, digest_b64, sleep, heartbeat):
         if outcome == transfer_sender.DELIVERED:
             return attempts
         if outcome == transfer_sender.REJECTED:
-            raise TransferFailed("TARGET_REJECTED", f"The target answered with status {result.status}.", attempts)
+            raise TransferFailed(
+                ErrorCode.TARGET_REJECTED, f"The target answered with status {result.status}.", attempts
+            )
         if attempts > len(RETRY_WAITS_SECONDS):
-            raise TransferFailed("TARGET_UNREACHABLE", "The target could not be reached.", attempts)
+            raise TransferFailed(ErrorCode.TARGET_UNREACHABLE, "The target could not be reached.", attempts)
         sleep(RETRY_WAITS_SECONDS[attempts - 1])
 
 
@@ -353,13 +357,13 @@ def process(transfer, sleep=time.sleep, heartbeat=lambda: None):
     try:
         _deliver(transfer, sleep, heartbeat)
     except TargetNotAllowed as exc:
-        _finish(transfer, TransferFailed("TARGET_NOT_ALLOWED", str(exc)))
+        _finish(transfer, TransferFailed(ErrorCode.TARGET_NOT_ALLOWED, str(exc)))
     except TransferFailed as exc:
         _finish(transfer, exc)
     except Exception as exc:
         # Only the type is logged: the text of an exception can carry a path, an address or a token.
         logger.error("transfer worker error exception_type=%s", exc.__class__.__name__)
-        _finish(transfer, TransferFailed("INTERNAL_ERROR", "The transfer could not be completed."))
+        _finish(transfer, TransferFailed(ErrorCode.INTERNAL_ERROR, "The transfer could not be completed."))
 
 
 def _finish(transfer, error):

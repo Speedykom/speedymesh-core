@@ -95,6 +95,11 @@
             "displayName": "Grant or revoke a tenant's dataspace roles"
           },
           {
+            "name": "dataspace-transfer:read",
+            "iconUri": "",
+            "displayName": "List the transfers made from your organization's dataspace publications"
+          },
+          {
             "name": "dataspace-role:team-update",
             "iconUri": "",
             "displayName": "Grant or revoke the Dataspace User role for the members of one's own team"
@@ -203,6 +208,17 @@
             "config": {
               "scopes": "[\"dataspace-access-request:decide\"]",
               "applyPolicies": "[\"dataspace_manager_policy\"]"
+            }
+          },
+          {
+            "name": "Dataspace Transfer Reading",
+            "description": "Listing the transfers made from the tenant's publications, for its dataspace_user or dataspace_manager (AFFIRMATIVE: either role is enough). Read only; super_admin and organization_admin alone are excluded (SPEED-1467).",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"dataspace-transfer:read\"]",
+              "applyPolicies": "[\"dataspace_user_policy\",\"dataspace_manager_policy\"]"
             }
           },
           {

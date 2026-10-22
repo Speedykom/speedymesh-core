@@ -195,6 +195,33 @@ class DataspaceTransfer(models.Model):
         S3 = "S3"
         FHIR_PUSH = "FHIR-PUSH"
 
+    class ErrorCode(models.TextChoices):
+        """Every ``error_code`` a FAILED or TERMINATED transfer can carry.
+
+        The screens map each code to their own translated sentence, so this
+        is the agreed list (SPEED-1467): the worker raises these members, never
+        a bare string. The label is the plain English meaning. Not set as the
+        field's ``choices``, so adding a code needs no migration; a new code
+        needs a translation on the screens too.
+        """
+
+        ASSET_NOT_PUBLISHED = "ASSET_NOT_PUBLISHED", "The publication is no longer published."
+        ASSET_REVOKED = "ASSET_REVOKED", "The publication was revoked before the data was sent."
+        CONVERSION_FAILED = "CONVERSION_FAILED", "The data could not be converted to the requested format."
+        DATA_NOT_FOUND = "DATA_NOT_FOUND", "The data could not be read."
+        INTERNAL_ERROR = "INTERNAL_ERROR", "The transfer could not be completed."
+        MULTIPLE_DATA_FILES = "MULTIPLE_DATA_FILES", "The data product has more than one data file."
+        PAYLOAD_TOO_LARGE = "PAYLOAD_TOO_LARGE", "The data is larger than the transfer limit."
+        PSEUDONYMIZATION_UNSUPPORTED = (
+            "PSEUDONYMIZATION_UNSUPPORTED",
+            "The transfer asks for pseudonymization, which is not applied. Nothing was sent.",
+        )
+        TARGET_NOT_ALLOWED = "TARGET_NOT_ALLOWED", "The target is not allowed, or no credential is available for it."
+        TARGET_REJECTED = "TARGET_REJECTED", "The target refused the data."
+        TARGET_UNREACHABLE = "TARGET_UNREACHABLE", "The target could not be reached."
+        TERMINATED = "TERMINATED", "The transfer was cancelled before it finished."
+        WORKER_INTERRUPTED = "WORKER_INTERRUPTED", "The transfer was interrupted before it finished."
+
     # States in which the transfer has reached a terminal outcome.
     TERMINAL_STATES = frozenset({State.COMPLETED, State.FAILED, State.TERMINATED})
 
@@ -301,7 +328,7 @@ class DataspaceTransfer(models.Model):
             update_fields=["error_code", "error_reason", "error_occurred_at"],
         )
 
-    def mark_terminated(self, reason, when, code="TERMINATED"):
+    def mark_terminated(self, reason, when, code=ErrorCode.TERMINATED):
         self.error_code = code
         self.error_reason = reason
         self.error_occurred_at = when

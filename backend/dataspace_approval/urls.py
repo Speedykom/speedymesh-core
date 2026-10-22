@@ -4,6 +4,7 @@ from .team_role_views import TeamDataspaceRolesView
 from .views import (
     DataspaceActivityView,
     DataspaceRoleGrantsView,
+    DataspaceTransfersView,
     DecideAccessRequestView,
     DecideApprovalView,
     DecideTeamReviewView,
@@ -79,5 +80,6 @@ urlpatterns = [
         PublishableProductsView.as_view(),
         name="dataspace-publishable-products",
     ),
+    path("dataspace-transfers/", DataspaceTransfersView.as_view(), name="dataspace-transfers"),
     path("dataspace-activity/", DataspaceActivityView.as_view(), name="dataspace-activity"),
 ]

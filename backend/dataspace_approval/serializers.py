@@ -1,4 +1,5 @@
 from collections.abc import Mapping
+from urllib.parse import urlsplit
 
 from django.db.models import Prefetch
 from rest_framework import serializers
@@ -648,6 +649,90 @@ class ManualReviewToggleSerializer(_StrictSerializer):
     """Switch a live publication's manual review on or off. Strict body."""
 
     enabled = serializers.BooleanField()
+
+
+# ---------------------------------------------------------------------------
+# The tenant's outgoing transfers (SPEED-1467)
+# ---------------------------------------------------------------------------
+
+
+class _TransferPublicationSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    product_name = serializers.CharField(source="data_product.name")
+
+
+class DataspaceTransferSerializer(serializers.ModelSerializer):
+    """A transfer made from one of the tenant's publications (SPEED-1467).
+
+    Read only, and deliberately narrow. Of the target only the host is shown:
+    the full URL, the rest of ``target`` and ``options`` can carry a path, a
+    bucket or the bearer token's reference (``auth_token_ref``), and the
+    connector's client id and the Idempotency-Key are the connector's own
+    plumbing. None of them is ever returned.
+
+    The error is a code from ``DataspaceTransfer.ErrorCode`` only, which the
+    screens translate. The stored reason is left out: some reasons quote the
+    target guard's refusal, which can name the target.
+    """
+
+    id = serializers.UUIDField(source="provider_pid", read_only=True)
+    publication = _TransferPublicationSerializer(read_only=True)
+    consumer_name = serializers.SerializerMethodField(
+        help_text="The consumer's organization, as its access request named it, or null when it named none."
+    )
+    target_host = serializers.SerializerMethodField(
+        help_text="The host the data is delivered to, or null when the target names no endpoint (S3)."
+    )
+    error_code = serializers.ChoiceField(
+        choices=[("", "No error"), *DataspaceTransfer.ErrorCode.choices],
+        read_only=True,
+        help_text="Why the transfer failed or was terminated; empty otherwise.",
+    )
+
+    class Meta:
+        model = DataspaceTransfer
+        fields = [
+            "id",
+            "publication",
+            "state",
+            "consumer_did",
+            "consumer_name",
+            "agreement_id",
+            "data_plane",
+            "target_host",
+            "bytes_transferred",
+            "created_at",
+            "started_at",
+            "completed_at",
+            "error_code",
+        ]
+        read_only_fields = fields
+
+    def get_consumer_name(self, transfer):
+        names = self.context.get("consumer_names") or {}
+        return names.get((transfer.publication_id, transfer.connector_client_id, transfer.agreement_id))
+
+    def get_target_host(self, transfer):
+        target = transfer.target if isinstance(transfer.target, Mapping) else {}
+        endpoint = target.get("endpoint")
+        if not isinstance(endpoint, str):
+            return None
+        try:
+            # hostname leaves out any userinfo, port, path and query.
+            return urlsplit(endpoint).hostname
+        except ValueError:
+            return None
+
+
+class DataspaceTransferPageSerializer(serializers.Serializer):
+    """One page of the transfers list, for the Swagger schema only."""
+
+    count = serializers.IntegerField(help_text="Transfers matching the filters, across every page.")
+    page = serializers.IntegerField()
+    page_size = serializers.IntegerField()
+    next = serializers.URLField(allow_null=True)
+    previous = serializers.URLField(allow_null=True)
+    results = DataspaceTransferSerializer(many=True)
 
 
 class _ActivityActorSerializer(serializers.Serializer):

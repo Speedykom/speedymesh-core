@@ -1762,6 +1762,12 @@
     "run": "Exécuter",
     "status": "Statut",
     "task": "Tâche",
+    "steps": {
+      "load": "Charger le pipeline",
+      "run": "Traiter les données",
+      "save": "Enregistrer les données pour l'analyse",
+      "show": "Rendre les données disponibles dans les tableaux de bord"
+    },
     "taskOrder": "Ordre de la tâche",
     "errorLoadingHistory": "Échec du chargement de l'historique d'exécution.",
     "executionHistory": "Historique d'exécution",

@@ -30,6 +30,7 @@ import { DagRun } from '@/modules/process/interface';
 import Pagination from '@/common/components/ui/Pagination';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import CopyLogsButton from './CopyLogsButton';
+import { executionStepKey } from '../../utils/execution-steps';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import Button from '@/common/components/ui/Button';
 import { Status } from '@/common/components/ui/Status';
@@ -120,6 +121,14 @@ const formatScheduleLabel = (interval: any): string => {
 const statusLabel = (t: TFunction, state: string | null | undefined) =>
   state ? t(`dataProduct.status.${state}`, { defaultValue: state }) : undefined;
 
+// The plain name of a step, or its own name when nobody has given it one.
+const stepLabel = (t: TFunction, taskId: string) => {
+  const key = executionStepKey(taskId);
+  return key
+    ? t(`dataProductExecution.steps.${key}`, { defaultValue: taskId })
+    : taskId;
+};
+
 // ─── TaskLogsPanel ───────────────────────────────────────────────────────────
 
 function TaskLogsPanel({
@@ -160,7 +169,8 @@ function TaskLogsPanel({
       <div className="flex items-center justify-between px-3 py-2 border-b border-gray-700">
         <span className="text-xs font-mono text-gray-400">
           {t('dataProductExecution.logDetails') || 'Log — '}
-          {taskId}
+          {stepLabel(t, taskId)}
+          {executionStepKey(taskId) && ` (${taskId})`}
         </span>
         {log && <CopyLogsButton logs={log} />}
       </div>
@@ -328,8 +338,11 @@ function ExecutionRow({
                       <td className="px-6 py-2.5 text-gray-400 text-xs">
                         {i + 1}
                       </td>
-                      <td className="px-4 py-2.5 font-medium text-gray-700">
-                        {task.task_id}
+                      <td
+                        className="px-4 py-2.5 font-medium text-gray-700"
+                        title={task.task_id}
+                      >
+                        {stepLabel(t, task.task_id)}
                       </td>
                       <td className="px-4 py-2.5">
                         <Status

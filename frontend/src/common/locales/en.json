@@ -1762,6 +1762,12 @@
     "run": "Run",
     "status": "Status",
     "task": "Task",
+    "steps": {
+      "load": "Load the pipeline",
+      "run": "Process the data",
+      "save": "Save the data for analysis",
+      "show": "Make the data available in dashboards"
+    },
     "taskOrder": "Task Order",
     "errorLoadingHistory": "Failed to load execution history.",
     "executionHistory": "Execution History",

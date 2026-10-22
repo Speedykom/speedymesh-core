@@ -26,8 +26,11 @@ and leaves the grant in place, an unreachable governance service denies with a
 retryable error. Gate 5's personal opt-in and gate 7's product access deny
 until they exist (``mcp.gates``). With ``MCP_ENABLED`` off every MCP claim is
 refused (gate 1). Every refusal is audited; a failed audit write raises, so
-the call is refused all the same (ADR §6). Requests that do not claim to be
-MCP are untouched.
+the call is refused all the same (ADR §6). Refusals that carry no verified MCP
+service credential are limited per caller address before they are audited
+(SPEED-1444, ``mcp.refusal_limit``): over ``MCP_REFUSAL_RATE`` they get a 429
+and one summary row per window instead of a row each. Requests that do not
+claim to be MCP are untouched.
 """
 
 import logging
@@ -47,7 +50,7 @@ from ai_fabric.client import AIGovernanceError
 from ai_fabric.service_auth import FabricServiceJWTAuthentication
 from ai_fabric.services import evaluate_feature_access
 
-from . import gates
+from . import gates, refusal_limit
 from .audit import audit_refused_call, grant_uuid
 from .facade import Facade
 from .store import is_mcp_token
@@ -98,6 +101,12 @@ REFUSALS = {
         "The MCP grant store is unavailable, please retry.",
     ),
     "fabric_unavailable": (503, "AI_GOVERNANCE_UNAVAILABLE", "Agent access could not be confirmed, please retry."),
+    # Refused claims over MCP_REFUSAL_RATE from one caller (SPEED-1444, mcp.refusal_limit).
+    refusal_limit.RATE_LIMITED: (
+        429,
+        "MCP_REFUSALS_RATE_LIMITED",
+        "Too many refused MCP calls from this address, please retry later.",
+    ),
     # Gate 5, the user's own switch, and gate 7 (mcp.gates): deny until they exist.
     "user_not_opted_in": (403, "USER_OPT_OUT", "You have not switched on agent access for your account."),
     "agent_access_denied": (403, "AGENT_ACCESS_DENIED", "Agents may not access this data."),
@@ -328,16 +337,34 @@ class MCPSessionResolverMiddleware:
 
     @staticmethod
     def _refuse(request, reason, *, grant_ref=None, grant=None, principal=None):
-        status, code, message = REFUSALS[reason]
+        if principal is None:
+            # Nothing proves the MCP server sent it: count it per caller before
+            # anything is written (SPEED-1444). A refusal carrying the server's
+            # verified credential is never limited.
+            address = refusal_limit.caller_address(request)
+            admission = refusal_limit.admit(address)
+            if not admission.audit:
+                if admission.summary:
+                    refusal_limit.audit_rate_limited(
+                        request=request, address=address, retry_after=admission.retry_after
+                    )
+                response = MCPSessionResolverMiddleware._response(request, refusal_limit.RATE_LIMITED)
+                response["Retry-After"] = str(admission.retry_after)
+                return response
         # Raises on a failed write (ADR §6): the call is then refused with a 500
         # rather than answered without its audit row.
         audit_refused_call(reason=reason, request=request, grant_ref=grant_ref, grant=grant, principal=principal)
+        return MCPSessionResolverMiddleware._response(request, reason)
+
+    @staticmethod
+    def _response(request, reason):
+        status, code, message = REFUSALS[reason]
         response = JsonResponse(
             {
                 "code": code,
                 "message": message,
                 "request_id": getattr(request, "request_id", None),
-                "retryable": status == 503,
+                "retryable": status in (429, 503),
             },
             status=status,
         )

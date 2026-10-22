@@ -4,7 +4,8 @@ With ``MCP_ENABLED`` on, Core refuses to start rather than serve agents from a
 configuration that cannot protect their tokens: the issuer must be an https
 origin (http only on a loopback host, for local runs), and ``AEAD_KEY`` must
 be a valid key, because the Keycloak tokens of every grant are encrypted with
-it. Off, the default, nothing is checked.
+it. Off, the default, only ``MCP_REFUSAL_RATE`` is checked (SPEED-1444): the
+resolver limits refused MCP claims whether or not MCP is on.
 """
 
 from urllib.parse import urlsplit
@@ -15,9 +16,15 @@ from django.core.exceptions import ImproperlyConfigured
 from utils.aead import key_is_valid
 
 from .oauth import LOOPBACK_HOSTS
+from .refusal_limit import parse_rate
 
 
 def check_settings() -> None:
+    try:
+        # Checked even while MCP is off: the resolver refuses MCP claims then too.
+        parse_rate(settings.MCP_REFUSAL_RATE)
+    except ValueError as exc:
+        raise ImproperlyConfigured(str(exc)) from None
     if not settings.MCP_ENABLED:
         return
     if not settings.MCP_PUBLIC_URL:

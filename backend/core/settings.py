@@ -688,6 +688,13 @@ MCP_SERVICE_SCOPE = "mcp:introspect"
 # grant needs). Empty until the first tools land (SPEED-1361), so every call is
 # refused; mcp.resolver excludes exempt and self-authenticating paths anyway.
 MCP_ALLOWED_ENDPOINTS: list[tuple[str, str, str]] = []
+# Refused MCP claims without a verified MCP service credential, per caller
+# address and fixed window (SPEED-1444, mcp.refusal_limit): up to this many are
+# audited one by one, the rest of the window gets 429 and one summary row. DRF
+# rate notation; mcp.checks refuses to start with an invalid value.
+MCP_REFUSAL_RATE = env.str("MCP_REFUSAL_RATE", default="60/min")
+# The caller's address as nginx sends it to Core (the /api/mcp zones' rule); REMOTE_ADDR when absent.
+MCP_CALLER_ADDR_HEADER = "HTTP_X_SPEEDYMESH_CALLER_ADDR"
 # AI Fabric feature evaluated at consent (SPEED-1356); unconfigured denies.
 MCP_FABRIC_FEATURE_ID = "mcp"
 MCP_ADMIN_ROLE = "super_admin"

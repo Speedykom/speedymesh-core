@@ -1,3 +1,4 @@
+import copy
 import logging
 import re
 from urllib.parse import urlsplit
@@ -96,25 +97,30 @@ def _repoint_pipelines(user_id, connection, old_base_url, base_url):
     # pipeline imports this app, so it is imported here, not at the top.
     from pipeline.connection_address import repoint_pipelines
 
+    moved, failed, repoint_failed = [], [], False
     try:
         moved, failed = repoint_pipelines(connection, base_url)
     except Exception:
         logger.exception("Could not move the pipelines of connection %s to its new address", connection.id)
-        return
-    if moved or failed:
-        audit_logger.log_event(
-            event_type="CONNECTION_ADDRESS_CHANGED",
-            resource_type="connection",
-            resource_id=connection.id,
-            user_id=user_id,
-            metadata={
-                "connection": connection.name,
-                "from_host": urlsplit(old_base_url or "").netloc,
-                "to_host": urlsplit(base_url).netloc,
-                "pipelines_moved": moved,
-                "pipelines_failed": failed,
-            },
-        )
+        repoint_failed = True
+    # The address changed either way, so it is always recorded, also when no
+    # pipeline used it or moving them failed.
+    metadata = {
+        "connection": connection.name,
+        "from_host": urlsplit(old_base_url or "").netloc,
+        "to_host": urlsplit(base_url).netloc,
+        "pipelines_moved": moved,
+        "pipelines_failed": failed,
+    }
+    if repoint_failed:
+        metadata["repoint_failed"] = True
+    audit_logger.log_event(
+        event_type="CONNECTION_ADDRESS_CHANGED",
+        resource_type="connection",
+        resource_id=connection.id,
+        user_id=user_id,
+        metadata=metadata,
+    )
 
 
 class ConnectionTypesView(APIView):
@@ -239,6 +245,10 @@ class ConnectionDetailView(APIView):
         connector = get_connector(connection.connector_type)
         if connector is None:
             return _error("This connection type is no longer supported.", status.HTTP_400_BAD_REQUEST)
+        # Who may move the address or the team is decided on the connection as it
+        # was loaded: a scope change in the same request must not choose the team
+        # whose administrator is asked.
+        as_loaded = copy.copy(connection)
 
         try:
             if "name" in request.data:
@@ -247,6 +257,13 @@ class ConnectionDetailView(APIView):
                 scope, team_id, team_name = _resolve_scope(request.data, teams)
                 if connection.scope == Connection.SCOPE_TEAM and scope == Connection.SCOPE_USER:
                     raise ValueError("A team connection cannot be made personal. Create a personal copy instead.")
+                moves_team = connection.scope == Connection.SCOPE_TEAM and team_id != connection.team_id
+                if moves_team and not services.may_change_address(user_id, as_loaded):
+                    return _error(
+                        "Only the person who created this connection or the team's administrator can move it to "
+                        "another team, because the team's pipelines use it.",
+                        status.HTTP_403_FORBIDDEN,
+                    )
                 connection.scope, connection.team_id, connection.team_name = scope, team_id, team_name
             submitted = dict(request.data.get("values") or {})
             saved = services.values_of(connection)
@@ -267,7 +284,7 @@ class ConnectionDetailView(APIView):
         new_base_url = config.get("base_url")
         address_changed = bool(new_base_url) and new_base_url != old_base_url
         if address_changed:
-            refusal = _refuse_address_change(user_id, connection, new_base_url)
+            refusal = _refuse_address_change(user_id, as_loaded, new_base_url)
             if refusal is not None:
                 return refusal
 

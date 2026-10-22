@@ -8,12 +8,13 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from keycloak import KeycloakAdmin, KeycloakOpenID, KeycloakOpenIDConnection, KeycloakUMA
-from keycloak.exceptions import KeycloakGetError, KeycloakPostError, raise_error_from_response
+from keycloak.exceptions import KeycloakError, KeycloakGetError, KeycloakPostError, raise_error_from_response
 from keycloak.uma_permissions import Resource, Scope
 
 from core.user_id import get_current_user_id as get_current_user_id_thread
 from core.user_id import get_current_user_name
 from data_product.models import DataProduct
+from utils.keycloak_directory_sync import is_service_account
 
 logger = logging.getLogger(__name__)
 
@@ -341,6 +342,74 @@ def get_all_teams_admins():
 def get_all_orgs():
     keycloak_admin = get_keycloak_admin()
     return [g for g in keycloak_admin.get_groups() if g.get("name") != GOVERNANCE_GROUP]
+
+
+class IncompleteUserReadError(Exception):
+    """The users read from Keycloak do not match Keycloak's own user count.
+
+    Offset pages shift when a user is deleted (or added) during the walk, so a
+    user can be skipped. A caller that removes whatever is missing from the list
+    must not act on such a read."""
+
+
+def get_all_users(page_size=100):
+    """Every user of the realm. ``get_users`` returns one page only (Keycloak's
+    default is small), so this walks the pages until a short one comes back.
+
+    ``users_count()`` is read before and after the walk, and both must equal the
+    number of users read; otherwise ``IncompleteUserReadError`` is raised. A count
+    taken only afterwards would agree with a walk that skipped a user because one
+    was deleted mid-walk. Without search parameters neither ``get_users`` nor
+    ``users_count`` includes client service accounts (checked against Keycloak
+    25.0.5), so the numbers are comparable."""
+    keycloak_admin = get_keycloak_admin()
+    count_before = keycloak_admin.users_count()
+    users = []
+    first = 0
+    while True:
+        page = keycloak_admin.get_users({"first": first, "max": page_size})
+        users.extend(page)
+        if len(page) < page_size:
+            break
+        first += page_size
+    count_after = keycloak_admin.users_count()
+    if not (count_before == len(users) == count_after):
+        raise IncompleteUserReadError(
+            f"read {len(users)} users from Keycloak, which reported {count_before} before and {count_after} after; "
+            "users were added or removed during the read, run the sync again"
+        )
+    return users
+
+
+class UserConfirmationError(Exception):
+    """Keycloak could not say whether a user still exists (unreachable, not
+    authorized, or a server error), so the removal is not proven."""
+
+
+def confirm_users_gone(user_ids):
+    """Check with Keycloak that none of ``user_ids`` exists any more, one request
+    each. Only a 404 proves a user is gone (a client service account is not
+    mirrored, so it counts as gone too). A user that still exists means the list
+    it was missing from was incomplete: ``IncompleteUserReadError``. Anything
+    else that stops Keycloak answering raises ``UserConfirmationError``."""
+    try:
+        keycloak_admin = get_keycloak_admin()
+        for user_id in user_ids:
+            try:
+                user = keycloak_admin.get_user(user_id)
+            except KeycloakGetError as error:
+                if error.response_code == 404:
+                    continue
+                raise
+            if is_service_account(user):
+                continue
+            logger.error("%d users missing from the Keycloak read still exist in Keycloak", len(user_ids))
+            raise IncompleteUserReadError(
+                f"{len(user_ids)} users missing from the Keycloak read still exist there, so the read was incomplete; "
+                "run the sync again"
+            )
+    except KeycloakError as error:
+        raise UserConfirmationError(str(error)) from error
 
 
 def get_all_org_admins():

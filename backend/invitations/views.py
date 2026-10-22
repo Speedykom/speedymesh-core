@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 
 from utils.audit_logger import audit_logger
 from utils.keycloak_auth import get_current_user_id, get_keycloak_admin
+from utils.keycloak_directory_sync import upsert_user
 from utils.usernames import is_reserved_username
 
 from .models import INVITATION_EXPIRY_DAYS, UserInvitation
@@ -20,6 +21,24 @@ from .serializers import UserInvitationSerializer
 from .smtp import is_smtp_configured
 
 logger = logging.getLogger(__name__)
+
+
+def _mirror_user(keycloak_admin, user_id):
+    """Copy a just-created Keycloak account into the local User table.
+
+    Best-effort: the account already exists in Keycloak, so a local failure is
+    logged and never fails the request. The row is then repaired by the next
+    ``manage.py sync_keycloak_directory`` run. Only the exception type is logged,
+    like the rest of this module, because the message of a database error can
+    carry the user's email.
+    """
+    if not user_id:
+        return
+    try:
+        upsert_user(keycloak_admin.get_user(user_id))
+    except Exception as error:
+        logger.error("Failed to mirror user %s locally error_type=%s", user_id, type(error).__name__)
+
 
 ROLE_INVITE_PERMISSIONS = {
     "super_admin": ["organization_admin"],
@@ -802,6 +821,11 @@ class InvitationAcceptView(APIView):
                 {"error": "Failed to create account. Please try again."},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
+        # The account exists now. Mirror it here, after the handler above and not
+        # inside the try: that handler deletes the Keycloak user and releases the
+        # invitation, so a local database error must never reach it.
+        _mirror_user(keycloak_admin, user_id)
 
         if invitation.invited_role == "team_admin" and user_id:
             audit_logger.log_event(

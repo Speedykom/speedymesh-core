@@ -204,6 +204,7 @@ INSTALLED_APPS = [
     "access_request",
     "badge_counts",
     "organization",
+    "users",
     "policy_team",
     "data_lineage",
     "audit_log",

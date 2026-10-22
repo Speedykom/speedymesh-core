@@ -1,3 +1,5 @@
+import base64
+import json
 import logging
 import os
 
@@ -33,7 +35,34 @@ class KeycloakImpersonationMiddleware:
         _thread_locals.keycloak_sessions = []
 
 
-def get_auth_token(requested_subject=None):
+class ImpersonationSubjectMismatch(Exception):
+    """The exchange answered with a token that names somebody other than the expected user."""
+
+
+def unverified_token_subject(access_token):
+    """The ``sub`` claim of a token Keycloak itself just issued to this process, or None.
+
+    Not a verification of the token: it came straight from the token endpoint,
+    and what is checked is that it names the person the exchange was asked for.
+    """
+    try:
+        payload = access_token.split(".")[1]
+        claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+    except (AttributeError, IndexError, ValueError, TypeError):
+        return None
+    subject = claims.get("sub") if isinstance(claims, dict) else None
+    return subject if isinstance(subject, str) else None
+
+
+def get_auth_token(requested_subject=None, expected_sub=None):
+    """Exchange for a token of ``requested_subject`` (default: the current user).
+
+    Keycloak resolves ``requested_subject`` as a username before a user id, so a
+    user named like somebody else's id would capture that exchange. With
+    ``expected_sub`` the returned access token must carry exactly that ``sub``;
+    otherwise the session is released and ImpersonationSubjectMismatch raised.
+    Without it nothing changes.
+    """
     keycloak = get_keycloak_openid()
     subject = requested_subject or get_current_user_name()
     tokens = keycloak.token(
@@ -46,6 +75,9 @@ def get_auth_token(requested_subject=None):
     sessions = getattr(_thread_locals, "keycloak_sessions", [])
     sessions.append(tokens["refresh_token"])
     _thread_locals.keycloak_sessions = sessions
+    if expected_sub is not None and unverified_token_subject((tokens or {}).get("access_token")) != expected_sub:
+        release_auth_token(tokens)
+        raise ImpersonationSubjectMismatch("The impersonation token does not represent the expected subject")
     return tokens
 
 

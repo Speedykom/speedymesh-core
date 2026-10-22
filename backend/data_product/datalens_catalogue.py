@@ -12,9 +12,9 @@ from uuid import UUID
 from django.core.exceptions import ValidationError
 from keycloak.exceptions import KeycloakPostError
 
-from core.keycloak_impersonation import get_auth_token, release_auth_token
+from core.keycloak_impersonation import get_auth_token, release_auth_token, unverified_token_subject
 from data_contract.models import DataContract
-from utils.keycloak_auth import DataProductScope, get_keycloak_openid
+from utils.keycloak_auth import DataProductScope, get_keycloak_admin, get_keycloak_openid
 from utils.minio import client
 
 from .datalens_superset import DataLensPublishError
@@ -248,29 +248,16 @@ def _uma_scopes_by_product(keycloak_openid, access_token: str, username: str) ->
     return scopes_by_product
 
 
-def _unverified_token_subject(access_token: str) -> str | None:
-    """The ``sub`` claim of a token Keycloak itself just issued to this process.
-
-    Not a verification of the token: it came straight from the token endpoint,
-    and what is checked is that it names the person the exchange was asked for.
-    """
-    try:
-        payload = access_token.split(".")[1]
-        claims = json.loads(_b64url_decode(payload))
-    except (IndexError, ValueError, TypeError):
-        return None
-    subject = claims.get("sub") if isinstance(claims, dict) else None
-    return subject if isinstance(subject, str) else None
-
-
 def datalens_subject_access_scopes(subject: str, product_ids: Iterable[str]) -> dict[str, str | None]:
     """Current DataLens scope (OWN/EDIT/CONSUME) of ``subject`` on each product.
 
-    ``subject`` is the stable Keycloak user id. One impersonation answers the
-    whole list, and it is refused unless the token it yields names exactly that
-    subject, so a lookup can never be answered for somebody else. A product the
-    subject cannot use (revoked, view-only, no Keycloak resource) maps to None.
-    Any failure to decide raises DataLensPublishError for the whole call, so a
+    ``subject`` is the stable Keycloak user id. The impersonation asks Keycloak
+    for the subject's real username, never the id: Keycloak resolves the
+    requested subject as a username first, so an id could be captured by a user
+    named like it. One impersonation answers the whole list, and it is refused
+    unless the token it yields names exactly that subject, so a lookup can never
+    be answered for somebody else. A product the subject cannot use (revoked,
+    view-only, no Keycloak resource) maps to None. Any failure to decide raises DataLensPublishError for the whole call, so a
     product that was not checked is never reported as inaccessible.
     """
     unique_ids = list(dict.fromkeys(str(product_id) for product_id in product_ids))
@@ -279,7 +266,10 @@ def datalens_subject_access_scopes(subject: str, product_ids: Iterable[str]) -> 
     tokens = None
     try:
         try:
-            tokens = get_auth_token(requested_subject=subject)
+            username = get_keycloak_admin().get_user(subject).get("username")
+            if not isinstance(username, str) or not username.strip():
+                raise ValueError("The Keycloak user has no username to exchange for")
+            tokens = get_auth_token(requested_subject=username)
             access_token = str((tokens or {}).get("access_token") or "").strip()
             if not access_token:
                 raise ValueError("Keycloak token exchange did not return an access token")
@@ -291,7 +281,7 @@ def datalens_subject_access_scopes(subject: str, product_ids: Iterable[str]) -> 
                 "SpeedyMesh could not verify the user's current data product access.",
                 503,
             ) from exc
-        if _unverified_token_subject(access_token) != subject:
+        if unverified_token_subject(access_token) != subject:
             logger.error("The impersonation token does not represent the requested DataLens subject")
             raise DataLensPublishError(
                 "DATALENS_SUBJECT_MISMATCH",

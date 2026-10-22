@@ -14,7 +14,7 @@ from rest_framework.views import APIView
 from utils.audit_logger import audit_logger
 from utils.keycloak_auth import get_current_user_id, get_keycloak_admin
 from utils.keycloak_directory_sync import SyncAlreadyRunning, mirror_team, upsert_user
-from utils.usernames import is_reserved_username
+from utils.usernames import is_reserved_username, is_uuid_shaped_username
 
 from .models import INVITATION_EXPIRY_DAYS, UserInvitation
 from .serializers import UserInvitationSerializer
@@ -715,6 +715,12 @@ class InvitationAcceptView(APIView):
         if is_reserved_username(username):
             return Response(
                 {"error": "This username is reserved and cannot be used."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if is_uuid_shaped_username(username):
+            return Response(
+                {"error": "This username cannot be used: it must not look like a user ID."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

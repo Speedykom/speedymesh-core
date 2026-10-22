@@ -13,7 +13,7 @@ from typing import Any
 
 import requests
 
-from core.keycloak_impersonation import get_auth_token
+from core.keycloak_impersonation import ImpersonationSubjectMismatch, get_auth_token
 from supersets.views import SupersetAPI
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_uma
 
@@ -998,11 +998,23 @@ class SupersetChartClient:
 
 
 class SupersetUserTokenAPI:
-    def __init__(self, requested_subject: str):
+    def __init__(self, requested_subject: str, expected_sub: str | None = None):
         self.requested_subject = requested_subject
+        self.expected_sub = expected_sub
 
     def authorize(self, headers: dict[str, str]) -> dict[str, str]:
-        token = get_auth_token(self.requested_subject)
+        if self.expected_sub is None:
+            token = get_auth_token(self.requested_subject)
+        else:
+            try:
+                token = get_auth_token(self.requested_subject, expected_sub=self.expected_sub)
+            except ImpersonationSubjectMismatch as exc:
+                logger.error("The impersonation token does not represent the user the publish was authorised for")
+                raise DataLensPublishError(
+                    "DATALENS_SUBJECT_MISMATCH",
+                    "The access check did not represent the governed user.",
+                    403,
+                ) from exc
         headers["Authorization"] = f"Bearer {token['access_token']}"
         return headers
 

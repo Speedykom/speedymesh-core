@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from data_product.models import DataProduct
-from utils.keycloak_auth import DataProductScope, get_current_user, user_has_dp_permission
+from utils.keycloak_auth import DataProductScope, get_current_user, get_keycloak_admin, user_has_dp_permission
 
 from .admin_scope import maximum_role, resolve_admin_scope
 from .authorization import authorize_batch
@@ -40,6 +40,26 @@ from .services import (
 from .workspace_session import verify_datalens_workspace_session
 
 logger = logging.getLogger(__name__)
+
+
+def _keycloak_username(subject: str) -> str | None:
+    """The real Keycloak username of ``subject``, exactly as stored, or None.
+
+    None when the lookup fails or yields no non-empty string: the binding then
+    omits the field rather than substituting the sub or an email. A failure is
+    logged without the username value and never fails the binding.
+    """
+    try:
+        username = get_keycloak_admin().get_user(subject).get("username")
+    except Exception as error:
+        logger.warning(
+            "Could not read the Keycloak username for a DataLens session binding error_type=%s",
+            type(error).__name__,
+        )
+        return None
+    if isinstance(username, str) and username.strip():
+        return username
+    return None
 
 
 def _error_response(error: AIGovernanceError, request_id: str = "") -> Response:
@@ -180,20 +200,24 @@ class DataLensSessionBindingView(APIView):
             )
         except AIGovernanceError as error:
             return _error_response(error, request_id)
-        return Response(
-            {
-                "contract_version": "1.0",
-                "ai_session_id": verified.ai_session_id,
-                "active": True,
-                "feature": verified.feature,
-                "subject": verified.subject,
-                "issuer": verified.issuer,
-                "deployment_id": verified.deployment_id,
-                "workspace_id": str(verified.workspace.id),
-                "owner_match": True,
-                "expires_at": verified.expires_at,
-            }
-        )
+        binding = {
+            "contract_version": "1.0",
+            "ai_session_id": verified.ai_session_id,
+            "active": True,
+            "feature": verified.feature,
+            "subject": verified.subject,
+            "issuer": verified.issuer,
+            "deployment_id": verified.deployment_id,
+            "workspace_id": str(verified.workspace.id),
+            "owner_match": True,
+            "expires_at": verified.expires_at,
+        }
+        # Optional and additive: DataLens signs its publish token with it so a
+        # governed publish is made as the user. Omitted when it cannot be read.
+        username = _keycloak_username(verified.subject)
+        if username is not None:
+            binding["username"] = username
+        return Response(binding)
 
 
 class DataLensCatalogueView(APIView):

@@ -1742,7 +1742,9 @@ class DataProductViewSet(ViewSet):
                         },
                         status=status.HTTP_403_FORBIDDEN,
                     )
-                superset_api = SupersetUserTokenAPI(datalens_superset_requested_subject(proof))
+                superset_api = SupersetUserTokenAPI(
+                    datalens_superset_requested_subject(proof), expected_sub=proof["user_id"]
+                )
 
             chart_request = request.data.get("chart") or request.data
             normalize_chart_request(chart_request)

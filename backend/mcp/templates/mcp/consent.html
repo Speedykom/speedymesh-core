@@ -5,6 +5,7 @@
 <dl>
 <dt>Agent</dt><dd>{{ agent }}</dd>
 <dt>Client ID</dt><dd><code>{{ client_id }}</code></dd>
+{% if client_host %}<dt>Identified by</dt><dd>{{ client_host }}</dd>{% endif %}
 <dt>Returns to</dt><dd>{{ redirect_host }}</dd>
 <dt>Signed in as</dt><dd>{{ signed_in_as }}</dd>
 {% if organization %}<dt>Organization</dt><dd>{{ organization }}</dd>{% endif %}

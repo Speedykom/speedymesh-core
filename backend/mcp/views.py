@@ -14,6 +14,7 @@ from ai_fabric.service_auth import FabricServiceJWTAuthentication, IsFabricServi
 from utils.keycloak_auth import retrieve_verified_token_claims
 
 from . import cors
+from .client_metadata import is_metadata_client_id, resolve_metadata_client
 from .facade import Facade, OAuthError, _same, evaluate_fabric_gate, redirect_with
 from .keycloak import KeycloakError
 from .models import OAuthClient
@@ -77,6 +78,10 @@ def _oauth_error(exc: OAuthError) -> JsonResponse:
 def _get_client(client_id) -> OAuthClient | None:
     if not isinstance(client_id, str) or not client_id:
         return None
+    if is_metadata_client_id(client_id):
+        # A URL is never a registered client: it is verified through its metadata
+        # document, and a document that cannot be fetched or validated denies (SPEED-1398).
+        return resolve_metadata_client(client_id)
     return OAuthClient.objects.filter(client_id=client_id).first()
 
 
@@ -132,6 +137,8 @@ class AuthorizeView(FacadeView):
         params = request.query_params
         client = _get_client(params.get("client_id"))
         if client is None:
+            if is_metadata_client_id(params.get("client_id")):
+                return error_page("The agent's client metadata document could not be verified.")
             return error_page("The agent client is not registered with this SpeedyMesh platform.")
         redirect_uri = params.get("redirect_uri") or client.get_default_redirect_uri()
         if not redirect_uri or not client.check_redirect_uri(redirect_uri):
@@ -237,6 +244,7 @@ class ConsentView(FacadeView):
             {
                 "agent": client.client_metadata.get("client_name") or client.client_id,
                 "client_id": client.client_id,
+                "client_host": urlsplit(client.client_id).netloc if is_metadata_client_id(client.client_id) else None,
                 "redirect_host": urlsplit(pending.redirect_uri).netloc or pending.redirect_uri,
                 "signed_in_as": signed_in_as,
                 "organization": user.organization,
@@ -258,6 +266,11 @@ class ConsentView(FacadeView):
         if request.POST.get("decision") != "approve" or client is None:
             facade.deny(pending, reason="user")
             response = _redirect(_client_error_url(pending, "access_denied", "The user denied access"))
+        elif not client.check_redirect_uri(pending.redirect_uri):
+            # A metadata document can change while the screen is open; never redirect
+            # to a URI it no longer lists (RFC 6749 §4.1.2.1).
+            facade.deny(pending, reason="redirect_uri_changed")
+            response = error_page("The redirect URI no longer matches the agent's registration.")
         else:
             decision = evaluate_fabric_gate(pending.user)
             if not decision.allowed:

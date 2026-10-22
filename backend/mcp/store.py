@@ -13,14 +13,18 @@ Key layout under ``speedymesh:mcp:oauth:``::
     rt:{sha256}               MCP refresh token
     rt-used:{sha256}          marker of a rotated refresh token (reuse detection)
     refresh-lock:{grant id}   single-flight lock of a Keycloak refresh
+    client-metadata:{sha256}         validated Client ID Metadata Document (SPEED-1398)
+    client-metadata-failed:{sha256}  marker of a document that could not be used
 
 Codes and tokens are stored only under their SHA-256, so a Redis dump holds no
 usable credential. Keycloak tokens are AES-256-GCM encrypted with the
 deployment's ``AEAD_KEY`` before they are written. Registered clients live in
-the database (``mcp.models.OAuthClient``).
+the database (``mcp.models.OAuthClient``); clients identified by a metadata
+document are only cached here, for a short time.
 """
 
 import hashlib
+import json
 import secrets
 from functools import lru_cache
 
@@ -168,6 +172,25 @@ class GrantStore:
     def refresh_lock(self, grant_id: str, timeout: int = REFRESH_LOCK_TIMEOUT):
         """Single-flight lock for refreshing a grant's Keycloak tokens (ADR §3)."""
         return self._redis.lock(self._key("refresh-lock", grant_id), timeout=timeout, blocking_timeout=timeout)
+
+    # ---- Client ID Metadata Documents ----
+
+    def get_client_metadata(self, client_id: str) -> dict | None:
+        raw = self._redis.get(self._key("client-metadata", token_hash(client_id)))
+        try:
+            metadata = json.loads(raw) if raw else None
+        except ValueError:
+            return None
+        return metadata if isinstance(metadata, dict) else None
+
+    def save_client_metadata(self, client_id: str, metadata: dict, ttl: int) -> None:
+        self._redis.set(self._key("client-metadata", token_hash(client_id)), json.dumps(metadata), ex=ttl)
+
+    def client_metadata_failed(self, client_id: str) -> bool:
+        return bool(self._redis.get(self._key("client-metadata-failed", token_hash(client_id))))
+
+    def mark_client_metadata_failed(self, client_id: str, ttl: int) -> None:
+        self._redis.set(self._key("client-metadata-failed", token_hash(client_id)), "1", ex=ttl)
 
     # ---- authorization codes ----
 

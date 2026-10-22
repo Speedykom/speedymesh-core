@@ -677,6 +677,13 @@ MCP_PENDING_TTL = 10 * 60
 # Private-use URI schemes (RFC 8252 §7.1) a native agent may register as its
 # redirect; anything else must be https or http on a loopback address.
 MCP_REDIRECT_SCHEMES = env.list("MCP_REDIRECT_SCHEMES", default=["cursor"])
+# Client ID Metadata Documents (SPEED-1398, ADR §3): an https client_id URL is
+# fetched from a public address with these limits. A usable document is cached
+# for the first TTL, a failed fetch is remembered for the second.
+MCP_CLIENT_METADATA_MAX_BYTES = env.int("MCP_CLIENT_METADATA_MAX_BYTES", 5 * 1024)
+MCP_CLIENT_METADATA_TIMEOUT_SECONDS = env.float("MCP_CLIENT_METADATA_TIMEOUT_SECONDS", 5.0)
+MCP_CLIENT_METADATA_CACHE_TTL = env.int("MCP_CLIENT_METADATA_CACHE_TTL", 5 * 60)
+MCP_CLIENT_METADATA_FAILURE_TTL = env.int("MCP_CLIENT_METADATA_FAILURE_TTL", 60)
 # The only principal that may introspect MCP tokens and call Core for a grant
 # (ADR §4). In AI_FABRIC_SERVICE_PRINCIPALS_JSON it holds exactly one scope,
 # the MCP-only MCP_SERVICE_SCOPE (mcp:introspect); mcp.resolver refuses it otherwise.

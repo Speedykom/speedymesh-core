@@ -3,7 +3,8 @@
 Core is the authorization server for agent clients (ADR 2026-10-09 §3). This
 module publishes the Protected Resource Metadata (RFC 9728) of ``/api/mcp`` and
 the authorization server metadata (RFC 8414) of the issuer ``/api/mcp/oauth``,
-and registers clients dynamically (RFC 7591) on Authlib's server components.
+and registers clients dynamically (RFC 7591) on Authlib's server components. Clients
+may instead name a Client ID Metadata Document as their client_id (mcp.client_metadata).
 /authorize, /token, /revoke and /introspect are advertised here and land in the
 next slices.
 """
@@ -58,6 +59,8 @@ def authorization_server_metadata() -> AuthorizationServerMetadata:
             "code_challenge_methods_supported": ["S256"],
             "token_endpoint_auth_methods_supported": ["none", "client_secret_basic", "client_secret_post"],
             "scopes_supported": MCP_SCOPES,
+            # An https client_id is a Client ID Metadata Document (SPEED-1398, ADR §3).
+            "client_id_metadata_document_supported": True,
         }
     )
     metadata.validate()

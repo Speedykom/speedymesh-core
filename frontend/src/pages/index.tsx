@@ -9,6 +9,7 @@ import { sourceSans } from '@/lib/typography';
 import meshWaveImg from '@/assets/mesh-wave.png';
 import LoginForm from '@/modules/auth/views/login';
 import Button from '@/common/components/ui/Button';
+import LanguageSwitcher from '@/common/components/LanguageSwitcher';
 import {
   ArrowRight,
   Network,
@@ -266,14 +267,6 @@ function MeshBackground() {
 }
 
 /* ── Nav ─────────────────────────────────────────────────────── */
-const NAV_LINKS = [
-  { label: 'Why SpeedyMesh', href: '#why-mesh' },
-  { label: 'Principles', href: '#principles' },
-  { label: 'Sectors', href: '#sectors' },
-  { label: 'Track Record', href: '#track-record' },
-  { label: 'Architecture', href: '#architecture' },
-];
-
 function scrollTo(id: string) {
   document
     .querySelector(id)
@@ -281,6 +274,14 @@ function scrollTo(id: string) {
 }
 
 function Nav({ onGetStarted }: { onGetStarted: () => void }) {
+  const { t } = useTranslation();
+  const navLinks = [
+    { label: t('landing.nav.why'), href: '#why-mesh' },
+    { label: t('landing.nav.principles'), href: '#principles' },
+    { label: t('landing.nav.sectors'), href: '#sectors' },
+    { label: t('landing.nav.trackRecord'), href: '#track-record' },
+    { label: t('landing.nav.architecture'), href: '#architecture' },
+  ];
   return (
     <nav className="site-nav sticky top-0 z-50 bg-white border-b border-gray-100 relative overflow-hidden">
       <ScrollProgress />
@@ -295,20 +296,23 @@ function Nav({ onGetStarted }: { onGetStarted: () => void }) {
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         />
         <div className="hidden md:flex items-center gap-1 flex-1 justify-center">
-          {NAV_LINKS.map((link) => (
+          {navLinks.map((link) => (
             <Button
               key={link.href}
               variant="ghost"
               onClick={() => scrollTo(link.href)}
-              aria-label={`Navigate to ${link.label} section`}
+              aria-label={t('landing.nav.navigateTo', { label: link.label })}
             >
               {link.label}
             </Button>
           ))}
         </div>
-        <TealBtn onClick={onGetStarted} testId="auth-login-trigger">
-          Get Started
-        </TealBtn>
+        <div className="flex items-center gap-4">
+          <LanguageSwitcher />
+          <TealBtn onClick={onGetStarted} testId="auth-login-trigger">
+            {t('landing.getStarted')}
+          </TealBtn>
+        </div>
       </div>
     </nav>
   );
@@ -316,6 +320,7 @@ function Nav({ onGetStarted }: { onGetStarted: () => void }) {
 
 /* ── Hero ────────────────────────────────────────────────────── */
 function Hero({ onGetStarted }: { onGetStarted: () => void }) {
+  const { t } = useTranslation();
   return (
     <section className="relative bg-white pt-[120px] pb-[100px] overflow-hidden">
       <MeshBackground />
@@ -335,14 +340,14 @@ function Hero({ onGetStarted }: { onGetStarted: () => void }) {
               className="text-[10px] font-bold tracking-[3px] uppercase whitespace-nowrap"
               style={{ color: TEAL }}
             >
-              Governance Anchor
+              {t('landing.hero.governanceAnchor')}
             </span>
             <div
               className="w-px h-4 flex-shrink-0"
               style={{ backgroundColor: 'rgba(188,201,200,0.3)' }}
             />
             <div className="flex items-center gap-2 text-[12px] tracking-[0.3px] whitespace-nowrap">
-              <span style={{ color: DARK }}>Developed by</span>
+              <span style={{ color: DARK }}>{t('landing.hero.ownedBy')}</span>
               <span className="font-bold" style={{ color: TEAL }}>
                 Speedykom
               </span>
@@ -367,11 +372,15 @@ function Hero({ onGetStarted }: { onGetStarted: () => void }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease, delay: 0.1 }}
         >
-          {'SpeedyMesh The Federated '}
-          <span style={{ color: TEAL }}>Data Space</span>
+          {t('landing.hero.titleStart')}
+          <span style={{ color: TEAL }}>
+            {t('landing.hero.titleHighlightOne')}
+          </span>
           <br />
-          <span style={{ color: TEAL }}>Framework</span>
-          {' Built for Any Environment'}
+          <span style={{ color: TEAL }}>
+            {t('landing.hero.titleHighlightTwo')}
+          </span>
+          {t('landing.hero.titleEnd')}
         </motion.h1>
         <motion.p
           className="text-[18px] leading-[30px] max-w-[620px] mx-auto mb-10"
@@ -380,9 +389,7 @@ function Hero({ onGetStarted }: { onGetStarted: () => void }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease, delay: 0.18 }}
         >
-          SpeedyMesh is the foundation for sovereign, inter-organisational Data
-          Spaces. State-of-the-art federated infrastructure for low-resource
-          environments proven in Africa, ready for Europe, the US, and beyond.
+          {t('landing.hero.body')}
         </motion.p>
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -390,7 +397,7 @@ function Hero({ onGetStarted }: { onGetStarted: () => void }) {
           transition={{ duration: 0.7, ease, delay: 0.34 }}
         >
           <TealBtn onClick={onGetStarted} size="lg" testId="auth-login-trigger">
-            Get Started <ArrowRight size={16} />
+            {t('landing.getStarted')} <ArrowRight size={16} />
           </TealBtn>
         </motion.div>
       </div>
@@ -400,11 +407,12 @@ function Hero({ onGetStarted }: { onGetStarted: () => void }) {
 
 /* ── Metrics Bar ─────────────────────────────────────────────── */
 function MetricsBar() {
+  const { t } = useTranslation();
   const stats = [
-    { label: 'African Countries', value: '28+' },
-    { label: 'Institutional Partners', value: '55+' },
-    { label: 'Projects Delivered', value: '50+' },
-    { label: 'Data Sovereignty', value: '100%' },
+    { label: t('landing.metrics.africanCountries'), value: '28+' },
+    { label: t('landing.metrics.institutionalPartners'), value: '55+' },
+    { label: t('landing.metrics.projectsDelivered'), value: '50+' },
+    { label: t('landing.metrics.dataSovereignty'), value: '100%' },
   ];
   return (
     <section className="bg-white px-5 sm:px-10 lg:px-[64px] pb-16">
@@ -443,25 +451,25 @@ const MESH_HUB_PATH =
   'M56 124C52.6667 124 49.8333 122.833 47.5 120.5C45.1667 118.167 44 115.333 44 112C44 108.667 45.1667 105.833 47.5 103.5C49.8333 101.167 52.6667 100 56 100C56.9333 100 57.8 100.1 58.6 100.3C59.4 100.5 60.1667 100.767 60.9 101.1L66.6 94C64.7333 91.9333 63.4333 89.6 62.7 87C61.9667 84.4 61.8 81.8 62.2 79.2L54.1 76.5C52.9667 78.1667 51.5333 79.5 49.8 80.5C48.0667 81.5 46.1333 82 44 82C40.6667 82 37.8333 80.8333 35.5 78.5C33.1667 76.1667 32 73.3333 32 70C32 66.6667 33.1667 63.8333 35.5 61.5C37.8333 59.1667 40.6667 58 44 58C47.3333 58 50.1667 59.1667 52.5 61.5C54.8333 63.8333 56 66.6667 56 70C56 70.1333 56 70.2667 56 70.4C56 70.5333 56 70.6667 56 70.8L64.1 73.6C65.4333 71.2 67.2167 69.1667 69.45 67.5C71.6833 65.8333 74.2 64.7667 77 64.3V55.6C74.4 54.8667 72.25 53.45 70.55 51.35C68.85 49.25 68 46.8 68 44C68 40.6667 69.1667 37.8333 71.5 35.5C73.8333 33.1667 76.6667 32 80 32C83.3333 32 86.1667 33.1667 88.5 35.5C90.8333 37.8333 92 40.6667 92 44C92 46.8 91.1333 49.25 89.4 51.35C87.6667 53.45 85.5333 54.8667 83 55.6V64.3C85.8 64.7667 88.3167 65.8333 90.55 67.5C92.7833 69.1667 94.5667 71.2 95.9 73.6L104 70.8C104 70.6667 104 70.5333 104 70.4C104 70.2667 104 70.1333 104 70C104 66.6667 105.167 63.8333 107.5 61.5C109.833 59.1667 112.667 58 116 58C119.333 58 122.167 59.1667 124.5 61.5C126.833 63.8333 128 66.6667 128 70C128 73.3333 126.833 76.1667 124.5 78.5C122.167 80.8333 119.333 82 116 82C113.867 82 111.917 81.5 110.15 80.5C108.383 79.5 106.967 78.1667 105.9 76.5L97.8 79.2C98.2 81.8 98.0333 84.3833 97.3 86.95C96.5667 89.5167 95.2667 91.8667 93.4 94L99.1 101C99.8333 100.667 100.6 100.417 101.4 100.25C102.2 100.083 103.067 100 104 100C107.333 100 110.167 101.167 112.5 103.5C114.833 105.833 116 108.667 116 112C116 115.333 114.833 118.167 112.5 120.5C110.167 122.833 107.333 124 104 124C100.667 124 97.8333 122.833 95.5 120.5C93.1667 118.167 92 115.333 92 112C92 110.667 92.2167 109.383 92.65 108.15C93.0833 106.917 93.6667 105.8 94.4 104.8L88.7 97.7C85.9667 99.2333 83.05 100 79.95 100C76.85 100 73.9333 99.2333 71.2 97.7L65.6 104.8C66.3333 105.8 66.9167 106.917 67.35 108.15C67.7833 109.383 68 110.667 68 112C68 115.333 66.8333 118.167 64.5 120.5C62.1667 122.833 59.3333 124 56 124Z';
 
 function WhyMesh() {
+  const { t } = useTranslation();
   return (
     <Wrap bg="gray" id="why-mesh">
       <FadeUp className="text-center">
-        <Eyebrow>Evolution of Architecture</Eyebrow>
+        <Eyebrow>{t('landing.why.eyebrow')}</Eyebrow>
         <h2
           className="text-[32px] leading-[38px] sm:text-[44px] sm:leading-[50px] lg:text-[60px] lg:leading-[60px] tracking-[-1.5px] mb-6"
           style={{ color: DARK }}
         >
-          {'WHY '}
-          <span style={{ color: TEAL }}>MESH</span>
-          {' ENABLES '}
-          <span style={{ color: TEAL }}>SPACE</span>
+          {t('landing.why.titleStart')}
+          <span style={{ color: TEAL }}>{t('landing.why.titleHighlight')}</span>
+          {t('landing.why.titleMiddle')}
+          <span style={{ color: TEAL }}>{t('landing.why.titleEnd')}</span>
         </h2>
         <p
           className="text-[16px] leading-[26px] max-w-[600px] mx-auto mb-14 text-center"
           style={{ color: '#3d4949' }}
         >
-          A Data Mesh governs data within an organisation, aligning internal
-          teams around domain ownership and distributed responsibility.
+          {t('landing.why.body')}
         </p>
       </FadeUp>
 
@@ -503,14 +511,13 @@ function WhyMesh() {
             className="text-[24px] font-bold mb-3 leading-tight"
             style={{ color: DARK }}
           >
-            Your Mesh
+            {t('landing.why.yourMesh.title')}
           </h3>
           <p
             className="text-[14px] leading-[22.75px]"
             style={{ color: '#3d4949' }}
           >
-            Governs data within an organization, aligning internal teams around
-            domain ownership and distributed responsibility.
+            {t('landing.why.yourMesh.body')}
           </p>
         </motion.div>
 
@@ -608,17 +615,19 @@ function WhyMesh() {
             className="text-[24px] font-bold mb-3 leading-tight"
             style={{ color: DARK }}
           >
-            Data Space
+            {t('landing.why.dataSpace.title')}
           </h3>
           <p
             className="text-[14px] leading-[22.75px] mb-5"
             style={{ color: '#3d4949' }}
           >
-            Enables sovereign data exchange between organizations, with no
-            single authority, ensuring absolute trust and data privacy.
+            {t('landing.why.dataSpace.body')}
           </p>
           <div className="flex gap-2">
-            {['Multi-Tenant', 'Sovereign'].map((tag) => (
+            {[
+              t('landing.why.tags.multiTenant'),
+              t('landing.why.tags.sovereign'),
+            ].map((tag) => (
               <span
                 key={tag}
                 className="text-[10px] font-bold tracking-[0.5px] uppercase px-3 py-1 rounded-[2px]"
@@ -649,18 +658,17 @@ function WhyMesh() {
               className="text-[30px] font-bold leading-tight mb-4"
               style={{ color: DARK }}
             >
-              {'SpeedyMesh is the '}
-              <span style={{ color: TEAL }}>connective layer</span>
-              {' that makes both possible.'}
+              {t('landing.why.bento.titleStart')}
+              <span style={{ color: TEAL }}>
+                {t('landing.why.bento.highlight')}
+              </span>
+              {t('landing.why.bento.titleEnd')}
             </h3>
             <p
               className="text-[18px] leading-[29.25px]"
               style={{ color: '#3d4949' }}
             >
-              It brings mesh-level governance to each participant, then
-              federates them into a shared, trustworthy Data Space. This unified
-              approach eliminates friction between internal alignment and
-              external collaboration.
+              {t('landing.why.bento.body')}
             </p>
           </div>
 
@@ -668,7 +676,7 @@ function WhyMesh() {
           <div className="col-[1/-1] md:col-[9/span_4] relative rounded-[8px] overflow-hidden min-h-[280px]">
             <Image
               src={meshWaveImg}
-              alt="SpeedyMesh network visualization"
+              alt={t('landing.why.imageAlt')}
               fill
               unoptimized
               className="object-cover"
@@ -689,46 +697,49 @@ function WhyMesh() {
 
 /* ── Principles ──────────────────────────────────────────────── */
 function Principles() {
+  const { t } = useTranslation();
   const items = [
     {
-      num: '01 / INFRASTRUCTURE',
+      num: t('landing.principles.domainOwnership.num'),
       icon: Shield,
-      title: 'Domain Ownership',
-      body: 'Ownership of a data asset given to the local team that is most familiar with it. Data should have one owner: the team that creates it.',
+      title: t('landing.principles.domainOwnership.title'),
+      body: t('landing.principles.domainOwnership.body'),
     },
     {
-      num: '02 / ASSETS',
+      num: t('landing.principles.dataAsProduct.num'),
       icon: Package,
-      title: 'Data as a Product',
-      body: 'Data is treated as a true product, not a by-product. Shared data must be discoverable, addressable, trustworthy, and secure so other teams can make good use of it.',
+      title: t('landing.principles.dataAsProduct.title'),
+      body: t('landing.principles.dataAsProduct.body'),
     },
     {
-      num: '03 / AUTONOMY',
+      num: t('landing.principles.selfServe.num'),
       icon: Zap,
-      title: 'Self Serve Framework',
-      body: 'Make domains autonomous in their execution through rapid data provisioning. Make data product customers autonomous in finding and consuming data without waiting for a central IT team.',
+      title: t('landing.principles.selfServe.title'),
+      body: t('landing.principles.selfServe.body'),
     },
     {
-      num: '04 / STANDARDS',
+      num: t('landing.principles.federatedGovernance.num'),
       icon: Landmark,
-      title: 'Federated Governance',
-      body: 'Establish global standards that apply to all data products across the mesh, ideally applied automatically by the platform. Balance between decentralisation and centralisation: global coherence, local control.',
+      title: t('landing.principles.federatedGovernance.title'),
+      body: t('landing.principles.federatedGovernance.body'),
     },
   ];
 
   return (
     <Wrap id="principles">
       <FadeUp className="text-center mb-14">
-        <Eyebrow>Our Philosophy</Eyebrow>
+        <Eyebrow>{t('landing.principles.eyebrow')}</Eyebrow>
         <h2
           className="text-[32px] leading-[38px] sm:text-[44px] sm:leading-[50px] lg:text-[60px] lg:leading-[60px] tracking-[-1.5px] mb-4"
           style={{ color: DARK }}
         >
-          {'Built on '}
-          <span style={{ color: TEAL }}>Principles, Not Just Features</span>
+          {t('landing.principles.titleStart')}
+          <span style={{ color: TEAL }}>
+            {t('landing.principles.titleHighlight')}
+          </span>
         </h2>
         <p className="text-[16px] leading-[26px]" style={{ color: '#3d4949' }}>
-          Bring the data together without taking it away.
+          {t('landing.principles.subtitle')}
         </p>
       </FadeUp>
 
@@ -786,45 +797,47 @@ function Principles() {
 
 /* ── Future-Proof Infrastructure ────────────────────────────── */
 function FutureProof() {
+  const { t } = useTranslation();
   const cards = [
     {
       Icon: Shield,
-      title: 'Decentralised by Design',
-      body: 'Complete node sovereignty ensures your data stays under your control. Native encryption and distributed ledger protocols guarantee privacy without compromise.',
+      title: t('landing.futureProof.decentralised.title'),
+      body: t('landing.futureProof.decentralised.body'),
     },
     {
       Icon: Network,
-      title: 'Interoperability, Not Lock-in',
-      body: 'Built on open standards to bridge disparate infrastructures. Connect legacy systems to future networks without the friction of proprietary silos.',
+      title: t('landing.futureProof.interoperability.title'),
+      body: t('landing.futureProof.interoperability.body'),
     },
     {
       Icon: WifiOff,
-      title: 'Low-Resource Ready',
-      body: 'Engineered for reliability in bandwidth-constrained environments. Asynchronous syncing keeps your network operational even when the world goes offline.',
+      title: t('landing.futureProof.lowResource.title'),
+      body: t('landing.futureProof.lowResource.body'),
     },
     {
       Icon: Activity,
-      title: 'Federated Analytics',
-      body: 'Gain aggregate insights across your entire network without moving raw data. Compute where the data lives for maximum speed and security.',
+      title: t('landing.futureProof.federatedAnalytics.title'),
+      body: t('landing.futureProof.federatedAnalytics.body'),
     },
   ];
   return (
     <Wrap>
       <FadeUp className="text-center mb-14">
-        <Eyebrow>Future-Proof Infrastructure</Eyebrow>
+        <Eyebrow>{t('landing.futureProof.eyebrow')}</Eyebrow>
         <h2
           className="text-[32px] leading-[38px] sm:text-[44px] sm:leading-[50px] lg:text-[60px] lg:leading-[60px] tracking-[-1.5px] mb-4"
           style={{ color: DARK }}
         >
-          {'Evolving Beyond '}
-          <span style={{ color: TEAL }}>Centralisation</span>
+          {t('landing.futureProof.titleStart')}
+          <span style={{ color: TEAL }}>
+            {t('landing.futureProof.titleHighlight')}
+          </span>
         </h2>
         <p
           className="text-[16px] leading-[26px] max-w-[600px] mx-auto"
           style={{ color: '#3d4949' }}
         >
-          Traditional centralised architectures create data silos, sovereignty
-          risks, and infrastructure dependencies. SpeedyMesh is the alternative.
+          {t('landing.futureProof.body')}
         </p>
       </FadeUp>
       <motion.div
@@ -873,63 +886,64 @@ function FutureProof() {
 
 /* ── Sectors ─────────────────────────────────────────────────── */
 function Sectors() {
+  const { t } = useTranslation();
   const sectors = [
     {
       icon: Shield,
-      title: 'Health',
-      body: 'Federated patient records, disease surveillance, and supply chain visibility across hospitals and ministries.',
-      tag: 'Interoperability First',
+      title: t('landing.sectors.health.title'),
+      body: t('landing.sectors.health.body'),
+      tag: t('landing.sectors.health.tag'),
     },
     {
       icon: Package,
-      title: 'Minerals & Mining',
-      body: 'Traceability and provenance data for mineral supply chains, supporting responsible sourcing standards.',
-      tag: 'Immutable Provenance',
+      title: t('landing.sectors.minerals.title'),
+      body: t('landing.sectors.minerals.body'),
+      tag: t('landing.sectors.minerals.tag'),
     },
     {
       icon: Activity,
-      title: 'Energy',
-      body: 'Grid monitoring, renewable integration, and cross-utility data sharing. Active deployment in Senegal energy sector.',
-      tag: 'Real-Time Grid IQ',
+      title: t('landing.sectors.energy.title'),
+      body: t('landing.sectors.energy.body'),
+      tag: t('landing.sectors.energy.tag'),
     },
     {
       icon: Zap,
-      title: 'Agriculture',
-      body: 'Farm-to-market data, soil and weather analytics. Linux Foundation adoption ensures open sustainability.',
-      tag: 'Agro-Data Fabric',
+      title: t('landing.sectors.agriculture.title'),
+      body: t('landing.sectors.agriculture.body'),
+      tag: t('landing.sectors.agriculture.tag'),
     },
     {
       icon: Landmark,
-      title: 'Public Governance',
-      body: 'Inter-ministerial data sharing, cross-border cooperation, and regional integration platforms.',
-      tag: 'Sovereign Gateway',
+      title: t('landing.sectors.publicGovernance.title'),
+      body: t('landing.sectors.publicGovernance.body'),
+      tag: t('landing.sectors.publicGovernance.tag'),
     },
     {
       icon: GitBranch,
-      title: 'Industry & Logistics',
-      body: 'Supply chain visibility, customs data federation, and cross-border trade facilitation.',
-      tag: 'Trade Orchestration',
+      title: t('landing.sectors.industry.title'),
+      body: t('landing.sectors.industry.body'),
+      tag: t('landing.sectors.industry.tag'),
     },
   ];
 
   return (
     <Wrap bg="gray" id="sectors">
       <FadeUp className="text-center mb-14">
-        <Eyebrow>Sector Agnostic</Eyebrow>
+        <Eyebrow>{t('landing.sectors.eyebrow')}</Eyebrow>
         <h2
           className="text-[32px] leading-[38px] sm:text-[44px] sm:leading-[50px] lg:text-[60px] lg:leading-[60px] tracking-[-1.5px] mb-4"
           style={{ color: DARK }}
         >
-          {'One Framework, '}
-          <span style={{ color: TEAL }}>Any Sector.</span>
+          {t('landing.sectors.titleStart')}
+          <span style={{ color: TEAL }}>
+            {t('landing.sectors.titleHighlight')}
+          </span>
         </h2>
         <p
           className="text-[16px] leading-[26px] max-w-[540px] mx-auto"
           style={{ color: '#3d4949' }}
         >
-          SpeedyMesh is not limited to health. It is a horizontal data
-          infrastructure applicable across sectors wherever federated, sovereign
-          data exchange is needed.
+          {t('landing.sectors.body')}
         </p>
       </FadeUp>
 
@@ -993,18 +1007,16 @@ function Sectors() {
               className="text-[22px] font-bold mb-2 leading-tight"
               style={{ color: DARK }}
             >
-              Sector-Agnostic by Design
+              {t('landing.sectors.callout.title')}
             </h3>
             <p
               className="text-[14px] leading-[22.75px]"
               style={{ color: '#3d4949' }}
             >
-              Our core architecture doesn&apos;t care if it&apos;s processing
-              kilowatt-hours or patient IDs. It cares about security, speed, and
-              integrity. Deploy once, scale everywhere.
+              {t('landing.sectors.callout.body')}
             </p>
           </div>
-          <TealBtn>View Technical Docs</TealBtn>
+          <TealBtn>{t('landing.viewTechnicalDocs')}</TealBtn>
         </div>
       </FadeUp>
     </Wrap>
@@ -1013,23 +1025,25 @@ function Sectors() {
 
 /* ── Globally Validated ──────────────────────────────────────── */
 function GloballyValidated() {
+  const { t } = useTranslation();
   return (
     <Wrap bg="gray">
       <FadeUp>
-        <Eyebrow>Institutional Trust</Eyebrow>
+        <Eyebrow>{t('landing.validated.eyebrow')}</Eyebrow>
         <h2
           className="text-[32px] leading-[38px] sm:text-[44px] sm:leading-[50px] lg:text-[60px] lg:leading-[60px] tracking-[-1.5px] mb-4"
           style={{ color: DARK }}
         >
-          {'Globally '}
-          <span style={{ color: TEAL }}>Validated</span>
+          {t('landing.validated.titleStart')}
+          <span style={{ color: TEAL }}>
+            {t('landing.validated.titleHighlight')}
+          </span>
         </h2>
         <p
           className="text-[16px] leading-[26px] max-w-[520px] mb-12"
           style={{ color: '#3d4949' }}
         >
-          Recognised by the world&apos;s leading technology and development
-          institutions for innovation and real-world impact.
+          {t('landing.validated.body')}
         </p>
       </FadeUp>
 
@@ -1064,7 +1078,7 @@ function GloballyValidated() {
               className="text-[10px] font-bold tracking-[2px] uppercase"
               style={{ color: '#3d4949' }}
             >
-              Future of Government Awards – 2025
+              {t('landing.validated.award1.label')}
             </span>
           </div>
 
@@ -1072,20 +1086,17 @@ function GloballyValidated() {
             className="text-[22px] font-bold mb-4 leading-snug"
             style={{ color: DARK }}
           >
-            2nd Place — Highly Commended for Open Source Reuse
+            {t('landing.validated.award1.title')}
           </h3>
           <p
             className="text-[14px] leading-[22.75px] mb-8 flex-1"
             style={{ color: '#3d4949' }}
           >
-            One of the most prestigious global competitions for innovative
-            digital government. SpeedyMesh recognised for enabling sovereign
-            data ecosystems through open-source technology, competing globally
-            against governments and tech companies.
+            {t('landing.validated.award1.body')}
           </p>
 
           <p className="text-[13px] font-medium" style={{ color: TEAL }}>
-            Institutional Validation
+            {t('landing.validated.institutionalValidation')}
           </p>
         </motion.div>
 
@@ -1113,7 +1124,7 @@ function GloballyValidated() {
               className="text-[10px] font-bold tracking-[2px] uppercase"
               style={{ color: '#3d4949' }}
             >
-              ESA &amp; GDHub Space &amp; Global Health
+              {t('landing.validated.award2.label')}
             </span>
           </div>
 
@@ -1121,16 +1132,13 @@ function GloballyValidated() {
             className="text-[22px] font-bold mb-4 leading-snug"
             style={{ color: DARK }}
           >
-            1st Prize — Best Idea (Vector Space)
+            {t('landing.validated.award2.title')}
           </h3>
           <p
             className="text-[14px] leading-[22.75px] mb-8 flex-1"
             style={{ color: '#3d4949' }}
           >
-            Demonstrated how ESA satellite earth observation data can be
-            integrated into SpeedyMesh for continental health surveillance,
-            correlating environmental events with disease outbreaks at
-            continental scale.
+            {t('landing.validated.award2.body')}
           </p>
 
           <div className="flex items-end justify-between">
@@ -1139,10 +1147,10 @@ function GloballyValidated() {
                 className="text-[10px] font-bold tracking-[1.5px] uppercase mb-1"
                 style={{ color: DARK }}
               >
-                Technical Scope
+                {t('landing.validated.technicalScope')}
               </p>
               <p className="text-[13px]" style={{ color: '#3d4949' }}>
-                Continental Surveillance
+                {t('landing.validated.continentalSurveillance')}
               </p>
             </div>
             <div
@@ -1160,25 +1168,29 @@ function GloballyValidated() {
 
 /* ── Trusted & Adopted By ────────────────────────────────────── */
 function TrustedBy() {
-  const orgs = ['African Union', 'Govt of Cameroon'];
+  const { t } = useTranslation();
+  const orgs = [
+    t('landing.trustedBy.orgs.africanUnion'),
+    t('landing.trustedBy.orgs.cameroon'),
+  ];
   return (
     <Wrap bg="gray">
       <FadeUp className="text-center mb-14">
-        <Eyebrow>Ecosystem Integrity</Eyebrow>
+        <Eyebrow>{t('landing.trustedBy.eyebrow')}</Eyebrow>
         <h2
           className="text-[32px] leading-[38px] sm:text-[44px] sm:leading-[50px] lg:text-[60px] lg:leading-[60px] tracking-[-1.5px] mb-4"
           style={{ color: DARK }}
         >
-          {'Trusted & '}
-          <span style={{ color: TEAL }}>Adopted By</span>
+          {t('landing.trustedBy.titleStart')}
+          <span style={{ color: TEAL }}>
+            {t('landing.trustedBy.titleHighlight')}
+          </span>
         </h2>
         <p
           className="text-[16px] leading-[26px] max-w-[540px] mx-auto"
           style={{ color: '#3d4949' }}
         >
-          The SpeedyMesh provides the technical foundation for complex data
-          ecosystems, enabling secure, sovereign information exchange regardless
-          of the industrial domain.
+          {t('landing.trustedBy.body')}
         </p>
       </FadeUp>
       <motion.div
@@ -1215,46 +1227,60 @@ function TrustedBy() {
 
 /* ── Proven Track Record ─────────────────────────────────────── */
 function TrackRecord() {
+  const { t } = useTranslation();
   const cases = [
     {
-      tags: ['Pandemic', 'Surveillance'],
+      tags: [
+        t('landing.trackRecord.tags.pandemic'),
+        t('landing.trackRecord.tags.surveillance'),
+      ],
       title: 'RePAN',
-      body: 'Regional Pandemic Analytics Network. Real-time surveillance across cross-border zones, enabling rapid response and predictive modeling.',
+      body: t('landing.trackRecord.repan.body'),
     },
     {
-      tags: ['One Health', 'AU-Wide'],
+      tags: [
+        t('landing.trackRecord.tags.oneHealth'),
+        t('landing.trackRecord.tags.auWide'),
+      ],
       title: 'AU-DOHP',
-      body: 'AU Digital One Health Platform connecting human, animal, and environmental data to mitigate zoonotic risks and climate health impacts.',
+      body: t('landing.trackRecord.oneHealthPlatform.body'),
     },
     {
-      tags: ['Research', 'Interoperable'],
+      tags: [
+        t('landing.trackRecord.tags.research'),
+        t('landing.trackRecord.tags.interoperable'),
+      ],
       title: 'COHIS',
-      body: 'Collaborative Health Information Systems for multi-national research and coordination, breaking down data silos across border lines.',
+      body: t('landing.trackRecord.collaborativeHealth.body'),
     },
     {
-      tags: ['Regional', 'Security'],
+      tags: [
+        t('landing.trackRecord.tags.regional'),
+        t('landing.trackRecord.tags.security'),
+      ],
       title: 'ICGLR DB',
-      body: 'Inter-regional database for health security and peace-building initiatives, providing the data foundation for stability in the Great Lakes region.',
+      body: t('landing.trackRecord.icglrDb.body'),
     },
   ];
 
   return (
     <Wrap id="track-record">
       <FadeUp className="text-center mb-14">
-        <Eyebrow>Institutional Implementation</Eyebrow>
+        <Eyebrow>{t('landing.trackRecord.eyebrow')}</Eyebrow>
         <h2
           className="text-[32px] leading-[38px] sm:text-[44px] sm:leading-[50px] lg:text-[60px] lg:leading-[60px] tracking-[-1.5px] mb-4"
           style={{ color: DARK }}
         >
-          {'Proven '}
-          <span style={{ color: TEAL }}>Track Record</span>
+          {t('landing.trackRecord.titleStart')}
+          <span style={{ color: TEAL }}>
+            {t('landing.trackRecord.titleHighlight')}
+          </span>
         </h2>
         <p
           className="text-[16px] leading-[26px] max-w-[520px] mx-auto"
           style={{ color: '#3d4949' }}
         >
-          Live deployments delivering measurable outcomes in real, complex
-          environments across Africa, and expanding globally.
+          {t('landing.trackRecord.body')}
         </p>
       </FadeUp>
 
@@ -1348,10 +1374,12 @@ function TrackRecord() {
                 size="xs"
                 icon={ArrowRight}
                 iconPlacement="end"
-                aria-label={`Read case study: ${c.title}`}
+                aria-label={t('landing.trackRecord.caseStudyAria', {
+                  title: c.title,
+                })}
                 className="font-bold tracking-[1.5px] uppercase"
               >
-                Read Case Study
+                {t('landing.trackRecord.readCaseStudy')}
               </Button>
             </div>
           </motion.div>
@@ -1363,56 +1391,57 @@ function TrackRecord() {
 
 /* ── Real Infrastructure ─────────────────────────────────────── */
 function RealInfra() {
+  const { t } = useTranslation();
   const caps = [
     {
       Icon: WifiOff,
-      title: 'Offline-First Resilience',
-      body: 'Engineered to maintain full operational integrity during intermittent or total network isolation. Data syncs automatically once connectivity is restored.',
+      title: t('landing.realInfra.offlineFirst.title'),
+      body: t('landing.realInfra.offlineFirst.body'),
     },
     {
       Icon: GitBranch,
-      title: 'Multi-Point Ready',
-      body: 'Deploy distributed nodes across varied topographies. Unified control with localised execution ensures edge computing performance where it matters most.',
+      title: t('landing.realInfra.multiPoint.title'),
+      body: t('landing.realInfra.multiPoint.body'),
     },
     {
       Icon: Activity,
-      title: 'Smart Streaming',
-      body: 'Adaptive data pipelines that throttle based on available bandwidth, prioritising critical telemetry and metadata to prevent infrastructure congestion.',
+      title: t('landing.realInfra.smartStreaming.title'),
+      body: t('landing.realInfra.smartStreaming.body'),
     },
     {
       Icon: Lock,
-      title: 'Fully Sovereign',
-      body: 'Total ownership of your data stacks. No phone-home telemetry. Zero-trust architecture built into the core protocol for absolute privacy.',
+      title: t('landing.realInfra.fullySovereign.title'),
+      body: t('landing.realInfra.fullySovereign.body'),
     },
     {
       Icon: Puzzle,
-      title: 'Plug-and-Play Modules',
-      body: 'Extensible framework allowing for rapid integration of sensors, legacy hardware, and custom APIs without overhauling the base kernel.',
+      title: t('landing.realInfra.plugAndPlay.title'),
+      body: t('landing.realInfra.plugAndPlay.body'),
     },
     {
       Icon: Code2,
-      title: 'Open by Design',
-      body: 'Built on transparent standards. Audit every line of code. No vendor lock-in, ever. Future-proof infrastructure for permanent digital assets.',
+      title: t('landing.realInfra.openByDesign.title'),
+      body: t('landing.realInfra.openByDesign.body'),
     },
   ];
   return (
     <Wrap bg="gray">
       <FadeUp className="text-center mb-14">
-        <Eyebrow>Framework Capabilities</Eyebrow>
+        <Eyebrow>{t('landing.realInfra.eyebrow')}</Eyebrow>
         <h2
           className="text-[32px] leading-[38px] sm:text-[44px] sm:leading-[50px] lg:text-[60px] lg:leading-[60px] tracking-[-1.5px] mb-4"
           style={{ color: DARK }}
         >
-          {'Real Infrastructure for '}
-          <span style={{ color: TEAL }}>Real-World Challenges</span>
+          {t('landing.realInfra.titleStart')}
+          <span style={{ color: TEAL }}>
+            {t('landing.realInfra.titleHighlight')}
+          </span>
         </h2>
         <p
           className="text-[16px] leading-[26px] max-w-[560px] mx-auto"
           style={{ color: '#3d4949' }}
         >
-          Designed from the ground up for the constraints of low-resource,
-          high-sovereignty environments not retrofitted from cloud-native
-          assumptions.
+          {t('landing.realInfra.body')}
         </p>
       </FadeUp>
       <motion.div
@@ -1522,24 +1551,26 @@ function PhaseCard({
 }
 
 function Architecture() {
+  const { t } = useTranslation();
   return (
     <Wrap id="architecture">
       <FadeUp className="mb-12">
-        <Eyebrow>How We Deliver</Eyebrow>
+        <Eyebrow>{t('landing.architecture.eyebrow')}</Eyebrow>
         <h2
           className="text-[32px] leading-[38px] sm:text-[44px] sm:leading-[50px] lg:text-[60px] lg:leading-[62px] tracking-[-1.5px] mb-4"
           style={{ color: DARK }}
         >
-          Architecture to
+          {t('landing.architecture.titleStart')}
           <br />
-          <span style={{ color: TEAL }}>Sustainability.</span>
+          <span style={{ color: TEAL }}>
+            {t('landing.architecture.titleHighlight')}
+          </span>
         </h2>
         <p
           className="text-[16px] leading-[26px] max-w-[480px]"
           style={{ color: '#3d4949' }}
         >
-          SpeedyMesh is engineered for the long term — institutions adopt it
-          once and build on it for decades.
+          {t('landing.architecture.body')}
         </p>
       </FadeUp>
 
@@ -1558,8 +1589,8 @@ function Architecture() {
             <PhaseCard
               num="01"
               Icon={Compass}
-              title="Design"
-              body="Architecture, governance frameworks, and implementation roadmaps scoped to your context not a generic template."
+              title={t('landing.architecture.design.title')}
+              body={t('landing.architecture.design.body')}
             />
           </motion.div>
           <motion.div
@@ -1569,8 +1600,8 @@ function Architecture() {
             <PhaseCard
               num="02"
               Icon={Wrench}
-              title="Build"
-              body="Full implementation, system integration, and automation across your domains and member states."
+              title={t('landing.architecture.build.title')}
+              body={t('landing.architecture.build.body')}
               teal
             />
           </motion.div>
@@ -1581,8 +1612,8 @@ function Architecture() {
             <PhaseCard
               num="03"
               Icon={GraduationCap}
-              title="Transfer"
-              body="Hands-on training, local documentation, and community building so your team owns the platform completely."
+              title={t('landing.architecture.transfer.title')}
+              body={t('landing.architecture.transfer.body')}
             />
           </motion.div>
           <motion.div
@@ -1592,8 +1623,8 @@ function Architecture() {
             <PhaseCard
               num="04"
               Icon={HeartHandshake}
-              title="Sustain"
-              body="Long-term support, feature evolution, and security hardening as your ecosystem grows."
+              title={t('landing.architecture.sustain.title')}
+              body={t('landing.architecture.sustain.body')}
               white
             />
           </motion.div>
@@ -1605,17 +1636,20 @@ function Architecture() {
 
 /* ── CTA ─────────────────────────────────────────────────────── */
 function CTA({ onGetStarted }: { onGetStarted: () => void }) {
+  const { t } = useTranslation();
   return (
     <Wrap bg="gray">
       <div className="text-center max-w-[800px] mx-auto">
         <FadeUp>
-          <Eyebrow>Join the Movement</Eyebrow>
+          <Eyebrow>{t('landing.cta.eyebrow')}</Eyebrow>
           <h2
             className="text-[32px] leading-[38px] sm:text-[44px] sm:leading-[50px] lg:text-[60px] lg:leading-[62px] tracking-[-1.5px] mb-6"
             style={{ color: DARK }}
           >
-            {'Build the Future of '}
-            <span style={{ color: TEAL }}>Data Sovereignty Together.</span>
+            {t('landing.cta.titleStart')}
+            <span style={{ color: TEAL }}>
+              {t('landing.cta.titleHighlight')}
+            </span>
           </h2>
         </FadeUp>
         <FadeUp delay={0.15}>
@@ -1623,12 +1657,10 @@ function CTA({ onGetStarted }: { onGetStarted: () => void }) {
             className="text-[17px] leading-[28px] mb-10"
             style={{ color: '#3d4949' }}
           >
-            Join the institutions, governments, and development organisations
-            building the next generation of ethical, sovereign data
-            infrastructure with SpeedyMesh.
+            {t('landing.cta.body')}
           </p>
           <TealBtn onClick={onGetStarted} size="lg">
-            Request A Demo <ArrowRight size={16} />
+            {t('landing.requestDemo')} <ArrowRight size={16} />
           </TealBtn>
         </FadeUp>
       </div>
@@ -1638,6 +1670,7 @@ function CTA({ onGetStarted }: { onGetStarted: () => void }) {
 
 /* ── Footer ──────────────────────────────────────────────────── */
 function Footer() {
+  const { t } = useTranslation();
   return (
     <footer className="site-footer bg-[#f5f6f7] border-t border-gray-200">
       <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-[64px] py-14 grid grid-cols-2 md:grid-cols-4 gap-10">
@@ -1654,8 +1687,7 @@ function Footer() {
             className="text-[13px] leading-[22px] max-w-[200px]"
             style={{ color: '#3d4949' }}
           >
-            Architecting the digital backbone for sovereign nations.
-            Transparent, secure, and infinitely scalable.
+            {t('landing.footer.tagline')}
           </p>
         </div>
         <div>
@@ -1663,7 +1695,7 @@ function Footer() {
             className="text-[12px] font-bold tracking-[0.14em] uppercase mb-4"
             style={{ color: DARK }}
           >
-            Germany HQ
+            {t('landing.footer.germanyHq')}
           </p>
           <p
             className="text-[13px] leading-[22px]"
@@ -1679,7 +1711,7 @@ function Footer() {
             className="text-[12px] font-bold tracking-[0.14em] uppercase mb-4"
             style={{ color: DARK }}
           >
-            Tunisia Office
+            {t('landing.footer.tunisiaOffice')}
           </p>
           <p
             className="text-[13px] leading-[22px]"
@@ -1695,7 +1727,7 @@ function Footer() {
             className="text-[12px] font-bold tracking-[0.14em] uppercase mb-4"
             style={{ color: DARK }}
           >
-            Connect
+            {t('landing.footer.connect')}
           </p>
           <div className="flex flex-col gap-2">
             <a
@@ -1722,17 +1754,17 @@ function Footer() {
       <div className="border-t border-gray-200">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-[64px] py-5 flex items-center justify-between">
           <p className="text-[13px]" style={{ color: '#3d4949' }}>
-            Bringing data together, without taking it away.
+            {t('landing.footer.bottomTagline')}
           </p>
           <div className="flex items-center gap-6">
             <a href="#" className="text-[13px]" style={{ color: '#3d4949' }}>
-              Privacy Policy
+              {t('landing.footer.privacyPolicy')}
             </a>
             <a href="#" className="text-[13px]" style={{ color: '#3d4949' }}>
-              Terms of Service
+              {t('landing.footer.termsOfService')}
             </a>
             <p className="text-[13px]" style={{ color: '#3d4949' }}>
-              © 2026 SpeedyMesh. All rights reserved.
+              {t('landing.footer.copyright')}
             </p>
           </div>
         </div>

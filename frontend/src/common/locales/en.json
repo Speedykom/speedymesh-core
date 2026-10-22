@@ -4718,6 +4718,276 @@
       "noneYet": "No saved DHIS2 connections yet."
     }
   },
+  "landing": {
+    "nav": {
+      "why": "Why SpeedyMesh",
+      "principles": "Principles",
+      "sectors": "Sectors",
+      "trackRecord": "Track Record",
+      "architecture": "Architecture",
+      "navigateTo": "Navigate to {{label}} section"
+    },
+    "getStarted": "Get Started",
+    "hero": {
+      "titleStart": "SpeedyMesh The Federated ",
+      "titleHighlightOne": "Data Space",
+      "titleHighlightTwo": "Framework",
+      "titleEnd": " Built for Any Environment",
+      "governanceAnchor": "Governance Anchor",
+      "ownedBy": "Developed by",
+      "body": "SpeedyMesh is the foundation for sovereign, inter-organisational Data Spaces. State-of-the-art federated infrastructure for low-resource environments proven in Africa, ready for Europe, the US, and beyond."
+    },
+    "trackRecord": {
+      "caseStudyAria": "Read case study: {{title}}",
+      "eyebrow": "Institutional Implementation",
+      "titleStart": "Proven ",
+      "titleHighlight": "Track Record",
+      "body": "Live deployments delivering measurable outcomes in real, complex environments across Africa, and expanding globally.",
+      "tags": {
+        "pandemic": "Pandemic",
+        "surveillance": "Surveillance",
+        "oneHealth": "One Health",
+        "auWide": "AU-Wide",
+        "research": "Research",
+        "interoperable": "Interoperable",
+        "regional": "Regional",
+        "security": "Security"
+      },
+      "repan": {
+        "body": "Regional Pandemic Analytics Network. Real-time surveillance across cross-border zones, enabling rapid response and predictive modeling."
+      },
+      "oneHealthPlatform": {
+        "body": "AU Digital One Health Platform connecting human, animal, and environmental data to mitigate zoonotic risks and climate health impacts."
+      },
+      "collaborativeHealth": {
+        "body": "Collaborative Health Information Systems for multi-national research and coordination, breaking down data silos across border lines."
+      },
+      "icglrDb": {
+        "body": "Inter-regional database for health security and peace-building initiatives, providing the data foundation for stability in the Great Lakes region."
+      },
+      "readCaseStudy": "Read Case Study"
+    },
+    "requestDemo": "Request A Demo",
+    "viewTechnicalDocs": "View Technical Docs",
+    "metrics": {
+      "africanCountries": "African Countries",
+      "institutionalPartners": "Institutional Partners",
+      "projectsDelivered": "Projects Delivered",
+      "dataSovereignty": "Data Sovereignty"
+    },
+    "why": {
+      "eyebrow": "Evolution of Architecture",
+      "titleStart": "WHY ",
+      "titleHighlight": "MESH",
+      "titleMiddle": " ENABLES ",
+      "titleEnd": "SPACE",
+      "body": "A Data Mesh governs data within an organisation, aligning internal teams around domain ownership and distributed responsibility.",
+      "yourMesh": {
+        "title": "Your Mesh",
+        "body": "Governs data within an organization, aligning internal teams around domain ownership and distributed responsibility."
+      },
+      "dataSpace": {
+        "title": "Data Space",
+        "body": "Enables sovereign data exchange between organizations, with no single authority, ensuring absolute trust and data privacy."
+      },
+      "tags": {
+        "multiTenant": "Multi-Tenant",
+        "sovereign": "Sovereign"
+      },
+      "bento": {
+        "titleStart": "SpeedyMesh is the ",
+        "highlight": "connective layer",
+        "titleEnd": " that makes both possible.",
+        "body": "It brings mesh-level governance to each participant, then federates them into a shared, trustworthy Data Space. This unified approach eliminates friction between internal alignment and external collaboration."
+      },
+      "imageAlt": "SpeedyMesh network visualization"
+    },
+    "principles": {
+      "eyebrow": "Our Philosophy",
+      "titleStart": "Built on ",
+      "titleHighlight": "Principles, Not Just Features",
+      "subtitle": "Bring the data together without taking it away.",
+      "domainOwnership": {
+        "num": "01 / INFRASTRUCTURE",
+        "title": "Domain Ownership",
+        "body": "Ownership of a data asset given to the local team that is most familiar with it. Data should have one owner: the team that creates it."
+      },
+      "dataAsProduct": {
+        "num": "02 / ASSETS",
+        "title": "Data as a Product",
+        "body": "Data is treated as a true product, not a by-product. Shared data must be discoverable, addressable, trustworthy, and secure so other teams can make good use of it."
+      },
+      "selfServe": {
+        "num": "03 / AUTONOMY",
+        "title": "Self Serve Framework",
+        "body": "Make domains autonomous in their execution through rapid data provisioning. Make data product customers autonomous in finding and consuming data without waiting for a central IT team."
+      },
+      "federatedGovernance": {
+        "num": "04 / STANDARDS",
+        "title": "Federated Governance",
+        "body": "Establish global standards that apply to all data products across the mesh, ideally applied automatically by the platform. Balance between decentralisation and centralisation: global coherence, local control."
+      }
+    },
+    "futureProof": {
+      "eyebrow": "Future-Proof Infrastructure",
+      "titleStart": "Evolving Beyond ",
+      "titleHighlight": "Centralisation",
+      "body": "Traditional centralised architectures create data silos, sovereignty risks, and infrastructure dependencies. SpeedyMesh is the alternative.",
+      "decentralised": {
+        "title": "Decentralised by Design",
+        "body": "Complete node sovereignty ensures your data stays under your control. Native encryption and distributed ledger protocols guarantee privacy without compromise."
+      },
+      "interoperability": {
+        "title": "Interoperability, Not Lock-in",
+        "body": "Built on open standards to bridge disparate infrastructures. Connect legacy systems to future networks without the friction of proprietary silos."
+      },
+      "lowResource": {
+        "title": "Low-Resource Ready",
+        "body": "Engineered for reliability in bandwidth-constrained environments. Asynchronous syncing keeps your network operational even when the world goes offline."
+      },
+      "federatedAnalytics": {
+        "title": "Federated Analytics",
+        "body": "Gain aggregate insights across your entire network without moving raw data. Compute where the data lives for maximum speed and security."
+      }
+    },
+    "sectors": {
+      "eyebrow": "Sector Agnostic",
+      "titleStart": "One Framework, ",
+      "titleHighlight": "Any Sector.",
+      "body": "SpeedyMesh is not limited to health. It is a horizontal data infrastructure applicable across sectors wherever federated, sovereign data exchange is needed.",
+      "health": {
+        "title": "Health",
+        "body": "Federated patient records, disease surveillance, and supply chain visibility across hospitals and ministries.",
+        "tag": "Interoperability First"
+      },
+      "minerals": {
+        "title": "Minerals & Mining",
+        "body": "Traceability and provenance data for mineral supply chains, supporting responsible sourcing standards.",
+        "tag": "Immutable Provenance"
+      },
+      "energy": {
+        "title": "Energy",
+        "body": "Grid monitoring, renewable integration, and cross-utility data sharing. Active deployment in Senegal energy sector.",
+        "tag": "Real-Time Grid IQ"
+      },
+      "agriculture": {
+        "title": "Agriculture",
+        "body": "Farm-to-market data, soil and weather analytics. Linux Foundation adoption ensures open sustainability.",
+        "tag": "Agro-Data Fabric"
+      },
+      "publicGovernance": {
+        "title": "Public Governance",
+        "body": "Inter-ministerial data sharing, cross-border cooperation, and regional integration platforms.",
+        "tag": "Sovereign Gateway"
+      },
+      "industry": {
+        "title": "Industry & Logistics",
+        "body": "Supply chain visibility, customs data federation, and cross-border trade facilitation.",
+        "tag": "Trade Orchestration"
+      },
+      "callout": {
+        "title": "Sector-Agnostic by Design",
+        "body": "Our core architecture doesn't care if it's processing kilowatt-hours or patient IDs. It cares about security, speed, and integrity. Deploy once, scale everywhere."
+      }
+    },
+    "validated": {
+      "eyebrow": "Institutional Trust",
+      "titleStart": "Globally ",
+      "titleHighlight": "Validated",
+      "body": "Recognised by the world's leading technology and development institutions for innovation and real-world impact.",
+      "award1": {
+        "label": "Future of Government Awards – 2025",
+        "title": "2nd Place — Highly Commended for Open Source Reuse",
+        "body": "One of the most prestigious global competitions for innovative digital government. SpeedyMesh recognised for enabling sovereign data ecosystems through open-source technology, competing globally against governments and tech companies."
+      },
+      "institutionalValidation": "Institutional Validation",
+      "award2": {
+        "label": "ESA & GDHub Space & Global Health",
+        "title": "1st Prize — Best Idea (Vector Space)",
+        "body": "Demonstrated how ESA satellite earth observation data can be integrated into SpeedyMesh for continental health surveillance, correlating environmental events with disease outbreaks at continental scale."
+      },
+      "technicalScope": "Technical Scope",
+      "continentalSurveillance": "Continental Surveillance"
+    },
+    "trustedBy": {
+      "eyebrow": "Ecosystem Integrity",
+      "titleStart": "Trusted & ",
+      "titleHighlight": "Adopted By",
+      "body": "The SpeedyMesh provides the technical foundation for complex data ecosystems, enabling secure, sovereign information exchange regardless of the industrial domain.",
+      "orgs": {
+        "africanUnion": "African Union",
+        "cameroon": "Govt of Cameroon"
+      }
+    },
+    "realInfra": {
+      "eyebrow": "Framework Capabilities",
+      "titleStart": "Real Infrastructure for ",
+      "titleHighlight": "Real-World Challenges",
+      "body": "Designed from the ground up for the constraints of low-resource, high-sovereignty environments not retrofitted from cloud-native assumptions.",
+      "offlineFirst": {
+        "title": "Offline-First Resilience",
+        "body": "Engineered to maintain full operational integrity during intermittent or total network isolation. Data syncs automatically once connectivity is restored."
+      },
+      "multiPoint": {
+        "title": "Multi-Point Ready",
+        "body": "Deploy distributed nodes across varied topographies. Unified control with localised execution ensures edge computing performance where it matters most."
+      },
+      "smartStreaming": {
+        "title": "Smart Streaming",
+        "body": "Adaptive data pipelines that throttle based on available bandwidth, prioritising critical telemetry and metadata to prevent infrastructure congestion."
+      },
+      "fullySovereign": {
+        "title": "Fully Sovereign",
+        "body": "Total ownership of your data stacks. No phone-home telemetry. Zero-trust architecture built into the core protocol for absolute privacy."
+      },
+      "plugAndPlay": {
+        "title": "Plug-and-Play Modules",
+        "body": "Extensible framework allowing for rapid integration of sensors, legacy hardware, and custom APIs without overhauling the base kernel."
+      },
+      "openByDesign": {
+        "title": "Open by Design",
+        "body": "Built on transparent standards. Audit every line of code. No vendor lock-in, ever. Future-proof infrastructure for permanent digital assets."
+      }
+    },
+    "architecture": {
+      "eyebrow": "How We Deliver",
+      "titleStart": "Architecture to",
+      "titleHighlight": "Sustainability.",
+      "body": "SpeedyMesh is engineered for the long term — institutions adopt it once and build on it for decades.",
+      "design": {
+        "title": "Design",
+        "body": "Architecture, governance frameworks, and implementation roadmaps scoped to your context not a generic template."
+      },
+      "build": {
+        "title": "Build",
+        "body": "Full implementation, system integration, and automation across your domains and member states."
+      },
+      "transfer": {
+        "title": "Transfer",
+        "body": "Hands-on training, local documentation, and community building so your team owns the platform completely."
+      },
+      "sustain": {
+        "title": "Sustain",
+        "body": "Long-term support, feature evolution, and security hardening as your ecosystem grows."
+      }
+    },
+    "cta": {
+      "eyebrow": "Join the Movement",
+      "titleStart": "Build the Future of ",
+      "titleHighlight": "Data Sovereignty Together.",
+      "body": "Join the institutions, governments, and development organisations building the next generation of ethical, sovereign data infrastructure with SpeedyMesh."
+    },
+    "footer": {
+      "tagline": "Architecting the digital backbone for sovereign nations. Transparent, secure, and infinitely scalable.",
+      "germanyHq": "Germany HQ",
+      "tunisiaOffice": "Tunisia Office",
+      "connect": "Connect",
+      "bottomTagline": "Bringing data together, without taking it away.",
+      "privacyPolicy": "Privacy Policy",
+      "termsOfService": "Terms of Service",
+      "copyright": "© 2026 SpeedyMesh. All rights reserved."
+    }
+  },
   "conformity": {
     "standard": {
       "dhis2": "DHIS2",

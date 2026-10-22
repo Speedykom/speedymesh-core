@@ -1,5 +1,6 @@
 import logging
 import re
+from urllib.parse import urlsplit
 
 from django.db import IntegrityError, transaction
 from drf_yasg import openapi
@@ -10,6 +11,7 @@ from rest_framework.views import APIView
 
 from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from utils.aead import AeadError
+from utils.audit_logger import audit_logger
 from utils.keycloak_auth import retrieve_current_user_id
 
 from . import hop_workspace, services
@@ -67,6 +69,52 @@ def _sync_workspace(user_id):
         hop_workspace.sync_user_workspace(user_id)
     except Exception:
         logger.warning("Could not refresh saved connections in the user's Hop workspace", exc_info=True)
+
+
+def _refuse_address_change(user_id, connection, base_url):
+    """A response refusing the new address, or None when it may be saved."""
+    from pipeline.connection_address import ADDRESS_PARAMETERS, check_address
+    from pipeline.models import Pipeline
+
+    if connection.connector_type not in ADDRESS_PARAMETERS:
+        return None
+    if not services.may_change_address(user_id, connection):
+        return _error(
+            "Only the person who created this connection or the team's administrator can change its "
+            "address, because every pipeline built on it moves too.",
+            status.HTTP_403_FORBIDDEN,
+        )
+    if Pipeline.objects.filter(connection_id=connection.id).exists():
+        try:
+            check_address(connection.connector_type, base_url)
+        except ValueError as unusable:
+            return _error(str(unusable), status.HTTP_400_BAD_REQUEST, fields={"base_url": str(unusable)})
+    return None
+
+
+def _repoint_pipelines(user_id, connection, old_base_url, base_url):
+    # pipeline imports this app, so it is imported here, not at the top.
+    from pipeline.connection_address import repoint_pipelines
+
+    try:
+        moved, failed = repoint_pipelines(connection, base_url)
+    except Exception:
+        logger.exception("Could not move the pipelines of connection %s to its new address", connection.id)
+        return
+    if moved or failed:
+        audit_logger.log_event(
+            event_type="CONNECTION_ADDRESS_CHANGED",
+            resource_type="connection",
+            resource_id=connection.id,
+            user_id=user_id,
+            metadata={
+                "connection": connection.name,
+                "from_host": urlsplit(old_base_url or "").netloc,
+                "to_host": urlsplit(base_url).netloc,
+                "pipelines_moved": moved,
+                "pipelines_failed": failed,
+            },
+        )
 
 
 class ConnectionTypesView(APIView):
@@ -202,6 +250,7 @@ class ConnectionDetailView(APIView):
                 connection.scope, connection.team_id, connection.team_name = scope, team_id, team_name
             submitted = dict(request.data.get("values") or {})
             saved = services.values_of(connection)
+            old_base_url = saved.get("base_url")
             for key in connector.secret_keys():
                 if not submitted.get(key):
                     submitted[key] = saved.get(key)
@@ -214,6 +263,13 @@ class ConnectionDetailView(APIView):
         except AeadError:
             logger.exception("Could not read saved connection secrets")
             return _error("Could not read the connection's saved secrets.", status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        new_base_url = config.get("base_url")
+        address_changed = bool(new_base_url) and new_base_url != old_base_url
+        if address_changed:
+            refusal = _refuse_address_change(user_id, connection, new_base_url)
+            if refusal is not None:
+                return refusal
 
         if "description" in request.data:
             connection.description = (request.data.get("description") or "").strip()
@@ -232,6 +288,8 @@ class ConnectionDetailView(APIView):
         if request.data.get("test", True):
             services.record_test(connection, connector.test({**config, **secrets}))
         _sync_workspace(user_id)
+        if address_changed:
+            _repoint_pipelines(user_id, connection, old_base_url, new_base_url)
         usage = services.usage_counts([connection.id])
         return Response(services.serialize(connection, usage.get(str(connection.id), 0)))
 

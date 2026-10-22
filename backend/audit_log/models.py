@@ -86,6 +86,7 @@ class AuditLog(models.Model):
         ("DATASPACE_ACCESS_REQUEST_DECLINED", "Dataspace Access Request Declined"),
         ("DATASPACE_ACCESS_REQUEST_DECIDE_DENIED", "Dataspace Access Request Decision Attempt Denied"),
         ("DATASPACE_PUBLICATION_MANUAL_REVIEW_CHANGED", "Dataspace Publication Manual Review Changed"),
+        ("CONNECTION_ADDRESS_CHANGED", "Connection Address Changed"),
     ]
 
     RESOURCE_TYPES = [
@@ -104,6 +105,7 @@ class AuditLog(models.Model):
         ("backup", "Backup"),
         ("datahub", "DataHub"),
         ("mcp_grant", "MCP Grant"),
+        ("connection", "Connection"),
     ]
 
     # Primary fields

@@ -8,7 +8,7 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from utils.aead import decrypt_text, encrypt_text
-from utils.keycloak_auth import get_current_user_teams
+from utils.keycloak_auth import get_current_user_teams, get_keycloak_admin, get_recorded_team_admin_id
 
 from .connectors import get_connector
 from .models import Connection
@@ -102,6 +102,25 @@ def get_visible(user_id, connection_id, team_ids=None):
         return visible_to(user_id, team_ids).get(id=connection_id)
     except (Connection.DoesNotExist, ValueError):
         return None
+
+
+def may_change_address(user_id, connection):
+    """Whether ``user_id`` may point ``connection`` at another server.
+
+    Moving the address moves every pipeline built on the connection, other
+    team members' too, so only its creator or the team's recorded
+    administrator may. Anything that can't be established denies.
+    """
+    if str(connection.created_by) == str(user_id):
+        return True
+    if connection.scope != Connection.SCOPE_TEAM or not connection.team_id:
+        return False
+    try:
+        team = get_keycloak_admin().get_group(connection.team_id)
+    except Exception:
+        logger.warning("Could not read team %s to check its administrator", connection.team_id, exc_info=True)
+        return False
+    return str(get_recorded_team_admin_id(team or {}) or "") == str(user_id)
 
 
 def usage_counts(connection_ids):

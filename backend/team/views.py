@@ -22,9 +22,45 @@ from utils.keycloak_auth import (
     get_recorded_team_admin_id,
     retrieve_current_user_id,
 )
+from utils.keycloak_directory_sync import (
+    SyncAlreadyRunning,
+    delete_mirrored_team,
+    drop_mirrored_membership,
+    mirror_team,
+)
 from utils.policy_team_manager import can_remove_from_group
 
 logger = logging.getLogger(__name__)
+
+logger = logging.getLogger(__name__)
+
+
+def _mirror_team(keycloak_admin, team_id):
+    """Re-read a just-changed team from Keycloak and copy it, with its members and
+    their roles, into the local Team and TeamMembership tables.
+
+    Best-effort: Keycloak already holds the change by the time this runs, so a
+    local failure is logged and never fails the request. The rows are then repaired
+    by the next ``manage.py sync_keycloak_directory`` run.
+    """
+    try:
+        mirror_team(keycloak_admin, team_id)
+    except SyncAlreadyRunning:
+        logger.warning("Team %s mirror deferred while directory sync holds the lock", team_id)
+    except Exception:
+        logger.exception("Failed to mirror team %s locally; sync_keycloak_directory will repair it", team_id)
+
+
+def _drop_mirrored_membership(team_id, user_id):
+    """Best-effort local removal after Keycloak confirms the member left."""
+    try:
+        drop_mirrored_membership(team_id, user_id)
+    except SyncAlreadyRunning:
+        logger.warning("Membership removal for team %s deferred while directory sync holds the lock", team_id)
+    except Exception:
+        logger.exception(
+            "Failed to drop mirrored membership for team %s locally; sync_keycloak_directory will repair it", team_id
+        )
 
 
 def _target_team_id(kwargs, request):
@@ -302,6 +338,8 @@ class TeamsView(APIView):
             organization = admin.get_group_by_path(f"/{organization_name}")
 
             new_group_id = admin.create_group(payload={"name": team_name}, parent=organization["id"])
+            # The team is real in Keycloak from here on, even if the admin step below fails.
+            _mirror_team(admin, new_group_id)
 
             new_group_details = admin.get_group(new_group_id)
             if "attributes" not in new_group_details:
@@ -316,6 +354,7 @@ class TeamsView(APIView):
                 ]
                 admin.group_user_add(user_id=team_admin_id, group_id=new_group_id)
                 admin.update_group(group_id=new_group_id, payload=new_group_details)
+                _mirror_team(admin, new_group_id)
 
             updated_group_details = admin.get_group(new_group_id)
 
@@ -366,6 +405,14 @@ class TeamsView(APIView):
                 logger.warning("Could not resolve team name before deleting team %s", id)
 
             admin.delete_group(id)
+            # A successful explicit delete is proof; no absence confirmation is
+            # needed. Keep the Keycloak response if the local mirror is deferred.
+            try:
+                delete_mirrored_team(id)
+            except SyncAlreadyRunning:
+                logger.warning("Team %s deletion mirror deferred while directory sync holds the lock", id)
+            except Exception:
+                logger.exception("Failed to mirror deleted team %s locally; sync_keycloak_directory will repair it", id)
 
             audit_logger.log_event(
                 event_type="TEAM_DELETED",
@@ -460,6 +507,8 @@ class TeamsView(APIView):
                 if "already exists" in msg or "Sibling group named" in msg or "409" in msg:
                     return JsonResponse({"error": "team name already exists"}, status=400)
                 raise
+            # Renamed in Keycloak, whatever the admin change below does (it can still return 403).
+            _mirror_team(admin, id)
 
             if new_admin_id:
                 current_user_id = retrieve_current_user_id(request)
@@ -488,6 +537,7 @@ class TeamsView(APIView):
                             {"error": f"Cannot reassign team admin: {removal_check['reason']}"}, status=403
                         )
                     admin.group_user_remove(user_id=old_admin_id, group_id=id)
+                    _drop_mirrored_membership(id, old_admin_id)
                     try:
                         admin.update_user(old_admin_id, {"enabled": False})
                     except Exception:
@@ -516,6 +566,7 @@ class TeamsView(APIView):
                     new_admin_user["id"],
                 ]
                 admin.update_group(group_id=id, payload=group_details)
+                _mirror_team(admin, id)
 
             updated_group = admin.get_group(id)
             return JsonResponse({"updated_group": updated_group}, status=200)
@@ -714,8 +765,13 @@ class AddTeamMembers(APIView):
             user_ids = request.data.get("user_ids", [])
             team_id = request.data.get("team_id", "")
 
-            for user_id in user_ids:
-                keycloak_admin.group_user_add(user_id=user_id, group_id=team_id)
+            try:
+                for user_id in user_ids:
+                    keycloak_admin.group_user_add(user_id=user_id, group_id=team_id)
+            finally:
+                # Users added before a failure are members in Keycloak, so mirror either way.
+                if user_ids and team_id:
+                    _mirror_team(keycloak_admin, team_id)
 
             return JsonResponse({"success": "users added to the team"}, status=200)
         except Exception as e:

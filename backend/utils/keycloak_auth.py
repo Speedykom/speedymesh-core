@@ -14,7 +14,6 @@ from keycloak.uma_permissions import Resource, Scope
 from core.user_id import get_current_user_id as get_current_user_id_thread
 from core.user_id import get_current_user_name
 from data_product.models import DataProduct
-from utils.keycloak_directory_sync import is_service_account
 
 logger = logging.getLogger(__name__)
 
@@ -352,6 +351,37 @@ class IncompleteUserReadError(Exception):
     must not act on such a read."""
 
 
+def get_all_group_members(keycloak_admin, group_id, page_size=100):
+    """Every member of a group. ``get_group_members`` returns one page only, so
+    this walks the pages until a short one comes back."""
+    members = []
+    first = 0
+    while True:
+        page = keycloak_admin.get_group_members(group_id, {"first": first, "max": page_size})
+        members.extend(page)
+        if len(page) < page_size:
+            return members
+        first += page_size
+
+
+def get_all_team_snapshots(page_size=100):
+    """One read of every team in Keycloak, for ``sync_teams``: each team group
+    (with its attributes), its organization and all of its members. Teams are the
+    subgroups of the organizations ``get_all_orgs`` returns."""
+    keycloak_admin = get_keycloak_admin()
+    snapshots = []
+    for organization in get_all_orgs():
+        for brief_team in organization.get("subGroups") or []:
+            snapshots.append(
+                {
+                    "organization": {"id": organization["id"], "name": organization["name"]},
+                    "group": keycloak_admin.get_group(brief_team["id"]),
+                    "members": get_all_group_members(keycloak_admin, brief_team["id"], page_size),
+                }
+            )
+    return snapshots
+
+
 def get_all_users(page_size=100):
     """Every user of the realm. ``get_users`` returns one page only (Keycloak's
     default is small), so this walks the pages until a short one comes back.
@@ -392,6 +422,8 @@ def confirm_users_gone(user_ids):
     mirrored, so it counts as gone too). A user that still exists means the list
     it was missing from was incomplete: ``IncompleteUserReadError``. Anything
     else that stops Keycloak answering raises ``UserConfirmationError``."""
+    from utils.keycloak_directory_sync import is_service_account
+
     try:
         keycloak_admin = get_keycloak_admin()
         for user_id in user_ids:

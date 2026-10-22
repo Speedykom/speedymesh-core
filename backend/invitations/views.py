@@ -13,7 +13,7 @@ from rest_framework.views import APIView
 
 from utils.audit_logger import audit_logger
 from utils.keycloak_auth import get_current_user_id, get_keycloak_admin
-from utils.keycloak_directory_sync import upsert_user
+from utils.keycloak_directory_sync import SyncAlreadyRunning, mirror_team, upsert_user
 from utils.usernames import is_reserved_username
 
 from .models import INVITATION_EXPIRY_DAYS, UserInvitation
@@ -38,6 +38,30 @@ def _mirror_user(keycloak_admin, user_id):
         upsert_user(keycloak_admin.get_user(user_id))
     except Exception as error:
         logger.error("Failed to mirror user %s locally error_type=%s", user_id, type(error).__name__)
+
+
+# Invitations for these roles target a team group. An organization_admin invitation
+# targets the organization group itself, which has no team membership to mirror.
+TEAM_INVITE_ROLES = ("team_admin", "standard_user")
+
+
+def _mirror_team_membership(keycloak_admin, invitation, user_id):
+    """Copy the new account's team membership, with its role on that team, into
+    the local TeamMembership table, by re-reading the invited team from Keycloak.
+
+    Best-effort, like ``_mirror_user``, and logged by exception type only.
+    """
+    if not user_id or not invitation.target_id or invitation.invited_role not in TEAM_INVITE_ROLES:
+        return
+    # Read into a local first. Never log invitation fields
+    # such as target_id or invited_email.
+    team_id = str(invitation.target_id)
+    try:
+        mirror_team(keycloak_admin, team_id)
+    except SyncAlreadyRunning:
+        logger.warning("Team %s mirror deferred while directory sync holds the lock", team_id)
+    except Exception as error:
+        logger.error("Failed to mirror team %s locally error_type=%s", team_id, type(error).__name__)
 
 
 ROLE_INVITE_PERMISSIONS = {
@@ -826,6 +850,7 @@ class InvitationAcceptView(APIView):
         # inside the try: that handler deletes the Keycloak user and releases the
         # invitation, so a local database error must never reach it.
         _mirror_user(keycloak_admin, user_id)
+        _mirror_team_membership(keycloak_admin, invitation, user_id)
 
         if invitation.invited_role == "team_admin" and user_id:
             audit_logger.log_event(

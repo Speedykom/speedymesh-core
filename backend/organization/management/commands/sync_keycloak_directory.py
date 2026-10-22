@@ -1,4 +1,3 @@
-import functools
 import logging
 
 from django.core.management.base import BaseCommand, CommandError
@@ -8,22 +7,41 @@ from utils.keycloak_auth import (
     UserConfirmationError,
     confirm_users_gone,
     get_all_orgs,
+    get_all_team_snapshots,
     get_all_users,
 )
 from utils.keycloak_directory_sync import (
     EmptyDirectoryError,
+    ReconciliationError,
     SyncAlreadyRunning,
     directory_sync_lock,
     sync_organizations,
+    sync_teams,
     sync_users,
 )
 
 logger = logging.getLogger(__name__)
 
-# name -> (read from Keycloak, write to the database). Run in this order.
+
+def _sync_organizations(organizations, dry_run):
+    return [("organizations", sync_organizations(organizations, dry_run=dry_run))]
+
+
+def _sync_users(users, dry_run):
+    return [("users", sync_users(users, dry_run=dry_run, confirm_gone=confirm_users_gone))]
+
+
+def _sync_teams(snapshots, dry_run):
+    teams, memberships = sync_teams(snapshots, dry_run=dry_run)
+    return [("teams", teams), ("team memberships", memberships)]
+
+
+# name -> (read from Keycloak, write to the database and report). Run in this
+# order: teams point at organizations and memberships at users.
 PASSES = {
-    "organizations": (get_all_orgs, sync_organizations),
-    "users": (get_all_users, functools.partial(sync_users, confirm_gone=confirm_users_gone)),
+    "organizations": (get_all_orgs, _sync_organizations),
+    "users": (get_all_users, _sync_users),
+    "teams": (get_all_team_snapshots, _sync_teams),
 }
 
 
@@ -32,19 +50,24 @@ class Command(BaseCommand):
         "Copy the Keycloak directory into the application database and repair drift. "
         "Keycloak stays the source of truth: local rows are created or updated to match, "
         "and rows whose Keycloak object no longer exists are removed.\n\n"
-        "Covers organizations (top-level Keycloak groups, Governance Group excluded) and "
-        "users (client service accounts excluded). Idempotent, so it doubles as the backfill "
+        "Covers organizations (top-level Keycloak groups, Governance Group excluded), "
+        "users (client service accounts excluded), teams (subgroups of an organization) and "
+        "team memberships with their per-team role. Idempotent, so it doubles as the backfill "
         "for objects that existed before the local tables did. Nothing runs it on a schedule "
         "yet; run it by hand after deploy.\n\n"
         "Only one run works at a time: a run that finds another in progress reports it "
         "and exits successfully without doing anything. All passes run in one transaction, "
         "so a run that stops writes nothing. Exits non-zero when Keycloak cannot be reached, "
-        "or when it returns no organizations or no users while some are mirrored locally "
+        "or when it returns no organizations, no users or no teams while some are mirrored locally "
         "(nothing is removed in that case), or when the users it returns do not match its "
         "own user count before and after the read, or when a user missing from the read still "
         "exists in Keycloak (users were added or removed during it; nothing is changed, run it "
         "again). Each user about to be removed is checked with Keycloak first, also in a dry run, "
-        "and a Keycloak that cannot answer that check stops the run too."
+        "and a Keycloak that cannot answer that check stops the run too. "
+        "Missing teams and memberships are marked on the first successful team pass and "
+        "removed only if still missing on the next. Dry runs do not advance confirmation. "
+        "The empty-team guard still applies. Organization deletions that cascade teams "
+        "require an individual Keycloak 404; inconclusive checks stop the run."
     )
 
     def add_arguments(self, parser):
@@ -55,7 +78,7 @@ class Command(BaseCommand):
         )
         parser.add_argument(
             "--only",
-            choices=sorted(PASSES),
+            choices=list(PASSES),
             help="Run a single pass instead of all of them.",
         )
 
@@ -81,7 +104,7 @@ class Command(BaseCommand):
                         logger.exception("sync_keycloak_directory could not read %s from Keycloak", name)
                         raise CommandError(f"Keycloak could not be reached while reading {name}: {error}") from error
                     try:
-                        reports.append((name, sync(records, dry_run=dry_run)))
+                        reports.extend(sync(records, dry_run=dry_run))
                     except IncompleteUserReadError as error:
                         logger.error("sync_keycloak_directory stopped: %s", error)
                         raise CommandError(
@@ -95,11 +118,11 @@ class Command(BaseCommand):
         except SyncAlreadyRunning:
             self.stdout.write("skipped: another sync_keycloak_directory run is in progress")
             return
-        except EmptyDirectoryError as error:
+        except (EmptyDirectoryError, ReconciliationError) as error:
             logger.error("sync_keycloak_directory stopped: %s", error)
             raise CommandError(str(error)) from error
 
         # Printed only after the transaction commits, so the output never
         # reports writes that a later pass rolled back.
-        for name, report in reports:
-            self.stdout.write(f"{name}{' (dry run)' if dry_run else ''}: {report.summary()}")
+        for label, report in reports:
+            self.stdout.write(f"{label}{' (dry run)' if dry_run else ''}: {report.summary()}")

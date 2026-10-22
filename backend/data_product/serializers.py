@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.timezone import now
 from rest_framework import serializers
 
@@ -7,10 +8,60 @@ from data_contract.quality import public_dimension_summary
 from tag.models import Tag
 
 from . import conformity
+from .access_types import ACCESS_TYPES, DEFAULT_ACCESS_TYPE, merged_access_error
 from .models import AccessToken, DataProduct, ExposedDataProduct, ValidationResult
 
 
-class DataProductSerializer(serializers.ModelSerializer):
+class AccessTypeField(serializers.ChoiceField):
+    """Exactly `private`, `teamonly` or `public`: no other string, case or blank (SPEED-1441).
+
+    A missing value on create is stored as private, never blank. On a partial
+    update DRF skips the default, so a missing value leaves the product as it is.
+    """
+
+    default_error_messages = {"invalid_choice": f"Access type must be one of: {', '.join(ACCESS_TYPES)}."}
+
+    def __init__(self, **kwargs):
+        super().__init__(choices=ACCESS_TYPES, default=DEFAULT_ACCESS_TYPE, **kwargs)
+
+
+class MergedAccessCapMixin:
+    """Refuses an access type wider than the narrowest product the data pipeline was merged from.
+
+    Runs on create and on every edit that changes `access_type` or
+    `data_pipeline`: a product widened afterwards, or pointed at a merge, is
+    checked the same way as one created over it. An edit that changes neither is
+    not held to the ceiling, so a product that is already wider (public cannot
+    be narrowed) stays editable.
+
+    The caller's id comes from the view, through the serializer context, and
+    never from the payload. A view that writes products without passing it
+    fails here rather than skipping the check. On an edit the product's own
+    owner is checked as well, because the pipeline it runs is the owner's.
+    """
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        stored = self.instance
+        access_type = attrs.get("access_type", stored.access_type if stored else DEFAULT_ACCESS_TYPE)
+        data_pipeline = attrs.get("data_pipeline", stored.data_pipeline if stored else None)
+        if stored is not None and (access_type, data_pipeline) == (stored.access_type, stored.data_pipeline):
+            return attrs
+        owner_ids = [self.context["owner_id"]]
+        if stored is not None:
+            try:
+                owner_ids.append(stored.owner_id)
+            except DjangoValidationError:
+                pass
+        for owner_id in owner_ids:
+            error = merged_access_error(owner_id, data_pipeline, access_type)
+            if error:
+                raise serializers.ValidationError({"access_type": [error]})
+        return attrs
+
+
+class DataProductSerializer(MergedAccessCapMixin, serializers.ModelSerializer):
+    access_type = AccessTypeField()
     tags = serializers.PrimaryKeyRelatedField(queryset=Tag.objects.all(), many=True, required=False)
     # `domain` stays the raw FK id (existing create/update callers send that
     # id); this adds the human-readable name for display without touching
@@ -114,12 +165,13 @@ class CatalogDataProductSerializer(serializers.ModelSerializer):
         }
 
 
-class LightweightDataProductSerializer(serializers.ModelSerializer):
+class LightweightDataProductSerializer(MergedAccessCapMixin, serializers.ModelSerializer):
     """Serializer for creating lightweight data products with minimal required fields.
     Accepts a data_contract_id to fetch the contract server-side. For backward compatibility,
     an inline data_contract JSON is still accepted but optional.
     """
 
+    access_type = AccessTypeField()
     tags = serializers.PrimaryKeyRelatedField(
         many=True,
         queryset=Tag.objects.all(),
@@ -155,7 +207,6 @@ class LightweightDataProductSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ("id", "api_version", "kind", "creation_date")
         extra_kwargs = {
-            "access_type": {"required": False, "allow_blank": True},
             "input_ports": {"required": False},
             "consumers": {"required": False, "allow_blank": True},
             "organization": {"required": False, "allow_blank": True},
@@ -163,7 +214,6 @@ class LightweightDataProductSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         schedule_interval = validated_data.pop("schedule_interval", None)
-        validated_data.setdefault("access_type", "")
         validated_data.setdefault("input_ports", [])
         validated_data.setdefault("consumers", "")
         validated_data.setdefault("organization", "")

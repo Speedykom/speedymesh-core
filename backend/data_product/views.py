@@ -1220,7 +1220,7 @@ class DataProductViewSet(ViewSet):
             # organization is always server-verified, never client-sent.
             payload["organization"] = str(owned_team.get("organization") or "")
 
-            serializer = LightweightDataProductSerializer(data=payload)
+            serializer = LightweightDataProductSerializer(data=payload, context={"owner_id": current_user["id"]})
             if not serializer.is_valid():
                 return Response(
                     {"status": "error", "errors": serializer.errors},
@@ -1963,8 +1963,11 @@ class DataProductViewSet(ViewSet):
         attach_product_contract_to_ports(payload)
 
         # Validate payload & Save DataProduct
-        serializer = DataProductSerializer(data=payload)
-        serializer.is_valid(raise_exception=True)
+        serializer = DataProductSerializer(data=payload, context={"owner_id": owner_id})
+        # Answered here, not raised: team_org_membership_required turns any
+        # exception out of this view, a ValidationError included, into a 500.
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         data_product = serializer.save(team=updated_team, organization=organization)
         create_governing_contract_binding(data_product, current_user["id"])
 
@@ -2104,8 +2107,12 @@ class DataProductViewSet(ViewSet):
                 payload["output_ports"] = stored
             attach_product_contract_to_ports(payload)
 
-        serializer = DataProductSerializer(data_product, data=payload, partial=True)
-        serializer.is_valid(raise_exception=True)
+        serializer = DataProductSerializer(
+            data_product, data=payload, partial=True, context={"owner_id": current_user["id"]}
+        )
+        # Answered here, not raised: see create().
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         # bump patch on update
         major, minor, patch = self.parse_version(data_product.version)

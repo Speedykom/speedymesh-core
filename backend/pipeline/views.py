@@ -27,6 +27,7 @@ from connection.services import CONNECTION_PARAMETER
 from connection.services import variable_name as connection_variable_name
 from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_product import conformity as product_conformity
+from data_product.access_types import merged_pipeline_access_error
 from data_product.models import DataProduct
 from hop import manager as hop_manager
 from hop.views import read_workspace_state
@@ -900,6 +901,7 @@ class MergePipelineCreateView(APIView):
 
         input_paths = {}
         schemas = {}
+        merged_from = []
 
         for data_product in data_products:
             dag_id = dag_display_name = data_product["name"]
@@ -909,6 +911,9 @@ class MergePipelineCreateView(APIView):
                     {"status": "Fail", "message": f"You do not have permission to use data product '{dag_id}'."},
                     status=status.HTTP_403_FORBIDDEN,
                 )
+            # Kept on the pipeline so a product made from it can never be wider
+            # than the narrowest of these (SPEED-1441).
+            merged_from.append({"id": str(data_product_instance.id), "access_type": data_product_instance.access_type})
             owner_id = data_product_instance.owner_id
             data_product_path = f"{owner_id}/{dag_display_name}/{dag_id}.parquet"
             pipeline_input_path = f"{external_files_prefix(user_id)}{dag_id}.parquet"
@@ -930,6 +935,13 @@ class MergePipelineCreateView(APIView):
                     {"status": "Fail", "message": f"Error copying file: {str(e)}"},
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 )
+        # A product of the caller's may already run under this pipeline name, made
+        # before the merge existed, and a product check never sees it again. Such
+        # a product cannot be narrowed, so the merge is what gives way (SPEED-1441).
+        # This is the one place that decides it: answer differently here to change it.
+        conflict = merged_pipeline_access_error(user_id, name, merged_from)
+        if conflict:
+            return Response({"status": "Fail", "message": conflict}, status=status.HTTP_400_BAD_REQUEST)
         # Sync the external parquet files into the already generation-gated Hop container.
         try:
             copied = hop_manager.sync_external_files(hop_instance, user_id, storage_client=client)
@@ -948,6 +960,7 @@ class MergePipelineCreateView(APIView):
                 minio_path=f"pipelines-created/{user_id}/{name}/{name}.hpl",
                 check_status="pending",
                 check_text="",
+                merged_from=merged_from,
             )
 
             ensure_pipeline_directory_marker(user_id, name)

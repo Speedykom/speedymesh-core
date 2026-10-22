@@ -39,6 +39,12 @@ class Pipeline(models.Model):
     template = models.CharField(max_length=255, blank=True, default="")
     source_fingerprint = models.CharField(max_length=64, blank=True, default="")
 
+    # The data products a merge pipeline was built from, as [{"id", "access_type"}]
+    # with the access type they had at merge time. None for every other kind of
+    # pipeline, and for merges made before this was recorded. A data product made
+    # from this pipeline cannot be wider than the narrowest of them (SPEED-1441).
+    merged_from = models.JSONField(null=True, blank=True)
+
     class Meta:
         db_table = "pipeline_pipeline"
         indexes = [

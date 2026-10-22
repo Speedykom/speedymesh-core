@@ -201,11 +201,16 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   const saveChanges = async () => {
     setFormError('');
     try {
+      // The server refuses anything but the three access types, so a product
+      // from before it checked (blank or unknown) is saved without the field
+      // until someone picks one, instead of failing on a value they never touched.
       const payload: Partial<DataProductCreateUpdateRequest> = {
         access_type:
-          dataProductAccessType !== 'public'
-            ? formData.access_type
-            : formDataInput.access_type,
+          parseAccessType(
+            dataProductAccessType !== 'public'
+              ? formData.access_type
+              : formDataInput.access_type
+          ) ?? undefined,
         description: formData.description,
         tags: formData.tags,
         domain: formData.domain,

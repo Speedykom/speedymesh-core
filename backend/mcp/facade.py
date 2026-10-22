@@ -105,6 +105,22 @@ def evaluate_fabric_gate(user: UserIdentity) -> ConsentDecision:
     return ConsentDecision(True)
 
 
+def evaluate_opt_in_gate(user: UserIdentity) -> ConsentDecision:
+    """Gate 5's other half at consent: the user's own opt-in (SPEED-1360).
+
+    Read from the database on every consent check; a check that fails denies.
+    """
+    try:
+        opted_in = gates.subject_opted_in(user.subject)
+    except Exception:
+        logger.exception("reading the agent access opt-in for MCP consent failed")
+        opted_in = False
+    if opted_in:
+        return ConsentDecision(True)
+    code, message = gates.OPT_OUT_AT_CONSENT
+    return ConsentDecision(False, f"{code}: {message}", "user_not_opted_in")
+
+
 class Facade:
     def __init__(self, store: GrantStore | None = None):
         self.store = store or GrantStore()

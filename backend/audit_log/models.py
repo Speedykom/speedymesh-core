@@ -88,6 +88,8 @@ class AuditLog(models.Model):
         ("DATASPACE_ACCESS_REQUEST_DECIDE_DENIED", "Dataspace Access Request Decision Attempt Denied"),
         ("DATASPACE_PUBLICATION_MANUAL_REVIEW_CHANGED", "Dataspace Publication Manual Review Changed"),
         ("CONNECTION_ADDRESS_CHANGED", "Connection Address Changed"),
+        ("MCP_AGENT_ACCESS_ENABLED", "MCP Agent Access Switched On By The User"),
+        ("MCP_AGENT_ACCESS_DISABLED", "MCP Agent Access Switched Off By The User"),
     ]
 
     RESOURCE_TYPES = [
@@ -107,6 +109,7 @@ class AuditLog(models.Model):
         ("datahub", "DataHub"),
         ("mcp_grant", "MCP Grant"),
         ("connection", "Connection"),
+        ("mcp_agent_access", "MCP Agent Access Opt-In"),
     ]
 
     # Primary fields

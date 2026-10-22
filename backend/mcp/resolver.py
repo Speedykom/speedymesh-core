@@ -23,8 +23,9 @@ presented as a bearer are refused with 401. On every accepted call the AI
 Fabric switches of feature ``mcp`` are evaluated synchronously, with no cache
 (ADR §5, concept step 6): a disabled level denies the call with its gate code
 and leaves the grant in place, an unreachable governance service denies with a
-retryable error. Gate 5's personal opt-in and gate 7's product access deny
-until they exist (``mcp.gates``). With ``MCP_ENABLED`` off every MCP claim is
+retryable error. Gate 5's personal opt-in (SPEED-1360) is read from the
+database on every call; gate 7's product access denies until it exists
+(``mcp.gates``). With ``MCP_ENABLED`` off every MCP claim is
 refused (gate 1). Every refusal is audited; a failed audit write raises, so
 the call is refused all the same (ADR §6). Refusals that carry no verified MCP
 service credential are limited per caller address before they are audited
@@ -107,8 +108,8 @@ REFUSALS = {
         "MCP_REFUSALS_RATE_LIMITED",
         "Too many refused MCP calls from this address, please retry later.",
     ),
-    # Gate 5, the user's own switch, and gate 7 (mcp.gates): deny until they exist.
-    "user_not_opted_in": (403, "USER_OPT_OUT", "You have not switched on agent access for your account."),
+    # Gate 5, the user's own switch (SPEED-1360), and gate 7 (mcp.gates), which denies until it exists.
+    "user_not_opted_in": (403, *gates.OPT_OUT_ON_CALL),
     "agent_access_denied": (403, "AGENT_ACCESS_DENIED", "Agents may not access this data."),
 }
 # The AI Fabric level that denied -> the gate of ADR §5. A missing or unknown level denies too.
@@ -317,9 +318,9 @@ class MCPSessionResolverMiddleware:
 
     @staticmethod
     def _own_gate_denial(request, grant) -> str | None:
-        """Gates 5 (the user's opt-in) and 7 (product access) of ADR §5, in Core.
+        """Gates 5 (the user's opt-in, SPEED-1360) and 7 (product access) of ADR §5, in Core.
 
-        Both deny until SPEED-1360 and SPEED-1357 implement them (``mcp.gates``);
+        Gate 7 denies until SPEED-1357 and SPEED-1362 implement it (``mcp.gates``);
         a gate that raises denies too.
         """
         for reason, check, args in (

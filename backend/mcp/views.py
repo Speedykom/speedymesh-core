@@ -4,8 +4,11 @@ import logging
 from urllib.parse import unquote, urlencode, urlsplit
 
 from django.conf import settings
+from django.db import transaction
 from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.template.loader import render_to_string
+from django.utils import timezone
+from redis.exceptions import RedisError
 from rest_framework.permissions import AllowAny
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
@@ -14,10 +17,11 @@ from ai_fabric.service_auth import FabricServiceJWTAuthentication, IsFabricServi
 from utils.keycloak_auth import retrieve_verified_token_claims
 
 from . import cors
+from .audit import audit_opt_in_change
 from .client_metadata import is_metadata_client_id, resolve_metadata_client
-from .facade import Facade, OAuthError, _same, evaluate_fabric_gate, redirect_with
+from .facade import Facade, OAuthError, _same, evaluate_fabric_gate, evaluate_opt_in_gate, redirect_with
 from .keycloak import KeycloakError
-from .models import OAuthClient
+from .models import AgentAccessOptIn, OAuthClient
 from .oauth import (
     ClientRegistrationEndpoint,
     authorization_server_metadata,
@@ -187,7 +191,7 @@ class CallbackView(FacadeView):
             return _redirect(_client_error_url(pending, "server_error", "SpeedyMesh sign-in failed"))
         # The policy gates run before the consent screen (ADR §3) and again on approval,
         # because a switch may change while the screen is open.
-        decision = evaluate_fabric_gate(pending.user)
+        decision = _consent_gates(pending.user)
         if not decision.allowed:
             facade.store.pop_pending(pending.id)
             facade.deny(pending, reason=decision.gate or "fabric_switch")
@@ -203,6 +207,12 @@ class CallbackView(FacadeView):
             samesite="Lax",
         )
         return response
+
+
+def _consent_gates(user):
+    """Gates 1 to 5 at consent: the AI Fabric switches, then the user's own opt-in (SPEED-1360)."""
+    decision = evaluate_fabric_gate(user)
+    return evaluate_opt_in_gate(user) if decision.allowed else decision
 
 
 def _client_error_url(pending, error: str, description: str) -> str:
@@ -272,7 +282,7 @@ class ConsentView(FacadeView):
             facade.deny(pending, reason="redirect_uri_changed")
             response = error_page("The redirect URI no longer matches the agent's registration.")
         else:
-            decision = evaluate_fabric_gate(pending.user)
+            decision = _consent_gates(pending.user)
             if not decision.allowed:
                 facade.deny(pending, reason=decision.gate or "fabric_switch")
                 response = _redirect(_client_error_url(pending, "access_denied", decision.reason))
@@ -405,6 +415,87 @@ class GrantsView(FacadeView):
             return JsonResponse({"error": "not_found"}, status=404, headers=NO_STORE)
         facade.revoke_grant(grant.id, reason=reason, actor=subject)
         return HttpResponse(status=204, headers=NO_STORE)
+
+
+class AgentAccessView(FacadeView):
+    """The user's own switch "my account and data are reachable by agents" (SPEED-1360).
+
+    Off by default. Only the signed-in user reads and changes their own switch,
+    with the portal's Keycloak bearer like ``GrantsView``; there is no
+    administrator override. Under ``/api/mcp/``, which the session resolver
+    never lets an MCP call reach (ADR §5: an agent can never switch its own
+    access on). Answers 404 while MCP_ENABLED is off, like the whole facade.
+
+    Every change is audited in the same transaction, so a change whose audit
+    row cannot be written is rolled back. Switching off suspends the user's
+    open grants (the next call is denied with USER_OPT_OUT). Switching on
+    again revokes those grants, which can never act again (``mcp.gates``), so
+    the agent signs in and asks for consent anew.
+    """
+
+    keycloak_scopes = {"GET": "user:read", "PUT": "user:update"}
+
+    def _subject(self, request) -> str | None:
+        if getattr(request, "mcp", None) is not None:
+            return None  # never through an agent, even if the resolver let it pass
+        claims = retrieve_verified_token_claims(request)
+        return claims.get("sub") if claims else None
+
+    def get(self, request):
+        subject = self._subject(request)
+        if subject is None:
+            return JsonResponse({"error": "invalid_token"}, status=401, headers=NO_STORE)
+        return JsonResponse(_opt_in_view(AgentAccessOptIn.objects.filter(subject=subject).first()), headers=NO_STORE)
+
+    def put(self, request):
+        subject = self._subject(request)
+        if subject is None:
+            return JsonResponse({"error": "invalid_token"}, status=401, headers=NO_STORE)
+        enabled = request.data.get("enabled") if isinstance(request.data, dict) else None
+        if not isinstance(enabled, bool) or set(request.data) != {"enabled"}:
+            return JsonResponse(
+                {
+                    "error": "invalid_request",
+                    "error_description": 'Send exactly {"enabled": true} or {"enabled": false}.',
+                },
+                status=400,
+                headers=NO_STORE,
+            )
+        facade = Facade()
+        with transaction.atomic():
+            opt_in, _ = AgentAccessOptIn.objects.select_for_update().get_or_create(subject=subject)
+            changed = opt_in.enabled != enabled
+            if changed:
+                opt_in.enabled = enabled
+                if enabled:
+                    opt_in.enabled_at = timezone.now()
+                opt_in.save()
+                audit_opt_in_change(subject=subject, enabled=enabled, open_grants=_open_grants(facade, subject))
+        revoked = 0
+        if changed and enabled:
+            # Grants from before this switch-on are suspended for good (mcp.gates);
+            # revoking them drops their Keycloak tokens and makes the agent re-consent.
+            try:
+                revoked = facade.revoke_user_grants(subject, reason="agent_access_switched_on_again", actor=subject)
+            except RedisError:
+                logger.exception("could not revoke the suspended MCP grants; the opt-in gate still denies them")
+        return JsonResponse({**_opt_in_view(opt_in), "changed": changed, "revoked_grants": revoked}, headers=NO_STORE)
+
+
+def _open_grants(facade, subject) -> int | None:
+    """How many grants the change suspends or ends, for the audit row; None when unknown."""
+    try:
+        return len(facade.store.list_grants(subject))
+    except RedisError:
+        return None
+
+
+def _opt_in_view(opt_in: AgentAccessOptIn | None) -> dict:
+    return {
+        "enabled": bool(opt_in and opt_in.enabled),
+        "enabled_at": opt_in.enabled_at.isoformat() if opt_in and opt_in.enabled and opt_in.enabled_at else None,
+        "changed_at": opt_in.changed_at.isoformat() if opt_in else None,
+    }
 
 
 def _grant_view(grant) -> dict:

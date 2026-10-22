@@ -66,3 +66,26 @@ class OAuthClient(models.Model, ClientMixin):
 
     def check_grant_type(self, grant_type):
         return grant_type in self.client_metadata.get("grant_types", ["authorization_code"])
+
+
+class AgentAccessOptIn(models.Model):
+    """A user's own switch "my account and data are reachable by agents" (SPEED-1360).
+
+    The opt-in half of gate 5 (ADR 2026-10-09 §5), keyed by the Keycloak
+    subject a grant carries. No row, or ``enabled`` off, denies with
+    ``USER_OPT_OUT`` at consent and on every tool call. ``enabled_at`` is the
+    last time it was switched on: a grant approved before it stays suspended,
+    so switching off and on again never revives an older grant.
+    """
+
+    subject = models.CharField(max_length=255, unique=True)
+    enabled = models.BooleanField(default=False)
+    enabled_at = models.DateTimeField(null=True, blank=True)
+    changed_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.subject}: {'on' if self.enabled else 'off'}"
+
+    def covers(self, grant_created_at: float) -> bool:
+        """Whether a grant approved at ``grant_created_at`` (epoch seconds) may act."""
+        return bool(self.enabled and self.enabled_at and grant_created_at >= self.enabled_at.timestamp())

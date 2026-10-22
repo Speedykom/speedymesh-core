@@ -16,7 +16,10 @@ GRANT_CREATED = "MCP_GRANT_CREATED"
 GRANT_REVOKED = "MCP_GRANT_REVOKED"
 GRANT_DENIED = "MCP_GRANT_DENIED"
 TOOL_CALL_DENIED = "MCP_TOOL_CALL_DENIED"
+AGENT_ACCESS_ENABLED = "MCP_AGENT_ACCESS_ENABLED"
+AGENT_ACCESS_DISABLED = "MCP_AGENT_ACCESS_DISABLED"
 RESOURCE_TYPE = "mcp_grant"
+OPT_IN_RESOURCE_TYPE = "mcp_agent_access"
 
 _NAMESPACE = uuid.UUID("6c1f3a52-2f0e-4d0b-9a57-5b1d1f0c6d26")
 
@@ -79,4 +82,16 @@ def audit_refused_call(*, reason: str, request, grant_ref: str | None, grant: Gr
             "service_principal": principal,
             "client_id": grant.client_id if grant else None,
         },
+    )
+
+
+def audit_opt_in_change(*, subject: str, enabled: bool, **metadata) -> None:
+    """A user switched their own agent access on or off (SPEED-1360). Raises on failure,
+    so the change is rolled back rather than left unaudited."""
+    AuditLog.objects.create(
+        event_type=AGENT_ACCESS_ENABLED if enabled else AGENT_ACCESS_DISABLED,
+        user_id=_uuid(subject),
+        resource_type=OPT_IN_RESOURCE_TYPE,
+        resource_id=uuid.uuid5(_NAMESPACE, f"agent-access:{subject}"),
+        metadata={"via": "portal", "enabled": enabled, **metadata},
     )

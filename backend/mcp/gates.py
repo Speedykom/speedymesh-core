@@ -8,19 +8,18 @@ Gate 6 is the unchanged ``keycloak_scopes`` and UMA chain.
 Gate 5 has two halves (ADR §5, "entitlement and the user's own opt-in"), and
 both end in ``USER_OPT_OUT``: the user's Fabric entitlement, read here by
 ``fabric_denial`` at the level ``user``, and the personal opt-in of
-``user_opted_in``. Two gates, or halves, have no implementation yet:
+``user_opted_in``, the user's own switch "my account and data are reachable
+by agents" (SPEED-1360, ``mcp.models.AgentAccessOptIn``), read at consent by
+``subject_opted_in`` as well.
 
-- the opt-in half of gate 5, "my account and data are reachable by agents"
-  (SPEED-1360), denial code ``USER_OPT_OUT``;
-- gate 7, agent access in the product's governing data contract (SPEED-1357)
-  and the Data Space term (SPEED-1362), denial code ``AGENT_ACCESS_DENIED``.
-
-A missing switch denies (ADR §5), so until those tickets land both functions
-answer False and every MCP call is refused with the gate's code. The tickets
-replace the bodies; the signatures and the call sites in the resolver stay. An
-exception raised here denies the call as well.
+Gate 7, agent access in the product's governing data contract (SPEED-1357)
+and the Data Space term (SPEED-1362), denial code ``AGENT_ACCESS_DENIED``, has
+no implementation yet. A missing switch denies (ADR §5), so until it lands
+``agent_access_allowed`` answers False and every MCP call is refused with the
+gate's code. An exception raised here denies the call as well.
 """
 
+from .models import AgentAccessOptIn
 from .records import Grant
 
 #: The AI Fabric level that denied -> the gate of ADR §5. ``deployment`` is
@@ -63,12 +62,37 @@ def fabric_denial(access) -> str | None:
     return FABRIC_GATES.get(denied_at, "feature_off")
 
 
-def user_opted_in(grant: Grant) -> bool:
-    """Gate 5: whether the grant's user switched agent access on (SPEED-1360).
+#: Gate 5's opt-in half: (denial code, message) at consent and on a tool call.
+OPT_OUT_AT_CONSENT = (
+    "USER_OPT_OUT",
+    "Agent access is switched off for your account. Switch it on under My AI usage in SpeedyMesh, "
+    "then connect the agent again.",
+)
+OPT_OUT_ON_CALL = (
+    "USER_OPT_OUT",
+    "Agent access is switched off for your account, or was switched on again after this agent "
+    "connected. Switch it on under My AI usage in SpeedyMesh and connect the agent again.",
+)
 
-    No such setting is stored yet, so nobody has opted in.
+
+def subject_opted_in(subject: str) -> bool:
+    """Gate 5 at consent: whether the user has switched agent access on right now.
+
+    Read from the database on every check, never cached. No row denies.
     """
-    return False
+    return AgentAccessOptIn.objects.filter(subject=subject, enabled=True, enabled_at__isnull=False).exists()
+
+
+def user_opted_in(grant: Grant) -> bool:
+    """Gate 5 on a tool call: whether the grant's user has agent access switched on
+    and approved this grant after last switching it on (SPEED-1360).
+
+    Switching off suspends every open grant: the next call is denied with
+    ``USER_OPT_OUT``. Switching on again does not revive them, because they
+    predate ``enabled_at``; the agent has to go through consent again.
+    """
+    opt_in = AgentAccessOptIn.objects.filter(subject=grant.user.subject).first()
+    return opt_in is not None and opt_in.covers(grant.created_at)
 
 
 def agent_access_allowed(request, grant: Grant) -> bool:

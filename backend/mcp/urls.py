@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .views import (
+    AgentAccessView,
     AuthorizationServerMetadataView,
     AuthorizeView,
     CallbackView,
@@ -25,6 +26,8 @@ urlpatterns = [
     path("oauth/introspect/", IntrospectView.as_view(), name="mcp-oauth-introspect"),
     path("oauth/grants/", GrantsView.as_view(), name="mcp-oauth-grants"),
     path("oauth/grants/<str:grant_ref>/", GrantsView.as_view(), name="mcp-oauth-grant"),
+    # The user's own opt-in (SPEED-1360), off by default.
+    path("agent-access/", AgentAccessView.as_view(), name="mcp-agent-access"),
 ]
 
 # Mounted under .well-known/ at the root (core/urls.py): the RFC 9728 and

@@ -80,6 +80,33 @@ export interface TestRunColumn {
   empty: number;
 }
 
+/** One line of the Hop editor's pipeline check (backend pipeline/checks.py). */
+export interface PipelineCheck {
+  id:
+    | 'reads_data'
+    | 'no_source'
+    | 'output_missing'
+    | 'output_several'
+    | 'output_setting'
+    | 'output_not_connected'
+    | 'output_ok'
+    | 'dead_end'
+    | 'no_dead_ends'
+    | 'typed_password'
+    | 'no_typed_password';
+  level: 'error' | 'warning' | 'ok';
+  /** The steps the check is about, by their name in Hop. */
+  steps: string[];
+  /** For output_setting: the setting's code, such as InvalidFilenameIncludeDate. */
+  detail: string | null;
+}
+
+export interface PipelineChecks {
+  /** No error: the pipeline can run and be tested. */
+  ready: boolean;
+  checks: PipelineCheck[];
+}
+
 export interface TestRunState {
   status: 'waiting' | 'running' | 'passed' | 'failed' | 'timed_out';
   rowCount?: number;

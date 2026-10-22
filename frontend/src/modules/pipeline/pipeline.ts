@@ -5,6 +5,7 @@ import type {
   PaginatedResponse,
   PaginationParams,
   PipelineData,
+  PipelineChecks,
   PipelineDeleteRequest,
   TemplateList,
   TestRunState,
@@ -18,7 +19,7 @@ export type MergeProductPayload = {
 export const pipelineApi = createApi({
   reducerPath: 'pipelineApi',
   baseQuery,
-  tagTypes: ['pipelines', 'pipeline'],
+  tagTypes: ['pipelines', 'pipeline', 'pipelineChecks'],
   endpoints: (builder) => ({
     getAllPipelines: builder.query<
       PaginatedResponse<PipelineData>,
@@ -71,6 +72,18 @@ export const pipelineApi = createApi({
     getTestRun: builder.query<TestRunState, string>({
       query: (id) => `/pipeline/test-run/${id}/`,
     }),
+    getPipelineChecks: builder.query<PipelineChecks, string>({
+      query: (name) => `/pipeline/${name}/checks/`,
+      providesTags: (result, error, name) => [
+        { type: 'pipelineChecks', id: name },
+      ],
+    }),
+    startSavedTestRun: builder.mutation<
+      { id: string; status: TestRunState['status'] },
+      string
+    >({
+      query: (name) => ({ url: `/pipeline/${name}/test-run/`, method: 'POST' }),
+    }),
     createPipeline: builder.mutation<any, string | Record<string, any>>({
       query: (body) => ({
         url: '/pipeline/',
@@ -115,6 +128,7 @@ export const pipelineApi = createApi({
       invalidatesTags: (result, error, { name }) => [
         'pipelines',
         { type: 'pipeline', id: name },
+        { type: 'pipelineChecks', id: name },
       ],
     }),
     mergePipeline: builder.mutation<
@@ -217,6 +231,8 @@ export const {
   useGetAllTemplatesQuery,
   useStartTestRunMutation,
   useGetTestRunQuery,
+  useGetPipelineChecksQuery,
+  useStartSavedTestRunMutation,
   useUploadTemplateMutation,
   useDeletePipelineMutation,
   useGetRessourcesMutation,

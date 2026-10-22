@@ -1,5 +1,6 @@
 from django.urls import path
 
+from .editor_views import PipelineChecksView, PipelineSavedTestRunView
 from .sample_run_views import PipelineTestRunDetailView, PipelineTestRunView
 from .views import (
     DHIS2View,
@@ -20,6 +21,8 @@ urlpatterns = [
     path("test-run/", PipelineTestRunView.as_view()),
     path("test-run/<uuid:run_id>/", PipelineTestRunDetailView.as_view()),
     path("<str:name>", PipelineDetailView.as_view()),
+    path("<str:name>/checks/", PipelineChecksView.as_view()),
+    path("<str:name>/test-run/", PipelineSavedTestRunView.as_view()),
     path("upload/", PipelineUploadView.as_view()),
     path("upload-external-files/", PipelineUploadExternalFilesView.as_view()),
     path("download/<str:name>", PipelineDownloadView.as_view()),

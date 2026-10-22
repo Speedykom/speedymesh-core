@@ -1232,7 +1232,6 @@
     "addPipelineNote": "Remarque : sélectionnez un modèle et appuyez sur Continuer",
     "invalidB": "Non Valide",
     "pendingB": "Pas encore validé",
-    "validationIssueTitle": "Problème de validation",
     "largerPipelineNote": "Vous pouvez ajouter un pipeline de données localement ou à partir d'une source externe.Vous pouvez également réutiliser vos modèles Hop enregistrés.",
     "pipelineDownloadFailed": "Échec du téléchargement du pipeline de données",
     "saveBtn": "Enregistrer comme Modèle",
@@ -3239,6 +3238,80 @@
     "loadError": {
       "title": "Impossible de charger ce pipeline de données",
       "description": "Une erreur est survenue lors du chargement de ce pipeline de données. Veuillez réessayer."
+    },
+    "helper": {
+      "title": "Vérification du pipeline",
+      "intro": "Corrigez les points en rouge, puis testez le pipeline sur quelques lignes pour voir ce que contiendra votre produit de données.",
+      "loading": "Vérification du pipeline…",
+      "loadFailed": "Le pipeline n'a pas pu être vérifié. Enregistrez-le dans Hop, puis cliquez sur Vérifier à nouveau.",
+      "builtRight": "Bien construit",
+      "allPassed": "Les {{number}} vérifications sont réussies",
+      "checkAgain": "Vérifier à nouveau",
+      "try": "Tester sur quelques lignes",
+      "tryAgain": "Tester à nouveau",
+      "trying": "Test en cours…",
+      "blocked": "Corrigez d'abord les points en rouge. Enregistrez dans Hop, puis cliquez sur Vérifier à nouveau.",
+      "tryNote": "Le test lit de vraies données mais ne modifie pas votre produit de données.",
+      "couldNotStart": "Le test n'a pas pu démarrer. Réessayez.",
+      "level": {
+        "error": "À corriger",
+        "warning": "Conseil",
+        "ok": "Fait"
+      },
+      "result": {
+        "title": "Voici ce que contiendra votre produit de données",
+        "note": "Un test du pipeline enregistré. Votre produit de données n'est pas modifié.",
+        "running": "Exécution du pipeline sur les premières lignes…"
+      },
+      "check": {
+        "reads_data": {
+          "title": "Lit des données",
+          "text": "Les données viennent de « {{steps}} »."
+        },
+        "no_source": {
+          "title": "Aucune étape ne lit de données",
+          "text": "Ajoutez une étape qui lit vos données, par exemple un fichier, une API ou une connexion enregistrée, et reliez-la à l'étape suivante."
+        },
+        "output_missing": {
+          "title": "Pas encore de sortie pour le produit de données",
+          "text": "Ajoutez une étape Parquet File Output à la fin et tracez une flèche de votre dernière étape vers elle. Ses lignes deviennent votre produit de données. SpeedyMesh nomme et stocke le fichier pour vous."
+        },
+        "output_several": {
+          "title": "Plus d'une sortie pour le produit de données",
+          "text": "Un produit de données est une seule table. Gardez une seule étape Parquet File Output et supprimez les autres : {{steps}}."
+        },
+        "output_setting": {
+          "title": "« {{steps}} » a un réglage à changer",
+          "text": "{{setting}}. SpeedyMesh nomme le fichier lui-même."
+        },
+        "output_not_connected": {
+          "title": "Rien n'arrive à « {{steps}} »",
+          "text": "Tracez une flèche de votre dernière étape vers « {{steps}} »."
+        },
+        "output_ok": {
+          "title": "Se termine par une seule sortie",
+          "text": "Les lignes qui arrivent à « {{steps}} » deviennent votre produit de données."
+        },
+        "dead_end": {
+          "title": "« {{steps}} » ne mène nulle part",
+          "text": "Ses lignes sont perdues. Tracez une flèche de « {{steps}} » vers l'étape suivante, ou supprimez-la."
+        },
+        "no_dead_ends": {
+          "title": "Chaque étape mène quelque part",
+          "text": "Aucune ligne n'est perdue par erreur."
+        },
+        "typed_password": {
+          "title": "Un mot de passe est saisi dans « {{steps}} »",
+          "text": "Toute personne qui ouvre ce pipeline peut le lire. Utilisez plutôt une connexion enregistrée. Cela n'empêche pas de tester."
+        },
+        "no_typed_password": {
+          "title": "Aucun mot de passe saisi",
+          "text": "Les identifiants viennent des connexions enregistrées."
+        }
+      },
+      "toFix": "{{number}} à corriger",
+      "advice": "{{number}} conseil(s)",
+      "close": "Fermer la vérification du pipeline"
     }
   },
   "processChain": {

@@ -35,7 +35,8 @@ from utils.minio import client as minio_client
 from utils.ssrf_guard import UnsafeURLError, validate_allowlisted_https_url
 from utils.update_hpl_file import set_pipeline_parameter
 
-from . import template_fill
+from . import checks, template_fill
+from .models import Pipeline
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +52,9 @@ TEST_RUN_LABEL = "speedymesh.pipeline.test-run"
 EXAMPLE_LENGTH = 200
 FOLDER = "/tmp/sm-test-{id}"
 OUTPUT = "out"
+# The largest result a test reads back into the backend.
+MAX_RESULT_BYTES = 20 * 1024 * 1024
+TOO_LARGE = object()
 
 ALLOWED_HOSTS = {
     "dhis2": "DHIS2_ALLOWED_HOSTS",
@@ -125,6 +129,85 @@ def prepare(user_id, data):
     if bundle["missing"]:
         raise SampleRunRefused("This connection can't be used for a test.", status=404)
     return filled, bundle["variables"]
+
+
+# The steps a test of a saved pipeline may run: ones that read or reshape
+# rows, by their Hop 2.19 id. Anything else (database writes, file and
+# message outputs, POST requests, shell commands, Java code, sub-pipelines)
+# is not tested, so a test can't change data elsewhere. JavaScript is allowed
+# because the connection templates read their sources with it; a script can
+# still call out, as it can in a Hop Web run.
+_READ_STEPS = frozenset(
+    {
+        "CSVInput", "DataGrid", "DBJoin", "DBLookup", "ExcelInput", "Fake", "GetFileNames", "GetVariable",
+        "getXMLData", "GoogleSheetsInput", "Http", "JsonInput", "JsonNormalizeInput", "LoadFileInput",
+        "ODataInput", "ParquetFileInput", "PropertyInput", "RandomValue", "RowGenerator", "SASInput",
+        "SystemInfo", "TableInput", "TextFileInput2", "XMLInputStream", "YamlInput",
+    }
+)  # fmt: skip
+_SHAPE_STEPS = frozenset(
+    {
+        "Abort", "AnalyticQuery", "Append", "BlockingTransform", "BlockUntilTransformsFinish", "Calculator",
+        "CheckSum", "CloneRow", "Coalesce", "ConcatFields", "Constant", "Delay", "Denormaliser",
+        "DetectEmptyStream", "DetectLastRow", "Dummy", "FieldSplitter", "FieldsChangeSequence", "FilterRows",
+        "Flattener", "Formula", "GroupBy", "Html2Text", "IfNull", "JoinRows", "MemoryGroupBy", "MergeJoin",
+        "MergeRows", "MultiwayMergeJoin", "Normaliser", "NullIf", "NumberRange", "ParquetFileOutput",
+        "RegexEval", "RepeatFields", "ReplaceString", "ReservoirSampling", "SampleRows", "ScriptValueMod",
+        "SelectValues", "Sequence", "SetValueConstant", "SetValueField", "SortedMerge", "SortRows",
+        "SplitFieldToRows3", "StandardizePhoneNumber", "StreamLookup", "StringCut", "StringOperations",
+        "SwitchCase", "Unique", "UniqueRowsByHashSet", "Validator", "ValueMapper", "WriteToLog",
+    }
+)  # fmt: skip
+
+
+def _may_run_in_a_test(transform):
+    kind = transform.findtext("type") or ""
+    if kind == "Rest":
+        # A REST call only reads with a fixed GET.
+        return (transform.findtext("method") or "GET").upper() == "GET" and transform.findtext("dynamicMethod") != "Y"
+    return kind in _READ_STEPS or kind in _SHAPE_STEPS
+
+
+def prepare_saved(user_id, name):
+    """``(pipeline, variables)`` for a test of ``user_id``'s saved pipeline ``name``.
+
+    Run from the Hop editor. The file is tested as saved, with the logins of
+    the saved connections it names. Raises SampleRunRefused when the pipeline
+    can't be tested safely or isn't ready.
+    """
+    pipeline = Pipeline.objects.filter(owner_id=user_id, name=name).only("minio_path").first()
+    if pipeline is None:
+        raise SampleRunRefused("Pipeline not found.", status=404)
+    xml = minio_client.get_object("pipelines", pipeline.minio_path).read().decode("utf-8")
+    if checks.blocking(checks.check(xml)):
+        raise SampleRunRefused("Fix the red items in the pipeline check first.")
+    # The output's own file name doesn't count: a test writes elsewhere anyway.
+    scanned = _write_to_folder(xml, "/tmp")
+    if "external_files" in scanned or "${PROJECT_HOME}" in scanned or "minio://" in scanned:
+        raise SampleRunRefused(
+            "This pipeline reads files stored in SpeedyMesh, which a test can't open yet. "
+            "Run it from its data product instead."
+        )
+    root = ET.fromstring(xml)
+    others = [t.findtext("name") for t in root.findall("transform") if not _may_run_in_a_test(t)]
+    if others:
+        raise SampleRunRefused(
+            f'The step "{others[0]}" can do more than read and reshape rows, so it isn\'t run in a test. '
+            "Run the pipeline from its data product instead."
+        )
+    connection_ids = [
+        (parameter.findtext("default_value") or "").strip()
+        for parameter in root.findall("info/parameters/parameter")
+        if (parameter.findtext("name") or "").startswith(connection_services.CONNECTION_PARAMETER)
+    ]
+    connection_ids = [connection_id for connection_id in connection_ids if connection_id]
+    variables = {}
+    if connection_ids:
+        bundle = connection_services.runtime_bundle(user_id, connection_ids)
+        if bundle["missing"]:
+            raise SampleRunRefused("This pipeline reads through a connection you can no longer use.")
+        variables = bundle["variables"]
+    return xml, variables
 
 
 def _write_to_folder(xml, folder):
@@ -252,6 +335,12 @@ def execute(pipeline_xml, folder):
         code = container.attrs["State"]["ExitCode"]
         log = container.logs(stdout=True, stderr=True).decode("utf-8", "replace")
         parquet = _read_file(container, f"{folder}/{OUTPUT}.parquet")
+        if parquet is TOO_LARGE:
+            return {
+                "status": "failed",
+                "reason": None,
+                "message": "The test produced too much data to show. Add a Sample rows or Filter rows step and try again.",
+            }
         if code != 0 or parquet is None:
             return failure_from_log(log)
         return describe_parquet(parquet)
@@ -298,10 +387,15 @@ def _sweep(client):
 
 
 def _read_file(container, path):
+    """The file's bytes, None when it isn't there, or TOO_LARGE past MAX_RESULT_BYTES."""
     try:
-        stream, _ = container.get_archive(path)
+        stream, stat = container.get_archive(path)
     except Exception:
         return None
+    if (stat or {}).get("size", 0) > MAX_RESULT_BYTES:
+        # Only the templates stop at SM_SAMPLE_ROWS; any other pipeline writes
+        # everything it reads, which must not land in this process.
+        return TOO_LARGE
     with tarfile.open(fileobj=io.BytesIO(b"".join(stream))) as archive:
         member = archive.next()
         handle = archive.extractfile(member) if member else None

@@ -24,8 +24,10 @@ import { EmptyState } from '@/common/components/ui/EmptyState';
 import { Status } from '@/common/components/ui/Status';
 import { ErrorState } from '@/common/components/ui/ErrorState';
 import Button from '@/common/components/ui/Button';
-import NotificationBanner from '@/common/components/ui/NotificationBanner';
 import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
+import PipelineChecksPanel from '../components/PipelineChecksPanel';
+import PipelineTestResult from '../components/PipelineTestResult';
+import { useSavedPipelineTestRun } from '../hooks/useSavedPipelineTestRun';
 
 interface HopUIProps {
   name: string;
@@ -64,6 +66,7 @@ export const HopUI = ({
   const { t } = useTranslation();
   const router = useRouter();
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const testRun = useSavedPipelineTestRun(name);
   const [iframeLoading, setIframeLoading] = useState<boolean>(true);
   const [migrationHandoff, setMigrationHandoff] =
     useState<MigrationHandoffState>('editing');
@@ -404,7 +407,8 @@ export const HopUI = ({
       });
 
       if ('data' in response && response.data.status === 'success') {
-        setValidatedPipeline(data.name ?? '');
+        // Outside full screen the check panel shows the new result.
+        if (isFullscreen) setValidatedPipeline(data.name ?? '');
       } else {
         setPageAlert(t('pipeline.toast.pipelineValidateFailed'));
       }
@@ -450,19 +454,6 @@ export const HopUI = ({
           <p className="text-[16px] text-gray-500 leading-6">
             {data?.description || t('hop.pageSubtitle')}
           </p>
-          {data && data.check_status === 'failed' && data.check_text && (
-            <div className="mt-2 max-w-md">
-              <NotificationBanner
-                variant="danger"
-                icon={AlertCircle}
-                title={t('dataPipelines.validationIssueTitle')}
-                description={t(
-                  `dataPipelines.checkText.${data.check_text}`,
-                  data.check_text
-                )}
-              />
-            </div>
-          )}
         </div>
       </div>
 
@@ -475,7 +466,9 @@ export const HopUI = ({
           onClick={handleValidate}
           disabled={pipelineLoading || isValidating || !data}
         >
-          {isValidating ? t('common.validating') : t('common.validate')}
+          {isValidating
+            ? t('common.validating')
+            : t('pipeline.helper.checkAgain')}
         </Button>
 
         <Button
@@ -758,225 +751,245 @@ export const HopUI = ({
       {/* A booting workspace never mounts its iframe. A legacy one remains
           editable until the user confirms migration, then the handoff screen
           removes the iframe before the backend checkpoint can begin. */}
-      <div className={isFullscreen ? 'flex-1 relative' : 'relative'}>
-        {migrationHandoff === 'outcome_unknown' ||
-        migrationIsActive ||
-        migrationOutcomeUnknown ||
-        (migrationHandoff !== 'editing' && wsState === 'migration_required') ? (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-[14px] border border-amber-300 bg-amber-50 px-6 py-12 text-center text-amber-900">
-            <PageLoader />
-            <p className="text-[13px]">
-              {migrationHandoff === 'outcome_unknown' || migrationOutcomeUnknown
-                ? t('hop.migration.outcomeUnknown')
-                : t('hop.migration.upgrading')}
-            </p>
-            {(migrationHandoff === 'outcome_unknown' ||
-              migrationOutcomeUnknown) && (
-              <button
-                onClick={handleWorkspaceRetry}
-                disabled={isRetryingWorkspace}
-                className="flex items-center gap-2 h-8 px-4 rounded-[8px] bg-amber-700 text-[13px] text-white transition-colors hover:bg-amber-800"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                {t('hop.migration.checkStatus')}
-              </button>
-            )}
-          </div>
-        ) : (wsState === 'running' || wsState === 'migration_required') &&
-          securedIframeUrl ? (
-          <>
-            {wsState === 'migration_required' && (
-              <div className="absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-t-[14px] border border-amber-300 bg-amber-50 px-4 py-3 text-[13px] text-amber-900">
-                <span>{t('hop.migration.notice')}</span>
+      <div className={isFullscreen ? 'contents' : 'flex flex-row gap-3'}>
+        <div
+          className={
+            isFullscreen ? 'flex-1 relative' : 'relative flex-1 min-w-0'
+          }
+        >
+          {migrationHandoff === 'outcome_unknown' ||
+          migrationIsActive ||
+          migrationOutcomeUnknown ||
+          (migrationHandoff !== 'editing' &&
+            wsState === 'migration_required') ? (
+            <div className="flex flex-col items-center justify-center gap-3 rounded-[14px] border border-amber-300 bg-amber-50 px-6 py-12 text-center text-amber-900">
+              <PageLoader />
+              <p className="text-[13px]">
+                {migrationHandoff === 'outcome_unknown' ||
+                migrationOutcomeUnknown
+                  ? t('hop.migration.outcomeUnknown')
+                  : t('hop.migration.upgrading')}
+              </p>
+              {(migrationHandoff === 'outcome_unknown' ||
+                migrationOutcomeUnknown) && (
                 <button
-                  onClick={handleWorkspaceMigration}
-                  disabled={isMigrating}
-                  className="h-8 rounded-[8px] bg-amber-700 px-3 text-white transition-colors hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  onClick={handleWorkspaceRetry}
+                  disabled={isRetryingWorkspace}
+                  className="flex items-center gap-2 h-8 px-4 rounded-[8px] bg-amber-700 text-[13px] text-white transition-colors hover:bg-amber-800"
                 >
-                  {isMigrating
-                    ? t('hop.migration.upgrading')
-                    : t('hop.migration.action')}
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  {t('hop.migration.checkStatus')}
                 </button>
-              </div>
-            )}
-            {iframeLoading && (
-              <div className="absolute inset-0 flex items-center justify-center bg-white/80 rounded-[14px] z-10">
-                <div className="flex flex-col items-center gap-3">
-                  <PageLoader />
-                  <p className="text-[13px] text-gray-500">
-                    {t('common.loading')}
-                  </p>
+              )}
+            </div>
+          ) : (wsState === 'running' || wsState === 'migration_required') &&
+            securedIframeUrl ? (
+            <>
+              {wsState === 'migration_required' && (
+                <div className="absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-t-[14px] border border-amber-300 bg-amber-50 px-4 py-3 text-[13px] text-amber-900">
+                  <span>{t('hop.migration.notice')}</span>
+                  <button
+                    onClick={handleWorkspaceMigration}
+                    disabled={isMigrating}
+                    className="h-8 rounded-[8px] bg-amber-700 px-3 text-white transition-colors hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {isMigrating
+                      ? t('hop.migration.upgrading')
+                      : t('hop.migration.action')}
+                  </button>
                 </div>
-              </div>
-            )}
-            <iframe
-              ref={iframeRef}
-              src={securedIframeUrl}
+              )}
+              {iframeLoading && (
+                <div className="absolute inset-0 flex items-center justify-center bg-white/80 rounded-[14px] z-10">
+                  <div className="flex flex-col items-center gap-3">
+                    <PageLoader />
+                    <p className="text-[13px] text-gray-500">
+                      {t('common.loading')}
+                    </p>
+                  </div>
+                </div>
+              )}
+              <iframe
+                ref={iframeRef}
+                src={securedIframeUrl}
+                className={
+                  isFullscreen
+                    ? 'w-full h-full border-none'
+                    : 'w-full rounded-[14px] border border-gray-200'
+                }
+                style={
+                  isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }
+                }
+                onLoad={() => {
+                  setIframeLoading(false);
+                  synchronizeIframeViewport();
+                }}
+                title={name}
+                sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals allow-downloads"
+              />
+            </>
+          ) : wsState === 'starting' ? (
+            /* workspace is booting — honest progress instead of a dead spinner */
+            <div
               className={
                 isFullscreen
-                  ? 'w-full h-full border-none'
-                  : 'w-full rounded-[14px] border border-gray-200'
+                  ? 'flex flex-col items-center justify-center w-full h-full bg-gray-50 gap-4'
+                  : 'flex flex-col items-center justify-center w-full bg-gray-50 border-2 border-dashed border-gray-300 rounded-[14px] gap-4'
               }
               style={
                 isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }
               }
-              onLoad={() => {
-                setIframeLoading(false);
-                synchronizeIframeViewport();
-              }}
-              title={name}
-              sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals allow-downloads"
-            />
-          </>
-        ) : wsState === 'starting' ? (
-          /* workspace is booting — honest progress instead of a dead spinner */
-          <div
-            className={
-              isFullscreen
-                ? 'flex flex-col items-center justify-center w-full h-full bg-gray-50 gap-4'
-                : 'flex flex-col items-center justify-center w-full bg-gray-50 border-2 border-dashed border-gray-300 rounded-[14px] gap-4'
-            }
-            style={isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }}
-          >
-            <PageLoader />
-            <p className="text-[16px] font-medium text-gray-900">
-              {t('hop.starting.title')}
-            </p>
-            <div className="flex flex-col gap-2">
-              {[
-                t('hop.starting.stepPrepare'),
-                t('hop.starting.stepEngine'),
-                t('hop.starting.stepFinish'),
-              ].map((label, idx) => {
-                const activeStep = elapsed < 20 ? 0 : elapsed < 75 ? 1 : 2;
-                const done = idx < activeStep;
-                const active = idx === activeStep;
-                return (
-                  <div key={label} className="flex items-center gap-2">
-                    {done ? (
-                      <CheckCircle2 className="w-4 h-4 text-primary" />
-                    ) : (
-                      <div
-                        className={`w-4 h-4 rounded-full border-2 ${
-                          active
-                            ? 'border-primary animate-pulse'
-                            : 'border-gray-300'
-                        }`}
-                      />
-                    )}
-                    <span
-                      className={`text-[13px] ${
-                        active
-                          ? 'text-gray-900 font-medium'
-                          : done
-                            ? 'text-primary'
-                            : 'text-gray-400'
-                      }`}
-                    >
-                      {label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-            <p className="text-[13px] text-gray-500">
-              {t('hop.starting.elapsedLabel')}: {formatElapsed(elapsed)}
-            </p>
-            <p className="text-[13px] text-gray-400 max-w-md text-center px-6">
-              {t('hop.starting.note')}
-            </p>
-          </div>
-        ) : wsState === 'queued' ? (
-          /* all workspace slots are busy — show the position, update live */
-          <div
-            className={
-              isFullscreen
-                ? 'flex flex-col items-center justify-center w-full h-full bg-gray-50 gap-4'
-                : 'flex flex-col items-center justify-center w-full bg-gray-50 border-2 border-dashed border-gray-300 rounded-[14px] gap-4'
-            }
-            style={isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }}
-          >
-            <div className="w-12 h-12 bg-primary-100 rounded-full flex items-center justify-center">
-              <Hourglass className="w-6 h-6 text-primary" />
-            </div>
-            <p className="text-[16px] font-medium text-gray-900">
-              {t('hop.waitingInQueueMessageTitle')}
-            </p>
-            <p className="text-[13px] text-gray-500 max-w-md text-center px-6">
-              {t('hop.waitingInQueueMessageDescription')}
-            </p>
-            {queuePosition ? (
-              <p className="text-[14px] font-medium text-primary">
-                {t('hop.queuePosition', { position: queuePosition })}
-              </p>
-            ) : null}
-          </div>
-        ) : wsState === 'error' ? (
-          /* provisioning failed — say so and offer a retry */
-          <div
-            className={
-              isFullscreen
-                ? 'flex flex-col items-center justify-center w-full h-full bg-gray-50 gap-4'
-                : 'flex flex-col items-center justify-center w-full bg-gray-50 border-2 border-dashed border-gray-300 rounded-[14px] gap-4'
-            }
-            style={isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }}
-          >
-            <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
-              <AlertCircle className="w-6 h-6 text-red-500" />
-            </div>
-            <p className="text-[14px] font-medium text-gray-700">
-              {t('hop.startFailed')}
-            </p>
-            {workspace?.message ? (
-              <p className="text-[13px] text-gray-500 max-w-md text-center px-6">
-                {workspace.message}
-              </p>
-            ) : null}
-            <Button
-              variant="primary"
-              size="lg"
-              icon={RefreshCw}
-              onClick={handleWorkspaceRetry}
-              disabled={isRetryingWorkspace}
-              className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-primary hover:bg-primary-hover text-[14px] text-white transition-colors"
             >
-              {t('hop.retry')}
-            </Button>
-          </div>
-        ) : (
-          <div
-            className={
-              isFullscreen
-                ? 'flex flex-col items-center justify-center w-full h-full bg-gray-50'
-                : 'flex flex-col items-center justify-center w-full bg-gray-50 border-2 border-dashed border-gray-300 rounded-[14px] gap-4'
-            }
-            style={isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }}
-          >
-            <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
-              <AlertCircle className="w-6 h-6 text-red-500" />
-            </div>
-            <p className="text-[14px] font-medium text-gray-700">
-              {t('hop.noContentAvailable')}
-            </p>
-            {!isFullscreen && (
-              <div className="flex gap-3">
-                <Button
-                  variant="primary"
-                  size="lg"
-                  icon={RefreshCw}
-                  onClick={handleRefresh}
-                >
-                  {t('buttons.refresh')}
-                </Button>
-                <BackButton
-                  label={t('pipeline.backToPipelines')}
-                  onClick={navigateToPipelines}
-                />
+              <PageLoader />
+              <p className="text-[16px] font-medium text-gray-900">
+                {t('hop.starting.title')}
+              </p>
+              <div className="flex flex-col gap-2">
+                {[
+                  t('hop.starting.stepPrepare'),
+                  t('hop.starting.stepEngine'),
+                  t('hop.starting.stepFinish'),
+                ].map((label, idx) => {
+                  const activeStep = elapsed < 20 ? 0 : elapsed < 75 ? 1 : 2;
+                  const done = idx < activeStep;
+                  const active = idx === activeStep;
+                  return (
+                    <div key={label} className="flex items-center gap-2">
+                      {done ? (
+                        <CheckCircle2 className="w-4 h-4 text-primary" />
+                      ) : (
+                        <div
+                          className={`w-4 h-4 rounded-full border-2 ${
+                            active
+                              ? 'border-primary animate-pulse'
+                              : 'border-gray-300'
+                          }`}
+                        />
+                      )}
+                      <span
+                        className={`text-[13px] ${
+                          active
+                            ? 'text-gray-900 font-medium'
+                            : done
+                              ? 'text-primary'
+                              : 'text-gray-400'
+                        }`}
+                      >
+                        {label}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
-            )}
-          </div>
-        )}
+              <p className="text-[13px] text-gray-500">
+                {t('hop.starting.elapsedLabel')}: {formatElapsed(elapsed)}
+              </p>
+              <p className="text-[13px] text-gray-400 max-w-md text-center px-6">
+                {t('hop.starting.note')}
+              </p>
+            </div>
+          ) : wsState === 'queued' ? (
+            /* all workspace slots are busy — show the position, update live */
+            <div
+              className={
+                isFullscreen
+                  ? 'flex flex-col items-center justify-center w-full h-full bg-gray-50 gap-4'
+                  : 'flex flex-col items-center justify-center w-full bg-gray-50 border-2 border-dashed border-gray-300 rounded-[14px] gap-4'
+              }
+              style={
+                isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }
+              }
+            >
+              <div className="w-12 h-12 bg-primary-100 rounded-full flex items-center justify-center">
+                <Hourglass className="w-6 h-6 text-primary" />
+              </div>
+              <p className="text-[16px] font-medium text-gray-900">
+                {t('hop.waitingInQueueMessageTitle')}
+              </p>
+              <p className="text-[13px] text-gray-500 max-w-md text-center px-6">
+                {t('hop.waitingInQueueMessageDescription')}
+              </p>
+              {queuePosition ? (
+                <p className="text-[14px] font-medium text-primary">
+                  {t('hop.queuePosition', { position: queuePosition })}
+                </p>
+              ) : null}
+            </div>
+          ) : wsState === 'error' ? (
+            /* provisioning failed — say so and offer a retry */
+            <div
+              className={
+                isFullscreen
+                  ? 'flex flex-col items-center justify-center w-full h-full bg-gray-50 gap-4'
+                  : 'flex flex-col items-center justify-center w-full bg-gray-50 border-2 border-dashed border-gray-300 rounded-[14px] gap-4'
+              }
+              style={
+                isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }
+              }
+            >
+              <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                <AlertCircle className="w-6 h-6 text-red-500" />
+              </div>
+              <p className="text-[14px] font-medium text-gray-700">
+                {t('hop.startFailed')}
+              </p>
+              {workspace?.message ? (
+                <p className="text-[13px] text-gray-500 max-w-md text-center px-6">
+                  {workspace.message}
+                </p>
+              ) : null}
+              <Button
+                variant="primary"
+                size="lg"
+                icon={RefreshCw}
+                onClick={handleWorkspaceRetry}
+                disabled={isRetryingWorkspace}
+                className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-primary hover:bg-primary-hover text-[14px] text-white transition-colors"
+              >
+                {t('hop.retry')}
+              </Button>
+            </div>
+          ) : (
+            <div
+              className={
+                isFullscreen
+                  ? 'flex flex-col items-center justify-center w-full h-full bg-gray-50'
+                  : 'flex flex-col items-center justify-center w-full bg-gray-50 border-2 border-dashed border-gray-300 rounded-[14px] gap-4'
+              }
+              style={
+                isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }
+              }
+            >
+              <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                <AlertCircle className="w-6 h-6 text-red-500" />
+              </div>
+              <p className="text-[14px] font-medium text-gray-700">
+                {t('hop.noContentAvailable')}
+              </p>
+              {!isFullscreen && (
+                <div className="flex gap-3">
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    icon={RefreshCw}
+                    onClick={handleRefresh}
+                  >
+                    {t('buttons.refresh')}
+                  </Button>
+                  <BackButton
+                    label={t('pipeline.backToPipelines')}
+                    onClick={navigateToPipelines}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {!isFullscreen && <PipelineChecksPanel name={name} testRun={testRun} />}
       </div>
+
+      {!isFullscreen && <PipelineTestResult testRun={testRun} />}
 
       {/* Fullscreen floating toolbar */}
       {isFullscreen && (

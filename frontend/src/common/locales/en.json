@@ -1236,7 +1236,6 @@
     "addPipelineNote": "Note: select a template and press continue",
     "invalidB": "Invalid",
     "pendingB": "Not yet validated",
-    "validationIssueTitle": "Validation issue",
     "largerPipelineNote": "You can add a Data Pipeline locally or from an external source, You  can also reuse your saved Hop templates",
     "pipelineDownloadFailed": "Failed to download the data pipeline",
     "saveBtn": "Save as Template",
@@ -3310,6 +3309,80 @@
     "loadError": {
       "title": "Unable to load this data pipeline",
       "description": "Something went wrong while loading this data pipeline. Please try again."
+    },
+    "helper": {
+      "title": "Pipeline check",
+      "intro": "Fix the red items, then try the pipeline on a few rows to see what your data product will contain.",
+      "loading": "Checking the pipeline…",
+      "loadFailed": "The pipeline could not be checked. Save it in Hop, then press Check again.",
+      "builtRight": "Built right",
+      "allPassed": "All {{number}} checks passed",
+      "checkAgain": "Check again",
+      "try": "Try it on a few rows",
+      "tryAgain": "Try again",
+      "trying": "Testing…",
+      "blocked": "Fix the red items first. Save in Hop, then press Check again.",
+      "tryNote": "The test reads real data but doesn't change your data product.",
+      "couldNotStart": "The test could not start. Try again.",
+      "level": {
+        "error": "Needs fixing",
+        "warning": "Advice",
+        "ok": "Done"
+      },
+      "result": {
+        "title": "This is what your data product will contain",
+        "note": "A test of the saved pipeline. Your data product is not changed.",
+        "running": "Running the pipeline on the first rows…"
+      },
+      "check": {
+        "reads_data": {
+          "title": "Reads data",
+          "text": "Data comes from “{{steps}}”."
+        },
+        "no_source": {
+          "title": "Nothing reads data",
+          "text": "Add a step that reads your data, such as a file, an API or a saved connection, and connect it to the next step."
+        },
+        "output_missing": {
+          "title": "No data product output yet",
+          "text": "Add a Parquet File Output step at the end and draw an arrow from your last step into it. Its rows become your data product. SpeedyMesh names and stores the file for you."
+        },
+        "output_several": {
+          "title": "More than one data product output",
+          "text": "A data product is one table. Keep one Parquet File Output and remove the others: {{steps}}."
+        },
+        "output_setting": {
+          "title": "“{{steps}}” has a setting to change",
+          "text": "{{setting}}. SpeedyMesh names the file itself."
+        },
+        "output_not_connected": {
+          "title": "Nothing reaches “{{steps}}”",
+          "text": "Draw an arrow from your last step into “{{steps}}”."
+        },
+        "output_ok": {
+          "title": "Ends in one data product output",
+          "text": "Rows reaching “{{steps}}” become your data product."
+        },
+        "dead_end": {
+          "title": "“{{steps}}” leads nowhere",
+          "text": "Its rows are thrown away. Draw an arrow from “{{steps}}” to the next step, or remove it."
+        },
+        "no_dead_ends": {
+          "title": "Every step leads somewhere",
+          "text": "No rows are thrown away by mistake."
+        },
+        "typed_password": {
+          "title": "A password is typed into “{{steps}}”",
+          "text": "Anyone who opens this pipeline can read it. Use a saved connection instead. This doesn't stop a test."
+        },
+        "no_typed_password": {
+          "title": "No typed passwords",
+          "text": "Logins come from saved connections."
+        }
+      },
+      "toFix": "{{number}} to fix",
+      "advice": "{{number}} advice",
+      "close": "Close the pipeline check"
     }
   },
   "processChain": {

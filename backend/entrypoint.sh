@@ -48,4 +48,25 @@ python manage.py reconcile_keycloak_client_urls || echo "Keycloak Superset clien
 
 python manage.py check_datahub || echo "DataHub credential check failed, data product lineage will not resolve against DataHub"
 
+# Keep the local copy of the Keycloak directory (organizations, users, teams and
+# team memberships) in step with Keycloak (SPEED-1318). The app updates it on its
+# own writes; this catches everything done directly in Keycloak, and the first
+# pass backfills what existed before the tables did. It runs in the background so
+# a slow Keycloak never delays startup, once now and then every
+# DIRECTORY_SYNC_INTERVAL_SECONDS (default 900; 0 turns it off). A failed run is
+# reported and retried next interval; it never takes the backend down. The loop
+# dies with the container, whose main process is the exec below.
+directory_sync_interval="${DIRECTORY_SYNC_INTERVAL_SECONDS:-900}"
+if [ "$directory_sync_interval" -gt 0 ] 2>/dev/null; then
+    echo "Keycloak directory sync every ${directory_sync_interval}s"
+    (
+        while true; do
+            python manage.py sync_keycloak_directory || echo "Keycloak directory sync failed, the local copy of organizations, users and teams may be stale until the next run in ${directory_sync_interval}s"
+            sleep "$directory_sync_interval"
+        done
+    ) &
+else
+    echo "Keycloak directory sync is off (DIRECTORY_SYNC_INTERVAL_SECONDS=${directory_sync_interval} is 0 or not a positive number)"
+fi
+
 exec "$@"

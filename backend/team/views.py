@@ -3,6 +3,7 @@ import logging
 from django.http import JsonResponse
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
+from keycloak.exceptions import KeycloakGetError
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -13,6 +14,8 @@ from team.directory import teams_in_user_organization
 from utils.audit_logger import audit_logger
 from utils.decorators import DenySuperAdmin, object_access_required
 from utils.keycloak_auth import (
+    GOVERNANCE_GROUP,
+    get_all_teams,
     get_all_teams_admins,
     get_current_user,
     get_current_user_organizations,
@@ -690,6 +693,124 @@ class CurrentUserTeamsView(APIView):
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+TEAM_MEMBER_UNKNOWN_USER = "unknown_user"
+TEAM_MEMBER_DISABLED = "disabled_account"
+TEAM_MEMBER_NOT_A_STANDARD_USER = "not_a_standard_user"
+TEAM_MEMBER_ALREADY_IN_A_TEAM = "already_in_a_team"
+TEAM_MEMBER_OTHER_ORGANIZATION = "other_organization"
+TEAM_MEMBER_RECORDED_TEAM_ADMIN = "recorded_team_admin"
+TEAM_MEMBER_ADD_FAILED = "keycloak_add_failed"
+
+# A standard user holds standard_user and no administrative role next to it.
+ADMIN_ROLES = frozenset(role.value for role in UserRole if role is not UserRole.STANDARD_USER)
+
+
+def _organization_of(path):
+    """The organization a group path sits under: its top-level segment.
+
+    ``/organization`` and ``/organization/team`` both give ``organization``. The
+    Governance Group is a top-level group that is not an organization, so it
+    gives ``None``, like a missing path.
+    """
+    parts = str(path or "").split("/")
+    if len(parts) < 2 or not parts[1] or parts[1] == GOVERNANCE_GROUP:
+        return None
+    return parts[1]
+
+
+def _team_organization(admin, team_id):
+    """The organization the team sits under, read from Keycloak.
+
+    Raises when it cannot be told, so callers fail closed rather than letting
+    anyone in because the team's organization is unknown.
+    """
+    organization = _organization_of(admin.get_group(team_id).get("path"))
+    if organization is None:
+        raise ValueError(f"team {team_id} sits under no organization")
+    return organization
+
+
+class _RecordedTeamAdmins:
+    """The user ids recorded as ``team_admin`` on any team, read on first use.
+
+    Reading them takes one lookup per team, so a request that refuses everyone
+    on cheaper grounds never pays for it, and one request pays at most once.
+    """
+
+    def __init__(self, admin):
+        self._admin = admin
+        self._ids = None
+
+    def __contains__(self, user_id):
+        if self._ids is None:
+            recorded = (get_recorded_team_admin_id(self._admin.get_group(team["id"])) for team in get_all_teams())
+            self._ids = {admin_id for admin_id in recorded if admin_id}
+        return user_id in self._ids
+
+
+def _team_member_refusal(admin, user_id, recorded_team_admins, organization=None, user=None):
+    """Why this person may not be added to a team, or ``None`` when they may.
+
+    A team member is an enabled standard user, with no administrative role, who
+    is in no other team and in no other organization than the team's own. The
+    picker (``AddTeamMembers.post``) offers only people this accepts, and the add
+    (``AddTeamMembers.put``) asks the same question again, because the add
+    takes ids from the request body and the picker never sees them (SPEED-1473).
+    Team membership is authority: a team admin gives and removes
+    ``dataspace_user`` for their own team's members, so another team's admin
+    pulled into the team would put that admin's role in the wrong hands.
+
+    ``organization`` is the team's organization (see ``_team_organization``);
+    without one, the organization rule cannot be applied. ``user`` is the
+    person's Keycloak representation when the caller already has it, so the
+    picker does not read each person again.
+
+    The checks run cheapest first. A Keycloak failure raises, so callers fail
+    closed rather than treating an unreadable person as eligible.
+    """
+    try:
+        if user is None:
+            user = admin.get_user(user_id)
+        if user.get("enabled") is not True:
+            return TEAM_MEMBER_DISABLED
+        role_names = {role["name"] for role in admin.get_realm_roles_of_user(user_id)}
+    except KeycloakGetError as error:
+        if error.response_code == status.HTTP_404_NOT_FOUND:
+            return TEAM_MEMBER_UNKNOWN_USER
+        raise
+
+    if UserRole.STANDARD_USER.value not in role_names or role_names & ADMIN_ROLES:
+        return TEAM_MEMBER_NOT_A_STANDARD_USER
+
+    groups = admin.get_user_groups(user_id=user_id)
+    if any(group.get("path", "").count("/") > 1 for group in groups):
+        return TEAM_MEMBER_ALREADY_IN_A_TEAM
+
+    if organization is not None and {_organization_of(group.get("path")) for group in groups} - {None, organization}:
+        return TEAM_MEMBER_OTHER_ORGANIZATION
+
+    if user_id in recorded_team_admins:
+        return TEAM_MEMBER_RECORDED_TEAM_ADMIN
+
+    return None
+
+
+def _undo_team_adds(admin, team_id, user_ids):
+    """Take people a failed request already added out of the team again.
+
+    Best effort, last added first: one removal that fails is logged and does not
+    stop the others. Returns the ids Keycloak still holds in the team.
+    """
+    still_in_the_team = []
+    for user_id in reversed(user_ids):
+        try:
+            admin.group_user_remove(user_id=user_id, group_id=team_id)
+        except Exception:
+            logger.exception("team add rollback FAILED: team=%s target=%s is still in the team", team_id, user_id)
+            still_in_the_team.append(user_id)
+    return still_in_the_team[::-1]
+
+
 class AddTeamMembers(APIView):
     permission_classes = [DenySuperAdmin]
     keycloak_scopes = {
@@ -699,33 +820,46 @@ class AddTeamMembers(APIView):
 
     @swagger_auto_schema(
         operation_summary="Search users available to add to a team",
-        operation_description="Returns standard users not already in any team. Supports optional `search` query param to filter by username or email.",
+        operation_description=(
+            "Returns enabled standard users, with no administrative role, who are in no team. Supports optional "
+            "`search` query param to filter by username or email. Name the team in `team_id` to list only the people "
+            "the add request accepts for that team: without it, people of any organization are listed, and the "
+            "add request refuses those who belong to another organization than the team's."
+        ),
         tags=["Teams"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            properties={"search": openapi.Schema(type=openapi.TYPE_STRING, description="Filter by username or email")},
+            properties={
+                "search": openapi.Schema(type=openapi.TYPE_STRING, description="Filter by username or email"),
+                "team_id": openapi.Schema(
+                    type=openapi.TYPE_STRING, description="The team the people are for; the caller must administer it"
+                ),
+            },
         ),
-        responses={200: openapi.Response(description="List of available users")},
+        responses={
+            200: openapi.Response(description="List of available users"),
+            403: "The caller does not administer the team in `team_id`",
+        },
     )
     def post(self, request):
         try:
             search_query = request.data.get("search", "").strip().lower()
+            team_id = request.data.get("team_id")
+            if team_id:
+                try:
+                    allowed = may_administer_team(request)
+                except Exception:
+                    logger.exception("Object authorization check failed for the team member picker; denying")
+                    allowed = False
+                if allowed is not True:
+                    return Response({"error": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
             valid_users = []
             keycloak_admin = get_keycloak_admin()
+            organization = _team_organization(keycloak_admin, team_id) if team_id else None
             users = keycloak_admin.get_users()
-            standard_users = []
+            recorded_team_admins = _RecordedTeamAdmins(keycloak_admin)
             for user in users:
-                id = user["id"]
-                roles_per_user = keycloak_admin.get_realm_roles_of_user(id)
-                role_names = [role["name"] for role in roles_per_user]
-                if "standard_user" in role_names:
-                    standard_users.append(user)
-            users = standard_users
-            for user in users:
-                user_id = user["id"]
-                groups = keycloak_admin.get_user_groups(user_id=user_id)
-
-                if any(group.get("path", "").count("/") > 1 for group in groups):
+                if _team_member_refusal(keycloak_admin, user["id"], recorded_team_admins, organization, user):
                     continue
 
                 username = user.get("username", "").lower()
@@ -743,7 +877,13 @@ class AddTeamMembers(APIView):
 
     @swagger_auto_schema(
         operation_summary="Add members to a team",
-        operation_description="Adds a list of users to the specified Keycloak team group.",
+        operation_description=(
+            "Adds a list of users to the specified Keycloak team group. Only enabled standard users, with no "
+            "administrative role, who are in no team and in no other organization than the team's can be added, the "
+            "same people the search endpoint lists for that team. If any user id does not qualify, nobody is added "
+            "and each refusal is audited. If Keycloak fails while adding, the users already added are removed again "
+            "and the failure is audited."
+        ),
         tags=["Teams"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
@@ -755,6 +895,8 @@ class AddTeamMembers(APIView):
         ),
         responses={
             200: "Users added to team",
+            400: "A user id is unknown, is not an enabled standard user, is already in a team, belongs to another organization or administers a team; nobody was added",
+            503: "Keycloak failed while adding; the users already added were removed again (the answer names any that could not be)",
             500: "Internal server error",
         },
     )
@@ -765,11 +907,90 @@ class AddTeamMembers(APIView):
             user_ids = request.data.get("user_ids", [])
             team_id = request.data.get("team_id", "")
 
+            if not isinstance(user_ids, list) or not all(isinstance(user_id, str) and user_id for user_id in user_ids):
+                return JsonResponse({"error": "user_ids must be a list of user ids"}, status=400)
+
+            # Everyone is checked before anyone is added, so a refused request
+            # changes nothing. The reason goes to the audit log only: the
+            # answer is the same for every refusal, so it cannot be used to
+            # find out which ids are admins or already placed.
+            user_ids = list(dict.fromkeys(user_ids))
+            organization = _team_organization(keycloak_admin, team_id) if user_ids else None
+            recorded_team_admins = _RecordedTeamAdmins(keycloak_admin)
+            refused = {}
+            for user_id in user_ids:
+                reason = _team_member_refusal(keycloak_admin, user_id, recorded_team_admins, organization)
+                if reason:
+                    refused[user_id] = reason
+
+            if refused:
+                actor_id = retrieve_current_user_id(request)
+                for user_id, reason in refused.items():
+                    logger.warning(
+                        "team add DENIED: actor=%s team=%s target=%s reason=%s", actor_id, team_id, user_id, reason
+                    )
+                    audit_logger.log_event(
+                        event_type="TEAM_MEMBER_ADD_DENIED",
+                        resource_type="team",
+                        resource_id=team_id,
+                        request=request,
+                        metadata={"team_id": str(team_id), "target_user_id": user_id, "reason": reason},
+                    )
+                return JsonResponse(
+                    {
+                        "error": "only standard users who are in no team and in no other organization can be added",
+                        "user_ids": list(refused),
+                    },
+                    status=400,
+                )
+
+            # The checks cannot make the writes all-or-nothing: Keycloak can still
+            # fail on the second add. Take the first one out again then, as far as
+            # Keycloak lets us, and answer with a fixed error that says only
+            # whether anyone is left in the team; the cause goes to the log and
+            # the audit log.
+            added = []
             try:
                 for user_id in user_ids:
                     keycloak_admin.group_user_add(user_id=user_id, group_id=team_id)
+                    added.append(user_id)
+            except Exception:
+                actor_id = retrieve_current_user_id(request)
+                logger.exception(
+                    "team add FAILED: actor=%s team=%s target=%s; removing the %s already added",
+                    actor_id,
+                    team_id,
+                    user_id,
+                    len(added),
+                )
+                still_in_the_team = _undo_team_adds(keycloak_admin, team_id, added)
+                audit_logger.log_event(
+                    event_type="TEAM_MEMBER_ADD_DENIED",
+                    resource_type="team",
+                    resource_id=team_id,
+                    request=request,
+                    metadata={
+                        "team_id": str(team_id),
+                        "target_user_id": user_id,
+                        "reason": TEAM_MEMBER_ADD_FAILED,
+                        "removed_again": [added_id for added_id in added if added_id not in still_in_the_team],
+                        "still_in_the_team": still_in_the_team,
+                    },
+                )
+                if still_in_the_team:
+                    return JsonResponse(
+                        {
+                            "error": "the members could not be added to the team and some already added could not "
+                            "be removed again",
+                            "user_ids": still_in_the_team,
+                        },
+                        status=503,
+                    )
+                return JsonResponse(
+                    {"error": "the members could not be added to the team; nobody was added"}, status=503
+                )
             finally:
-                # Users added before a failure are members in Keycloak, so mirror either way.
+                # Whoever is still a member in Keycloak, after the undo or without a failure, is mirrored.
                 if user_ids and team_id:
                     _mirror_team(keycloak_admin, team_id)
 

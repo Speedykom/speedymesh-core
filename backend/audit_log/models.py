@@ -63,6 +63,7 @@ class AuditLog(models.Model):
         ("INVITATION_RESENT", "Invitation Resent"),
         ("ORGANIZATION_DELETED", "Organisation Deleted"),
         ("TEAM_DELETED", "Team Deleted"),
+        ("TEAM_MEMBER_ADD_DENIED", "Team Member Add Attempt Denied"),
         ("SYSTEM_RESTORE_TRIGGERED", "System Restore Triggered"),
         ("DATAHUB_RECONCILED", "DataHub Reconciled"),
         ("DATASPACE_ADAPTER_CALL", "Dataspace Adapter API Call"),

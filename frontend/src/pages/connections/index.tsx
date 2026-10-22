@@ -1,28 +1,12 @@
-import { Unauthorized } from '@/common/components/ui/Unauth';
-import Layout from '@/common/components/layout/Layout';
-import TopBar from '@/common/components/layout/TopBar';
-import { usePermission } from '@/common/hooks/use-permission';
-import ConnectionsList from '@/modules/connection/views/list';
-import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
+import { useEffect } from 'react';
+import { useRouter } from 'next/router';
 
+// Connections now live in a tab of the Data Pipelines page. The old address
+// still works, so links and bookmarks land on the right place.
 export default function Connections() {
-  const { hasPermission } = usePermission();
-  const { data: roleData, isLoading: roleLoading } =
-    useGetRealmRoleOfUserQuery();
-  const isSuperAdmin = roleData?.user_data.role === 'super_admin';
-
-  if (roleLoading) return null;
-
-  return (
-    <Layout>
-      {hasPermission('pipeline:read') && !isSuperAdmin ? (
-        <>
-          <TopBar />
-          <ConnectionsList />
-        </>
-      ) : (
-        <Unauthorized />
-      )}
-    </Layout>
-  );
+  const router = useRouter();
+  useEffect(() => {
+    router.replace('/pipelines?tab=connections');
+  }, [router]);
+  return null;
 }

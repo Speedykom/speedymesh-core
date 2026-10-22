@@ -98,7 +98,7 @@ export default function WebFileSourceForm({
         <div className="flex items-center justify-between gap-3">
           <label className={labelClass}>{t('connections.picker.label')}</label>
           <Link
-            href="/connections"
+            href="/pipelines?tab=connections"
             className="text-[13px] font-medium text-primary hover:underline"
           >
             {t('connections.picker.manage')}

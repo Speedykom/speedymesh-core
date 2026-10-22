@@ -1228,6 +1228,12 @@
   },
   "dataPipelines": {
     "typeBadge": "Pipeline de Données",
+    "tabs": {
+      "pipelines": "Mes pipelines",
+      "connections": "Sources de données",
+      "needsAttention": "Au moins une source de données a échoué à son dernier test"
+    },
+    "hubSubtitle": "Créez vos pipelines et gérez les sources de données qu'ils utilisent.",
     "addDataBtn": "Ajouter un Pipeline de Données",
     "addPipelineNote": "Remarque : sélectionnez un modèle et appuyez sur Continuer",
     "invalidB": "Non Valide",
@@ -4534,6 +4540,7 @@
     "subtitle": "Connectez une source une seule fois. Chaque pipeline que vous ou votre équipe créez peut l'utiliser, sans copier de mots de passe.",
     "search": "Rechercher des connexions",
     "filters": {
+      "label": "Filtres",
       "all": "Toutes",
       "mine": "Moi uniquement",
       "attention": "À vérifier"
@@ -4571,8 +4578,8 @@
       "pipelineCreated": "Pipeline créé à partir de {{name}}. Retrouvez-le dans Pipelines."
     },
     "empty": {
-      "title": "Aucune connexion pour l'instant",
-      "description": "Enregistrez une fois un serveur DHIS2, un serveur FHIR, une API ou le lien d'un fichier, puis choisissez-le à chaque création de pipeline.",
+      "title": "Aucune source de données pour l'instant",
+      "description": "Ajoutez votre première source de données, puis créez un pipeline à partir d'elle. Vous ne saisissez ses détails qu'une seule fois.",
       "noMatch": "Aucune connexion ne correspond",
       "tryOther": "Essayez une autre recherche ou un autre filtre."
     },

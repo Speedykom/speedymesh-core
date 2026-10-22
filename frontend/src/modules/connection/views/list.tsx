@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plug, Plus } from 'lucide-react';
 import PageHeading from '@/common/components/ui/PageHeading';
@@ -6,7 +6,7 @@ import Button from '@/common/components/ui/Button';
 import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { SearchInput } from '@/common/components/ui/SearchInput';
-import Tabs from '@/common/components/ui/Tabs';
+import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import GridListToggle from '@/common/components/ui/GridListToggle';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { PageLoader } from '@/common/components/ui/PageLoader';
@@ -25,7 +25,7 @@ import { CreatePipelineModal } from '@/modules/pipeline/views/CreatePipelineModa
 
 type Filter = 'all' | 'mine' | 'attention' | `team:${string}`;
 
-export default function ConnectionsList() {
+export default function ConnectionsList({ header }: { header?: ReactNode }) {
   const { t } = useTranslation();
   const { hasPermission } = usePermission();
   const { data, isLoading, refetch } = useListConnectionsQuery();
@@ -148,13 +148,7 @@ export default function ConnectionsList() {
           icon={Plug}
           title={t('connections.empty.title')}
           description={t('connections.empty.description')}
-        >
-          {hasPermission('pipeline:add') && (
-            <Button variant="primary" icon={Plus} onClick={openNew}>
-              {t('connections.actions.new')}
-            </Button>
-          )}
-        </EmptyState>
+        />
       );
     }
     if (visible.length === 0) {
@@ -200,11 +194,20 @@ export default function ConnectionsList() {
 
   return (
     <div className="h-full flex flex-col overflow-visible gap-6">
-      <PageHeading
-        title={t('connections.title')}
-        subtitle={t('connections.subtitle')}
-        className="mb-0"
-      />
+      {header ? (
+        <>
+          {header}
+          <p className="text-sm text-gray-500 -mt-2">
+            {t('connections.subtitle')}
+          </p>
+        </>
+      ) : (
+        <PageHeading
+          title={t('connections.title')}
+          subtitle={t('connections.subtitle')}
+          className="mb-0"
+        />
+      )}
 
       {notice && (
         <InlineAlert
@@ -235,19 +238,33 @@ export default function ConnectionsList() {
               {t('connections.actions.new')}
             </Button>
           )}
+          {connections.length > 0 && (
+            <FilterPanel
+              className="w-full sm:w-auto"
+              activeCount={filter === 'all' ? 0 : 1}
+              onClear={() => setFilter('all')}
+              label={t('connections.filters.label')}
+              clearLabel={t('buttons.clear')}
+              sections={[
+                {
+                  type: 'radio-list',
+                  label: t('connections.filters.label'),
+                  value: filter,
+                  onChange: (v) => setFilter(v as Filter),
+                  options: tabs.map(({ key, label, count }) => ({
+                    value: key,
+                    label,
+                    count,
+                  })),
+                },
+              ]}
+            />
+          )}
           <div className="w-full sm:w-auto">
             <GridListToggle value={viewMode} onChange={setViewMode} stretch />
           </div>
         </div>
       </div>
-
-      {connections.length > 0 && (
-        <Tabs
-          tabs={tabs}
-          activeKey={filter}
-          onChange={(key) => setFilter(key as Filter)}
-        />
-      )}
 
       {renderBody()}
 

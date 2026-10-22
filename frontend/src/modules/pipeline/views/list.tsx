@@ -43,7 +43,7 @@ const SUCCESS_MESSAGE_KEYS = {
 } as const;
 import Button from '@/common/components/ui/Button';
 
-export const MyPipelines = () => {
+export const MyPipelines = ({ header }: { header?: React.ReactNode }) => {
   const { hasPermission } = usePermission();
   const { t } = useTranslation();
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -221,11 +221,13 @@ export const MyPipelines = () => {
 
   return (
     <div className="h-full flex flex-col overflow-visible gap-6">
-      <PageHeading
-        title={t('topbar.dataPipelines')}
-        subtitle={t('dataPipelines.pageSubtitle')}
-        className="mb-0"
-      />
+      {header ?? (
+        <PageHeading
+          title={t('topbar.dataPipelines')}
+          subtitle={t('dataPipelines.pageSubtitle')}
+          className="mb-0"
+        />
+      )}
 
       {alertError && (
         <InlineAlert

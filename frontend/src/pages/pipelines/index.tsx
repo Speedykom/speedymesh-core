@@ -2,7 +2,7 @@ import { Unauthorized } from '@/common/components/ui/Unauth';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { usePermission } from '@/common/hooks/use-permission';
-import { MyPipelines } from '@/modules/pipeline/views/list';
+import PipelinesHub from '@/modules/pipeline/views/PipelinesHub';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 
 export default function Hops() {
@@ -18,7 +18,7 @@ export default function Hops() {
       {hasPermission('pipeline:read') && !isSuperAdmin ? (
         <>
           <TopBar />
-          <MyPipelines />
+          <PipelinesHub />
         </>
       ) : (
         <Unauthorized />

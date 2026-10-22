@@ -1232,6 +1232,12 @@
   },
   "dataPipelines": {
     "typeBadge": "Data Pipeline",
+    "tabs": {
+      "pipelines": "My pipelines",
+      "connections": "Data sources",
+      "needsAttention": "At least one data source failed its last test"
+    },
+    "hubSubtitle": "Build your pipelines and manage the data sources they read from.",
     "addDataBtn": "Add Data Pipeline",
     "addPipelineNote": "Note: select a template and press continue",
     "invalidB": "Invalid",
@@ -4534,6 +4540,7 @@
     "subtitle": "Connect a source once. Every pipeline you or your team build can use it, and nobody copies passwords around.",
     "search": "Search connections",
     "filters": {
+      "label": "Filters",
       "all": "All",
       "mine": "Only me",
       "attention": "Needs attention"
@@ -4571,8 +4578,8 @@
       "pipelineCreated": "Pipeline created from {{name}}. Find it under Pipelines."
     },
     "empty": {
-      "title": "No connections yet",
-      "description": "Save a DHIS2 server, a FHIR endpoint, an API or a file link once, then pick it whenever you build a pipeline.",
+      "title": "No data sources yet",
+      "description": "Add your first data source, then create a pipeline from it. You only enter its details once.",
       "noMatch": "No connections match",
       "tryOther": "Try another search or filter."
     },

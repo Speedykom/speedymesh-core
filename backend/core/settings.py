@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import sys
 from pathlib import Path
@@ -77,6 +78,39 @@ DATASPACE_SIGNING_KEY_PEM = os.getenv("DATASPACE_SIGNING_KEY_PEM", "")
 # so it is refused by default. The rule lives only here, so it can change
 # without a migration or an API change (SPEED-1267).
 DATASPACE_PUBLISHABLE_ACCESS_TYPES = env.list("DATASPACE_PUBLISHABLE_ACCESS_TYPES", default=["public", "teamonly"])
+# The dataspaces this organization is part of, as a JSON list of {"id": ..., "label": ...}. The publish wizard
+# offers exactly these, and a draft for any other dataspace is refused (SPEED-1298). Empty by default, so no
+# draft can be made until a deployment names its dataspaces.
+
+
+def _dataspace_ids_from_env():
+    """The ``DATASPACE_IDS`` value as a list, whatever was typed.
+
+    The value is edited by hand in a deployment's secrets, so a mistake must not stop the whole backend from
+    starting: a value that is not valid JSON (a bare id, single quotes) is logged as an error and gives an empty
+    list, and a single object is taken as a list of one. Entries inside the list are checked one by one where
+    the list is read (``dataspace_approval.dataspaces``).
+    """
+    raw = os.getenv("DATASPACE_IDS", "").strip()
+    if not raw:
+        return []
+    logger = logging.getLogger("core.settings")
+    try:
+        value = json.loads(raw)
+    except ValueError:
+        logger.error(
+            'DATASPACE_IDS is not valid JSON, so no dataspace is configured. Use [{"id": "ds-1", "label": "One"}].'
+        )
+        return []
+    if isinstance(value, dict):
+        return [value]
+    if not isinstance(value, list):
+        logger.error("DATASPACE_IDS must be a JSON list of objects, so no dataspace is configured.")
+        return []
+    return value
+
+
+DATASPACE_IDS = _dataspace_ids_from_env()
 
 # Dataspace connector authentication (SPEED-1265). The Adapter API is called by
 # connectors only, with an OAuth2 client-credentials token from a confidential

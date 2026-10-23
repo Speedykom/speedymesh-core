@@ -7,6 +7,7 @@ from rest_framework import serializers
 from dataspace.models import DataspaceAccessRequest, DataspacePublication, DataspaceTransfer
 from dataspace.policy_rules import ACTIONS, LEFT_OPERANDS, OPERATORS, RULE_TYPE_CHOICES, normalize_rule_type
 
+from .dataspaces import is_known_dataspace
 from .models import PublicationApprovalDecision
 
 
@@ -363,6 +364,11 @@ class PublicationDraftCreateSerializer(serializers.Serializer):
     )
     rules = PublicationRuleSerializer(many=True, required=False)
 
+    def validate_dataspace_id(self, value):
+        if not is_known_dataspace(value):
+            raise serializers.ValidationError("This dataspace is not one your organization is part of.")
+        return value
+
 
 class PublicationDraftUpdateSerializer(serializers.Serializer):
     """Edit a draft's metadata and rules. The data product cannot change."""
@@ -373,6 +379,15 @@ class PublicationDraftUpdateSerializer(serializers.Serializer):
     policy_template_ref = serializers.CharField(required=False, allow_blank=True, max_length=255)
     manual_review_required = serializers.BooleanField(required=False)
     rules = PublicationRuleSerializer(many=True, required=False)
+
+    def validate_dataspace_id(self, value):
+        # A draft keeps the dataspace it already has, even when it has since left the list, so an edit that sends
+        # the whole form back unchanged still works. Only a move to another dataspace must be on the list.
+        if value == self.context.get("current_dataspace_id"):
+            return value
+        if not is_known_dataspace(value):
+            raise serializers.ValidationError("This dataspace is not one your organization is part of.")
+        return value
 
     def validate(self, attrs):
         if not attrs:

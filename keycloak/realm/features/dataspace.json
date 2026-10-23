@@ -95,6 +95,11 @@
             "displayName": "Grant or revoke a tenant's dataspace roles"
           },
           {
+            "name": "dataspace-config:read",
+            "iconUri": "",
+            "displayName": "List the dataspaces the organization is part of, as a dataspace_user or dataspace_manager"
+          },
+          {
             "name": "dataspace-transfer:read",
             "iconUri": "",
             "displayName": "List the transfers made from your organization's dataspace publications"
@@ -175,6 +180,17 @@
             "config": {
               "scopes": "[\"dataspace-role:update\"]",
               "applyPolicies": "[\"organization_owner_policy\"]"
+            }
+          },
+          {
+            "name": "Dataspace Configuration Reading",
+            "description": "Listing the dataspaces the organization is part of: its dataspace_user (who drafts) or its dataspace_manager. Read only; the host (super_admin) is excluded (SPEED-1298).",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"dataspace-config:read\"]",
+              "applyPolicies": "[\"dataspace_user_policy\",\"dataspace_manager_policy\"]"
             }
           },
           {

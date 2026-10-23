@@ -4,6 +4,7 @@ from .team_role_views import TeamDataspaceRolesView
 from .views import (
     DataspaceActivityView,
     DataspaceRoleGrantsView,
+    DataspacesView,
     DataspaceTransfersView,
     DecideAccessRequestView,
     DecideApprovalView,
@@ -70,6 +71,7 @@ urlpatterns = [
         SubmitPublicationView.as_view(),
         name="dataspace-publication-submit",
     ),
+    path("dataspaces/", DataspacesView.as_view(), name="dataspace-dataspaces"),
     path(
         "publications/<int:publication_id>/withdraw/",
         WithdrawPublicationView.as_view(),

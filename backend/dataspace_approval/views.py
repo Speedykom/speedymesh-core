@@ -32,6 +32,7 @@ from utils.keycloak_auth import (
 )
 
 from . import activity
+from .dataspaces import configured_dataspaces, is_known_dataspace
 from .models import PublicationApprovalDecision
 
 # DATASPACE_MANAGER_ROLE is not used here; it stays importable from views for
@@ -886,6 +887,8 @@ class DataspaceRoleGrantsView(APIView):
 # products list, create, edit, submit, withdraw and discard. It is granted to
 # dataspace_user only, and every view still re-checks the role and ownership.
 DATASPACE_DRAFTING_SCOPE = "dataspace-publication:draft"
+# Reading what the organization is configured with: held by the user and the manager alike.
+DATASPACE_CONFIG_READ_SCOPE = "dataspace-config:read"
 
 # How a publication in each state is announced to the caller.
 _DRAFTING_EVENT_TYPES = {
@@ -1271,6 +1274,31 @@ def _audit_publication_event(event_type, publication, keycloak_user_id, *, tenan
     )
 
 
+class DataspacesView(APIView):
+    """Lists the dataspaces the caller's organization is part of.
+
+    The publish wizard offers exactly these, and a draft for any other dataspace is refused (SPEED-1298).
+    The list is the deployment's ``DATASPACE_IDS`` setting, the same for every tenant of the deployment.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated]
+    keycloak_scopes = {"GET": DATASPACE_CONFIG_READ_SCOPE}
+
+    @swagger_auto_schema(
+        operation_summary="List the dataspaces my organization is part of",
+        tags=["Dataspace"],
+        operation_description="Readable by a dataspace_user or a dataspace_manager.",
+        responses={200: openapi.Response("List of {id, label}")},
+    )
+    def get(self, request):
+        if not _caller_roles(request).intersection({DATASPACE_USER_ROLE, DATASPACE_MANAGER_ROLE}):
+            return Response(
+                {"error": "You hold neither the dataspace_user nor the dataspace_manager role."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return Response(configured_dataspaces())
+
+
 class PublishableProductsView(APIView):
     """Lists the caller's products they may draft a publication for.
 
@@ -1571,7 +1599,9 @@ class PublicationDraftDetailView(APIView):
                     status=status.HTTP_409_CONFLICT,
                 )
 
-            body = PublicationDraftUpdateSerializer(data=request.data)
+            body = PublicationDraftUpdateSerializer(
+                data=request.data, context={"current_dataspace_id": publication.dataspace_id}
+            )
             body.is_valid(raise_exception=True)
 
             try:
@@ -1732,6 +1762,14 @@ class SubmitPublicationView(APIView):
                 return Response(
                     {"error": "Only a draft, or a publication with requested changes, can be submitted."},
                     status=status.HTTP_409_CONFLICT,
+                )
+
+            # The same rule as when the draft is made: a dataspace that has left the organization's list cannot go
+            # on to review. The drafter moves the draft to a dataspace on the list, then submits.
+            if not is_known_dataspace(publication.dataspace_id):
+                return Response(
+                    {"dataspace_id": ["This dataspace is not one your organization is part of."]},
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
 
             try:

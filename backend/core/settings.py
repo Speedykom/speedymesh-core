@@ -7,6 +7,8 @@ import environ
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management.utils import get_random_secret_key
 
+from mcp.catalogue import allowed_endpoints as _mcp_allowed_endpoints
+
 # --- Disable Prometheus during management commands ---
 MANAGEMENT_COMMANDS = {
     "makemigrations",
@@ -695,9 +697,11 @@ MCP_GOVERNANCE_TIMEOUT_SECONDS = env.float("MCP_GOVERNANCE_TIMEOUT_SECONDS", 2.0
 MCP_SERVICE_SCOPE = "mcp:introspect"
 # Core endpoints the MCP server may call for a grant (SPEED-1358, ADR §4), one
 # entry per tool: (method, path regex without the leading slash, MCP scope the
-# grant needs). Empty until the first tools land (SPEED-1361), so every call is
-# refused; mcp.resolver excludes exempt and self-authenticating paths anyway.
-MCP_ALLOWED_ENDPOINTS: list[tuple[str, str, str]] = []
+# grant needs). Built from backend/mcp/tool_catalogue.json, the copy of the
+# catalogue contract (SPEED-1361); the two must agree when
+# the allow-list and the catalogue disagree. mcp.resolver excludes exempt and
+# self-authenticating paths anyway.
+MCP_ALLOWED_ENDPOINTS: list[tuple[str, str, str]] = _mcp_allowed_endpoints()
 # Refused MCP claims without a verified MCP service credential, per caller
 # address and fixed window (SPEED-1444, mcp.refusal_limit): up to this many are
 # audited one by one, the rest of the window gets 429 and one summary row. DRF

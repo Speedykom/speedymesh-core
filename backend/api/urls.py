@@ -2,6 +2,7 @@ from django.urls import include, path
 
 from access_request import views as access_request_view
 from accounts import views
+from api import views as api_views
 from auth import views as auth_view
 from badge_counts import views as badge_counts_view
 from core import settings
@@ -27,6 +28,8 @@ from users import views as users_view
 
 urlpatterns = [
     path("ai-fabric/", include("ai_fabric.urls")),
+    # The deployment's module state, read by the MCP server (SPEED-1361).
+    path("modules/", api_views.ModuleStateView.as_view(), name="modules"),
     path("lineage/", include("data_lineage.urls")),
     path("search/", include("search.urls")),
     path("discover/", include("search.discover_urls")),

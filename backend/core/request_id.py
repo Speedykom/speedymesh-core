@@ -60,13 +60,23 @@ _SECRET_VALUE_SHAPE = re.compile(
 _SECRET_VALUE_MAX_LENGTH = 40
 
 
-def _safe_param_value(name: str, value) -> str:
-    if _SECRET_PARAM_NAME.search(name):
-        return "<masked>"
+def is_secret_parameter(name: str) -> bool:
+    """Whether a parameter name can carry a credential or user content."""
+    return bool(_SECRET_PARAM_NAME.search(name))
+
+
+def is_secret_value(value) -> bool:
+    """Whether a parameter value is shaped like a credential."""
     text = str(value)
-    if len(text) >= _SECRET_VALUE_MAX_LENGTH or _SECRET_VALUE_SHAPE.match(text):
+    return len(text) >= _SECRET_VALUE_MAX_LENGTH or bool(_SECRET_VALUE_SHAPE.match(text))
+
+
+def _safe_param_value(name: str, value) -> str:
+    if is_secret_parameter(name):
         return "<masked>"
-    return re.sub(r"[^A-Za-z0-9._-]", "_", text[:64])
+    if is_secret_value(value):
+        return "<masked>"
+    return re.sub(r"[^A-Za-z0-9._-]", "_", str(value)[:64])
 
 
 # Credential-shaped text that must not reach the log stream from ANY logger:

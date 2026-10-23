@@ -52,7 +52,13 @@ from ai_fabric.service_auth import FabricServiceJWTAuthentication
 from ai_fabric.services import evaluate_feature_access
 
 from . import gates, refusal_limit
-from .audit import audit_refused_call, grant_uuid
+from .audit import (
+    audit_refused_call,
+    audit_tool_call_attempt,
+    audit_tool_call_outcome,
+    grant_uuid,
+    tool_name,
+)
 from .facade import Facade
 from .store import is_mcp_token
 
@@ -191,6 +197,16 @@ def _claims_mcp(request, grant_ref: str | None, bearer: str | None) -> bool:
     return _claims_service_principal(bearer) and request.path_info.lstrip("/") != INTROSPECTION_PATH
 
 
+def _declared_tool(request) -> str | None:
+    """The exact tool the server declared (SPEED-1361 sends ``X-SpeedyMesh-MCP-Tool``).
+
+    Required because two tools can share an endpoint (``platform.capabilities``
+    and ``users.me`` both read ``/api/myrealmrole/``). An older server that does
+    not send it still gets an auditable row, with no tool name.
+    """
+    return tool_name(request)
+
+
 class MCPSessionResolverMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
@@ -246,7 +262,42 @@ class MCPSessionResolverMiddleware:
             grant=str(grant_uuid(grant.id)),
             scopes=tuple(grant.scopes),
         )
-        return self.get_response(request)
+        tool = _declared_tool(request)
+        try:
+            audit_tool_call_attempt(grant=grant, request=request, tool=tool)
+        except Exception:
+            # ADR §6: a call whose attempt cannot be recorded is refused, not run.
+            logger.exception("the MCP attempt could not be audited; refusing the call")
+            return self._audit_unavailable(request)
+        try:
+            response = self.get_response(request)
+        except Exception:
+            try:
+                audit_tool_call_outcome(grant=grant, request=request, tool=tool, status_code=500)
+            except Exception:
+                logger.exception("the MCP outcome could not be audited")
+            raise
+        try:
+            audit_tool_call_outcome(grant=grant, request=request, tool=tool, status_code=response.status_code)
+        except Exception:
+            # The read already ran; a 503 tells the caller its record is missing.
+            logger.exception("the MCP outcome could not be audited; answering 503")
+            return self._audit_unavailable(request)
+        return response
+
+    @staticmethod
+    def _audit_unavailable(request):
+        response = JsonResponse(
+            {
+                "code": "MCP_AUDIT_UNAVAILABLE",
+                "message": "The call could not be recorded and was refused.",
+                "request_id": getattr(request, "request_id", None),
+                "retryable": True,
+            },
+            status=503,
+        )
+        response["Cache-Control"] = "no-store"
+        return response
 
     @staticmethod
     def _swap_credentials(request, access_token: str) -> None:

@@ -1,3 +1,5 @@
+import type { ApiRule } from './dataspace-api';
+
 export type PublicationStatus =
   // First stage of the two-stage flow: submitted, awaiting the submitter's
   // own team reviewer (team_admin). Per the dataspace approval-authority
@@ -99,6 +101,11 @@ export interface CustomPolicyRule {
   action: OdrlAction;
   constraint?: PolicyConstraint;
   authoredBy: string;
+  // What the server stored for this rule, kept as it was read. The screens hold
+  // one constraint as text, so saving a rule they did not change must send back
+  // all of its constraints and the original type of each value. Never shown;
+  // only publication-mappers.ts reads and sets it.
+  stored?: ApiRule;
 }
 
 // A template's own rules use the same CustomPolicyRule shape as the wizard's

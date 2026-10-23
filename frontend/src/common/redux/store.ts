@@ -30,6 +30,7 @@ import { tenantMgmtApi } from '@/modules/tenant-mgmt/tenant-mgmt';
 import { searchApi } from '@/modules/search/search';
 import { discoverApi } from '@/modules/discover/discover';
 import { profileApi } from '@/modules/profile/profile';
+import { dataspaceApi } from '@/modules/dataspace/dataspace-api';
 import { dataspaceRolesApi } from '@/modules/dataspace/dataspace-roles-api';
 import { isModuleEnabled } from '@/common/utils/modules';
 
@@ -70,6 +71,7 @@ const featureApis = [
     ? [pipelineApi, hopApi, processApi, connectionApi]
     : []),
   ...(isModuleEnabled('backups') ? [backupApi] : []),
+  ...(isModuleEnabled('dataspace') ? [dataspaceApi] : []),
   ...(isModuleEnabled('dataspace') ? [dataspaceRolesApi] : []),
 ];
 

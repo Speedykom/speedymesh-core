@@ -123,7 +123,15 @@ class ClickHouseIngestOperator(BaseOperator):
 
             elif ch_type.startswith(("Int", "UInt")):
                 try:
-                    frame[col] = pd.to_numeric(frame[col], errors="coerce")
+                    numbers = pd.to_numeric(frame[col], errors="coerce")
+                    # A gap turns a pandas integer column into floats (13.0),
+                    # which clickhouse_driver refuses for an Int column just as
+                    # it refuses NaN: hand it Python ints, and None for a gap.
+                    frame[col] = pd.Series(
+                        [None if pd.isna(x) else int(x) for x in numbers],
+                        index=frame.index,
+                        dtype=object,
+                    )
                 except Exception as exc:
                     task_logger.warning(
                         "Could not convert column '%s' to numeric, leaving as is: %s",

@@ -23,6 +23,7 @@ from flask_appbuilder.security.sqla.models import Role
 from superset import db, security_manager
 
 from config.api.api import ensure_base_perms
+from config.auth.consumer_roles import consumer_role_name
 
 logger = logging.getLogger(__name__)
 
@@ -83,7 +84,7 @@ def grant_missing_consumer_access(dry_run=False):
         # Each dataset is committed independently so one transient failure
         # skips only that dataset — logged loudly — and the rest still repair.
         try:
-            role_name = f"{dataset.table_name}{CONSUMER_SUFFIX}"
+            role_name = consumer_role_name(dataset.table_name)
             role = security_manager.find_role(role_name)
             if role is None:
                 role = security_manager.add_role(role_name)

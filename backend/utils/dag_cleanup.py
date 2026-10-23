@@ -7,6 +7,7 @@ from keycloak import KeycloakPostError
 from rest_framework.views import APIView
 
 from core.keycloak_impersonation import get_auth_token
+from utils.consumer_roles import consumer_role_name
 
 log = logging.getLogger("SupersetAPI")
 
@@ -26,7 +27,7 @@ def _delete_consumer_role(dataset_name, headers, superset_base):
     """Remove the {dataset}_consumer Superset role left behind once its
     dataset is gone. Without this, every product deletion —
     including interrupted pipeline runs — leaked an orphaned role."""
-    role_name = f"{dataset_name}_consumer"
+    role_name = consumer_role_name(dataset_name)
     try:
         search_url = f"{superset_base}/security/roles/"
         search_params = {"q": json.dumps({"filters": [{"col": "name", "opr": "eq", "value": role_name}]})}

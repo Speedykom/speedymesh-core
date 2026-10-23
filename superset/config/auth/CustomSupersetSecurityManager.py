@@ -11,6 +11,7 @@ import requests
 from typing import Optional
 from config.auth.authview import CustomAuthOAuthView
 from config.auth import consumer_role_freshness as freshness
+from config.auth.consumer_roles import consumer_role_name
 from ..env import *
 from config.keycloak_utils import kc_tls_verify
 
@@ -420,7 +421,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 if not dp_name:
                     logger.warning("UMA resource has no display name; skipping")
                     continue
-                wanted.add(f"{dp_name}{CONSUMER_ROLE_SUFFIX}")
+                wanted.add(consumer_role_name(dp_name))
         except Exception as error:
             # expected degraded mode (e.g. Keycloak unreachable), not a fault
             logger.warning("UMA role synchronization failed; roles left unchanged error_type=%s", type(error).__name__)

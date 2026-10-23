@@ -9,6 +9,7 @@ from superset import db, security_manager
 from superset.extensions import csrf
 
 from config.auth import consumer_role_freshness
+from config.auth.consumer_roles import consumer_role_name
 from config.keycloak_utils import fetch_keycloak_openid_internal
 
 logger = logging.getLogger(__name__)
@@ -167,7 +168,7 @@ def grant_dataset_access():
             )
             return jsonify({"error": "Dataset not found"}), 404
 
-        role_name = f"{dataset.table_name}_consumer"
+        role_name = consumer_role_name(dataset.table_name)
         role = security_manager.find_role(role_name)
         if role is None:
             # The role only came into existence when a consume user first logged

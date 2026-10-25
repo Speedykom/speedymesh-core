@@ -93,6 +93,8 @@ _ROLE_REFUSALS_BY_THE_ORGANIZATIONS_ADMIN = (
     "organization_not_joined",
     "member_in_multiple_organizations",
     "manager_only_to_self",
+    "manager_role_is_automatic",
+    "own_manager_role_is_kept",
     "target_not_a_manager_holder",
 )
 
@@ -142,6 +144,8 @@ _DENIED_REASONS = {
     "member_in_multiple_organizations": "the member belongs to more than one organization",
     "organization_not_joined": "the organization has not joined the dataspace",
     "manager_only_to_self": "the manager role can only be given to the organization admin",
+    "manager_role_is_automatic": "the manager role is given automatically, not by hand",
+    "own_manager_role_is_kept": "the organization admin cannot remove the manager role from themselves",
     "target_not_a_manager_holder": "the member does not hold the manager role",
 }
 

@@ -5,6 +5,7 @@ import Button from '@/common/components/ui/Button';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 import Switch from '@/common/components/ui/Switch';
+import { Status } from '@/common/components/ui/Status';
 import type { Column } from '@/common/components/ui/EntityTable';
 import type { OrganizationResponse } from '@/modules/admin/interface';
 import {
@@ -33,17 +34,23 @@ interface PendingChange {
 }
 
 // The words of a confirmation, by role: the Dataspace User role is given to
-// team admins, the Dataspace Manager role is the organization admin's own.
-const WORDS: Record<DataspaceRoleName, { grant: string; revoke: string }> = {
+// team admins and taken from them. The Dataspace Manager role is given
+// automatically to the organization admin, so by hand it can only be taken
+// from someone else who still holds it.
+const WORDS: Record<
+  DataspaceRoleName,
+  Partial<Record<DataspaceRoleAction, string>>
+> = {
   dataspace_user: { grant: 'userGrant', revoke: 'userRevoke' },
-  dataspace_manager: { grant: 'managerGrant', revoke: 'managerRevoke' },
+  dataspace_manager: { revoke: 'managerRevoke' },
 };
 
 /**
  * The dataspace roles, handled where the organization admin already looks at
  * their team admins. Returns one more column for the Teams table, with a
  * Dataspace User switch on each team's admin, and whatever has to appear under
- * the table: a line for the organization admin's own Dataspace Manager role,
+ * the table: a status line for the organization admin's own Dataspace Manager
+ * role (given automatically, with nothing to switch),
  * the confirmation, the notices, and anyone else who still holds the manager
  * role, so it can be taken away.
  *
@@ -166,7 +173,7 @@ export function useDataspaceRoleControls(
 
   const words = pending ? WORDS[pending.role] : null;
   const revoking = pending?.action === 'revoke';
-  const verb = words && pending ? words[pending.action] : '';
+  const verb = words && pending ? (words[pending.action] ?? '') : '';
 
   const belowTable = (
     <div className="mt-4 space-y-3">
@@ -193,12 +200,20 @@ export function useDataspaceRoleControls(
             <p className="mt-1 text-[13px] text-tremor-content-default">
               {t('dataspaceRoles.youHelp')}
             </p>
+            {!own.dataspace_manager && (
+              <p className="mt-1 text-[13px] text-tremor-content-default">
+                {t('dataspaceRoles.youMissing')}
+              </p>
+            )}
           </div>
-          {switchFor(
-            own,
-            'dataspace_manager',
-            t('dataspaceRoles.youSwitchLabel')
-          )}
+          <Status
+            status={own.dataspace_manager ? 'active' : 'draft'}
+            label={
+              own.dataspace_manager
+                ? t('dataspaceRoles.youActive')
+                : t('dataspaceRoles.youNotActive')
+            }
+          />
         </div>
       )}
       {notice && (

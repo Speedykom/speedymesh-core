@@ -389,10 +389,14 @@ _NOT_GRANTABLE_REASON = (
 )
 _NOT_JOINED = "Your organization has not joined the dataspace yet, so no dataspace role can be given."
 _SUSPENDED_NO_ROLE = "Your organization's dataspace access is suspended, so no dataspace role can be given."
-_MANAGER_ONLY_TO_SELF = "The Dataspace Manager role can only be given to the organization admin themselves."
+_MANAGER_IS_AUTOMATIC = (
+    "The Dataspace Manager role is given automatically to the organization admin. It cannot be given by hand."
+)
+_OWN_MANAGER_ROLE_IS_KEPT = (
+    "The organization admin keeps the Dataspace Manager role. You cannot take it away from yourself."
+)
 _NOT_A_MANAGER_HOLDER = (
-    "The Dataspace Manager role can only be removed from the organization admin, a team admin or someone who still "
-    "holds it."
+    "The Dataspace Manager role can only be removed from a team admin or someone who still holds it."
 )
 
 
@@ -650,8 +654,10 @@ class DataspaceRoleGrantsView(APIView):
     belongs to. Taking a role away is always allowed,
     since it only removes authority.
 
-    The Dataspace Manager role is the organization admin's own until it is
-    given automatically: they can grant it to themselves and to nobody else.
+    The Dataspace Manager role is given automatically to the organization
+    admin (SPEED-1445): it is never given by hand, to anyone, and the
+    organization admin cannot take it away from themselves. It can still be
+    taken from anyone else who holds it.
 
     Everything fails closed: an unreachable Keycloak means the caller cannot
     be confirmed as the recorded administrator or the member's organizations
@@ -876,6 +882,31 @@ class DataspaceRoleGrantsView(APIView):
         # organizations (the roles are realm roles, so a grant here would also take effect in the others). Taking a
         # role away is always allowed: it only removes authority, so it cannot carry anything into another
         # organization, and a holder who joined a second organization after the grant can still be demoted.
+        # The Dataspace Manager role is the organization admin's, given automatically (SPEED-1445): nobody gives it
+        # by hand, and the organization admin cannot take it away from themselves. It can still be taken from
+        # anyone else who holds it (a team admin who held it before this model).
+        if role_name == DATASPACE_MANAGER_ROLE:
+            if action == "grant":
+                return self._refuse(
+                    actor_id,
+                    target_user_id,
+                    organization_id,
+                    role_name,
+                    action,
+                    "manager_role_is_automatic",
+                    _MANAGER_IS_AUTOMATIC,
+                )
+            if target_user_id == actor_id:
+                return self._refuse(
+                    actor_id,
+                    target_user_id,
+                    organization_id,
+                    role_name,
+                    action,
+                    "own_manager_role_is_kept",
+                    _OWN_MANAGER_ROLE_IS_KEPT,
+                )
+
         if action == "grant":
             if not organization_has_joined(organization):
                 reason, message = _organization_not_joined(organization)
@@ -891,48 +922,34 @@ class DataspaceRoleGrantsView(APIView):
                     _NOT_GRANTABLE_REASON,
                 )
 
-        # The Dataspace Manager role is the organization admin's own, until it is given automatically: they can
-        # give it to themselves and to nobody else. It can be taken away from them, a team admin or whoever still
-        # holds it. Dataspace User can still be given to or taken from any member, so drafters can be set up until
-        # the team admins' own route exists.
-        if role_name == DATASPACE_MANAGER_ROLE:
-            if action == "grant" and target_user_id != actor_id:
+        # Taking the manager role from someone else: only from the organization's team admins or whoever still holds
+        # it, so an ordinary member is not "demoted" from a role they never had. Dataspace User can be given to or
+        # taken from any member of the organization.
+        if role_name == DATASPACE_MANAGER_ROLE and action == "revoke":
+            try:
+                team_admins = _recorded_team_admins(keycloak_admin, organization)
+                holds_it = target_user_id in team_admins or any(
+                    member["id"] == target_user_id
+                    for member in _all_pages(lambda q: keycloak_admin.get_realm_role_members(DATASPACE_MANAGER_ROLE, q))
+                )
+            except Exception:
+                logger.exception(
+                    "dataspace-role FAILED: actor=%s target=%s organization=%s team admins unreadable",
+                    actor_id,
+                    target_user_id,
+                    organization_id,
+                )
+                return _identity_provider_unavailable()
+            if not holds_it:
                 return self._refuse(
                     actor_id,
                     target_user_id,
                     organization_id,
                     role_name,
                     action,
-                    "manager_only_to_self",
-                    _MANAGER_ONLY_TO_SELF,
+                    "target_not_a_manager_holder",
+                    _NOT_A_MANAGER_HOLDER,
                 )
-            if action == "revoke" and target_user_id != actor_id:
-                try:
-                    team_admins = _recorded_team_admins(keycloak_admin, organization)
-                    holds_it = target_user_id in team_admins or any(
-                        member["id"] == target_user_id
-                        for member in _all_pages(
-                            lambda q: keycloak_admin.get_realm_role_members(DATASPACE_MANAGER_ROLE, q)
-                        )
-                    )
-                except Exception:
-                    logger.exception(
-                        "dataspace-role FAILED: actor=%s target=%s organization=%s team admins unreadable",
-                        actor_id,
-                        target_user_id,
-                        organization_id,
-                    )
-                    return _identity_provider_unavailable()
-                if not holds_it:
-                    return self._refuse(
-                        actor_id,
-                        target_user_id,
-                        organization_id,
-                        role_name,
-                        action,
-                        "target_not_a_manager_holder",
-                        _NOT_A_MANAGER_HOLDER,
-                    )
 
         try:
             realm_role = keycloak_admin.get_realm_role(role_name)

@@ -2511,6 +2511,8 @@
       "noOpenRequestsTitle": "Aucune demande en cours",
       "noRoleDescription": "Votre organisation est configurée dans un dataspace, mais vous n'avez pas de rôle ici. Contactez l'administrateur de votre organisation si vous en avez besoin d'un.",
       "noRoleTitle": "Vous n'avez pas de rôle dans ce dataspace",
+      "suspendedDescription": "L'accès de votre organisation au dataspace a été suspendu par l'administrateur de la plateforme : le dataspace n'est donc plus disponible pour ses membres. Contactez l'administrateur de votre organisation pour en savoir plus.",
+      "suspendedTitle": "L'accès de votre organisation au dataspace est suspendu",
       "noSharesYetDescription": "Publiez un produit de données vers un dataspace pour le voir ici.",
       "noSharesYetTitle": "Aucun partage pour l'instant",
       "pageSubtitle": "Partagez des données avec d'autres organisations, découvrez celles qu'elles proposent — le tout selon des règles encadrées.",
@@ -2970,6 +2972,7 @@
     "mainWorkspaceDescription": "Votre espace de données",
     "dataspaceWorkspaceDescription": "Partage entre organisations",
     "noDataspaceAccess": "Vous n'avez encore accès à aucune section du Dataspace. Demandez à l'administrateur de votre organisation si vous en avez besoin.",
+    "dataspaceSuspended": "L'accès de votre organisation au dataspace est suspendu.",
     "connections": "Connexions"
   },
   "mergeDataProductModal": {
@@ -4377,6 +4380,12 @@
     "managerRevokeMessage": "{{name}} ne pourra plus approuver ou rejeter les publications, envoyer des demandes de données externes, accepter les accords ni révoquer les publications de l'organisation.",
     "managerRevokeConfirm": "Retirer le rôle",
     "notJoined": "Votre organisation n'a pas encore rejoint le dataspace : aucun rôle ne peut donc être donné. Un rôle peut toujours être retiré.",
+    "reasons": {
+      "notJoined": "Votre organisation n'a pas encore rejoint le dataspace : aucun rôle ne peut donc être donné.",
+      "severalOrganizations": "Ce membre appartient à plus d'une organisation : aucun rôle du dataspace ne peut donc lui être donné. Un rôle peut toujours être retiré.",
+      "suspended": "L'accès de votre organisation au dataspace est suspendu : aucun rôle ne peut donc être donné."
+    },
+    "suspended": "L'accès de votre organisation au dataspace est suspendu : aucun rôle ne peut donc être donné. Un rôle peut toujours être retiré.",
     "cancel": "Annuler",
     "working": "Mise à jour...",
     "takesEffect": "Pris en compte pour {{name}} à sa prochaine connexion ou d'ici quelques minutes.",

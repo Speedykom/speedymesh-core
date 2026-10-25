@@ -2511,6 +2511,8 @@
       "noOpenRequestsTitle": "No open requests",
       "noRoleDescription": "Your organization is set up in a dataspace, but you haven't been assigned a role here. Contact your organization admin if you need one.",
       "noRoleTitle": "You don't have a role in this dataspace",
+      "suspendedDescription": "Your organization's dataspace access has been suspended by the platform administrator, so the dataspace is not available to its members. Contact your organization admin for more information.",
+      "suspendedTitle": "Your organization's dataspace access is suspended",
       "noSharesYetDescription": "Publish a data product to a dataspace to see it here.",
       "noSharesYetTitle": "No shares yet",
       "pageSubtitle": "Share data with other organizations, discover data offered by them — all under governed rules.",
@@ -2970,6 +2972,7 @@
     "mainWorkspaceDescription": "Your data workspace",
     "dataspaceWorkspaceDescription": "Share data across orgs",
     "noDataspaceAccess": "You don't have access to any Dataspace sections yet. Ask your organization admin if you need it.",
+    "dataspaceSuspended": "Your organization's dataspace access is suspended.",
     "connections": "Connections"
   },
   "mergeDataProductModal": {
@@ -4377,6 +4380,12 @@
     "managerRevokeMessage": "{{name}} will no longer be able to approve or reject publications, send requests for outside data, accept agreements or revoke publications for the organization.",
     "managerRevokeConfirm": "Remove the role",
     "notJoined": "Your organization has not joined the dataspace yet, so no dataspace role can be given. A role can still be removed.",
+    "reasons": {
+      "notJoined": "Your organization has not joined the dataspace yet, so no dataspace role can be given.",
+      "severalOrganizations": "The member belongs to more than one organization, so a dataspace role cannot be given to them. It can still be removed.",
+      "suspended": "Your organization's dataspace access is suspended, so no dataspace role can be given."
+    },
+    "suspended": "Your organization's dataspace access is suspended, so no dataspace role can be given. A role can still be removed.",
     "cancel": "Cancel",
     "working": "Updating...",
     "takesEffect": "Takes effect for {{name}} the next time they sign in or within a few minutes.",

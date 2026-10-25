@@ -13,7 +13,7 @@ from access_request.models import AccessRequest
 from core.roles import UserRole
 from data_contract.models import DataContract
 from data_product.models import DataProduct
-from tenant_mgmt.decider import move_manager_role, person_organization_has_joined
+from tenant_mgmt.decider import move_manager_role, person_dataspace_standing
 from utils.audit_logger import audit_logger
 from utils.keycloak_auth import (
     get_all_org_admins,
@@ -450,13 +450,17 @@ class UserRealmRole(APIView):
 
             current_role = current_role_obj.value if current_role_obj else None
 
+            dataspace_joined, dataspace_suspended = person_dataspace_standing(keycloak_admin, user_id)
             response_data = {
                 "role": current_role,
                 "realm_roles": role_names,
                 "user_id": user_id,
-                # False when none of the person's organizations has a sovereign
-                # tenant, so the frontend can hide the dataspace screens.
-                "dataspace_joined": person_organization_has_joined(keycloak_admin, user_id),
+                # False when none of the person's organizations takes part in
+                # the dataspace, so the frontend can hide the dataspace screens.
+                "dataspace_joined": dataspace_joined,
+                # True when that is because the organization's dataspace access
+                # is suspended (SPEED-1581), so the screens can say so.
+                "dataspace_suspended": dataspace_suspended,
             }
             return JsonResponse({"user_data": response_data}, status=200)
 

@@ -42,6 +42,7 @@ from .permissions import (  # noqa: F401
     DATASPACE_USER_ROLE,
     IsTenantDataspaceManager,
     caller_roles,
+    tenants_in_scope,
 )
 
 # Old names, kept until #1371, #1373, #1375 and #1465 stop using them.
@@ -190,7 +191,9 @@ class PendingApprovalsView(APIView):
 
     Only publications of tenants the caller belongs to are returned, and only
     when the caller holds ``dataspace_manager``. The tenant scope is applied in
-    the query, so another tenant's ids are never even looked up.
+    the query, so another tenant's ids are never even looked up. A tenant that
+    does not take part in the dataspace is left out, and a caller with no tenant
+    that takes part is refused with a 403 that says why (SPEED-1581).
     """
 
     # KeycloakMiddleware reads keycloak_scopes off view_func.cls before DRF
@@ -203,11 +206,16 @@ class PendingApprovalsView(APIView):
         if not keycloak_user_id:
             return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
 
+        refusal = _refuse_scope_not_taking_part(*IsTenantDataspaceManager.caller_group_scope(request), keycloak_user_id)
+        if refusal is not None:
+            return refusal
+
         publications = with_team_decisions(
             IsTenantDataspaceManager.scope_to_caller_tenants(
                 request,
                 DataspacePublication.objects.filter(status=DataspacePublication.Status.PENDING_APPROVAL),
             )
+            .filter(SovereignTenant.takes_part_q("sovereign_tenant"))
             .select_related("data_product", "sovereign_tenant")
             .distinct()
         )
@@ -221,7 +229,9 @@ class DecideApprovalView(APIView):
     The caller must hold the ``dataspace_manager`` role and belong to the
     publication's tenant group. The publication is looked up *within the
     caller's tenants*, so a manager of tenant A receives the same 404 for a
-    missing id and for an id that belongs to tenant B — no id oracle.
+    missing id and for an id that belongs to tenant B — no id oracle. A
+    publication whose tenant does not take part in the dataspace cannot be
+    decided: 409, with a reason that names a suspension (SPEED-1581).
     """
 
     permission_classes = [IsKeycloakAuthenticated, IsTenantDataspaceManager]
@@ -268,6 +278,16 @@ class DecideApprovalView(APIView):
         # Already implied by the scoped lookup above; checked on the object too
         # so the tenant half of the permission does not rest on the query alone.
         self.check_object_permissions(request, publication)
+
+        # A suspended tenant's publications stay where they are and cannot be
+        # decided (SPEED-1581).
+        not_taking_part = _not_taking_part(publication.sovereign_tenant)
+        if not_taking_part is not None:
+            self._audit_denied(publication, keycloak_user_id, reason=not_taking_part)
+            return Response(
+                {"error": _publication_tenant_refusal(not_taking_part, "decided")},
+                status=status.HTTP_409_CONFLICT,
+            )
 
         # No self-approval: the organization reviewer must be a different person
         # from the drafter. Refused before the status check so it cannot be used
@@ -368,6 +388,7 @@ _NOT_GRANTABLE_REASON = (
     "It can still be removed."
 )
 _NOT_JOINED = "Your organization has not joined the dataspace yet, so no dataspace role can be given."
+_SUSPENDED_NO_ROLE = "Your organization's dataspace access is suspended, so no dataspace role can be given."
 _MANAGER_ONLY_TO_SELF = "The Dataspace Manager role can only be given to the organization admin themselves."
 _NOT_A_MANAGER_HOLDER = (
     "The Dataspace Manager role can only be removed from the organization admin, a team admin or someone who still "
@@ -375,16 +396,89 @@ _NOT_A_MANAGER_HOLDER = (
 )
 
 
-def organization_has_joined(organization):
-    """Whether the organization has joined the dataspace: it is provisioned as a sovereign tenant.
+# Why an organization does not take part in the dataspace (SPEED-1581), as the audit reason and in the logs. A
+# suspended tenant is told apart from one that never joined, or was removed, so its members learn what happened.
+TENANT_SUSPENDED = "tenant_suspended"
+ORGANIZATION_NOT_JOINED = "organization_not_joined"
 
-    The same match drafting uses: the tenant linked to the organization's group, or, for tenants provisioned before
-    the group link existed, the one with the organization's name.
+_CALLER_SUSPENDED = "Your organization's dataspace access is suspended."
+_CALLER_NOT_JOINED = "Your organization has not joined the dataspace."
+
+
+def _not_taking_part(tenant):
+    """Why this tenant does not take part in the dataspace, or ``None`` when it does.
+
+    ``None`` stands for a tenant that does not exist, which is what a removed tenant leaves behind.
+    """
+    if tenant is not None and tenant.takes_part:
+        return None
+    if tenant is not None and tenant.is_suspended:
+        return TENANT_SUSPENDED
+    return ORGANIZATION_NOT_JOINED
+
+
+def _refuse_caller_tenant(tenant, user_id):
+    """A 403 for a caller whose own tenant does not take part in the dataspace, or ``None`` (SPEED-1581)."""
+    reason = _not_taking_part(tenant)
+    if reason is None:
+        return None
+    logger.warning("dataspace DENIED: user=%s tenant=%s reason=%s", user_id, getattr(tenant, "id", None), reason)
+    message = _CALLER_SUSPENDED if reason == TENANT_SUSPENDED else _CALLER_NOT_JOINED
+    return Response({"error": message}, status=status.HTTP_403_FORBIDDEN)
+
+
+def _publication_tenant_refusal(reason, verb):
+    """The message for a publication whose tenant does not take part, e.g. ``verb="decided"``."""
+    if reason == TENANT_SUSPENDED:
+        return f"Your organization's dataspace access is suspended, so this publication cannot be {verb}."
+    return f"Your organization has not joined the dataspace, so this publication cannot be {verb}."
+
+
+def _refuse_scope_not_taking_part(group_ids, group_names, user_id):
+    """A 403 for a manager none of whose organizations takes part in the dataspace, or ``None``.
+
+    The manager lists are scoped to every organization the caller belongs to, and only publications of tenants that
+    take part are listed. A caller with no tenant that takes part is refused as drafting refuses them, rather than
+    shown an empty list that would read as "nothing is waiting": with the suspension reason when one of their
+    tenants is suspended, and as not joined otherwise (no tenant, a removed one, or one still in setup).
+
+    No organization read at all (Keycloak unreachable, or none) keeps the empty list, which fails closed.
+    """
+    if not group_ids and not group_names:
+        return None
+    tenants = tenants_in_scope(group_ids, group_names)
+    if tenants.taking_part().exists():
+        return None
+    reason = TENANT_SUSPENDED if tenants.suspended().exists() else ORGANIZATION_NOT_JOINED
+    logger.warning("dataspace DENIED: user=%s reason=%s", user_id, reason)
+    message = _CALLER_SUSPENDED if reason == TENANT_SUSPENDED else _CALLER_NOT_JOINED
+    return Response({"error": message}, status=status.HTTP_403_FORBIDDEN)
+
+
+def _organization_tenants(organization):
+    """The organization's sovereign tenants, matched as drafting matches them.
+
+    The tenant linked to the organization's group, or, for tenants provisioned before the group link existed, the one
+    with the organization's name.
     """
     organization_id = str(organization.get("id") or "")
-    if organization_id and SovereignTenant.objects.filter(keycloak_group_id=organization_id).exists():
-        return True
-    return SovereignTenant.objects.filter(keycloak_group_id="", org_name=str(organization.get("name") or "")).exists()
+    if organization_id:
+        linked = SovereignTenant.objects.filter(keycloak_group_id=organization_id)
+        if linked.exists():
+            return linked
+    return SovereignTenant.objects.filter(keycloak_group_id="", org_name=str(organization.get("name") or ""))
+
+
+def organization_has_joined(organization):
+    """Whether the organization has joined the dataspace: its sovereign tenant takes part (SPEED-1581)."""
+    return _organization_tenants(organization).taking_part().exists()
+
+
+def _organization_not_joined(organization):
+    """The audit reason and the message for an organization that has not joined: suspended, or never joined."""
+    if _organization_tenants(organization).suspended().exists():
+        return TENANT_SUSPENDED, _SUSPENDED_NO_ROLE
+    return ORGANIZATION_NOT_JOINED, _NOT_JOINED
 
 
 def _find_group(admin, group_id):
@@ -444,7 +538,7 @@ def _recorded_team_admins(admin, organization):
     return team_admins
 
 
-def _person_row(user_id, user, *, teams, team_admin, is_self, user_holders, manager_holders, joined, scope):
+def _person_row(user_id, user, *, teams, team_admin, is_self, user_holders, manager_holders, not_joined, scope):
     first_name = str(user.get("firstName") or "").strip()
     last_name = str(user.get("lastName") or "").strip()
     username = str(user.get("username") or "")
@@ -461,23 +555,25 @@ def _person_row(user_id, user, *, teams, team_admin, is_self, user_holders, mana
         "self": is_self,
         DATASPACE_USER_ROLE: user_id in user_holders,
         DATASPACE_MANAGER_ROLE: user_id in manager_holders,
-        "can_grant": joined and in_one_organization,
+        "can_grant": not not_joined and in_one_organization,
         "can_remove": True,
     }
-    if not joined:
-        row["reason"] = _NOT_JOINED
+    # ``reason_code`` is stable, so the screen shows the reason in the viewer's language; ``reason`` is its English text.
+    if not_joined:
+        row["reason_code"], row["reason"] = not_joined
     elif not in_one_organization:
-        row["reason"] = _NOT_GRANTABLE_REASON
+        row["reason_code"], row["reason"] = "member_in_multiple_organizations", _NOT_GRANTABLE_REASON
     return row
 
 
-def _team_admin_rows(admin, organization, actor_id, joined):
+def _team_admin_rows(admin, organization, actor_id, not_joined):
     """The organization admin themselves and the organization's team admins, with the dataspace roles each holds.
 
     The organization admin sees their team admins and themselves, nothing below that. Someone who still holds the
     Dataspace Manager role here but is neither is listed too, so it can be taken away. A team's recorded admin who
     no longer exists in Keycloak is left out. Raises when Keycloak cannot be read, so the caller answers 503 and
-    never a partial list. Who holds each role is read once, not once per person.
+    never a partial list. Who holds each role is read once, not once per person. ``not_joined`` is the reason no role
+    can be given in an organization that has not joined, as ``(reason_code, message)``, or ``None`` when it has.
     """
     organization_path = str(organization.get("path") or "")
     team_admins = _recorded_team_admins(admin, organization)
@@ -525,7 +621,7 @@ def _team_admin_rows(admin, organization, actor_id, joined):
                 is_self=user_id == actor_id,
                 user_holders=user_holders,
                 manager_holders=manager_holders,
-                joined=joined,
+                not_joined=not_joined,
                 scope=scope,
             )
         )
@@ -547,10 +643,11 @@ class DataspaceRoleGrantsView(APIView):
 
     The target must belong to that organization, either directly or through
     one of its teams (``/organization/team`` paths). Granting a role is
-    refused (409) for an organization that has not joined the dataspace and
-    for a member of several organizations: the dataspace roles are realm
-    roles, so a grant for one organization would take effect in every
-    organization the member belongs to. Taking a role away is always allowed,
+    refused (409) for an organization that has not joined the dataspace, or
+    whose dataspace access is suspended (SPEED-1581), and for a member of
+    several organizations: the dataspace roles are realm roles, so a grant
+    for one organization would take effect in every organization the member
+    belongs to. Taking a role away is always allowed,
     since it only removes authority.
 
     The Dataspace Manager role is the organization admin's own until it is
@@ -617,7 +714,10 @@ class DataspaceRoleGrantsView(APIView):
             "each holds `dataspace_user` and `dataspace_manager`, plus anyone who still holds the manager role here "
             "but is neither, so it can be taken away. Nothing below the team admins is listed. Only the "
             "organization's recorded admin may ask. `organization_joined` says whether the organization has joined "
-            "the dataspace. Each row says whether a role can be given (`can_grant`) and removed (`can_remove`)."
+            "the dataspace, and `organization_suspended` whether it has not because its dataspace access is "
+            "suspended. Each row says whether a role can be given (`can_grant`) and removed (`can_remove`), and "
+            "when it cannot be given, why: `reason_code` (`organization_not_joined`, `tenant_suspended` or "
+            "`member_in_multiple_organizations`) with its English text in `reason`."
         ),
         manual_parameters=[
             openapi.Parameter(
@@ -668,8 +768,9 @@ class DataspaceRoleGrantsView(APIView):
             return Response({"error": "Organization not found."}, status=status.HTTP_404_NOT_FOUND)
 
         joined = organization_has_joined(organization)
+        not_joined = None if joined else _organization_not_joined(organization)
         try:
-            members = _team_admin_rows(keycloak_admin, organization, actor_id, joined)
+            members = _team_admin_rows(keycloak_admin, organization, actor_id, not_joined)
         except Exception:
             logger.exception("dataspace-role list FAILED: actor=%s organization=%s", actor_id, organization_id)
             return _identity_provider_unavailable()
@@ -679,6 +780,8 @@ class DataspaceRoleGrantsView(APIView):
                 "organization_id": organization_id,
                 "organization_name": str(organization.get("name") or ""),
                 "organization_joined": joined,
+                # Not joined because the host suspended the tenant, rather than never joined or removed (SPEED-1581).
+                "organization_suspended": bool(not_joined) and not_joined[0] == TENANT_SUSPENDED,
                 "members": members,
             }
         )
@@ -775,9 +878,8 @@ class DataspaceRoleGrantsView(APIView):
         # organization, and a holder who joined a second organization after the grant can still be demoted.
         if action == "grant":
             if not organization_has_joined(organization):
-                return self._refuse(
-                    actor_id, target_user_id, organization_id, role_name, action, "organization_not_joined", _NOT_JOINED
-                )
+                reason, message = _organization_not_joined(organization)
+                return self._refuse(actor_id, target_user_id, organization_id, role_name, action, reason, message)
             if len(member_organizations) > 1:
                 return self._refuse(
                     actor_id,
@@ -1031,8 +1133,9 @@ def _resolve_caller_tenant(request):
     a realm identity cannot be attributed to an ambiguous tenant. An
     organization linked to more than one sovereign tenant is refused with a
     409 for the same reason. A caller in no organization, or whose
-    organization has no sovereign tenant, is refused with a 403, and Keycloak
-    being unreadable fails closed the same way.
+    organization's tenant does not take part in the dataspace (none, or one
+    that is suspended: SPEED-1581), is refused with a 403, and Keycloak being
+    unreadable fails closed the same way.
 
     The organization is read from the caller's group paths, direct or through
     a team, as the team-review endpoints and the role-grant targets read it
@@ -1082,11 +1185,9 @@ def _resolve_caller_tenant(request):
         tenant = _sovereign_tenant_for_organization(organizations[0])
     except AmbiguousTenantError:
         return None, Response({"error": AmbiguousTenantError.message}, status=status.HTTP_409_CONFLICT)
-    if tenant is None:
-        return None, Response(
-            {"error": "Your organization is not provisioned as a sovereign tenant."},
-            status=status.HTTP_403_FORBIDDEN,
-        )
+    refusal = _refuse_caller_tenant(tenant, keycloak_user_id)
+    if refusal is not None:
+        return None, refusal
     return tenant, None
 
 
@@ -1920,7 +2021,8 @@ def _resolve_team_reviewer(request):
     group itself, so the direct-membership lookup would find no organization for
     them. A caller in more than one organization, or whose organization is
     linked to more than one tenant, is refused with a 409, as elsewhere, and
-    Keycloak being unreadable fails closed.
+    Keycloak being unreadable fails closed. A tenant that does not take part in
+    the dataspace is refused with a 403, as for drafting (SPEED-1581).
     """
     keycloak_user_id = get_current_user_id(request)
     if not keycloak_user_id:
@@ -1958,11 +2060,9 @@ def _resolve_team_reviewer(request):
         tenant = _sovereign_tenant_for_organization(organization)
     except AmbiguousTenantError:
         return None, Response({"error": AmbiguousTenantError.message}, status=status.HTTP_409_CONFLICT)
-    if tenant is None:
-        return None, Response(
-            {"error": "Your organization is not provisioned as a sovereign tenant."},
-            status=status.HTTP_403_FORBIDDEN,
-        )
+    refusal = _refuse_caller_tenant(tenant, keycloak_user_id)
+    if refusal is not None:
+        return None, refusal
     return _TeamReviewer(str(keycloak_user_id), admin, tenant, organization_path), None
 
 
@@ -2239,7 +2339,9 @@ class LivePublicationsView(APIView):
 
     The ``dataspace_manager``'s starting point for withdrawal: only the
     tenant's own live publications, never another tenant's. ``dataspace_user``
-    alone is refused, as for the approval queue.
+    alone is refused, as for the approval queue. Only tenants that take part in
+    the dataspace are listed, and a caller with no tenant that takes part is
+    refused, as for the approval queue (SPEED-1581).
     """
 
     permission_classes = [IsKeycloakAuthenticated]
@@ -2257,7 +2359,10 @@ class LivePublicationsView(APIView):
         ),
         responses={
             200: openapi.Response("Live publications", LivePublicationSerializer(many=True)),
-            403: "Caller does not hold dataspace_manager",
+            403: (
+                "Caller does not hold dataspace_manager, or their organization does not take part in the dataspace "
+                "(not joined, or its access is suspended)"
+            ),
         },
     )
     def get(self, request):
@@ -2272,9 +2377,14 @@ class LivePublicationsView(APIView):
             )
 
         group_ids, group_names = _org_group_scope(keycloak_user_id)
+        refusal = _refuse_scope_not_taking_part(group_ids, group_names, keycloak_user_id)
+        if refusal is not None:
+            return refusal
+
         publications = (
             DataspacePublication.objects.filter(status=DataspacePublication.Status.APPROVED)
             .filter(_tenant_scope_q(group_ids, group_names))
+            .filter(SovereignTenant.takes_part_q("sovereign_tenant"))
             .select_related("data_product", "sovereign_tenant")
             .prefetch_related("approval_decisions")
             .distinct()
@@ -2292,7 +2402,9 @@ class RevokePublicationView(APIView):
     update, so two concurrent revokes cannot both win: the loser answers 409
     and writes nothing. The publication looked up outside the caller's tenants
     gets the same 404 as a missing id. Transfers accepted before the revoke
-    are untouched; the Adapter API refuses *new* ones from then on.
+    are untouched; the Adapter API refuses *new* ones from then on. A
+    publication whose tenant does not take part in the dataspace cannot be
+    revoked: 409, as for a decision (SPEED-1581).
     """
 
     permission_classes = [IsKeycloakAuthenticated]
@@ -2317,7 +2429,10 @@ class RevokePublicationView(APIView):
             400: "Missing or blank reason",
             403: "Caller does not hold dataspace_manager",
             404: "Publication not found in the caller's tenant",
-            409: "Publication is not live (or was revoked first by someone else)",
+            409: (
+                "Publication is not live (or was revoked first by someone else), or its organization's dataspace "
+                "access is suspended"
+            ),
         },
     )
     def post(self, request, publication_id):
@@ -2344,11 +2459,25 @@ class RevokePublicationView(APIView):
         if publication is None:
             return Response({"error": "Publication not found."}, status=status.HTTP_404_NOT_FOUND)
 
+        tenant = publication.sovereign_tenant
+
+        not_taking_part = _not_taking_part(tenant)
+        if not_taking_part is not None:
+            _audit_publication_event(
+                "DATASPACE_PUBLICATION_REVOKE_DENIED",
+                publication,
+                keycloak_user_id,
+                tenant=tenant,
+                reason=not_taking_part,
+            )
+            return Response(
+                {"error": _publication_tenant_refusal(not_taking_part, "revoked")},
+                status=status.HTTP_409_CONFLICT,
+            )
+
         body = RevokeRequestSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         reason = body.validated_data["reason"].strip()
-
-        tenant = publication.sovereign_tenant
 
         with transaction.atomic():
             # Conditional on the publication still being live: a concurrent

@@ -64,6 +64,14 @@ def tenant_scope_q(group_ids, group_names):
     return q
 
 
+def tenants_in_scope(group_ids, group_names):
+    """The sovereign tenants of these organization groups, matched as ``tenant_scope_q`` matches them."""
+    q = Q(keycloak_group_id__in=group_ids)
+    if group_names:
+        q |= Q(keycloak_group_id="", org_name__in=group_names)
+    return SovereignTenant.objects.filter(q)
+
+
 def _without_ambiguous_groups(group_ids):
     """Drop the groups linked to more than one sovereign tenant.
 
@@ -92,15 +100,23 @@ def _caller_tenant_scope(request):
     """``org_group_scope`` for the caller, read from Keycloak once per request.
 
     A group linked to more than one tenant is left out
-    (``_without_ambiguous_groups``).
+    (``_without_ambiguous_groups``). The scope as read, with those groups, is
+    kept on the request too (``_caller_group_scope``).
     """
     scope = getattr(request, "_dataspace_tenant_scope", None)
     if scope is None:
         user_id = get_current_user_id(request)
         group_ids, group_names = org_group_scope(user_id) if user_id else (set(), set())
+        request._dataspace_group_scope = (group_ids, group_names)
         scope = (_without_ambiguous_groups(group_ids), group_names)
         request._dataspace_tenant_scope = scope
     return scope
+
+
+def _caller_group_scope(request):
+    """The caller's organization groups as read, before ambiguous groups are left out."""
+    _caller_tenant_scope(request)
+    return request._dataspace_group_scope
 
 
 class IsTenantDataspaceManager(BasePermission):
@@ -130,6 +146,15 @@ class IsTenantDataspaceManager(BasePermission):
         if tenant.keycloak_group_id:
             return tenant.keycloak_group_id in group_ids
         return tenant.org_name in group_names
+
+    @staticmethod
+    def caller_group_scope(request):
+        """``(group_ids, group_names)`` of the caller's organizations, including a group linked to two tenants.
+
+        For telling whether the caller's organization takes part in the dataspace at all: an ambiguous group is a
+        data error, not an organization that never joined.
+        """
+        return _caller_group_scope(request)
 
     @staticmethod
     def scope_to_caller_tenants(request, queryset):

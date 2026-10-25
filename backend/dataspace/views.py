@@ -21,6 +21,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from audit_log.models import AuditLog
+from tenant_mgmt.models import SovereignTenant
 from utils.policy_signing import build_odrl_policy, policy_etag, sign_odrl_policy
 
 from .authentication import ConnectorAllowListPermission, ConnectorAuthentication
@@ -103,6 +104,12 @@ def _parse_asset_id(value):
 # ``_tenant_did`` must agree on what "has a DID" means.
 _NO_TENANT_DID = Q(sovereign_tenant__isnull=True) | Q(sovereign_tenant__did__isnull=True) | Q(sovereign_tenant__did="")
 
+# The tenant must also take part in the dataspace: a suspended tenant's
+# publications leave the catalogue at once (SPEED-1581). Together with a
+# missing DID this is every publication withheld for its tenant.
+_TENANT_NOT_TAKING_PART = ~SovereignTenant.takes_part_q("sovereign_tenant")
+_TENANT_NOT_SERVED = _NO_TENANT_DID | _TENANT_NOT_TAKING_PART
+
 
 def _tenant_did(publication) -> str:
     """The publishing tenant's DID, or "" when it has none (SPEED-1287)."""
@@ -123,6 +130,28 @@ def _warn_unserved_missing_tenant_did(publication):
     )
 
 
+def _warn_unserved_tenant_not_taking_part(publication):
+    """Warn that a publication is withheld because its tenant does not take part (SPEED-1581).
+
+    The publication and tenant IDs only, never the tenant name, as for a missing DID.
+    """
+    logger.warning(
+        "Dataspace publication %s (asset %s) is not served on the Adapter API: its tenant %s does not take part "
+        "in the dataspace",
+        publication.pk,
+        publication.asset_id,
+        publication.sovereign_tenant_id,
+    )
+
+
+def _warn_unserved(publication):
+    """Warn about a publication withheld for its tenant, with the reason that applies."""
+    if not _tenant_did(publication):
+        _warn_unserved_missing_tenant_did(publication)
+    else:
+        _warn_unserved_tenant_not_taking_part(publication)
+
+
 def _connector_serves_publication(publication, connector_client_id) -> bool:
     """True when the calling connector serves the publication's tenant (SPEED-1288)."""
     if publication.sovereign_tenant_id is None:
@@ -136,41 +165,43 @@ def _connector_serves_publication(publication, connector_client_id) -> bool:
 def _served_publications(request):
     """The publications the calling connector is served (SPEED-1288).
 
-    Approved and listed publications of tenants that have a DID (SPEED-1287),
-    restricted to the tenants the calling connector serves (ADR 2026-09-24 §7:
-    the catalogue is per viewer). A connector with no ``DataspaceConnector``
-    row serves nothing.
+    Approved and listed publications of tenants that have a DID (SPEED-1287)
+    and take part in the dataspace (SPEED-1581), restricted to the tenants the
+    calling connector serves (ADR 2026-09-24 §7: the catalogue is per viewer).
+    A connector with no ``DataspaceConnector`` row serves nothing.
     """
     return (
         DataspacePublication.objects.filter(
             status=DataspacePublication.Status.APPROVED,
             visibility=DataspacePublication.Visibility.LISTED,
         )
-        .exclude(_NO_TENANT_DID)
+        .exclude(_TENANT_NOT_SERVED)
         .filter(sovereign_tenant__dataspace_connectors__client_id=getattr(request, "connector_client_id", "") or "")
     )
 
 
-def _warn_withheld_for_missing_tenant_did(request, asset_id=None):
-    """Warn about in-scope publications withheld only for a missing tenant DID.
+def _warn_withheld_for_tenant(request, asset_id=None):
+    """Warn about in-scope publications withheld only for their tenant.
 
     These are mapped to the calling connector and ready to be served, but
-    their tenant has no DID (SPEED-1287), so they are withheld. Publication
-    and tenant IDs only, never the tenant name.
+    their tenant has no DID (SPEED-1287) or does not take part in the
+    dataspace (SPEED-1581), so they are withheld. Publication and tenant IDs
+    only, never the tenant name.
     """
     withheld = (
         DataspacePublication.objects.filter(
             status=DataspacePublication.Status.APPROVED,
             visibility=DataspacePublication.Visibility.LISTED,
         )
-        .filter(_NO_TENANT_DID)
+        .filter(_TENANT_NOT_SERVED)
         .filter(sovereign_tenant__dataspace_connectors__client_id=getattr(request, "connector_client_id", "") or "")
-        .only("id", "asset_id", "sovereign_tenant_id")
+        .select_related("sovereign_tenant")
+        .only("id", "asset_id", "sovereign_tenant_id", "sovereign_tenant__did")
     )
     if asset_id is not None:
         withheld = withheld.filter(asset_id=asset_id)
     for publication in withheld:
-        _warn_unserved_missing_tenant_did(publication)
+        _warn_unserved(publication)
 
 
 def _transfer_body(transfer):
@@ -924,10 +955,11 @@ class DataspaceAssetsView(AdapterAPIView):
         if participant:
             qs = qs.filter(sovereign_tenant__did=participant)
 
-        # A publication withheld for a missing tenant DID disappears from the
-        # list without a trace unless it is logged (SPEED-1287); the warning
-        # covers the calling connector's own scope (SPEED-1288).
-        _warn_withheld_for_missing_tenant_did(request)
+        # A publication withheld for its tenant (no DID, SPEED-1287, or not
+        # taking part, SPEED-1581) disappears from the list without a trace
+        # unless it is logged; the warning covers the calling connector's own
+        # scope (SPEED-1288).
+        _warn_withheld_for_tenant(request)
 
         paginator = DataspaceAssetCursorPagination()
         page = paginator.paginate_queryset(qs, request)
@@ -942,8 +974,8 @@ class AssetPolicyView(AdapterAPIView):
         operation_description=(
             "Returns the ODRL policy document governing access to the asset. "
             "The asset id may be sent as its URN (`urn:uuid:<uuid>`) or as a bare UUID. "
-            "Only policies for approved publications of tenants that have a DID and that the "
-            "calling connector serves can be retrieved; an asset outside the connector's scope "
+            "Only policies for approved publications of tenants that have a DID, take part in the "
+            "dataspace and that the calling connector serves can be retrieved; an asset outside the connector's scope "
             "answers the same 404 as an unpublished one. "
             "The document includes a JsonWebSignature2020 proof block signed with "
             "the operator's private key (when DATASPACE_SIGNING_KEY_PEM is configured), "
@@ -973,10 +1005,10 @@ class AssetPolicyView(AdapterAPIView):
                 .first()
             )
             if pub is None:
-                # In scope and ready, withheld only for a missing tenant DID
-                # (SPEED-1287); an out-of-scope asset is simply not found
-                # (SPEED-1288).
-                _warn_withheld_for_missing_tenant_did(request, asset_id=parsed_asset_id)
+                # In scope and ready, withheld only for its tenant (no DID,
+                # SPEED-1287, or not taking part, SPEED-1581); an out-of-scope
+                # asset is simply not found (SPEED-1288).
+                _warn_withheld_for_tenant(request, asset_id=parsed_asset_id)
         if pub is None:
             return _problem_response(
                 404,
@@ -1105,10 +1137,10 @@ class DataspaceAssetDetailView(AdapterAPIView):
                 .first()
             )
             if pub is None:
-                # In scope and ready, withheld only for a missing tenant DID
-                # (SPEED-1287); an out-of-scope asset is simply not found
-                # (SPEED-1288).
-                _warn_withheld_for_missing_tenant_did(request, asset_id=parsed_asset_id)
+                # In scope and ready, withheld only for its tenant (no DID,
+                # SPEED-1287, or not taking part, SPEED-1581); an out-of-scope
+                # asset is simply not found (SPEED-1288).
+                _warn_withheld_for_tenant(request, asset_id=parsed_asset_id)
         if pub is None:
             return _problem_response(
                 404,
@@ -1347,7 +1379,8 @@ class DataspaceTransferRequestView(AdapterAPIView):
         # "never existed" (contract §3.4). Every other unpublished state —
         # draft, in review, rejected, unlisted — still answers 404. So does an
         # approved asset whose tenant has no DID: the catalogue must name the
-        # publisher (SPEED-1287).
+        # publisher (SPEED-1287), or whose tenant does not take part in the
+        # dataspace, such as a suspended one (SPEED-1581).
         pub = (
             DataspacePublication.objects.select_related("data_product", "sovereign_tenant")
             .filter(asset_id=asset_id)
@@ -1383,8 +1416,8 @@ class DataspaceTransferRequestView(AdapterAPIView):
                 request,
                 instance,
             )
-        if not _tenant_did(pub):
-            _warn_unserved_missing_tenant_did(pub)
+        if not _tenant_did(pub) or not pub.sovereign_tenant.takes_part:
+            _warn_unserved(pub)
             return _problem(
                 404,
                 "asset-not-found",

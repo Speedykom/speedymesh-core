@@ -28,6 +28,7 @@ import type {
 import {
   dataspaceAvailable,
   dataspaceRoleFlags,
+  dataspaceSuspended,
   dataspaceRoleOf,
   realmRolesFrom,
   type DataspaceRole,
@@ -154,14 +155,17 @@ export function useDataspaceRoles(): DataspaceRoleFlags & {
     realmRoles: data?.user_data.realm_roles,
     error,
   });
+  const moduleEnabled = isModuleEnabled('dataspace');
   return {
     isLoading,
     ...dataspaceRoleFlags(
       realmRoles,
-      dataspaceAvailable(
-        isModuleEnabled('dataspace'),
-        data?.user_data.dataspace_joined
-      )
+      dataspaceAvailable(moduleEnabled, data?.user_data.dataspace_joined)
+    ),
+    suspended: dataspaceSuspended(
+      moduleEnabled,
+      data?.user_data.dataspace_joined,
+      data?.user_data.dataspace_suspended
     ),
   };
 }

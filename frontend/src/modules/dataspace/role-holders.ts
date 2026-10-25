@@ -60,6 +60,19 @@ export function switchState(
     : { disabled: true, reason: row.reason };
 }
 
+// The translated text for why a role cannot be given, by the backend's
+// reason_code. A code missing here falls back to the backend's English text.
+const REASON_KEYS: Record<string, string> = {
+  organization_not_joined: 'dataspaceRoles.reasons.notJoined',
+  tenant_suspended: 'dataspaceRoles.reasons.suspended',
+  member_in_multiple_organizations:
+    'dataspaceRoles.reasons.severalOrganizations',
+};
+
+export function reasonKeyOf(row: DataspaceRoleHolder): string | undefined {
+  return row.reason_code ? REASON_KEYS[row.reason_code] : undefined;
+}
+
 export type RoleChangeFailure =
   | { kind: 'gone' }
   | { kind: 'refused'; message: string }

@@ -57,6 +57,10 @@ def _tenant_for(group):
     return tenant
 
 
+def _takes_part(tenant):
+    return tenant is not None and tenant.takes_part
+
+
 def _organizations_of(admin, user_id):
     """The organizations a person belongs to, directly or through a team: the top level of each group path."""
     return {
@@ -69,14 +73,19 @@ def _organizations_of(admin, user_id):
     }
 
 
-def person_organization_has_joined(admin, user_id):
-    """Whether any organization this person belongs to has joined the dataspace.
+def person_dataspace_standing(admin, user_id):
+    """Whether this person's organization has joined the dataspace, and if not, whether it is suspended.
 
-    An organization has joined when it has a sovereign tenant. The answer
-    drives which dataspace screens the person is offered, so a person whose
-    Keycloak groups cannot be read counts as joined: showing a screen is
-    harmless, the endpoints behind it still refuse, and hiding it wrongly
-    would lock people out on a Keycloak blip.
+    Returns ``(joined, suspended)``. An organization has joined while its
+    sovereign tenant takes part (``SovereignTenant.takes_part``): a suspended
+    or removed tenant has not (SPEED-1581). ``suspended`` is true only when no
+    organization of the person takes part and one of them is suspended, so the
+    screens can say why the dataspace is gone rather than show a generic page.
+
+    The answer drives which dataspace screens the person is offered, so a
+    person whose Keycloak groups cannot be read counts as joined: showing a
+    screen is harmless, the endpoints behind it still refuse, and hiding it
+    wrongly would lock people out on a Keycloak blip.
     """
     try:
         top_levels = {
@@ -91,8 +100,16 @@ def person_organization_has_joined(admin, user_id):
         ]
     except Exception:
         logger.exception("Could not read the organizations of user %s", user_id)
-        return True
-    return any(_tenant_for(group) is not None for group in organizations)
+        return True, False
+    tenants = [_tenant_for(group) for group in organizations]
+    joined = any(_takes_part(tenant) for tenant in tenants)
+    suspended = not joined and any(tenant is not None and tenant.is_suspended for tenant in tenants)
+    return joined, suspended
+
+
+def person_organization_has_joined(admin, user_id):
+    """Whether any organization this person belongs to has joined the dataspace (``person_dataspace_standing``)."""
+    return person_dataspace_standing(admin, user_id)[0]
 
 
 def _holds_role(admin, user_id):

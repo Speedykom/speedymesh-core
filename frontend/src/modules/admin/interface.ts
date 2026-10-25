@@ -257,8 +257,11 @@ export interface UserRealmRoleResponse {
     role: string;
     realm_roles: string[];
     user_id?: string;
-    // False when no organization of the person has a sovereign tenant.
+    // False when no organization of the person takes part in the dataspace.
     dataspace_joined?: boolean;
+    // True when that is because the organization's dataspace access is
+    // suspended (SPEED-1581), so the screens can say why.
+    dataspace_suspended?: boolean;
   };
 }
 

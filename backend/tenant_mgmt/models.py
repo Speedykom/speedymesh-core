@@ -1,6 +1,16 @@
 import uuid
 
 from django.db import models
+from django.db.models import Q
+
+
+class SovereignTenantQuerySet(models.QuerySet):
+    def taking_part(self):
+        """The tenants that take part in the dataspace (``SovereignTenant.takes_part``)."""
+        return self.filter(SovereignTenant.takes_part_q())
+
+    def suspended(self):
+        return self.filter(provisioning_status=SovereignTenant.PROVISIONING_SUSPENDED)
 
 
 class SovereignTenant(models.Model):
@@ -60,8 +70,28 @@ class SovereignTenant(models.Model):
     provisioned_at = models.DateTimeField(null=True, blank=True)
     suspended_at = models.DateTimeField(null=True, blank=True)
 
+    objects = SovereignTenantQuerySet.as_manager()
+
     class Meta:
         ordering = ["-created_at"]
 
     def __str__(self):
         return f"SovereignTenant({self.org_name}, {self.provisioning_status})"
+
+    # An organization takes part in the dataspace only while its sovereign tenant exists and is active (SPEED-1581).
+    # A suspended tenant does not, and neither does one still in draft, being provisioned or failed. Every "has the
+    # organization joined" check reads this rule, through ``takes_part`` for a tenant in hand and ``takes_part_q``
+    # for a query, and none derives it again.
+    @staticmethod
+    def takes_part_q(prefix=""):
+        """A Q for the tenants that take part; ``prefix`` is the path to the tenant, e.g. ``"sovereign_tenant"``."""
+        field = f"{prefix}__provisioning_status" if prefix else "provisioning_status"
+        return Q(**{field: SovereignTenant.PROVISIONING_ACTIVE})
+
+    @property
+    def takes_part(self):
+        return self.provisioning_status == self.PROVISIONING_ACTIVE
+
+    @property
+    def is_suspended(self):
+        return self.provisioning_status == self.PROVISIONING_SUSPENDED

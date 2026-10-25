@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Lock } from 'lucide-react';
+import { Ban, Lock } from 'lucide-react';
 import TopBar from '@/common/components/layout/TopBar';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import { PageLoader } from '@/common/components/ui/PageLoader';
@@ -18,6 +18,18 @@ export function NoDataspaceRole() {
       icon={Lock}
       title={t('dataspace.overview.noRoleTitle')}
       description={t('dataspace.overview.noRoleDescription')}
+    />
+  );
+}
+
+export function DataspaceSuspended() {
+  const { t } = useTranslation();
+  return (
+    <EmptyState
+      variant="flat"
+      icon={Ban}
+      title={t('dataspace.overview.suspendedTitle')}
+      description={t('dataspace.overview.suspendedDescription')}
     />
   );
 }
@@ -46,6 +58,7 @@ export function DataspacePageGate({
   return (
     <>
       <TopBar />
+      {access === 'suspended' && <DataspaceSuspended />}
       {access === 'loading' && <PageLoader />}
       {access === 'no_role' && <NoDataspaceRole />}
       {access === 'allowed' && children}

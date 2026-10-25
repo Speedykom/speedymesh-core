@@ -24,6 +24,9 @@ export interface DataspaceRoleHolder {
   // between them); `reason` then says why. Taking a role away is always allowed.
   can_grant: boolean;
   can_remove: boolean;
+  // Why a role cannot be given: a stable code the screen translates, and its
+  // English text, shown as is for a code this screen does not know.
+  reason_code?: string;
   reason?: string;
 }
 
@@ -33,6 +36,10 @@ export interface DataspaceRoleHoldersResponse {
   // Whether the organization has joined the dataspace (it is provisioned as a
   // sovereign tenant). Until it has, no role can be given.
   organization_joined: boolean;
+  // Why it has not: true when the host suspended its dataspace access, false
+  // when it never joined or was removed (SPEED-1581). Absent from an older
+  // backend, which reads as never joined.
+  organization_suspended?: boolean;
   members: DataspaceRoleHolder[];
 }
 

@@ -18,6 +18,7 @@ import {
   holderOf,
   otherManagerHolders,
   ownRow,
+  reasonKeyOf,
   roleChangeFailure,
   switchState,
   teamAdminId,
@@ -67,6 +68,7 @@ export function useDataspaceRoleControls(
 
   const members = data?.members;
   const joined = data?.organization_joined;
+  const suspended = data?.organization_suspended === true;
   const own = useMemo(() => ownRow(members), [members]);
   const others = useMemo(() => otherManagerHolders(members), [members]);
 
@@ -105,13 +107,14 @@ export function useDataspaceRoleControls(
     label: string
   ) => {
     const state = switchState(row, role);
+    const reasonKey = state.reason ? reasonKeyOf(row) : undefined;
     return (
       <Switch
         checked={row[role]}
         aria-label={label}
         disabled={state.disabled}
         busy={changingKey === `${row.user_id}:${role}`}
-        title={state.reason}
+        title={reasonKey ? t(reasonKey) : state.reason}
         stateLabel={{
           on: t('dataspaceRoles.on'),
           off: t('dataspaceRoles.off'),
@@ -173,7 +176,9 @@ export function useDataspaceRoleControls(
       {joined === false && (
         <InlineAlert
           variant="warning"
-          message={t('dataspaceRoles.notJoined')}
+          message={t(
+            suspended ? 'dataspaceRoles.suspended' : 'dataspaceRoles.notJoined'
+          )}
         />
       )}
       {own && (

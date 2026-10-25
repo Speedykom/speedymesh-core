@@ -39,7 +39,8 @@ import { isModuleEnabled } from '@/common/utils/modules';
 import { isNavItemVisible } from '@/common/utils/navVisibility';
 import branding from '@/common/config/branding';
 import type { NavItemConfig } from '@/common/config/branding';
-import { useDataspaceRole } from '@/modules/dataspace/hooks';
+import { useDataspaceRoles } from '@/modules/dataspace/hooks';
+import { dataspaceRoleOf } from '@/modules/dataspace/roles';
 import { realmRolesFrom } from '@/modules/dataspace/roles';
 
 // Allowlist of icons a theme's navigation[].icon may reference by name —
@@ -109,7 +110,8 @@ export const SideNavLinks = ({
   const inDataspace =
     router.pathname === '/dataspace' ||
     router.pathname.startsWith('/dataspace/');
-  const dataspaceRole = useDataspaceRole();
+  const dataspaceRoles = useDataspaceRoles();
+  const dataspaceRole = dataspaceRoleOf(dataspaceRoles);
 
   const isVisible = (item: NavItemConfig) =>
     isNavItemVisible(item, {
@@ -258,7 +260,9 @@ export const SideNavLinks = ({
         <div className="space-y-2">
           {isOpen && dataspaceItems.length === 0 && (
             <p className="px-3 text-[12px] leading-relaxed text-gray-500">
-              {t('menu.noDataspaceAccess')}
+              {dataspaceRoles.suspended
+                ? t('menu.dataspaceSuspended')
+                : t('menu.noDataspaceAccess')}
             </p>
           )}
           {renderItems(dataspaceItems)}

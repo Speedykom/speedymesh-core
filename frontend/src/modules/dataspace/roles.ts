@@ -25,6 +25,7 @@ export interface DataspaceRoleFlags {
   isTeamAdmin: boolean;
   isOrgAdmin: boolean;
   inDataspace: boolean;
+  suspended?: boolean;
 }
 
 // What /myrealmrole/ answered: its realm_roles list, or the error it failed
@@ -65,6 +66,14 @@ export function dataspaceAvailable(
   joined: boolean | undefined
 ): boolean {
   return moduleEnabled && joined !== false;
+}
+
+export function dataspaceSuspended(
+  moduleEnabled: boolean,
+  joined: boolean | undefined,
+  suspended: boolean | undefined
+): boolean {
+  return moduleEnabled && joined === false && suspended === true;
 }
 
 // Unknown roles (still loading, or a failed request) grant nothing: every
@@ -170,13 +179,15 @@ export function holdsAnyRole(
 }
 
 // What a gated dataspace page shows, in order: nothing while the module is
-// off, the loader until roles arrive (never "no role" or "unauthorized" for
+// off or the organization has not joined, why when its access is suspended,
+// the loader until roles arrive (never "no role" or "unauthorized" for
 // someone whose roles we don't know yet), the neutral no-role message for
 // someone with no dataspace role at all, and "unauthorized" for someone who
 // has a role, just not one this page needs. No allowedRoles means any
 // dataspace role will do.
 export type DataspaceAccess =
   | 'off'
+  | 'suspended'
   | 'loading'
   | 'no_role'
   | 'denied'
@@ -186,7 +197,7 @@ export function dataspaceAccess(
   flags: DataspaceRoleFlags & { isLoading: boolean },
   allowedRoles?: readonly string[]
 ): DataspaceAccess {
-  if (!flags.inDataspace) return 'off';
+  if (!flags.inDataspace) return flags.suspended ? 'suspended' : 'off';
   if (flags.isLoading) return 'loading';
   if (!hasAnyDataspaceRole(flags)) return 'no_role';
   if (allowedRoles && !holdsAnyRole(flags, allowedRoles)) return 'denied';

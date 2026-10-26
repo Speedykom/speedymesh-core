@@ -499,6 +499,67 @@ def get_recorded_team_admin_id(team):
     return recorded[3] if len(recorded) >= 4 else None
 
 
+def team_has_any_admin_role_holder(keycloak_admin, group_id):
+    """Return whether a current team member holds the team_admin realm role.
+
+    The team's recorded team_admin attribute may be absent or stale, so it
+    cannot be the only signal used to decide whether a team is safe to delete.
+    Intersect current team membership with current realm-role holders.
+
+    Fail closed if either Keycloak lookup fails: uncertainty about whether a
+    team has an administrator must not permit deletion.
+    """
+    try:
+        members = keycloak_admin.get_group_members(group_id) or []
+        member_ids = {member["id"] for member in members if member.get("id")}
+        role_holders = keycloak_admin.get_realm_role_members("team_admin") or []
+        role_holder_ids = {member["id"] for member in role_holders if member.get("id")}
+        return bool(member_ids & role_holder_ids)
+    except Exception:
+        logger.exception(
+            "Failed to check team_admin role holders for team %s; failing closed",
+            group_id,
+        )
+        return True
+
+
+def organization_has_any_admin_role_holder(keycloak_admin, group_id):
+    """Whether any CURRENT member of this organization holds the
+    organization_admin realm role, regardless of whether a specific
+    admin could be uniquely recorded on the group's own attribute.
+
+    get_recorded_organization_admin_id answers "who is recorded as the
+    admin" and returns nothing for an organization backfill_organization_admins
+    had to skip as ambiguous (two role holders, or a role holder who also
+    belongs to another org) — by design, since guessing wrongly there would
+    misattribute admin rights. But "no single admin could be recorded" is
+    not the same as "this organization has no admin"; treating it as
+    equivalent is exactly the gap that let an org with a live,
+    invitation-accepted admin still be deleted (SPEED-1069 review).
+
+    This is the delete guard's fail-closed backstop: it does not try to
+    resolve *who* the admin is, only whether deletion is safe. Any
+    lookup failure blocks deletion rather than allowing it — a security
+    guard must fail closed, unlike the best-effort attribute recording
+    in _record_organization_admin.
+
+    Note this can over-block: organization_admin is a realm role, global
+    to the user rather than scoped per organization, so someone who
+    administers a *different* org but merely belongs to this one as a
+    plain member will also trip this check. Failing safe here is
+    intentional — an org staying undeletable a little longer is a far
+    smaller cost than a live admin's org being silently destroyed.
+    """
+    try:
+        members = keycloak_admin.get_group_members(group_id) or []
+        member_ids = {m["id"] for m in members}
+        role_holder_ids = {u["id"] for u in keycloak_admin.get_realm_role_members("organization_admin")}
+        return bool(member_ids & role_holder_ids)
+    except Exception:
+        logger.exception("Failed to check organization_admin role holders for org %s; failing closed", group_id)
+        return True
+
+
 def is_user_active_admin(user_id):
     """
     Check if a user is currently an active Super Admin, Team Admin, or

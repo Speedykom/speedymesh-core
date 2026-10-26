@@ -13,12 +13,15 @@ from access_request.models import AccessRequest
 from core.roles import UserRole
 from data_contract.models import DataContract
 from data_product.models import DataProduct
+from invitations.models import UserInvitation
 from tenant_mgmt.decider import move_manager_role, person_dataspace_standing
 from utils.audit_logger import audit_logger
 from utils.keycloak_auth import (
     get_all_org_admins,
     get_current_user_id,
     get_keycloak_admin,
+    get_recorded_organization_admin_id,
+    organization_has_any_admin_role_holder,
     retrieve_current_user_id,
 )
 from utils.keycloak_directory_sync import upsert_organization
@@ -309,7 +312,7 @@ class OrganizationsView(APIView):
 
             # Auto-assign new organization admin to policy team
             # add_user_to_policy_team(organization_admin)
-
+            group = admin.get_group(id)
             group["name"] = organization_name
             group["path"] = f"/{organization_name}"
 
@@ -346,6 +349,30 @@ class OrganizationsView(APIView):
             keycloak_admin = get_keycloak_admin()
 
             try:
+                org = keycloak_admin.get_group(id)
+            except Exception:
+                return JsonResponse({"error": "organization not found"}, status=404)
+
+            # SPEED-1069: only draft organizations (no admin assigned, no pending
+            # admin invite) may be deleted — same rule as teams, generalized here.
+            recorded_admin_id = get_recorded_organization_admin_id(org)
+            has_admin_role_holder = organization_has_any_admin_role_holder(keycloak_admin, id)
+
+            has_pending_admin_invite = UserInvitation.objects.filter(
+                target_id=id,
+                invited_role="organization_admin",
+                status=UserInvitation.STATUS_PENDING,
+            ).exists()
+
+            if recorded_admin_id or has_pending_admin_invite or has_admin_role_holder:
+                return JsonResponse(
+                    {
+                        "error": "Only draft organizations can be deleted. This organization has an admin assigned or a pending admin invitation."
+                    },
+                    status=403,
+                )
+
+            try:
                 members = keycloak_admin.get_group_members(id)
                 org_admin_realm_role = keycloak_admin.get_realm_role("organization_admin")
                 for member in members:
@@ -356,12 +383,7 @@ class OrganizationsView(APIView):
             except Exception:
                 logger.warning("Role cleanup failed for org %s, proceeding with deletion", id)
 
-            organization_name = ""
-            try:
-                group_details = keycloak_admin.get_group(id)
-                organization_name = group_details.get("name", "")
-            except Exception:
-                logger.warning("Could not resolve organization name before deleting organization %s", id)
+            organization_name = org.get("name", "")
 
             keycloak_admin.delete_group(id)
 

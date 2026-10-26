@@ -24,6 +24,7 @@ from utils.keycloak_auth import (
     get_recorded_organization_admin_id,
     get_recorded_team_admin_id,
     retrieve_current_user_id,
+    team_has_any_admin_role_holder,
 )
 from utils.keycloak_directory_sync import (
     SyncAlreadyRunning,
@@ -384,6 +385,8 @@ class TeamsView(APIView):
         responses={
             200: "Team deleted successfully",
             400: "Team ID required",
+            403: "Team has an admin assigned or a pending admin invitation",
+            404: "Team not found",
             500: "Internal server error",
         },
     )
@@ -400,12 +403,29 @@ class TeamsView(APIView):
             if not id:
                 return JsonResponse({"error": "team id is required"}, status=400)
 
-            team_name = ""
             try:
                 group_details = admin.get_group(id)
-                team_name = group_details.get("name", "")
             except Exception:
-                logger.warning("Could not resolve team name before deleting team %s", id)
+                return JsonResponse({"error": "team not found"}, status=404)
+            team_name = group_details.get("name", "")
+
+            # Only draft teams (no admin and no pending admin invite) may be deleted.
+            # The recorded attribute can be stale, so live role holders are checked too.
+            has_admin = get_recorded_team_admin_id(group_details) is not None
+            has_admin_role_holder = team_has_any_admin_role_holder(admin, id)
+            has_pending_admin_invite = UserInvitation.objects.filter(
+                target_id=id,
+                invited_role="team_admin",
+                status=UserInvitation.STATUS_PENDING,
+            ).exists()
+
+            if has_admin or has_admin_role_holder or has_pending_admin_invite:
+                return JsonResponse(
+                    {
+                        "error": "Only draft teams can be deleted. This team has an admin assigned or a pending admin invitation."
+                    },
+                    status=403,
+                )
 
             admin.delete_group(id)
             # A successful explicit delete is proof; no absence confirmation is
@@ -428,7 +448,7 @@ class TeamsView(APIView):
                 },
             )
 
-            return JsonResponse({"success": "team deleted succesffuly"}, status=200)
+            return JsonResponse({"success": "team deleted successfully"}, status=200)
 
         except Exception as e:
             return JsonResponse({"error": f"internal server error while deleting a team, {e}"}, status=500)

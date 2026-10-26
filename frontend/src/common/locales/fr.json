@@ -2973,7 +2973,7 @@
     "dataspaceWorkspaceDescription": "Partage entre organisations",
     "noDataspaceAccess": "Vous n'avez encore accès à aucune section du Dataspace. Demandez à l'administrateur de votre organisation si vous en avez besoin.",
     "dataspaceSuspended": "L'accès de votre organisation au dataspace est suspendu.",
-    "connections": "Connexions"
+    "connections": "Sources de données"
   },
   "mergeDataProductModal": {
     "description": "Vous allez fusionner les produits de données suivants.",
@@ -3201,7 +3201,7 @@
     "testRun": {
       "title": "Exécution de test",
       "hint": "Exécute ce pipeline sur les 20 premières lignes, sans rien enregistrer.",
-      "needsSettings": "Choisissez une connexion enregistrée et complétez les réglages pour les tester.",
+      "needsSettings": "Choisissez une source de données enregistrée et complétez les réglages pour les tester.",
       "run": "Tester",
       "again": "Relancer",
       "couldNotStart": "L'exécution de test n'a pas pu démarrer. Réessayez.",
@@ -3379,7 +3379,7 @@
         },
         "no_source": {
           "title": "Aucune étape ne lit de données",
-          "text": "Ajoutez une étape qui lit vos données, par exemple un fichier, une API ou une connexion enregistrée, et reliez-la à l'étape suivante."
+          "text": "Ajoutez une étape qui lit vos données, par exemple un fichier, une API ou une source de données enregistrée, et reliez-la à l'étape suivante."
         },
         "output_missing": {
           "title": "Pas encore de sortie pour le produit de données",
@@ -3411,11 +3411,11 @@
         },
         "typed_password": {
           "title": "Un mot de passe est saisi dans « {{steps}} »",
-          "text": "Toute personne qui ouvre ce pipeline peut le lire. Utilisez plutôt une connexion enregistrée. Cela n'empêche pas de tester."
+          "text": "Toute personne qui ouvre ce pipeline peut le lire. Utilisez plutôt une source de données enregistrée. Cela n'empêche pas de tester."
         },
         "no_typed_password": {
           "title": "Aucun mot de passe saisi",
-          "text": "Les identifiants viennent des connexions enregistrées."
+          "text": "Les identifiants viennent des sources de données enregistrées."
         }
       },
       "toFix": "{{number}} à corriger",
@@ -4534,18 +4534,18 @@
   },
   "connections": {
     "api": {
-      "connectionPlaceholder": "Choisissez une connexion API REST enregistrée",
+      "connectionPlaceholder": "Choisissez une source de données API REST enregistrée",
       "noConnection": "Utiliser le modèle tel quel (le modifier dans Hop)",
-      "usingSaved": "Le pipeline se connecte avec cette connexion à l'exécution. Aucune clé, aucun mot de passe ni jeton n'est enregistré dans le fichier du pipeline.",
+      "usingSaved": "Le pipeline se connecte avec cette source de données à l'exécution. Aucune clé, aucun mot de passe ni jeton n'est enregistré dans le fichier du pipeline.",
       "editInHop": "Le pipeline est créé avec les réglages d'exemple du modèle (espérance de vie OMS). Modifiez-les dans Hop sous Pipeline properties > Parameters.",
       "path": "Chemin",
-      "pathHint": "Sous l'URL de base de la connexion, par exemple v1/indicators.",
+      "pathHint": "Sous l'URL de base de la source de données, par exemple v1/indicators.",
       "pathInvalid": "Utilisez un chemin comme v1/indicators, sans / au début, ni ?, espaces ou ..",
       "query": "Paramètres de requête",
       "queryHint": "Facultatif, séparés par &. Les espaces deviennent %20.",
       "queryInvalid": "Utilisez des paramètres comme country=KEN&year=2026, sans ? ni #.",
       "look": "Voir la réponse",
-      "lookFailed": "Impossible de lire une réponse avec cette connexion.",
+      "lookFailed": "Impossible de lire une réponse avec cette source de données.",
       "rowsPath": "Emplacement des lignes",
       "rowsPathHint": "La liste de la réponse qui contient un élément par ligne. Vide quand la réponse est la liste.",
       "topLevel": "toute la réponse",
@@ -4595,9 +4595,9 @@
       "datetime": "Date et heure"
     },
     "file": {
-      "connectionPlaceholder": "Choisissez une connexion de fichier enregistrée",
+      "connectionPlaceholder": "Choisissez une source de données de fichier enregistrée",
       "noConnection": "Utiliser le modèle tel quel (le modifier dans Hop)",
-      "usingSaved": "Le pipeline télécharge le fichier avec cette connexion à chaque exécution. Aucune clé ni aucun mot de passe n'est enregistré dans le fichier du pipeline.",
+      "usingSaved": "Le pipeline télécharge le fichier avec cette source de données à chaque exécution. Aucune clé ni aucun mot de passe n'est enregistré dans le fichier du pipeline.",
       "editInHop": "Le pipeline est créé avec le fichier d'exemple du modèle (population mondiale par pays). Modifiez-le dans Hop sous Pipeline properties > Parameters.",
       "delimiter": "Séparateur",
       "delimiters": {
@@ -4608,7 +4608,7 @@
         "pipe": "Barre verticale (|)"
       },
       "read": "Lire le fichier",
-      "readFailed": "Impossible de lire le fichier avec cette connexion.",
+      "readFailed": "Impossible de lire le fichier avec cette source de données.",
       "columnsHint": "Lisez le fichier pour lister ses colonnes, puis gardez celles dont vous avez besoin. Chaque ligne garde aussi son numéro (row_number). Une valeur qui ne correspond pas au type de sa colonne reste vide et est comptée dans le journal d'exécution.",
       "headerPlaceholder": "En-tête de colonne dans le fichier",
       "problem": {
@@ -4620,9 +4620,9 @@
       "limits": "Lit des fichiers jusqu'à 100 Mo. Les redirections ne sont suivies que vers d'autres adresses https publiques ; l'identifiant n'est envoyé qu'à l'adresse du fichier."
     },
     "fhir": {
-      "connectionPlaceholder": "Choisir une connexion FHIR enregistrée",
+      "connectionPlaceholder": "Choisir une source de données FHIR enregistrée",
       "noConnection": "Utiliser le modèle tel quel (le modifier dans Hop)",
-      "usingSaved": "Le pipeline se connecte avec cette connexion à l'exécution. Aucun mot de passe ni jeton n'est stocké dans le fichier du pipeline.",
+      "usingSaved": "Le pipeline se connecte avec cette source de données à l'exécution. Aucun mot de passe ni jeton n'est stocké dans le fichier du pipeline.",
       "editInHop": "Le pipeline est créé avec les paramètres d'exemple du modèle. Modifiez-les dans Hop sous Propriétés du pipeline > Paramètres.",
       "resource": "Type de ressource",
       "typesUnavailable": "La liste propre à ce serveur n'a pas pu être lue, les types de ressources courants sont affichés.",
@@ -4644,9 +4644,35 @@
       },
       "limits": "Lit jusqu'à 20 pages de 500 ressources. Un résultat plus grand s'arrête avec un message clair au lieu d'être tronqué ; affinez alors la recherche."
     },
-    "title": "Connexions",
+    "title": "Sources de données",
     "subtitle": "Connectez une source une seule fois. Chaque pipeline que vous ou votre équipe créez peut l'utiliser, sans copier de mots de passe.",
-    "search": "Rechercher des connexions",
+    "search": "Rechercher des sources de données",
+    "attentionBanner_one": "{{count}} source de données demande votre attention : son dernier test a échoué.",
+    "attentionBanner_other": "{{count}} sources de données demandent votre attention : leur dernier test a échoué.",
+    "attentionShow": "Les afficher",
+    "flow": {
+      "youllNeed": "Il vous faut : {{fields}}",
+      "saved": {
+        "createPipelineHint": "Utilisez cette source de données pour créer un pipeline.",
+        "doneHint": "Fermez cette fenêtre et retrouvez-la dans votre liste.",
+        "title": "Source de données enregistrée",
+        "untested": "Elle n'a pas encore été testée. Vous pouvez la tester depuis sa carte à tout moment.",
+        "failing": "Elle est enregistrée, mais le test a échoué. Vous pouvez la corriger avec Modifier sur sa carte.",
+        "createPipeline": "Créer un pipeline à partir de celle-ci",
+        "done": "Terminé"
+      },
+      "source": { "label": "Source", "title": "Choisir une source" },
+      "details": {
+        "label": "Détails",
+        "title": "Détails de la source de données",
+        "subtitle": "Comment y accéder. Les mots de passe sont stockés en sécurité et ne sont plus jamais affichés."
+      },
+      "review": {
+        "label": "Tester et partager",
+        "title": "Testez-la et choisissez qui peut l'utiliser",
+        "subtitle": "Vérifiez qu'elle fonctionne, puis décidez qui peut l'utiliser."
+      }
+    },
     "filters": {
       "label": "Filtres",
       "all": "Toutes",
@@ -4669,12 +4695,13 @@
       "files": "Fichiers et stockage"
     },
     "actions": {
-      "new": "Nouvelle connexion",
-      "test": "Tester la connexion",
+      "new": "Nouvelle source de données",
+      "test": "Tester la source de données",
       "testing": "Test en cours…"
     },
     "card": {
-      "actions": "Actions de la connexion",
+        "duplicate": "Dupliquer",
+      "actions": "Actions de la source de données",
       "edit": "Modifier",
       "access": "Qui peut l'utiliser",
       "usedBy": "Utilisée par",
@@ -4688,42 +4715,69 @@
     "empty": {
       "title": "Aucune source de données pour l'instant",
       "description": "Ajoutez votre première source de données, puis créez un pipeline à partir d'elle. Vous ne saisissez ses détails qu'une seule fois.",
-      "noMatch": "Aucune connexion ne correspond",
+      "noMatch": "Aucune source de données ne correspond",
       "tryOther": "Essayez une autre recherche ou un autre filtre."
     },
     "form": {
-      "newTitle": "Nouvelle connexion",
+      "newTitle": "Nouvelle source de données",
       "editTitle": "Modifier {{name}}",
       "chooseTypeSubtitle": "À quoi voulez-vous vous connecter ?",
       "otherType": "Choisir un autre type de source",
       "name": "Nom",
       "namePlaceholder": "ex. SNIS Sierra Leone",
-      "description": "Description",
+      "description": "Description (facultatif)",
       "whoCanUse": "Qui peut l'utiliser",
-      "personalHint": "Vous seul pouvez voir et utiliser cette connexion.",
-      "teamHint": "Toute l'équipe peut voir, utiliser et modifier cette connexion. Personne ne peut relire le mot de passe.",
+      "stillNeeded": "Il manque encore : {{fields}}",
+      "descriptionPlaceholder": "À quoi sert-elle ? Par exemple : les données de santé nationales, en lecture seule",
+      "draftPasswords": "Les mots de passe ne sont pas conservés dans un brouillon. Vous les saisirez à nouveau.",
+      "placeholders": {
+        "username": "Votre nom d'utilisateur",
+        "password": "Votre mot de passe",
+        "token": "Collez votre jeton d'accès",
+        "apiKey": "Collez votre clé d'API",
+        "clientId": "Votre identifiant client",
+        "clientSecret": "Collez votre secret client"
+      },
+      "testing": "Test en cours. Cela peut prendre quelques secondes.",
+      "addressInvalid": "Ceci ne ressemble pas à une adresse web. Vérifiez-la et réessayez.",
+      "changeSaved": "Modifier",
+      "savedHidden": "Enregistré. Il est stocké en sécurité et n'est plus jamais affiché.",
+      "copyName": "Copie de {{name}}",
+      "nameSuggested": "Nous avons proposé un nom à partir de l'adresse. Vous pouvez le modifier.",
+      "tryTitle": "À essayer :",
+      "fixDetails": "Retour aux détails",
+      "tryHints": {
+        "unreachable": "Vérifiez que l'adresse ne contient pas de faute de frappe, et que le serveur est allumé et joignable depuis ici.",
+        "credentials": "Vérifiez le nom d'utilisateur et le mot de passe (ou la clé). Ils tiennent compte des majuscules.",
+        "redirect": "Utilisez l'adresse finale : ouvrez le serveur dans votre navigateur et copiez l'adresse affichée une fois la page chargée.",
+        "wrongKind": "L'adresse répond, mais ce n'est pas ce type de source. Vérifiez que vous avez choisi le bon type et l'adresse complète.",
+        "serverError": "Le serveur a répondu par une erreur. Vérifiez l'adresse et le chemin, ou réessayez dans un instant."
+      },
+      "testHint": "Vérifiez que ça fonctionne avant d'enregistrer. Vous pouvez aussi enregistrer sans tester.",
+      "personalHint": "Vous seul pouvez voir et utiliser cette source de données.",
+      "teamHint": "Toute l'équipe peut voir, utiliser et modifier cette source de données. Personne ne peut relire le mot de passe.",
       "keepSaved": "Laissez vide pour garder la valeur enregistrée",
-      "save": "Enregistrer la connexion",
+      "save": "Enregistrer la source de données",
       "saveChanges": "Enregistrer les modifications",
       "saved": "{{name}} est enregistrée et connectée.",
       "savedButFailing": "{{name}} est enregistrée, mais le test a échoué : {{message}}",
       "testFailed": "Le test n'a pas pu s'exécuter. Vérifiez les paramètres et réessayez.",
-      "saveFailed": "La connexion n'a pas pu être enregistrée."
+      "saveFailed": "La source de données n'a pas pu être enregistrée."
     },
     "delete": {
       "title": "Supprimer {{name}} ?",
-      "message": "Les pipelines ne pourront plus utiliser cette connexion. Cette action est irréversible.",
+      "message": "Les pipelines ne pourront plus utiliser cette source de données. Cette action est irréversible.",
       "done": "{{name}} a été supprimée.",
-      "inUse": "{{name}} est encore utilisée par : {{pipelines}}. Déplacez d'abord ces pipelines vers une autre connexion.",
-      "failed": "La connexion n'a pas pu être supprimée."
+      "inUse": "{{name}} est encore utilisée par : {{pipelines}}. Déplacez d'abord ces pipelines vers une autre source de données.",
+      "failed": "La source de données n'a pas pu être supprimée."
     },
     "picker": {
-      "label": "Connexion enregistrée",
+      "label": "Source de données enregistrée",
       "none": "Saisir les informations du serveur à la main",
-      "placeholder": "Choisir une connexion DHIS2 enregistrée",
-      "manage": "Gérer les connexions",
+      "placeholder": "Choisir une source de données DHIS2 enregistrée",
+      "manage": "Gérer les sources de données",
       "usingSaved": "Le pipeline lit ses identifiants depuis {{name}} à l'exécution. Aucun mot de passe n'est stocké dans le fichier du pipeline.",
-      "noneYet": "Aucune connexion DHIS2 enregistrée pour l'instant."
+      "noneYet": "Aucune source de données DHIS2 enregistrée pour l'instant."
     }
   },
   "landing": {

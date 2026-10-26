@@ -37,6 +37,8 @@ export default function ConnectionsList({ header }: { header?: ReactNode }) {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Connection | null>(null);
+  // The connection a new one is being copied from, if any.
+  const [duplicating, setDuplicating] = useState<Connection | null>(null);
   const [toDelete, setToDelete] = useState<Connection | null>(null);
   const [testingId, setTestingId] = useState<string | null>(null);
   // The connection a new pipeline is being created from, if any.
@@ -131,6 +133,7 @@ export default function ConnectionsList({ header }: { header?: ReactNode }) {
 
   const openNew = () => {
     setEditing(null);
+    setDuplicating(null);
     setFormOpen(true);
   };
 
@@ -176,7 +179,17 @@ export default function ConnectionsList({ header }: { header?: ReactNode }) {
             variant={viewMode}
             testing={testingId === connection.id}
             onTest={() => runTest(connection)}
+            onDuplicate={
+              hasPermission('pipeline:add')
+                ? () => {
+                    setEditing(null);
+                    setDuplicating(connection);
+                    setFormOpen(true);
+                  }
+                : undefined
+            }
             onEdit={() => {
+              setDuplicating(null);
               setEditing(connection);
               setFormOpen(true);
             }}
@@ -217,6 +230,25 @@ export default function ConnectionsList({ header }: { header?: ReactNode }) {
           onDismiss={() => setNotice(null)}
           className={notice.variant === 'error' ? flashClassName : undefined}
         />
+      )}
+
+      {counts.attention > 0 && filter !== 'attention' && (
+        <div className="flex flex-wrap items-center gap-3">
+          <InlineAlert
+            variant="warning"
+            message={t('connections.attentionBanner', {
+              count: counts.attention,
+            })}
+            data-testid="connections-attention-banner"
+          />
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setFilter('attention')}
+          >
+            {t('connections.attentionShow')}
+          </Button>
+        </div>
       )}
 
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
@@ -287,9 +319,14 @@ export default function ConnectionsList({ header }: { header?: ReactNode }) {
         isOpen={formOpen}
         onClose={() => setFormOpen(false)}
         connection={editing}
+        template={duplicating}
         teams={teams}
+        onCreatePipeline={
+          hasPermission('pipeline:add')
+            ? (created) => setPipelineFrom(created)
+            : undefined
+        }
         onSaved={(saved) => {
-          setFormOpen(false);
           const tested = saved.lastTest.ok;
           show(
             tested === false ? 'error' : 'success',

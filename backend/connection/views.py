@@ -46,10 +46,10 @@ def _resolve_scope(data, user_teams):
     if scope == Connection.SCOPE_USER:
         return scope, "", ""
     if scope != Connection.SCOPE_TEAM:
-        raise ValueError("Choose who can use the connection: only you or one of your teams.")
+        raise ValueError("Choose who can use the data source: only you or one of your teams.")
     team_id = str(data.get("teamId") or "").strip()
     if team_id not in user_teams:
-        raise ValueError("You can only share a connection with a team you belong to.")
+        raise ValueError("You can only share a data source with a team you belong to.")
     return scope, team_id, user_teams[team_id]
 
 
@@ -81,7 +81,7 @@ def _refuse_address_change(user_id, connection, base_url):
         return None
     if not services.may_change_address(user_id, connection):
         return _error(
-            "Only the person who created this connection or the team's administrator can change its "
+            "Only the person who created this data source or the team's administrator can change its "
             "address, because every pipeline built on it moves too.",
             status.HTTP_403_FORBIDDEN,
         )
@@ -173,7 +173,7 @@ class ConnectionListView(APIView):
             return _error("Could not determine current user", status.HTTP_401_UNAUTHORIZED)
         connector = get_connector(request.data.get("type"))
         if connector is None:
-            return _error("Unknown connection type.", status.HTTP_400_BAD_REQUEST)
+            return _error("Unknown data source type.", status.HTTP_400_BAD_REQUEST)
         try:
             name = _check_name(request.data.get("name"))
             scope, team_id, team_name = _resolve_scope(request.data, services.teams_of(user_id))
@@ -201,9 +201,9 @@ class ConnectionListView(APIView):
                 connection.save()
         except AeadError:
             logger.exception("Could not encrypt connection secrets")
-            return _error("Could not protect the connection's secrets.", status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return _error("Could not protect the data source's secrets.", status.HTTP_500_INTERNAL_SERVER_ERROR)
         except IntegrityError:
-            return _error("A connection with this name already exists there.", status.HTTP_409_CONFLICT)
+            return _error("A data source with this name already exists there.", status.HTTP_409_CONFLICT)
 
         if request.data.get("test", True):
             services.record_test(connection, connector.test({**config, **secrets}))
@@ -222,7 +222,7 @@ class ConnectionDetailView(APIView):
         teams = services.teams_of(user_id)
         connection = services.get_visible(user_id, connection_id, teams)
         if connection is None:
-            return None, None, _error("Connection not found.", status.HTTP_404_NOT_FOUND)
+            return None, None, _error("Data source not found.", status.HTTP_404_NOT_FOUND)
         return user_id, (connection, teams), None
 
     @swagger_auto_schema(operation_summary="Get one connection", tags=TAGS)
@@ -244,7 +244,7 @@ class ConnectionDetailView(APIView):
         connection, teams = loaded
         connector = get_connector(connection.connector_type)
         if connector is None:
-            return _error("This connection type is no longer supported.", status.HTTP_400_BAD_REQUEST)
+            return _error("This data source type is no longer supported.", status.HTTP_400_BAD_REQUEST)
         # Who may move the address or the team is decided on the connection as it
         # was loaded: a scope change in the same request must not choose the team
         # whose administrator is asked.
@@ -256,11 +256,11 @@ class ConnectionDetailView(APIView):
             if "scope" in request.data:
                 scope, team_id, team_name = _resolve_scope(request.data, teams)
                 if connection.scope == Connection.SCOPE_TEAM and scope == Connection.SCOPE_USER:
-                    raise ValueError("A team connection cannot be made personal. Create a personal copy instead.")
+                    raise ValueError("A team data source cannot be made personal. Create a personal copy instead.")
                 moves_team = connection.scope == Connection.SCOPE_TEAM and team_id != connection.team_id
                 if moves_team and not services.may_change_address(user_id, as_loaded):
                     return _error(
-                        "Only the person who created this connection or the team's administrator can move it to "
+                        "Only the person who created this data source or the team's administrator can move it to "
                         "another team, because the team's pipelines use it.",
                         status.HTTP_403_FORBIDDEN,
                     )
@@ -279,7 +279,7 @@ class ConnectionDetailView(APIView):
             return _error(str(invalid), status.HTTP_400_BAD_REQUEST)
         except AeadError:
             logger.exception("Could not read saved connection secrets")
-            return _error("Could not read the connection's saved secrets.", status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return _error("Could not read the data source's saved secrets.", status.HTTP_500_INTERNAL_SERVER_ERROR)
 
         new_base_url = config.get("base_url")
         address_changed = bool(new_base_url) and new_base_url != old_base_url
@@ -298,9 +298,9 @@ class ConnectionDetailView(APIView):
                 connection.save()
         except AeadError:
             logger.exception("Could not encrypt connection secrets")
-            return _error("Could not protect the connection's secrets.", status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return _error("Could not protect the data source's secrets.", status.HTTP_500_INTERNAL_SERVER_ERROR)
         except IntegrityError:
-            return _error("A connection with this name already exists there.", status.HTTP_409_CONFLICT)
+            return _error("A data source with this name already exists there.", status.HTTP_409_CONFLICT)
 
         if request.data.get("test", True):
             services.record_test(connection, connector.test({**config, **secrets}))
@@ -321,7 +321,7 @@ class ConnectionDetailView(APIView):
         users = list(Pipeline.objects.filter(connection_id=connection.id).values_list("name", flat=True)[:50])
         if users:
             return _error(
-                "Pipelines still use this connection. Move them to another connection first.",
+                "Pipelines still use this data source. Move them to another data source first.",
                 status.HTTP_409_CONFLICT,
                 pipelines=users,
             )
@@ -343,7 +343,7 @@ class ConnectionTestView(APIView):
             return _error("Could not determine current user", status.HTTP_401_UNAUTHORIZED)
         connection = services.get_visible(user_id, connection_id)
         if connection is None:
-            return _error("Connection not found.", status.HTTP_404_NOT_FOUND)
+            return _error("Data source not found.", status.HTTP_404_NOT_FOUND)
         connector = get_connector(connection.connector_type)
         try:
             saved = services.values_of(connection)
@@ -359,7 +359,7 @@ class ConnectionTestView(APIView):
         except ConnectorValidationError as invalid:
             return _validation_response(invalid)
         except AeadError:
-            return _error("Could not read the connection's saved secrets.", status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return _error("Could not read the data source's saved secrets.", status.HTTP_500_INTERNAL_SERVER_ERROR)
 
         result = connector.test(values)
         if not submitted:
@@ -380,14 +380,14 @@ class ConnectionSampleView(APIView):
             return _error("Could not determine current user", status.HTTP_401_UNAUTHORIZED)
         connection = services.get_visible(user_id, connection_id)
         if connection is None:
-            return _error("Connection not found.", status.HTTP_404_NOT_FOUND)
+            return _error("Data source not found.", status.HTTP_404_NOT_FOUND)
         connector = get_connector(connection.connector_type)
         if not hasattr(connector, "sample"):
-            return _error("This connection type has no preview.", status.HTTP_400_BAD_REQUEST)
+            return _error("This data source type has no preview.", status.HTTP_400_BAD_REQUEST)
         try:
             values = services.values_of(connection)
         except AeadError:
-            return _error("Could not read the connection's saved secrets.", status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return _error("Could not read the data source's saved secrets.", status.HTTP_500_INTERNAL_SERVER_ERROR)
         if connection.connector_type == "web_file":
             result = connector.sample(values, str(request.data.get("delimiter") or "auto"))
         else:
@@ -412,7 +412,7 @@ class ConnectionDraftTestView(APIView):
             return _error("Could not determine current user", status.HTTP_401_UNAUTHORIZED)
         connector = get_connector(request.data.get("type"))
         if connector is None:
-            return _error("Unknown connection type.", status.HTTP_400_BAD_REQUEST)
+            return _error("Unknown data source type.", status.HTTP_400_BAD_REQUEST)
         try:
             config, secrets = connector.normalize(request.data.get("values"))
         except ConnectorValidationError as invalid:

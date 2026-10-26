@@ -33,8 +33,8 @@ interface EntityModalProps {
   isSubmitDisabled?: boolean;
   isSubmitting?: boolean;
   hideFooter?: boolean;
-  /** Width and height of the popup. `md` (default) is the usual size; `lg` gives forms with tables more room. */
-  size?: 'md' | 'lg';
+  /** Width and height of the popup. `md` (default) is the usual size; `sm` suits short forms, `lg` gives forms with tables more room. */
+  size?: 'sm' | 'md' | 'lg';
   /** Shown as a banner above the footer — for submit-time errors that would otherwise be hidden behind the modal. */
   error?: string | null;
   children: ReactNode;
@@ -95,7 +95,11 @@ export const EntityModal = ({
         exit={{ opacity: 0, scale: 0.97 }}
         transition={{ duration: 0.2 }}
         className={`bg-white rounded-xl shadow-2xl w-full flex flex-col overflow-hidden ${
-          size === 'lg' ? 'max-w-6xl max-h-[94vh]' : 'max-w-4xl max-h-[90vh]'
+          size === 'lg'
+            ? 'max-w-6xl max-h-[94vh]'
+            : size === 'sm'
+              ? 'max-w-2xl max-h-[90vh]'
+              : 'max-w-4xl max-h-[90vh]'
         }`}
         data-testid={dataTestId}
       >

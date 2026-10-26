@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatRelativeTime } from '@/common/utils/datetime';
 import {
   AlertCircle,
+  Copy,
   MoreHorizontal,
   Pencil,
   PlugZap,
@@ -21,13 +23,16 @@ interface ConnectionCardProps {
   testing?: boolean;
   onTest: () => void;
   onEdit: () => void;
+  /** Shown when the user may create connections: start a new one like this. */
+  onDuplicate?: () => void;
   onDelete: () => void;
   /** Shown when the user may create pipelines. */
   onCreatePipeline?: () => void;
 }
 
-const formatDate = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString() : null;
+// "3 hours ago" reads faster than a full date and time on a card.
+const formatDate = (iso: string | null, locale: string) =>
+  iso ? formatRelativeTime(iso, locale) : null;
 
 export default function ConnectionCard({
   connection,
@@ -35,10 +40,11 @@ export default function ConnectionCard({
   testing = false,
   onTest,
   onEdit,
+  onDuplicate,
   onDelete,
   onCreatePipeline,
 }: ConnectionCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -48,8 +54,15 @@ export default function ConnectionCard({
         setMenuOpen(false);
       }
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
     document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', handler);
+      document.removeEventListener('keydown', onKey);
+    };
   }, []);
 
   const health = healthOf(connection.lastTest);
@@ -98,6 +111,19 @@ export default function ConnectionCard({
             <Pencil className="w-4 h-4 text-primary shrink-0" />
             {t('connections.card.edit')}
           </button>
+          {onDuplicate && (
+            <button
+              onClick={() => {
+                onDuplicate();
+                setMenuOpen(false);
+              }}
+              className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-ink hover:bg-gray-50 transition-colors whitespace-nowrap"
+              data-testid="connection-duplicate"
+            >
+              <Copy className="w-4 h-4 text-primary shrink-0" />
+              {t('connections.card.duplicate')}
+            </button>
+          )}
           <div className="h-px bg-tremor-border mx-2 my-1" />
           <button
             onClick={() => {
@@ -141,7 +167,8 @@ export default function ConnectionCard({
         {
           label: t('connections.card.lastTested'),
           value:
-            formatDate(connection.lastTest.at) ?? t('connections.card.never'),
+            formatDate(connection.lastTest.at, i18n.language) ??
+            t('connections.card.never'),
         },
       ]}
       primaryAction={{

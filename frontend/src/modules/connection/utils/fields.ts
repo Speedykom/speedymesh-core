@@ -78,3 +78,99 @@ export function healthOf(lastTest: { ok: boolean | null }): ConnectionHealth {
   if (lastTest.ok === false) return 'failed';
   return 'unknown';
 }
+
+// The words under a field that the server gave no placeholder for, by field key.
+const PLACEHOLDER_KEYS: Record<string, string> = {
+  username: 'username',
+  user: 'username',
+  login: 'username',
+  password: 'password',
+  token: 'token',
+  api_key: 'apiKey',
+  client_id: 'clientId',
+  client_secret: 'clientSecret',
+};
+
+/** The translation key of a fallback placeholder for this field, or null when there is none. */
+export function placeholderKeyFor(fieldKey: string): string | null {
+  const name = PLACEHOLDER_KEYS[fieldKey];
+  return name ? `connections.form.placeholders.${name}` : null;
+}
+
+/** What is kept of a half-filled new connection: everything except secrets. */
+export interface ConnectionDraft {
+  typeKey: string | null;
+  name: string;
+  nameTouched: boolean;
+  description: string;
+  scope: 'user' | 'team';
+  teamId: string | null;
+  values: Values;
+  /** A secret had been typed; it is not kept, so it has to be typed again. */
+  hadSecrets: boolean;
+  stepIndex: number;
+}
+
+/** What stays in the form when another source is picked: only its own fields. */
+export function valuesForFields(
+  values: Values,
+  fields: Array<{ key: string }>
+): Values {
+  const keys = new Set(fields.map((field) => field.key));
+  const kept: Values = {};
+  Object.entries(values).forEach(([key, value]) => {
+    if (keys.has(key)) kept[key] = value;
+  });
+  return kept;
+}
+
+export function buildConnectionDraft(input: {
+  typeKey: string | null;
+  name: string;
+  nameTouched: boolean;
+  description: string;
+  scope: 'user' | 'team';
+  teamId: string | null;
+  values: Values;
+  fields: Array<{ key: string; secret?: boolean }>;
+  stepIndex: number;
+}): ConnectionDraft {
+  // An allowlist: only this source's own, non-secret fields are kept. A value
+  // typed under another source (e.g. an OAuth client secret before switching to
+  // a file) belongs to no field here, so it is never mistaken for plain text.
+  const keepKeys = new Set(
+    input.fields.filter((field) => !field.secret).map((field) => field.key)
+  );
+  const secretKeys = new Set(
+    input.fields.filter((field) => field.secret).map((field) => field.key)
+  );
+  const values: Values = {};
+  let hadSecrets = false;
+  Object.entries(input.values).forEach(([key, value]) => {
+    if (secretKeys.has(key)) {
+      if ((value ?? '').trim()) hadSecrets = true;
+      return;
+    }
+    if (keepKeys.has(key)) values[key] = value;
+  });
+  return {
+    typeKey: input.typeKey,
+    name: input.name,
+    nameTouched: input.nameTouched,
+    description: input.description,
+    scope: input.scope,
+    teamId: input.teamId,
+    values,
+    hadSecrets,
+    stepIndex: input.stepIndex,
+  };
+}
+
+/** A draft is worth keeping once a source was chosen or something was typed. */
+export function worthKeeping(draft: ConnectionDraft): boolean {
+  return (
+    !!draft.typeKey ||
+    draft.name.trim() !== '' ||
+    draft.description.trim() !== ''
+  );
+}

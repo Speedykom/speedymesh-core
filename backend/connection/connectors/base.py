@@ -65,7 +65,7 @@ class ConnectorValidationError(ValueError):
     """Submitted values do not fit the connector's fields. ``errors`` maps field key to message."""
 
     def __init__(self, errors):
-        super().__init__("Invalid connection settings")
+        super().__init__("Invalid data source settings")
         self.errors = errors
 
 

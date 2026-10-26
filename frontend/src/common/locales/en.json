@@ -2973,7 +2973,7 @@
     "dataspaceWorkspaceDescription": "Share data across orgs",
     "noDataspaceAccess": "You don't have access to any Dataspace sections yet. Ask your organization admin if you need it.",
     "dataspaceSuspended": "Your organization's dataspace access is suspended.",
-    "connections": "Connections"
+    "connections": "Data sources"
   },
   "mergeDataProductModal": {
     "description": "You are about to merge the following data products.",
@@ -3272,7 +3272,7 @@
     "testRun": {
       "title": "Test run",
       "hint": "Runs this pipeline on the first 20 rows, without saving anything.",
-      "needsSettings": "Choose a saved connection and complete the settings to test them.",
+      "needsSettings": "Choose a saved data source and complete the settings to test them.",
       "run": "Test run",
       "again": "Run again",
       "couldNotStart": "The test run could not start. Try again.",
@@ -3450,7 +3450,7 @@
         },
         "no_source": {
           "title": "Nothing reads data",
-          "text": "Add a step that reads your data, such as a file, an API or a saved connection, and connect it to the next step."
+          "text": "Add a step that reads your data, such as a file, an API or a saved data source, and connect it to the next step."
         },
         "output_missing": {
           "title": "No data product output yet",
@@ -3482,11 +3482,11 @@
         },
         "typed_password": {
           "title": "A password is typed into “{{steps}}”",
-          "text": "Anyone who opens this pipeline can read it. Use a saved connection instead. This doesn't stop a test."
+          "text": "Anyone who opens this pipeline can read it. Use a saved data source instead. This doesn't stop a test."
         },
         "no_typed_password": {
           "title": "No typed passwords",
-          "text": "Logins come from saved connections."
+          "text": "Logins come from saved data sources."
         }
       },
       "toFix": "{{number}} to fix",
@@ -4534,18 +4534,18 @@
   },
   "connections": {
     "api": {
-      "connectionPlaceholder": "Choose a saved REST API connection",
+      "connectionPlaceholder": "Choose a saved REST API data source",
       "noConnection": "Use the template as it is (edit it in Hop)",
-      "usingSaved": "The pipeline signs in with this connection at run time. No key, password or token is stored in the pipeline file.",
+      "usingSaved": "The pipeline signs in with this data source at run time. No key, password or token is stored in the pipeline file.",
       "editInHop": "The pipeline is created with the template's example settings (WHO life expectancy). Change them in Hop under Pipeline properties > Parameters.",
       "path": "Path",
-      "pathHint": "Under the connection's base URL, such as v1/indicators.",
+      "pathHint": "Under the data source's base URL, such as v1/indicators.",
       "pathInvalid": "Use a path such as v1/indicators, without a leading /, ?, spaces or ..",
       "query": "Query parameters",
       "queryHint": "Optional, joined with &. Spaces become %20.",
       "queryInvalid": "Use parameters such as country=KEN&year=2026, without ? or #.",
       "look": "Look at the answer",
-      "lookFailed": "Could not read an answer through this connection.",
+      "lookFailed": "Could not read an answer through this data source.",
       "rowsPath": "Where the rows are",
       "rowsPathHint": "The list in the answer that holds one item per row. Empty when the answer is the list.",
       "topLevel": "the whole answer",
@@ -4595,9 +4595,9 @@
       "datetime": "Date and time"
     },
     "file": {
-      "connectionPlaceholder": "Choose a saved file connection",
+      "connectionPlaceholder": "Choose a saved file data source",
       "noConnection": "Use the template as it is (edit it in Hop)",
-      "usingSaved": "The pipeline downloads the file through this connection at each run. No key or password is stored in the pipeline file.",
+      "usingSaved": "The pipeline downloads the file through this data source at each run. No key or password is stored in the pipeline file.",
       "editInHop": "The pipeline is created with the template's example file (world population by country). Change it in Hop under Pipeline properties > Parameters.",
       "delimiter": "Delimiter",
       "delimiters": {
@@ -4608,7 +4608,7 @@
         "pipe": "Pipe (|)"
       },
       "read": "Read the file",
-      "readFailed": "Could not read the file through this connection.",
+      "readFailed": "Could not read the file through this data source.",
       "columnsHint": "Read the file to list its columns, then keep the ones you need. Each row also keeps its line number (row_number). A value that does not fit its column type is left empty and counted in the run log.",
       "headerPlaceholder": "Column header in the file",
       "problem": {
@@ -4620,9 +4620,9 @@
       "limits": "Reads files up to 100 MB. Redirects are followed to other public https addresses only; the login is only sent to the file's own address."
     },
     "fhir": {
-      "connectionPlaceholder": "Choose a saved FHIR connection",
+      "connectionPlaceholder": "Choose a saved FHIR data source",
       "noConnection": "Use the template as it is (edit it in Hop)",
-      "usingSaved": "The pipeline signs in with this connection at run time. No password or token is stored in the pipeline file.",
+      "usingSaved": "The pipeline signs in with this data source at run time. No password or token is stored in the pipeline file.",
       "editInHop": "The pipeline is created with the template's example settings. Change them in Hop under Pipeline properties > Parameters.",
       "resource": "Resource type",
       "typesUnavailable": "This server's own list could not be read, so common resource types are shown.",
@@ -4644,9 +4644,35 @@
       },
       "limits": "Reads up to 20 pages of 500 resources. A larger result stops with a clear message instead of being cut, so narrow the search if that happens."
     },
-    "title": "Connections",
+    "title": "Data sources",
     "subtitle": "Connect a source once. Every pipeline you or your team build can use it, and nobody copies passwords around.",
-    "search": "Search connections",
+    "search": "Search data sources",
+    "attentionBanner_one": "{{count}} data source needs attention: its last test failed.",
+    "attentionBanner_other": "{{count}} data sources need attention: their last test failed.",
+    "attentionShow": "Show them",
+    "flow": {
+      "youllNeed": "You'll need: {{fields}}",
+      "saved": {
+        "createPipelineHint": "Use this data source to build a pipeline.",
+        "doneHint": "Close this window and see it in your list.",
+        "title": "Data source saved",
+        "untested": "It has not been tested yet. You can test it from its card at any time.",
+        "failing": "It is saved, but the test failed. You can fix it with Edit on its card.",
+        "createPipeline": "Create a pipeline from it",
+        "done": "Done"
+      },
+      "source": { "label": "Source", "title": "Choose a source" },
+      "details": {
+        "label": "Details",
+        "title": "Data source details",
+        "subtitle": "How to reach it. Passwords are stored safely and never shown again."
+      },
+      "review": {
+        "label": "Test and share",
+        "title": "Test it and choose who can use it",
+        "subtitle": "Check that it works, then decide who can use it."
+      }
+    },
     "filters": {
       "label": "Filters",
       "all": "All",
@@ -4669,12 +4695,13 @@
       "files": "Files and storage"
     },
     "actions": {
-      "new": "New connection",
-      "test": "Test connection",
+      "new": "New data source",
+      "test": "Test data source",
       "testing": "Testing…"
     },
     "card": {
-      "actions": "Connection actions",
+        "duplicate": "Duplicate",
+      "actions": "Data source actions",
       "edit": "Edit",
       "access": "Who can use it",
       "usedBy": "Used by",
@@ -4688,42 +4715,69 @@
     "empty": {
       "title": "No data sources yet",
       "description": "Add your first data source, then create a pipeline from it. You only enter its details once.",
-      "noMatch": "No connections match",
+      "noMatch": "No data sources match",
       "tryOther": "Try another search or filter."
     },
     "form": {
-      "newTitle": "New connection",
+      "newTitle": "New data source",
       "editTitle": "Edit {{name}}",
       "chooseTypeSubtitle": "What do you want to connect to?",
       "otherType": "Choose another source type",
       "name": "Name",
       "namePlaceholder": "e.g. Sierra Leone HMIS",
-      "description": "Description",
+      "description": "Description (optional)",
       "whoCanUse": "Who can use it",
-      "personalHint": "Only you can see and use this connection.",
-      "teamHint": "Everyone in the team can see, use and edit this connection. Nobody can read the password back.",
+      "stillNeeded": "Still needed: {{fields}}",
+      "descriptionPlaceholder": "What is it for? For example: the national health data, read-only",
+      "draftPasswords": "Passwords are not kept in a draft. You will type them again.",
+      "placeholders": {
+        "username": "Your username",
+        "password": "Your password",
+        "token": "Paste your access token",
+        "apiKey": "Paste your API key",
+        "clientId": "Your client ID",
+        "clientSecret": "Paste your client secret"
+      },
+      "testing": "Testing. This can take a few seconds.",
+      "addressInvalid": "This does not look like a web address. Check it and try again.",
+      "changeSaved": "Change",
+      "savedHidden": "Saved. It is stored safely and never shown again.",
+      "copyName": "Copy of {{name}}",
+      "nameSuggested": "We suggested a name from the address. You can change it.",
+      "tryTitle": "What to try:",
+      "fixDetails": "Back to the details",
+      "tryHints": {
+        "unreachable": "Check the address for typing mistakes, and that the server is switched on and reachable from here.",
+        "credentials": "Check the username and password (or key). They are case sensitive.",
+        "redirect": "Use the final address: open the server in your browser and copy the address you see once the page has loaded.",
+        "wrongKind": "The address answered, but it is not this kind of source. Check that you chose the right type and the full address.",
+        "serverError": "The server replied with an error. Check the address and path, or try again in a moment."
+      },
+      "testHint": "Check that it works before you save. You can also save without testing.",
+      "personalHint": "Only you can see and use this data source.",
+      "teamHint": "Everyone in the team can see, use and edit this data source. Nobody can read the password back.",
       "keepSaved": "Leave empty to keep the saved value",
-      "save": "Save connection",
+      "save": "Save data source",
       "saveChanges": "Save changes",
       "saved": "{{name}} is saved and connected.",
       "savedButFailing": "{{name}} is saved, but the test failed: {{message}}",
       "testFailed": "The test could not run. Check the settings and try again.",
-      "saveFailed": "The connection could not be saved."
+      "saveFailed": "The data source could not be saved."
     },
     "delete": {
       "title": "Delete {{name}}?",
-      "message": "Pipelines can no longer use this connection. This cannot be undone.",
+      "message": "Pipelines can no longer use this data source. This cannot be undone.",
       "done": "{{name}} was deleted.",
-      "inUse": "{{name}} is still used by: {{pipelines}}. Move those pipelines to another connection first.",
-      "failed": "The connection could not be deleted."
+      "inUse": "{{name}} is still used by: {{pipelines}}. Move those pipelines to another data source first.",
+      "failed": "The data source could not be deleted."
     },
     "picker": {
-      "label": "Saved connection",
+      "label": "Saved data source",
       "none": "Enter the server details by hand",
-      "placeholder": "Choose a saved DHIS2 connection",
-      "manage": "Manage connections",
+      "placeholder": "Choose a saved DHIS2 data source",
+      "manage": "Manage data sources",
       "usingSaved": "The pipeline reads its login from {{name}} at run time. No password is stored in the pipeline file.",
-      "noneYet": "No saved DHIS2 connections yet."
+      "noneYet": "No saved DHIS2 data sources yet."
     }
   },
   "landing": {

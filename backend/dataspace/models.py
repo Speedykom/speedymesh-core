@@ -37,6 +37,12 @@ class DataspacePublication(models.Model):
         CHANGES_REQUESTED = "changes_requested", "Changes Requested"
         PENDING_APPROVAL = "pending_approval", "Pending Approval"
         APPROVED = "approved", "Approved"
+        # Reserved for the rulebook check (ADR 2026-09-24 §3): the tenant
+        # approved the publication, then the dataspace refused it with a
+        # machine reason (``dataspace_refusal_reason``). Not the same as
+        # rejected, which is a colleague's decision. Nothing reaches it until
+        # the connector's check exists; see ``dataspace.rulebook`` (SPEED-1285).
+        DATASPACE_REFUSED = "dataspace_refused", "Refused By The Dataspace"
         # A rejection at review is not the same state as a live publication
         # withdrawn later. Rejected means the tenant refused it; revoked means
         # an approved publication was withdrawn. See SPEED-1243.
@@ -110,6 +116,33 @@ class DataspacePublication(models.Model):
         ),
     )
     visibility = models.CharField(max_length=10, choices=Visibility.choices, default=Visibility.LISTED)
+    approved_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text=(
+            "When the organization approval made this publication live. The Adapter API serves it "
+            "as the asset's modified / dct:issued / dct:modified, so later edits to the data "
+            "product never move them (SPEED-1285)."
+        ),
+    )
+    approved_metadata = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text=(
+            "The data product's served metadata (title, description, version, keywords, theme and "
+            "output-port data contract ids) as the organization approved it. The Adapter API serves "
+            "and transfers from this copy, so later changes to the product are never served "
+            "without review (SPEED-1285)."
+        ),
+    )
+    dataspace_refusal_reason = models.TextField(
+        blank=True,
+        default="",
+        help_text=(
+            "The rulebook check's machine reason when the dataspace refused the publication "
+            "(status dataspace_refused). Empty otherwise (SPEED-1285)."
+        ),
+    )
     sovereign_tenant = models.ForeignKey(
         "tenant_mgmt.SovereignTenant",
         on_delete=models.SET_NULL,

@@ -27,6 +27,7 @@ from utils.policy_signing import build_odrl_policy, policy_etag, sign_odrl_polic
 from .authentication import ConnectorAllowListPermission, ConnectorAuthentication
 from .models import DataspaceAccessRequest, DataspaceConnector, DataspacePublication, DataspaceTransfer
 from .policy_rules import policy_urn
+from .served_metadata import served_metadata
 from .transfer_credentials import get_credential_resolver
 from .transfer_options import (
     FORMATS,
@@ -849,11 +850,22 @@ class AdapterAPIView(APIView):
         )
 
 
+def _live_since(publication):
+    """When the publication went live, as served to connectors.
+
+    ``approved_at`` is set once, when the organization approval made the
+    publication live, so later edits to the data product never move the
+    served dates (SPEED-1285). A row made live without the decide endpoint
+    (the admin, a seed) has none and falls back to ``published_at``.
+    """
+    return publication.approved_at or publication.published_at
+
+
 class DataspaceAssetSerializer(serializers.ModelSerializer):
     id = serializers.SerializerMethodField()
-    title = serializers.CharField(source="data_product.name")
+    title = serializers.SerializerMethodField()
     policy_id = serializers.SerializerMethodField()
-    modified = serializers.DateTimeField(source="published_at")
+    modified = serializers.SerializerMethodField()
     publisher_did = serializers.SerializerMethodField()
     participant_did = serializers.SerializerMethodField()
     operator_did = serializers.SerializerMethodField()
@@ -862,6 +874,14 @@ class DataspaceAssetSerializer(serializers.ModelSerializer):
         # The stable asset URN, the same identifier the detail and policy
         # routes accept unchanged (contract §3.1, SPEED-1287).
         return f"{ASSET_URN_PREFIX}{obj.asset_id}"
+
+    def get_title(self, obj):
+        # The title the organization approved, never the product's live name
+        # (SPEED-1285 review).
+        return served_metadata(obj)["title"]
+
+    def get_modified(self, obj):
+        return serializers.DateTimeField().to_representation(_live_since(obj))
 
     def get_policy_id(self, obj):
         # The policy URN the policy endpoint serves as the document's uid
@@ -1047,24 +1067,26 @@ class AssetPolicyView(AdapterAPIView):
 
 class DataspaceAssetSelfDescriptionSerializer(serializers.ModelSerializer):
     def to_representation(self, pub):
-        dp = pub.data_product
-        desc = dp.description
-        if isinstance(desc, dict):
-            desc = desc.get("purpose", desc.get("text", ""))
+        # Everything about the product is served as the organization approved
+        # it, output ports included: a port, tag or title added to the product
+        # afterwards reaches no other organization until a new publication is
+        # reviewed (SPEED-1285 review).
+        product = served_metadata(pub)
+        # The description the tenant approved, when the drafter wrote one;
+        # otherwise the product's, as approved (SPEED-1285).
+        desc = pub.description.strip() or product["description"]
+        live_since = _live_since(pub).isoformat()
 
-        distributions = []
-        for port in dp.output_ports or []:
-            contract_id = port.get("dataContractId")
-            if contract_id:
-                distributions.append(
-                    {
-                        "@type": "dcat:Distribution",
-                        "dct:format": {"@id": _PARQUET_FORMAT_IRI},
-                        "dcat:accessService": {"@id": f"urn:uuid:{contract_id}"},
-                    }
-                )
+        distributions = [
+            {
+                "@type": "dcat:Distribution",
+                "dct:format": {"@id": _PARQUET_FORMAT_IRI},
+                "dcat:accessService": {"@id": f"urn:uuid:{contract_id}"},
+            }
+            for contract_id in product["data_contract_ids"]
+        ]
 
-        keywords = [t.name for t in dp.tags.all()]
+        keywords = product["keywords"]
 
         # The publishing organization is the tenant (ADR 2026-08-13 §4): its
         # DID and name, never the host's (SPEED-1287).
@@ -1073,11 +1095,13 @@ class DataspaceAssetSelfDescriptionSerializer(serializers.ModelSerializer):
             "@context": _DCAT_CONTEXT,
             "@type": "dcat:Dataset",
             "@id": f"urn:uuid:{pub.asset_id}",
-            "dct:title": dp.name,
+            "dct:title": product["title"],
             "dct:description": desc,
-            "dct:issued": dp.creation_date.isoformat() if dp.creation_date else None,
-            "dct:modified": dp.last_update.isoformat() if dp.last_update else None,
-            "dcat:version": dp.version,
+            # When the approval made it live, never the product's own dates,
+            # which move with every later edit (SPEED-1285).
+            "dct:issued": live_since,
+            "dct:modified": live_since,
+            "dcat:version": product["version"],
             "dct:publisher": {
                 "@type": "foaf:Agent",
                 "@id": tenant.did,
@@ -1088,8 +1112,8 @@ class DataspaceAssetSelfDescriptionSerializer(serializers.ModelSerializer):
 
         if keywords:
             doc["dcat:keyword"] = keywords
-        if dp.domain_id:
-            doc["dcat:theme"] = dp.domain.name
+        if product["theme"]:
+            doc["dcat:theme"] = product["theme"]
         # Every publication carries a built policy; its URN is the one the
         # policy endpoint serves (contract §3.2/§3.3, SPEED-1267 review). The
         # top-level policy_id links the self-description to that policy
@@ -1494,9 +1518,10 @@ class DataspaceTransferRequestView(AdapterAPIView):
         pseudonymize_fields = options.get("pseudonymize_fields") or []
         applied_rules = {
             "policy": policy_urn(pub.asset_id),
-            "data_contract_ids": [
-                port["dataContractId"] for port in (pub.data_product.output_ports or []) if port.get("dataContractId")
-            ],
+            # The output ports the organization approved, never the product's
+            # live ones: a port added after approval is not transferable until
+            # a new publication is reviewed (SPEED-1285 review).
+            "data_contract_ids": served_metadata(pub)["data_contract_ids"],
             "pseudonymize_fields": pseudonymize_fields,
             "format_hint": options.get("format_hint"),
         }

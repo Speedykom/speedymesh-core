@@ -67,7 +67,11 @@ _PUBLICATION_SUMMARIES = {
     "DATASPACE_PUBLICATION_TEAM_REJECTED": "Rejected the publication in team review",
     "DATASPACE_PUBLICATION_TEAM_REVIEW_DENIED": "Team review attempt refused",
     "DATASPACE_PUBLICATION_APPROVED": "Approved the publication in organization review",
+    "DATASPACE_PUBLICATION_CHANGES_REQUESTED": "Asked for changes in organization review",
     "DATASPACE_PUBLICATION_REJECTED": "Rejected the publication in organization review",
+    # The outcome picks one of two fixed texts below; the machine reason of a
+    # refusal stays in the audit row (SPEED-1285).
+    "DATASPACE_PUBLICATION_RULEBOOK_CHECKED": "Checked against the dataspace rulebook",
     "DATASPACE_PUBLICATION_APPROVAL_DENIED": "Organization review attempt refused",
     "DATASPACE_PUBLICATION_REVOKED": "Revoked the live publication",
     "DATASPACE_PUBLICATION_REVOKE_DENIED": "Revoke attempt refused",
@@ -137,6 +141,7 @@ _TRANSFER_RESOURCE_TYPES = (*_TRANSFER_EVENT_SUMMARIES, *_DELIVERY_EVENT_SUMMARI
 _DENIED_REASONS = {
     "self_approval_refused": "the reviewer drafted it",
     "team_reviewer_cannot_decide": "the reviewer decided its team review",
+    "stale_revision": "the reviewer saw an older revision",
     "not_team_admin": "the reviewer is not the team's admin",
     "self_review_refused": "the reviewer drafted it",
     "not_live": "it is not live",
@@ -429,6 +434,12 @@ def _summary(row):
             summary = f"{summary}: {role}"
     if row.event_type == "DATASPACE_PUBLICATION_MANUAL_REVIEW_CHANGED" and isinstance(metadata.get("new_value"), bool):
         summary = "Turned manual review on" if metadata["new_value"] else "Turned manual review off"
+    if row.event_type == "DATASPACE_PUBLICATION_RULEBOOK_CHECKED" and metadata.get("outcome") in ("passed", "refused"):
+        summary = (
+            "Passed the dataspace rulebook check"
+            if metadata["outcome"] == "passed"
+            else "Refused by the dataspace rulebook"
+        )
     reason = _DENIED_REASONS.get(metadata.get("reason")) if row.event_type.endswith("_DENIED") else None
     if reason:
         summary = f"{summary}: {reason}"

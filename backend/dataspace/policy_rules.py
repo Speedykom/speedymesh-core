@@ -44,6 +44,13 @@ ACTIONS = (
     "inform",
     "attribute",
 )
+# The obligations an organization reviewer may add (ADR 2026-09-24 §5: rules
+# that only narrow use). Each one asks the consumer to do something extra:
+# erase the data, notify, credit the source or anonymize. An obligation to
+# "use" or "distribute" would compel use rather than narrow it, so the other
+# actions are refused for reviewer obligations (SPEED-1285 review). The first
+# three are the wizard's duty actions.
+NARROWING_OBLIGATION_ACTIONS = ("delete", "inform", "attribute", "anonymize")
 LEFT_OPERANDS = ("purpose", "spatial", "dateTime", "elapsedTime", "count")
 OPERATORS = ("eq", "neq", "lt", "lteq", "gt", "gteq")
 
@@ -76,25 +83,34 @@ def asset_urn(asset_id) -> str:
     return f"urn:uuid:{asset_id}"
 
 
-def stamp_rules(rules, authored_by):
+def stamp_rules(rules, authored_by, *, existing=()):
     """Return the rules with their id, canonical type, ODRL body and author.
 
-    ``authored_by`` always comes from the signed-in person, never from the
-    request body, so a client cannot attribute a rule to someone else. A rule
-    keeps the client-supplied ``id`` when it has one and gets a server-
-    generated one otherwise, so every stored rule has a stable identity an
-    edit can hold on to (SPEED-1267 review); the id never reaches the built
+    A rule keeps the client-supplied ``id`` when it has one and gets a
+    server-generated one otherwise, so every stored rule has a stable identity
+    an edit can hold on to (SPEED-1267 review); the id never reaches the built
     policy.
+
+    A rule whose id matches one of the ``existing`` stored rules keeps that
+    rule's ``authored_by``: saving a publication's rules never re-attributes a
+    rule someone else wrote (ADR 2026-09-24 §5, SPEED-1285). Every other rule
+    is attributed to ``authored_by``, which always comes from the signed-in
+    person, never from the request body, so a client cannot attribute a rule
+    to someone else.
     """
+    authors = {
+        str(rule["id"]): rule["authored_by"] for rule in existing or [] if rule.get("id") and rule.get("authored_by")
+    }
     stamped = []
     for rule in rules or []:
+        rule_id = str(rule.get("id") or uuid.uuid4())
         stamped.append(
             {
-                "id": str(rule.get("id") or uuid.uuid4()),
+                "id": rule_id,
                 "type": normalize_rule_type(rule["type"]),
                 "action": rule["action"],
                 "constraint": list(rule.get("constraint") or []),
-                "authored_by": str(authored_by),
+                "authored_by": str(authors.get(rule_id, authored_by)),
             }
         )
     return stamped

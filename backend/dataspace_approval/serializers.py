@@ -5,7 +5,16 @@ from django.db.models import Prefetch
 from rest_framework import serializers
 
 from dataspace.models import DataspaceAccessRequest, DataspacePublication, DataspaceTransfer
-from dataspace.policy_rules import ACTIONS, LEFT_OPERANDS, OPERATORS, RULE_TYPE_CHOICES, normalize_rule_type
+from dataspace.policy_rules import (
+    ACTIONS,
+    LEFT_OPERANDS,
+    NARROWING_OBLIGATION_ACTIONS,
+    OBLIGATION,
+    OPERATORS,
+    PERMISSION,
+    RULE_TYPE_CHOICES,
+    normalize_rule_type,
+)
 
 from .dataspaces import is_known_dataspace
 from .models import PublicationApprovalDecision
@@ -71,6 +80,13 @@ def latest_team_decision(publication):
 
 
 class PendingPublicationSerializer(serializers.ModelSerializer):
+    """A publication waiting for organization review, as the dataspace_manager sees it.
+
+    Carries the ``revision`` the reviewer sends back with their decision, and
+    the rules with their ids and authors, so the reviewer can tell the
+    drafter's rules from any they add (ADR 2026-09-24 §5, SPEED-1285).
+    """
+
     data_product = _DataProductSummarySerializer(read_only=True)
     sovereign_tenant = _SovereignTenantSummarySerializer(read_only=True)
     team_decision = serializers.SerializerMethodField(
@@ -89,6 +105,9 @@ class PendingPublicationSerializer(serializers.ModelSerializer):
             "asset_id",
             "visibility",
             "status",
+            "description",
+            "revision",
+            "rules",
             "published_at",
             "manual_review_required",
             "sovereign_tenant",
@@ -100,6 +119,20 @@ class PendingPublicationSerializer(serializers.ModelSerializer):
     def get_team_decision(self, publication):
         decision = latest_team_decision(publication)
         return _TeamDecisionSerializer(decision).data if decision is not None else None
+
+
+class DecidedPublicationSerializer(PendingPublicationSerializer):
+    """The publication as the organization decision left it, for the decide response.
+
+    The pending row plus what the decision set: ``approved_at`` when the
+    approval made it live (the time the Adapter API serves), and the rulebook's
+    ``dataspace_refusal_reason`` when the dataspace refused it (SPEED-1285
+    review).
+    """
+
+    class Meta(PendingPublicationSerializer.Meta):
+        fields = [*PendingPublicationSerializer.Meta.fields, "approved_at", "dataspace_refusal_reason"]
+        read_only_fields = fields
 
 
 class PublicationApprovalDecisionSerializer(serializers.ModelSerializer):
@@ -116,6 +149,9 @@ class PublicationApprovalDecisionSerializer(serializers.ModelSerializer):
             "reason",
             "comment",
             "publication_revision",
+            "publication_snapshot",
+            "publication_snapshot_digest",
+            "added_rule_ids",
             "decided_by_keycloak_user_id",
             "sovereign_tenant_id_snapshot",
             "sovereign_tenant_org_name_snapshot",
@@ -127,10 +163,10 @@ class PublicationApprovalDecisionSerializer(serializers.ModelSerializer):
 def latest_organization_approval(publication):
     """The organization-stage decision that made the publication live, or None.
 
-    The live list shows when the publication went live (SPEED-1286). SPEED-1285
-    snapshots ``approved_at`` on the publication itself; until then the moment
-    is derived from the approval decision record, which stamps ``decided_at``
-    when the publication moved to ``approved``.
+    The live list shows when the publication went live (SPEED-1286). Since
+    SPEED-1285 that is the publication's own ``approved_at``; this decision's
+    ``decided_at`` is the fallback for a publication approved before the field
+    existed.
     """
     approvals = [
         decision
@@ -154,7 +190,10 @@ class LivePublicationSerializer(serializers.ModelSerializer):
 
     data_product = _DataProductSummarySerializer(read_only=True)
     approved_at = serializers.SerializerMethodField(
-        help_text="When the organization reviewer approved the publication, or null for a legacy row."
+        help_text=(
+            "When the publication went live: its approved_at, the same time the Adapter API serves, or for an "
+            "older row the organization approval's time. Null when neither is recorded."
+        )
     )
 
     class Meta:
@@ -173,8 +212,12 @@ class LivePublicationSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_approved_at(self, publication):
+        # The time connectors are served (SPEED-1285 review), so the screen and
+        # the Adapter API never disagree.
+        if publication.approved_at is not None:
+            return serializers.DateTimeField().to_representation(publication.approved_at)
         decision = latest_organization_approval(publication)
-        return decision.decided_at if decision is not None else None
+        return serializers.DateTimeField().to_representation(decision.decided_at) if decision is not None else None
 
 
 class RevokeRequestSerializer(serializers.Serializer):
@@ -220,20 +263,20 @@ class DataspaceRoleGrantSerializer(serializers.Serializer):
     action = serializers.ChoiceField(choices=ROLE_ACTIONS)
 
 
-class ApprovalDecisionRequestSerializer(serializers.Serializer):
-    decision = serializers.ChoiceField(choices=["approved", "rejected"])
-    reason = serializers.CharField(required=False, allow_blank=True, default="")
-
-    def validate(self, attrs):
-        # A rejection must carry a written reason so it can be shown to the
-        # drafter; an approval may be silent. Decision 3 of the approval
-        # tenant approval authority.
-        if attrs["decision"] == "rejected" and not (attrs.get("reason") or "").strip():
-            raise serializers.ValidationError({"reason": "A reason is required when rejecting a publication."})
-        return attrs
+# Both review stages have the same three outcomes (ADR 2026-09-24 §3).
+REVIEW_DECISIONS = ("approved", "changes_requested", "rejected")
 
 
-TEAM_REVIEW_DECISIONS = ("approved", "changes_requested", "rejected")
+def _require_reason_unless_approved(attrs):
+    """A request for changes or a rejection carries a written reason for the drafter.
+
+    An approval may be silent. The same rule and message at both stages
+    (ADR 2026-09-24 §3).
+    """
+    if attrs["decision"] != "approved" and not (attrs.get("reason") or "").strip():
+        raise serializers.ValidationError(
+            {"reason": "A reason is required when asking for changes or rejecting a publication."}
+        )
 
 
 class TeamReviewDecisionRequestSerializer(serializers.Serializer):
@@ -248,7 +291,7 @@ class TeamReviewDecisionRequestSerializer(serializers.Serializer):
     or rejecting. ``comment`` is for the organization reviewer only.
     """
 
-    decision = serializers.ChoiceField(choices=TEAM_REVIEW_DECISIONS)
+    decision = serializers.ChoiceField(choices=REVIEW_DECISIONS)
     reason = serializers.CharField(required=False, allow_blank=True, default="")
     comment = serializers.CharField(required=False, allow_blank=True, default="")
 
@@ -261,10 +304,7 @@ class TeamReviewDecisionRequestSerializer(serializers.Serializer):
                     for field in unexpected
                 }
             )
-        if attrs["decision"] != "approved" and not (attrs.get("reason") or "").strip():
-            raise serializers.ValidationError(
-                {"reason": "A reason is required when asking for changes or rejecting a publication."}
-            )
+        _require_reason_unless_approved(attrs)
         return attrs
 
 
@@ -273,14 +313,17 @@ class _StrictSerializer(serializers.Serializer):
 
     DRF ignores unknown input keys by default. A rule's body is built into
     the ODRL document served outside the organization, so an undeclared key
-    must answer 400 rather than silently ride along on the wire.
+    must answer 400 rather than silently ride along on the wire. A subclass
+    can say why the key is refused with ``unknown_field_message``.
     """
+
+    unknown_field_message = "Unknown field."
 
     def to_internal_value(self, data):
         if isinstance(data, Mapping):
             unknown = sorted(set(data) - set(self.fields))
             if unknown:
-                raise serializers.ValidationError({key: ["Unknown field."] for key in unknown})
+                raise serializers.ValidationError({key: [self.unknown_field_message] for key in unknown})
         return super().to_internal_value(data)
 
 
@@ -339,6 +382,103 @@ class PublicationRuleSerializer(_StrictSerializer):
 
     def validate(self, attrs):
         attrs["type"] = normalize_rule_type(attrs["type"])
+        return attrs
+
+
+# What a narrowing rule may be: ODRL adds permissions up, so a second
+# permission would widen use. A tighter constraint is written as a prohibition
+# with a constraint (ADR 2026-09-24 §5).
+_NARROWING_RULE_TYPES_MESSAGE = (
+    "The organization reviewer can only add rules that narrow use: a prohibition or an obligation "
+    "(duty). A permission would widen use; write a tighter constraint as a prohibition with a constraint."
+)
+
+
+class NarrowingRuleSerializer(_StrictSerializer):
+    """One rule the organization reviewer adds when approving.
+
+    The drafter's rule shape and vocabulary (``PublicationRuleSerializer``),
+    restricted to the rule types that only narrow use: ``prohibition`` and
+    ``obligation`` (``duty`` is accepted as an alias). A ``permission`` is
+    refused with a 400, and so is an obligation whose action would compel use
+    rather than narrow it: an obligation's action must be one of
+    ``NARROWING_OBLIGATION_ACTIONS``. The rule has no ``id`` and no ``authored_by``: the
+    server gives it a new id and the reviewer as author, so an added rule can
+    never name, and so edit, one of the drafter's rules (ADR §5, SPEED-1285).
+    """
+
+    unknown_field_message = (
+        "An added rule carries only type, action and constraint. It gets a new id and the reviewer "
+        "as its author, and cannot edit an existing rule."
+    )
+
+    type = serializers.ChoiceField(choices=RULE_TYPE_CHOICES)
+    action = serializers.ChoiceField(choices=ACTIONS)
+    constraint = PublicationConstraintSerializer(many=True, required=False, default=list)
+
+    def validate_type(self, value):
+        normalized = normalize_rule_type(value)
+        if normalized == PERMISSION:
+            raise serializers.ValidationError(_NARROWING_RULE_TYPES_MESSAGE)
+        return normalized
+
+    def validate(self, attrs):
+        if attrs["type"] == OBLIGATION and attrs["action"] not in NARROWING_OBLIGATION_ACTIONS:
+            raise serializers.ValidationError(
+                {
+                    "action": (
+                        "An added obligation must only narrow use: its action must be one of "
+                        f"{', '.join(NARROWING_OBLIGATION_ACTIONS)}."
+                    )
+                }
+            )
+        return attrs
+
+
+class OrganizationReviewDecisionRequestSerializer(_StrictSerializer):
+    """A dataspace_manager's decision on a publication in organization review.
+
+    ``decision`` is approve, request changes or reject (ADR 2026-09-24 §3).
+    ``reason`` is shown to the drafter and is required when asking for changes
+    or rejecting, as at the team stage. ``revision`` is the revision the
+    reviewer looked at; the decision only applies to that one.
+
+    ``added_rules`` are narrowing rules, allowed only with ``approved``; an
+    empty list is accepted with any decision, since it adds nothing. The
+    organization reviewer adds rules and never edits or deletes the
+    drafter's: to change one they ask for changes (ADR §5). So the body has no
+    field that edits, removes or replaces a rule or any other publication
+    field, and a body carrying one is refused with a 400.
+    """
+
+    unknown_field_message = (
+        "An organization review carries only decision, reason, revision and added_rules. It cannot edit or "
+        "remove the drafter's rules or change the publication; ask for changes instead."
+    )
+
+    decision = serializers.ChoiceField(choices=REVIEW_DECISIONS)
+    reason = serializers.CharField(required=False, allow_blank=True, default="")
+    revision = serializers.IntegerField(
+        min_value=0,
+        help_text="The publication revision the reviewer looked at. A different current revision answers 409.",
+    )
+    added_rules = NarrowingRuleSerializer(
+        many=True,
+        required=False,
+        help_text=(
+            "Narrowing rules (prohibition or obligation) to add on approval. A non-empty list is only allowed "
+            "with `approved`; an empty list is accepted with any decision."
+        ),
+    )
+
+    def validate(self, attrs):
+        # An empty list adds nothing, so a form that always sends the field
+        # can still ask for changes or reject (SPEED-1285 review).
+        if attrs.get("added_rules") and attrs["decision"] != "approved":
+            raise serializers.ValidationError(
+                {"added_rules": "Rules can only be added when approving. To change the rules, ask for changes."}
+            )
+        _require_reason_unless_approved(attrs)
         return attrs
 
 
@@ -452,6 +592,8 @@ class PublicationDraftSerializer(serializers.ModelSerializer):
             "policy_template_ref",
             "manual_review_required",
             "published_at",
+            "approved_at",
+            "dataspace_refusal_reason",
             "revoked_at",
             "revocation_reason",
             "sovereign_tenant",
@@ -542,6 +684,15 @@ class TeamReviewDecisionResponseSerializer(serializers.Serializer):
     the team-stage decision record. Describes the response for the API docs."""
 
     publication = TeamReviewPublicationSerializer(read_only=True)
+    decision = PublicationApprovalDecisionSerializer(read_only=True)
+
+
+class OrganizationReviewDecisionResponseSerializer(serializers.Serializer):
+    """The answer to an organization decision: the publication as it stands
+    afterwards and the organization-stage decision record. Describes the
+    response for the API docs."""
+
+    publication = DecidedPublicationSerializer(read_only=True)
     decision = PublicationApprovalDecisionSerializer(read_only=True)
 
 

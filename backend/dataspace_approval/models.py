@@ -41,7 +41,8 @@ class PublicationApprovalDecision(models.Model):
     class Decision(models.TextChoices):
         APPROVED = "approved", "Approved"
         # Sends the publication back to its drafter, who edits it and submits
-        # it again as a new revision. The team stage writes it (SPEED-1274).
+        # it again as a new revision. Both stages write it (SPEED-1274,
+        # SPEED-1285).
         CHANGES_REQUESTED = "changes_requested", "Changes requested"
         # A rejection at review is not the same state as a live publication
         # withdrawn later; see DataspacePublication.Status.REJECTED.
@@ -87,6 +88,33 @@ class PublicationApprovalDecision(models.Model):
         help_text=(
             "The DataspacePublication.revision this decision was made on. 0 only on decisions "
             "recorded before revisions existed; every new decision stores the revision it decided."
+        ),
+    )
+
+    # What was decided, captured once by ``decisions.record_decision``: the
+    # revision, description, visibility, rules with their authors and the built
+    # policy, so a later edit can never rewrite what a reviewer saw or approved
+    # (ADR §5, SPEED-1285). The digest is the SHA-256 of its canonical JSON.
+    publication_snapshot = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text=(
+            "What this decision decided: revision, description, visibility, rules with authors and "
+            "the built ODRL policy. Empty only on decisions recorded before snapshots existed."
+        ),
+    )
+    publication_snapshot_digest = models.CharField(
+        max_length=64,
+        blank=True,
+        default="",
+        help_text="SHA-256 (hex) of the canonical JSON of publication_snapshot.",
+    )
+    added_rule_ids = models.JSONField(
+        default=list,
+        blank=True,
+        help_text=(
+            "Ids of the narrowing rules the organization reviewer added with this approval "
+            "(ADR §5). Empty for every other decision."
         ),
     )
 

@@ -19,7 +19,8 @@ from rest_framework.views import APIView
 from core.permissions import IsKeycloakAuthenticated
 from data_product.models import DataProduct
 from dataspace.models import DataspaceAccessRequest, DataspacePublication, DataspaceTransfer
-from dataspace.policy_rules import build_policy_content, stamp_rules
+from dataspace.policy_rules import RULE_TYPES, build_policy_content, stamp_rules
+from dataspace.rulebook import check_against_rulebook
 from tenant_mgmt.models import SovereignTenant
 from utils.audit_logger import audit_logger
 from utils.keycloak_auth import (
@@ -33,6 +34,7 @@ from utils.keycloak_auth import (
 
 from . import activity
 from .dataspaces import configured_dataspaces, is_known_dataspace
+from .decisions import record_decision
 from .models import PublicationApprovalDecision
 
 # DATASPACE_MANAGER_ROLE is not used here; it stays importable from views for
@@ -52,13 +54,15 @@ from .permissions import tenant_scope_q as _tenant_scope_q  # noqa: F401
 from .serializers import (
     DATASPACE_ROLE_CHOICES,
     AccessRequestDecisionSerializer,
-    ApprovalDecisionRequestSerializer,
     DataspaceActivityPageSerializer,
     DataspaceRoleGrantSerializer,
     DataspaceTransferPageSerializer,
     DataspaceTransferSerializer,
+    DecidedPublicationSerializer,
     LivePublicationSerializer,
     ManualReviewToggleSerializer,
+    OrganizationReviewDecisionRequestSerializer,
+    OrganizationReviewDecisionResponseSerializer,
     PendingPublicationSerializer,
     PublicationApprovalDecisionSerializer,
     PublicationDraftCreateSerializer,
@@ -84,13 +88,17 @@ ACTION_TYPE = PublicationApprovalDecision.ActionType.DATASPACE_PUBLICATION_APPRO
 # organization admin"). A platform privilege does not grant this either.
 ORGANIZATION_ADMIN_ROLE = "organization_admin"
 
+# Organization review (ADR 2026-09-24 §3). An approval goes on to the rulebook
+# check, which may still end it in dataspace_refused (``_apply_rulebook_check``).
 _DECISION_TO_STATUS = {
     PublicationApprovalDecision.Decision.APPROVED: DataspacePublication.Status.APPROVED,
+    PublicationApprovalDecision.Decision.CHANGES_REQUESTED: DataspacePublication.Status.CHANGES_REQUESTED,
     PublicationApprovalDecision.Decision.REJECTED: DataspacePublication.Status.REJECTED,
 }
 
 _EVENT_TYPE_FOR_DECISION = {
     PublicationApprovalDecision.Decision.APPROVED: "DATASPACE_PUBLICATION_APPROVED",
+    PublicationApprovalDecision.Decision.CHANGES_REQUESTED: "DATASPACE_PUBLICATION_CHANGES_REQUESTED",
     PublicationApprovalDecision.Decision.REJECTED: "DATASPACE_PUBLICATION_REJECTED",
 }
 
@@ -201,6 +209,20 @@ class PendingApprovalsView(APIView):
     permission_classes = [IsKeycloakAuthenticated, IsTenantDataspaceManager]
     keycloak_scopes = {"GET": "dataspace-publication:read"}
 
+    @swagger_auto_schema(
+        operation_summary="List the publications waiting for organization review",
+        tags=["Dataspace"],
+        operation_description=(
+            "Returns the publications in `pending_approval` of the tenants the caller belongs to, "
+            "when the caller holds `dataspace_manager`. Each row carries the `revision` to send "
+            "back with the decision, the description, the rules with their ids and authors, and "
+            "the team decision on this revision, if any."
+        ),
+        responses={
+            200: openapi.Response("Publications awaiting organization review", PendingPublicationSerializer(many=True)),
+            403: "Caller does not hold dataspace_manager",
+        },
+    )
     def get(self, request):
         keycloak_user_id = get_current_user_id(request)
         if not keycloak_user_id:
@@ -226,6 +248,13 @@ class PendingApprovalsView(APIView):
 class DecideApprovalView(APIView):
     """Records a ``dataspace_manager``'s binding decision on a pending publication.
 
+    Organization review has three outcomes (ADR 2026-09-24 §3): approve, which
+    leads to the rulebook check and then live; request changes, back to the
+    drafter; and reject. An approval may add rules that only narrow use; the
+    reviewer never edits or deletes the drafter's rules (§5). Each decision
+    applies to the revision the reviewer saw, sent back as ``revision``, and
+    keeps a snapshot of what it decided (SPEED-1285).
+
     The caller must hold the ``dataspace_manager`` role and belong to the
     publication's tenant group. The publication is looked up *within the
     caller's tenants*, so a manager of tenant A receives the same 404 for a
@@ -237,7 +266,7 @@ class DecideApprovalView(APIView):
     permission_classes = [IsKeycloakAuthenticated, IsTenantDataspaceManager]
     keycloak_scopes = {"POST": "dataspace-publication:approve"}
 
-    def _audit_denied(self, publication, keycloak_user_id, *, reason):
+    def _audit_denied(self, publication, keycloak_user_id, *, reason, **extra):
         if publication is None:
             return
         audit_logger.log_event(
@@ -250,9 +279,52 @@ class DecideApprovalView(APIView):
                 "dataspace_id": publication.dataspace_id,
                 "revision": publication.revision,
                 "sovereign_tenant_id": str(publication.sovereign_tenant_id or ""),
+                **extra,
             },
         )
 
+    @swagger_auto_schema(
+        operation_summary="Decide a publication in organization review",
+        tags=["Dataspace"],
+        operation_description=(
+            "The tenant's `dataspace_manager` approves the publication, asks for changes "
+            "(`changes_requested`, back to the drafter) or rejects it (`rejected`). `revision` is "
+            "required: the revision the reviewer looked at. If the publication has moved on to "
+            "another revision, or another decision got there first, the answer is 409 and nothing "
+            "is written. `reason` is required for `changes_requested` and `rejected` and is shown "
+            "to the drafter. With `approved` the reviewer may send `added_rules`: prohibitions or "
+            "obligations (`duty` is accepted) that only narrow use; an obligation's action must be "
+            "`delete`, `inform`, `attribute` or `anonymize`. Each gets a new id and the reviewer as "
+            "its author and is appended after the drafter's rules, which never change; a "
+            "`permission`, another obligation action, or non-empty `added_rules` with another decision "
+            "answers 400. The body cannot "
+            "edit or remove an existing rule or change any other publication field (400): to "
+            "change one, ask for changes. An approval then passes the dataspace rulebook check "
+            "and goes live (`approved`, with `approved_at`). The product's served metadata (title, "
+            "description, version, keywords, theme and output-port data contracts) is frozen at "
+            "that moment: the Adapter API serves and transfers from the approved copy. "
+            "`dataspace_refused` is reserved for "
+            "a refusal by that check and is not reachable yet. The caller must be neither the "
+            "drafter nor the team reviewer of this revision (403, audited). Status flow: `draft` "
+            "→ (`pending_team_review` →) `pending_approval` → `approved` (live) / "
+            "`dataspace_refused` (reserved) / `rejected` / `changes_requested` → back to the "
+            "drafter → submit again."
+        ),
+        request_body=OrganizationReviewDecisionRequestSerializer,
+        responses={
+            200: openapi.Response("Decision recorded", OrganizationReviewDecisionResponseSerializer),
+            400: (
+                "Missing revision or reason, unknown decision, a permission or added_rules with a decision "
+                "other than approved, or a field that edits the publication"
+            ),
+            403: "Caller does not hold dataspace_manager, drafted the publication, or made its team decision",
+            404: "Publication not found in the caller's tenants",
+            409: (
+                "Publication is not pending approval, is at another revision than the one sent, was decided "
+                "concurrently, or another publication of the product is already open or live in the dataspace"
+            ),
+        },
+    )
     def post(self, request, publication_id):
         keycloak_user_id = get_current_user_id(request)
         if not keycloak_user_id:
@@ -309,54 +381,99 @@ class DecideApprovalView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        # A withdrawn publication is terminal (SPEED-1286): nothing decides it
-        # again, and the answer is the 409 every other act on a revoked
-        # publication gets, not the 400 of an already-decided one.
+        # A revoked publication is terminal (SPEED-1286): nothing decides it
+        # again, and the answer says so rather than the generic one below.
         if publication.status == DataspacePublication.Status.REVOKED:
             return Response(
                 {"error": "Publication has been revoked."},
                 status=status.HTTP_409_CONFLICT,
             )
 
+        # 409 like the team stage: the publication exists and is the caller's
+        # to see, it is just not waiting for this decision any more.
         if publication.status != DataspacePublication.Status.PENDING_APPROVAL:
             return Response(
                 {"error": "Publication is not pending approval."},
-                status=status.HTTP_400_BAD_REQUEST,
+                status=status.HTTP_409_CONFLICT,
             )
 
-        body = ApprovalDecisionRequestSerializer(data=request.data)
+        body = OrganizationReviewDecisionRequestSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         decision = body.validated_data["decision"]
         reason = body.validated_data["reason"].strip()
+        seen_revision = body.validated_data["revision"]
+
+        # An approval applies to the version the reviewer looked at (ADR §5).
+        if seen_revision != publication.revision:
+            self._audit_denied(publication, keycloak_user_id, reason="stale_revision", seen_revision=seen_revision)
+            return Response(
+                {
+                    "error": (
+                        f"You reviewed revision {seen_revision}, but the publication is now at revision "
+                        f"{publication.revision}. Review the current revision and decide again."
+                    )
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        # The reviewer's narrowing rules: a new id each, the reviewer as author,
+        # appended after the drafter's, which are kept exactly as they are.
+        added_rules = stamp_rules(body.validated_data.get("added_rules") or [], keycloak_user_id)
+        added_rule_ids = [rule["id"] for rule in added_rules]
+        if added_rules and _policy_not_built_from_rules(publication):
+            return Response({"error": _POLICY_NOT_BUILT_FROM_RULES}, status=status.HTTP_409_CONFLICT)
 
         tenant = publication.sovereign_tenant
+        new_status = _DECISION_TO_STATUS[decision]
+        moved_fields = {"status": new_status}
+        if added_rules:
+            publication.rules = [*(publication.rules or []), *added_rules]
+            _rebuild_policy_content(publication)
+            moved_fields.update(rules=publication.rules, policy_content=publication.policy_content)
 
+        rulebook = None
         try:
             with transaction.atomic():
-                publication.status = _DECISION_TO_STATUS[decision]
-                publication.save(update_fields=["status"])
+                # Move the publication only if it is still pending approval *at
+                # the revision the reviewer saw*, the team stage's pattern: a
+                # concurrent decision, or a request for changes followed by a
+                # resubmit, must not have this decision applied to a version it
+                # never reviewed. The drafter cannot edit while it is pending,
+                # so the rules read above are the rules of that revision.
+                moved = DataspacePublication.objects.filter(
+                    pk=publication.pk,
+                    status=DataspacePublication.Status.PENDING_APPROVAL,
+                    revision=seen_revision,
+                ).update(**moved_fields)
+                if not moved:
+                    return Response(
+                        {"error": "Publication is no longer pending approval at this revision."},
+                        status=status.HTTP_409_CONFLICT,
+                    )
+                publication.status = new_status
 
-                decision_record = PublicationApprovalDecision.objects.create(
-                    publication=publication,
-                    action_type=ACTION_TYPE,
+                decision_record = record_decision(
+                    publication,
                     # This endpoint is the organization-review stage; the team
                     # stage has its own endpoint (ADR §3).
                     stage=PublicationApprovalDecision.Stage.ORGANIZATION,
                     decision=decision,
                     reason=reason,
-                    # An approval applies to a specific version (ADR §5).
-                    publication_revision=publication.revision,
-                    publication_asset_id_snapshot=publication.asset_id,
-                    publication_dataspace_id_snapshot=publication.dataspace_id,
-                    decided_by_keycloak_user_id=keycloak_user_id,
-                    sovereign_tenant_id_snapshot=tenant.id,
-                    sovereign_tenant_org_name_snapshot=tenant.org_name,
+                    decided_by=keycloak_user_id,
+                    tenant=tenant,
+                    added_rule_ids=added_rule_ids,
                 )
+
+                if decision == PublicationApprovalDecision.Decision.APPROVED:
+                    rulebook = _apply_rulebook_check(
+                        publication, approved_metadata=decision_record.publication_snapshot["data_product"]
+                    )
         except IntegrityError:
-            return Response(
-                {"error": "Publication has already been decided."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            # The product already has another open or live publication in this
+            # dataspace. A live offer is changed by revoking it and creating a
+            # new publication, which gets a new asset id and so a new policy URN
+            # (Adapter API §3.3).
+            return Response({"error": _ANOTHER_PUBLICATION_IS_OPEN}, status=status.HTTP_409_CONFLICT)
 
         audit_logger.log_event(
             event_type=_EVENT_TYPE_FOR_DECISION[decision],
@@ -370,16 +487,81 @@ class DecideApprovalView(APIView):
                 "sovereign_tenant_id": str(tenant.id),
                 "decided_by": keycloak_user_id,
                 "action_type": ACTION_TYPE,
+                "stage": PublicationApprovalDecision.Stage.ORGANIZATION,
+                "revision": publication.revision,
                 "reason": reason,
+                "added_rule_ids": added_rule_ids,
+                "snapshot_digest": decision_record.publication_snapshot_digest,
             },
         )
+        if rulebook is not None:
+            _audit_publication_event(
+                "DATASPACE_PUBLICATION_RULEBOOK_CHECKED",
+                publication,
+                keycloak_user_id,
+                tenant=tenant,
+                outcome="passed" if rulebook.passed is True else "refused",
+                refusal_reason=publication.dataspace_refusal_reason,
+            )
 
         return Response(
             {
-                "publication": PendingPublicationSerializer(publication).data,
+                "publication": DecidedPublicationSerializer(publication).data,
                 "decision": PublicationApprovalDecisionSerializer(decision_record).data,
             }
         )
+
+
+_RULEBOOK_GAVE_NO_VERDICT = "The rulebook check did not confirm that the publication may go live."
+
+
+def _apply_rulebook_check(publication, *, approved_metadata):
+    """Run the dataspace rulebook check on a just-approved publication and apply its outcome.
+
+    Called inside the decision's transaction, after the approval is recorded.
+    Passed: the publication goes live, ``approved_at`` is set and
+    ``approved_metadata`` (the product metadata the approval recorded in its
+    snapshot) becomes what the Adapter API serves and transfers from. Anything
+    other than an explicit pass (a refusal, or a future "unknown") keeps it
+    offline: it ends in ``dataspace_refused`` with the machine reason, and the
+    approval decision row stays as it is, so a colleague's approval and a
+    dataspace refusal stay distinct (ADR 2026-09-24 §3). The check is a stub
+    that always passes until the connector's exists (``dataspace.rulebook``).
+    """
+    outcome = check_against_rulebook(publication)
+    if outcome.passed is True:
+        publication.approved_at = timezone.now()
+        publication.approved_metadata = approved_metadata
+        publication.save(update_fields=["approved_at", "approved_metadata"])
+    else:
+        publication.status = DataspacePublication.Status.DATASPACE_REFUSED
+        publication.dataspace_refusal_reason = outcome.reason or _RULEBOOK_GAVE_NO_VERDICT
+        publication.save(update_fields=["status", "dataspace_refusal_reason"])
+    return outcome
+
+
+_POLICY_NOT_BUILT_FROM_RULES = (
+    "This publication's policy was not written as structured rules, so rules cannot be added to it. "
+    "Ask for changes so the drafter rewrites it as rules."
+)
+
+_ANOTHER_PUBLICATION_IS_OPEN = (
+    "Another publication of this data product is already open or live in this dataspace. To change a "
+    "live offer, revoke it and create a new publication."
+)
+
+
+def _policy_not_built_from_rules(publication):
+    """True when the stored policy carries rules the structured ``rules`` do not.
+
+    Publications made before structured rules (SPEED-1267) can hold a policy
+    with no ``rules`` behind it. Rebuilding that policy from the added rules
+    alone would silently drop the drafter's terms, so rules are not added to it.
+    """
+    if publication.rules:
+        return False
+    policy = publication.policy_content or {}
+    return any(policy.get(rule_type) for rule_type in RULE_TYPES)
 
 
 _PAGE = 100
@@ -1026,6 +1208,7 @@ _NON_DRAFT_STATUSES = (
     DataspacePublication.Status.CHANGES_REQUESTED,
     DataspacePublication.Status.PENDING_APPROVAL,
     DataspacePublication.Status.APPROVED,
+    DataspacePublication.Status.DATASPACE_REFUSED,
     DataspacePublication.Status.REJECTED,
     DataspacePublication.Status.REVOKED,
     DataspacePublication.Status.WITHDRAWN,
@@ -1041,7 +1224,8 @@ _EDITABLE_STATUSES = (
 
 # The drafter may take back a submitted publication while it is still inside
 # the Prepare tier, which the ADR calls internal and reversible (ADR 2026-09-24
-# §3): waiting for the team's decision, or sent back by it. Both statuses are
+# §3): waiting for the team's decision, or sent back by a reviewer (the team's
+# or, since SPEED-1285, the organization's). Both statuses are
 # open, and nobody but the drafter can move them on (only the team admin
 # decides, only pending_team_review, and never when the team has no recorded
 # admin), so without this a drafter who walks away blocks the
@@ -1551,8 +1735,10 @@ class PublicationDraftsView(APIView):
             "Creates a draft for one of the caller's own team's data products. The "
             "drafter and tenant come from the token; body values for them are ignored. "
             "Status flow: `draft` → (`pending_team_review` →) `pending_approval` → "
-            "`approved` / `rejected`. A team review that asks for changes sends it to "
-            "`changes_requested`; the drafter edits it and submits it again. While it is in "
+            "`approved` (live) / `dataspace_refused` (reserved) / `rejected` / "
+            "`changes_requested` → back to the drafter. A team or organization review that asks "
+            "for changes sends it to `changes_requested`; the drafter edits it and submits it "
+            "again. While it is in "
             "`pending_team_review` or `changes_requested` the drafter can withdraw it "
             "(`withdrawn`), which frees the product and dataspace for a new draft. A live "
             "publication can be revoked (`approved` → `revoked`); `revoked` is terminal — "
@@ -1585,9 +1771,11 @@ class PublicationDraftsView(APIView):
         except PublishEligibilityError as exc:
             return Response({"error": exc.detail}, status=exc.status_code)
 
-        # One open publication per product and dataspace: without versioned
-        # approval (SPEED-1259) a second one could only collide at decision
-        # time with the unique-approved constraint.
+        # One open publication per product and dataspace. A live publication is
+        # never superseded in place (SPEED-1285): to change a live offer the
+        # publisher revokes it and creates a new publication, with a new asset
+        # id and so a new policy URN. A second open one would only collide at
+        # decision time with the open-publication constraint.
         if _has_open_publication(
             data_product=product,
             dataspace_id=body.validated_data["dataspace_id"],
@@ -1679,7 +1867,7 @@ class PublicationDraftDetailView(APIView):
         tags=["Dataspace"],
         operation_description=(
             "Edits a publication's metadata and rules. Only the drafter may edit, and only "
-            "while the publication is a `draft` or a team reviewer has requested changes "
+            "while the publication is a `draft` or a reviewer has requested changes "
             "(`changes_requested`); otherwise 409. Eligibility of the data product is "
             "re-checked."
         ),
@@ -1746,7 +1934,7 @@ class PublicationDraftDetailView(APIView):
 
             update_fields = []
             if "rules" in update:
-                publication.rules = stamp_rules(update["rules"], keycloak_user_id)
+                publication.rules = stamp_rules(update["rules"], keycloak_user_id, existing=publication.rules)
                 update_fields.append("rules")
             for field in ("dataspace_id", "visibility", "description", "policy_template_ref", "manual_review_required"):
                 if field in update:
@@ -1831,8 +2019,8 @@ class SubmitPublicationView(APIView):
         operation_summary="Submit a publication draft",
         tags=["Dataspace"],
         operation_description=(
-            "Submits the caller's own `draft`, or a publication whose team review asked for "
-            "changes (`changes_requested`), and increments its `revision`. With team review "
+            "Submits the caller's own `draft`, or a publication whose team or organization review "
+            "asked for changes (`changes_requested`), and increments its `revision`. With team review "
             "on (the tenant's default) it moves to `pending_team_review`, where the owning "
             "team's admin approves it, asks for changes or rejects it; otherwise it moves "
             "straight to `pending_approval`, the organization reviewer's pending approvals. "
@@ -1841,8 +2029,9 @@ class SubmitPublicationView(APIView):
             "review on and no recorded admin on the product's team, nobody could decide it, so "
             "the submit answers 409 and the publication stays with the drafter. "
             "Status flow: `draft` → (`pending_team_review` →) `pending_approval` → "
-            "`approved` / `rejected`, with `changes_requested` → back to the drafter → submit "
-            "again. While in `pending_team_review` or `changes_requested` the drafter can "
+            "`approved` (live) / `dataspace_refused` (reserved) / `rejected` / "
+            "`changes_requested` → back to the drafter → submit again. While in "
+            "`pending_team_review` or `changes_requested` the drafter can "
             "withdraw it (`withdrawn`). A live publication can be revoked (`approved` → "
             "`revoked`); `revoked` is terminal — to change a live offer, revoke it and publish "
             "a new one (SPEED-1286). Any other status answers 409."
@@ -2220,8 +2409,9 @@ class DecideTeamReviewView(APIView):
             "`comment` is optional and only for the organization reviewer. The body carries no "
             "rule or metadata field: one that does answers 400. The caller must not be the "
             "publication's drafter (403, audited). Status flow: `draft` → "
-            "(`pending_team_review` →) `pending_approval` → `approved` / `rejected`, with "
-            "`changes_requested` → back to the drafter → submit again."
+            "(`pending_team_review` →) `pending_approval` → `approved` (live) / "
+            "`dataspace_refused` (reserved) / `rejected` / `changes_requested` → back to the "
+            "drafter → submit again."
         ),
         request_body=TeamReviewDecisionRequestSerializer,
         responses={
@@ -2292,19 +2482,14 @@ class DecideTeamReviewView(APIView):
             ).update(status=new_status)
             decision_record = None
             if moved:
-                decision_record = PublicationApprovalDecision.objects.create(
-                    publication=publication,
-                    action_type=ACTION_TYPE,
+                decision_record = record_decision(
+                    publication,
                     stage=PublicationApprovalDecision.Stage.TEAM,
                     decision=decision,
                     reason=reason,
                     comment=comment,
-                    publication_revision=publication.revision,
-                    publication_asset_id_snapshot=publication.asset_id,
-                    publication_dataspace_id_snapshot=publication.dataspace_id,
-                    decided_by_keycloak_user_id=reviewer.user_id,
-                    sovereign_tenant_id_snapshot=tenant.id,
-                    sovereign_tenant_org_name_snapshot=tenant.org_name,
+                    decided_by=reviewer.user_id,
+                    tenant=tenant,
                 )
 
         if decision_record is None:

@@ -150,6 +150,33 @@ DEVELOPMENT_MODE = env.bool("DEVELOPMENT_MODE", True)
 DEBUG = env.bool("DEBUG", False)
 
 
+def _refuse_local_only_transfer_settings(debug, allow_insecure, private_hosts):
+    """Refuse the two local-only data delivery settings when the platform runs in production.
+
+    They switch off the rules that keep a shared data product from being sent to a plain ``http`` address or to
+    an internal one. A laptop or a test deployment runs with ``DEBUG`` on and keeps them for the local demo;
+    anywhere else the platform refuses to start, so no deployment file can quietly open an unsafe route.
+    """
+    if debug:
+        return
+    refused = []
+    if allow_insecure:
+        refused.append("DATASPACE_TRANSFER_ALLOW_INSECURE_TARGETS (data could be sent to a plain http address)")
+    if private_hosts:
+        refused.append("DATASPACE_TRANSFER_PRIVATE_TARGET_HOSTS (data could be sent to internal addresses)")
+    if refused:
+        raise ImproperlyConfigured(
+            "These settings are for a local demo only and are refused when the platform runs in production: "
+            + "; ".join(refused)
+            + ". Remove them from the deployment, or run a local or test deployment with DEBUG on."
+        )
+
+
+_refuse_local_only_transfer_settings(
+    DEBUG, DATASPACE_TRANSFER_ALLOW_INSECURE_TARGETS, DATASPACE_TRANSFER_PRIVATE_TARGET_HOSTS
+)
+
+
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[])
 
 CORS_ORIGIN_WHITELIST = env.list(

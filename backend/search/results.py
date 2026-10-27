@@ -39,6 +39,7 @@ from keycloak.exceptions import KeycloakError
 
 from core.roles import UserRole
 from core.search_providers import CANDIDATE_BOUND, Candidate
+from data_contract import visibility as contract_visibility
 from data_contract.models import DataContract
 from data_product.models import DataProduct
 from organization.directory import organizations
@@ -368,40 +369,26 @@ def _contract_owner(contract: DataContract) -> Optional[dict]:
     return None
 
 
-def _consumable_contract_ids(caller: Caller, owners: Dict[str, str]) -> Set[str]:
-    """Contracts referenced by a product the caller may consume, from any of its output ports.
+def _consumable_contract_ids(caller: Caller, contract_ids: Iterable[str]) -> Set[str]:
+    """The contracts among ``contract_ids`` the caller reaches through a product they may consume.
 
-    The caller's product scopes already say who may consume: the owner, the
-    owning team and an approved requester. A reference counts only when the
-    product's owner is also the contract's owner (``owners``: contract id to
-    owner id), so a reference planted before SPEED-920 grants nothing. Fails
-    closed: an unreadable product or port grants nothing.
+    Decided by ``data_contract.visibility``, the rule the contract API applies
+    (SPEED-902, SPEED-1511), so search and the contract views cannot drift
+    apart. Fails closed: an error grants nothing.
     """
-    product_ids = [product_id for product_id, held in caller.scopes.items() if held & CONSUMABLE_SCOPES]
-    if not product_ids:
+    wanted = {str(contract_id).lower() for contract_id in contract_ids}
+    if not wanted:
         return set()
-    contracts = set()
     try:
-        products = DataProduct.objects.filter(id__in=product_ids).only("output_ports", "team")
-        for product in products:
-            try:
-                product_owner = str(product.owner_id).lower()
-            except Exception:
-                continue
-            ports = product.output_ports if isinstance(product.output_ports, list) else []
-            for port in ports:
-                contract_id = str(port.get("dataContractId") or "").lower() if isinstance(port, dict) else ""
-                if contract_id and owners.get(contract_id) == product_owner:
-                    contracts.add(contract_id)
+        reached = contract_visibility.contract_ids_through_products(caller.scopes, only=wanted)
     except Exception as exc:
         logger.warning("Could not resolve the contracts behind the caller's products: %s", type(exc).__name__)
         return set()
-    return contracts
+    return {str(contract_id).lower() for contract_id in reached}
 
 
 def contract_outcome(contract: DataContract, caller: Caller, approved_contract_ids: Set[str]) -> Optional[str]:
-    owner = _contract_owner(contract)
-    if owner and owner["id"] and owner["id"] == caller.id:
+    if caller.id and contract_visibility.is_owner(contract, caller.id):
         return CONSUMABLE
     return CONSUMABLE if contract.status == "active" and str(contract.id).lower() in approved_contract_ids else None
 
@@ -719,12 +706,11 @@ def build(
     products = _rows(DataProduct.objects.select_related("domain").prefetch_related("tags"), ids["data_product"])
     contracts = _rows(DataContract.objects.all(), ids["data_contract"])
     # Resolved once per call, and only when a contract of someone else could be shown.
-    # Ids compared lower-case: the same UUID may be stored in either case.
-    others = {
-        str(contract.id).lower(): str((_contract_owner(contract) or {}).get("id") or "").lower()
+    others = [
+        contract.id
         for contract in contracts.values()
-        if contract.status == "active" and (_contract_owner(contract) or {}).get("id") != caller.id
-    }
+        if contract.status == "active" and not contract_visibility.is_owner(contract, caller.id)
+    ]
     approved_contract_ids = (
         _consumable_contract_ids(caller, others) if others and caller.may_list("data_contract") else set()
     )

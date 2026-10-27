@@ -10,8 +10,6 @@ be completed grants nothing.
 import logging
 import uuid
 
-from django.core.exceptions import ValidationError
-
 from data_contract.models import DataContract
 from data_product.models import DataProduct
 from utils.keycloak_auth import DataProductScope, get_user_dp_permissions, retrieve_current_user_id
@@ -38,10 +36,16 @@ def contract_owner_id(data_contract):
 
     Returns ``None`` when the team data is missing or malformed, which callers
     must treat as "cannot establish ownership", not as "no owner, so anyone".
+    An entry that is not a member record is skipped rather than hiding the
+    owner listed after it.
     """
     try:
-        return next(member.get("userID") for member in data_contract.team if member.get("role") == "owner")
-    except (StopIteration, TypeError, AttributeError):
+        return next(
+            member.get("userID")
+            for member in data_contract.team
+            if isinstance(member, dict) and member.get("role") == "owner"
+        )
+    except (StopIteration, TypeError):
         return None
 
 
@@ -57,6 +61,11 @@ def _same_id(first, second) -> bool:
     return bool(first) and bool(second) and str(first).strip().lower() == str(second).strip().lower()
 
 
+def is_owner(data_contract, user_id) -> bool:
+    """Whether ``user_id`` owns the data contract. Ids compare case-insensitively; no owner means no."""
+    return _same_id(contract_owner_id(data_contract), user_id)
+
+
 def _owned_contract_ids(user_id) -> set:
     # Ids are compared case-insensitively, as on the product side
     candidates = DataContract.objects.filter(team__icontains=str(user_id)).only("id", "team")
@@ -68,20 +77,36 @@ def _contract_ids_through_products(request, only=None) -> dict:
 
     ``only`` limits the answer to these data contract ids. ``TEAM`` wins when both apply.
     """
+    return contract_ids_through_products(
+        {permission.id: permission.scopes for permission in get_user_dp_permissions(request)}, only=only
+    )
+
+
+def contract_ids_through_products(product_scopes, only=None) -> dict:
+    """The same, from the scopes the caller holds per product (product id to scopes).
+
+    For callers that already hold those scopes, such as global search, so they
+    apply this rule rather than a copy of it.
+    """
     held = {
-        str(permission.id).lower(): set(permission.scopes)
-        for permission in get_user_dp_permissions(request)
-        if set(permission.scopes) & READ_SCOPES and _is_uuid(permission.id)
+        str(product_id).lower(): set(scopes)
+        for product_id, scopes in product_scopes.items()
+        if set(scopes) & READ_SCOPES and _is_uuid(product_id)
     }
     if not held:
         return {}
+    if only is not None:
+        only = {str(contract_id).strip().lower() for contract_id in only}
 
     # Data contract id to {product owner: access}, for the products that name it.
     references = {}
     for product in DataProduct.objects.filter(id__in=list(held)).only("output_ports", "team"):
         try:
             product_owner = str(product.owner_id).lower()
-        except ValidationError:
+        except Exception:
+            # A product whose team cannot be read grants nothing, but does not
+            # take the caller's other products down with it.
+            logger.warning("Skipping data product %s: its owner cannot be read", product.id)
             continue
         access = TEAM if held.get(str(product.id), set()) & TEAM_SCOPES else GRANTED
         ports = product.output_ports if isinstance(product.output_ports, list) else []

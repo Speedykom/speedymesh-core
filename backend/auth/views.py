@@ -363,6 +363,17 @@ class Logout(APIView):
                 logger.warning("logout: hop proxy session revocation failed for %s: %s", username, e)
 
             try:
+                # A user who is queued and logs out never comes back to claim
+                # their entry. Left at the queue tail it refuses every later
+                # login while a slot is free, so drop it (and any in-flight
+                # checkout claim) with the rest of the user's workspace state.
+                label = manager.hop_instance_label(username)
+                redis_client_for_hop.lrem(manager.QUEUE_NAME, 0, label)
+                redis_client_for_hop.lrem(manager.QUEUE_PROCESSING_NAME, 0, label)
+            except Exception as e:
+                logger.warning("logout: hop waiting-queue cleanup failed for %s: %s", username, e)
+
+            try:
                 client = manager.get_client()
                 label = manager.hop_instance_label(username)
                 for container in manager.list_hop_containers(client):

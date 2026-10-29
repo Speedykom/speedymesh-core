@@ -53,10 +53,14 @@ export const hopAuthApi = createApi({
   reducerPath: 'hopAuthApi',
   baseQuery: fetchBaseQuery({ baseUrl: `/hop/` }),
   endpoints: (builder) => ({
-    logoutFromHop: builder.mutation<void, void>({
+    logoutFromHop: builder.mutation<string, void>({
       query: () => ({
         url: '/?logout=true',
         method: 'GET',
+        // Hop answers a successful logout with the plain text "Successfully
+        // logged out!" (hop/keycloak/index.jsp). Read as JSON, that success
+        // comes back as a PARSING_ERROR.
+        responseHandler: 'text',
       }),
     }),
   }),

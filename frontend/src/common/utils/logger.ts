@@ -8,6 +8,7 @@ const logEvents = [
   'Hop logout failed',
   'Invalid navigation item dropped',
   'Keycloak sign-in failed',
+  'Logout failed',
   'Notification clear failed',
   'Notification mark-all-read failed',
   'Notification mark-read failed',

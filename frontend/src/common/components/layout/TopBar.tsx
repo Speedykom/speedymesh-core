@@ -45,7 +45,7 @@ import { TourTooltip } from '@/common/components/tour/TourTooltip';
 import Breadcrumbs from '@/common/components/ui/Breadcrumbs';
 import { reportGlobalError } from '@/common/utils/globalNotificationStore';
 import NotificationPopup from './NotificationPopup';
-import { errorMetadata, logger } from '@/common/utils/logger';
+import { runLogout } from '@/modules/auth/logout';
 import {
   useGetNotificationsQuery,
   useGetUnreadCountQuery,
@@ -174,22 +174,15 @@ export default function TopBar({ showSidebarToggle = true }: TopBarProps) {
   ];
 
   const handleLogout = async () => {
-    logout()
-      .then(() => {
-        return logoutFromHop().catch((error) => {
-          logger.warn('Hop logout failed', errorMetadata(error));
-        });
-      })
-      .then(() => {
-        dispatch(clearCredentials());
-        router.push('/');
-      })
-      .catch(() => {
-        reportGlobalError(
-          'logout-failed',
-          t('user.profile.somethingWentWrong')
-        );
-      });
+    const outcome = await runLogout({ logout, logoutFromHop });
+    if (outcome === 'logout-failed') {
+      // Stay signed in so the user can try again; clearing the credentials
+      // here would hide that the session was never ended on the server.
+      reportGlobalError('logout-failed', t('user.profile.somethingWentWrong'));
+      return;
+    }
+    dispatch(clearCredentials());
+    router.push('/');
   };
 
   const changeLanguage = (lng: string) => {

@@ -484,7 +484,12 @@ def _legacy_datalens_closed_response():
 
 
 class DataLensAvailableProductsView(APIView):
-    """Return the caller's live DataLens product catalogue using signed-token auth."""
+    """Return the caller's live DataLens product catalogue using signed-token auth.
+
+    The signed token names both the username to exchange and the stable user id
+    that exchange must answer for, so a username that resolves to another user
+    cannot capture the permission check.
+    """
 
     permission_classes = [AllowAny]
     authentication_classes = []
@@ -504,7 +509,7 @@ class DataLensAvailableProductsView(APIView):
         try:
             token = request.headers.get("X-SpeedyMesh-DataLens-Token", "")
             payload = verify_datalens_catalogue_token(token, _get_datalens_session_secret())
-            permissions = get_datalens_product_permissions(payload["username"])
+            permissions = get_datalens_product_permissions(payload["username"], expected_sub=payload["user_id"])
             products = build_datalens_product_catalogue(permissions)
             return Response({"data_products": products}, status=status.HTTP_200_OK)
         except DataLensPublishError as exc:

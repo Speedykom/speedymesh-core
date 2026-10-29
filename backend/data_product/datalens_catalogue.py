@@ -12,7 +12,12 @@ from uuid import UUID
 from django.core.exceptions import ValidationError
 from keycloak.exceptions import KeycloakPostError
 
-from core.keycloak_impersonation import get_auth_token, release_auth_token, unverified_token_subject
+from core.keycloak_impersonation import (
+    ImpersonationSubjectMismatch,
+    get_auth_token,
+    release_auth_token,
+    unverified_token_subject,
+)
 from data_contract.models import DataContract
 from utils.keycloak_auth import DataProductScope, get_keycloak_admin, get_keycloak_openid
 from utils.minio import client
@@ -146,15 +151,32 @@ def _is_unknown_uma_resource(exc: KeycloakPostError) -> bool:
     return False
 
 
-def get_datalens_product_permissions(username: str) -> dict[str, str]:
+def get_datalens_product_permissions(username: str, expected_sub: str | None = None) -> dict[str, str]:
+    """The caller's live DataLens scopes, resolved with one impersonation.
+
+    ``username`` is exchanged for a token; when ``expected_sub`` (the stable
+    Keycloak user id from the caller's verified identity) is supplied, the token
+    must name exactly that subject. A token for anybody else is refused before
+    any permission is read, so a username that resolves to another user can
+    never answer this caller's catalogue.
+    """
+    if expected_sub is not None and (not isinstance(expected_sub, str) or not expected_sub.strip()):
+        raise ValueError("expected_sub must be a non-empty string")
     tokens = None
     try:
         try:
-            tokens = get_auth_token(requested_subject=username)
+            tokens = get_auth_token(requested_subject=username, expected_sub=expected_sub)
             access_token = str((tokens or {}).get("access_token") or "").strip()
             if not access_token:
                 raise ValueError("Keycloak token exchange did not return an access token")
             keycloak_openid = get_keycloak_openid()
+        except ImpersonationSubjectMismatch as exc:
+            logger.error("The impersonation token does not represent the expected DataLens subject")
+            raise DataLensPublishError(
+                "DATALENS_SUBJECT_MISMATCH",
+                "The access check did not represent the governed user.",
+                403,
+            ) from exc
         except Exception as exc:
             logger.error("Could not resolve DataLens product permissions for %s", username, exc_info=True)
             raise DataLensPublishError(

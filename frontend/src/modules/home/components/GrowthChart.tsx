@@ -105,7 +105,7 @@ export default function GrowthChart({
       .attr('x2', iW)
       .attr('y1', (d) => yScale(d))
       .attr('y2', (d) => yScale(d))
-      .attr('stroke', '#f3f4f6')
+      .style('stroke', 'rgb(var(--color-surface-muted))')
       .attr('stroke-width', 1)
       .attr('stroke-dasharray', '4 4');
 
@@ -117,7 +117,7 @@ export default function GrowthChart({
       .attr('x2', (d) => xScale(d)!)
       .attr('y1', 0)
       .attr('y2', iH)
-      .attr('stroke', '#f3f4f6')
+      .style('stroke', 'rgb(var(--color-surface-muted))')
       .attr('stroke-width', 1)
       .attr('stroke-dasharray', '4 4');
 
@@ -132,7 +132,7 @@ export default function GrowthChart({
         .attr('x2', ax)
         .attr('y1', 0)
         .attr('y2', iH)
-        .attr('stroke', '#d97706')
+        .style('stroke', 'rgb(var(--color-status-dot-warning))')
         .attr('stroke-width', 1.5)
         .attr('stroke-dasharray', '3 3')
         .append('title')
@@ -141,7 +141,7 @@ export default function GrowthChart({
         .attr('cx', ax)
         .attr('cy', -6)
         .attr('r', 4)
-        .attr('fill', '#d97706')
+        .style('fill', 'rgb(var(--color-status-dot-warning))')
         .style('cursor', 'help')
         .append('title')
         .text(annotation.label);
@@ -152,14 +152,14 @@ export default function GrowthChart({
       .attr('x2', iW)
       .attr('y1', iH)
       .attr('y2', iH)
-      .attr('stroke', '#d1d5db')
+      .style('stroke', 'rgb(var(--color-border-strong))')
       .attr('stroke-width', 1.5);
     g.append('line')
       .attr('x1', 0)
       .attr('x2', 0)
       .attr('y1', 0)
       .attr('y2', iH)
-      .attr('stroke', '#d1d5db')
+      .style('stroke', 'rgb(var(--color-border-strong))')
       .attr('stroke-width', 1.5);
 
     g.selectAll('.yt')
@@ -170,7 +170,7 @@ export default function GrowthChart({
       .attr('y', (d) => yScale(d))
       .attr('text-anchor', 'end')
       .attr('dominant-baseline', 'middle')
-      .attr('fill', '#9ca3af')
+      .style('fill', 'rgb(var(--color-chart-axis-label))')
       .attr('font-size', 12)
       .attr('font-family', 'sans-serif')
       .text((d) => formatValue(d));
@@ -213,7 +213,7 @@ export default function GrowthChart({
         .attr('x2', monthXPos[i])
         .attr('y1', iH)
         .attr('y2', iH + 5)
-        .attr('stroke', '#d1d5db')
+        .style('stroke', 'rgb(var(--color-border-strong))')
         .attr('stroke-width', 1.5);
 
       if (visibleLabelIndices.has(i)) {
@@ -221,7 +221,7 @@ export default function GrowthChart({
           .attr('x', monthXPos[i])
           .attr('y', iH + 20)
           .attr('text-anchor', 'middle')
-          .attr('fill', '#9ca3af')
+          .style('fill', 'rgb(var(--color-chart-axis-label))')
           .attr('font-size', 12)
           .attr('font-family', 'sans-serif')
           .text(tlRef.current.months[i]);
@@ -280,7 +280,7 @@ export default function GrowthChart({
       .append('line')
       .attr('y1', 0)
       .attr('y2', iH)
-      .attr('stroke', '#94a3b8')
+      .style('stroke', 'rgb(var(--color-chart-crosshair))')
       .attr('stroke-width', 1)
       .attr('stroke-dasharray', '4 3')
       .style('opacity', 0)

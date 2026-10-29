@@ -200,6 +200,11 @@ module.exports = {
           DEFAULT: c('canvas'),
         },
 
+        // Hero band background on the workspace landing page.
+        'landing-hero': {
+          DEFAULT: c('landing-hero'),
+        },
+
         // Stat-card accent pair (icon + its 10%-opacity chip background),
         // reused across the home dashboard and data-contract stat rows.
         'stat-navy': {

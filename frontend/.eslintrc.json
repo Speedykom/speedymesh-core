@@ -54,7 +54,6 @@
         "src/modules/dataspace/views/OverviewView.tsx",
         "src/modules/dataspace/views/PublicationDetailView.tsx",
         "src/modules/dataspace/views/PublicationsListView.tsx",
-        "src/modules/home/components/WorkspaceLandingPage.tsx",
         "src/modules/superset/views/List.tsx",
         "src/modules/superset/views/ListChart.tsx",
         "src/modules/superset/views/list/ListDashboardCard.tsx",
@@ -62,8 +61,6 @@
         "src/pages/charts/\\[id\\].tsx",
         "src/pages/dashboards/\\[id\\].tsx",
         "src/pages/data-catalog/index.tsx",
-        "src/pages/home/activity.tsx",
-        "src/pages/home/dashboard.tsx",
         "src/pages/index.tsx"
       ],
       "rules": {

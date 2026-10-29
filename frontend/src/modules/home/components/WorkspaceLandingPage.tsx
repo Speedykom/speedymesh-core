@@ -51,14 +51,14 @@ export default function WorkspaceLandingPage() {
 
   return (
     <div
-      className={`min-h-screen bg-white pt-16 text-[#1f2937] antialiased ${inter.className}`}
+      className={`min-h-screen bg-white pt-16 text-gray-800 antialiased ${inter.className}`}
     >
       <TopBar showSidebarToggle={false} />
-      <div className="bg-[#eaf1ee] px-4 py-14 sm:px-6 lg:px-12 text-center">
+      <div className="bg-landing-hero px-4 py-14 sm:px-6 lg:px-12 text-center">
         <p className="text-[12px] font-semibold tracking-wider text-primary uppercase">
           {t('workspaceHome.eyebrow')}
         </p>
-        <h1 className="mt-3 text-[32px] sm:text-[40px] font-bold leading-tight text-[#111827]">
+        <h1 className="mt-3 text-[32px] sm:text-[40px] font-bold leading-tight text-gray-900">
           {t('workspaceHome.title')}
         </h1>
         <p className="mt-2 text-[15px] text-gray-500">
@@ -67,7 +67,7 @@ export default function WorkspaceLandingPage() {
       </div>
 
       <div className="px-4 py-14 sm:px-6 lg:px-12">
-        <h2 className="text-center text-[24px] font-bold text-[#111827] mb-10">
+        <h2 className="text-center text-[24px] font-bold text-gray-900 mb-10">
           {t('workspaceHome.chooseWorkspace')}
         </h2>
 
@@ -87,7 +87,7 @@ export default function WorkspaceLandingPage() {
                   <Icon
                     size={72}
                     strokeWidth={1.25}
-                    className="text-[#111827]"
+                    className="text-gray-900"
                   />
                 </div>
                 <div
@@ -100,7 +100,7 @@ export default function WorkspaceLandingPage() {
                       reversed ? 'sm:justify-end' : ''
                     }`}
                   >
-                    <h3 className="text-[20px] font-bold text-[#111827]">
+                    <h3 className="text-[20px] font-bold text-gray-900">
                       {t(`workspaceHome.cards.${card.key}.title`)}
                     </h3>
                     {!card.href && (
@@ -140,7 +140,7 @@ export default function WorkspaceLandingPage() {
         </div>
       </div>
 
-      <footer className="bg-[#f3f4f6] px-4 pt-16 pb-8 sm:px-6 lg:px-12">
+      <footer className="bg-gray-100 px-4 pt-16 pb-8 sm:px-6 lg:px-12">
         <div className="max-w-5xl mx-auto flex flex-col md:flex-row md:justify-between gap-12">
           <div className="max-w-xs">
             <Image
@@ -169,7 +169,7 @@ export default function WorkspaceLandingPage() {
 
           <div className="flex gap-16">
             <div>
-              <h3 className="text-[14px] font-bold text-[#111827] mb-3">
+              <h3 className="text-[14px] font-bold text-gray-900 mb-3">
                 {t('workspaceHome.footer.platform')}
               </h3>
               <ul className="space-y-2 text-[13px] text-gray-400">
@@ -191,7 +191,7 @@ export default function WorkspaceLandingPage() {
               </ul>
             </div>
             <div>
-              <h3 className="text-[14px] font-bold text-[#111827] mb-3">
+              <h3 className="text-[14px] font-bold text-gray-900 mb-3">
                 {t('workspaceHome.footer.resources')}
               </h3>
               <ul className="space-y-2 text-[13px] text-gray-400">

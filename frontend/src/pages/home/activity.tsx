@@ -90,13 +90,13 @@ function PaginatedActivityFeed({
 
       {knownTotal > 0 && (
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-6 pt-4 border-t border-gray-100">
-          <p className="text-[13px] text-[#6b7280]">
+          <p className="text-[13px] text-gray-500">
             {t('pagination.showing')}{' '}
-            <span className="font-medium text-[#1f2937]">
+            <span className="font-medium text-gray-800">
               {startItem}–{endItem}
             </span>{' '}
             {t('pagination.of')}{' '}
-            <span className="font-medium text-[#1f2937]">{knownTotal}</span>{' '}
+            <span className="font-medium text-gray-800">{knownTotal}</span>{' '}
             {t('pagination.results')}
           </p>
 
@@ -114,7 +114,7 @@ function PaginatedActivityFeed({
                 p === '...' ? (
                   <span
                     key={`ellipsis-${i}`}
-                    className="w-9 h-9 flex items-center justify-center text-[13px] text-[#6b7280]"
+                    className="w-9 h-9 flex items-center justify-center text-[13px] text-gray-500"
                   >
                     …
                   </span>
@@ -125,7 +125,7 @@ function PaginatedActivityFeed({
                     className={`w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors ${
                       p === page
                         ? 'bg-primary text-white border border-primary'
-                        : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-primary hover:text-primary'
+                        : 'bg-white border border-gray-200 text-gray-800 hover:border-primary hover:text-primary'
                     }`}
                   >
                     {p}
@@ -153,7 +153,7 @@ function ActivityPageShell({ children }: { children: React.ReactNode }) {
   return (
     <Layout>
       <TopBar />
-      <div className="-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 font-sans text-[#1f2937] antialiased min-h-screen">
+      <div className="-mx-3 md:-mx-16 -my-10 bg-gray-50 p-8 font-sans text-gray-800 antialiased min-h-screen">
         <div className="max-w-[900px] mx-auto">
           <motion.header
             className="mb-8"

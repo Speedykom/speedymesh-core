@@ -77,6 +77,13 @@
   --color-status-dot-warning: 217 119 6; /* #d97706 */
   --color-status-dot-danger: 220 38 38; /* #dc2626 */
   --color-app-bg: 243 244 246; /* #f3f4f6 */
+  --color-landing-hero: 234 241 238; /* #eaf1ee */
+  --color-stat-amber: 245 162 0; /* #f5a200 */
+  --color-stat-red: 239 68 68; /* #ef4444 */
+  --color-stat-green: 34 197 94; /* #22c55e */
+  --color-stat-blue: 59 130 246; /* #3b82f6 */
+  --color-chart-axis-label: 156 163 175; /* #9ca3af */
+  --color-chart-crosshair: 148 163 184; /* #94a3b8 */
   --color-datepicker-accent: 13 148 136; /* #0d9488 */
   --color-datepicker-accent-strong: 20 184 166; /* #14b8a6 */
   --color-datepicker-hover-bg: 94 234 212; /* #5eead4 */

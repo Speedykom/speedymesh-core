@@ -112,13 +112,13 @@ const SUPER_ADMIN_CHART_SERIES_META: ChartSeries[] = [
   {
     key: 'organisations',
     labelKey: 'homeDashboard.legendOrganisations',
-    color: '#655dfc',
+    color: 'rgb(var(--color-stat-violet))',
     values: [],
   },
   {
     key: 'users',
     labelKey: 'homeDashboard.legendUsers',
-    color: '#00426b',
+    color: 'rgb(var(--color-stat-navy))',
     values: [],
   },
   {
@@ -163,7 +163,7 @@ function SuperAdminDashboard() {
   return (
     <Layout>
       <TopBar />
-      <div className={`text-[#1f2937] antialiased ${inter.className}`}>
+      <div className={`text-gray-800 antialiased ${inter.className}`}>
         <div>
           <header className="mb-8">
             <PageHeading
@@ -199,7 +199,7 @@ function SuperAdminDashboard() {
               value={adminCount}
               loading={statsLoading}
               icon={UserCog}
-              accent="bg-[#655dfc]/10 text-[#655dfc]"
+              accent="bg-stat-violet/10 text-stat-violet"
               href="/accounts?role=organization_admin"
             />
 
@@ -219,7 +219,7 @@ function SuperAdminDashboard() {
               value={userCount}
               loading={statsLoading}
               icon={Users}
-              accent="bg-[#00426b]/10 text-[#00426b]"
+              accent="bg-stat-navy/10 text-stat-navy"
             />
           </div>
 
@@ -278,19 +278,19 @@ const ORG_ADMIN_CHART_SERIES_META: ChartSeries[] = [
   {
     key: 'teams',
     labelKey: 'orgDashboard.legendTeams',
-    color: '#655dfc',
+    color: 'rgb(var(--color-stat-violet))',
     values: [],
   },
   {
     key: 'members',
     labelKey: 'orgDashboard.legendMembers',
-    color: '#00426b',
+    color: 'rgb(var(--color-stat-navy))',
     values: [],
   },
   {
     key: 'invitations',
     labelKey: 'orgDashboard.legendInvitations',
-    color: '#f5a200',
+    color: 'rgb(var(--color-stat-amber))',
     values: [],
   },
 ];
@@ -345,7 +345,7 @@ function OrgAdminDashboard() {
   return (
     <Layout>
       <TopBar />
-      <div className="font-sans text-[#1f2937] antialiased">
+      <div className="font-sans text-gray-800 antialiased">
         <div>
           <header className="mb-8">
             <PageHeading
@@ -373,7 +373,7 @@ function OrgAdminDashboard() {
               value={memberCount}
               loading={statsLoading}
               icon={Users}
-              accent="bg-[#00426b]/10 text-[#00426b]"
+              accent="bg-stat-navy/10 text-stat-navy"
             />
 
             <StatCard
@@ -392,7 +392,7 @@ function OrgAdminDashboard() {
               value={teamAdminCount}
               loading={statsLoading}
               icon={UserCog}
-              accent="bg-[#655dfc]/10 text-[#655dfc]"
+              accent="bg-stat-violet/10 text-stat-violet"
               href="/accounts"
             />
           </div>
@@ -451,13 +451,13 @@ const TEAM_ADMIN_CHART_SERIES_META: ChartSeries[] = [
   {
     key: 'products',
     labelKey: 'teamDashboard.legendProducts',
-    color: '#00426b',
+    color: 'rgb(var(--color-stat-navy))',
     values: [],
   },
   {
     key: 'contracts',
     labelKey: 'teamDashboard.legendContracts',
-    color: '#f5a200',
+    color: 'rgb(var(--color-stat-amber))',
     values: [],
   },
 ];
@@ -472,13 +472,13 @@ const USER_CHART_SERIES_META: ChartSeries[] = [
   {
     key: 'pipeline_runs',
     labelKey: 'userDashboard.legendPipelineRuns',
-    color: '#00426b',
+    color: 'rgb(var(--color-stat-navy))',
     values: [],
   },
   {
     key: 'requests_sent',
     labelKey: 'userDashboard.legendRequestsSent',
-    color: '#655dfc',
+    color: 'rgb(var(--color-stat-violet))',
     values: [],
   },
 ];
@@ -570,12 +570,12 @@ function TeamAdminDashboard() {
     {
       label: t('teamDashboard.pipelineFailures7d'),
       value: stats?.pipeline_failures ?? 0,
-      borderColor: '#ef4444',
+      borderColor: 'rgb(var(--color-stat-red))',
     },
     {
       label: t('teamDashboard.productsWithErrors'),
       value: stats?.products_with_errors ?? 0,
-      borderColor: '#ef4444',
+      borderColor: 'rgb(var(--color-stat-red))',
     },
     {
       label: t('teamDashboard.inboundRequests'),
@@ -590,14 +590,14 @@ function TeamAdminDashboard() {
     {
       label: t('teamDashboard.teamMembers'),
       value: stats?.team_member_count ?? 0,
-      borderColor: '#655dfc',
+      borderColor: 'rgb(var(--color-stat-violet))',
     },
   ];
 
   return (
     <Layout>
       <TopBar />
-      <div className="font-sans text-[#1f2937] antialiased">
+      <div className="font-sans text-gray-800 antialiased">
         <div>
           <header className="mb-8">
             <PageHeading
@@ -625,7 +625,7 @@ function TeamAdminDashboard() {
               value={productCount}
               loading={statsLoading}
               icon={Database}
-              accent="bg-[#00426b]/10 text-[#00426b]"
+              accent="bg-stat-navy/10 text-stat-navy"
               href={dataProductsHref}
             />
 
@@ -645,7 +645,7 @@ function TeamAdminDashboard() {
               value={pendingCount}
               loading={statsLoading}
               icon={KeyRound}
-              accent="bg-[#655dfc]/10 text-[#655dfc]"
+              accent="bg-stat-violet/10 text-stat-violet"
               href={accessRequestsHref}
             />
           </div>
@@ -822,11 +822,11 @@ function TeamAdminDashboard() {
 }
 
 const DATA_HUB_DOMAIN_CLASSES = [
-  'bg-[#dcfce7] text-[#166534]',
-  'bg-[#fef9c3] text-[#854d0e]',
-  'bg-[#ffedd5] text-[#9a3412]',
-  'bg-[#f3e8ff] text-[#6b21a8]',
-  'bg-[#dbeafe] text-[#1e40af]',
+  'bg-green-100 text-green-800',
+  'bg-yellow-100 text-yellow-800',
+  'bg-orange-100 text-orange-800',
+  'bg-purple-100 text-purple-800',
+  'bg-blue-100 text-blue-800',
 ];
 
 function getDomainClass(domainName: string) {
@@ -926,27 +926,27 @@ function StandardUserDashboard() {
     {
       label: t('userDashboard.awaitingApproval'),
       value: stats?.pending_access_requests ?? 0,
-      borderColor: '#d97706',
+      borderColor: 'rgb(var(--color-status-dot-warning))',
     },
     {
       label: t('userDashboard.accessGranted'),
       value: stats?.access_granted ?? 0,
-      borderColor: '#22c55e',
+      borderColor: 'rgb(var(--color-stat-green))',
     },
     {
       label: t('userDashboard.requestsDeclined'),
       value: stats?.requests_declined ?? 0,
-      borderColor: '#ef4444',
+      borderColor: 'rgb(var(--color-stat-red))',
     },
     {
       label: t('userDashboard.productsInHub'),
       value: stats?.products_in_hub ?? 0,
-      borderColor: '#3b82f6',
+      borderColor: 'rgb(var(--color-stat-blue))',
     },
     {
       label: t('userDashboard.myActivePipelines'),
       value: stats?.active_pipelines ?? 0,
-      borderColor: '#655dfc',
+      borderColor: 'rgb(var(--color-stat-violet))',
     },
   ];
 
@@ -984,7 +984,7 @@ function StandardUserDashboard() {
   return (
     <Layout>
       <TopBar />
-      <div className="font-sans text-[#1f2937] antialiased">
+      <div className="font-sans text-gray-800 antialiased">
         <div>
           <header className="mb-8">
             <PageHeading
@@ -1016,7 +1016,7 @@ function StandardUserDashboard() {
               value={productsCanAccess}
               loading={statsLoading}
               icon={Globe}
-              accent="bg-[#00426b]/10 text-[#00426b]"
+              accent="bg-stat-navy/10 text-stat-navy"
               href={productsCanAccessHref}
             />
 
@@ -1036,7 +1036,7 @@ function StandardUserDashboard() {
               value={activeCount}
               loading={statsLoading}
               icon={BarChart3}
-              accent="bg-[#655dfc]/10 text-[#655dfc]"
+              accent="bg-stat-violet/10 text-stat-violet"
               href={pipelinesHref}
             />
           </div>

@@ -152,6 +152,10 @@ export interface BrandingConfig {
     // Square brand mark used by product surfaces that need the glyph alone,
     // independent of `logos.main`.
     mark: string;
+    // PNG the backend embeds in the emails it sends (backend/mailer/brand.py).
+    // Not shown by the portal; mail clients do not render SVG, so it is its
+    // own file rather than `main`.
+    email: string;
   };
   footer: {
     partnerLogo: PartnerLogoConfig;
@@ -181,6 +185,7 @@ const DEFAULTS: BrandingConfig = {
     drawer: '/speedykom/speedykom-logo.png',
     loader: '/speedymesh/speedymesh-mark.svg',
     mark: '/speedymesh/speedymesh-mark.svg',
+    email: '/speedymesh/speedymesh-email-logo.png',
   },
   footer: {
     partnerLogo: {

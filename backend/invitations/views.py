@@ -1,6 +1,5 @@
 import logging
 import os
-from email.mime.image import MIMEImage
 
 from django.conf import settings as django_settings
 from django.core.mail import EmailMessage
@@ -11,6 +10,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from mailer.brand import email_brand
 from utils.audit_logger import audit_logger
 from utils.keycloak_auth import get_current_user_id, get_keycloak_admin
 from utils.keycloak_directory_sync import SyncAlreadyRunning, mirror_team, upsert_user
@@ -232,24 +232,16 @@ def send_invitation_email(invitation, lang: str = "EN") -> bool:
         invited_email = invitation.invited_email
         invited_role = invitation.invited_role
 
-        subject = {
-            "EN": "You have been invited to join SpeedyMesh",
-            "FR": "Vous avez été invité à rejoindre SpeedyMesh",
+        subject_template = {
+            "EN": "You have been invited to join {app_name}",
+            "FR": "Vous avez été invité à rejoindre {app_name}",
         }[lang]
 
         template_file = os.path.join(_BACKEND_DIR, "email_templates", f"invitation_{lang}.jinja.html")
         frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI", "")
         invite_link = f"{frontend_url}/register?token={invitation.token}"
 
-        # The logo is sent as an inline CID attachment (see below) rather than a
-        # base64 data URI, because Gmail and most webmail clients refuse to render
-        # data: image URIs in email.
-        logo_bytes = b""
-        logo_cid = "speedymesh_logo"
-        logo_path = os.path.join(_BACKEND_DIR, "email_templates", "logo.png")
-        if os.path.exists(logo_path):
-            with open(logo_path, "rb") as lf:
-                logo_bytes = lf.read()
+        brand = email_brand()
 
         keycloak_admin = get_keycloak_admin()
         ctx = _resolve_invite_context(invitation, keycloak_admin)
@@ -276,9 +268,9 @@ def send_invitation_email(invitation, lang: str = "EN") -> bool:
 
         expires_date = invitation.expires_at.strftime("%Y-%m-%d") if invitation.expires_at else ""
 
-        # Team-scoped invitations get a darker header accent; org-scoped invitations use teal.
+        # Team-scoped invitations get the darker brand shade on the header rule.
         team_name = ctx["team_name"]
-        accent_color = "#1a3a5c" if team_name else "#3a7a72"
+        accent_color = brand.colors["primary_900"] if team_name else brand.colors["primary"]
 
         with open(template_file) as f:
             body = Template(f.read()).render(
@@ -291,27 +283,21 @@ def send_invitation_email(invitation, lang: str = "EN") -> bool:
                 team_name=team_name,
                 invited_email=invited_email,
                 invite_link=invite_link,
-                logo_src=f"cid:{logo_cid}",
+                brand=brand.context(),
                 accent_color=accent_color,
                 expires_days=INVITATION_EXPIRY_DAYS,
                 expires_date=expires_date,
             )
 
         msg = EmailMessage(
-            subject=subject,
+            subject=subject_template.format(app_name=brand.app_name),
             body=body,
             from_email=django_settings.DEFAULT_FROM_EMAIL,
             to=[invited_email],
         )
         msg.content_subtype = "html"
-
-        if logo_bytes:
-            # Embed the logo as a related inline part so `cid:` resolves in the client.
-            msg.mixed_subtype = "related"
-            img = MIMEImage(logo_bytes, "png")
-            img.add_header("Content-ID", f"<{logo_cid}>")
-            img.add_header("Content-Disposition", "inline", filename="logo.png")
-            msg.attach(img)
+        msg.mixed_subtype = "related"
+        msg.attach(brand.logo_part())
 
         msg.send(fail_silently=False)
         return True
@@ -332,24 +318,16 @@ def send_account_created_email(invitation, username: str, first_name: str, lang:
         if lang not in ("EN", "FR"):
             lang = "EN"
 
-        subject = {
-            "EN": "Your SpeedyMesh account has been created",
-            "FR": "Votre compte SpeedyMesh a été créé",
+        subject_template = {
+            "EN": "Your {app_name} account has been created",
+            "FR": "Votre compte {app_name} a été créé",
         }[lang]
 
         keycloak_admin = get_keycloak_admin()
         ctx = _resolve_invite_context(invitation, keycloak_admin)
         role_labels = ROLE_LABELS.get(lang, ROLE_LABELS["EN"])
 
-        # The logo is sent as an inline CID attachment (see below) rather than a
-        # base64 data URI, because Gmail and most webmail clients refuse to render
-        # data: image URIs in email.
-        logo_bytes = b""
-        logo_cid = "speedymesh_logo"
-        logo_path = os.path.join(_BACKEND_DIR, "email_templates", "logo.png")
-        if os.path.exists(logo_path):
-            with open(logo_path, "rb") as lf:
-                logo_bytes = lf.read()
+        brand = email_brand()
 
         template_file = os.path.join(_BACKEND_DIR, "email_templates", f"new_account_{lang}.jinja.html")
         with open(template_file) as f:
@@ -358,8 +336,8 @@ def send_account_created_email(invitation, username: str, first_name: str, lang:
                 username=username,
                 email=invitation.invited_email,
                 frontend_url=os.getenv("KEYCLOAK_REDIRECT_URI", ""),
-                logo_src=f"cid:{logo_cid}" if logo_bytes else "",
-                accent_color="#3a7a72",
+                brand=brand.context(),
+                accent_color=brand.colors["primary"],
                 org_name=ctx["org_name"],
                 team_name=ctx["team_name"],
                 role_label=role_labels.get(
@@ -369,20 +347,14 @@ def send_account_created_email(invitation, username: str, first_name: str, lang:
             )
 
         msg = EmailMessage(
-            subject=subject,
+            subject=subject_template.format(app_name=brand.app_name),
             body=body,
             from_email=django_settings.DEFAULT_FROM_EMAIL,
             to=[invitation.invited_email],
         )
         msg.content_subtype = "html"
-
-        if logo_bytes:
-            # Embed the logo as a related inline part so `cid:` resolves in the client.
-            msg.mixed_subtype = "related"
-            img = MIMEImage(logo_bytes, "png")
-            img.add_header("Content-ID", f"<{logo_cid}>")
-            img.add_header("Content-Disposition", "inline", filename="logo.png")
-            msg.attach(img)
+        msg.mixed_subtype = "related"
+        msg.attach(brand.logo_part())
 
         msg.send(fail_silently=False)
         return True

@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 
 import jwt
 from django.conf import settings
-from django.core.mail import send_mail
+from django.core.mail import EmailMultiAlternatives
 from django.http import JsonResponse
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -20,6 +20,7 @@ from rest_framework.views import APIView
 from core.settings import EMAIL_HOST_USER
 from hop import manager
 from hop.views import clear_hop_proxy_session, redis_client_for_hop, start_workspace_async
+from mailer.brand import email_brand
 from mailer.sender import SendMail
 from mailer.templates.verify_email import verifyEmailTemplateView
 from mcp.facade import revoke_user_grants_on_logout
@@ -902,17 +903,22 @@ def _otp_redis_key(user_id: str) -> str:
 
 
 def _send_otp_email(new_email: str, otp: str, name: str = "") -> None:
-    subject = "Verify Your Email Address – SpeedyMesh"
-    html_message = verifyEmailTemplateView(name=name or new_email, new_email=new_email, otp=otp)
     try:
-        send_mail(
-            subject=subject,
-            message=f"Your SpeedyMesh email verification code is: {otp}. Valid for 10 minutes.",
+        brand = email_brand()
+        msg = EmailMultiAlternatives(
+            subject=f"Verify Your Email Address – {brand.app_name}",
+            body=f"Your {brand.app_name} email verification code is: {otp}. Valid for 10 minutes.",
             from_email=EMAIL_HOST_USER,
-            recipient_list=[new_email],
-            fail_silently=False,
-            html_message=html_message,
+            to=[new_email],
         )
+        msg.attach_alternative(
+            verifyEmailTemplateView(name=name or new_email, new_email=new_email, otp=otp, brand=brand),
+            "text/html",
+        )
+        # Embed the logo as a related inline part so `cid:` resolves in the client.
+        msg.mixed_subtype = "related"
+        msg.attach(brand.logo_part())
+        msg.send(fail_silently=False)
     except Exception as e:
         logger.error(f"Failed to send OTP email: {e}")
 

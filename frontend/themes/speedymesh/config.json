@@ -4,6 +4,7 @@
   "theme": "speedymesh",
   "logos": {
     "main": "/speedymesh/speedymesh-logo.svg",
+    "email": "/speedymesh/speedymesh-email-logo.png",
     "favicon": "/speedymesh/speedymesh-favicon.svg",
     "notification": "/speedymesh/notification.png",
     "drawer": "/speedykom/speedykom-logo.png",

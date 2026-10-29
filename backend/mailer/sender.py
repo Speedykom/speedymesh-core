@@ -1,12 +1,12 @@
 import logging
 import os
 from datetime import datetime
-from email.mime.image import MIMEImage
 
 from django.core.mail import EmailMessage
 from jinja2 import Template
 
 from core.settings import EMAIL_HOST_USER
+from mailer.brand import email_brand
 
 logger = logging.getLogger(__name__)
 
@@ -16,12 +16,9 @@ _BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _LANGUAGES = ("EN", "FR")
 
 _SUBJECTS = {
-    "EN": "Reset your SpeedyMesh password",
-    "FR": "Réinitialisez votre mot de passe SpeedyMesh",
+    "EN": "Reset your {app_name} password",
+    "FR": "Réinitialisez votre mot de passe {app_name}",
 }
-
-# Navy accent on the rule under the logo, matching the team-scoped invitation.
-_ACCENT_COLOR = "#1a3a5c"
 
 
 def _resolve_language(language: str | None) -> str:
@@ -62,43 +59,30 @@ def SendMail(
 
     lang = _resolve_language(language or _user_language(user))
     template_file = os.path.join(_BACKEND_DIR, "email_templates", f"reset_password_{lang}.jinja.html")
-
-    # The logo is sent as an inline CID attachment rather than a base64 data URI,
-    # because Gmail and most webmail clients refuse to render data: image URIs.
-    logo_bytes = b""
-    logo_cid = "speedymesh_logo"
-    logo_path = os.path.join(_BACKEND_DIR, "email_templates", "logo.png")
-    if os.path.exists(logo_path):
-        with open(logo_path, "rb") as lf:
-            logo_bytes = lf.read()
+    brand = email_brand()
 
     with open(template_file) as f:
         body = Template(f.read(), autoescape=True).render(
             name=user.get("firstName", "User"),
             user_email=email,
             reset_link=redirectUri,
-            logo_src=f"cid:{logo_cid}",
-            accent_color=_ACCENT_COLOR,
+            brand=brand.context(),
+            # The darker brand shade, matching the team-scoped invitation.
+            accent_color=brand.colors["primary_900"],
             expires_minutes=expiry_minutes,
             current_year=datetime.now().year,
         )
 
     msg = EmailMessage(
         # Fall back to the localised subject so it can't disagree with the body.
-        subject=subject or _SUBJECTS[lang],
+        subject=subject or _SUBJECTS[lang].format(app_name=brand.app_name),
         body=body,
         from_email=EMAIL_HOST_USER,
         to=[email],
     )
     msg.content_subtype = "html"
-
-    if logo_bytes:
-        # Embed the logo as a related inline part so `cid:` resolves in the client.
-        msg.mixed_subtype = "related"
-        img = MIMEImage(logo_bytes, "png")
-        img.add_header("Content-ID", f"<{logo_cid}>")
-        img.add_header("Content-Disposition", "inline", filename="logo.png")
-        msg.attach(img)
+    msg.mixed_subtype = "related"
+    msg.attach(brand.logo_part())
 
     try:
         msg.send(fail_silently=False)

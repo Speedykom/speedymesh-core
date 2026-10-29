@@ -2,7 +2,6 @@ import logging
 import os
 import smtplib
 from datetime import datetime
-from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from functools import partial
@@ -29,6 +28,7 @@ from access_request.notification_metadata import (
 from access_request.tasks import trigger_access_request_email, trigger_decision_email
 from core.request_id import safe_exception_frames
 from data_product.models import DataProduct
+from mailer.brand import email_brand
 from utils.audit_logger import log_access_request_approved, log_access_request_revoked, log_access_request_submitted
 from utils.keycloak_auth import (
     DataProductScope,
@@ -729,15 +729,7 @@ class AccessRequests(APIView):
         frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI", "")
         review_link = f"{frontend_url}/data-products/{data_product.id}?tab={GOVERNANCE_TAB_QUERY_VALUE}"
 
-        # The logo is sent as an inline CID attachment rather than a base64 data URI,
-        # because Gmail and most webmail clients refuse to render data: image URIs.
-        logo_cid = "speedymesh_logo"
-        logo_bytes = b""
-        logo_path = os.path.join(_EMAIL_TEMPLATES_DIR, "logo.png")
-        if os.path.exists(logo_path):
-            with open(logo_path, "rb") as lf:
-                logo_bytes = lf.read()
-
+        brand = email_brand()
         template_file = os.path.join(_EMAIL_TEMPLATES_DIR, f"access_request_new_{language}.jinja.html")
         with open(template_file) as f:
             # autoescape: the purpose and the requester's profile fields are user supplied.
@@ -751,9 +743,9 @@ class AccessRequests(APIView):
                 org_name=org_name,
                 team_name=team_name,
                 review_link=review_link,
-                logo_src=f"cid:{logo_cid}",
-                # Team-owned data products get a darker header accent, as in the invitation email.
-                accent_color="#1a3a5c" if team_name else "#3a7a72",
+                brand=brand.context(),
+                # Team-owned data products get the darker brand shade, as in the invitation email.
+                accent_color=brand.colors["primary_900"] if team_name else brand.colors["primary"],
                 current_year=datetime.now().year,
             )
 
@@ -764,14 +756,8 @@ class AccessRequests(APIView):
             to=[owner_email],
         )
         msg.content_subtype = "html"
-
-        if logo_bytes:
-            # Embed the logo as a related inline part so `cid:` resolves in the client.
-            msg.mixed_subtype = "related"
-            img = MIMEImage(logo_bytes, "png")
-            img.add_header("Content-ID", f"<{logo_cid}>")
-            img.add_header("Content-Disposition", "inline", filename="logo.png")
-            msg.attach(img)
+        msg.mixed_subtype = "related"
+        msg.attach(brand.logo_part())
 
         msg.send(fail_silently=False)
 
@@ -1181,15 +1167,7 @@ class RevokeAccess(APIView):
                 if not requester_email:
                     raise ValueError("Requester has no email address")
 
-                # The logo is sent as an inline CID attachment (see below) rather than a
-                # base64 data URI, because Gmail and most webmail clients refuse to render
-                # data: image URIs in email.
-                logo_bytes = b""
-                logo_cid = "speedymesh_logo"
-                logo_path = "email_templates/logo.png"
-                if os.path.exists(logo_path):
-                    with open(logo_path, "rb") as lf:
-                        logo_bytes = lf.read()
+                brand = email_brand()
 
                 template_file_name = f"access_revoked_{language.upper()}.jinja.html"
                 with open("email_templates/" + template_file_name) as f:
@@ -1201,25 +1179,19 @@ class RevokeAccess(APIView):
                         revoked_date=access_request.updated_at.strftime("%Y-%m-%d"),
                         org_name=_resolve_resource_org_name(keycloak_admin, access_request.resource_team),
                         frontend_url=os.getenv("KEYCLOAK_REDIRECT_URI", ""),
-                        logo_src=f"cid:{logo_cid}" if logo_bytes else "",
-                        # Revocation swaps the invitation email's teal accent for a red one.
-                        accent_color="#dc2626",
+                        brand=brand.context(),
+                        # Revocation swaps the invitation email's brand accent for the danger one.
+                        accent_color=brand.colors["danger"],
                     )
 
                 sender = os.getenv("MAIL_USER")
                 recipients = [requester_email]
                 password = os.getenv("MAIL_PASSWORD")
 
-                if logo_bytes:
-                    # Embed the logo as a related inline part so `cid:` resolves in the client.
-                    msg = MIMEMultipart("related")
-                    msg.attach(MIMEText(body, "html"))
-                    img = MIMEImage(logo_bytes, "png")
-                    img.add_header("Content-ID", f"<{logo_cid}>")
-                    img.add_header("Content-Disposition", "inline", filename="logo.png")
-                    msg.attach(img)
-                else:
-                    msg = MIMEText(body, "html")
+                # Embed the logo as a related inline part so `cid:` resolves in the client.
+                msg = MIMEMultipart("related")
+                msg.attach(MIMEText(body, "html"))
+                msg.attach(brand.logo_part())
 
                 msg["Subject"] = email_subject
                 msg["From"] = sender

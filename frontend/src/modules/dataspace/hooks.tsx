@@ -29,9 +29,7 @@ import {
   dataspaceAvailable,
   dataspaceRoleFlags,
   dataspaceSuspended,
-  dataspaceRoleOf,
   realmRolesFrom,
-  type DataspaceRole,
   type DataspaceRoleFlags,
 } from './roles';
 
@@ -126,7 +124,7 @@ export function useMyRequestForAsset(catalogueAssetId: string | undefined) {
 // Every dataspace screen asks who the viewer is and what they may do through
 // the hooks below, all read from /myrealmrole/ (Keycloak, on each call). The
 // rules themselves live in roles.ts.
-export type { DataspaceRole, DataspaceRoleFlags } from './roles';
+export type { DataspaceRoleFlags } from './roles';
 
 // A role granted by an organization admin applies on the backend from the
 // next request, so the screens pick it up without signing out: on returning
@@ -168,10 +166,6 @@ export function useDataspaceRoles(): DataspaceRoleFlags & {
       data?.user_data.dataspace_suspended
     ),
   };
-}
-
-export function useDataspaceRole(): DataspaceRole {
-  return dataspaceRoleOf(useDataspaceRoles());
 }
 
 // organization_admin carries no dataspace authority on its own (ADR §2): use

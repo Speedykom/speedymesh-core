@@ -40,8 +40,11 @@ import { isNavItemVisible } from '@/common/utils/navVisibility';
 import branding from '@/common/config/branding';
 import type { NavItemConfig } from '@/common/config/branding';
 import { useDataspaceRoles } from '@/modules/dataspace/hooks';
-import { dataspaceRoleOf } from '@/modules/dataspace/roles';
-import { realmRolesFrom } from '@/modules/dataspace/roles';
+import {
+  dataspaceAccess,
+  dataspaceNavListed,
+  realmRolesFrom,
+} from '@/modules/dataspace/roles';
 
 // Allowlist of icons a theme's navigation[].icon may reference by name —
 // keeps config.json declarative without letting it import arbitrary
@@ -111,7 +114,7 @@ export const SideNavLinks = ({
     router.pathname === '/dataspace' ||
     router.pathname.startsWith('/dataspace/');
   const dataspaceRoles = useDataspaceRoles();
-  const dataspaceRole = dataspaceRoleOf(dataspaceRoles);
+  const dataspaceAccessState = dataspaceAccess(dataspaceRoles);
 
   const isVisible = (item: NavItemConfig) =>
     isNavItemVisible(item, {
@@ -252,9 +255,11 @@ export const SideNavLinks = ({
   };
 
   if (inDataspace) {
-    // A user with no dataspace role sees no sections, only the note below.
-    const dataspaceItems =
-      dataspaceRole === 'none' ? [] : sortedNav('dataspace');
+    // Someone the section is hidden from (no dataspace role, or an organization
+    // outside a dataspace) sees no links, only the note below.
+    const dataspaceItems = dataspaceNavListed(dataspaceAccessState)
+      ? sortedNav('dataspace')
+      : [];
     return (
       <nav className="px-3 py-6 space-y-10">
         <div className="space-y-2">

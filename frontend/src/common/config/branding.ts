@@ -378,8 +378,9 @@ const DEFAULTS: BrandingConfig = {
     // roles.ts; keep the two in step), per the
     // approval-authority ADR §2: Approvals and Requests received are the
     // dataspace_manager's, Team approvals the team_admin's, the rest any
-    // dataspace role's. Overview is open to everyone in the dataspace: it
-    // tells someone with no role how to get one.
+    // dataspace role's. Overview needs no role of its own, but the whole
+    // dataspace sidebar is hidden from someone who holds none (Menu.tsx), so
+    // it is only ever listed for people who hold one.
     {
       key: 'dataspace-overview',
       title: 'dataspace.tabs.overview',

@@ -18,7 +18,8 @@ import { branding } from '@/common/config/branding';
 import Button from '@/common/components/ui/Button';
 import { isModuleEnabled } from '@/common/utils/modules';
 import { useMeQuery } from '@modules/auth/auth';
-import { useDataspaceRole } from '@/modules/dataspace/hooks';
+import { useDataspaceRoles } from '@/modules/dataspace/hooks';
+import { dataspaceAccess, dataspaceOffered } from '@/modules/dataspace/roles';
 
 const SIDEBAR_IS_OPEN_KEY = 'sidebar_isOpen';
 
@@ -75,16 +76,16 @@ function useWorkspaceNavigation() {
 //
 // Dataspace is only offered to users who pass the same gate the old
 // "Dataspace" menu entry had (module flag + team/org membership), plus a
-// dataspace role — otherwise the switcher would lead to an Unauthorized page
-// or an empty sidebar. Someone already on a /dataspace route still gets the
-// switcher, so there is always a way back out.
+// dataspace role — someone with none is treated like a deployment with no
+// dataspace, so the switcher is not offered at all. Someone already on a
+// /dataspace route still gets the switcher, so there is always a way back out.
 function useCanAccessDataspace() {
   const { data: userData } = useMeQuery('');
-  const role = useDataspaceRole();
+  const access = dataspaceAccess(useDataspaceRoles());
   return (
     isModuleEnabled('dataspace') &&
     !!userData?.team_org_membership &&
-    role !== 'none'
+    dataspaceOffered(access)
   );
 }
 
@@ -119,6 +120,26 @@ function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }) {
       Icon: Globe,
     },
   ];
+
+  // Someone on a /dataspace page who has no access is only offered the way
+  // back: the dataspace itself is not listed, as if it were not there.
+  if (!collapsed && inDataspace && !canAccessDataspace) {
+    const backLabel = t('menu.switchTo', { name: mainLabel });
+    return (
+      <div className="px-3 py-2 border-b border-gray-100">
+        <button
+          type="button"
+          onClick={() => goTo('main')}
+          className="inline-flex items-center w-full h-9 gap-2 px-2 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
+        >
+          <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-primary/10 text-primary flex-shrink-0">
+            <LayoutGrid className="w-3.5 h-3.5" />
+          </span>
+          <span className="truncate flex-1 text-left">{backLabel}</span>
+        </button>
+      </div>
+    );
+  }
 
   // The collapsed sidebar is too narrow for the dropdown, and there are only
   // two workspaces, so a single button that jumps to the other one is enough.

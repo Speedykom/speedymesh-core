@@ -7,17 +7,12 @@
 // belongs to team_admin. So every flag here reads the full realm_roles list,
 // never the single primary `role` field /myrealmrole/ also returns.
 
-// 'none'              → this deployment isn't in a dataspace at all; hide the section entirely
-// 'no_role'           → org IS in a dataspace, but this person has no role here; neutral message
-// 'dataspace_user'    → propose/draft only; no approve, no transfers
-// 'dataspace_manager' → full governance; can approve, accept, revoke
-// 'none' and 'no_role' look similar but mean different things: one is a deployment fact
-// (nothing to join), the other is a personal-access fact (something to be granted).
-export type DataspaceRole =
-  | 'none'
-  | 'no_role'
-  | 'dataspace_user'
-  | 'dataspace_manager';
+// Who gets the dataspace section, in short: someone in an organization that has
+// joined and who holds at least one role that opens part of it (see
+// hasAnyDataspaceRole). Everyone else (the module is off, the organization has
+// not joined, or the person holds no dataspace role at all) is treated alike:
+// no switcher entry, no sidebar links, and every dataspace address shows the
+// unauthorized page. See dataspaceAccess below.
 
 export interface DataspaceRoleFlags {
   isUser: boolean;
@@ -90,16 +85,6 @@ export function dataspaceRoleFlags(
     isOrgAdmin: roles.includes('organization_admin'),
     inDataspace,
   };
-}
-
-// The single-value view of the flags, for screens that only need to know
-// which of the four states above applies. A manager can do everything a
-// user can, so someone holding both reads as a manager.
-export function dataspaceRoleOf(flags: DataspaceRoleFlags): DataspaceRole {
-  if (!flags.inDataspace) return 'none';
-  if (flags.isManager) return 'dataspace_manager';
-  if (flags.isUser) return 'dataspace_user';
-  return 'no_role';
 }
 
 // Any role that opens part of the dataspace section. team_admin counts: a
@@ -179,17 +164,16 @@ export function holdsAnyRole(
 }
 
 // What a gated dataspace page shows, in order: nothing while the module is
-// off or the organization has not joined, why when its access is suspended,
-// the loader until roles arrive (never "no role" or "unauthorized" for
-// someone whose roles we don't know yet), the neutral no-role message for
-// someone with no dataspace role at all, and "unauthorized" for someone who
-// has a role, just not one this page needs. No allowedRoles means any
-// dataspace role will do.
+// off, the organization has not joined, or the person holds no dataspace role
+// at all (the section is not theirs, so it is treated exactly like a
+// deployment with no dataspace), why when its access is suspended, the loader
+// until roles arrive (never "unauthorized" for someone whose roles we don't
+// know yet), and "unauthorized" for someone who has a role, just not one this
+// page needs. No allowedRoles means any dataspace role will do.
 export type DataspaceAccess =
   | 'off'
   | 'suspended'
   | 'loading'
-  | 'no_role'
   | 'denied'
   | 'allowed';
 
@@ -199,7 +183,20 @@ export function dataspaceAccess(
 ): DataspaceAccess {
   if (!flags.inDataspace) return flags.suspended ? 'suspended' : 'off';
   if (flags.isLoading) return 'loading';
-  if (!hasAnyDataspaceRole(flags)) return 'no_role';
+  if (!hasAnyDataspaceRole(flags)) return 'off';
   if (allowedRoles && !holdsAnyRole(flags, allowedRoles)) return 'denied';
   return 'allowed';
+}
+
+// Whether the Dataspace workspace is offered in the switcher. Also while the
+// roles are still loading, so a manager is not shown a bare "back" button first.
+export function dataspaceOffered(access: DataspaceAccess): boolean {
+  return access === 'allowed' || access === 'loading';
+}
+
+// Whether the dataspace sidebar lists its links. Someone the section is hidden
+// from, or whose organization is suspended, gets only the note, never a link
+// that leads to the unauthorized page.
+export function dataspaceNavListed(access: DataspaceAccess): boolean {
+  return access !== 'off' && access !== 'suspended';
 }

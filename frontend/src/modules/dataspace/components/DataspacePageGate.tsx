@@ -8,8 +8,9 @@ import { EmptyState } from '@/common/components/ui/EmptyState';
 import { useDataspaceRoles } from '../hooks';
 import { dataspaceAccess } from '../roles';
 
-// The neutral message for someone in a dataspace with no role in it: a
-// personal-access fact their organization admin can change, not an error.
+// For a team admin who holds neither dataspace role: Team approvals is theirs,
+// but nothing on the Overview is. A permissions message, not an error. Someone
+// with no dataspace role at all never gets here: the section is hidden.
 export function NoDataspaceRole() {
   const { t } = useTranslation();
   return (
@@ -60,7 +61,6 @@ export function DataspacePageGate({
       <TopBar />
       {access === 'suspended' && <DataspaceSuspended />}
       {access === 'loading' && <PageLoader />}
-      {access === 'no_role' && <NoDataspaceRole />}
       {access === 'allowed' && children}
     </>
   );

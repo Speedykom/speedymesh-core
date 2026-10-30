@@ -1,89 +1,76 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  AlertTriangle,
-  Hash,
-  HardDrive,
-  X,
-  Pencil,
-  ArrowRight,
-} from 'lucide-react';
+import { AlertTriangle, Check, Info, X, Pencil } from 'lucide-react';
 import Modal from '@/common/components/ui/Modal';
 import Button from '@/common/components/ui/Button';
-import Tabs from '@/common/components/ui/Tabs';
 import NotificationBanner from '@/common/components/ui/NotificationBanner';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
-import type { Publication, OdrlAction } from '../interface';
-import { POLICY_CLAUSE_STYLE, describeConstraint } from '../policy-utils';
-import { PublicationStatusBadge } from '../status';
+import Tabs from '@/common/components/ui/Tabs';
+import { formatDateTime } from '@/common/utils/datetime';
+import type { TeamReviewItem } from '../interface';
+import { ReviewedRuleList } from './ReviewedRuleList';
+import { ReviewerLabel } from './ReviewerLabel';
 
-interface TeamPublicationReviewModalProps {
-  publication: Publication | null;
-  isOpen: boolean;
-  onClose: () => void;
-  onForward: (payload: { comment: string }) => void;
-  onRejectClick: () => void;
-  onRequestChangesClick: () => void;
-  isForwarding?: boolean;
+// The comment travels with whichever decision the reviewer picks: it is for
+// the organization reviewer, whether the team approves, asks for changes or
+// rejects.
+interface TeamDecisionPayload {
+  comment: string;
 }
 
-// Per the approval-authority ADR, the team reviewer only ever reviews these
-// rules — reviews and can comment, but never adds, edits or removes one.
-// Only the organization reviewer may add rules (narrowing use only).
+interface TeamPublicationReviewModalProps {
+  publication: TeamReviewItem | null;
+  isOpen: boolean;
+  currentUserId: string | undefined;
+  // False for the reviewer's own draft, and while who they are is still
+  // loading: they see it, but can't decide it.
+  canDecide: boolean;
+  isOwnDraft: boolean;
+  onClose: () => void;
+  onApprove: (payload: TeamDecisionPayload) => void;
+  onRejectClick: (payload: TeamDecisionPayload) => void;
+  onRequestChangesClick: (payload: TeamDecisionPayload) => void;
+  isApproving?: boolean;
+  // Why the last attempt wasn't recorded, if it wasn't.
+  error?: ReactNode;
+}
 
 type ReviewTab = 'data' | 'policy';
 
+// Per the approval-authority ADR §3, the team reviewer reviews the rules and
+// can comment, but never adds, edits or removes one.
 export function TeamPublicationReviewModal({
   publication,
   isOpen,
+  currentUserId,
+  canDecide,
+  isOwnDraft,
   onClose,
-  onForward,
+  onApprove,
   onRejectClick,
   onRequestChangesClick,
-  isForwarding,
+  isApproving,
+  error,
 }: TeamPublicationReviewModalProps) {
   const { t, i18n } = useTranslation();
-  // French's longer footer-button labels (e.g. "Transmettre à l'évaluateur
-  // de l'organisation") don't reliably fit three across on one line like
-  // English's do let them wrap in place instead of overflowing. English
-  // keeps its original single-line layout (isFrench false -> undefined
-  // className below, i.e. untouched).
-  const isFrench = i18n.language === 'fr';
-  const requestChangesButtonClassName = isFrench
-    ? 'min-w-0 max-w-[140px] whitespace-normal text-center'
-    : undefined;
-  const forwardButtonClassName = isFrench
-    ? 'min-w-0 max-w-[160px] whitespace-normal text-center'
-    : undefined;
-  const [activeTab, setActiveTab] = useState<ReviewTab>('data');
+  const dateLocale = i18n.language === 'fr' ? 'fr-FR' : 'en-GB';
+  // French's longer footer-button labels don't reliably fit three across on
+  // one line like English's do; let them wrap in place instead.
+  const wrapClassName =
+    i18n.language === 'fr'
+      ? 'min-w-0 max-w-[150px] whitespace-normal text-center'
+      : undefined;
   const [comment, setComment] = useState('');
+  // Opens on Policy, the tab with something to read until the review API
+  // returns the product's columns.
+  const [activeTab, setActiveTab] = useState<ReviewTab>('policy');
 
-  // Reset local state only when a *different* publication opens, not on
-  // every field change to this one.
+  // Reset only when a *different* publication opens, so a cancelled reject or
+  // request-changes step comes back to the comment and tab already chosen.
   useEffect(() => {
-    setActiveTab('data');
-    setComment(publication?.reviewerComment ?? '');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    setComment('');
+    setActiveTab('policy');
   }, [publication?.id]);
-
-  // No self-submitted check: a team admin's own publications skip team
-  // review entirely (see TeamApprovalsView), so this never opens for one.
-  const canDecide = publication?.status === 'PENDING_TEAM_REVIEW';
-
-  const ACTION_LABEL: Record<OdrlAction, string> = {
-    use: t('dataspace.teamApprovals.reviewModal.policyActionUse'),
-    read: t('dataspace.teamApprovals.reviewModal.policyActionRead'),
-    distribute: t('dataspace.teamApprovals.reviewModal.policyActionDistribute'),
-    modify: t('dataspace.teamApprovals.reviewModal.policyActionModify'),
-    reproduce: t('dataspace.teamApprovals.reviewModal.policyActionReproduce'),
-    aggregate: t('dataspace.teamApprovals.reviewModal.policyActionAggregate'),
-    anonymize: t('dataspace.teamApprovals.reviewModal.policyActionAnonymize'),
-    extract: t('dataspace.teamApprovals.reviewModal.policyActionExtract'),
-    transfer: t('dataspace.teamApprovals.reviewModal.policyActionTransfer'),
-    delete: t('dataspace.teamApprovals.reviewModal.policyActionDelete'),
-    inform: t('dataspace.teamApprovals.reviewModal.policyActionInform'),
-    attribute: t('dataspace.teamApprovals.reviewModal.policyActionAttribute'),
-  };
 
   const tabs = [
     {
@@ -101,30 +88,36 @@ export function TeamPublicationReviewModal({
       isOpen={isOpen}
       onClose={onClose}
       title={publication?.dataProductName}
-      subtitle={publication?.dataspaceName}
+      subtitle={publication?.dataspaceId}
       maxWidth="680px"
       footer={
         canDecide ? (
           <div className="flex items-center justify-end gap-3 w-full">
-            <Button variant="ghost-danger" icon={X} onClick={onRejectClick}>
+            <Button
+              variant="ghost-danger"
+              icon={X}
+              disabled={isApproving}
+              onClick={() => onRejectClick({ comment })}
+            >
               {t('dataspace.teamApprovals.reviewModal.rejectButton')}
             </Button>
             <Button
               variant="ghost"
               icon={Pencil}
-              onClick={onRequestChangesClick}
-              className={requestChangesButtonClassName}
+              disabled={isApproving}
+              onClick={() => onRequestChangesClick({ comment })}
+              className={wrapClassName}
             >
               {t('dataspace.teamApprovals.reviewModal.requestChangesButton')}
             </Button>
             <Button
               variant="primary"
-              icon={ArrowRight}
-              loading={isForwarding}
-              onClick={() => onForward({ comment })}
-              className={forwardButtonClassName}
+              icon={Check}
+              loading={isApproving}
+              onClick={() => onApprove({ comment })}
+              className={wrapClassName}
             >
-              {t('dataspace.teamApprovals.reviewModal.forwardButton')}
+              {t('dataspace.teamApprovals.reviewModal.approveButton')}
             </Button>
           </div>
         ) : (
@@ -136,46 +129,63 @@ export function TeamPublicationReviewModal({
     >
       {publication && (
         <div className="space-y-5">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <PublicationStatusBadge status={publication.status} />
-            <span className="text-[12.5px] font-mono text-gray-500 truncate">
-              {publication.outputPort}
-            </span>
-          </div>
-
-          <p className="text-[13.5px] text-gray-700 leading-relaxed">
-            {publication.description}
-          </p>
-
-          <div>
-            <p className="text-[12px] font-medium text-gray-500 mb-1">
-              {t('dataspace.teamApprovals.reviewModal.domainLabel')}
-            </p>
-            <p className="text-[13px] text-gray-800">
-              {publication.dataProductDomain}
-            </p>
-          </div>
-
-          {publication.status === 'REJECTED' && publication.rejectedReason && (
+          {isOwnDraft && (
             <NotificationBanner
-              variant="danger"
+              variant="warning"
               icon={AlertTriangle}
-              title={t('dataspace.teamApprovals.reviewModal.rejectedTitle')}
-              description={publication.rejectedReason}
+              title={t('dataspace.teamApprovals.reviewModal.ownDraftTitle')}
+              description={t(
+                'dataspace.teamApprovals.reviewModal.ownDraftDescription'
+              )}
             />
           )}
 
-          {publication.status === 'CHANGES_REQUESTED' &&
-            publication.changesRequestedReason && (
-              <NotificationBanner
-                variant="warning"
-                icon={AlertTriangle}
-                title={t(
-                  'dataspace.teamApprovals.reviewModal.changesRequestedTitle'
-                )}
-                description={publication.changesRequestedReason}
-              />
-            )}
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-[13px]">
+            <div>
+              <dt className="text-[12px] font-medium text-gray-500 mb-0.5">
+                {t('dataspace.teamApprovals.reviewModal.revisionLabel')}
+              </dt>
+              <dd className="text-gray-800">{publication.revision}</dd>
+            </div>
+            <div>
+              <dt className="text-[12px] font-medium text-gray-500 mb-0.5">
+                {t('dataspace.teamApprovals.reviewModal.draftedByLabel')}
+              </dt>
+              <dd className="text-gray-800">
+                <ReviewerLabel
+                  userId={publication.submittedById}
+                  currentUserId={currentUserId}
+                />
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[12px] font-medium text-gray-500 mb-0.5">
+                {t('dataspace.teamApprovals.reviewModal.submittedLabel')}
+              </dt>
+              <dd className="text-gray-800">
+                {formatDateTime(publication.submittedAt, dateLocale)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[12px] font-medium text-gray-500 mb-0.5">
+                {t('dataspace.teamApprovals.reviewModal.policyTemplateLabel')}
+              </dt>
+              <dd className="text-gray-800">
+                {publication.policyTemplateRef ||
+                  t('dataspace.review.customPolicy')}
+              </dd>
+            </div>
+          </dl>
+
+          <div>
+            <p className="text-[12px] font-medium text-gray-500 mb-1">
+              {t('dataspace.teamApprovals.reviewModal.descriptionLabel')}
+            </p>
+            <p className="text-[13.5px] text-gray-700 leading-relaxed whitespace-pre-line">
+              {publication.description ||
+                t('dataspace.teamApprovals.reviewModal.noDescription')}
+            </p>
+          </div>
 
           <Tabs
             tabs={tabs}
@@ -185,155 +195,43 @@ export function TeamPublicationReviewModal({
           />
 
           {activeTab === 'data' && (
-            <div className="space-y-3">
-              {(() => {
-                const preview = publication.samplePreview;
-                if (!preview) return null;
-                return (
-                  <>
-                    <div className="flex items-center gap-6">
-                      <div>
-                        <p className="flex items-center gap-1.5 text-[15px] font-semibold text-gray-900">
-                          <Hash className="w-3.5 h-3.5 text-gray-400" />
-                          {preview.rowCount.toLocaleString()}
-                        </p>
-                        <p className="text-[11px] text-gray-400 mt-0.5">
-                          {t(
-                            'dataspace.teamApprovals.reviewModal.recordsLabel'
-                          )}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="flex items-center gap-1.5 text-[15px] font-semibold text-gray-900">
-                          <HardDrive className="w-3.5 h-3.5 text-gray-400" />
-                          {preview.sizeLabel}
-                        </p>
-                        <p className="text-[11px] text-gray-400 mt-0.5">
-                          {t('dataspace.teamApprovals.reviewModal.sizeLabel')}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="border border-gray-200 rounded-lg overflow-x-auto">
-                      <table className="w-full text-left">
-                        <thead>
-                          <tr className="bg-gray-50 border-b border-gray-200">
-                            {preview.columns.map((col) => (
-                              <th
-                                key={col.key}
-                                className="px-3 py-2 text-[11.5px] font-medium text-gray-500 whitespace-nowrap"
-                              >
-                                {col.key}
-                                <span className="ml-1 text-gray-400 font-normal">
-                                  {col.type}
-                                </span>
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {preview.rows.map((row, i) => (
-                            <tr
-                              key={i}
-                              className="border-b border-gray-100 last:border-0"
-                            >
-                              {preview.columns.map((col) => (
-                                <td
-                                  key={col.key}
-                                  className="px-3 py-2 text-[12.5px] text-gray-700 whitespace-nowrap"
-                                >
-                                  {row[col.key]}
-                                </td>
-                              ))}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                    <p className="text-[12px] text-gray-400">
-                      {t('dataspace.teamApprovals.reviewModal.sampleNote')}
-                    </p>
-                  </>
-                );
-              })()}
-              {!publication.samplePreview && (
-                <p className="text-[13px] text-gray-400 italic">
-                  {t('dataspace.teamApprovals.reviewModal.noPreview')}
-                </p>
-              )}
+            <div className="flex items-start gap-2 rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4">
+              <Info className="w-4 h-4 mt-0.5 flex-shrink-0 text-gray-400" />
+              <p className="text-[13px] text-gray-600">
+                {t('dataspace.teamApprovals.reviewModal.dataPendingNote')}
+              </p>
             </div>
           )}
 
           {activeTab === 'policy' && (
-            <div className="space-y-4">
+            <div className="space-y-2">
               <p className="text-[11px] font-medium text-gray-500 uppercase tracking-wider">
                 {t('dataspace.teamApprovals.reviewModal.policyRulesLabel')}
               </p>
-              {publication.customPolicyRules &&
-              publication.customPolicyRules.length > 0 ? (
-                <ul className="space-y-2">
-                  {publication.customPolicyRules.map((rule) => {
-                    const { icon: Icon, cls } = POLICY_CLAUSE_STYLE[rule.type];
-                    return (
-                      <li
-                        key={rule.id}
-                        className="flex items-start gap-2 rounded-lg border border-gray-200 p-3"
-                      >
-                        <Icon
-                          className={`w-3.5 h-3.5 mt-0.5 flex-shrink-0 ${cls}`}
-                        />
-                        <span className="flex-1 text-[12.5px] text-gray-700">
-                          <span className={`font-medium ${cls}`}>
-                            {t(POLICY_CLAUSE_STYLE[rule.type].labelKey)}
-                          </span>{' '}
-                          {ACTION_LABEL[rule.action]}
-                          {rule.constraint &&
-                            ` — ${describeConstraint(rule.constraint, t)}`}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <p className="text-[13px] text-gray-400 italic">
-                  {t('dataspace.teamApprovals.reviewModal.noPolicyRules')}
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* Unscoped from either tab — the modal can open on Data, and
-              forwarding is reachable from there without ever switching to
-              Policy, so this can't be easy to miss or forward past. */}
-          {canDecide && (
-            <Textarea
-              label={t(
-                'dataspace.teamApprovals.reviewModal.reviewerCommentLabel'
-              )}
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              rows={3}
-              hint={t(
-                'dataspace.teamApprovals.reviewModal.reviewerCommentHint'
-              )}
-            />
-          )}
-          {!canDecide && comment && (
-            <div>
-              <p className="text-[12px] font-medium text-gray-500 mb-1">
-                {t('dataspace.teamApprovals.reviewModal.reviewerCommentLabel')}
-              </p>
-              <p className="text-[13px] text-gray-800 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 leading-relaxed">
-                {comment}
-              </p>
+              <ReviewedRuleList rules={publication.rules} />
             </div>
           )}
 
           {canDecide && (
-            <p className="text-[12px] text-gray-400 pt-1">
-              {t('dataspace.teamApprovals.reviewModal.forwardNote')}
-            </p>
+            <>
+              <Textarea
+                label={t(
+                  'dataspace.teamApprovals.reviewModal.reviewerCommentLabel'
+                )}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                rows={3}
+                hint={t(
+                  'dataspace.teamApprovals.reviewModal.reviewerCommentHint'
+                )}
+              />
+              <p className="text-[12px] text-gray-400">
+                {t('dataspace.teamApprovals.reviewModal.approveNote')}
+              </p>
+            </>
           )}
+
+          {error}
         </div>
       )}
     </Modal>

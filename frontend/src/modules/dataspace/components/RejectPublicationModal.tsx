@@ -1,19 +1,24 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
-import type { Publication } from '../interface';
 
 interface RejectPublicationModalProps {
-  publication: Publication;
+  publication: { dataProductName: string };
   onClose: () => void;
   onSubmit: (reason: string) => Promise<void> | void;
+  // The backend's message for the reason field, after a 400.
+  reasonError?: string;
+  // Why the last attempt wasn't recorded, if it wasn't.
+  error?: ReactNode;
 }
 
 export function RejectPublicationModal({
   publication,
   onClose,
   onSubmit,
+  reasonError,
+  error: decisionError,
 }: RejectPublicationModalProps) {
   const { t } = useTranslation();
   const [reason, setReason] = useState('');
@@ -49,8 +54,9 @@ export function RejectPublicationModal({
         }}
         rows={4}
         placeholder={t('dataspace.approvals.rejectModal.placeholder')}
-        error={error ?? undefined}
+        error={error ?? reasonError}
       />
+      {decisionError && <div className="mt-3">{decisionError}</div>}
     </ConfirmationModal>
   );
 }

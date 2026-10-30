@@ -1990,63 +1990,51 @@
     },
     "approvals": {
       "heading": "Approvals",
-      "subtitle": "Review publications submitted by your org before they become discoverable in the catalogue.",
-      "searchPlaceholder": "Search product, publisher, dataspace…",
-      "actionError": "Something went wrong. Please try again.",
-      "filtersLabel": "Filters",
-      "clearAll": "Clear all",
-      "filters": {
-        "all": "All",
-        "awaitingReview": "Awaiting review",
-        "approved": "Approved",
-        "rejected": "Rejected"
-      },
+      "subtitle": "Make the organization decision on publications before they go live in the dataspace.",
+      "searchPlaceholder": "Search product, dataspace, policy…",
       "table": {
         "publication": "Publication",
-        "submittedBy": "Submitted by",
         "dataspace": "Dataspace",
         "submitted": "Submitted",
-        "status": "Status",
-        "actions": "Actions"
+        "actions": "Actions",
+        "teamReview": "Team review",
+        "policyTemplate": "Policy template"
       },
       "actions": {
         "view": "View",
         "review": "Review"
       },
       "emptyState": {
-        "title": "No publications found",
-        "description": "No publications match your current filters."
+        "title": "Nothing waiting for your approval",
+        "description": "When a team approves a publication, or one skips team review, it appears here."
       },
       "successApproved": {
         "title": "Publication approved",
-        "message": "\"{{name}}\" has been approved and is now discoverable in the catalogue."
+        "message": "\"{{name}}\" has been approved and is now live in the dataspace."
       },
       "successRejected": {
         "title": "Publication rejected",
-        "message": "\"{{name}}\" has been rejected."
+        "message": "\"{{name}}\" has been rejected. The drafter will see your reason."
       },
       "closeButton": "Close",
       "detailModal": {
-        "rejectedTitle": "Rejected",
-        "selfSubmittedTitle": "You submitted this publication",
-        "selfSubmittedDescription": "Another approver in your organization needs to review it — you can't approve or reject your own submission.",
-        "selfForwardedTitle": "You forwarded this publication",
-        "selfForwardedDescription": "Another approver in your organization needs to review it — you can't approve or reject a publication you reviewed at the team stage.",
-        "dataTab": "Data",
-        "policyTab": "Policy",
-        "noteFrom": "Note from {{name}}",
-        "noteFromTeamReviewer": "Note from the team reviewer",
-        "recordsLabel": "Records",
-        "sizeLabel": "Size",
-        "schemaOnlyNote": "Only the structure is shared at this stage — row-level data isn't shown to the organization reviewer.",
-        "noSchemaPreview": "No data structure available for this publication.",
-        "policyHeading": "Policy — {{policyName}}",
-        "noPolicyRules": "No policy rules recorded for this publication.",
-        "addedByReviewer": "Added by the organization reviewer",
-        "addRestrictingRuleButton": "Add restricting rule",
+        "selfForwardedTitle": "You made the team decision on this publication",
+        "selfForwardedDescription": "Someone else in your organization has to make the organization decision. You can't decide both stages of the same revision.",
         "rejectButton": "Reject",
         "approveButton": "Approve publication",
-        "closeButton": "Close"
+        "closeButton": "Close",
+        "dataspaceLabel": "Dataspace",
+        "submittedLabel": "Submitted",
+        "policyTemplateLabel": "Policy template",
+        "teamApprovedTitle": "Approved by the team",
+        "teamApprovedBy": "By",
+        "teamCommentLabel": "Comment from the team reviewer (only you see this)",
+        "teamSkippedTitle": "No team review on this revision",
+        "teamSkippedDescription": "Team review didn't take place: the drafter is their team's own admin, or your organization has team review switched off. Yours is the only review.",
+        "approveNote": "Approving makes the publication live in the dataspace.",
+        "dataTab": "Data",
+        "policyTab": "Policy",
+        "dataPendingNote": "The product's structure (records, size and columns) will be shown here once the review API provides it."
       },
       "rejectModal": {
         "title": "Reject publication",
@@ -2057,41 +2045,33 @@
         "cancel": "Cancel",
         "submit": "Submit rejection",
         "submitting": "Submitting…"
+      },
+      "ownTeamDecisionNote": "You made the team decision",
+      "teamReview": {
+        "approved": "Approved by the team",
+        "skipped": "No team review",
+        "onlyReview": "Yours is the only review"
       }
     },
     "teamApprovals": {
       "heading": "Team Approvals",
-      "subtitle": "Review publications submitted by your team before they go to the organization reviewer for final approval.",
-      "searchPlaceholder": "Search product, publisher, dataspace…",
-      "actionError": "Something went wrong. Please try again.",
-      "filtersLabel": "Filters",
-      "clearAll": "Clear all",
-      "filters": {
-        "all": "All",
-        "awaitingReview": "Awaiting review",
-        "changesRequested": "Changes requested",
-        "approved": "Approved",
-        "rejected": "Rejected"
-      },
+      "subtitle": "Review the publications your team submitted before they go to the organization reviewer for final approval.",
+      "searchPlaceholder": "Search product, dataspace, description…",
       "table": {
         "publication": "Publication",
-        "submittedBy": "Submitted by",
         "dataspace": "Dataspace",
         "submitted": "Submitted",
-        "status": "Status",
-        "actions": "Actions"
+        "actions": "Actions",
+        "revision": "Revision",
+        "draftedBy": "Drafted by"
       },
       "actions": {
         "view": "View",
         "review": "Review"
       },
       "emptyState": {
-        "title": "No publications found",
-        "description": "No publications match your current filters."
-      },
-      "successForwarded": {
-        "title": "Forwarded to organization reviewer",
-        "message": "\"{{name}}\" has been sent to the organization reviewer for final approval."
+        "title": "Nothing waiting for your review",
+        "description": "When someone in your team submits a publication, it appears here."
       },
       "successChangesRequested": {
         "title": "Changes requested",
@@ -2113,42 +2093,86 @@
         "submitting": "Submitting…"
       },
       "reviewModal": {
-        "domainLabel": "Domain",
-        "dataspaceLabel": "Dataspace",
-        "dataTab": "Data",
-        "policyTab": "Policy",
-        "rowCount": "{{count}} rows",
-        "recordsLabel": "Records",
-        "sizeLabel": "Size",
-        "sampleNote": "Showing a sample of rows from the underlying data product.",
-        "noPreview": "No data preview available for this publication.",
-        "policyTypePermission": "May",
-        "policyTypeProhibition": "Must not",
-        "policyTypeDuty": "Must",
-        "policyActionUse": "Use",
-        "policyActionRead": "Read",
-        "policyActionDistribute": "Distribute",
-        "policyActionModify": "Modify",
-        "policyActionReproduce": "Reproduce",
-        "policyActionAggregate": "Aggregate",
-        "policyActionAnonymize": "Anonymize",
-        "policyActionExtract": "Extract",
-        "policyActionTransfer": "Transfer",
-        "policyActionDelete": "Delete",
-        "policyActionInform": "Inform",
-        "policyActionAttribute": "Attribute",
         "policyRulesLabel": "Policy rules",
-        "noPolicyRules": "No policy rules recorded for this publication.",
         "reviewerCommentLabel": "Comment for the organization reviewer (optional)",
-        "reviewerCommentHint": "Visible to the organization reviewer only — never shown to the drafter.",
-        "forwardNote": "This sends it to the organization reviewer for final approval — it isn't live yet.",
-        "rejectedTitle": "Reason for rejection",
-        "changesRequestedTitle": "Changes requested",
+        "reviewerCommentHint": "Only the organization reviewer sees this. The drafter never does.",
         "rejectButton": "Reject",
         "requestChangesButton": "Request changes",
-        "forwardButton": "Forward to organization reviewer",
-        "closeButton": "Close"
+        "closeButton": "Close",
+        "ownDraftTitle": "You drafted this publication",
+        "ownDraftDescription": "You can't review your own publication. You can see it here, but someone else has to decide it.",
+        "revisionLabel": "Revision",
+        "draftedByLabel": "Drafted by",
+        "submittedLabel": "Submitted",
+        "policyTemplateLabel": "Policy template",
+        "descriptionLabel": "Description",
+        "noDescription": "No description.",
+        "approveNote": "Approving sends it to the organization reviewer for final approval. It isn't live yet.",
+        "approveButton": "Approve",
+        "dataTab": "Data",
+        "policyTab": "Policy",
+        "dataPendingNote": "The product's columns will be shown here once the review API provides them."
+      },
+      "ownDraftNote": "You drafted this",
+      "successApproved": {
+        "title": "Publication approved",
+        "message": "\"{{name}}\" has been approved and sent to the organization reviewer for final approval."
       }
+    },
+    "review": {
+      "you": "You",
+      "customPolicy": "Custom rules",
+      "noPolicyRules": "No policy rules recorded for this publication.",
+      "noSearchResults": {
+        "title": "No matching publications",
+        "description": "No publication waiting for you matches your search."
+      },
+      "loadError": {
+        "title": "The publications couldn't be loaded",
+        "description": "Something went wrong. Please try again.",
+        "networkDescription": "Check your connection and try again.",
+        "forbiddenTitle": "You don't have access to this queue",
+        "forbiddenDescription": "Your account was refused access to these publications."
+      },
+      "errors": {
+        "fieldsTitle": "Some details need fixing",
+        "forbiddenTitle": "You don't have the role for this action",
+        "networkTitle": "Your decision couldn't be sent",
+        "networkDescription": "Nothing was recorded. Check your connection and try again.",
+        "retry": "Retry",
+        "unknownTitle": "Your decision wasn't recorded",
+        "unknownDescription": "Something went wrong. Please try again.",
+        "goneTitle": "This publication is no longer waiting for you",
+        "goneMessage": "Someone may have decided it already. The list has been refreshed.",
+        "conflictTitle": "This publication changed",
+        "conflictFallback": "It is no longer in the state you reviewed. The list has been refreshed.",
+        "fieldsFallback": "Some of the details you entered weren't accepted.",
+        "forbiddenDescription": "This decision wasn't recorded.",
+        "serverTitle": "The server had a problem",
+        "serverDescription": "Your decision may already have been recorded. Retry checks the list first and only sends it again if the publication is still waiting.",
+        "maybeRecordedMessage": "It is no longer waiting for your review, so your decision was most likely recorded. The list has been refreshed."
+      },
+      "reasons": {
+        "noPermission": "Your account doesn't have the permission this needs.",
+        "notManager": "You don't hold the dataspace manager role for this organization.",
+        "ownPublication": "You drafted this publication, so someone else has to decide it.",
+        "madeTeamDecision": "You made the team decision on this publication, so someone else has to make the organization decision.",
+        "organizationUnresolved": "Your organization couldn't be identified. Please try again later.",
+        "noOrganization": "You don't belong to an organization.",
+        "severalOrganizations": "You belong to more than one organization, so your review can't be attributed to one of them.",
+        "notTenant": "Your organization isn't set up to share data in a dataspace yet.",
+        "notFound": "This publication couldn't be found.",
+        "noLongerPending": "This publication is no longer waiting for this review.",
+        "alreadyDecided": "This publication has already been decided.",
+        "reasonRequired": "Please give a reason. The drafter will see it.",
+        "onlyDecisionFields": "A review can only carry a decision, a reason and a comment.",
+        "changedWhileReviewing": "This publication changed while you were reviewing it. The list has been refreshed with the current version.",
+        "revoked": "This publication has been revoked.",
+        "rulebookRefused": "The dataspace's rulebook check didn't confirm that this publication may go live, so it wasn't approved.",
+        "notJoined": "Your organization hasn't joined the dataspace.",
+        "suspended": "Your organization's dataspace access is suspended."
+      },
+      "unknownRuleType": "Other rule ({{type}})"
     },
     "tabs": {
       "overview": "Overview",
@@ -4661,7 +4685,10 @@
         "createPipeline": "Create a pipeline from it",
         "done": "Done"
       },
-      "source": { "label": "Source", "title": "Choose a source" },
+      "source": {
+        "label": "Source",
+        "title": "Choose a source"
+      },
       "details": {
         "label": "Details",
         "title": "Data source details",
@@ -4700,7 +4727,7 @@
       "testing": "Testing…"
     },
     "card": {
-        "duplicate": "Duplicate",
+      "duplicate": "Duplicate",
       "actions": "Data source actions",
       "edit": "Edit",
       "access": "Who can use it",

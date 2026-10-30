@@ -1,13 +1,16 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
-import type { Publication } from '../interface';
 
 interface RequestChangesModalProps {
-  publication: Publication;
+  publication: { dataProductName: string };
   onClose: () => void;
   onSubmit: (reason: string) => Promise<void> | void;
+  // The backend's message for the reason field, after a 400.
+  reasonError?: string;
+  // Why the last attempt wasn't recorded, if it wasn't.
+  error?: ReactNode;
 }
 
 // Mirrors RejectPublicationModal's shape — same pattern, different outcome:
@@ -17,6 +20,8 @@ export function RequestChangesModal({
   publication,
   onClose,
   onSubmit,
+  reasonError,
+  error: decisionError,
 }: RequestChangesModalProps) {
   const { t } = useTranslation();
   const [reason, setReason] = useState('');
@@ -56,8 +61,9 @@ export function RequestChangesModal({
         placeholder={t(
           'dataspace.teamApprovals.requestChangesModal.placeholder'
         )}
-        error={error ?? undefined}
+        error={error ?? reasonError}
       />
+      {decisionError && <div className="mt-3">{decisionError}</div>}
     </ConfirmationModal>
   );
 }

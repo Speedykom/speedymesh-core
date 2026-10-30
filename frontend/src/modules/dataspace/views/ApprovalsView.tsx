@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Eye, Inbox } from 'lucide-react';
 import PageHeading from '@/common/components/ui/PageHeading';
@@ -6,196 +6,221 @@ import EntityTable, { Column } from '@/common/components/ui/EntityTable';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import { SearchInput } from '@/common/components/ui/SearchInput';
-import { FilterPanel } from '@/common/components/ui/FilterPanel';
+import { Status } from '@/common/components/ui/Status';
 import Button from '@/common/components/ui/Button';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { formatDateTime, formatRelativeTime } from '@/common/utils/datetime';
-import { reportGlobalError } from '@/common/utils/globalNotificationStore';
-import { usePublications, usePolicies, useCurrentUserId } from '../hooks';
-import { canReviewSubmission } from '../roles';
+import { useCurrentUserId } from '../hooks';
+import { canReviewSubmission, isOwnForward } from '../roles';
+import {
+  useDecideApprovalMutation,
+  usePendingApprovalsQuery,
+} from '../dataspace-approvals';
 import type {
-  Publication,
-  PublicationStatus,
-  CustomPolicyRule,
+  ApprovalDecision,
+  DecideApprovalRequest,
+  PendingApprovalItem,
 } from '../interface';
+import {
+  QueueLoadError,
+  isStillQueued,
+  useBackendReason,
+  useReviewDecision,
+  useStaleNotice,
+} from '../review-decision';
 import { PublicationApprovalModal } from '../components/PublicationApprovalModal';
 import { RejectPublicationModal } from '../components/RejectPublicationModal';
-import { PublicationStatusBadge } from '../status';
+import { ReviewDecisionError } from '../components/ReviewDecisionError';
+import { ReviewerLabel } from '../components/ReviewerLabel';
 
-// Approvals only ever moderates publications still in play — DATASPACE_REFUSED
-// and REVOKED are later lifecycle states the organization reviewer can't act
-// on here.
-type ChipFilter = 'ALL' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
-const APPROVAL_SCOPE: PublicationStatus[] = [
-  'PENDING_APPROVAL',
-  'APPROVED',
-  'REJECTED',
-];
+// The publications waiting for the organization reviewer
+// (pending-approvals/): pending_approval only, in the tenants the signed-in
+// dataspace_manager belongs to. A decided publication leaves the queue;
+// there is no history endpoint yet, so there is nothing to filter by.
+
+interface Notice {
+  variant: 'success' | 'danger' | 'warning';
+  title: string;
+  message: string;
+}
 
 export default function ApprovalsView() {
   const { t, i18n } = useTranslation();
   const dateLocale = i18n.language === 'fr' ? 'fr-FR' : 'en-GB';
   const currentUserId = useCurrentUserId();
-  const { data, isLoading } = usePublications();
-  const { data: policies } = usePolicies();
-
-  const [publications, setPublications] = useState<Publication[]>([]);
-  useEffect(() => {
-    if (data)
-      setPublications(data.filter((p) => APPROVAL_SCOPE.includes(p.status)));
-  }, [data]);
+  const {
+    data: publications = [],
+    isLoading,
+    isError,
+    error: loadError,
+    isFetching,
+    refetch,
+  } = usePendingApprovalsQuery();
+  const [decideApproval] = useDecideApprovalMutation();
+  const decision = useReviewDecision((request: DecideApprovalRequest) =>
+    decideApproval(request).unwrap()
+  );
+  const staleNotice = useStaleNotice();
+  const reason = useBackendReason();
 
   const [search, setSearch] = useState('');
-  const [chipFilter, setChipFilter] = useState<ChipFilter>('ALL');
-  const [viewing, setViewing] = useState<Publication | null>(null);
-  const [rejecting, setRejecting] = useState<Publication | null>(null);
-  const [isApproving, setIsApproving] = useState(false);
-  const [successMessage, setSuccessMessage] = useState<{
-    variant: 'success' | 'danger';
-    title: string;
-    message: string;
-  } | null>(null);
-
-  const counts = useMemo(
-    () => ({
-      ALL: publications.length,
-      PENDING_APPROVAL: publications.filter(
-        (p) => p.status === 'PENDING_APPROVAL'
-      ).length,
-      APPROVED: publications.filter((p) => p.status === 'APPROVED').length,
-      REJECTED: publications.filter((p) => p.status === 'REJECTED').length,
-    }),
-    [publications]
-  );
+  const [viewing, setViewing] = useState<PendingApprovalItem | null>(null);
+  const [isRejecting, setIsRejecting] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [isCheckingQueue, setIsCheckingQueue] = useState(false);
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return publications.filter((p) => {
-      const matchesChip = chipFilter === 'ALL' ? true : p.status === chipFilter;
-      const matchesSearch =
-        query === '' ||
+    if (!query) return publications;
+    return publications.filter(
+      (p) =>
         p.dataProductName.toLowerCase().includes(query) ||
-        p.submittedBy.toLowerCase().includes(query) ||
-        p.dataspaceName.toLowerCase().includes(query);
-      return matchesChip && matchesSearch;
-    });
-  }, [publications, search, chipFilter]);
-
-  const updateStatus = (
-    id: string,
-    status: PublicationStatus,
-    extra?: Partial<Publication>
-  ) => {
-    setPublications((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, status, ...extra } : p))
+        p.dataspaceId.toLowerCase().includes(query) ||
+        p.policyTemplateRef.toLowerCase().includes(query)
     );
+  }, [publications, search]);
+
+  // The organization reviewer is neither the drafter nor the team reviewer
+  // of this revision (ADR §4), compared by user ID. The row doesn't carry the
+  // drafter yet (SPEED-1285), so only the backend can refuse them (403).
+  const canDecide = (row: PendingApprovalItem | null) =>
+    canReviewSubmission(row, currentUserId);
+
+  const closeAll = () => {
+    setViewing(null);
+    setIsRejecting(false);
+    decision.reset();
   };
 
-  const handleApprove = async (
-    target: Publication,
-    payload: { addedRules: CustomPolicyRule[] }
-  ) => {
-    if (!canReviewSubmission(target, currentUserId)) return;
-    try {
-      setIsApproving(true);
-      updateStatus(target.id, 'APPROVED', {
-        approvedAt: new Date().toISOString(),
-        // The drafter's own rules are never rewritten — the organization
-        // reviewer's additions (narrowing-only, per the approval-authority
-        // ADR §5) are appended alongside them, not substituted in place.
-        ...(payload.addedRules.length > 0 && {
-          customPolicyRules: [
-            ...(target.customPolicyRules ?? []),
-            ...payload.addedRules,
-          ],
-        }),
-      });
-      setViewing(null);
-      setSuccessMessage({
-        variant: 'success',
-        title: t('dataspace.approvals.successApproved.title'),
-        message: t('dataspace.approvals.successApproved.message', {
-          name: target.dataProductName,
-        }),
-      });
-    } catch {
-      reportGlobalError(
-        'dataspace-approval-action-failed',
-        t('dataspace.approvals.actionError')
-      );
-    } finally {
-      setIsApproving(false);
+  const successNotice = (recorded: ApprovalDecision, name: string): Notice =>
+    recorded === 'approved'
+      ? {
+          variant: 'success',
+          title: t('dataspace.approvals.successApproved.title'),
+          message: t('dataspace.approvals.successApproved.message', { name }),
+        }
+      : {
+          variant: 'danger',
+          title: t('dataspace.approvals.successRejected.title'),
+          message: t('dataspace.approvals.successRejected.message', { name }),
+        };
+
+  const sendDecision = async (request: DecideApprovalRequest) => {
+    const target = publications.find((p) => p.id === request.id) ?? viewing;
+    if (!target || !canDecide(target)) return;
+    const outcome = await decision.submit(request);
+    if (outcome.status === 'recorded') {
+      closeAll();
+      setNotice(successNotice(request.decision, target.dataProductName));
+    } else if (outcome.status === 'stale') {
+      closeAll();
+      setNotice({ variant: 'warning', ...staleNotice(outcome.error) });
     }
   };
 
-  const handleReject = async (reason: string) => {
-    if (!rejecting || !canReviewSubmission(rejecting, currentUserId)) return;
-    try {
-      updateStatus(rejecting.id, 'REJECTED', { rejectedReason: reason });
-      const rejected = rejecting;
-      setRejecting(null);
-      setSuccessMessage({
-        variant: 'danger',
-        title: t('dataspace.approvals.successRejected.title'),
-        message: t('dataspace.approvals.successRejected.message', {
-          name: rejected.dataProductName,
-        }),
+  // Reloads the queue before sending again: a 5xx may have recorded the
+  // decision before failing, and sending it twice would answer "no longer
+  // pending" instead of the success the reviewer is waiting for.
+  const retry = async () => {
+    const request = decision.lastRequest;
+    if (!request) return;
+    setIsCheckingQueue(true);
+    const queued = await isStillQueued(refetch, request.id);
+    setIsCheckingQueue(false);
+    if (queued === false) {
+      closeAll();
+      setNotice({
+        variant: 'warning',
+        title: t('dataspace.review.errors.goneTitle'),
+        message: t('dataspace.review.errors.maybeRecordedMessage'),
       });
-    } catch {
-      reportGlobalError(
-        'dataspace-approval-action-failed',
-        t('dataspace.approvals.actionError')
-      );
+      return;
     }
+    void sendDecision(request);
   };
 
-  const chips: { key: ChipFilter; label: string }[] = [
-    { key: 'ALL', label: t('dataspace.approvals.filters.all') },
-    {
-      key: 'PENDING_APPROVAL',
-      label: t('dataspace.approvals.filters.awaitingReview'),
-    },
-    { key: 'APPROVED', label: t('dataspace.approvals.filters.approved') },
-    { key: 'REJECTED', label: t('dataspace.approvals.filters.rejected') },
-  ];
+  const errorNode = decision.error && (
+    <ReviewDecisionError
+      error={decision.error}
+      inlineFields={isRejecting ? ['reason'] : []}
+      onRetry={() => void retry()}
+      isRetrying={decision.isSending || isCheckingQueue}
+    />
+  );
 
-  const columns: Column<Publication>[] = [
+  // The backend's message for the reason field, in the reader's language.
+  const reasonFieldError = decision.error?.fieldErrors.reason
+    ? reason(
+        decision.error.fieldErrors.reason,
+        'dataspace.review.reasons.reasonRequired'
+      )
+    : undefined;
+
+  const columns: Column<PendingApprovalItem>[] = [
     {
       key: 'name',
       header: t('dataspace.approvals.table.publication'),
-      widthClass: 'w-[20%]',
+      widthClass: 'w-[24%]',
       mobilePrimary: true,
       render: (row) => (
-        <div className="min-w-0">
-          <p className="text-[13.5px] font-medium text-gray-800 truncate">
-            {row.dataProductName}
-          </p>
-          <p className="text-[12px] text-gray-500 truncate">
-            {row.dataProductDomain}
-          </p>
-        </div>
-      ),
-    },
-    {
-      key: 'submittedBy',
-      header: t('dataspace.approvals.table.submittedBy'),
-      widthClass: 'w-[13%]',
-      render: (row) => (
-        <span className="text-[13px] text-gray-700">{row.submittedBy}</span>
+        <p className="text-[13.5px] font-medium text-gray-800 truncate">
+          {row.dataProductName}
+        </p>
       ),
     },
     {
       key: 'dataspace',
       header: t('dataspace.approvals.table.dataspace'),
-      widthClass: 'w-[15%]',
+      widthClass: 'w-[14%]',
       render: (row) => (
-        <span className="text-[13px] text-gray-700">{row.dataspaceName}</span>
+        <span className="text-[13px] text-gray-700">{row.dataspaceId}</span>
+      ),
+    },
+    {
+      key: 'teamReview',
+      header: t('dataspace.approvals.table.teamReview'),
+      widthClass: 'w-[20%]',
+      render: (row) =>
+        row.teamDecision ? (
+          <div className="text-[13px] text-gray-700 min-w-0 space-y-1">
+            <Status
+              status="approved"
+              label={t('dataspace.approvals.teamReview.approved')}
+            />
+            <span className="block text-[11.5px] text-gray-500">
+              <ReviewerLabel
+                userId={row.teamDecision.decidedById}
+                currentUserId={currentUserId}
+              />{' '}
+              · {formatRelativeTime(row.teamDecision.decidedAt, dateLocale)}
+            </span>
+          </div>
+        ) : (
+          <div className="space-y-1">
+            <Status
+              status="unknown"
+              label={t('dataspace.approvals.teamReview.skipped')}
+            />
+            <span className="block text-[11.5px] text-gray-500">
+              {t('dataspace.approvals.teamReview.onlyReview')}
+            </span>
+          </div>
+        ),
+    },
+    {
+      key: 'policy',
+      header: t('dataspace.approvals.table.policyTemplate'),
+      widthClass: 'w-[14%]',
+      render: (row) => (
+        <span className="text-[13px] text-gray-700">
+          {row.policyTemplateRef || t('dataspace.review.customPolicy')}
+        </span>
       ),
     },
     {
       key: 'submitted',
       header: t('dataspace.approvals.table.submitted'),
-      widthClass: 'w-[13%]',
+      widthClass: 'w-[14%]',
       render: (row) => (
         <div className="text-[13px] text-gray-700">
           {formatDateTime(row.submittedAt, dateLocale)}
@@ -206,43 +231,39 @@ export default function ApprovalsView() {
       ),
     },
     {
-      key: 'status',
-      header: t('dataspace.approvals.table.status'),
-      widthClass: 'w-[13%]',
-      render: (row) => <PublicationStatusBadge status={row.status} />,
-    },
-    {
       key: 'actions',
       header: t('dataspace.approvals.table.actions'),
-      widthClass: 'w-[16%]',
+      widthClass: 'w-[14%]',
       mobileHideLabel: true,
-      // Matches TeamApprovalsView: Reject/Approve live in the modal's
-      // footer, not here — a row with two buttons next to View, both
-      // opening the same modal anyway, was heavier than it needed to be.
+      // Approve and reject live in the modal's footer.
       render: (row) => {
-        const canReview =
-          row.status === 'PENDING_APPROVAL' &&
-          canReviewSubmission(row, currentUserId);
+        const canReview = canDecide(row);
         return (
-          <div className="flex items-center justify-end gap-2 flex-nowrap whitespace-nowrap">
+          <div className="flex flex-col items-end gap-1">
             <Button
               variant={canReview ? 'primary' : 'neutral'}
               size="sm"
               icon={canReview ? undefined : Eye}
               iconPlacement="start"
-              onClick={() => setViewing(row)}
+              onClick={() => {
+                decision.reset();
+                setViewing(row);
+              }}
             >
               {canReview
                 ? t('dataspace.approvals.actions.review')
                 : t('dataspace.approvals.actions.view')}
             </Button>
+            {isOwnForward(row, currentUserId) && (
+              <span className="text-[11.5px] text-gray-400 whitespace-nowrap">
+                {t('dataspace.approvals.ownTeamDecisionNote')}
+              </span>
+            )}
           </div>
         );
       },
     },
   ];
-
-  const viewingPolicy = policies?.find((p) => p.id === viewing?.policyId);
 
   return (
     <div className="flex flex-col gap-6">
@@ -252,79 +273,99 @@ export default function ApprovalsView() {
         className="mb-0"
       />
 
-      <div className="flex items-center gap-3">
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder={t('dataspace.approvals.searchPlaceholder')}
-          className="flex-1"
+      {isError ? (
+        <QueueLoadError
+          error={loadError}
+          onRetry={() => void refetch()}
+          isRetrying={isFetching}
         />
-        <FilterPanel
-          label={t('dataspace.approvals.filtersLabel')}
-          clearLabel={t('dataspace.approvals.clearAll')}
-          activeCount={chipFilter !== 'ALL' ? 1 : 0}
-          onClear={() => setChipFilter('ALL')}
-          sections={[
-            {
-              type: 'radio-list',
-              label: t('dataspace.approvals.table.status'),
-              value: chipFilter,
-              onChange: (v) => setChipFilter(v as ChipFilter),
-              options: chips.map((chip) => ({
-                value: chip.key,
-                label: chip.label,
-                count: counts[chip.key],
-              })),
-            },
-          ]}
-        />
-      </div>
-
-      <EntityTable<Publication>
-        columns={columns}
-        rows={filtered}
-        rowKey={(row) => row.id}
-        minWidthClass="min-w-[960px]"
-        isLoading={isLoading}
-        loadingState={<PageLoader />}
-        emptyState={
-          <EmptyState
-            icon={Inbox}
-            title={t('dataspace.approvals.emptyState.title')}
-            description={t('dataspace.approvals.emptyState.description')}
+      ) : (
+        <>
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder={t('dataspace.approvals.searchPlaceholder')}
           />
-        }
-      />
+
+          <EntityTable<PendingApprovalItem>
+            columns={columns}
+            rows={filtered}
+            rowKey={(row) => String(row.id)}
+            minWidthClass="min-w-[960px]"
+            isLoading={isLoading}
+            loadingState={<PageLoader />}
+            emptyState={
+              publications.length === 0 ? (
+                <EmptyState
+                  icon={Inbox}
+                  title={t('dataspace.approvals.emptyState.title')}
+                  description={t('dataspace.approvals.emptyState.description')}
+                />
+              ) : (
+                <EmptyState
+                  icon={Inbox}
+                  title={t('dataspace.review.noSearchResults.title')}
+                  description={t(
+                    'dataspace.review.noSearchResults.description'
+                  )}
+                />
+              )
+            }
+          />
+        </>
+      )}
 
       <PublicationApprovalModal
         publication={viewing}
-        policy={viewingPolicy}
-        onClose={() => setViewing(null)}
-        onApprove={(payload) => viewing && handleApprove(viewing, payload)}
-        isApproving={isApproving}
-        onRejectClick={() => {
-          if (!viewing) return;
-          setRejecting(viewing);
-          setViewing(null);
+        isOpen={!!viewing && !isRejecting}
+        currentUserId={currentUserId}
+        canDecide={canDecide(viewing)}
+        onClose={closeAll}
+        onApprove={() => {
+          if (viewing) {
+            void sendDecision({
+              id: viewing.id,
+              decision: 'approved',
+              revision: viewing.revision,
+            });
+          }
         }}
+        isApproving={decision.isSending && !isRejecting}
+        onRejectClick={() => {
+          decision.reset();
+          setIsRejecting(true);
+        }}
+        error={isRejecting ? null : errorNode}
       />
 
-      {rejecting && (
+      {viewing && isRejecting && (
         <RejectPublicationModal
-          publication={rejecting}
-          onClose={() => setRejecting(null)}
-          onSubmit={handleReject}
+          publication={viewing}
+          onClose={() => {
+            decision.reset();
+            setIsRejecting(false);
+          }}
+          onSubmit={(rejectReason) =>
+            sendDecision({
+              id: viewing.id,
+              decision: 'rejected',
+              reason: rejectReason,
+              revision: viewing.revision,
+            })
+          }
+          reasonError={reasonFieldError}
+          error={errorNode}
         />
       )}
 
-      {successMessage && (
+      {notice && (
         <ConfirmationModal
-          variant={successMessage.variant}
+          variant={notice.variant}
           solidIcon
-          title={successMessage.title}
-          message={successMessage.message}
+          title={notice.title}
+          message={notice.message}
           confirmLabel={t('dataspace.approvals.closeButton')}
-          onClose={() => setSuccessMessage(null)}
+          onClose={() => setNotice(null)}
         />
       )}
     </div>

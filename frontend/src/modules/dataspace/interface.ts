@@ -310,3 +310,176 @@ export interface MyRequest {
   declinedAutomatically?: boolean;
   errorMessage?: string;
 }
+
+// ─── Review API (/api/dataspace-approvals/) ──────────────────────────────────
+// The shapes the review endpoints answer with, as the backend serializes them
+// (backend/dataspace_approval/serializers.py). Kept apart from the screen
+// types below: mappers.ts is the one place that turns one into the other.
+
+export type ApiPublicationStatus =
+  | 'draft'
+  | 'pending_team_review'
+  | 'changes_requested'
+  | 'pending_approval'
+  | 'approved'
+  | 'rejected'
+  | 'revoked'
+  // The drafter took it back while it was in team review or sent back for
+  // changes; it leaves the reviewers' queues.
+  | 'withdrawn';
+
+// The API's word for a duty is ODRL's: obligation.
+export type ApiRuleType = 'permission' | 'prohibition' | 'obligation';
+
+export interface ApiPolicyConstraint {
+  leftOperand: ConstraintLeftOperand;
+  operator: ConstraintOperator;
+  // JSON on the wire: the builder sends strings, but nothing stops a number.
+  rightOperand: unknown;
+}
+
+// A rule as stored on the publication. `authored_by` is a user ID, set by the
+// server from whoever saved the rule, never by the client.
+export interface ApiPublicationRule {
+  id?: string;
+  type: ApiRuleType | string;
+  action: OdrlAction;
+  constraint?: ApiPolicyConstraint[];
+  authored_by?: string;
+}
+
+interface ApiDataProductSummary {
+  id: string;
+  name: string;
+}
+
+interface ApiSovereignTenantSummary {
+  id: string;
+  org_name: string;
+}
+
+// GET team-reviews/: a publication waiting for the caller's team review. The
+// caller's own drafts are listed too, told apart by drafted_by_keycloak_user_id.
+export interface ApiTeamReviewPublication {
+  id: number;
+  data_product: ApiDataProductSummary;
+  dataspace_id: string;
+  asset_id: string;
+  visibility: 'listed' | 'unlisted';
+  status: ApiPublicationStatus;
+  description: string;
+  revision: number;
+  rules: ApiPublicationRule[];
+  policy_template_ref: string;
+  drafted_by_keycloak_user_id: string;
+  published_at: string;
+  sovereign_tenant: ApiSovereignTenantSummary;
+}
+
+// The team stage as the organization reviewer sees it. The comment was left
+// for them alone; the drafter never sees it.
+export interface ApiTeamDecision {
+  decided_by_keycloak_user_id: string;
+  decided_at: string;
+  comment: string;
+}
+
+// GET pending-approvals/: a publication waiting for the organization
+// reviewer. team_decision is null when no team review took place on this
+// revision: the tenant has team review off, or the drafter is the team's own
+// admin. Either way the organization review is the only one.
+export interface ApiPendingPublication {
+  id: number;
+  data_product: ApiDataProductSummary;
+  dataspace_id: string;
+  asset_id: string;
+  visibility: 'listed' | 'unlisted';
+  status: ApiPublicationStatus;
+  published_at: string;
+  sovereign_tenant: ApiSovereignTenantSummary;
+  policy_template_ref: string;
+  // The revision under review: a decision is sent back with it and only
+  // applies to that version (SPEED-1285).
+  revision: number;
+  team_decision: ApiTeamDecision | null;
+}
+
+export type TeamReviewDecision = 'approved' | 'changes_requested' | 'rejected';
+
+// POST team-reviews/{id}/decide/. The team reviewer reviews, never writes
+// policy (ADR §3): the backend refuses any field beyond these three.
+export interface DecideTeamReviewRequest {
+  id: number;
+  decision: TeamReviewDecision;
+  // Shown to the drafter; required for changes_requested and rejected.
+  reason?: string;
+  // For the organization reviewer only.
+  comment?: string;
+}
+
+export type ApprovalDecision = 'approved' | 'rejected';
+
+// POST pending-approvals/{id}/decide/.
+export interface DecideApprovalRequest {
+  id: number;
+  decision: ApprovalDecision;
+  // Shown to the drafter; required for rejected.
+  reason?: string;
+  // The revision the reviewer looked at. Required by the backend since
+  // SPEED-1285: a newer current revision answers 409, so a decision never
+  // lands on a version nobody reviewed.
+  revision: number;
+}
+
+// ─── Review screens ──────────────────────────────────────────────────────────
+
+// A stored rule as a reviewer reads it: the shared rule shape from the
+// builder, plus every constraint the rule carries. The builder writes at most
+// one, but the API takes a list, and a reviewer has to see all of them.
+// `type` is null for a rule type this screen doesn't know yet; `rawType`
+// keeps what the API sent, so the rule is still shown rather than dropped.
+export interface ReviewedPolicyRule extends Omit<CustomPolicyRule, 'type'> {
+  type: PolicyClauseType | null;
+  rawType: string;
+  constraints: PolicyConstraint[];
+}
+
+// A row in Team approvals.
+export interface TeamReviewItem {
+  id: number;
+  dataProductId: string;
+  dataProductName: string;
+  dataspaceId: string;
+  assetId: string;
+  description: string;
+  revision: number;
+  rules: ReviewedPolicyRule[];
+  policyTemplateRef: string;
+  // User ID, never a display name (ADR §4).
+  submittedById: string;
+  submittedAt: string;
+}
+
+export interface TeamDecisionSummary {
+  decidedById: string;
+  decidedAt: string;
+  comment: string;
+}
+
+// A row in Approvals. The drafter, revision and rules aren't in the
+// pending-approvals row yet (SPEED-1285), so the drafter is unknown here and
+// only the backend can refuse them.
+export interface PendingApprovalItem {
+  id: number;
+  dataProductId: string;
+  dataProductName: string;
+  dataspaceId: string;
+  assetId: string;
+  policyTemplateRef: string;
+  revision: number;
+  submittedAt: string;
+  // The team reviewer who approved it, so the self-check refuses them at
+  // this stage too. Undefined when team review didn't take part.
+  forwardedById?: string;
+  teamDecision: TeamDecisionSummary | null;
+}

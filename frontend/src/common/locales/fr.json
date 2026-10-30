@@ -1990,63 +1990,51 @@
     },
     "approvals": {
       "heading": "Approbations",
-      "subtitle": "Examinez les publications soumises par votre organisation avant qu'elles ne deviennent visibles dans le catalogue.",
-      "searchPlaceholder": "Rechercher un produit, un éditeur, un dataspace…",
-      "actionError": "Une erreur est survenue. Veuillez réessayer.",
-      "filtersLabel": "Filtres",
-      "clearAll": "Tout effacer",
-      "filters": {
-        "all": "Toutes",
-        "awaitingReview": "En attente de revue",
-        "approved": "Approuvées",
-        "rejected": "Rejetées"
-      },
+      "subtitle": "Prenez la décision de l'organisation sur les publications avant leur mise en ligne dans le dataspace.",
+      "searchPlaceholder": "Rechercher un produit, un dataspace, une politique…",
       "table": {
         "publication": "Publication",
-        "submittedBy": "Soumis par",
         "dataspace": "Dataspace",
         "submitted": "Soumis le",
-        "status": "Statut",
-        "actions": "Actions"
+        "actions": "Actions",
+        "teamReview": "Examen d'équipe",
+        "policyTemplate": "Modèle de politique"
       },
       "actions": {
         "view": "Voir",
         "review": "Examiner"
       },
       "emptyState": {
-        "title": "Aucune publication trouvée",
-        "description": "Aucune publication ne correspond à vos filtres actuels."
+        "title": "Rien en attente de votre approbation",
+        "description": "Lorsqu'une équipe approuve une publication, ou qu'une publication n'a pas d'examen d'équipe, elle apparaît ici."
       },
       "successApproved": {
         "title": "Publication approuvée",
-        "message": "« {{name}} » a été approuvée et est désormais visible dans le catalogue."
+        "message": "« {{name}} » a été approuvée et est maintenant en ligne dans le dataspace."
       },
       "successRejected": {
         "title": "Publication rejetée",
-        "message": "« {{name}} » a été rejetée."
+        "message": "« {{name}} » a été rejetée. Le rédacteur verra votre raison."
       },
       "closeButton": "Fermer",
       "detailModal": {
-        "rejectedTitle": "Rejetée",
-        "selfSubmittedTitle": "Vous avez soumis cette publication",
-        "selfSubmittedDescription": "Un autre approbateur de votre organisation doit l'examiner — vous ne pouvez pas approuver ou rejeter votre propre soumission.",
-        "selfForwardedTitle": "Vous avez transmis cette publication",
-        "selfForwardedDescription": "Un autre approbateur de votre organisation doit l'examiner — vous ne pouvez pas approuver ou rejeter une publication que vous avez examinée au stade de l'équipe.",
-        "dataTab": "Données",
-        "policyTab": "Politique",
-        "noteFrom": "Note de {{name}}",
-        "noteFromTeamReviewer": "Note de l'évaluateur d'équipe",
-        "recordsLabel": "Enregistrements",
-        "sizeLabel": "Taille",
-        "schemaOnlyNote": "Seule la structure est partagée à ce stade — les données au niveau des lignes ne sont pas montrées à l'évaluateur de l'organisation.",
-        "noSchemaPreview": "Aucune structure de données disponible pour cette publication.",
-        "policyHeading": "Politique — {{policyName}}",
-        "noPolicyRules": "Aucune règle de politique enregistrée pour cette publication.",
-        "addedByReviewer": "Ajoutée par l'évaluateur de l'organisation",
-        "addRestrictingRuleButton": "Ajouter une règle restrictive",
+        "selfForwardedTitle": "Vous avez pris la décision d'équipe sur cette publication",
+        "selfForwardedDescription": "Quelqu'un d'autre dans votre organisation doit prendre la décision de l'organisation. Vous ne pouvez pas décider les deux étapes d'une même révision.",
         "rejectButton": "Rejeter",
         "approveButton": "Approuver la publication",
-        "closeButton": "Fermer"
+        "closeButton": "Fermer",
+        "dataspaceLabel": "Dataspace",
+        "submittedLabel": "Soumise",
+        "policyTemplateLabel": "Modèle de politique",
+        "teamApprovedTitle": "Approuvée par l'équipe",
+        "teamApprovedBy": "Par",
+        "teamCommentLabel": "Commentaire de l'évaluateur d'équipe (vous seul le voyez)",
+        "teamSkippedTitle": "Pas d'examen d'équipe sur cette révision",
+        "teamSkippedDescription": "L'examen d'équipe n'a pas eu lieu : le rédacteur est l'administrateur de sa propre équipe, ou votre organisation a désactivé l'examen d'équipe. Votre examen est le seul.",
+        "approveNote": "L'approbation met la publication en ligne dans le dataspace.",
+        "dataTab": "Données",
+        "policyTab": "Politique",
+        "dataPendingNote": "La structure du produit (enregistrements, taille et colonnes) s'affichera ici dès que l'API d'examen la fournira."
       },
       "rejectModal": {
         "title": "Rejeter la publication",
@@ -2057,41 +2045,33 @@
         "cancel": "Annuler",
         "submit": "Envoyer le rejet",
         "submitting": "Envoi en cours…"
+      },
+      "ownTeamDecisionNote": "Vous avez pris la décision d'équipe",
+      "teamReview": {
+        "approved": "Approuvée par l'équipe",
+        "skipped": "Pas d'examen d'équipe",
+        "onlyReview": "Votre examen est le seul"
       }
     },
     "teamApprovals": {
       "heading": "Approbations d'équipe",
-      "subtitle": "Vérifiez les publications soumises par votre équipe avant leur envoi à l'évaluateur de l'organisation pour validation finale.",
-      "searchPlaceholder": "Rechercher un produit, un éditeur, un dataspace…",
-      "actionError": "Une erreur est survenue. Veuillez réessayer.",
-      "filtersLabel": "Filtres",
-      "clearAll": "Tout effacer",
-      "filters": {
-        "all": "Tous",
-        "awaitingReview": "En attente d'examen",
-        "changesRequested": "Modifications demandées",
-        "approved": "Approuvée",
-        "rejected": "Rejetée"
-      },
+      "subtitle": "Examinez les publications soumises par votre équipe avant leur envoi à l'évaluateur de l'organisation pour validation finale.",
+      "searchPlaceholder": "Rechercher un produit, un dataspace, une description…",
       "table": {
         "publication": "Publication",
-        "submittedBy": "Soumis par",
         "dataspace": "Dataspace",
         "submitted": "Soumis",
-        "status": "Statut",
-        "actions": "Actions"
+        "actions": "Actions",
+        "revision": "Révision",
+        "draftedBy": "Rédigée par"
       },
       "actions": {
         "view": "Voir",
         "review": "Examiner"
       },
       "emptyState": {
-        "title": "Aucune publication trouvée",
-        "description": "Aucune publication ne correspond à vos filtres actuels."
-      },
-      "successForwarded": {
-        "title": "Transmis à l'évaluateur de l'organisation",
-        "message": "« {{name}} » a été envoyé à l'évaluateur de l'organisation pour validation finale."
+        "title": "Rien en attente de votre examen",
+        "description": "Lorsqu'un membre de votre équipe soumet une publication, elle apparaît ici."
       },
       "successChangesRequested": {
         "title": "Modifications demandées",
@@ -2113,42 +2093,86 @@
         "submitting": "Envoi en cours…"
       },
       "reviewModal": {
-        "domainLabel": "Domaine",
-        "dataspaceLabel": "Dataspace",
-        "dataTab": "Données",
-        "policyTab": "Politique",
-        "rowCount": "{{count}} lignes",
-        "recordsLabel": "Enregistrements",
-        "sizeLabel": "Taille",
-        "sampleNote": "Affichage d'un échantillon de lignes du produit de données sous-jacent.",
-        "noPreview": "Aucun aperçu des données disponible pour cette publication.",
-        "policyTypePermission": "Peut",
-        "policyTypeProhibition": "Ne doit pas",
-        "policyTypeDuty": "Doit",
-        "policyActionUse": "Utiliser",
-        "policyActionRead": "Lire",
-        "policyActionDistribute": "Distribuer",
-        "policyActionModify": "Modifier",
-        "policyActionReproduce": "Reproduire",
-        "policyActionAggregate": "Agréger",
-        "policyActionAnonymize": "Anonymiser",
-        "policyActionExtract": "Extraire",
-        "policyActionTransfer": "Transférer",
-        "policyActionDelete": "Supprimer",
-        "policyActionInform": "Informer",
-        "policyActionAttribute": "Attribuer",
         "policyRulesLabel": "Règles de la politique",
-        "noPolicyRules": "Aucune règle de politique enregistrée pour cette publication.",
         "reviewerCommentLabel": "Commentaire pour l'évaluateur de l'organisation (facultatif)",
-        "reviewerCommentHint": "Visible uniquement par l'évaluateur de l'organisation — jamais montré au rédacteur.",
-        "forwardNote": "Ceci l'envoie à l'évaluateur de l'organisation pour validation finale — ce n'est pas encore actif.",
-        "rejectedTitle": "Motif du rejet",
-        "changesRequestedTitle": "Modifications demandées",
+        "reviewerCommentHint": "Seul l'évaluateur de l'organisation le voit, jamais le rédacteur.",
         "rejectButton": "Rejeter",
         "requestChangesButton": "Demander des modifications",
-        "forwardButton": "Transmettre à l'évaluateur de l'organisation",
-        "closeButton": "Fermer"
+        "closeButton": "Fermer",
+        "ownDraftTitle": "Vous avez rédigé cette publication",
+        "ownDraftDescription": "Vous ne pouvez pas examiner votre propre publication. Vous pouvez la consulter ici, mais quelqu'un d'autre doit la décider.",
+        "revisionLabel": "Révision",
+        "draftedByLabel": "Rédigée par",
+        "submittedLabel": "Soumise",
+        "policyTemplateLabel": "Modèle de politique",
+        "descriptionLabel": "Description",
+        "noDescription": "Aucune description.",
+        "approveNote": "L'approbation l'envoie à l'évaluateur de l'organisation pour validation finale. Elle n'est pas encore active.",
+        "approveButton": "Approuver",
+        "dataTab": "Données",
+        "policyTab": "Politique",
+        "dataPendingNote": "Les colonnes du produit s'afficheront ici dès que l'API d'examen les fournira."
+      },
+      "ownDraftNote": "Vous en êtes le rédacteur",
+      "successApproved": {
+        "title": "Publication approuvée",
+        "message": "« {{name}} » a été approuvée et envoyée à l'évaluateur de l'organisation pour validation finale."
       }
+    },
+    "review": {
+      "you": "Vous",
+      "customPolicy": "Règles personnalisées",
+      "noPolicyRules": "Aucune règle de politique enregistrée pour cette publication.",
+      "noSearchResults": {
+        "title": "Aucune publication correspondante",
+        "description": "Aucune publication en attente de votre examen ne correspond à votre recherche."
+      },
+      "loadError": {
+        "title": "Les publications n'ont pas pu être chargées",
+        "description": "Une erreur est survenue. Veuillez réessayer.",
+        "networkDescription": "Vérifiez votre connexion et réessayez.",
+        "forbiddenTitle": "Vous n'avez pas accès à cette file",
+        "forbiddenDescription": "L'accès à ces publications a été refusé pour votre compte."
+      },
+      "errors": {
+        "fieldsTitle": "Certains éléments sont à corriger",
+        "forbiddenTitle": "Vous n'avez pas le rôle requis pour cette action",
+        "networkTitle": "Votre décision n'a pas pu être envoyée",
+        "networkDescription": "Rien n'a été enregistré. Vérifiez votre connexion et réessayez.",
+        "retry": "Réessayer",
+        "unknownTitle": "Votre décision n'a pas été enregistrée",
+        "unknownDescription": "Une erreur est survenue. Veuillez réessayer.",
+        "goneTitle": "Cette publication n'attend plus votre examen",
+        "goneMessage": "Quelqu'un l'a peut-être déjà décidée. La liste a été actualisée.",
+        "conflictTitle": "Cette publication a changé",
+        "conflictFallback": "Elle n'est plus dans l'état que vous avez examiné. La liste a été actualisée.",
+        "fieldsFallback": "Certaines informations saisies n'ont pas été acceptées.",
+        "forbiddenDescription": "Cette décision n'a pas été enregistrée.",
+        "serverTitle": "Le serveur a rencontré un problème",
+        "serverDescription": "Votre décision a peut-être déjà été enregistrée. Réessayer vérifie d'abord la liste et ne l'envoie à nouveau que si la publication est toujours en attente.",
+        "maybeRecordedMessage": "Elle n'attend plus votre examen : votre décision a très probablement été enregistrée. La liste a été actualisée."
+      },
+      "reasons": {
+        "noPermission": "Votre compte n'a pas l'autorisation requise.",
+        "notManager": "Vous n'avez pas le rôle de gestionnaire du dataspace pour cette organisation.",
+        "ownPublication": "Vous avez rédigé cette publication, quelqu'un d'autre doit donc la décider.",
+        "madeTeamDecision": "Vous avez pris la décision d'équipe sur cette publication, quelqu'un d'autre doit donc prendre la décision de l'organisation.",
+        "organizationUnresolved": "Votre organisation n'a pas pu être identifiée. Veuillez réessayer plus tard.",
+        "noOrganization": "Vous n'appartenez à aucune organisation.",
+        "severalOrganizations": "Vous appartenez à plusieurs organisations, votre examen ne peut donc être attribué à aucune d'elles.",
+        "notTenant": "Votre organisation n'est pas encore configurée pour partager des données dans un dataspace.",
+        "notFound": "Cette publication est introuvable.",
+        "noLongerPending": "Cette publication n'attend plus cet examen.",
+        "alreadyDecided": "Cette publication a déjà été décidée.",
+        "reasonRequired": "Veuillez indiquer une raison. Le rédacteur la verra.",
+        "onlyDecisionFields": "Un examen ne peut contenir qu'une décision, une raison et un commentaire.",
+        "changedWhileReviewing": "Cette publication a changé pendant votre examen. La liste a été actualisée avec la version actuelle.",
+        "revoked": "Cette publication a été révoquée.",
+        "rulebookRefused": "La vérification des règles du dataspace n'a pas confirmé que cette publication peut être mise en ligne, elle n'a donc pas été approuvée.",
+        "notJoined": "Votre organisation n'a pas rejoint le dataspace.",
+        "suspended": "L'accès de votre organisation au dataspace est suspendu."
+      },
+      "unknownRuleType": "Autre règle ({{type}})"
     },
     "tabs": {
       "overview": "Aperçu",
@@ -4661,7 +4685,10 @@
         "createPipeline": "Créer un pipeline à partir de celle-ci",
         "done": "Terminé"
       },
-      "source": { "label": "Source", "title": "Choisir une source" },
+      "source": {
+        "label": "Source",
+        "title": "Choisir une source"
+      },
       "details": {
         "label": "Détails",
         "title": "Détails de la source de données",
@@ -4700,7 +4727,7 @@
       "testing": "Test en cours…"
     },
     "card": {
-        "duplicate": "Dupliquer",
+      "duplicate": "Dupliquer",
       "actions": "Actions de la source de données",
       "edit": "Modifier",
       "access": "Qui peut l'utiliser",

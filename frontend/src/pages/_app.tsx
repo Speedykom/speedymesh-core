@@ -14,55 +14,12 @@ import { inter } from '@/lib/typography';
 import { WebSocketProvider } from '../common/websocket/WebSocketProvider';
 import { ComponentType, useEffect } from 'react';
 import { useRouter } from 'next/router';
-import { useLazyHopInstancesCheckoutQuery } from '@/modules/pipeline/hop';
-import { getHopCheckoutPollDelay } from '@/modules/pipeline/hop-polling';
+import { HopInstancesPoller } from '@/modules/pipeline/HopInstancesPoller';
 import { SearchProvider } from '@/common/contexts/SearchContext';
 import { ErrorBoundary } from '@/common/components/ErrorBoundary';
 import { ServerUnavailableOverlay } from '@/common/components/ServerUnavailableOverlay';
 import { BreadcrumbsProvider } from '@/common/hooks/use-breadcrumbs';
-import { logger } from '@/common/utils/logger';
 import GlobalNotificationBanner from '@/common/components/layout/GlobalNotificationBanner';
-
-function HopInstancesPoller() {
-  // please note that this polling does not affect the system or perform any harmful actions
-  // it only checks whether the logged in user has a running hop instance (docker container)
-  // the process follows a queue and specific conditions, for more details please refer to the documentation ...
-  const [checkoutHopInstances] = useLazyHopInstancesCheckoutQuery();
-
-  useEffect(() => {
-    let cancelled = false;
-    let timeout: ReturnType<typeof setTimeout> | undefined;
-    let consecutiveFailures = 0;
-
-    const poll = async () => {
-      try {
-        const data = await checkoutHopInstances().unwrap();
-        consecutiveFailures = 0;
-        logger.debug('Hop instance poll completed', {
-          hasData: Boolean(data),
-        });
-      } catch {
-        consecutiveFailures += 1;
-      }
-
-      if (!cancelled) {
-        timeout = setTimeout(
-          () => void poll(),
-          getHopCheckoutPollDelay(consecutiveFailures)
-        );
-      }
-    };
-
-    void poll();
-
-    return () => {
-      cancelled = true;
-      if (timeout !== undefined) clearTimeout(timeout);
-    };
-  }, [checkoutHopInstances]);
-
-  return null;
-}
 
 function LanguageFromQuery() {
   // The Keycloak login page appends ?lang= to its forgot-password link, and the

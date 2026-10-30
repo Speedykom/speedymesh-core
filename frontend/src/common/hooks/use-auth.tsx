@@ -1,6 +1,6 @@
 import { useRouter } from 'next/router';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import i18n from '@/i18n';
 import { useTranslation } from 'react-i18next';
 import jwt_decode from 'jwt-decode';
@@ -57,6 +57,16 @@ const isUnprotectedRoute = (pathname: string): boolean => {
   });
 };
 
+// Keycloak sends the user back to the login page with the authorization code
+// in the URL fragment. Anything else in the hash is not a sign-in attempt.
+const readOAuthCallback = (): OAuthParams | null => {
+  if (typeof window === 'undefined') return null;
+  const hash = window.location.hash.substring(1);
+  if (!hash) return null;
+  const params = parseQuery(hash) as Partial<OAuthParams>;
+  return params.code ? (params as OAuthParams) : null;
+};
+
 export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const { refetch } = useMeQuery('', {
@@ -68,6 +78,12 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   const oauthRef = useRef<OAuthParams | null>(null);
   const isLoginPage = router.pathname === '/';
   const { t } = useTranslation();
+  // True from the very first render when we arrive with a code to exchange.
+  // The mutation's own isLoading only starts after the first effect, which
+  // would let the login page flash while the sign-in is still in flight.
+  const [isExchangingCode, setIsExchangingCode] = useState(
+    () => isLoginPage && readOAuthCallback() !== null
+  );
 
   useEffect(() => {
     if (
@@ -111,9 +127,8 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   }, [router.asPath, isAuthenticated, refetch]);
 
   useEffect(() => {
-    const hash = window.location.hash.substring(1);
-    if (!oauthRef.current && isLoginPage && hash) {
-      const params = parseQuery(hash) as OAuthParams;
+    const params = isLoginPage ? readOAuthCallback() : null;
+    if (!oauthRef.current && params) {
       oauthRef.current = params;
       login(params)
         .unwrap()
@@ -135,13 +150,25 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
             localStorage.setItem('language', language);
           }
 
-          router.push('/home');
-        });
+          // keep the loading screen up until we are actually on /home
+          return router.push('/home');
+        })
+        .catch((error) => {
+          logger.error('Keycloak sign-in failed', errorMetadata(error));
+          reportGlobalError('auth-sign-in-error', t('login.signInFailed'));
+          // the spent code must not stay in the URL where a reload replays it
+          window.history.replaceState(
+            null,
+            '',
+            window.location.pathname + window.location.search
+          );
+        })
+        .finally(() => setIsExchangingCode(false));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (isLoading) {
+  if (isLoading || isExchangingCode) {
     return <Loading />;
   }
 

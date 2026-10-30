@@ -18,7 +18,7 @@ export default function HomeSearch() {
   const [requestHit, setRequestHit] = useState<SearchHit | null>(null);
   const close = useCallback(() => setOpen(false), []);
 
-  if (!hasPermission('data-product:read')) return null;
+  if (!hasPermission('search:read')) return null;
 
   return (
     <>

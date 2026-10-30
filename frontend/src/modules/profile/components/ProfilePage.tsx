@@ -226,7 +226,7 @@ export default function ProfilePage({
   const { t } = useTranslation();
   const { hasPermission } = usePermission();
   const { isLoading: userLoading } = useMeQuery('');
-  const canRead = hasPermission('data-product:read');
+  const canRead = hasPermission('search:read');
   const { data, isLoading, isError, error } = useProfileQuery(
     { type, id: identifier, page: 1, pageSize: PAGE_SIZE },
     { skip: userLoading || !canRead || !identifier }

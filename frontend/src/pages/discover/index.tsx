@@ -25,6 +25,7 @@ import Pagination from '@/common/components/ui/Pagination';
 import { Status } from '@/common/components/ui/Status';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import { usePermission } from '@/common/hooks/use-permission';
+import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { useMeQuery } from '@/modules/auth/auth';
 import { RequestAccessModal } from '@/modules/data-product/components/RequestAccessModal';
 import {
@@ -32,6 +33,7 @@ import {
   useDiscoverSummaryQuery,
 } from '@/modules/discover/discover';
 import type { DiscoverHit, DiscoverType } from '@/modules/discover/interface';
+import { mayListType } from '@/modules/discover/utils/access';
 import { groupProductsByDomain } from '@/modules/discover/utils/grouping';
 import { searchHitActions } from '@/modules/search/utils/grouping';
 
@@ -79,9 +81,6 @@ const TYPE_DEFINITIONS: readonly TypeDefinition[] = [
   },
   { type: 'team', icon: UsersRound, accent: 'bg-rose-50 text-rose-700' },
 ];
-
-const isDiscoverType = (value: string): value is DiscoverType =>
-  TYPE_DEFINITIONS.some(({ type }) => type === value);
 
 const first = (value: string | string[] | undefined) =>
   (Array.isArray(value) ? value[0] : value) ?? '';
@@ -161,15 +160,23 @@ export default function DiscoverPage() {
   const router = useRouter();
   const { hasPermission } = usePermission();
   const { isLoading: userLoading } = useMeQuery('');
+  const { data: roleData, isLoading: roleLoading } =
+    useGetRealmRoleOfUserQuery();
+  const role = roleData?.user_data.role ?? '';
+  const typeDefinitions = TYPE_DEFINITIONS.filter(({ type: listed }) =>
+    mayListType(listed, hasPermission, role)
+  );
   const requestedType = first(router.query.type);
-  const type: DiscoverType = isDiscoverType(requestedType)
-    ? requestedType
-    : 'data_product';
+  const type: DiscoverType =
+    typeDefinitions.find(({ type: listed }) => listed === requestedType)
+      ?.type ??
+    typeDefinitions[0]?.type ??
+    'user';
   const domain = type === 'data_product' ? first(router.query.domain) : '';
   const parsedPage = Number.parseInt(first(router.query.page), 10);
   const page = Number.isInteger(parsedPage) && parsedPage > 1 ? parsedPage : 1;
-  const canDiscover = hasPermission('data-product:read');
-  const ready = router.isReady && !userLoading && canDiscover;
+  const canDiscover = hasPermission('search:read');
+  const ready = router.isReady && !userLoading && !roleLoading && canDiscover;
   const [requestHit, setRequestHit] = useState<DiscoverHit | null>(null);
 
   const {
@@ -205,13 +212,13 @@ export default function DiscoverPage() {
   const hrefFor = (nextType: DiscoverType, nextDomain = '', nextPage = 1) => ({
     pathname: '/discover',
     query: {
-      ...(nextType !== 'data_product' ? { type: nextType } : {}),
+      ...(nextType !== typeDefinitions[0]?.type ? { type: nextType } : {}),
       ...(nextDomain ? { domain: nextDomain } : {}),
       ...(nextPage > 1 ? { page: String(nextPage) } : {}),
     },
   });
 
-  if (userLoading) {
+  if (userLoading || roleLoading) {
     return (
       <Layout>
         <TopBar />
@@ -245,7 +252,7 @@ export default function DiscoverPage() {
           aria-label={t('discover.objectTypes')}
           className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-7"
         >
-          {TYPE_DEFINITIONS.map(({ type: tileType, icon: Icon, accent }) => {
+          {typeDefinitions.map(({ type: tileType, icon: Icon, accent }) => {
             const selected = tileType === type;
             const summaryEntry = counts[tileType];
             const count = summaryEntry?.count ?? 0;

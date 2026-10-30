@@ -129,7 +129,7 @@ def _user_candidates(caller: results.Caller) -> UserCandidates:
 
 
 def _candidate_batches(type_name: str, caller: results.Caller) -> Iterator[List[Candidate]]:
-    if type_name in {"data_product", "data_contract", "pipeline"}:
+    if type_name in {"data_product", "data_contract", "pipeline"} and caller.may_list(type_name):
         yield from _row_candidate_batches(type_name)
     elif type_name == "dashboard" and caller.may_list("dashboard"):
         dashboards = superset.dashboards("")

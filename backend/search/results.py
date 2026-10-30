@@ -12,6 +12,10 @@ schema, no preview, no data, and a match only on a discovery field.
 Dashboards and charts are listed for a caller whose token holds
 dashboard:read or chart:read, the scopes the lists require today; the
 middleware keeps the token's granted scopes on the request for that.
+Products and pipelines likewise need data-product:read and pipeline:read on
+top of search:read, so a super admin finds people and organizations but no
+data-layer resource (SPEED-1594). Dashboards and charts are kept from the super
+admin and the organization admin by role, since every role holds their scopes.
 Their rows stay behind the guest token's consumption gate, so such a hit
 is consumable only when the caller may consume (own or consume scope) a
 product behind it, and that is settled for the hits on the page alone.
@@ -64,8 +68,19 @@ DISCOVERY_FIELDS = frozenset({"name", "purpose", "owner", "team", "domain", "tag
 # The details a consumable hit may name: limitations and usage, a contract column, a logical dataset (product.port),
 # and of a pipeline the Airflow DAG (flow) or task (task) that runs it.
 DETAIL_FIELDS = frozenset({"description", "schema_field", "port", "flow", "task"})
-# The scope a token must hold for a hit type to be listed at all (the rest ride on data-product:read).
-SCOPE_OF = {"dashboard": "dashboard:read", "chart": "chart:read", "data_contract": "data-contract:read"}
+# The scope a token must hold for a hit type to be listed at all (the rest ride on search:read).
+SCOPE_OF = {
+    "data_product": "data-product:read",
+    "dashboard": "dashboard:read",
+    "chart": "chart:read",
+    "pipeline": "pipeline:read",
+    "data_contract": "data-contract:read",
+}
+# Dashboards and charts render an organization's data, but every role holds dashboard:read and chart:read (the
+# scopes also open the home dashboards), so these roles are kept off them by role, as the Superset
+# views do.
+SUPERSET_TYPES = frozenset({"dashboard", "chart"})
+NO_DATA_LAYER_ROLES = frozenset({UserRole.SUPER_ADMIN.value, UserRole.ORGANIZATION_ADMIN.value})
 # Where a discoverable product is requested (POST with the product's id).
 REQUEST_ACCESS = "/api/access_requests/"
 SNIPPET = 200
@@ -101,6 +116,8 @@ class Caller:
     may_list_teams: bool = False
 
     def may_list(self, type_name: str) -> bool:
+        if type_name in SUPERSET_TYPES and NO_DATA_LAYER_ROLES & set(self.roles):
+            return False
         scope = SCOPE_OF.get(type_name)
         return scope is None or scope in self.granted
 
@@ -724,14 +741,17 @@ def build(
     hits = []
     for candidate in unique:
         hit = None
-        if candidate.type == "data_product" and candidate.id in products:
-            hit = _product_hit(candidate, products[candidate.id], caller, query)
+        # Products, contracts and pipelines never take the generic SCOPE_OF branch below: a row the
+        # database no longer holds is no hit.
+        if candidate.type == "data_product":
+            if candidate.id in products and caller.may_list("data_product"):
+                hit = _product_hit(candidate, products[candidate.id], caller, query)
         elif candidate.type == "data_contract":
-            # Never the generic SCOPE_OF branch below: a contract the database no longer holds is no hit.
             if candidate.id in contracts and caller.may_list("data_contract"):
                 hit = _contract_hit(candidate, contracts[candidate.id], caller, query, approved_contract_ids)
-        elif candidate.type == "pipeline" and candidate.id in pipelines:
-            hit = _pipeline_hit(candidate, pipelines[candidate.id], caller, query)
+        elif candidate.type == "pipeline":
+            if candidate.id in pipelines and caller.may_list("pipeline"):
+                hit = _pipeline_hit(candidate, pipelines[candidate.id], caller, query)
         elif candidate.type in SCOPE_OF and caller.may_list(candidate.type):
             discovery = [("name", candidate.title)]
             hit = _hit(candidate, DISCOVERABLE, query, discovery, name=candidate.title, title=candidate.title)

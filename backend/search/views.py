@@ -24,7 +24,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core import search_providers
-from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
+from core.permissions import IsKeycloakAuthenticated
 from core.search_providers import (
     BATCH_SIZE,
     CANDIDATE_BOUND,
@@ -249,8 +249,8 @@ def _query_parameter(name: str, description: str, kind=openapi.TYPE_STRING, requ
 
 
 class SearchView(APIView):
-    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
-    keycloak_scopes = {"GET": "data-product:read"}
+    permission_classes = [IsKeycloakAuthenticated]
+    keycloak_scopes = {"GET": "search:read"}
     throttle_scope = "search"
 
     @swagger_auto_schema(

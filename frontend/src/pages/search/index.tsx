@@ -72,7 +72,7 @@ export default function SearchPage() {
 
   if (userLoading) return <Loading />;
 
-  if (!hasPermission('data-product:read')) {
+  if (!hasPermission('search:read')) {
     return (
       <Layout>
         <TopBar />

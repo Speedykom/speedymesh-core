@@ -50,7 +50,8 @@ def parse(query_params) -> Params:
 
 
 class CallerView(APIView):
-    keycloak_scopes = {"GET": "data-product:read"}
+    # The search's own scope (SPEED-1594); each type stays behind its own scope in results.build.
+    keycloak_scopes = {"GET": "search:read"}
 
     def caller(self, request):
         current_user = get_current_user(request)

@@ -1,14 +1,16 @@
 import os
 import re
 from flask_appbuilder.security.manager import AUTH_OAUTH
-from airflow.www.security import AirflowSecurityManager
+from airflow.providers.fab.auth_manager.security_manager.override import (
+    FabAirflowSecurityManagerOverride,
+)
+from airflow.providers.fab.auth_manager.views.auth_oauth import CustomAuthOAuthView
 from flask_appbuilder.views import expose
 from werkzeug.wrappers import Response as WerkzeugResponse
 from flask import flash, redirect, request, session, g
 from flask_appbuilder._compat import as_unicode
 from flask_login import login_user, logout_user, current_user
 from flask_appbuilder.utils.base import get_safe_redirect
-from flask_appbuilder.security.views import AuthOAuthView
 import time
 import jwt
 import logging
@@ -19,6 +21,24 @@ basedir = os.path.abspath(os.path.dirname(__file__))
 log = logging.getLogger(__name__)
 
 PROVIDER_NAME = os.getenv("PROVIDER_NAME")
+
+
+# django-environ's BOOLEAN_TRUE_STRINGS. One shared vocabulary so two booleans
+# in this file can never disagree on what "true" means — ``y`` and ``ok`` used
+# to work in one parser and be ignored by the other.
+_TRUE_WORDS = frozenset({"1", "true", "yes", "on", "ok", "y"})
+
+
+def _env_flag(name: str, default: bool = False) -> bool:
+    """Parse a boolean env var, tolerating surrounding whitespace.
+
+    The backend reads these same variables with django-environ, which accepts
+    exactly ``_TRUE_WORDS``, so the literals below never drift from it.
+    """
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    return raw.strip().lower() in _TRUE_WORDS
 
 AIRFLOW_KEYCLOAK_APP_REALM = os.getenv(
     "AIRFLOW_KEYCLOAK_APP_REALM", "speedymesh"
@@ -42,11 +62,10 @@ def _resolve_keycloak_ssl_verify():
 
     Not *identical* to the backend, and deliberately so. The backend uses
     django-environ's ``env.bool``; this file has no such dependency and parses
-    the string itself. The accepted words are django-environ's, but without
-    trimming whitespace, so any value this file cannot read as an explicit
-    "yes" leaves verification switched on. The set of inputs that disable
-    verification here is therefore a subset of the backend's, never a
-    superset: a mismatch can only ever fail towards verifying.
+    the string itself. The accepted words are the same shared ``_TRUE_WORDS``
+    as every other boolean here, but without trimming whitespace: any value
+    this file cannot read as an explicit affirmative leaves verification
+    switched on, so a mismatch can only ever fail towards verifying.
 
     Only local development needs the bundle, because it terminates TLS with a
     self-signed CA. Dev and production use real certificates, where the system
@@ -64,17 +83,16 @@ def _resolve_keycloak_ssl_verify():
             )
         return bundle
 
-    # django-environ's BOOLEAN_TRUE_STRINGS, matched without trimming.
-    disabled = os.getenv("KEYCLOAK_DISABLE_SSL_VERIFICATION", "false")
-    return disabled.lower() not in ("true", "on", "ok", "y", "yes", "1")
+    disabled = (os.getenv("KEYCLOAK_DISABLE_SSL_VERIFICATION") or "").lower()
+    return disabled not in _TRUE_WORDS
 
 
 KEYCLOAK_SSL_VERIFY = _resolve_keycloak_ssl_verify()
 
 AUTH_TYPE = AUTH_OAUTH
-AUTH_USER_REGISTRATION = os.getenv("AUTH_USER_REGISTRATION")
-AUTH_USER_REGISTRATION_ROLE = os.getenv("AUTH_USER_REGISTRATION_ROLE")
-AUTH_ROLES_SYNC_AT_LOGIN = os.getenv("AUTH_ROLES_SYNC_AT_LOGIN")
+AUTH_USER_REGISTRATION = _env_flag("AUTH_USER_REGISTRATION", True)
+AUTH_USER_REGISTRATION_ROLE = os.getenv("AUTH_USER_REGISTRATION_ROLE", "Public")
+AUTH_ROLES_SYNC_AT_LOGIN = _env_flag("AUTH_ROLES_SYNC_AT_LOGIN", True)
 
 AUTH_ROLES_MAPPING = {
     "airflow_admin": ["Admin"],
@@ -102,7 +120,7 @@ OAUTH_PROVIDERS = [
 ]
 
 
-class CustomAuthRemoteUserView(AuthOAuthView):
+class CustomAuthRemoteUserView(CustomAuthOAuthView):
     @expose("/oauth-authorized/<provider>")
     def oauth_authorized(self, provider: str) -> WerkzeugResponse:
         log.debug("Authorized init")
@@ -175,6 +193,7 @@ class CustomAuthRemoteUserView(AuthOAuthView):
                 self.appbuilder.sm.update_user(user)
 
             login_user(user)
+            session.modified = True
             next_url = self.appbuilder.get_url_for_index
             # Check if there is a next url on state
             if "next" in state and len(state["next"]) > 0:
@@ -182,7 +201,7 @@ class CustomAuthRemoteUserView(AuthOAuthView):
             return redirect(next_url)
 
 
-class CustomSecurityManager(AirflowSecurityManager):
+class CustomSecurityManager(FabAirflowSecurityManagerOverride):
     authoauthview = CustomAuthRemoteUserView
 
     def get_oauth_user_info(self, provider, resp):
@@ -207,11 +226,6 @@ class CustomSecurityManager(AirflowSecurityManager):
                 client_secret_key=AIRFLOW_KEYCLOAK_CLIENT_SECRET,
             )
             # Decode token to get the roles
-            KEYCLOAK_PUBLIC_KEY = (
-                "-----BEGIN PUBLIC KEY-----\n"
-                + keycloak_openid.public_key()
-                + "\n-----END PUBLIC KEY-----"
-            )
             full_data = keycloak_openid.decode_token(
                 resp["access_token"], 
                 True
@@ -244,12 +258,7 @@ class CustomSecurityManager(AirflowSecurityManager):
                     client_secret_key=AIRFLOW_KEYCLOAK_CLIENT_SECRET,
                     verify=KEYCLOAK_SSL_VERIFY,
                 )  # @todo : add env var for local dev
-                KEYCLOAK_PUBLIC_KEY = (
-                    "-----BEGIN PUBLIC KEY-----\n"
-                    + keycloak_openid.public_key()
-                    + "\n-----END PUBLIC KEY-----"
-                )
-                
+
                 try:
                     full_data = keycloak_openid.decode_token(
                         access_token, True

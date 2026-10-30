@@ -1,4 +1,4 @@
-# State, not code: mounted at runtime.
+# State, not code: named volumes at runtime.
 logs
 dag_configs
 # Factory-generated DAG files from before the dag_configs store; inert

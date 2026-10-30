@@ -9,18 +9,13 @@ export interface DagForm {
   date: string;
 }
 
-export interface ScheduleInterval {
-  __type: string;
-  value: string;
-}
-
 export interface DagDetails {
   name: string;
   dag_id: string;
   dag_display_name: string;
   data_source_name: string;
   start_date: any;
-  schedule_interval: ScheduleInterval;
+  schedule: string | null;
   status: boolean;
   is_paused?: boolean;
   description: Description;

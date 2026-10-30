@@ -28,9 +28,11 @@ class ConnectionResolutionError(RuntimeError):
 
 
 def _backend_url():
-    from airflow.models import Variable
+    # Airflow 3: tasks read Variables through the Task SDK (the execution API),
+    # not the metadata DB; its default keyword is ``default``, not ``default_var``.
+    from airflow.sdk import Variable
 
-    return Variable.get(BACKEND_URL_VARIABLE, default_var="http://backend:8000").rstrip("/")
+    return Variable.get(BACKEND_URL_VARIABLE, default="http://backend:8000").rstrip("/")
 
 
 def connection_ids_in(pipeline_path):

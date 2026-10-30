@@ -15,6 +15,7 @@ _USER_PAGE_SIZE = 100
 class SupersetClient:
     def __init__(self, base_url: str):
         self._base_url = base_url
+        self._session = requests.Session()
 
     def get_access_token(self) -> str:
         # We assume that the client object is short-lived and that therefore we do not need to
@@ -59,7 +60,7 @@ class SupersetClient:
         write instead of relying on the jar.
         """
         get_csrf_url = urllib.parse.urljoin(self._base_url, "/api/v1/security/csrf_token/")
-        csrf_response = requests.get(get_csrf_url, headers = self.authorize({}))
+        csrf_response = self._session.get(get_csrf_url, headers=self.authorize({}))
         if csrf_response.status_code >= 400:
             raise RuntimeError("Unable to obtain a CSRF token from Superset with status {}: {}".format(
                 csrf_response.status_code, csrf_response.text))
@@ -67,16 +68,30 @@ class SupersetClient:
 
     @staticmethod
     def _session_cookie(response) -> str:
-        """Rebuild a Cookie header from the response's Set-Cookie, values only.
+        """Rebuild a Cookie header from every Set-Cookie header, values only.
 
-        SimpleCookie keeps Domain/Path/Secure as morsel attributes, so this
-        never echoes them back as if they were cookies.
+        Matching the response through the session that issued it, and reading
+        all Set-Cookie headers rather than only the first, so a second cookie
+        (Superset sending a session and a preference together, say) is not
+        silently dropped. SimpleCookie keeps Domain/Path/Secure as morsel
+        attributes, so this never echoes them back as if they were cookies.
         """
-        raw = response.headers.get('Set-Cookie', '')
-        if not raw:
+        raw_headers = []
+        raw = response.headers.get('Set-Cookie')
+        if raw:
+            raw_headers.append(raw)
+        get_all = getattr(getattr(getattr(response, 'raw', None), 'headers', None), 'get_all', None)
+        if callable(get_all):
+            extra = get_all('Set-Cookie')
+            if isinstance(extra, (list, tuple)):
+                for header in extra:
+                    if header not in raw_headers:
+                        raw_headers.append(header)
+        if not raw_headers:
             return ''
         jar = SimpleCookie()
-        jar.load(raw)
+        for header in raw_headers:
+            jar.load(header)
         return '; '.join("{}={}".format(name, morsel.value) for name, morsel in jar.items())
 
     def get_db_ids(self, db_name: Union[str, int]) -> Union[int, None]:
@@ -85,7 +100,7 @@ class SupersetClient:
 
         db_query = urllib.parse.urlencode({ "q": JSONEncoder().encode({ "columns": ["id"], "filters": [{"col": "database_name", "opr": "eq", "value": db_name }] }) })
         get_db_url = urllib.parse.urljoin(self._base_url, "/api/v1/database/?{}".format(db_query))
-        lookup_response = requests.get(url = get_db_url, headers = self.authorize({}))
+        lookup_response = self._session.get(url = get_db_url, headers = self.authorize({}))
         if lookup_response.status_code >= 400:
             raise RuntimeError("Unable to retrieve list of databases from Superset with status {}: {} –".format(lookup_response.status_code, lookup_response.text))
         lookup_result = lookup_response.json()
@@ -104,7 +119,7 @@ class SupersetClient:
                 "database_name": name,
                 "sqlalchemy_uri": connection
             }
-            create_response = requests.post(url = create_db_url, headers = self.authorize({}, True), json = create_db_body)
+            create_response = self._session.post(url = create_db_url, headers = self.authorize({}, True), json = create_db_body)
             if create_response.status_code >= 400:
                 # Only a uniqueness conflict is a recoverable race: Superset
                 # enforces unique database_name and every DAG's prepare_db creates
@@ -117,8 +132,8 @@ class SupersetClient:
                     if raced is not None:
                         return raced
                 raise RuntimeError(
-                    "Unable to establish DB link from Superset: {} {}".format(
-                        create_response.status_code, create_response.text[:200]
+                    "Unable to establish DB link from Superset (status {}): {}".format(
+                        create_response.status_code, create_response.text[:500]
                     )
                 )
             create_result = create_response.json()
@@ -143,7 +158,7 @@ class SupersetClient:
             raise RuntimeError("DB {} does not exist in Superset".format(db_name))
         dataset_query = urllib.parse.urlencode({ "q": JSONEncoder().encode({ "columns": ["id", "explore_url"], "filters": [{ "col": "database", "opr": "is", "value": db_id }, { "col": "table_name", "opr": "eq", "value": name }] }) })
         get_dataset_url = urllib.parse.urljoin(self._base_url, "/api/v1/dataset/?{}".format(dataset_query))
-        dataset_response = requests.get(url = get_dataset_url, headers = self.authorize({}))
+        dataset_response = self._session.get(url = get_dataset_url, headers = self.authorize({}))
         if dataset_response.status_code >= 400:
             raise RuntimeError("Failed to look up dataset {}".format(name))
         dataset_result = dataset_response.json()
@@ -167,7 +182,7 @@ class SupersetClient:
             "schema": "default",
             "owners": [owner_id]
         }
-        create_response = requests.post(url=create_dataset_url, headers=self.authorize({}, True), json=create_dataset_body)
+        create_response = self._session.post(url=create_dataset_url, headers=self.authorize({}, True), json=create_dataset_body)
         if create_response.status_code >= 400:
             logger.error("Failed to create dataset %s in database %s with status %d and message: %s and owner: %s", name, db_name, create_response.status_code, create_response.text, owner_id)
             raise RuntimeError("Failed to create Superset dataset {}".format(name))
@@ -185,7 +200,7 @@ class SupersetClient:
             logger.error("Dataset %s not found in Superset", name)
             raise RuntimeError("Dataset {} not found in Superset".format(name))
         update_dataset_url = urllib.parse.urljoin(self._base_url, "/api/v1/dataset/{}/refresh".format(dataset_id))
-        update_dataset_response = requests.put(url = update_dataset_url, headers = self.authorize({}, True))
+        update_dataset_response = self._session.put(url = update_dataset_url, headers = self.authorize({}, True))
         if update_dataset_response.status_code >= 400:
             logger.error("Failed to update dataset %s", name)
             raise RuntimeError("Failed to update dataset {}".format(name))
@@ -207,7 +222,7 @@ class SupersetClient:
     def get_dataset(self, dataset_id: int) -> Dict:
         """Read one dataset's detail record."""
         get_dataset_url = urllib.parse.urljoin(self._base_url, "/api/v1/dataset/{}".format(dataset_id))
-        response = requests.get(url = get_dataset_url, headers = self.authorize({}))
+        response = self._session.get(url = get_dataset_url, headers = self.authorize({}))
         if response.status_code >= 400:
             logger.error("Failed to read Superset dataset %s with status %d and message: %s",
                          dataset_id, response.status_code, response.text)
@@ -240,7 +255,7 @@ class SupersetClient:
             payload["always_filter_main_dttm"] = detail["always_filter_main_dttm"]
 
         update_url = urllib.parse.urljoin(self._base_url, "/api/v1/dataset/{}".format(dataset_id))
-        response = requests.put(url = update_url, headers = self.authorize({}, True), json = payload)
+        response = self._session.put(url = update_url, headers = self.authorize({}, True), json = payload)
         if response.status_code >= 400:
             logger.error("Failed to set owner %s on dataset %s with status %d and message: %s",
                          owner_id, dataset_id, response.status_code, response.text)
@@ -267,7 +282,7 @@ class SupersetClient:
                 "page": page,
             }) })
             get_users_url = urllib.parse.urljoin(self._base_url, "/api/v1/security/users/?{}".format(query))
-            users_response = requests.get(url=get_users_url, headers=self.authorize({}))
+            users_response = self._session.get(url=get_users_url, headers=self.authorize({}))
             if users_response.status_code >= 400:
                 raise RuntimeError(f"Unable to retrieve Superset users. Status code: {users_response.status_code}, Response: {users_response.text}")
 
@@ -288,7 +303,7 @@ class SupersetClient:
             "filters": [{"col": "name", "opr": "eq", "value": name}],
         }) })
         get_roles_url = urllib.parse.urljoin(self._base_url, "/api/v1/security/roles/?{}".format(query))
-        roles_response = requests.get(url=get_roles_url, headers=self.authorize({}))
+        roles_response = self._session.get(url=get_roles_url, headers=self.authorize({}))
         if roles_response.status_code >= 400:
             raise RuntimeError(f"Unable to retrieve Superset role {name}. Status code: {roles_response.status_code}, Response: {roles_response.text}")
         result = roles_response.json()
@@ -321,7 +336,7 @@ class SupersetClient:
             "password": secrets.token_urlsafe(32),
         }
         create_user_url = urllib.parse.urljoin(self._base_url, "/api/v1/security/users/")
-        create_response = requests.post(url=create_user_url, headers=self.authorize({}, True), json=create_user_body)
+        create_response = self._session.post(url=create_user_url, headers=self.authorize({}, True), json=create_user_body)
         if create_response.status_code >= 400:
             logger.error("Failed to provision Superset user %s with status %d and message: %s", username, create_response.status_code, create_response.text)
             raise RuntimeError("Failed to provision Superset user {}".format(username))
@@ -336,7 +351,7 @@ class SupersetClient:
         payload = {"dataset_id": dataset_id}
         if owner_id is not None:
             payload["owner_id"] = owner_id
-        response = requests.post(
+        response = self._session.post(
             url=f"{self._base_url}/custom/grant-dataset-access",
             json=payload,
             headers=self.authorize({}, True),

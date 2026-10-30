@@ -34,6 +34,7 @@ import { executionStepKey } from '../../utils/execution-steps';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import Button from '@/common/components/ui/Button';
 import { Status } from '@/common/components/ui/Status';
+import { formatSchedule } from '@/common/utils/schedule';
 
 const PAGE_SIZE = 5;
 const SEARCH_FETCH_LIMIT = 100;
@@ -108,12 +109,6 @@ const formatRelativeTime = (t: TFunction, dateStr?: string | null): string => {
   if (diffMins >= 1)
     return t('dataProductExecution.time.inMinutes', { count: diffMins });
   return t('dataProductExecution.time.soon');
-};
-
-const formatScheduleLabel = (interval: any): string => {
-  const val: string = interval?.value ?? '';
-  if (!val || val === 'None' || val === 'null' || val === 'none') return '—';
-  return val;
 };
 
 // ─── Status config ────────────────────────────────────────────────────────────
@@ -436,7 +431,7 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
   const isPaused = dagDetails?.status ?? false;
   const isActive = !isPaused;
   const nextRun = dagDetails?.next_dagrun ?? null;
-  const scheduleLabel = formatScheduleLabel(dagDetails?.schedule_interval);
+  const scheduleLabel = formatSchedule(dagDetails?.schedule, t);
 
   // A DAG scheduled for a future start date cannot be run yet: the backend
   // refuses the trigger instead of letting Airflow report a false "success"

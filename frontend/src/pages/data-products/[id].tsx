@@ -21,6 +21,7 @@ import Layout from '@/common/components/layout/Layout';
 import { BackButton } from '@/common/components/ui/BackButton';
 import Tabs, { type TabItem } from '@/common/components/ui/Tabs';
 import { isModuleEnabled } from '@/common/utils/modules';
+import { formatSchedule } from '@/common/utils/schedule';
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/modules/data-product/components/DataProductsView/GeneralDataProductsTab';
@@ -480,7 +481,7 @@ export default function DataProductDetailsPage() {
   const { data: dagData } = useGetDagByIdQuery(dataProduct?.name ?? '', {
     skip: !dataProduct?.name,
   });
-  const scheduleInterval = dagData?.schedule_interval?.value;
+  const scheduleInterval = formatSchedule(dagData?.schedule, t);
   const formattedNextExecution =
     dagData?.next_dagrun === null || dagData?.next_dagrun === undefined
       ? t('dataProductDetails.nextExecutionOnceText')

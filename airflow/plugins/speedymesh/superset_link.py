@@ -2,8 +2,7 @@
 
 import logging
 
-from airflow.models import BaseOperator, Variable
-from airflow.utils.context import Context
+from airflow.sdk import BaseOperator, Context, Variable
 
 from superset.superset_client import SupersetClient
 
@@ -34,8 +33,8 @@ class SupersetLinkOperator(BaseOperator):
             owner_id=superset_user_id,
         )
         client.grant_dataset_access_to_role(dataset_id, owner_id=superset_user_id)
-        self.xcom_push(context, "superset_dataset_id", dataset_id)
-        self.xcom_push(context, "superset_dataset_url", explore_url)
+        context["ti"].xcom_push(key="superset_dataset_id", value=dataset_id)
+        context["ti"].xcom_push(key="superset_dataset_url", value=explore_url)
 
     def prepare_db(self, client: SupersetClient) -> int:
         """Ensure the ClickHouse database is registered in Superset."""

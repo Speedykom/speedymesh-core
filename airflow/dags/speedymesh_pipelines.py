@@ -9,9 +9,9 @@ import logging
 import os
 from datetime import datetime, timedelta
 
-from airflow import DAG
 from airflow.exceptions import AirflowException
-from airflow.operators.python import PythonOperator
+from airflow.providers.standard.operators.python import PythonOperator
+from airflow.sdk import DAG
 from airflow_hop.hooks import HopHook
 from airflow_hop.operators import HopPipelineOperator
 from datahub_airflow_plugin.entities import Urn

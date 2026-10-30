@@ -4,7 +4,7 @@ import logging
 import os
 
 from airflow.exceptions import AirflowException
-from airflow.models import Variable
+from airflow.sdk import Variable
 from minio import Minio
 
 from speedymesh.pipeline_rewrite import rewrite_pipeline_content

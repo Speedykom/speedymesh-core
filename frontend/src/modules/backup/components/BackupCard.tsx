@@ -8,6 +8,7 @@ import { useGetBackupFilesQuery } from '../backup';
 import BackupDialog from '../views/dialog';
 import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 import Button from '@/common/components/ui/Button';
+import { formatSchedule } from '@/common/utils/schedule';
 
 interface BackupCardProps {
   paginatedBackups: DagDetails[];
@@ -54,21 +55,7 @@ const BackupCard: React.FC<BackupCardProps> = ({
           <TableRow key={k} className="border-[1px] border-[#E4E7EC]">
             <TableCell className="text-black">{e?.name || e?.dag_id}</TableCell>
             {/* Schedule Interval */}
-            <TableCell>
-              {e?.schedule_interval === '@once'
-                ? t('schedule_intervals.once')
-                : e?.schedule_interval === '@hourly'
-                  ? t('schedule_intervals.hourly')
-                  : e?.schedule_interval === '@daily'
-                    ? t('schedule_intervals.daily')
-                    : e?.schedule_interval === '@weekly'
-                      ? t('schedule_intervals.weekly')
-                      : e?.schedule_interval === '@monthly'
-                        ? t('schedule_intervals.monthly')
-                        : e?.schedule_interval === '@yearly'
-                          ? t('schedule_intervals.yearly')
-                          : t('schedule_intervals.default')}
-            </TableCell>
+            <TableCell>{formatSchedule(e?.schedule, t)}</TableCell>
             <TableCell className="my-auto">
               {e?.status ? (
                 <>

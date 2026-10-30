@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect } from 'react';
 import type { DataProduct, Tag } from '@/modules/data-product/interface';
+import { useGetDagByIdQuery } from '@/modules/process/process';
+import { formatSchedule } from '@/common/utils/schedule';
 import {
   dataProductApi,
   useGetTagsQuery,
@@ -66,6 +68,13 @@ export default function GeneralDataProducts({
     offValidationUpdate,
     handleValidationUpdate,
   ]);
+
+  const { data } = useGetDagByIdQuery(dataProduct.name);
+  const formattedNextExecution =
+    data?.next_dagrun === null || data?.next_dagrun === undefined
+      ? t('dataProductDetails.nextExecutionOnceText')
+      : new Date(data.next_dagrun).toLocaleDateString();
+  const scheduleInterval = formatSchedule(data?.schedule, t);
 
   const { data: tagsData } = useGetTagsQuery();
   const availableTags: Tag[] =
@@ -152,6 +161,27 @@ export default function GeneralDataProducts({
           </div>
         </div>
       </Section>
+
+      {/* Row 1b: SCHEDULE INTERVAL | NEXT EXECUTION (Airflow DAG info) */}
+      <div className="grid grid-cols-2 gap-4">
+        <div className="bg-white border border-hairline rounded-lg p-6 flex flex-col gap-2">
+          <p className="text-xs font-semibold text-muted uppercase tracking-wide">
+            {t('dataProductDetails.secondCardScheduleIntervalLabel')}
+          </p>
+          <p className="text-sm font-semibold text-ink">
+            {scheduleInterval || '—'}
+          </p>
+        </div>
+
+        <div className="bg-white border border-hairline rounded-lg p-6 flex flex-col gap-2">
+          <p className="text-xs font-semibold text-muted uppercase tracking-wide">
+            {t('dataProductDetails.secondCardNextExecutionLabel')}
+          </p>
+          <p className="text-sm font-semibold text-ink">
+            {formattedNextExecution}
+          </p>
+        </div>
+      </div>
 
       {/* Row 2: DESCRIPTION with PURPOSE / LIMITATIONS / USAGE */}
       <Section title={t('dataProductDetails.firstCardDescriptionLabel')}>

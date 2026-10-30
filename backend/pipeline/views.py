@@ -32,6 +32,7 @@ from data_product.models import DataProduct
 from hop import manager as hop_manager
 from hop.views import read_workspace_state
 from utils.aead import AeadError, decrypt_text, encrypt_text
+from utils.airflow import get_airflow_client
 from utils.audit_logger import log_pipeline_created, log_pipeline_deleted
 from utils.clamav import ClamAVScanError, scan_file_for_viruses, virus_scan_unavailable_response
 from utils.hop_pipeline_generator import generate_hop_pipeline
@@ -223,12 +224,6 @@ def discard_created_pipeline(pipeline, user_id, name):
         logger.exception("Failed to remove pipeline storage under %s after a refused create", prefix)
 
     pipeline.delete()
-
-
-class AirflowInstance:
-    url = os.getenv("AIRFLOW_API")
-    username = os.getenv("AIRFLOW_USER")
-    password = os.getenv("AIRFLOW_PASSWORD")
 
 
 class EditAccessProcess:
@@ -1666,11 +1661,7 @@ class PipelineDeleteView(APIView):
         if not isinstance(dag_id, str) or not dag_id:
             return False
         try:
-            answer = requests.get(
-                f"{AirflowInstance.url}/dags/{dag_id}/tasks",
-                auth=(AirflowInstance.username, AirflowInstance.password),
-                timeout=30,
-            )
+            answer = get_airflow_client().get(f"/dags/{dag_id}/tasks")
             if not answer.ok:
                 return False
             tasks = answer.json().get("tasks") or []
@@ -1712,15 +1703,9 @@ class PipelineDeleteView(APIView):
         return {"status": "success"}
 
     def _set_process_status(self, dag_id, is_deactivated):
-        route = f"{AirflowInstance.url}/dags/{dag_id}"
-
         try:
             # deactivate the process status
-            airflow_toggle_response = requests.patch(
-                route,
-                auth=(AirflowInstance.username, AirflowInstance.password),
-                json={"is_paused": is_deactivated},
-            )
+            airflow_toggle_response = get_airflow_client().patch(f"/dags/{dag_id}", json={"is_paused": is_deactivated})
 
             if airflow_toggle_response.ok:
                 return {"status": "success"}

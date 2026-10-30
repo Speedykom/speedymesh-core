@@ -6,8 +6,7 @@ from decimal import Decimal
 from typing import Dict, List
 
 import pandas as pd
-from airflow.models import BaseOperator, Variable
-from airflow.utils.context import Context
+from airflow.sdk import BaseOperator, Context, Variable
 from clickhouse_driver import Client
 from minio import Minio
 

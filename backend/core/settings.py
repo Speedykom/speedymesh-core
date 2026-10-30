@@ -498,6 +498,7 @@ REST_FRAMEWORK = {
     # nginx is the one and only reverse proxy in front of the backend
     "NUM_PROXIES": 1,
     "DEFAULT_SCHEMA_CLASS": "rest_framework.schemas.coreapi.AutoSchema",
+    "EXCEPTION_HANDLER": "core.exceptions.exception_handler",
 }
 
 # In diagnostic mode, disable throttle *enforcement*: throttle history

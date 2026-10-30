@@ -3,14 +3,16 @@
 # custom packages must resolve against that tested graph so plugin installs
 # cannot upgrade Airflow or its transitive dependencies independently.
 # See SPEED-634.
-ARG AIRFLOW_VERSION=2.10.0
+ARG AIRFLOW_VERSION=3.2.2
 FROM apache/airflow:${AIRFLOW_VERSION}
 
 # The requirements file makes application-level dependencies reviewable. Use
 # the constraint file embedded in the exact base image so builds do not depend
 # on a remote, mutable constraints branch or a hard-coded Python minor version.
 COPY requirements.txt /requirements.txt
-RUN pip install --no-cache-dir \
+RUN grep -v -i '^setuptools==' /home/airflow/constraints.txt > /tmp/constraints.txt \
+    && mv /tmp/constraints.txt /home/airflow/constraints.txt \
+    && pip install --no-cache-dir \
         --constraint /home/airflow/constraints.txt \
         --requirement /requirements.txt \
     && pip check
@@ -19,7 +21,9 @@ RUN pip install --no-cache-dir \
 # same paths from the checkout so a laptop still picks up edits live.
 # dag_configs and logs are state, in volumes; .dockerignore keeps them
 # (and factory-generated DAG files a checkout may still hold) out of the image.
-COPY --chown=airflow:root airflow.cfg webserver_config.py /opt/airflow/
+# There is no airflow.cfg: Airflow 3 is configured entirely through
+# environment variables.
+COPY --chown=airflow:root webserver_config.py /opt/airflow/
 COPY --chown=airflow:root dags/ /opt/airflow/dags/
 COPY --chown=airflow:root plugins/ /opt/airflow/plugins/
 COPY --chown=airflow:root scripts/ /opt/airflow/scripts/
@@ -34,4 +38,4 @@ COPY --chown=airflow:root scripts/ /opt/airflow/scripts/
 COPY --from=hop_config --chown=airflow:root hop-config.json /hop/config/
 COPY --from=hop_config --chown=airflow:root projects/default/project-config.json projects/default/metadata.json /hop/config/projects/default/
 
-CMD ["webserver"]
+CMD ["api-server"]

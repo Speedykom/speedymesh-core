@@ -2,6 +2,7 @@ import { useGetProcessByTaskIdQuery } from '@/modules/process/process';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DagDetails } from '@/modules/process/interface';
+import { formatSchedule } from '@/common/utils/schedule';
 import { useDeletePipelineMutation } from '../pipeline';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
@@ -110,7 +111,7 @@ export const DeletePipeline = ({
                   (process: {
                     dag_id: any;
                     name: any;
-                    schedule_interval: any;
+                    schedule: string | null;
                     status: any;
                   }) => (
                     <tr
@@ -121,11 +122,7 @@ export const DeletePipeline = ({
                         {process.name}
                       </td>
                       <td className="px-4 py-2.5 text-gray-500">
-                        {typeof process.schedule_interval === 'object' &&
-                        process.schedule_interval !== null
-                          ? ((process.schedule_interval as any).value ??
-                            JSON.stringify(process.schedule_interval))
-                          : (process.schedule_interval ?? '—')}
+                        {formatSchedule(process.schedule, t)}
                       </td>
                       <td className="px-4 py-2.5">
                         <Status

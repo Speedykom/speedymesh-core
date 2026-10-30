@@ -46,6 +46,11 @@ from data_contract.models import DataContract
 from data_contract.views import contract_owner_id
 from search.results import CONSUMABLE_SCOPES
 from tag.models import Tag
+from utils.airflow import (
+    DAG_RUN_ORDER_NEWEST_FIRST,
+    AirflowError,
+    get_airflow_client,
+)
 from utils.audit_logger import log_data_product_created, log_data_product_deleted, log_data_product_downloaded
 from utils.decorators import team_org_membership_required
 from utils.keycloak_auth import (
@@ -197,12 +202,6 @@ def _build_datalens_launch_payload(
         "nonce": secrets.token_urlsafe(16),
     }
     return payload
-
-
-class AirflowInstance:
-    url = os.getenv("AIRFLOW_API")
-    username = os.getenv("AIRFLOW_USER")
-    password = os.getenv("AIRFLOW_PASSWORD")
 
 
 class DataProductCatalogView(APIView):
@@ -1348,18 +1347,18 @@ class DataProductViewSet(ViewSet):
                     dag_ids.append(n.strip())
             dag_ids = list(dict.fromkeys(dag_ids))
 
-            airflow_url = AirflowInstance.url
-            auth = (AirflowInstance.username, AirflowInstance.password)
+            airflow = get_airflow_client()
 
             results = {}
             for dag_id in dag_ids:
                 state = "pending"
                 try:
-                    list_runs_endpoint = f"{airflow_url}/dags/{dag_id}/dagRuns"
-                    resp = requests.get(
-                        list_runs_endpoint,
-                        auth=auth,
-                        params={"order_by": "-execution_date", "limit": 1},
+                    resp = airflow.get(
+                        f"/dags/{dag_id}/dagRuns",
+                        params={"order_by": DAG_RUN_ORDER_NEWEST_FIRST, "limit": 1},
+                        # Fail fast: this endpoint is polled by the data-product
+                        # list, which must not hang on a slow Airflow the way the
+                        # 30s shared default would.
                         timeout=8,
                     )
                     if resp.status_code == 200 and isinstance(resp.json(), dict):
@@ -1372,7 +1371,7 @@ class DataProductViewSet(ViewSet):
                             state = "pending"
                     else:
                         state = "pending"
-                except requests.exceptions.RequestException:
+                except (AirflowError, requests.exceptions.RequestException):
                     state = "pending"
                 results[dag_id] = state
 

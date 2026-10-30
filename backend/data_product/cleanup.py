@@ -1,12 +1,9 @@
 """Retryable resource cleanup after the database deletion has committed."""
 
-import os
-
-import requests
 from django.db import transaction
 
 from data_product.models import DataProduct, DataProductCleanup
-from utils import airflow_factory
+from utils.airflow import get_airflow_client
 from utils.dag_cleanup import delete_superset_dataset
 from utils.minio import client
 
@@ -22,14 +19,11 @@ def cleanup_data_product(product_id):
             raise RuntimeError("Cleanup requires reconciliation: a product has reused this name")
         if not delete_superset_dataset(cleanup.name):
             raise RuntimeError("Superset dataset deletion failed")
-        response = requests.delete(
-            f"{os.getenv('AIRFLOW_API')}/dags/{cleanup.name}",
-            auth=(os.getenv("AIRFLOW_USER"), os.getenv("AIRFLOW_PASSWORD")),
-            timeout=30,
-        )
+        airflow = get_airflow_client()
+        response = airflow.delete(f"/dags/{cleanup.name}")
         if response.status_code not in (200, 204, 404):
             raise RuntimeError("Airflow DAG metadata cleanup failed")
-        response = airflow_factory.delete_config(cleanup.name)
+        response = airflow.factory_delete(cleanup.name)
         if response.status_code not in (200, 404):
             raise RuntimeError("Airflow DAG file cleanup failed")
         objects = client.list_objects(

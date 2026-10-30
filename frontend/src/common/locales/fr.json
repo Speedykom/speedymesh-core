@@ -1851,6 +1851,7 @@
     "history": "Historique d'exécution du produit de données",
     "log": "Journal",
     "logDetails": "Journal détaillé de l'exécution de la tâche: ",
+    "logError": "Une erreur est survenue lors de la récupération du journal",
     "noExecutionData": "Aucune donnée d'exécution disponible pour ce produit de données.",
     "run": "Exécuter",
     "status": "Statut",

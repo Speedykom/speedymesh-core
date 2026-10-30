@@ -2,154 +2,240 @@
 
 The endpoint validates a pipeline config and stores it as JSON. DAGs are built
 from that store by dags/speedymesh_pipelines.py; nothing here writes Python.
+
+Every request must carry the shared factory token and an Airflow login that
+maps to an Admin or Op user: the token alone must not be able to create, edit
+or delete the configuration DAGs are built from.
+
+Mounted as a FastAPI app (rather than a Flask-AppBuilder view) because that is
+the plugin surface the Airflow 3 api-server actually serves custom endpoints
+through.
 """
 
+from __future__ import annotations
+
+import base64
 import hmac
 import logging
 import os
 
-from airflow.api.auth.backend.basic_auth import auth_current_user
-from airflow.plugins_manager import AirflowPlugin
-from airflow.www.app import csrf
-from flask import Blueprint, Response, jsonify, request
-from flask_appbuilder import BaseView as AppBuilderBaseView
-from flask_appbuilder import expose
+from fastapi import Body, FastAPI, Header, HTTPException, Response
 
 from dag_factory import schema, store
 from dag_paths import UnsafeDagPathError, shadowing_dag_file
 
-bp = Blueprint("factory_endpoint", __name__)
+log = logging.getLogger(__name__)
 
-logger = logging.getLogger(__name__)
-
+# A short/guessable value is as good as no secret at all — refuse to trust it.
 MIN_TOKEN_LENGTH = 32
+
+# The shared token alone is not authentication: it lives in an env file and
+# travels over the internal network. The caller must additionally present an
+# Airflow login, and that user must be allowed to change DAGs (the same rule
+# the Airflow 2 factory enforced before this endpoint was rewritten).
+_FACTORY_ROLES = frozenset({"Admin", "Op"})
 
 SHADOWED_BY_DAG_FILE = (
     "a generated DAG file with this id is still in the DAG folder and takes "
     "precedence; run migrate_dags_to_configs.py"
 )
 
-_FACTORY_TOKEN = os.getenv("AIRFLOW_FACTORY_TOKEN", "").strip()
-_TOKEN_HEADER = "X-Factory-Token"
-_FACTORY_ROLES = frozenset({"Admin", "Op"})
+app = FastAPI(
+    title="SpeedyMesh DAG factory",
+    description="Stores pipeline configs that dags/speedymesh_pipelines.py builds DAGs from.",
+)
 
 
-def token_is_usable() -> bool:
-    """True when a factory token long enough to be a secret is configured."""
-    return len(_FACTORY_TOKEN) >= MIN_TOKEN_LENGTH
+def _require_token(supplied: str | None) -> None:
+    """Fail closed: no configured secret, or one too short to be one, refuses to serve."""
+    expected = os.getenv("AIRFLOW_FACTORY_TOKEN", "").strip()
+    if len(expected) < MIN_TOKEN_LENGTH:
+        log.error(
+            "AIRFLOW_FACTORY_TOKEN is not set to at least %d characters — refusing /factory requests",
+            MIN_TOKEN_LENGTH,
+        )
+        raise HTTPException(status_code=503, detail="factory endpoint is not configured")
+    if not supplied or not hmac.compare_digest(supplied, expected):
+        raise HTTPException(status_code=401, detail="invalid or missing X-Factory-Token")
 
 
-def _authorized() -> bool:
-    """True when the request carries the factory token and a Flask-AppBuilder
-    user whose role may call the factory."""
-    presented = request.headers.get(_TOKEN_HEADER, "")
-    if not hmac.compare_digest(
-        presented.encode("utf-8"), _FACTORY_TOKEN.encode("utf-8")
-    ):
+def _basic_credentials(authorization: str | None) -> tuple[str, str] | None:
+    """Parse an ``Authorization: Basic`` header, or None when it is malformed."""
+    if not authorization:
+        return None
+    scheme, _, encoded = authorization.partition(" ")
+    if scheme.lower() != "basic" or not encoded:
+        return None
+    try:
+        decoded = base64.b64decode(encoded, validate=True).decode("utf-8")
+    except (ValueError, UnicodeDecodeError):
+        return None
+    username, separator, password = decoded.partition(":")
+    if not separator or not username:
+        return None
+    return username, password
+
+
+def _fab_user_lookup(username: str):
+    """The FAB user row for a username or email, or None.
+
+    Credential lookup is separate from the decision logic and hash check.
+    """
+    from sqlalchemy import or_
+
+    from airflow.providers.fab.auth_manager.models import User
+    from airflow.settings import Session
+
+    with Session() as session:
+        return (
+            session.query(User)
+            .filter(or_(User.username == username, User.email == username))
+            .one_or_none()
+        )
+
+
+def _verify_airflow_user(username: str, password: str) -> bool:
+    """True when the credentials match an active Admin/Op Airflow user.
+
+    This is the Airflow login check the endpoint had before it was rewritten
+    for Airflow 3: a valid factory token alone must never be enough to write
+    executable configuration. The password is compared with FAB's own hash
+    check, so changing a user's password in Airflow revokes factory access too.
+    """
+    try:
+        from werkzeug.security import check_password_hash
+    except ImportError as exc:  # pragma: no cover - the image always ships FAB
+        log.error("factory: FAB auth backend is unavailable: %s", exc)
+        raise HTTPException(status_code=503, detail="factory endpoint auth backend is unavailable")
+
+    try:
+        user = _fab_user_lookup(username)
+    except Exception as exc:
+        log.exception("factory: could not read Airflow users for authentication")
+        raise HTTPException(status_code=503, detail="factory endpoint auth backend is unavailable") from exc
+
+    if user is None or not user.is_active or not user.password:
         return False
-    user = auth_current_user()
-    return user is not None and any(
-        role.name in _FACTORY_ROLES for role in user.roles
-    )
+    if not check_password_hash(user.password, password):
+        return False
+    return any(role.name in _FACTORY_ROLES for role in user.roles)
 
 
-def _error(field: str, reason: str, status: int) -> Response:
-    response = jsonify({"error": f"{field}: {reason}"})
-    response.status_code = status
-    return response
+def _require_auth(supplied_token: str | None, authorization: str | None) -> None:
+    """Token first, then a real Airflow user with a role allowed to call this."""
+    _require_token(supplied_token)
+    credentials = _basic_credentials(authorization)
+    if credentials is None:
+        raise HTTPException(status_code=401, detail="invalid or missing factory credentials")
+    username, password = credentials
+    if not _verify_airflow_user(username, password):
+        raise HTTPException(status_code=401, detail="invalid or missing factory credentials")
 
 
-class Factory(AppBuilderBaseView):
-    default_view = "factory"
+@app.post("/", status_code=201)
+def create_config(
+    payload: dict = Body(...),
+    x_factory_token: str | None = Header(default=None),
+    authorization: str | None = Header(default=None),
+) -> Response:
+    _require_auth(x_factory_token, authorization)
 
-    @expose("/", methods=["POST"])
-    @csrf.exempt
-    def factory(self):
-        if not _authorized():
-            return _error("auth", "invalid factory credentials", 401)
+    try:
+        config = schema.validate(payload.get("dag_conf"))
+    except schema.ConfigError as exc:
+        raise HTTPException(status_code=400, detail=f"{exc.field}: {exc.reason}") from exc
 
-        payload = request.get_json(silent=True) or {}
-        try:
-            config = schema.validate(payload.get("dag_conf"))
-        except schema.ConfigError as exc:
-            return _error(exc.field, exc.reason, 400)
+    try:
+        if store.get(config["dag_id"]) is not None:
+            raise HTTPException(status_code=409, detail="dag_id: already exists")
+        if shadowing_dag_file(config["dag_id"]) is not None:
+            raise HTTPException(status_code=409, detail=f"dag_id: {SHADOWED_BY_DAG_FILE}")
+        store.put(config)
+    except UnsafeDagPathError as exc:
+        raise HTTPException(status_code=400, detail=f"dag_id: {exc}") from exc
+    except HTTPException:
+        raise
+    except Exception as exc:
+        log.exception("factory: storing config for %s failed", config["dag_id"])
+        raise HTTPException(status_code=500, detail="store: could not persist the config") from exc
 
-        try:
-            if store.get(config["dag_id"]) is not None:
-                return _error("dag_id", "already exists", 409)
-            if shadowing_dag_file(config["dag_id"]) is not None:
-                return _error("dag_id", SHADOWED_BY_DAG_FILE, 409)
-            store.put(config)
-        except UnsafeDagPathError as exc:
-            return _error("dag_id", str(exc), 400)
-        except Exception:
-            logger.exception("factory: storing config for %s failed", config["dag_id"])
-            return _error("store", "could not persist the config", 500)
-
-        return Response(status=201)
-
-    @expose("/<string:dag_id>", methods=["PATCH"])
-    @csrf.exempt
-    def patch_pipeline(self, dag_id):
-        if not _authorized():
-            return _error("auth", "invalid factory credentials", 401)
-
-        payload = request.get_json(silent=True) or {}
-        if set(payload) - {"pipeline_file"}:
-            return _error("body", "only pipeline_file may be patched", 400)
-
-        try:
-            document = store.get(dag_id)
-            if document is None:
-                return _error("dag_id", "no such config", 404)
-            if shadowing_dag_file(dag_id) is not None:
-                return _error("dag_id", SHADOWED_BY_DAG_FILE, 409)
-            document["pipeline_file"] = payload.get("pipeline_file")
-            config = schema.validate(document)
-            store.put(config)
-        except schema.ConfigError as exc:
-            return _error(exc.field, exc.reason, 400)
-        except UnsafeDagPathError as exc:
-            return _error("dag_id", str(exc), 400)
-        except Exception:
-            logger.exception("factory: updating config for %s failed", dag_id)
-            return _error("store", "could not persist the config", 500)
-
-        return Response(status=200)
-
-    @expose("/<string:dag_id>", methods=["DELETE"])
-    @csrf.exempt
-    def delete_config(self, dag_id):
-        if not _authorized():
-            return _error("auth", "invalid factory credentials", 401)
-
-        try:
-            store.delete(dag_id)
-            shadow = shadowing_dag_file(dag_id)
-        except UnsafeDagPathError as exc:
-            return _error("dag_id", str(exc), 400)
-        except Exception:
-            logger.exception("factory: deleting config for %s failed", dag_id)
-            return _error("store", "could not delete the config", 500)
-
-        if shadow is not None:
-            logger.warning(
-                "factory: config for %s deleted, but %s still defines the DAG",
-                dag_id,
-                shadow,
-            )
-        return Response(status=200)
+    return Response(status_code=201)
 
 
-class AirflowFactoryPlugin(AirflowPlugin):
-    name = "factory_endpoint"
-    flask_blueprints = [bp]
-    # No token, no endpoint: an unauthenticated factory is a remote DAG writer.
-    appbuilder_views = [{"view": Factory()}] if token_is_usable() else []
+@app.patch("/{dag_id}", status_code=200)
+def patch_pipeline(
+    dag_id: str,
+    payload: dict = Body(...),
+    x_factory_token: str | None = Header(default=None),
+    authorization: str | None = Header(default=None),
+) -> Response:
+    _require_auth(x_factory_token, authorization)
+
+    if set(payload) - {"pipeline_file"}:
+        raise HTTPException(status_code=400, detail="body: only pipeline_file may be patched")
+
+    try:
+        document = store.get(dag_id)
+        if document is None:
+            raise HTTPException(status_code=404, detail="dag_id: no such config")
+        if shadowing_dag_file(dag_id) is not None:
+            raise HTTPException(status_code=409, detail=f"dag_id: {SHADOWED_BY_DAG_FILE}")
+        document["pipeline_file"] = payload.get("pipeline_file")
+        config = schema.validate(document)
+        store.put(config)
+    except schema.ConfigError as exc:
+        raise HTTPException(status_code=400, detail=f"{exc.field}: {exc.reason}") from exc
+    except UnsafeDagPathError as exc:
+        raise HTTPException(status_code=400, detail=f"dag_id: {exc}") from exc
+    except HTTPException:
+        raise
+    except Exception as exc:
+        log.exception("factory: updating config for %s failed", dag_id)
+        raise HTTPException(status_code=500, detail="store: could not persist the config") from exc
+
+    return Response(status_code=200)
 
 
-if not token_is_usable():
-    logger.error(
-        "factory endpoint disabled: set AIRFLOW_FACTORY_TOKEN to at least %d characters",
-        MIN_TOKEN_LENGTH,
-    )
+@app.delete("/{dag_id}", status_code=200)
+def delete_config(
+    dag_id: str,
+    x_factory_token: str | None = Header(default=None),
+    authorization: str | None = Header(default=None),
+) -> Response:
+    _require_auth(x_factory_token, authorization)
+
+    try:
+        store.delete(dag_id)
+        shadow = shadowing_dag_file(dag_id)
+    except UnsafeDagPathError as exc:
+        raise HTTPException(status_code=400, detail=f"dag_id: {exc}") from exc
+    except Exception as exc:
+        log.exception("factory: deleting config for %s failed", dag_id)
+        raise HTTPException(status_code=500, detail="store: could not delete the config") from exc
+
+    if shadow is not None:
+        log.warning(
+            "factory: config for %s deleted, but %s still defines the DAG",
+            dag_id,
+            shadow,
+        )
+    return Response(status_code=200)
+
+
+# Registration requires Airflow. Keep the import local so the remaining
+# functions can also be used without a scheduler or API server.
+try:
+    from airflow.plugins_manager import AirflowPlugin
+except ModuleNotFoundError:  # pragma: no cover - only outside an Airflow runtime
+    log.debug("apache-airflow is not importable; the FastAPI app is still usable on its own")
+else:
+
+    class AirflowFactoryPlugin(AirflowPlugin):
+        name = "factory_endpoint"
+        fastapi_apps = [
+            {
+                "app": app,
+                "url_prefix": "/factory",
+                "name": "SpeedyMesh DAG factory",
+            }
+        ]

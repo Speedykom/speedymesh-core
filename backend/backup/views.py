@@ -11,15 +11,15 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
 
+from utils.airflow import (
+    dag_next_run,
+    dag_run_sort_key,
+    dag_schedule_summary,
+    get_backup_airflow_client,
+    task_log_text,
+)
 from utils.audit_logger import audit_logger
 from utils.keycloak_auth import get_current_user
-
-
-class AirflowInstance:
-    url = os.getenv("AIRFLOW_BACKUP_API")
-    username = os.getenv("AIRFLOW_BACKUP_USER")
-    password = os.getenv("AIRFLOW_BACKUP_PASSWORD")
-
 
 # Base URL for the backup files API (running in the separate backups container)
 # Defaults to the docker-compose service name reachable on the default network
@@ -33,7 +33,7 @@ class Dag:
         dag_id,
         dag_display_name,
         start_date,
-        schedule_interval,
+        schedule,
         status,
         description,
         last_parsed_time,
@@ -43,7 +43,7 @@ class Dag:
         self.dag_id = dag_id
         self.dag_display_name = dag_display_name
         self.start_date = (start_date,)
-        self.schedule_interval = schedule_interval
+        self.schedule = schedule
         self.status = status
         self.description = description
         self.last_parsed_time = last_parsed_time
@@ -91,11 +91,12 @@ class BackupView(ViewSet):
                 return Response({"status": "failed", "message": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
 
             # Validate Airflow base URL configuration
-            if not AirflowInstance.url or not str(AirflowInstance.url).startswith(("http://", "https://")):
+            airflow = get_backup_airflow_client()
+            if not airflow.is_configured:
                 return Response(
                     {
                         "status": "failed",
-                        "message": "AIRFLOW_BACKUP_API is not configured with a valid URL (e.g., http://airflow-webserver:8080/api/v1).",
+                        "message": "AIRFLOW_BACKUP_API is not configured with a valid URL (e.g., http://backup-webserver:8080/api/v1).",
                     },
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 )
@@ -104,12 +105,9 @@ class BackupView(ViewSet):
             taskId = request.GET.get("taskId")
 
             backups = []
-            url = f"{AirflowInstance.url}/dags"
             params = {"dag_id_pattern": query} if query else {}
 
-            airflow_dags_response = requests.get(
-                url, auth=(AirflowInstance.username, AirflowInstance.password), params=params
-            )
+            airflow_dags_response = airflow.get("/dags", params=params)
 
             if airflow_dags_response.ok:
                 airflow_json = airflow_dags_response.json().get("dags", [])
@@ -148,16 +146,11 @@ class BackupView(ViewSet):
         """
         Endpoint to enable, disable backup
         """
-        route = f"{AirflowInstance.url}/dags/{dag_id}"
-
-        airflow_response = requests.get(route, auth=(AirflowInstance.username, AirflowInstance.password))
+        airflow = get_backup_airflow_client()
+        airflow_response = airflow.get(f"/dags/{dag_id}")
         is_paused = airflow_response.json()["is_paused"]
 
-        airflow_response = requests.patch(
-            route,
-            auth=(AirflowInstance.username, AirflowInstance.password),
-            json={"is_paused": not is_paused},
-        )
+        airflow_response = airflow.patch(f"/dags/{dag_id}", json={"is_paused": not is_paused})
 
         if airflow_response.ok:
             return Response({"status": "success"})
@@ -167,29 +160,24 @@ class BackupView(ViewSet):
     def _augment_dag(self, dag):
         # Get the start date from Airflow details endpoint
         try:
-            airflow_start_date_response = requests.get(
-                f"{AirflowInstance.url}/dags/{dag['dag_id']}/details",
-                auth=(AirflowInstance.username, AirflowInstance.password),
-            )
+            airflow_start_date_response = get_backup_airflow_client().get(f"/dags/{dag['dag_id']}/details")
 
             # Check if the response is valid
             if not airflow_start_date_response.ok:
                 return None
 
             start_date = airflow_start_date_response.json().get("start_date", None)
-            schedule_interval = (
-                dag.get("schedule_interval", {}).get("value", "@once") if dag.get("schedule_interval") else "@once"
-            )
+            schedule = dag_schedule_summary(dag) or "@once"
             status = not dag.get("is_paused", True)
             active = dag.get("is_active", True)
-            next_dagrun = dag.get("next_dagrun", None)
+            next_dagrun = dag_next_run(dag)
 
             augmentedDag = {
                 "name": dag.get("dag_id", ""),
                 "dag_id": dag.get("dag_id", ""),
                 "dag_display_name": dag.get("dag_display_name", dag.get("dag_id", "")),
                 "start_date": [start_date] if start_date else [None],
-                "schedule_interval": schedule_interval,
+                "schedule": schedule,
                 "status": status,
                 "active": active,
                 "description": dag.get("description", ""),
@@ -203,12 +191,8 @@ class BackupView(ViewSet):
             return None
 
     def _get_latest_dag_run_status(self, dag_id):
-        route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns"
         try:
-            airflow_response = requests.get(
-                route,
-                auth=(AirflowInstance.username, AirflowInstance.password),
-            )
+            airflow_response = get_backup_airflow_client().get(f"/dags/{dag_id}/dagRuns")
 
             if not airflow_response.ok:
                 return None
@@ -217,8 +201,9 @@ class BackupView(ViewSet):
             if not dag_runs:
                 return None
 
-            # Sort dagRuns by execution date
-            dag_runs = sorted(dag_runs, key=lambda x: x["execution_date"], reverse=True)
+            # Sort dagRuns newest first (see utils.airflow.dag_run_sort_key —
+            # tolerates both the v1 execution_date and the v2 run_after fields).
+            dag_runs = sorted(dag_runs, key=dag_run_sort_key, reverse=True)
             return dag_runs[0].get("state") if dag_runs else None
         except Exception:
             return None
@@ -253,10 +238,8 @@ class BackupRunView(ViewSet):
         """Listing the dag-runs of a specific dag"""
         dag_runs = []
 
-        route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns"
-        airflow_response = requests.get(
-            route,
-            auth=(AirflowInstance.username, AirflowInstance.password),
+        airflow_response = get_backup_airflow_client().get(
+            f"/dags/{dag_id}/dagRuns",
             params={"limit": 5, "order_by": "-execution_date"},
         )
 
@@ -306,7 +289,6 @@ class BackupRunView(ViewSet):
             body = request.data or {}
             backup_date = body.get("backup_date")  # expected format YYYY-MM-DD per filename convention
 
-            route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns"
             payload = {"conf": {}}
             if backup_date:
                 # Backup selection should only be allowed for RESTORE DAGs
@@ -340,11 +322,7 @@ class BackupRunView(ViewSet):
                             )
                 payload["conf"]["backup_date"] = backup_date
 
-            airflow_response = requests.post(
-                route,
-                auth=(AirflowInstance.username, AirflowInstance.password),
-                json=payload,
-            )
+            airflow_response = get_backup_airflow_client().post(f"/dags/{dag_id}/dagRuns", json=payload)
 
             if airflow_response.ok:
                 # Log audit event (optional requirement)
@@ -379,11 +357,7 @@ class BackupRunView(ViewSet):
         },
     )
     def retrieve(self, request, dag_id=None, dag_run_id=None):
-        route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances"
-        airflow_response = requests.get(
-            route,
-            auth=(AirflowInstance.username, AirflowInstance.password),
-        )
+        airflow_response = get_backup_airflow_client().get(f"/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances")
 
         if airflow_response.ok:
             airflow_json = airflow_response.json()["task_instances"]
@@ -413,14 +387,13 @@ class BackupRunView(ViewSet):
     def get_task_log(self, request, dag_id=None, task_id=None, dag_run_id=None):
         """Fetch the log of a specific task in a backup"""
         try:
-            route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/logs/1"
-            airflow_response = requests.get(
-                route,
-                auth=(AirflowInstance.username, AirflowInstance.password),
-            )
+            airflow_response = get_backup_airflow_client().get_task_log(dag_id, dag_run_id, task_id)
 
             if airflow_response.ok:
-                return Response({"log": airflow_response.text}, status=status.HTTP_200_OK)
+                return Response(
+                    {"log": task_log_text(airflow_response)},
+                    status=status.HTTP_200_OK,
+                )
             else:
                 return Response(
                     {"status": "failed", "message": "Failed to fetch task log"}, status=airflow_response.status_code

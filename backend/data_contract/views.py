@@ -1111,11 +1111,11 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
             # Notify consumers on validation failure
             if run.result.value == "failed":
                 notification_service = NotificationService()
-                # Fetch users with consumer role (includes owner and editor due to composite roles)
+                # Fetch users who own, edit or consume the data product (permissions are DataProductScope values)
                 user_roles = list_users_with_roles_on_data_product(data_product_id)
                 notifiedUserIds = set()
                 for user in user_roles:
-                    if any(role in ["owner", "editor", "consumer"] for role in user.get("permissions", [])):
+                    if any(role in ["own", "edit", "consume"] for role in user.get("permissions", [])):
                         notifiedUserIds.add(user["user_id"])
                 data_contract_owner_id = next(
                     (member.get("userID") for member in data_contract.team if member.get("role") == "owner"), None

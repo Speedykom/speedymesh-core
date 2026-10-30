@@ -735,12 +735,17 @@ def list_users_with_roles_on_data_product(data_product_id):
     access_type = dp_resource["attributes"].get("access_type", ["private"])[0]
     team_id = dp_resource["attributes"].get("team_id", [])[0]
     team_members = keycloak_admin.get_group_members(team_id)
-    team_admin = get_team_admins(team_id)[0]
+    # Keycloak's dp_own policy grants "own" to every team_admin of the owning
+    # team, and a team can have none (its only admin left or lost the role).
+    team_admins = get_team_admins(team_id)
+    if not team_admins:
+        logger.warning("Team %s owning data product %s has no team admin", team_id, data_product_id)
     dp_creator_id = dp_resource["attributes"].get("creator", [""])[0]
     dp_creator = keycloak_admin.get_user(dp_creator_id)
 
     add_permission_to_user(dp_creator, DataProductScope.OWN.value)
-    add_permission_to_user(team_admin, DataProductScope.OWN.value)
+    for team_admin in team_admins:
+        add_permission_to_user(team_admin, DataProductScope.OWN.value)
 
     if access_type in ["public", "team_only"]:
         for member in team_members:

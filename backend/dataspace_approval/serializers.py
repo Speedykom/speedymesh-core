@@ -263,6 +263,16 @@ class DataspaceRoleGrantSerializer(serializers.Serializer):
     action = serializers.ChoiceField(choices=ROLE_ACTIONS)
 
 
+class TeamReviewSettingUpdateSerializer(serializers.Serializer):
+    """The one value the tenant's organization admin may change.
+
+    The tenant is never part of the body: it is the caller's own
+    organization, resolved from their token.
+    """
+
+    team_review_enabled = serializers.BooleanField()
+
+
 # Both review stages have the same three outcomes (ADR 2026-09-24 §3).
 REVIEW_DECISIONS = ("approved", "changes_requested", "rejected")
 

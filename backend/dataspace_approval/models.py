@@ -153,3 +153,44 @@ class PublicationApprovalDecision(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValueError("PublicationApprovalDecision entries cannot be deleted")
+
+
+# A tenant that never changed the setting has team review on (ADR 2026-09-24
+# §3).
+TEAM_REVIEW_ENABLED_BY_DEFAULT = True
+
+
+class TenantTeamReviewSetting(models.Model):
+    """Whether a tenant's submitted publications go through team review first.
+
+    One row per tenant at most, and only once its organization admin has
+    changed the setting: a tenant with no row has team review ON (ADR
+    2026-09-24 §3). ``TEAM_REVIEW_ENABLED_BY_DEFAULT`` is the one place that
+    default is written, and ``team_review.team_review_enabled`` is the one
+    reader, so a tenant with and without a row always read the same way.
+    Organization review is not a setting; it can never be switched off
+    (ADR §4).
+
+    The tenant is the ``SovereignTenant`` the caller's organization resolves
+    to through ``keycloak_group_id``, never one named in a request. Every
+    change is in the audit log, written with the change, and the log is the
+    history; this row holds only the current value and who set it last.
+    Refused attempts are audited too, but a refusal changes nothing, so one
+    whose audit row cannot be written still stands and is logged as an error.
+    """
+
+    tenant = models.OneToOneField(
+        "tenant_mgmt.SovereignTenant",
+        on_delete=models.CASCADE,
+        related_name="team_review_setting",
+    )
+    team_review_enabled = models.BooleanField(default=TEAM_REVIEW_ENABLED_BY_DEFAULT)
+    updated_by_keycloak_user_id = models.CharField(
+        max_length=255,
+        help_text="Keycloak user id (sub) of the organization admin who last changed the setting.",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        state = "on" if self.team_review_enabled else "off"
+        return f"{self.tenant_id}: team review {state}"

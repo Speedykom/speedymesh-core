@@ -92,7 +92,7 @@
           {
             "name": "dataspace-role:update",
             "iconUri": "",
-            "displayName": "Grant or revoke a tenant's dataspace roles"
+            "displayName": "Grant or revoke a tenant's dataspace roles, and switch its team review on or off"
           },
           {
             "name": "dataspace-config:read",
@@ -173,7 +173,7 @@
           },
           {
             "name": "Dataspace Role Granting",
-            "description": "Hands a tenant's dataspace_manager and dataspace_user roles to its own members: organization_owner_policy only, so the tenant's organization admin grants and the host (super_admin) does not (SPEED-474 / SPEED-1243).",
+            "description": "Hands a tenant's dataspace_manager and dataspace_user roles to its own members and switches its team review: organization_owner_policy only, so the tenant's organization admin acts and the host (super_admin) does not (SPEED-1243, SPEED-1259).",
             "type": "scope",
             "logic": "POSITIVE",
             "decisionStrategy": "AFFIRMATIVE",

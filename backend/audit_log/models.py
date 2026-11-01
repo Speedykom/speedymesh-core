@@ -94,6 +94,8 @@ class AuditLog(models.Model):
         ("CONNECTION_ADDRESS_CHANGED", "Connection Address Changed"),
         ("MCP_AGENT_ACCESS_ENABLED", "MCP Agent Access Switched On By The User"),
         ("MCP_AGENT_ACCESS_DISABLED", "MCP Agent Access Switched Off By The User"),
+        ("DATASPACE_TEAM_REVIEW_SETTING_CHANGED", "Dataspace Team Review Setting Changed"),
+        ("DATASPACE_TEAM_REVIEW_SETTING_CHANGE_DENIED", "Dataspace Team Review Setting Change Attempt Denied"),
     ]
 
     RESOURCE_TYPES = [

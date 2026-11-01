@@ -19,6 +19,7 @@ from .views import (
     ReceivedRequestsView,
     RevokePublicationView,
     SubmitPublicationView,
+    TeamReviewSettingView,
     TeamReviewsView,
     WithdrawPublicationView,
 )
@@ -82,6 +83,7 @@ urlpatterns = [
         PublishableProductsView.as_view(),
         name="dataspace-publishable-products",
     ),
+    path("team-review-setting/", TeamReviewSettingView.as_view(), name="dataspace-team-review-setting"),
     path("dataspace-transfers/", DataspaceTransfersView.as_view(), name="dataspace-transfers"),
     path("dataspace-activity/", DataspaceActivityView.as_view(), name="dataspace-activity"),
 ]

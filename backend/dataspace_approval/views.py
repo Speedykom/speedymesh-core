@@ -16,6 +16,7 @@ from rest_framework.pagination import CursorPagination, PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from audit_log.models import AuditLog
 from core.permissions import IsKeycloakAuthenticated
 from data_product.models import DataProduct
 from dataspace.models import DataspaceAccessRequest, DataspacePublication, DataspaceTransfer
@@ -35,7 +36,7 @@ from utils.keycloak_auth import (
 from . import activity
 from .dataspaces import configured_dataspaces, is_known_dataspace
 from .decisions import record_decision
-from .models import PublicationApprovalDecision
+from .models import PublicationApprovalDecision, TenantTeamReviewSetting
 
 # DATASPACE_MANAGER_ROLE is not used here; it stays importable from views for
 # callers that read it from this module.
@@ -74,6 +75,7 @@ from .serializers import (
     TeamReviewDecisionRequestSerializer,
     TeamReviewDecisionResponseSerializer,
     TeamReviewPublicationSerializer,
+    TeamReviewSettingUpdateSerializer,
     _PublishableProductSerializer,
     with_team_decisions,
 )
@@ -3508,3 +3510,326 @@ class DataspaceActivityView(APIView):
         paginator = DataspaceActivityCursorPagination()
         page = paginator.paginate_queryset(rows, request, view=self)
         return paginator.get_paginated_response(activity.build_rows(page, scope, keycloak_admin))
+
+
+def _member_organizations(admin, user_id):
+    """The organizations a person belongs to, direct or through a team.
+
+    Returns a dict of top-level group path -> the organization's Keycloak
+    group, or ``None`` when Keycloak cannot be read, so callers fail closed.
+    The same reading as ``_organization_scope``, but each of the person's own
+    top-level groups is fetched by path instead of listing every group in the
+    realm: this runs on every load of the drafter's screen. A group fetched by
+    path carries its attributes, so the recorded admin can be read from it
+    directly, as ``may_create_team_in_org`` does. The Governance Group is a
+    top-level group that is not an organization.
+
+    Kept separate from ``_organization_groups`` (SPEED-1274), which reads the
+    same memberships but lists every group in the realm and returns summaries
+    without attributes: reusing it here would add that full listing to every
+    read of the setting, and a second lookup per change for the recorded
+    admin.
+    """
+    try:
+        user_groups = admin.get_user_groups(user_id) or []
+        top_level_paths = set()
+        for group in user_groups:
+            parts = str(group.get("path") or "").split("/")
+            if len(parts) >= 2 and parts[1] and parts[1] != GOVERNANCE_GROUP:
+                top_level_paths.add(f"/{parts[1]}")
+        organizations = {}
+        for path in sorted(top_level_paths):
+            organization = admin.get_group_by_path(path)
+            if organization and organization.get("name") != GOVERNANCE_GROUP:
+                organizations[path] = organization
+    except Exception:
+        logger.exception("team-review-setting: could not read the organizations of user %s", user_id)
+        return None
+    return organizations
+
+
+def _resolve_member_tenant(user_id):
+    """The organization and sovereign tenant a person belongs to.
+
+    Returns ``(organization, tenant, refusal)``, where ``refusal`` is ``None``
+    or the reason the tenant cannot be attributed. A person in more than one
+    organization is never attributed to one of them.
+    """
+    try:
+        organizations = _member_organizations(get_keycloak_admin(), user_id)
+    except Exception:
+        logger.exception("team-review-setting: keycloak admin unavailable for user %s", user_id)
+        organizations = None
+    if organizations is None:
+        return None, None, "organization_unresolved"
+    if len(organizations) > 1:
+        return None, None, "caller_in_multiple_organizations"
+    if not organizations:
+        return None, None, "not_a_tenant_member"
+    organization = next(iter(organizations.values()))
+    try:
+        tenant = _sovereign_tenant_for_organization(organization)
+    except AmbiguousTenantError:
+        # Two tenants on one organization: refused rather than one picked.
+        return organization, None, "tenant_ambiguous"
+    if tenant is None:
+        return organization, None, "tenant_not_found"
+    return organization, tenant, None
+
+
+def _tenant_refusal_response(reason):
+    if reason == "organization_unresolved":
+        # An outage the caller cannot cause, so not hidden behind the 404:
+        # the drafter's screen must not read it as "no tenant".
+        return Response(
+            {"error": "The identity provider is unavailable, please retry."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+    if reason == "caller_in_multiple_organizations":
+        return Response(
+            {"error": "You belong to more than one organization; the tenant cannot be determined."},
+            status=status.HTTP_409_CONFLICT,
+        )
+    if reason == "tenant_ambiguous":
+        return Response(
+            {"error": "More than one tenant is linked to your organization; the tenant cannot be determined."},
+            status=status.HTTP_409_CONFLICT,
+        )
+    # Not a member and no tenant for the organization answer the same, so the
+    # endpoint cannot be used to probe tenants.
+    return Response({"error": "Tenant not found."}, status=status.HTTP_404_NOT_FOUND)
+
+
+def _team_review_setting_body(tenant):
+    setting = TenantTeamReviewSetting.objects.filter(tenant=tenant).first()
+    return {
+        "tenant_id": str(tenant.id),
+        "organization_name": tenant.org_name,
+        "team_review_enabled": team_review_enabled(tenant),
+        "updated_by": setting.updated_by_keycloak_user_id if setting else None,
+        "updated_at": setting.updated_at if setting else None,
+    }
+
+
+_TEAM_REVIEW_SETTING_RESPONSE = openapi.Response(
+    "The tenant's team review setting",
+    openapi.Schema(
+        type=openapi.TYPE_OBJECT,
+        properties={
+            "tenant_id": openapi.Schema(type=openapi.TYPE_STRING, format=openapi.FORMAT_UUID),
+            "organization_name": openapi.Schema(type=openapi.TYPE_STRING),
+            "team_review_enabled": openapi.Schema(type=openapi.TYPE_BOOLEAN),
+            "updated_by": openapi.Schema(type=openapi.TYPE_STRING, x_nullable=True),
+            "updated_at": openapi.Schema(type=openapi.TYPE_STRING, format=openapi.FORMAT_DATETIME, x_nullable=True),
+        },
+    ),
+)
+
+
+class TeamReviewSettingView(APIView):
+    """The caller's tenant's switch for team review (ADR 2026-09-24 §3).
+
+    With team review on, a submitted publication goes to the owning team's
+    ``team_admin`` before organization review; with it off, straight to
+    organization review. Organization review is not a setting. A tenant that
+    never changed it reads as on.
+
+    The tenant is always the caller's own organization, resolved from their
+    token, never from the path or body. Any member of the tenant, directly or
+    through a team, may read it so the drafter's screen can show whether team
+    review applies. Only the administrator recorded on that organization may
+    change it, the same check as role grants: neither the global
+    ``organization_admin`` realm role on its own nor the host (``super_admin``)
+    is enough. The body is read only once the caller is known to be that
+    administrator, so a malformed probe tells the recorded admin (400) apart
+    from anyone else (403). A member of a tenant that does not take part in the
+    dataspace (suspended, or not yet active) is refused with a 403 on both, by
+    the same check, answer and audit reason as every other dataspace endpoint
+    (``_refuse_caller_tenant``, SPEED-1581).
+
+    A caller outside any tenant gets the same 404 as a tenant that does not
+    exist; a caller in more than one organization, or whose organization has
+    more than one tenant, gets a 409; Keycloak that cannot be read gets a 503.
+
+    Every change (old value -> new value) is written to the audit log in the
+    same transaction as the change, so a change that cannot be audited is not
+    made. Refused changes are audited too; a refusal changes nothing, so one
+    whose audit row cannot be written still stands and is logged as an error
+    with its details. Setting the value it already has writes nothing.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated]
+    # GET: user:read is held by every tenant role (standard_user, team_admin,
+    # organization_admin). PATCH: the organization admin's dataspace scope,
+    # the one role grants use.
+    keycloak_scopes = {"GET": "user:read", "PATCH": "dataspace-role:update"}
+
+    def _audit_denied(self, actor_id, *, reason, tenant=None, organization=None, requested=None):
+        recorded = audit_logger.log_event(
+            event_type="DATASPACE_TEAM_REVIEW_SETTING_CHANGE_DENIED",
+            resource_type="sovereign_tenant" if tenant else "user",
+            resource_id=tenant.id if tenant else actor_id,
+            user_id=actor_id,
+            metadata={
+                "reason": reason,
+                "sovereign_tenant_id": str(tenant.id) if tenant else None,
+                "sovereign_tenant": tenant.org_name if tenant else None,
+                "organization_id": str(organization.get("id")) if organization else None,
+                "requested_team_review_enabled": requested,
+            },
+        )
+        if not recorded:
+            # log_event swallows its own errors; the refusal stands either
+            # way, so at least keep the attempt in the application log.
+            logger.error(
+                "team-review-setting refusal NOT AUDITED: actor=%s reason=%s tenant=%s organization=%s requested=%s",
+                actor_id,
+                reason,
+                tenant.id if tenant else None,
+                organization.get("id") if organization else None,
+                requested,
+            )
+
+    @swagger_auto_schema(
+        operation_summary="Read my tenant's team review setting",
+        tags=["Dataspace"],
+        operation_description=(
+            "Whether submitted publications of the caller's tenant go through team review before organization "
+            "review. The tenant is the caller's own organization. A tenant that never changed it reads as on."
+        ),
+        responses={
+            200: _TEAM_REVIEW_SETTING_RESPONSE,
+            401: "Caller could not be resolved",
+            403: "Caller's tenant does not take part in the dataspace (suspended, or not yet active)",
+            404: "Caller belongs to no tenant",
+            409: "Caller is in more than one organization, or the organization has more than one tenant",
+            503: "Keycloak cannot be read",
+        },
+    )
+    def get(self, request):
+        actor_id = get_current_user_id(request)
+        if not actor_id:
+            return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
+
+        _, tenant, refusal = _resolve_member_tenant(actor_id)
+        if refusal:
+            return _tenant_refusal_response(refusal)
+        not_taking_part = _refuse_caller_tenant(tenant, actor_id)
+        if not_taking_part:
+            return not_taking_part
+
+        return Response(_team_review_setting_body(tenant))
+
+    @swagger_auto_schema(
+        operation_summary="Switch my tenant's team review on or off",
+        tags=["Dataspace"],
+        operation_description=(
+            "Only the organization's recorded admin may change it. The tenant is the caller's own organization, "
+            "never one named in the body. Every change and every refused attempt is audited; setting the current "
+            "value again writes nothing."
+        ),
+        request_body=TeamReviewSettingUpdateSerializer,
+        responses={
+            200: _TEAM_REVIEW_SETTING_RESPONSE,
+            400: "team_review_enabled (boolean) is required",
+            401: "Caller could not be resolved",
+            403: (
+                "Caller is not the organization's recorded admin, or their tenant does not take part in the "
+                "dataspace (suspended, or not yet active)"
+            ),
+            404: "Caller belongs to no tenant",
+            409: "Caller is in more than one organization, or the organization has more than one tenant",
+            500: "The change could not be audited; nothing was changed",
+            503: "Keycloak cannot be read",
+        },
+    )
+    def patch(self, request):
+        actor_id = get_current_user_id(request)
+        if not actor_id:
+            # No actor means no one to attribute an audit row to.
+            logger.warning("team-review-setting DENIED: reason=unresolved_actor")
+            return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
+
+        # What the caller asked for, recorded on a refusal before the body is
+        # validated; anything but a boolean is recorded as unknown.
+        raw = request.data if hasattr(request.data, "get") else {}
+        attempted = raw.get("team_review_enabled")
+        attempted = attempted if isinstance(attempted, bool) else None
+
+        def refuse(reason, response, *, tenant=None, organization=None):
+            logger.warning("team-review-setting DENIED: actor=%s reason=%s", actor_id, reason)
+            self._audit_denied(actor_id, reason=reason, tenant=tenant, organization=organization, requested=attempted)
+            return response
+
+        forbidden = Response(
+            {"error": "Only the organization admin can switch team review on or off."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+        if ORGANIZATION_ADMIN_ROLE not in _caller_roles(request):
+            return refuse("not_organization_admin", forbidden)
+
+        organization, tenant, refusal = _resolve_member_tenant(actor_id)
+        if refusal:
+            return refuse(refusal, _tenant_refusal_response(refusal), organization=organization)
+
+        # The organization's own recorded administrator, not the global realm
+        # role and not membership (SPEED-995 review).
+        if get_recorded_organization_admin_id(organization) != actor_id:
+            return refuse("not_recorded_organization_admin", forbidden, tenant=tenant, organization=organization)
+
+        # A tenant that does not take part in the dataspace (suspended, or not
+        # yet active) is refused as on every other dataspace endpoint, with the
+        # shared answer and audit reason (SPEED-1581).
+        not_taking_part = _not_taking_part(tenant)
+        if not_taking_part:
+            return refuse(
+                not_taking_part,
+                _refuse_caller_tenant(tenant, actor_id),
+                tenant=tenant,
+                organization=organization,
+            )
+
+        # A malformed body from the recorded admin is refused without an audit
+        # row, as for role grants: nothing was attempted.
+        body = TeamReviewSettingUpdateSerializer(data=request.data)
+        if not body.is_valid():
+            return Response(body.errors, status=status.HTTP_400_BAD_REQUEST)
+        requested = body.validated_data["team_review_enabled"]
+
+        try:
+            with transaction.atomic():
+                # Lock the tenant, not the setting: before the first change
+                # there is no setting row to lock, and two first changes must
+                # not both read the default.
+                SovereignTenant.objects.select_for_update().get(pk=tenant.pk)
+                previous = team_review_enabled(tenant)
+                if previous != requested:
+                    TenantTeamReviewSetting.objects.update_or_create(
+                        tenant=tenant,
+                        defaults={"team_review_enabled": requested, "updated_by_keycloak_user_id": actor_id},
+                    )
+                    # Written in the transaction and allowed to raise: the
+                    # audit log is the setting's history, so a change it
+                    # cannot record is rolled back.
+                    AuditLog.objects.create(
+                        event_type="DATASPACE_TEAM_REVIEW_SETTING_CHANGED",
+                        user_id=actor_id,
+                        resource_type="sovereign_tenant",
+                        resource_id=tenant.id,
+                        metadata={
+                            "sovereign_tenant_id": str(tenant.id),
+                            "sovereign_tenant": tenant.org_name,
+                            "organization_id": str(organization.get("id")),
+                            "old_team_review_enabled": previous,
+                            "new_team_review_enabled": requested,
+                        },
+                    )
+        except Exception:
+            logger.exception("team-review-setting FAILED: actor=%s tenant=%s", actor_id, tenant.id)
+            return Response(
+                {"error": "The setting could not be changed; nothing was changed."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        return Response(_team_review_setting_body(tenant))

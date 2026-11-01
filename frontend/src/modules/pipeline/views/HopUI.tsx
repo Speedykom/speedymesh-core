@@ -145,9 +145,16 @@ export const HopUI = ({
     useLazyRetryHopWorkspaceQuery();
   const [migrateWorkspace, { isLoading: isMigrating }] =
     useMigrateHopWorkspaceMutation();
-  const [issueHopProxySession, { isLoading: isIssuingHopProxySession }] =
-    useIssueHopProxySessionMutation();
+  const [issueHopProxySession] = useIssueHopProxySessionMutation();
   const [securedIframeUrl, setSecuredIframeUrl] = useState('');
+  // The iframe may only mount once the short-lived HttpOnly cookie exists.
+  // Remember which workspace URL failed the exchange so a later status for a
+  // different workspace retries automatically, while a real failure can show
+  // the terminal unavailable screen instead of an endless loader.
+  const [failedProxySessionUrl, setFailedProxySessionUrl] = useState('');
+  // Manual refresh after a failed exchange must replay it; the status query
+  // alone returns the same URL and would not re-run the effect.
+  const [proxySessionAttempt, setProxySessionAttempt] = useState(0);
 
   const [updatePipeline] = useUpdatePipelineMutation();
   const [isValidating, setIsValidating] = useState(false);
@@ -168,6 +175,8 @@ export const HopUI = ({
   const editorAvailable = workspace?.editor_available ?? Boolean(iframeUrl);
   const proxySessionReady =
     securedIframeUrl === iframeUrl && Boolean(iframeUrl);
+  const proxySessionFailed =
+    Boolean(iframeUrl) && failedProxySessionUrl === iframeUrl;
   const migrationEditorAvailable =
     !embedded &&
     pipelineMigrationRequired &&
@@ -188,6 +197,7 @@ export const HopUI = ({
     }
 
     setSecuredIframeUrl('');
+    setFailedProxySessionUrl('');
     const issueSession = () =>
       issueHopProxySession()
         .unwrap()
@@ -195,7 +205,12 @@ export const HopUI = ({
           if (!cancelled) setSecuredIframeUrl(iframeUrl);
         })
         .catch(() => {
-          if (!cancelled) setSecuredIframeUrl('');
+          if (!cancelled) {
+            setSecuredIframeUrl('');
+            // Only this URL may render the unavailable screen. A subsequent
+            // status response for a fresh workspace retries by itself.
+            setFailedProxySessionUrl(iframeUrl);
+          }
         });
     void issueSession();
     // Keep an editing session alive without ever exposing its credential to
@@ -205,7 +220,7 @@ export const HopUI = ({
       cancelled = true;
       window.clearInterval(refreshId);
     };
-  }, [editorAvailable, iframeUrl, issueHopProxySession]);
+  }, [editorAvailable, iframeUrl, issueHopProxySession, proxySessionAttempt]);
 
   // workspace lifecycle: none | starting | queued | running | error
   // (fallback for a backend without the workspace field: url ⇒ running).
@@ -215,6 +230,14 @@ export const HopUI = ({
   const wsState: string =
     workspace?.state ?? (iframeUrl ? 'running' : error ? 'starting' : 'none');
   const queuePosition: number | null = workspace?.queue_position ?? null;
+  // A running workspace without its cookie yet is still loading the editor,
+  // not unavailable. Only a failed exchange may reach the terminal screen.
+  const awaitingProxySession =
+    Boolean(iframeUrl) &&
+    editorAvailable &&
+    !securedIframeUrl &&
+    !proxySessionFailed &&
+    (wsState === 'running' || wsState === 'migration_required');
   const migrationIsActive =
     pipelineMigrationRequired &&
     wsState === 'migration_required' &&
@@ -364,6 +387,10 @@ export const HopUI = ({
 
   const handleRefresh = () => {
     setIframeLoading(true);
+    // The unavailable screen appears after a failed cookie exchange; refresh
+    // must replay that exchange, not only refetch the workspace status.
+    setFailedProxySessionUrl('');
+    if (!securedIframeUrl) setProxySessionAttempt((attempt) => attempt + 1);
     try {
       pipelineQueryRefetch?.();
       // also re-poll the workspace state, so Refresh recovers from a
@@ -540,7 +567,7 @@ export const HopUI = ({
     !migrationEditorAvailable &&
     !migrationIsActive &&
     !migrationOutcomeUnknown &&
-    !isIssuingHopProxySession
+    !awaitingProxySession
   ) {
     if (embedded) {
       return (
@@ -699,6 +726,19 @@ export const HopUI = ({
               sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals allow-downloads"
             />
           </div>
+        ) : awaitingProxySession ? (
+          <div
+            className="flex flex-col items-center justify-center bg-gray-50 border-2 border-dashed border-gray-300 rounded-[8px] gap-3"
+            style={{
+              height:
+                typeof embeddedHeight === 'number'
+                  ? `${embeddedHeight}px`
+                  : embeddedHeight,
+            }}
+          >
+            <PageLoader />
+            <p className="text-[13px] text-gray-500">{t('common.loading')}</p>
+          </div>
         ) : (
           <div className="h-48 flex flex-col items-center justify-center bg-gray-50 border-2 border-dashed border-gray-300 rounded-[8px] gap-3">
             <AlertCircle className="w-8 h-8 text-red-500" />
@@ -828,6 +868,22 @@ export const HopUI = ({
                 sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals allow-downloads"
               />
             </>
+          ) : awaitingProxySession ? (
+            /* workspace is running but the browser cannot mount its iframe
+               until the HttpOnly proxy session cookie is issued */
+            <div
+              className={
+                isFullscreen
+                  ? 'flex flex-col items-center justify-center w-full h-full bg-gray-50 gap-3'
+                  : 'flex flex-col items-center justify-center w-full bg-gray-50 border-2 border-dashed border-gray-300 rounded-[14px] gap-3'
+              }
+              style={
+                isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }
+              }
+            >
+              <PageLoader />
+              <p className="text-[13px] text-gray-500">{t('common.loading')}</p>
+            </div>
           ) : wsState === 'starting' ? (
             /* workspace is booting — honest progress instead of a dead spinner */
             <div

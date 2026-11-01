@@ -3075,6 +3075,7 @@
       "browseDataProducts": "Browse Data Products"
     },
     "details": "Details",
+    "review": "Review",
     "statusPill": {
       "approved": "Approved",
       "declined": "Denied",
@@ -3093,6 +3094,9 @@
       "reason": "Reason",
       "responseNotesOptional": "Response Notes (optional)",
       "responseNotes": "Response Notes",
+      "responseNotesHint": "Optional when approving, required when denying.",
+      "denyReasonRequired": "Give the requester a reason for the denial.",
+      "responseNotesPlaceholder": "e.g. Read-only access only…",
       "responseDate": "Response Date",
       "owner": "Owner",
       "cancelRequest": "Cancel Request",

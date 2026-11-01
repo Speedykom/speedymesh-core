@@ -4322,6 +4322,7 @@
       "browseDataProducts": "Parcourir les produits de données"
     },
     "details": "Détails",
+    "review": "Examiner",
     "statusPill": {
       "approved": "Approuvée",
       "declined": "Refusée",
@@ -4340,6 +4341,9 @@
       "reason": "Motif",
       "responseNotesOptional": "Notes de réponse (facultatif)",
       "responseNotes": "Notes de réponse",
+      "responseNotesHint": "Facultatif pour une acceptation, obligatoire pour un refus.",
+      "denyReasonRequired": "Indiquez au demandeur le motif du refus.",
+      "responseNotesPlaceholder": "ex. Accès en lecture seule uniquement…",
       "responseDate": "Date de réponse",
       "owner": "Propriétaire",
       "cancelRequest": "Annuler la demande",

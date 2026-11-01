@@ -1,6 +1,7 @@
 import {
+  dataProductApi,
+  useGetDataProductQuery,
   useGetDataProductRequestsQuery,
-  useUpdateAccessRequestMutation,
 } from '@/modules/data-product/data-product';
 import {
   Table,
@@ -12,18 +13,22 @@ import {
 } from '@tremor/react';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
+import { useDispatch } from 'react-redux';
 import { useState } from 'react';
-import { Check, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { Avatar } from '@/common/components/ui/Avatar';
-import Button from '@/common/components/ui/Button';
-import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
-import { useErrorFlash } from '@/common/hooks/use-error-flash';
+import {
+  RequestDetailModal,
+  ViewDetailsButton,
+} from '@/modules/access-request/components/RequestDetailModal';
+import { IncomingAccessRequest } from '@/modules/access-request/interface';
+import { useDecideAccessRequestMutation } from '@/modules/access-request/access-request';
 
 interface DataProductRequestInstance {
   id: string;
   user: {
+    username?: string;
     first_name: string;
     last_name: string;
     team?: string | null;
@@ -66,41 +71,72 @@ export default function AccessRequestsTable() {
   const { t } = useTranslation();
   const router = useRouter();
   const [isUpdating, setIsUpdating] = useState(false);
-  const [loadingId, setLoadingId] = useState<string | null>(null);
 
   const { data, isLoading, error, refetch } = useGetDataProductRequestsQuery(
     { dp_id: router.query.id },
     { skip: !router.query.id, refetchOnMountOrArgChange: true }
   );
-  const [updateRequest] = useUpdateAccessRequestMutation();
+  const [decideRequest] = useDecideAccessRequestMutation();
+  const dispatch = useDispatch();
   const [decisionResult, setDecisionResult] = useState<
     'APPROVED' | 'DENIED' | null
   >(null);
-  const [decisionError, setDecisionError] = useState('');
-  const { flashKey, flashClassName, triggerFlash } = useErrorFlash();
+  const { data: dataProduct, isLoading: isDataProductLoading } =
+    useGetDataProductQuery(String(router.query.id ?? ''), {
+      skip: !router.query.id,
+    });
+  const [selectedRequest, setSelectedRequest] =
+    useState<IncomingAccessRequest | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
+
+  // Requests are decided in the same review modal as /access-requests, so the
+  // owner can always tell the requester why. This list only holds pending ones.
+  const openReview = (e: DataProductRequestInstance) => {
+    setModalError(null);
+    setSelectedRequest({
+      id: e.id,
+      user: {
+        username: e.user?.username ?? '',
+        first_name: e.user?.first_name ?? '',
+        last_name: e.user?.last_name ?? '',
+        team: e.requester_team_name || e.user?.team || '',
+      },
+      data_product: dataProduct?.name ?? '',
+      data_product_id: String(router.query.id ?? ''),
+      purpose: e.purpose ?? '',
+      status: 'PENDING',
+      access_scope: e.visibility === 'TEAM' ? 'TEAM' : 'SINGLE_USER',
+      created_at: e.created_at ?? '',
+    });
+  };
 
   const handleRequestDecision = async (
     requestId: string,
-    decision: 'APPROVED' | 'DENIED'
+    decision: 'APPROVED' | 'DENIED',
+    notes: string
   ) => {
     if (isUpdating) return;
     setIsUpdating(true);
-    setLoadingId(requestId);
-    setDecisionError('');
+    setModalError(null);
     try {
-      await updateRequest({
+      await decideRequest({
         request_id: requestId,
         request_decision: decision,
-        user_language: localStorage.getItem('language') || 'EN',
+        response_notes: notes,
       }).unwrap();
+      // An approval adds the requester to this product's "Users with access".
+      dispatch(
+        dataProductApi.util.invalidateTags([
+          { type: 'DataProduct', id: String(router.query.id) },
+        ])
+      );
       await refetch();
+      setSelectedRequest(null);
       setDecisionResult(decision);
     } catch {
-      setDecisionError(t('dataProductsGovernance.updateError'));
-      triggerFlash();
+      setModalError(t('dataProductsGovernance.updateError'));
     } finally {
       setIsUpdating(false);
-      setLoadingId(null);
     }
   };
 
@@ -108,18 +144,6 @@ export default function AccessRequestsTable() {
 
   return (
     <>
-      {decisionError && (
-        <div className="mb-3">
-          <InlineAlert
-            key={flashKey}
-            variant="error"
-            message={decisionError}
-            onDismiss={() => setDecisionError('')}
-            className={flashClassName}
-            data-testid="access-requests-table-error"
-          />
-        </div>
-      )}
       {hasRequests && (
         <div className="rounded-lg border border-gray-200 overflow-hidden">
           <Table>
@@ -146,7 +170,6 @@ export default function AccessRequestsTable() {
             <TableBody>
               {data.access_requests.map(
                 (e: DataProductRequestInstance, k: number) => {
-                  const isThisLoading = loadingId === e.id;
                   return (
                     <motion.tr
                       key={e.id ?? k}
@@ -182,32 +205,14 @@ export default function AccessRequestsTable() {
                         {formatDate(e.created_at)}
                       </TableCell>
                       <TableCell className="py-3 px-4">
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            icon={Check}
-                            loading={isThisLoading}
-                            onClick={() =>
-                              e.id && handleRequestDecision(e.id, 'APPROVED')
-                            }
-                            disabled={isUpdating}
-                          >
-                            {t('buttons.approve')}
-                          </Button>
-                          <Button
-                            variant="outline-danger"
-                            size="sm"
-                            icon={X}
-                            loading={isThisLoading}
-                            onClick={() =>
-                              e.id && handleRequestDecision(e.id, 'DENIED')
-                            }
-                            disabled={isUpdating}
-                          >
-                            {t('buttons.deny')}
-                          </Button>
-                        </div>
+                        <ViewDetailsButton
+                          size="sm"
+                          label={t('accessRequestList.review')}
+                          // The popup names the product; wait for it.
+                          disabled={!dataProduct}
+                          loading={isDataProductLoading}
+                          onClick={() => openReview(e)}
+                        />
                       </TableCell>
                     </motion.tr>
                   );
@@ -217,6 +222,17 @@ export default function AccessRequestsTable() {
           </Table>
         </div>
       )}
+      <RequestDetailModal
+        request={selectedRequest}
+        onClose={() => {
+          setSelectedRequest(null);
+          setModalError(null);
+        }}
+        onDecide={handleRequestDecision}
+        isDeciding={isUpdating}
+        error={modalError}
+        onDismissError={() => setModalError(null)}
+      />
       {decisionResult && (
         <ConfirmationModal
           variant="success"

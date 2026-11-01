@@ -38,8 +38,8 @@ import { isModuleEnabled } from '@/common/utils/modules';
 // Core slices — always registered regardless of NEXT_PUBLIC_MODULES
 // accessRequestApi is here (not feature-gated) because data-products pages
 // use access-request hooks internally regardless of nav visibility.
-// dataProductApi is here too — the Team Admin Home dashboard calls
-// useUpdateAccessRequestMutation from it unconditionally, regardless of
+// dataProductApi is here too — the Standard User Home dashboard calls its
+// catalog, permissions and domains queries unconditionally, regardless of
 // whether the data-products module/nav item is enabled.
 // Dashboard and chart hook consumers are mounted behind their respective
 // module gates, so their APIs can be omitted entirely when disabled.

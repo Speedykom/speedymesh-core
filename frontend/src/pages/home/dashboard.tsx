@@ -35,9 +35,16 @@ import {
   useGetUserDashboardMonthlyQuery,
   useGetUserRecentActivityQuery,
 } from '@/modules/user-dashboard/user-dashboard';
-import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 import {
-  useUpdateAccessRequestMutation,
+  useDecideAccessRequestMutation,
+  useGetIncomingAccessRequestsQuery,
+  useGetMyAccessRequestsQuery,
+} from '@/modules/access-request/access-request';
+import {
+  RequestDetailModal,
+  ViewDetailsButton,
+} from '@/modules/access-request/components/RequestDetailModal';
+import {
   useListDataProductsCatalogQuery,
   useGetDataProductsPermissionsQuery,
   useListDomainsQuery,
@@ -496,8 +503,12 @@ function TeamAdminDashboard() {
     isLoading: inboundLoading,
     refetch: refetchInbound,
   } = useGetTeamInboundRequestsQuery();
-  const [updateRequest] = useUpdateAccessRequestMutation();
-  const [processingIds, setProcessingIds] = useState<Set<string>>(new Set());
+  const [decideRequest] = useDecideAccessRequestMutation();
+  const [isDeciding, setIsDeciding] = useState(false);
+  const [selectedRequestId, setSelectedRequestId] = useState<string | null>(
+    null
+  );
+  const [modalError, setModalError] = useState<string | null>(null);
   const { hasPermission } = usePermission();
 
   const pipelinesHref =
@@ -543,26 +554,41 @@ function TeamAdminDashboard() {
   const activities: ActivityItem[] = activityData?.activities ?? [];
   const inboundRequests = inboundData?.requests ?? [];
 
+  // Requests are decided in the same review modal as /access-requests, showing
+  // that page's record, so the owner can always tell the requester why. Only
+  // needed while a request here is pending.
+  const { data: incomingData, isError: incomingFailed } =
+    useGetIncomingAccessRequestsQuery(undefined, {
+      skip: !inboundRequests.some((r) => r.status === 'PENDING'),
+      refetchOnMountOrArgChange: true,
+    });
+  const incomingPending = !incomingData && !incomingFailed;
+  const incomingById = new Map(
+    (incomingData?.access_requests ?? []).map((r) => [r.id, r])
+  );
+  const selectedRequest = selectedRequestId
+    ? (incomingById.get(selectedRequestId) ?? null)
+    : null;
+
   const handleRequestDecision = async (
     requestId: string,
-    decision: 'APPROVED' | 'DENIED'
+    decision: 'APPROVED' | 'DENIED',
+    notes: string
   ) => {
-    setProcessingIds((prev) => new Set(prev).add(requestId));
+    setIsDeciding(true);
+    setModalError(null);
     try {
-      await updateRequest({
+      await decideRequest({
         request_id: requestId,
         request_decision: decision,
-        user_language: localStorage.getItem('language') || 'EN',
+        response_notes: notes,
       }).unwrap();
       await refetchInbound();
+      setSelectedRequestId(null);
     } catch {
-      // decision failed silently — the row remains in its current state
+      setModalError(t('dataProductsGovernance.updateError'));
     } finally {
-      setProcessingIds((prev) => {
-        const next = new Set(prev);
-        next.delete(requestId);
-        return next;
-      });
+      setIsDeciding(false);
     }
   };
 
@@ -724,7 +750,6 @@ function TeamAdminDashboard() {
                   <div className="flex flex-col gap-1">
                     {inboundRequests.map((req) => {
                       const isPending = req.status === 'PENDING';
-                      const isProcessing = processingIds.has(req.id);
                       const statusLabel =
                         req.status === 'APPROVED'
                           ? t('teamDashboard.approved')
@@ -749,29 +774,22 @@ function TeamAdminDashboard() {
                             </p>
                             <Status status={req.status} label={statusLabel} />
                           </div>
-                          {isPending && (
-                            <div className="flex gap-2 flex-shrink-0">
-                              <Button
-                                size="xs"
-                                disabled={isProcessing}
-                                onClick={() =>
-                                  handleRequestDecision(req.id, 'APPROVED')
-                                }
-                              >
-                                {t('buttons.approve')}
-                              </Button>
-                              <Button
-                                variant="outline-danger"
-                                size="xs"
-                                disabled={isProcessing}
-                                onClick={() =>
-                                  handleRequestDecision(req.id, 'DENIED')
-                                }
-                              >
-                                {t('buttons.deny')}
-                              </Button>
-                            </div>
-                          )}
+                          {/* Spins while the popup's record loads; a request
+                              that never shows up there gets no dead button. */}
+                          {isPending &&
+                            (incomingById.has(req.id) || incomingPending) && (
+                              <div className="flex-shrink-0">
+                                <ViewDetailsButton
+                                  size="xs"
+                                  label={t('accessRequestList.review')}
+                                  loading={!incomingById.has(req.id)}
+                                  onClick={() => {
+                                    setModalError(null);
+                                    setSelectedRequestId(req.id);
+                                  }}
+                                />
+                              </div>
+                            )}
                         </div>
                       );
                     })}
@@ -817,6 +835,17 @@ function TeamAdminDashboard() {
           </div>
         </div>
       </div>
+      <RequestDetailModal
+        request={selectedRequest}
+        onClose={() => {
+          setSelectedRequestId(null);
+          setModalError(null);
+        }}
+        onDecide={handleRequestDecision}
+        isDeciding={isDeciding}
+        error={modalError}
+        onDismissError={() => setModalError(null)}
+      />
     </Layout>
   );
 }

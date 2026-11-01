@@ -67,6 +67,7 @@ from utils.keycloak_auth import (
     user_has_dp_permission,
 )
 from utils.minio import client
+from utils.notification_i18n import notification_i18n
 from utils.notification_service import NotificationService
 from utils.superset_roles import refresh_superset_roles
 from utils.superset_urls import compute_superset_urls
@@ -2310,19 +2311,19 @@ class DataProductViewSet(ViewSet):
                             recipient_ids.add(user["id"])
 
                     # Send notifications (translatable via metadata)
+                    deleted_by = current_user.get("username", "unknown")
                     for user_id in recipient_ids:
                         self.notification_service.notify_user_sync(
                             user_id=user_id,
-                            message="",
+                            message=f"Team data product '{data_product.name}' was deleted by {deleted_by}.",
                             title="Data Product",
                             notification_type="team_deletion",
-                            metadata={
-                                "i18n_key": "notifications.dataProduct.deletedTeam",
-                                "params": {
-                                    "data_product_name": data_product.name,
-                                    "username": current_user.get("username", "unknown"),
-                                },
-                            },
+                            metadata=notification_i18n(
+                                "notifications.dataProduct.title",
+                                "notifications.dataProduct.deletedTeam",
+                                name=data_product.name,
+                                username=deleted_by,
+                            ),
                         )
                 except Exception as e:
                     logger.error(f"Notification error: {str(e)}", exc_info=True)

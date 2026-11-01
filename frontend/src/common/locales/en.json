@@ -3160,12 +3160,31 @@
     "yesterday": "Yesterday",
     "showMore": "Show More",
     "showLess": "Show Less",
+    "accessRequest": {
+      "newTitle": "New Access Request",
+      "newOwner": "User {{user}} has requested access to your data product {{product}}.",
+      "newTeamAdmin": "An access request for data product {{product}} has been made by {{user}}.",
+      "decisionTitle": "Access request status update",
+      "approved": "Your access request for {{product}} has been approved",
+      "denied": "Your access request for {{product}} has been denied",
+      "revokedTitle": "Access revoked",
+      "revoked": "Your access to {{product}} has been revoked"
+
+    },
     "dataContract": {
       "createdAdmin": "New data contract '{{name}}' has been created by {{username}}.",
-      "deletedAdmin": "Data contract '{{name}}' has been deleted by {{username}}."
+      "title": "Data Contract",
+    "validationFailureTitle": "Data Contract Validation Failure",
+    "validationFailure": "DATA PRODUCT '{{product}}' (ID: {{productId}}) failed validation.\n\n❌ FAILURE REASONS: \n{{reasons}}\n\n🕒 VALIDATED ON:  {{validatedAt}}",
+    "noReason": "No reason provided",
+    "noSpecificReasons": "Validation failed without specific reasons.",
+    "deletedAdmin": "Data contract '{{name}}' has been deleted by {{username}}."
     },
     "dataProduct": {
-      "deletedTeam": "Team data product '{{name}}' was deleted by {{username}}."
+      "title": "Data Product",
+    "createdTitle": "New Data Product",
+    "createdTeam": "New data product '{{name}}' has been created in your team by {{username}}",
+    "deletedTeam": "Team data product '{{name}}' was deleted by {{username}}."
     }
   },
   "orchestration": {

@@ -33,6 +33,7 @@ from core import hooks
 from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_contract.models import DataContract as DataContractModel
 from data_contract.models import DataContractVersion
+from data_contract.notifications import validation_failure_notification
 from data_contract.permissions import IsMinioWebhookCaller
 from data_contract.versioning import (
     data_contract_object_name,
@@ -55,6 +56,7 @@ from utils.keycloak_auth import (
     retrieve_current_user_id,
 )
 from utils.minio import client
+from utils.notification_i18n import notification_i18n
 from utils.notification_service import NotificationService
 from utils.schema_import import SchemaImportError, import_schema_file
 from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
@@ -495,13 +497,15 @@ class DataContractViewSet(ViewSet):
             for admin_id in unique_admin_ids:
                 self.notification_service.notify_user_sync(
                     user_id=admin_id,
-                    message="",
+                    message=f"Data contract '{contract_name}' has been deleted by {owner_name}.",
                     title="Data Contract",
                     notification_type="DataContractChanged",
-                    metadata={
-                        "i18n_key": "notifications.dataContract.deletedAdmin",
-                        "params": {"name": contract_name, "username": owner_name},
-                    },
+                    metadata=notification_i18n(
+                        "notifications.dataContract.title",
+                        "notifications.dataContract.deletedAdmin",
+                        name=contract_name,
+                        username=owner_name,
+                    ),
                 )
             return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -617,13 +621,15 @@ class DataContractViewSet(ViewSet):
             for admin_id in unique_admin_ids:
                 self.notification_service.notify_user_sync(
                     user_id=admin_id,
-                    message="",  # message will be rendered from i18n metadata
+                    message=f"New data contract '{new_data_contract.name}' has been created by {owner_name}.",
                     title="Data Contract",
                     notification_type="DataContractChanged",
-                    metadata={
-                        "i18n_key": "notifications.dataContract.createdAdmin",
-                        "params": {"name": new_data_contract.name, "username": owner_name},
-                    },
+                    metadata=notification_i18n(
+                        "notifications.dataContract.title",
+                        "notifications.dataContract.createdAdmin",
+                        name=new_data_contract.name,
+                        username=owner_name,
+                    ),
                 )
 
             # Log data contract creation event
@@ -1122,18 +1128,8 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
                 )
                 if data_contract_owner_id:
                     notifiedUserIds.add(data_contract_owner_id)  # Add data contract owner to notification list
-                failure_reasons = [
-                    f"{check['name']}: {check['reason'] or 'No reason provided'}"
-                    for check in checks_results
-                    if check["result"] == "failed"
-                ]
-                failure_message = (
-                    "\n".join(failure_reasons) if failure_reasons else "Validation failed without specific reasons."
-                )
-                formatted_message = (
-                    f"DATA PRODUCT '{data_product.name}' (ID: {data_product_id}) failed validation.\n\n"
-                    f"❌ FAILURE REASONS: \n{failure_message}\n\n"
-                    f"🕒 VALIDATED ON:  {run.timestampEnd.strftime('%B %d, %Y at %H:%M UTC')}"
+                formatted_message, notification_metadata = validation_failure_notification(
+                    data_product, data_product_id, checks_results, run.timestampEnd
                 )
                 # Send notification
                 for user_id in notifiedUserIds:
@@ -1143,6 +1139,7 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
                             message=formatted_message,
                             title="Data Contract Validation Failure",
                             notification_type="VALIDATION_FAILURE",
+                            metadata=notification_metadata,
                         )
                     except Exception as e:
                         logger.error(f"Failed to send notification to user {user_id}: {str(e)}")

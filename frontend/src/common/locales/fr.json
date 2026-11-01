@@ -3089,12 +3089,31 @@
     "yesterday": "Hier",
     "showMore": "Afficher plus",
     "showLess": "Afficher moins",
+    "accessRequest": {
+      "newTitle": "Nouvelle demande d'accès",
+      "newOwner": "L'utilisateur {{user}} a demandé l'accès à votre produit de données {{product}}.",
+      "newTeamAdmin": "Une demande d'accès a été effectuée pour le produit de données {{product}} par {{user}}.",
+      "decisionTitle": "Mise à jour du statut de la demande d'accès",
+      "approved": "Votre demande d'accès pour {{product}} a été acceptée",
+      "denied": "Votre demande d'accès pour {{product}} a été refusée",
+      "revokedTitle": "Accès révoqué",
+      "revoked": "Votre accès à {{product}} a été révoqué"
+
+    },
     "dataContract": {
       "createdAdmin": "Nouveau contrat de données '{{name}}' créé par {{username}}.",
-      "deletedAdmin": "Le contrat de données '{{name}}' a été supprimé par {{username}}."
+      "title": "Contrat de données",
+    "validationFailureTitle": "Échec de la validation du contrat de données",
+    "validationFailure": "PRODUIT DE DONNÉES '{{product}}' (ID : {{productId}}) : la validation a échoué.\n\n❌ RAISONS DE L'ÉCHEC : \n{{reasons}}\n\n🕒 VALIDÉ LE :  {{validatedAt}}",
+    "noReason": "Aucune raison fournie",
+    "noSpecificReasons": "La validation a échoué sans raison précise.",
+    "deletedAdmin": "Le contrat de données '{{name}}' a été supprimé par {{username}}."
     },
     "dataProduct": {
-      "deletedTeam": "Le produit de données d'équipe '{{name}}' a été supprimé par {{username}}."
+      "title": "Produit de données",
+    "createdTitle": "Nouveau produit de données",
+    "createdTeam": "Le produit de données '{{name}}' a été créé dans votre équipe par {{username}}",
+    "deletedTeam": "Le produit de données d'équipe '{{name}}' a été supprimé par {{username}}."
     }
   },
   "orchestration": {

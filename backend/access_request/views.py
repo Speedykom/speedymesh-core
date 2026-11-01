@@ -42,6 +42,7 @@ from utils.keycloak_auth import (
     revoke_consume_permission_from_user,
     user_has_dp_permission,
 )
+from utils.notification_i18n import notification_i18n
 from utils.notification_service import NotificationService
 from utils.superset_roles import refresh_superset_roles
 
@@ -457,7 +458,13 @@ class AccessRequests(APIView):
                     message=notification_message,
                     title=notification_title,
                     notification_type="INFO",
-                    metadata=notification_metadata,
+                    metadata=notification_i18n(
+                        "notifications.accessRequest.newTitle",
+                        "notifications.accessRequest.newOwner",
+                        metadata=notification_metadata,
+                        user=current_user_profile["firstName"],
+                        product=data_product_name,
+                    ),
                 )
                 logger.info("Sent an in-app notification to the data product owner about a new access request")
             except Exception as e:
@@ -497,7 +504,13 @@ class AccessRequests(APIView):
                                 message=team_message,
                                 title=team_title,
                                 notification_type="INFO",
-                                metadata=notification_metadata,
+                                metadata=notification_i18n(
+                                    "notifications.accessRequest.newTitle",
+                                    "notifications.accessRequest.newTeamAdmin",
+                                    metadata=notification_metadata,
+                                    user=current_user_profile["firstName"],
+                                    product=data_product_name,
+                                ),
                             )
                             logger.info("Notified a team admin about an access request")
                         except Exception as e:
@@ -666,7 +679,14 @@ class AccessRequests(APIView):
                     message=notification_message,
                     title=notification_title,
                     notification_type="INFO" if request_decision.upper() == STATUS_APPROVED else "WARNING",
-                    metadata=build_access_request_notification_metadata(access_request),
+                    metadata=notification_i18n(
+                        "notifications.accessRequest.decisionTitle",
+                        "notifications.accessRequest.approved"
+                        if request_decision.upper() == STATUS_APPROVED
+                        else "notifications.accessRequest.denied",
+                        metadata=build_access_request_notification_metadata(access_request),
+                        product=resource_name,
+                    ),
                 )
                 logger.info("Sent the in-app decision notification for request %s", request_id)
             except Exception as error:
@@ -1218,7 +1238,12 @@ class RevokeAccess(APIView):
                     message=notification_message,
                     title=notification_title,
                     notification_type="WARNING",
-                    metadata=build_access_request_list_notification_metadata(access_request),
+                    metadata=notification_i18n(
+                        "notifications.accessRequest.revokedTitle",
+                        "notifications.accessRequest.revoked",
+                        metadata=build_access_request_list_notification_metadata(access_request),
+                        product=resource_name,
+                    ),
                 )
                 logger.info(f"Successfully sent in-app revocation notification for request {request_id}")
             except Exception as error:

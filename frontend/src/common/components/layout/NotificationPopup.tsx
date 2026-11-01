@@ -10,6 +10,10 @@ import {
 } from '../../redux/notificationsApi';
 import { getNotificationTargetHref } from '../../constants/notificationTargets';
 import { errorMetadata, logger } from '@/common/utils/logger';
+import {
+  notificationMessage,
+  notificationTitle,
+} from '@/common/utils/notificationText';
 import Button from '@/common/components/ui/Button';
 
 interface Notification {
@@ -31,7 +35,7 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
   isOpen,
   notifications,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const [markRead] = useMarkReadMutation();
   const [markAllRead] = useMarkAllReadMutation();
@@ -98,15 +102,16 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
-  const getTranslatedMessage = (n: Notification): string => {
-    const key = n?.metadata?.i18n_key as string | undefined;
-    const params = (n?.metadata?.params as Record<string, any>) || {};
-    if (key) {
-      const translated = t(key, params);
-      return typeof translated === 'string' ? translated : String(translated);
-    }
-    return n.message || '';
-  };
+  // The title and the message are written from the labels the server sends
+  // (or recognised, for older notifications) in the language chosen now.
+  const translate = t as unknown as (
+    key: string,
+    options?: Record<string, unknown>
+  ) => string;
+  const getTranslatedTitle = (n: Notification): string =>
+    notificationTitle(n, translate);
+  const getTranslatedMessage = (n: Notification): string =>
+    notificationMessage(n, translate, i18n.language);
 
   const isLong = (text: string) => text.length > 180;
 
@@ -138,13 +143,13 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
             className="absolute right-0 mt-2 w-full max-w-sm md:w-96 bg-white/95 backdrop-blur-xl border border-gray-200/50 rounded-2xl shadow-2xl z-50 overflow-hidden"
           >
             <div className="p-4 md:p-6 border-b border-gray-100/80 bg-gradient-to-r from-primary/5 to-transparent">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-primary/10 rounded-xl">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="p-2 bg-primary/10 rounded-xl shrink-0">
                     <Bell className="w-5 h-5 text-primary" />
                   </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-900">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-lg font-semibold text-gray-900">
                       {t('notifications.title')}
                     </h3>
                     {unreadCount > 0 && (
@@ -159,7 +164,7 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
                   <motion.button
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
-                    className="px-3 py-1.5 text-sm font-medium text-primary hover:text-primary/80 bg-primary/10 hover:bg-primary/20 rounded-lg transition-all duration-200"
+                    className="shrink-0 whitespace-nowrap px-2.5 py-1.5 text-xs font-medium text-primary hover:text-primary/80 bg-primary/10 hover:bg-primary/20 rounded-lg transition-all duration-200"
                     onClick={handleMarkAllRead}
                   >
                     {t('notifications.markAllRead')}
@@ -224,7 +229,7 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
 
                           <div className="flex-1 min-w-0">
                             <h4 className="font-semibold text-gray-900 truncate pr-2">
-                              {notification.title}
+                              {getTranslatedTitle(notification)}
                             </h4>
                             {(() => {
                               const msg = getTranslatedMessage(notification);

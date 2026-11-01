@@ -4,6 +4,7 @@ import threading
 from django.db import transaction
 
 from utils.keycloak_auth import DataProductScope, get_keycloak_uma, get_team_admins
+from utils.notification_i18n import notification_i18n
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +57,12 @@ def trigger_notify_users_of_data_product_creation(data_product, current_user, no
                             ),
                             title="New Data Product",
                             notification_type="DataProductChanged",
+                            metadata=notification_i18n(
+                                "notifications.dataProduct.createdTitle",
+                                "notifications.dataProduct.createdTeam",
+                                name=data_product.name,
+                                username=current_user.get("username", "Unknown"),
+                            ),
                         )
             elif data_product.access_type == "teamonly":
                 admins = get_team_admins(data_product.team_id)
@@ -70,6 +77,12 @@ def trigger_notify_users_of_data_product_creation(data_product, current_user, no
                             ),
                             title="New Data Product",
                             notification_type="DataProductChanged",
+                            metadata=notification_i18n(
+                                "notifications.dataProduct.createdTitle",
+                                "notifications.dataProduct.createdTeam",
+                                name=data_product.name,
+                                username=current_user.get("username", "Unknown"),
+                            ),
                         )
 
         except Exception:

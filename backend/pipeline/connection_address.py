@@ -2,7 +2,7 @@
 
 A pipeline made from a saved connection reads the login through run-time
 variables, but the template keeps the server's address in a pipeline parameter
-(DHIS2_URL, FHIR_URL, API_URL) written when the pipeline was created. Changing
+(DHIS2_URL, FHIR_URL, API_URL, ADHMAT_URL) written when the pipeline was created. Changing
 the connection's address therefore left every existing pipeline, in the Hop
 editor and in scheduled runs (both open the same file in MinIO), on the old
 server. When a connection's address changes, this rewrites that parameter in
@@ -32,6 +32,7 @@ PIPELINES_BUCKET = "pipelines"
 
 # Connection type -> (the parameter holding its address, the hosts a pipeline may call).
 ADDRESS_PARAMETERS = {
+    "adhmat": ("ADHMAT_URL", "ADHMAT_ALLOWED_HOSTS"),
     "dhis2": ("DHIS2_URL", "DHIS2_ALLOWED_HOSTS"),
     "fhir": ("FHIR_URL", "FHIR_ALLOWED_HOSTS"),
     "rest_api": ("API_URL", "REST_API_ALLOWED_HOSTS"),

@@ -3,14 +3,18 @@
 import json
 import logging
 import uuid
+from urllib.parse import urlsplit
 
+from django.conf import settings
 from django.db.models import Count, Q
 from django.utils import timezone
 
 from utils.aead import decrypt_text, encrypt_text
 from utils.keycloak_auth import get_current_user_teams, get_keycloak_admin, get_recorded_team_admin_id
+from utils.ssrf_guard import HostResolutionError, UnsafeURLError, assert_hostname_resolves_publicly
 
 from .connectors import get_connector
+from .connectors.adhmat import standard_https_port
 from .models import Connection
 
 logger = logging.getLogger(__name__)
@@ -50,7 +54,14 @@ def workspace_variables(user_id):
     variables = {}
     for connection in visible_to(user_id, teams_of(user_id)):
         try:
+            validate_runtime_connection(connection)
             variables.update(connection_variables(connection))
+        except UnsafeURLError:
+            logger.warning(
+                "ADHMAT connection %s is refused by the current allowlist or resolves to a private address; "
+                "skipped for the Hop workspace",
+                connection.id,
+            )
         except Exception:
             logger.exception("Connection %s could not be read for the Hop workspace; skipped", connection.id)
     return variables
@@ -184,6 +195,32 @@ def record_test(connection, result):
     connection.save(update_fields=["last_test_ok", "last_test_message", "last_tested_at", "last_test_server"])
 
 
+def validate_runtime_connection(connection):
+    """Refuse an ADHMAT connection whose publisher is no longer allowed.
+
+    Other connector types retain their current runtime behaviour; their
+    equivalent revalidation is tracked separately.
+    """
+    if connection.connector_type != "adhmat":
+        return
+    base_url = (connection.config or {}).get("base_url") or ""
+    parsed = urlsplit(base_url)
+    allowed_hosts = {str(host).strip().lower() for host in settings.ADHMAT_ALLOWED_HOSTS}
+    if "*" in allowed_hosts:
+        raise UnsafeURLError("ADHMAT_ALLOWED_HOSTS requires explicit publisher hostnames; '*' is refused.")
+    hostname = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" or not standard_https_port(base_url) or hostname not in allowed_hosts:
+        raise UnsafeURLError("This ADHMAT publisher is not in ADHMAT_ALLOWED_HOSTS.")
+    # A host that now resolves to a private address is refused. A lookup that
+    # fails for a moment is not: it says nothing about where the host points,
+    # and the run then fails with the resolution error itself instead of
+    # reporting a connection that was taken away.
+    try:
+        assert_hostname_resolves_publicly(hostname)
+    except HostResolutionError:
+        logger.warning("ADHMAT publisher of connection %s could not be resolved right now", connection.id)
+
+
 def runtime_bundle(user_id, connection_ids):
     """The Hop variables a pipeline run of ``user_id`` needs.
 
@@ -200,8 +237,16 @@ def runtime_bundle(user_id, connection_ids):
         if connector is None:
             missing.append(str(connection_id))
             continue
-        # The shared names serve pipelines created before connections had
-        # their own; the connection's own names serve everything newer.
-        variables.update(connector.hop_variables(values_of(connection)))
+        try:
+            validate_runtime_connection(connection)
+        except UnsafeURLError:
+            missing.append(str(connection_id))
+            continue
+        # The shared names serve old general-purpose pipelines. ADHMAT was
+        # introduced after per-connection names and must never put its bearer
+        # credential into the shared namespace, where another connection can
+        # overwrite only the address and create a mixed credential set.
+        if connector.type != "adhmat":
+            variables.update(connector.hop_variables(values_of(connection)))
         variables.update(connection_variables(connection))
     return {"variables": variables, "missing": missing}

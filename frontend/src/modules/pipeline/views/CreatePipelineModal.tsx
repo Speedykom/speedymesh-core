@@ -106,6 +106,13 @@ const getTemplateConfig = (name: string): TemplateConfig => {
       color: '#f97316',
       description: 'DHIS2 data integration',
     };
+  if (lower.includes('adhmat'))
+    return {
+      Icon: Shield,
+      bg: '#ecfeff',
+      color: '#0891b2',
+      description: 'Published ADHMAT assessment results',
+    };
   if (lower.includes('web-address'))
     return {
       Icon: FileDown,
@@ -210,6 +217,7 @@ interface CreatePipelineModalProps {
 
 // The template that reads each connection type (DHIS2: offeredDhis2Template).
 const TEMPLATE_FOR_CONNECTION: Record<string, string> = {
+  adhmat: 'Reading-Data-From-ADHMAT.hpl',
   fhir: 'Reading-Data-From-FHIR-Server.hpl',
   rest_api: 'Reading-Data-From-API.hpl',
   web_file: 'Reading-CSV-From-Web-Address.hpl',
@@ -357,10 +365,11 @@ export const CreatePipelineModal = ({
 
   const isFHIR = selectedTemplate?.name === 'Reading-Data-From-FHIR-Server.hpl';
   const isAPI = selectedTemplate?.name === 'Reading-Data-From-API.hpl';
+  const isADHMAT = selectedTemplate?.name === 'Reading-Data-From-ADHMAT.hpl';
   const isWebFile =
     selectedTemplate?.name === 'Reading-CSV-From-Web-Address.hpl';
   const { data: connectionData } = useListConnectionsQuery(undefined, {
-    skip: !isOpen || !(isDHIS2 || isFHIR || isAPI || isWebFile),
+    skip: !isOpen || !(isDHIS2 || isFHIR || isAPI || isADHMAT || isWebFile),
   });
   const dhis2Connections = (connectionData?.connections ?? []).filter(
     (c) => c.type === 'dhis2'
@@ -368,6 +377,19 @@ export const CreatePipelineModal = ({
   const fhirConnections = (connectionData?.connections ?? []).filter(
     (c) => c.type === 'fhir'
   );
+  const adhmatConnections = (connectionData?.connections ?? []).filter(
+    (c) => c.type === 'adhmat'
+  );
+  const [adhmatConnectionId, setAdhmatConnectionId] = useState<string | null>(
+    null
+  );
+  const adhmatConnection = adhmatConnections.find(
+    (connection) => connection.id === adhmatConnectionId
+  );
+  useEffect(() => {
+    if (!isADHMAT || adhmatConnectionId !== null || !connectionData) return;
+    setAdhmatConnectionId(adhmatConnections[0]?.id ?? '');
+  }, [isADHMAT, adhmatConnectionId, connectionData]); // eslint-disable-line react-hooks/exhaustive-deps
   // The FHIR template's source: a saved FHIR connection and what to read.
   const [fhirSource, setFhirSource] = useState<FhirSource>(initialFhirSource);
   const fhirFromConnection =
@@ -440,6 +462,7 @@ export const CreatePipelineModal = ({
     const id = initialConnection.id;
     setSelectedTemplate(template);
     if (initialConnection.type === 'dhis2') setConnectionId(id);
+    if (initialConnection.type === 'adhmat') setAdhmatConnectionId(id);
     if (initialConnection.type === 'fhir')
       setFhirSource((current) => ({ ...current, connectionId: id }));
     if (initialConnection.type === 'rest_api')
@@ -571,6 +594,10 @@ export const CreatePipelineModal = ({
       newErrors.description = t('pipeline.validation.descriptionRequired');
       valid = false;
     }
+    if (isADHMAT && !adhmatConnection) {
+      setSubmitError(t('pipeline.validation.adhmatConnectionRequired'));
+      valid = false;
+    }
     if (isDHIS2 && !savedConnection) {
       if (!formData.urlName) {
         newErrors.urlName = t('pipeline.validation.urlRequired');
@@ -684,6 +711,7 @@ export const CreatePipelineModal = ({
     setSubmitError(null);
     setConnectionAlert(null);
     setConnectionId(null);
+    setAdhmatConnectionId(null);
     setFhirSource(initialFhirSource());
     setApiSource(initialApiSource());
     setFileSource(initialFileSource());
@@ -748,7 +776,9 @@ export const CreatePipelineModal = ({
   // The source fields Create sends for the chosen template; the test run
   // sends the same, so it runs exactly the pipeline Create would save.
   const sourceFields = (): Record<string, unknown> => {
-    if (fileFromConnection) {
+    if (isADHMAT && adhmatConnection) {
+      return { connectionId: adhmatConnection.id };
+    } else if (fileFromConnection) {
       return {
         connectionId: fileSource.connectionId,
         fileDelimiter: fileSource.delimiter,
@@ -808,6 +838,7 @@ export const CreatePipelineModal = ({
   // A test run reads through a saved connection, so it needs one and
   // settings the backend would accept.
   const testable =
+    (isADHMAT && !!adhmatConnection) ||
     (fileFromConnection && fileSourceIsValid(fileSource)) ||
     (apiFromConnection && apiSourceIsValid(apiSource)) ||
     (fhirFromConnection && fhirSourceIsValid(fhirSource)) ||
@@ -964,6 +995,7 @@ export const CreatePipelineModal = ({
       isSubmitDisabled={
         nameHasError ||
         (isCohis && (!cohisConnected || selectedCohisDatasets.length === 0)) ||
+        (isADHMAT && !adhmatConnection) ||
         (isFHIR && !fhirSourceIsValid(fhirSource)) ||
         (isAPI && !apiSourceIsValid(apiSource)) ||
         (isWebFile && !fileSourceIsValid(fileSource))
@@ -1066,11 +1098,57 @@ export const CreatePipelineModal = ({
           </div>
 
           {/* Simple form */}
-          {!isDHIS2 && !isCohis && !isFHIR && !isAPI && !isWebFile && (
+          {!isDHIS2 &&
+            !isCohis &&
+            !isFHIR &&
+            !isAPI &&
+            !isADHMAT &&
+            !isWebFile && (
+              <div className="flex flex-col gap-4">
+                {selectedTemplateBox}
+                {nameField}
+                {descriptionField}
+              </div>
+            )}
+
+          {/* ADHMAT always reads through a saved connection. */}
+          {isADHMAT && (
             <div className="flex flex-col gap-4">
               {selectedTemplateBox}
               {nameField}
               {descriptionField}
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-3">
+                  <label className={labelClass}>
+                    {t('connections.picker.label')}
+                  </label>
+                  <Link
+                    href="/pipelines?tab=connections"
+                    className="text-[13px] font-medium text-primary hover:underline"
+                  >
+                    {t('connections.picker.manage')}
+                  </Link>
+                </div>
+                <Dropdown
+                  data-testid="adhmat-connection-select"
+                  placeholder={t('connections.picker.placeholder')}
+                  value={adhmatConnectionId ?? ''}
+                  onChange={(value: string) => setAdhmatConnectionId(value)}
+                  options={adhmatConnections.map((connection) => ({
+                    value: connection.id,
+                    label: connection.name,
+                    description: connection.summary,
+                  }))}
+                  emptyMessage={t('connections.picker.noneYet')}
+                />
+                {adhmatConnection && (
+                  <p className="text-[12.5px] text-tremor-content">
+                    {t('connections.picker.usingSaved', {
+                      name: adhmatConnection.name,
+                    })}
+                  </p>
+                )}
+              </div>
             </div>
           )}
 

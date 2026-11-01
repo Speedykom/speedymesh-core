@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 from connection.services import CONNECTION_PARAMETER
 
 # The parameters that locate the source, per connection template.
-SOURCE_PARAMETERS = {"DHIS2_URL", "FHIR_URL", "API_URL", "FILE_URL"}
+SOURCE_PARAMETERS = {"ADHMAT_URL", "DHIS2_URL", "FHIR_URL", "API_URL", "FILE_URL"}
 # Steps that only say where the result goes, not where it comes from.
 OUTPUT_TYPES = {"ParquetFileOutput"}
 # Layout, not behaviour: moving a step in Hop must not change the fingerprint.

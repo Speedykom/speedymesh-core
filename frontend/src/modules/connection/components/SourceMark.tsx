@@ -3,6 +3,7 @@ import {
   Globe,
   HeartPulse,
   Plug,
+  Shield,
   Stethoscope,
   type LucideIcon,
 } from 'lucide-react';
@@ -11,6 +12,7 @@ import {
 // differently at a glance. It uses the theme's primary tint, so it looks right
 // on every deployment.
 const ICONS: Record<string, LucideIcon> = {
+  adhmat: Shield,
   dhis2: HeartPulse,
   fhir: Stethoscope,
   rest_api: Globe,

@@ -3354,6 +3354,7 @@
       "dataElementsRequired": "Des éléments de données sont requis",
       "descRequired": "La description du Pipeline de Données est requise",
       "descriptionRequired": "Description est requise",
+      "adhmatConnectionRequired": "Choisissez la connexion ADHMAT enregistrée que ce pipeline lit.",
       "InvalidPassword": "Mot de passe non valide",
       "invalidUserName": "Nom d'utilisateur non valide",
       "orgUnitLevelRequired": "Le niveau d'unité organisationnel est requis",

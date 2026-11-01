@@ -342,6 +342,55 @@ def _write_reader_fields(root, base_columns, chosen, label):
 _FHIR_CONNECTION_KEY = re.compile(r"^[0-9A-F]{8}$")
 
 
+# The ADHMAT template reads its whole source from a saved connection. The
+# address is kept in the pipeline for editing and inspection; the share
+# credential and the expected identity arrive only as run-time variables.
+ADHMAT_TEMPLATE_PARAMETERS = ("ADHMAT_URL", "ADHMAT_CONNECTION")
+
+
+def _standard_https_port(parsed):
+    try:
+        return parsed.port in (None, 443)
+    except ValueError:
+        return False
+
+
+def update_adhmat_template(xml_content, base_url=None, connection_key=None):
+    """Point an ADHMAT template at a saved connection without copying its secret."""
+    root = ET.fromstring(xml_content)
+    if not _declares(root, ADHMAT_TEMPLATE_PARAMETERS):
+        raise ValueError("This is not the ADHMAT template: its parameters are missing")
+    if connection_key is not None and not _FHIR_CONNECTION_KEY.match(connection_key):
+        raise ValueError("Invalid connection key")
+
+    values = {}
+    if base_url:
+        parsed = urlsplit(base_url)
+        if (
+            parsed.scheme != "https"
+            or not parsed.netloc
+            or parsed.query
+            or parsed.fragment
+            or parsed.username
+            or parsed.password
+            or not _standard_https_port(parsed)
+        ):
+            raise ValueError(
+                "The ADHMAT server must be an https base address on port 443 without a login, query or fragment"
+            )
+        values["ADHMAT_URL"] = base_url if base_url.endswith("/") else base_url + "/"
+    if connection_key is not None:
+        values["ADHMAT_CONNECTION"] = connection_key
+    for parameter in root.findall("info/parameters/parameter"):
+        name = parameter.findtext("name")
+        if name in values:
+            default = parameter.find("default_value")
+            if default is None:
+                default = ET.SubElement(parameter, "default_value")
+            default.text = values[name]
+    return ET.tostring(root, encoding="unicode")
+
+
 def fhir_columns(spec):
     """``name=path;name:type=path`` as [(name, type, path)], refusing what the template would."""
     columns, seen = [], set(FHIR_BASE_COLUMNS)

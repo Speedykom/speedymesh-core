@@ -57,6 +57,7 @@ MAX_RESULT_BYTES = 20 * 1024 * 1024
 TOO_LARGE = object()
 
 ALLOWED_HOSTS = {
+    "adhmat": "ADHMAT_ALLOWED_HOSTS",
     "dhis2": "DHIS2_ALLOWED_HOSTS",
     "fhir": "FHIR_ALLOWED_HOSTS",
     "rest_api": "REST_API_ALLOWED_HOSTS",
@@ -64,7 +65,7 @@ ALLOWED_HOSTS = {
 }
 
 # "FHIR_PAGE_LIMIT: more than 20 pages ... (script#13)", as the templates fail.
-_NAMED_FAILURE = re.compile(r"\b((?:DHIS2|FHIR|API|FILE)_[A-Z_]+): (.+?)(?: \(script#\d+\))?$", re.M)
+_NAMED_FAILURE = re.compile(r"\b((?:ADHMAT|DHIS2|FHIR|API|FILE)_[A-Z_]+): (.+?)(?: \(script#\d+\))?$", re.M)
 # "2026/10/15 10:00:00 - Call API.0 - ERROR ...": the step that failed.
 _FAILED_STEP = re.compile(r" - ([^\n]+?)\.\d+ - ERROR")
 
@@ -203,6 +204,9 @@ def prepare_saved(user_id, name):
     connection_ids = [connection_id for connection_id in connection_ids if connection_id]
     variables = {}
     if connection_ids:
+        # runtime_bundle revalidates ADHMAT publishers against the current
+        # allow-list and reports a refused connection as missing.  Keeping the
+        # check there also leaves every other connector's saved-run path alone.
         bundle = connection_services.runtime_bundle(user_id, connection_ids)
         if bundle["missing"]:
             raise SampleRunRefused("This pipeline reads through a connection you can no longer use.")

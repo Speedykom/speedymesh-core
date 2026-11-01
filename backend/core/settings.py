@@ -55,6 +55,18 @@ FHIR_ALLOWED_HOSTS = [host.strip().lower() for host in os.getenv("FHIR_ALLOWED_H
 REST_API_ALLOWED_HOSTS = [
     host.strip().lower() for host in os.getenv("REST_API_ALLOWED_HOSTS", "").split(",") if host.strip()
 ]
+
+
+def _explicit_host_allowlist(setting_name, raw_value):
+    hosts = [host.strip().lower() for host in raw_value.split(",") if host.strip()]
+    if "*" in hosts:
+        raise ImproperlyConfigured(f"{setting_name} requires explicit hostnames; '*' is refused.")
+    return hosts
+
+
+# ADHMAT shares are issued by known publishers. Empty refuses all; unlike the
+# general-purpose connectors, a wildcard is a deployment error.
+ADHMAT_ALLOWED_HOSTS = _explicit_host_allowlist("ADHMAT_ALLOWED_HOSTS", os.getenv("ADHMAT_ALLOWED_HOSTS", ""))
 # Saved CSV-at-a-web-address connections, the same rule for the first address.
 WEB_FILE_ALLOWED_HOSTS = [
     host.strip().lower() for host in os.getenv("WEB_FILE_ALLOWED_HOSTS", "").split(",") if host.strip()

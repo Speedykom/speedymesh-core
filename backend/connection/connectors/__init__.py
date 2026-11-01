@@ -1,5 +1,6 @@
 """Registry of connector types. Each type is one class; see base.Connector."""
 
+from .adhmat import ADHMATConnector
 from .base import Connector, ConnectorValidationError, Field, TestResult
 from .dhis2 import DHIS2Connector
 from .fhir import FHIRConnector
@@ -8,7 +9,7 @@ from .web_file import WebFileConnector
 
 REGISTRY = {
     connector.type: connector
-    for connector in (DHIS2Connector(), FHIRConnector(), RestApiConnector(), WebFileConnector())
+    for connector in (ADHMATConnector(), DHIS2Connector(), FHIRConnector(), RestApiConnector(), WebFileConnector())
 }
 
 

@@ -3425,6 +3425,7 @@
       "dataElementsRequired": "Data elements are required",
       "descRequired": "Data Pipeline description is required",
       "descriptionRequired": "Description is required",
+      "adhmatConnectionRequired": "Choose the saved ADHMAT connection this pipeline reads from.",
       "InvalidPassword": "Password not valid",
       "invalidUserName": "Invalid username",
       "orgUnitLevelRequired": "Organizational unit level is required",

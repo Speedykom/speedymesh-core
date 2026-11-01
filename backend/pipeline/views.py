@@ -68,6 +68,7 @@ PIPELINES_BUCKET = "pipelines"
 
 FHIR_TEMPLATE = template_fill.FHIR_TEMPLATE
 API_TEMPLATE = template_fill.API_TEMPLATE
+ADHMAT_TEMPLATE = template_fill.ADHMAT_TEMPLATE
 WEB_FILE_TEMPLATE = template_fill.WEB_FILE_TEMPLATE
 
 
@@ -427,9 +428,24 @@ class PipelineListView(APIView):
         saved_connection = None
         fhir_url = None
         api_url = None
+        adhmat_url = None
         file_url = None
         connection_id = request.data.get("connectionId")
-        if connection_id and template == WEB_FILE_TEMPLATE:
+        if template == ADHMAT_TEMPLATE:
+            if not connection_id:
+                return Response(
+                    {"status": "error", "message": "Choose a saved ADHMAT connection."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            saved, refusal = _saved_connection(user_id, connection_id, "adhmat", "ADHMAT")
+            if refusal is not None:
+                return refusal
+            saved_connection, adhmat_url = saved["connection"], saved["base_url"]
+            try:
+                validate_allowlisted_https_url(adhmat_url, settings.ADHMAT_ALLOWED_HOSTS)
+            except UnsafeURLError as invalid:
+                return Response({"status": "error", "message": str(invalid)}, status=status.HTTP_400_BAD_REQUEST)
+        elif connection_id and template == WEB_FILE_TEMPLATE:
             saved, refusal = _saved_connection(user_id, connection_id, "web_file", "web CSV")
             if refusal is not None:
                 return refusal
@@ -719,11 +735,11 @@ class PipelineListView(APIView):
                         status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                     )
 
-            # A FHIR, REST API or web CSV pipeline from a saved connection:
+            # An ADHMAT, FHIR, REST API or web CSV pipeline from a saved connection:
             # the parameters and the columns are written, the login stays a
             # run-time variable.
-            if fhir_url or api_url or file_url:
-                address = fhir_url or api_url or file_url
+            if adhmat_url or fhir_url or api_url or file_url:
+                address = adhmat_url or fhir_url or api_url or file_url
 
                 def fill(xml):
                     return template_fill.fill(template, xml, request.data, saved_connection, address)

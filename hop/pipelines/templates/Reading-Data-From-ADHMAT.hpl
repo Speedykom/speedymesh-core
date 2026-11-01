@@ -1,0 +1,608 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pipeline>
+  <info>
+    <name>Reading-Data-From-ADHMAT</name>
+    <name_sync_with_filename>Y</name_sync_with_filename>
+    <description>Reads every page of a published ADHMAT maturity assessment snapshot through a saved connection.</description>
+    <extended_description />
+    <pipeline_version />
+    <pipeline_type>Normal</pipeline_type>
+    <parameters>
+      <parameter>
+        <name>ADHMAT_URL</name>
+        <default_value>https://adhmat.example.org/</default_value>
+        <description>The ADHMAT base address, ending with a slash.</description>
+      </parameter>
+      <parameter>
+        <name>ADHMAT_MAX_PAGES</name>
+        <default_value>1000</default_value>
+        <description>Stop with ADHMAT_PAGE_LIMIT beyond this many snapshot pages.</description>
+      </parameter>
+      <parameter>
+        <name>ADHMAT_MAX_ROWS</name>
+        <default_value>100000</default_value>
+        <description>Stop with ADHMAT_ROW_LIMIT beyond this many snapshot rows.</description>
+      </parameter>
+      <parameter>
+        <name>ADHMAT_MAX_TOTAL_BYTES</name>
+        <default_value>52428800</default_value>
+        <description>Stop with ADHMAT_BYTE_LIMIT after reading this many response bytes across all pages.</description>
+      </parameter>
+      <parameter>
+        <name>ADHMAT_PAGE_READ_TIMEOUT_SECONDS</name>
+        <default_value>120</default_value>
+        <description>Stop with ADHMAT_READ_TIMEOUT when one page body is not fully read within this time.</description>
+      </parameter>
+      <parameter>
+        <name>ADHMAT_CONNECTION</name>
+        <default_value />
+        <description>Saved SpeedyMesh connection key; the share credential and expected identity are read from SM_CONN_&lt;key&gt;_... variables.</description>
+      </parameter>
+    </parameters>
+    <capture_transform_performance>N</capture_transform_performance>
+    <transform_performance_capturing_delay>1000</transform_performance_capturing_delay>
+    <transform_performance_capturing_size_limit>100</transform_performance_capturing_size_limit>
+    <created_user>Speedykom</created_user>
+    <created_date>2026/10/27 00:00:00.000</created_date>
+    <modified_user>-</modified_user>
+    <modified_date>2026/10/27 00:00:00.000</modified_date>
+  </info>
+  <notepads>
+    <notepad>
+      <backgroundcolorblue>251</backgroundcolorblue>
+      <backgroundcolorgreen>232</backgroundcolorgreen>
+      <backgroundcolorred>201</backgroundcolorred>
+      <bordercolorblue>90</bordercolorblue>
+      <bordercolorgreen>58</bordercolorgreen>
+      <bordercolorred>14</bordercolorred>
+      <fontbold>N</fontbold>
+      <fontcolorblue>90</fontcolorblue>
+      <fontcolorgreen>58</fontcolorgreen>
+      <fontcolorred>14</fontcolorred>
+      <fontitalic>N</fontitalic>
+      <fontname>.AppleSystemUIFont</fontname>
+      <fontsize>13</fontsize>
+      <height>112</height>
+      <xloc>64</xloc>
+      <yloc>32</yloc>
+      <note>Reads the shared v1 JSON snapshot from ADHMAT_URL. The share credential and expected publisher and tenant come only from the saved connection. Every assessment row becomes one wide row. Area and subdomain scores are numeric columns, while maturity levels are text columns.</note>
+      <width>720</width>
+    </notepad>
+  </notepads>
+  <order>
+    <hop>
+      <from>Start</from>
+      <to>Fetch ADHMAT snapshot</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Fetch ADHMAT snapshot</from>
+      <to>Parquet File Output</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <transform>
+    <name>Start</name>
+    <type>RowGenerator</type>
+    <description />
+    <distribute>Y</distribute>
+    <custom_distribution />
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name />
+    </partitioning>
+    <fields />
+    <interval_in_ms>5000</interval_in_ms>
+    <last_time_field>FiveSecondsAgo</last_time_field>
+    <limit>1</limit>
+    <never_ending>N</never_ending>
+    <row_time_field>now</row_time_field>
+    <attributes />
+    <GUI>
+      <xloc>96</xloc>
+      <yloc>224</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Fetch ADHMAT snapshot</name>
+    <type>ScriptValueMod</type>
+    <description>Read and validate every snapshot page, then flatten each assessment row to typed wide columns.</description>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name />
+    </partitioning>
+    <optimizationLevel>9</optimizationLevel>
+    <jsScripts>
+      <jsScript>
+        <jsScript_type>0</jsScript_type>
+        <jsScript_name>Fetch, validate and flatten the ADHMAT snapshot</jsScript_name>
+        <jsScript_script><![CDATA[// Read the shared JSON snapshot without ever placing its credential in a URL.
+// Each refusal is named for concise pipeline and sample-run diagnostics.
+function fail(code, message) {
+  throw new Error(code + ": " + message);
+}
+
+var SUPPORTED_SCHEMA_VERSION = 1;
+var CONNECT_TIMEOUT_SECONDS = 30;
+var REQUEST_TIMEOUT_SECONDS = 120;
+var MAX_PAGE_BYTES = 5 * 1024 * 1024;
+var SAMPLE_ROWS = parseInt(String(getVariable("SM_SAMPLE_ROWS", "") || "0"), 10) || 0;
+
+function positiveLimit(name, fallback) {
+  var raw = String(getVariable(name, fallback) || fallback);
+  if (!/^[1-9][0-9]*$/.test(raw)) {
+    fail("ADHMAT_CONFIG_ERROR", name + " must be a positive whole number");
+  }
+  var value = parseInt(raw, 10);
+  if (!isFinite(value) || value > 2147483647) {
+    fail("ADHMAT_CONFIG_ERROR", name + " is too large");
+  }
+  return value;
+}
+
+var maxPages = positiveLimit("ADHMAT_MAX_PAGES", "1000");
+var maxRows = positiveLimit("ADHMAT_MAX_ROWS", "100000");
+var maxTotalBytes = positiveLimit("ADHMAT_MAX_TOTAL_BYTES", "52428800");
+var pageReadTimeoutSeconds = positiveLimit("ADHMAT_PAGE_READ_TIMEOUT_SECONDS", "120");
+
+var connectionKey = String(getVariable("ADHMAT_CONNECTION", "") || "");
+if (!/^[0-9A-F]{8}$/.test(connectionKey)) {
+  fail("ADHMAT_CONFIG_ERROR", "ADHMAT_CONNECTION must be an 8-character uppercase hexadecimal connection key");
+}
+var prefix = "SM_CONN_" + connectionKey + "_";
+function connectionValue(name) {
+  return String(getVariable(prefix + name, "") || "");
+}
+
+var baseUrl = String(getVariable("ADHMAT_URL", "") || "");
+var connectionBaseUrl = connectionValue("BASE_URL");
+var credential = connectionValue("SHARE_CREDENTIAL");
+var expectedPublisher = connectionValue("PUBLISHER_ID");
+var expectedTenant = connectionValue("TENANT_CODE");
+if (!/^https:\/\/[^\s\/?#]+(?:\/[^\s?#]*)?$/.test(baseUrl) || /@/.test(baseUrl.split("/")[2] || "")) {
+  fail("ADHMAT_CONFIG_ERROR", "ADHMAT_URL must be an https base address without a login, query or fragment");
+}
+function originOf(url) {
+  try {
+    var uri = java.net.URI.create(String(url));
+    var scheme = String(uri.getScheme() || "").toLowerCase();
+    var host = String(uri.getHost() || "").toLowerCase();
+    var port = uri.getPort();
+    if (scheme !== "https" || !host) return "";
+    if (host.indexOf(":") >= 0 && host.charAt(0) !== "[") host = "[" + host + "]";
+    return scheme + "://" + host + (port === -1 || port === 443 ? "" : ":" + port);
+  } catch (invalidUrl) {
+    return "";
+  }
+}
+// The origin and the path, without trailing slashes: the share credential is
+// only sent to the address the connection was saved and validated with.
+function addressOf(url) {
+  var origin = originOf(url);
+  if (!origin) return "";
+  return origin + String(java.net.URI.create(String(url)).getRawPath() || "").replace(/\/+$/, "");
+}
+var baseOrigin = originOf(baseUrl);
+var connectionOrigin = originOf(connectionBaseUrl);
+if (!baseOrigin || !connectionOrigin) {
+  fail("ADHMAT_CONFIG_ERROR", "ADHMAT_URL and the saved connection must each have a valid https origin");
+}
+if (connectionOrigin !== baseOrigin) {
+  fail("ADHMAT_CROSS_ORIGIN", "ADHMAT_URL must use the saved connection's validated origin");
+}
+if (addressOf(baseUrl) !== addressOf(connectionBaseUrl)) {
+  fail("ADHMAT_CROSS_ORIGIN", "ADHMAT_URL must be the saved connection's address");
+}
+if (!credential || !expectedPublisher || !expectedTenant) {
+  fail("ADHMAT_CONFIG_ERROR", "the saved connection must provide a share credential, publisher ID and tenant code");
+}
+baseUrl = baseUrl.replace(/\/+$/, "");
+var endpoint = baseUrl + "/api/shared/v1/snapshot";
+
+function encoded(value) {
+  return String(java.net.URLEncoder.encode(String(value), "UTF-8")).replace(/\+/g, "%20");
+}
+
+var totalBytes = 0;
+function readBounded(stream, pageNumber) {
+  var output = new java.io.ByteArrayOutputStream();
+  var buffer = java.lang.reflect.Array.newInstance(java.lang.Byte.TYPE, 8192);
+  var pageBytes = 0;
+  var timedOut = new java.util.concurrent.atomic.AtomicBoolean(false);
+  var timer = new java.util.Timer("adhmat-page-read-deadline", true);
+  var closeAtDeadline = new JavaAdapter(java.util.TimerTask, {
+    run: function() {
+      timedOut.set(true);
+      try {
+        stream.close();
+      } catch (ignoredCloseError) {
+        // The reader reports the named timeout below.
+      }
+    }
+  });
+  timer.schedule(closeAtDeadline, pageReadTimeoutSeconds * 1000);
+  try {
+    while (true) {
+      var count = stream.read(buffer);
+      if (count < 0) break;
+      pageBytes += count;
+      totalBytes += count;
+      if (pageBytes > MAX_PAGE_BYTES) {
+        fail("ADHMAT_INVALID_RESPONSE", "page " + pageNumber + " is larger than 5 MB");
+      }
+      if (totalBytes > maxTotalBytes) {
+        fail("ADHMAT_BYTE_LIMIT", "the snapshot is larger than the configured total byte limit");
+      }
+      output.write(buffer, 0, count);
+    }
+    if (timedOut.get()) {
+      fail("ADHMAT_READ_TIMEOUT", "page " + pageNumber + " body was not fully read within " + pageReadTimeoutSeconds + " seconds");
+    }
+  } catch (readError) {
+    if (timedOut.get()) {
+      fail("ADHMAT_READ_TIMEOUT", "page " + pageNumber + " body was not fully read within " + pageReadTimeoutSeconds + " seconds");
+    }
+    throw readError;
+  } finally {
+    closeAtDeadline.cancel();
+    timer.cancel();
+    stream.close();
+  }
+  return String(new java.lang.String(output.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
+}
+
+function requiredText(value, label) {
+  if (typeof value !== "string") fail("ADHMAT_INVALID_RESPONSE", label + " must be text");
+  return value;
+}
+
+function integerValue(value, label, minimum, maximum) {
+  if (typeof value !== "number" || !isFinite(value) || Math.floor(value) !== value) {
+    fail("ADHMAT_INVALID_RESPONSE", label + " must be an integer");
+  }
+  if ((minimum !== null && value < minimum) || (maximum !== null && value > maximum)) {
+    fail("ADHMAT_INVALID_RESPONSE", label + " is outside its supported range");
+  }
+  return value;
+}
+
+function objectValue(value, label) {
+  if (!value || typeof value !== "object" || value instanceof Array) {
+    fail("ADHMAT_INVALID_RESPONSE", label + " must be an object");
+  }
+  return value;
+}
+
+var HttpClient = java.net.http.HttpClient;
+var HttpRequest = java.net.http.HttpRequest;
+var BodyHandlers = java.net.http.HttpResponse.BodyHandlers;
+var client = HttpClient.newBuilder()
+  .followRedirects(HttpClient.Redirect.NEVER)
+  .connectTimeout(java.time.Duration.ofSeconds(CONNECT_TIMEOUT_SECONDS))
+  .build();
+var cursor = null;
+var rows = [];
+var pages = 0;
+var snapshotAt = null;
+var seenCursors = {};
+var seenRowIds = {};
+
+while (true) {
+  if (pages >= maxPages) {
+    fail("ADHMAT_PAGE_LIMIT", "more than " + maxPages + " pages; raise ADHMAT_MAX_PAGES only after checking the publisher");
+  }
+  var pageUrl = endpoint + "?format=json" + (cursor === null ? "" : "&cursor=" + encoded(cursor));
+  var request = HttpRequest.newBuilder(java.net.URI.create(pageUrl))
+    .timeout(java.time.Duration.ofSeconds(REQUEST_TIMEOUT_SECONDS))
+    .header("Accept", "application/json")
+    .header("Authorization", "Bearer " + credential)
+    .GET()
+    .build();
+  var response = client.send(request, BodyHandlers.ofInputStream());
+  var status = response.statusCode();
+  if (status >= 300 && status < 400) {
+    response.body().close();
+    fail("ADHMAT_REDIRECT_REFUSED", "page " + (pages + 1) + " returned HTTP " + status + "; configure the final address");
+  }
+  if (status === 429) {
+    var retryAfter = String(response.headers().firstValue("Retry-After").orElse(""));
+    response.body().close();
+    fail("ADHMAT_HTTP_ERROR", "page " + (pages + 1) + " returned HTTP 429" + (retryAfter ? "; Retry-After: " + retryAfter : ""));
+  }
+  if (status < 200 || status >= 300) {
+    response.body().close();
+    fail("ADHMAT_HTTP_ERROR", "page " + (pages + 1) + " returned HTTP " + status);
+  }
+  var pageText;
+  try {
+    pageText = readBounded(response.body(), pages + 1);
+  } catch (readError) {
+    // A named refusal from the reader stands; anything else is the network
+    // failing mid-body, not a payload problem.
+    if (String(readError).indexOf("ADHMAT_") >= 0) throw readError;
+    fail("ADHMAT_NETWORK_ERROR", "page " + (pages + 1) + " could not be read to the end: " + String(readError));
+  }
+  var page;
+  try {
+    page = JSON.parse(pageText);
+  } catch (invalidJson) {
+    fail("ADHMAT_INVALID_RESPONSE", "page " + (pages + 1) + " is not JSON");
+  }
+  pages++;
+  objectValue(page, "page " + pages);
+  if (page.schema_version !== SUPPORTED_SCHEMA_VERSION) {
+    fail("ADHMAT_SCHEMA_VERSION", "page " + pages + " uses an unsupported snapshot schema version");
+  }
+  var pageSnapshotAt = requiredText(page.snapshot_at, "page " + pages + " snapshot_at");
+  if (snapshotAt === null) snapshotAt = pageSnapshotAt;
+  else if (pageSnapshotAt !== snapshotAt) {
+    fail("ADHMAT_INVALID_RESPONSE", "page " + pages + " changed the snapshot time");
+  }
+  if (!(page.rows instanceof Array)) {
+    fail("ADHMAT_INVALID_RESPONSE", "page " + pages + " has no rows list");
+  }
+  for (var r = 0; r < page.rows.length; r++) {
+    var source = page.rows[r];
+    objectValue(source, "row " + (r + 1) + " on page " + pages);
+    if (source.schema_version !== SUPPORTED_SCHEMA_VERSION) {
+      fail("ADHMAT_SCHEMA_VERSION", "a row on page " + pages + " uses an unsupported snapshot schema version");
+    }
+    if (requiredText(source.snapshot_at, "row snapshot_at") !== snapshotAt) {
+      fail("ADHMAT_INVALID_RESPONSE", "a row on page " + pages + " changed the snapshot time");
+    }
+    if (requiredText(source.publisher_id, "publisher_id") !== expectedPublisher) {
+      fail("ADHMAT_PUBLISHER_MISMATCH", "a row on page " + pages + " has a different publisher ID");
+    }
+    if (requiredText(source.tenant_code, "tenant_code") !== expectedTenant) {
+      fail("ADHMAT_TENANT_MISMATCH", "a row on page " + pages + " has a different tenant code");
+    }
+    var rowId = requiredText(source.row_id, "row_id");
+    var rowKey = "$" + rowId;
+    if (seenRowIds[rowKey] === true) {
+      fail("ADHMAT_INVALID_RESPONSE", "page " + pages + " contains duplicate row_id " + rowId);
+    }
+    seenRowIds[rowKey] = true;
+    if (rows.length >= maxRows) {
+      fail("ADHMAT_ROW_LIMIT", "more than " + maxRows + " rows; raise ADHMAT_MAX_ROWS only after checking the publisher");
+    }
+    rows.push(source);
+    if (SAMPLE_ROWS && rows.length >= SAMPLE_ROWS) break;
+  }
+  if (SAMPLE_ROWS && rows.length >= SAMPLE_ROWS) break;
+  if (page.next_cursor === null || page.next_cursor === undefined) break;
+  if (typeof page.next_cursor !== "string") {
+    fail("ADHMAT_INVALID_RESPONSE", "page " + pages + " has an invalid next cursor");
+  }
+  if (page.next_cursor.length === 0) {
+    fail("ADHMAT_INVALID_RESPONSE", "page " + pages + " has an empty next cursor");
+  }
+  var cursorKey = "$" + page.next_cursor;
+  if (seenCursors[cursorKey] === true) {
+    fail("ADHMAT_INVALID_RESPONSE", "page " + pages + " returned a repeated next cursor");
+  }
+  seenCursors[cursorKey] = true;
+  cursor = page.next_cursor;
+}
+
+var fixedColumns = [
+  ["schema_version", "integer"], ["snapshot_at", "text"], ["publisher_id", "text"],
+  ["tenant_code", "text"], ["publication_id", "text"], ["row_id", "text"],
+  ["round_name", "text"], ["round_opens_on", "text"], ["round_closes_on", "text"],
+  ["unit_code", "text"], ["unit_name", "text"], ["unit_level", "text"],
+  ["parent_unit_codes", "text"], ["form_level", "text"], ["instrument_code", "text"],
+  ["instrument_version", "text"], ["scoring_version", "text"],
+  ["assessment_version_number", "integer"], ["assessment_closed_at", "text"],
+  ["published_only_means", "boolean"], ["overall_score", "number"], ["overall_level", "text"]
+];
+
+function safeCode(value, label) {
+  var clean = String(value).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  if (!clean) fail("ADHMAT_INVALID_RESPONSE", label + " has no usable column name");
+  return clean;
+}
+
+function score(value, label) {
+  if (value === null) return null;
+  if (typeof value !== "number" || !isFinite(value)) {
+    fail("ADHMAT_INVALID_RESPONSE", label + " must be a finite number or null");
+  }
+  if (value < 0 || value > 1) {
+    fail("ADHMAT_INVALID_RESPONSE", label + " must be between 0 and 1");
+  }
+  return value;
+}
+
+function levelText(value, label) {
+  if (value === null) return null;
+  objectValue(value, label);
+  integerValue(value.number, label + ".number", 1, 5);
+  return requiredText(value.name, label + ".name");
+}
+
+function parentCodesText(value) {
+  if (!(value instanceof Array)) {
+    fail("ADHMAT_INVALID_RESPONSE", "parent_unit_codes must be a list of text values");
+  }
+  for (var parent = 0; parent < value.length; parent++) {
+    requiredText(value[parent], "parent_unit_codes[" + parent + "]");
+  }
+  return JSON.stringify(value);
+}
+
+function trueBoolean(value, label) {
+  if (typeof value !== "boolean" || value !== true) {
+    fail("ADHMAT_INVALID_RESPONSE", label + " must be true");
+  }
+  return value;
+}
+
+var dynamicTypes = {};
+var dynamicSources = {};
+function dynamicColumn(name, type, source) {
+  if (dynamicSources[name] && dynamicSources[name] !== source) {
+    fail("ADHMAT_COLUMN_COLLISION", source + " and " + dynamicSources[name] + " map to the same column " + name);
+  }
+  dynamicSources[name] = source;
+  dynamicTypes[name] = type;
+}
+
+for (var scan = 0; scan < rows.length; scan++) {
+  var areas = objectValue(rows[scan].areas, "areas");
+  var areaCodes = Object.keys(areas);
+  for (var a = 0; a < areaCodes.length; a++) {
+    var areaCode = areaCodes[a];
+    var area = objectValue(areas[areaCode], "area " + areaCode);
+    var areaPrefix = "area_" + safeCode(areaCode, "area code");
+    dynamicColumn(areaPrefix + "_score", "number", "area " + areaCode + " score");
+    dynamicColumn(areaPrefix + "_level", "text", "area " + areaCode + " level");
+    var subdomains = objectValue(area.subdomains, "subdomains for area " + areaCode);
+    var subdomainCodes = Object.keys(subdomains);
+    for (var s = 0; s < subdomainCodes.length; s++) {
+      var subdomainCode = subdomainCodes[s];
+      objectValue(subdomains[subdomainCode], "subdomain " + areaCode + "/" + subdomainCode);
+      var subPrefix = areaPrefix + "_subdomain_" + safeCode(subdomainCode, "subdomain code");
+      dynamicColumn(subPrefix + "_score", "number", "subdomain " + areaCode + "/" + subdomainCode + " score");
+      dynamicColumn(subPrefix + "_level", "text", "subdomain " + areaCode + "/" + subdomainCode + " level");
+    }
+  }
+}
+
+var dynamicNames = Object.keys(dynamicTypes).sort();
+var columns = fixedColumns.slice(0);
+for (var d = 0; d < dynamicNames.length; d++) columns.push([dynamicNames[d], dynamicTypes[dynamicNames[d]]]);
+
+var RowMeta = Packages.org.apache.hop.core.row.RowMeta;
+var ValueMetaString = Packages.org.apache.hop.core.row.value.ValueMetaString;
+var ValueMetaNumber = Packages.org.apache.hop.core.row.value.ValueMetaNumber;
+var ValueMetaInteger = Packages.org.apache.hop.core.row.value.ValueMetaInteger;
+var ValueMetaBoolean = Packages.org.apache.hop.core.row.value.ValueMetaBoolean;
+var outputMeta = new RowMeta();
+for (var c = 0; c < columns.length; c++) {
+  var definition = columns[c];
+  var valueMeta = definition[1] === "number" ? new ValueMetaNumber(definition[0])
+    : definition[1] === "integer" ? new ValueMetaInteger(definition[0])
+    : definition[1] === "boolean" ? new ValueMetaBoolean(definition[0])
+    : new ValueMetaString(definition[0]);
+  outputMeta.addValueMeta(valueMeta);
+}
+
+function boxed(value, type) {
+  if (value === null || value === undefined) return null;
+  if (type === "number") return new java.lang.Double(value);
+  if (type === "integer") return new java.lang.Long(value);
+  if (type === "boolean") return java.lang.Boolean.valueOf(value);
+  return new java.lang.String(String(value));
+}
+
+function flattened(source) {
+  var values = {};
+  for (var f = 0; f < fixedColumns.length; f++) {
+    var name = fixedColumns[f][0];
+    if (name === "schema_version") values[name] = integerValue(source[name], name, 1, 1);
+    else if (name === "parent_unit_codes") values[name] = parentCodesText(source[name]);
+    else if (name === "assessment_version_number") values[name] = integerValue(source[name], name, 1, null);
+    else if (name === "published_only_means") values[name] = trueBoolean(source[name], name);
+    else if (name === "overall_score") values[name] = score(source[name], name);
+    else if (name === "overall_level") values[name] = levelText(source[name], name);
+    else values[name] = requiredText(source[name], name);
+  }
+  var areas = objectValue(source.areas, "areas");
+  var areaCodes = Object.keys(areas);
+  for (var a = 0; a < areaCodes.length; a++) {
+    var areaCode = areaCodes[a];
+    var area = objectValue(areas[areaCode], "area " + areaCode);
+    var areaPrefix = "area_" + safeCode(areaCode, "area code");
+    values[areaPrefix + "_score"] = score(area.score, "area " + areaCode + " score");
+    values[areaPrefix + "_level"] = levelText(area.level, "area " + areaCode + " level");
+    var subdomains = objectValue(area.subdomains, "subdomains for area " + areaCode);
+    var subdomainCodes = Object.keys(subdomains);
+    for (var s = 0; s < subdomainCodes.length; s++) {
+      var subdomainCode = subdomainCodes[s];
+      var subdomain = objectValue(subdomains[subdomainCode], "subdomain " + areaCode + "/" + subdomainCode);
+      var subPrefix = areaPrefix + "_subdomain_" + safeCode(subdomainCode, "subdomain code");
+      values[subPrefix + "_score"] = score(subdomain.score, "subdomain " + areaCode + "/" + subdomainCode + " score");
+      values[subPrefix + "_level"] = levelText(subdomain.level, "subdomain " + areaCode + "/" + subdomainCode + " level");
+    }
+  }
+  return values;
+}
+
+var preparedRows = [];
+for (var out = 0; out < rows.length; out++) {
+  var flat = flattened(rows[out]);
+  var output = java.lang.reflect.Array.newInstance(java.lang.Object, columns.length);
+  for (var i = 0; i < columns.length; i++) output[i] = boxed(flat[columns[i][0]], columns[i][1]);
+  preparedRows.push(output);
+}
+for (var emit = 0; emit < preparedRows.length; emit++) {
+  _transform_.putRow(outputMeta, preparedRows[emit]);
+}
+
+// Parquet normally opens its file on the first row. Open it explicitly for a
+// valid empty snapshot so the result is a zero-row file with the fixed schema.
+if (rows.length === 0) {
+  var parquet = _transform_.getPipeline().findRunThread("Parquet File Output");
+  if (!parquet) fail("ADHMAT_OUTPUT_ERROR", "the Parquet output transform is missing");
+  parquet.setInputRowMeta(outputMeta);
+  parquet.first = false;
+  function invokeNoArgs(target, methodName) {
+    var types = java.lang.reflect.Array.newInstance(java.lang.Class, 0);
+    var args = java.lang.reflect.Array.newInstance(java.lang.Object, 0);
+    var method = target.getClass().getDeclaredMethod(methodName, types);
+    method.setAccessible(true);
+    method.invoke(target, args);
+  }
+  invokeNoArgs(parquet, "resolveOutputFields");
+  invokeNoArgs(parquet, "openNewFile");
+}
+
+writeToLog("m", "Read " + rows.length + " ADHMAT assessment rows in " + pages + " page(s)");
+pipeline_Status = SKIP_PIPELINE;
+]]></jsScript_script>
+      </jsScript>
+    </jsScripts>
+    <fields />
+    <attributes />
+    <GUI>
+      <xloc>304</xloc>
+      <yloc>224</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Parquet File Output</name>
+    <type>ParquetFileOutput</type>
+    <description />
+    <distribute>Y</distribute>
+    <custom_distribution />
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name />
+    </partitioning>
+    <compression_codec>UNCOMPRESSED</compression_codec>
+    <data_page_size>1048576</data_page_size>
+    <dictionary_page_size>1048576</dictionary_page_size>
+    <fields />
+    <filename_base>filename</filename_base>
+    <filename_create_parent_folders>Y</filename_create_parent_folders>
+    <filename_datetime_format>yyyyMMdd-HHmmss</filename_datetime_format>
+    <filename_ext>parquet</filename_ext>
+    <filename_include_copy>N</filename_include_copy>
+    <filename_include_date>N</filename_include_date>
+    <filename_include_datetime>N</filename_include_datetime>
+    <filename_include_split>N</filename_include_split>
+    <filename_include_time>N</filename_include_time>
+    <filename_split_size>1000000</filename_split_size>
+    <row_group_size>20000</row_group_size>
+    <version>1.0</version>
+    <attributes />
+    <GUI>
+      <xloc>560</xloc>
+      <yloc>224</yloc>
+    </GUI>
+  </transform>
+  <attributes />
+</pipeline>

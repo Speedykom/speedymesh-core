@@ -11,6 +11,10 @@ class UnsafeURLError(ValueError):
     """raised when a candidate outbound URL is not safe to request"""
 
 
+class HostResolutionError(UnsafeURLError):
+    """the host could not be resolved at all, which says nothing about where it points"""
+
+
 # allowlist entry meaning "any host that resolves to a public address"
 ALLOW_ANY_PUBLIC_HOST = "*"
 
@@ -30,7 +34,7 @@ def assert_hostname_resolves_publicly(hostname):
     try:
         addr_infos = socket.getaddrinfo(hostname, None)
     except socket.gaierror as e:
-        raise UnsafeURLError(f"Could not resolve host '{hostname}': {e}") from e
+        raise HostResolutionError(f"Could not resolve host '{hostname}': {e}") from e
 
     if not addr_infos:
         raise UnsafeURLError(f"Host '{hostname}' did not resolve to any address")

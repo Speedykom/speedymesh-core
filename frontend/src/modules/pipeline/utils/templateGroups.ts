@@ -34,6 +34,7 @@ const KNOWN: Record<string, TemplateGroup> = {
   'Reading-Data-From-DHIS2.hpl': 'source',
   'Reading-Data-From-FHIR-Server.hpl': 'source',
   'Reading-Data-From-API.hpl': 'source',
+  'Reading-Data-From-ADHMAT.hpl': 'source',
   'Reading-CSV-From-Web-Address.hpl': 'source',
   'Reading-Data-From-CSV-File.hpl': 'file',
   'Reading-Data-From-Excel-File.hpl': 'file',

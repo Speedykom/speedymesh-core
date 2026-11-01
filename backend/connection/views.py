@@ -17,6 +17,7 @@ from utils.keycloak_auth import retrieve_current_user_id
 
 from . import hop_workspace, services
 from .connectors import ConnectorValidationError, all_connectors, get_connector
+from .connectors.adhmat import normalized_base_url
 from .models import Connection
 from .permissions import IsConnectionRuntimeCaller
 
@@ -72,14 +73,14 @@ def _sync_workspace(user_id):
         logger.warning("Could not refresh saved connections in the user's Hop workspace", exc_info=True)
 
 
-def _refuse_address_change(user_id, connection, base_url):
+def _refuse_address_change(user_id, connection, base_url, permission_checked=False):
     """A response refusing the new address, or None when it may be saved."""
     from pipeline.connection_address import ADDRESS_PARAMETERS, check_address
     from pipeline.models import Pipeline
 
     if connection.connector_type not in ADDRESS_PARAMETERS:
         return None
-    if not services.may_change_address(user_id, connection):
+    if not permission_checked and not services.may_change_address(user_id, connection):
         return _error(
             "Only the person who created this data source or the team's administrator can change its "
             "address, because every pipeline built on it moves too.",
@@ -268,7 +269,15 @@ class ConnectionDetailView(APIView):
             submitted = dict(request.data.get("values") or {})
             saved = services.values_of(connection)
             old_base_url = saved.get("base_url")
+            submitted_base_url = submitted.get("base_url")
+            adhmat_address_changed = (
+                connector.type == "adhmat"
+                and submitted_base_url is not None
+                and normalized_base_url(submitted_base_url) != normalized_base_url(old_base_url)
+            )
             for key in connector.secret_keys():
+                if connector.type == "adhmat" and key == "share_credential" and adhmat_address_changed:
+                    continue
                 if not submitted.get(key):
                     submitted[key] = saved.get(key)
             merged = {**connection.config, **submitted} if "values" not in request.data else submitted
@@ -282,9 +291,28 @@ class ConnectionDetailView(APIView):
             return _error("Could not read the data source's saved secrets.", status.HTTP_500_INTERNAL_SERVER_ERROR)
 
         new_base_url = config.get("base_url")
-        address_changed = bool(new_base_url) and new_base_url != old_base_url
+        if connector.type == "adhmat":
+            # The template compares the address without trailing slashes, so
+            # adding one does not move anything.
+            address_changed = bool(new_base_url) and normalized_base_url(new_base_url) != normalized_base_url(
+                old_base_url
+            )
+        else:
+            address_changed = bool(new_base_url) and new_base_url != old_base_url
+        adhmat_authority_changed = connector.type == "adhmat" and any(
+            {**config, **secrets}.get(key) != saved.get(key)
+            for key in ("share_credential", "publisher_id", "tenant_code")
+        )
+        if adhmat_authority_changed and not services.may_change_address(user_id, as_loaded):
+            return _error(
+                "Only the person who created this data source or the team's administrator can change its share "
+                "credential or expected publisher and tenant, because every pipeline built on it trusts them.",
+                status.HTTP_403_FORBIDDEN,
+            )
         if address_changed:
-            refusal = _refuse_address_change(user_id, as_loaded, new_base_url)
+            refusal = _refuse_address_change(
+                user_id, as_loaded, new_base_url, permission_checked=adhmat_authority_changed
+            )
             if refusal is not None:
                 return refusal
 
@@ -349,7 +377,15 @@ class ConnectionTestView(APIView):
             saved = services.values_of(connection)
             submitted = dict(request.data.get("values") or {})
             if submitted:
+                submitted_base_url = submitted.get("base_url")
+                adhmat_address_changed = (
+                    connector.type == "adhmat"
+                    and submitted_base_url is not None
+                    and normalized_base_url(submitted_base_url) != normalized_base_url(saved.get("base_url"))
+                )
                 for key in connector.secret_keys():
+                    if connector.type == "adhmat" and key == "share_credential" and adhmat_address_changed:
+                        continue
                     if not submitted.get(key):
                         submitted[key] = saved.get(key)
                 config, secrets = connector.normalize(submitted)

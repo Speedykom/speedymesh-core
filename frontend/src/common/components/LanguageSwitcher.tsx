@@ -34,7 +34,7 @@ export default function LanguageSwitcher() {
         aria-expanded={langOpen}
       >
         <span className="text-sm font-medium tracking-wide">{currentLang}</span>
-        <span className="text-sm">{currentLabel}</span>
+        <span className="hidden text-sm sm:inline">{currentLabel}</span>
         <svg
           width="12"
           height="12"

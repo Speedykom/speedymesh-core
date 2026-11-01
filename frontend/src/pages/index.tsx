@@ -283,19 +283,21 @@ function Nav({ onGetStarted }: { onGetStarted: () => void }) {
     { label: t('landing.nav.architecture'), href: '#architecture' },
   ];
   return (
-    <nav className="site-nav sticky top-0 z-50 bg-white border-b border-gray-100 relative overflow-hidden">
-      <ScrollProgress />
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-[64px] h-[76px] flex items-center justify-between gap-8">
+    <nav className="site-nav sticky top-0 z-50 bg-white border-b border-gray-100 relative overflow-x-clip">
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <ScrollProgress />
+      </div>
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-[64px] h-[76px] flex items-center justify-between gap-3 sm:gap-8">
         <Image
           src={branding.logos.main}
           width={156}
           height={28}
           alt={branding.appName}
           style={{ objectFit: 'contain' }}
-          className="h-10 w-auto max-w-[200px] flex-shrink-0 cursor-pointer object-contain"
+          className="h-10 w-auto max-w-[110px] sm:max-w-[200px] flex-shrink-0 cursor-pointer object-contain"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         />
-        <div className="hidden md:flex items-center gap-1 flex-1 justify-center">
+        <div className="hidden xl:flex items-center gap-1 flex-1 justify-center">
           {navLinks.map((link) => (
             <Button
               key={link.href}
@@ -307,7 +309,7 @@ function Nav({ onGetStarted }: { onGetStarted: () => void }) {
             </Button>
           ))}
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4">
           <LanguageSwitcher />
           <TealBtn onClick={onGetStarted} testId="auth-login-trigger">
             {t('landing.getStarted')}
@@ -333,7 +335,7 @@ function Hero({ onGetStarted }: { onGetStarted: () => void }) {
           transition={{ duration: 0.6, ease }}
         >
           <div
-            className="inline-flex items-center gap-4 rounded-[12px] px-8 py-3"
+            className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-[12px] px-4 sm:px-8 py-3"
             style={{ backgroundColor: '#f2f4f5' }}
           >
             <span
@@ -343,7 +345,7 @@ function Hero({ onGetStarted }: { onGetStarted: () => void }) {
               {t('landing.hero.governanceAnchor')}
             </span>
             <div
-              className="w-px h-4 flex-shrink-0"
+              className="hidden sm:block w-px h-4 flex-shrink-0"
               style={{ backgroundColor: 'rgba(188,201,200,0.3)' }}
             />
             <div className="flex items-center gap-2 text-[12px] tracking-[0.3px] whitespace-nowrap">
@@ -427,7 +429,7 @@ function MetricsBar() {
         >
           {stats.map((s) => (
             <motion.div
-              key={s.label}
+              key={s.value}
               variants={staggerItem}
               className="flex flex-col gap-1"
             >
@@ -750,9 +752,9 @@ function Principles() {
         viewport={{ once: true, margin: '-80px' }}
         className="grid grid-cols-1 sm:grid-cols-2 gap-4"
       >
-        {items.map((item) => (
+        {items.map((item, index) => (
           <motion.div
-            key={item.title}
+            key={index}
             variants={staggerItem}
             className="relative rounded-[8px] p-[41px]"
             style={{
@@ -847,9 +849,9 @@ function FutureProof() {
         viewport={{ once: true, margin: '-80px' }}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
       >
-        {cards.map((card) => (
+        {cards.map((card, index) => (
           <motion.div
-            key={card.title}
+            key={index}
             variants={staggerItem}
             className="rounded-[8px] p-[32px] flex flex-col"
             style={{
@@ -954,9 +956,9 @@ function Sectors() {
         viewport={{ once: true, margin: '-80px' }}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4"
       >
-        {sectors.map((s) => (
+        {sectors.map((s, index) => (
           <motion.div
-            key={s.title}
+            key={index}
             variants={staggerItem}
             className="flex flex-col rounded-[8px] p-[32px]"
             style={{
@@ -1200,9 +1202,9 @@ function TrustedBy() {
         viewport={{ once: true, margin: '-80px' }}
         className="grid grid-cols-2 md:grid-cols-4 gap-8"
       >
-        {orgs.map((org) => (
+        {orgs.map((org, index) => (
           <motion.div
-            key={org}
+            key={index}
             variants={staggerItem}
             className="flex flex-col items-center gap-4"
           >
@@ -1291,9 +1293,9 @@ function TrackRecord() {
         viewport={{ once: true, margin: '-80px' }}
         className="grid grid-cols-1 sm:grid-cols-2 gap-4"
       >
-        {cases.map((c) => (
+        {cases.map((c, index) => (
           <motion.div
-            key={c.title}
+            key={index}
             variants={staggerItem}
             className="rounded-[8px] overflow-hidden"
             style={{
@@ -1451,9 +1453,9 @@ function RealInfra() {
         viewport={{ once: true, margin: '-80px' }}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
       >
-        {caps.map((cap) => (
+        {caps.map((cap, index) => (
           <motion.div
-            key={cap.title}
+            key={index}
             variants={staggerItem}
             className="rounded-[8px] p-[32px]"
             style={{
@@ -1778,7 +1780,13 @@ function LandingPage() {
   const { signInWithKeyCloak } = useAuth();
 
   return (
-    <div className={`${sourceSans.className} min-h-screen bg-white`}>
+    // A section that slides in sits off to the side until it is on screen, and
+    // that must not make the whole page scroll sideways. `clip`, unlike
+    // `hidden`, does not turn the page into a scroll container, so the sticky
+    // top bar keeps working.
+    <div
+      className={`${sourceSans.className} min-h-screen bg-white overflow-x-clip`}
+    >
       <Nav onGetStarted={signInWithKeyCloak} />
       <Hero onGetStarted={signInWithKeyCloak} />
       <MetricsBar />

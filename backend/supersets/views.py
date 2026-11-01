@@ -30,6 +30,10 @@ log = logging.getLogger("SupersetAPI")
 # rows for that one dataset and leaves the rest of the dashboard alone.
 DENY_EVERY_ROW = "1 = 0"
 
+# The connection the pipeline registers its datasets on, named as the DataLens
+# publisher and the compose files name it.
+DEFAULT_PLATFORM_CONNECTION = "SpeedyMesh ClickHouse"
+
 # A search fragment typed into a chart/dashboard list is short human text, never
 # a document. Cap it so a runaway path segment can never bloat the Superset
 # request, and reject anything longer before Superset is asked (SPEED-1576).
@@ -49,6 +53,38 @@ def _superset_list_filter(column, text, **extra):
     return json.dumps(payload, separators=(",", ":"))
 
 
+def _platform_connection():
+    name = os.getenv("SUPERSET_SPEEDYMESH_DB_NAME") or DEFAULT_PLATFORM_CONNECTION
+    return name.strip().strip('"').strip()
+
+
+def _product_of_dataset(dataset, table_name):
+    """The data product a dataset was made for, or None when that cannot be shown.
+
+    The pipeline's link step creates one kind of dataset for a product: a
+    physical table on the platform's ClickHouse connection, named after the
+    product. The name alone proves none of that. A dataset built from custom SQL
+    carries the name its author chose and reads whatever the SQL says, so it can
+    be named after a product the viewer may consume while reading one they may
+    not, and a dataset on another connection reads another table that merely
+    shares the name. Only a dataset with the pipeline's shape is tied to a
+    product by its name; any other, and any answer that does not say, has none
+    (SPEED-1494).
+    """
+    # The dashboard's datasets listing always carries the key (Superset's
+    # DashboardDatasetSchema), None for a physical dataset, and Superset calls a
+    # dataset virtual when it has any SQL.
+    if "sql" not in dataset or dataset["sql"] not in (None, ""):
+        return None
+    database = dataset.get("database")
+    if not isinstance(database, dict):
+        return None
+    connection = _platform_connection()
+    if not connection or database.get("name") != connection:
+        return None
+    return DataProduct.objects.filter(name=table_name).first()
+
+
 def _guest_rls_rules(request, dashboard_id, headers):
     """Blank the datasets on this dashboard that the caller may not consume.
 
@@ -59,15 +95,16 @@ def _guest_rls_rules(request, dashboard_id, headers):
     what lets a dashboard built on several products show a viewer their part of
     it and nothing else (SPEED-1053).
 
-    Fails closed. An unreachable Superset, a dataset without an id, or a dataset
-    that matches no data product all refuse the token rather than mint one that
-    reads more than it should.
+    Fails closed. An unreachable Superset or a dataset without an id refuses the
+    token rather than mint one that reads more than it should, and a dataset
+    that cannot be tied to a data product is blanked, not trusted. It is tied by
+    how it was made, not by its name alone (``_product_of_dataset``).
 
     Returns (rules, restricted, None), or (None, None, response) when the token
     must be refused. ``restricted`` names the data products behind the blanked
     datasets, so the portal can tell the viewer why those charts are empty
-    instead of leaving "No data" to read like a fault. A dataset that matches
-    no data product is listed by its own name with no id.
+    instead of leaving "No data" to read like a fault. A dataset that cannot be
+    tied to a data product is listed by its own name with no id.
     """
     refusal = Response(
         {"errorMessage": "Dashboard not available"},
@@ -123,9 +160,14 @@ def _guest_rls_rules(request, dashboard_id, headers):
             log.warning("Dashboard %s carries a dataset this code cannot scope; denying", dashboard_id)
             return None, None, refusal
 
-        # A dataset is named after the data product it belongs to; that is how
-        # the pipeline creates it.
-        product = DataProduct.objects.filter(name=table_name).first()
+        product = _product_of_dataset(dataset, table_name)
+        if product is None:
+            log.info(
+                "Dashboard %s: dataset %s (%s) is tied to no data product; blanking it",
+                dashboard_id,
+                dataset_id,
+                table_name,
+            )
         permitted = bool(product) and bool(
             get_user_dp_permissions(
                 request,

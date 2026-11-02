@@ -410,6 +410,122 @@ class DataspaceConnector(models.Model):
         return f"DataspaceConnector({self.client_id})"
 
 
+class DataspaceOutgoingRequest(models.Model):
+    """A tenant's request for an outside participant's data offer (SPEED-1294).
+
+    The sending side of an exchange: a dataspace_user drafts it, a
+    dataspace_manager sends it and accepts the resulting agreement, and the
+    tenant's connector carries it out. The received data ends at the
+    connector's sink; nothing received is stored in the tenant's SpeedyMesh
+    storage, only the receipt (ADR 2026-09-24 §8). SPEED-1291 is the
+    counterpart queue on the receiving side.
+    """
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        SENT = "sent", "Sent"
+        CLAIMED = "claimed", "Claimed by the connector"
+        NEGOTIATING = "negotiating", "Negotiating"
+        AGREEMENT_PENDING = "agreement_pending", "Agreement pending"
+        ACCEPTED = "accepted", "Agreement accepted"
+        TRANSFERRING = "transferring", "Transferring"
+        RECEIVED = "received", "Received"
+        # Ends other than a receipt.
+        DECLINED = "declined", "Declined by the outside engine"
+        REFUSED = "refused", "Agreement refused"
+        EXPIRED = "expired", "Expired"
+        FAILED = "failed", "Failed"
+        CANCELLED = "cancelled", "Cancelled"
+
+    # Where a request can no longer move.
+    END_STATES = frozenset(
+        {Status.RECEIVED, Status.DECLINED, Status.REFUSED, Status.EXPIRED, Status.FAILED, Status.CANCELLED}
+    )
+
+    # Allowed moves. Every move is a conditional update (`move`), so a wrong
+    # status or a concurrent change is refused instead of overwritten.
+    ALLOWED_MOVES = {
+        Status.DRAFT: {Status.SENT},
+        Status.SENT: {Status.CLAIMED, Status.CANCELLED, Status.FAILED},
+        Status.CLAIMED: {Status.NEGOTIATING, Status.CANCELLED, Status.FAILED},
+        Status.NEGOTIATING: {Status.AGREEMENT_PENDING, Status.DECLINED, Status.CANCELLED, Status.FAILED},
+        Status.AGREEMENT_PENDING: {Status.ACCEPTED, Status.REFUSED, Status.EXPIRED, Status.CANCELLED, Status.FAILED},
+        Status.ACCEPTED: {Status.TRANSFERRING, Status.CANCELLED, Status.FAILED},
+        Status.TRANSFERRING: {Status.RECEIVED, Status.FAILED},
+    }
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    # The request, as drafted.
+    sovereign_tenant = models.ForeignKey(
+        "tenant_mgmt.SovereignTenant", on_delete=models.PROTECT, related_name="outgoing_requests"
+    )
+    team_id = models.CharField(max_length=255, help_text="Keycloak group id of the team the request is drafted for.")
+    drafted_by_keycloak_id = models.CharField(max_length=255)
+    sent_by_keycloak_id = models.CharField(max_length=255, blank=True, default="")
+    publisher_did = models.CharField(max_length=512)
+    asset_id = models.CharField(max_length=512, help_text="The outside asset, as given (a URN or a UUID).")
+    purpose = models.CharField(max_length=500)
+    note = models.TextField(blank=True, default="")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT, db_index=True)
+
+    # Reported by the connector.
+    connector_client_id = models.CharField(max_length=255, blank=True, default="", db_index=True)
+    negotiation_id = models.CharField(max_length=255, blank=True, default="")
+    agreement_id = models.CharField(max_length=255, blank=True, default="")
+    decision_record = models.JSONField(
+        null=True, blank=True, help_text="What the policy engine evaluated (SPEED-1291 shape)."
+    )
+    policy_snapshot = models.JSONField(null=True, blank=True, help_text="The outside policy as negotiated.")
+    agreement_reported_at = models.DateTimeField(null=True, blank=True)
+    transfer_id = models.CharField(max_length=255, blank=True, default="")
+
+    # The manager's decisions.
+    accepted_by_keycloak_id = models.CharField(max_length=255, blank=True, default="")
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    refusal_reason = models.TextField(blank=True, default="")
+
+    # The receipt. `sink_ref` is an opaque reference from the connector, never a URL with credentials.
+    sha256 = models.CharField(max_length=64, blank=True, default="")
+    bytes = models.BigIntegerField(null=True, blank=True)
+    format = models.CharField(max_length=100, blank=True, default="")
+    sink_ref = models.CharField(max_length=255, blank=True, default="")
+    received_at = models.DateTimeField(null=True, blank=True)
+
+    # Failure.
+    error_code = models.CharField(max_length=100, blank=True, default="")
+    error_reason = models.TextField(blank=True, default="")
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "dataproduct_dataspaceoutgoingrequest"
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["sovereign_tenant", "-created_at"], name="outreq_tenant_created")]
+
+    def __str__(self):
+        return f"DataspaceOutgoingRequest({self.id}, {self.status})"
+
+    @classmethod
+    def move(cls, pk, from_statuses, to_status, **fields):
+        """Move one request to `to_status` if it is still in one of `from_statuses`.
+
+        The check and the write are one conditional UPDATE, so of two callers racing for the same request
+        exactly one succeeds. Returns True when this call made the move. A move the state machine does not
+        allow is a programming error and raises.
+        """
+        from_statuses = set(from_statuses)
+        for current in from_statuses:
+            if to_status not in cls.ALLOWED_MOVES.get(current, set()):
+                raise ValueError(f"Illegal outgoing request move {current} -> {to_status}")
+        moved = cls.objects.filter(pk=pk, status__in=from_statuses).update(
+            status=to_status, updated_at=timezone.now(), **fields
+        )
+        return moved == 1
+
+
 class DataspaceAccessRequest(models.Model):
     """A received access request in a tenant's queue (SPEED-1291).
 

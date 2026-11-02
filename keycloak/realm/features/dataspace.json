@@ -95,6 +95,21 @@
             "displayName": "Grant or revoke a tenant's dataspace roles, and switch its team review on or off"
           },
           {
+            "name": "dataspace-outgoing-request:draft",
+            "iconUri": "",
+            "displayName": "Draft, edit and delete a request for an outside participant's data as a dataspace_user"
+          },
+          {
+            "name": "dataspace-outgoing-request:send",
+            "iconUri": "",
+            "displayName": "Send a request for outside data, accept or refuse its agreement, or cancel it as a dataspace_manager"
+          },
+          {
+            "name": "dataspace-outgoing-request:read",
+            "iconUri": "",
+            "displayName": "List and view the requests the tenant sent to outside participants"
+          },
+          {
             "name": "dataspace-config:read",
             "iconUri": "",
             "displayName": "List the dataspaces the organization is part of, as a dataspace_user or dataspace_manager"
@@ -180,6 +195,39 @@
             "config": {
               "scopes": "[\"dataspace-role:update\"]",
               "applyPolicies": "[\"organization_owner_policy\"]"
+            }
+          },
+          {
+            "name": "Dataspace Outgoing Request Drafting",
+            "description": "Drafting scope for the tenant's dataspace_user only. Separate from sending and from data-product:* (SPEED-1294).",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"dataspace-outgoing-request:draft\"]",
+              "applyPolicies": "[\"dataspace_user_policy\"]"
+            }
+          },
+          {
+            "name": "Dataspace Outgoing Request Commit",
+            "description": "Sending a request and accepting, refusing or cancelling it are Commit-tier acts: the tenant's dataspace_manager only. super_admin and organization_admin alone are excluded (SPEED-1294, ADR 2026-08-13 section 2).",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"dataspace-outgoing-request:send\"]",
+              "applyPolicies": "[\"dataspace_manager_policy\"]"
+            }
+          },
+          {
+            "name": "Dataspace Outgoing Request Reading",
+            "description": "Reading the requests the tenant sent: its dataspace_user or its dataspace_manager (SPEED-1294).",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"dataspace-outgoing-request:read\"]",
+              "applyPolicies": "[\"dataspace_user_policy\",\"dataspace_manager_policy\"]"
             }
           },
           {

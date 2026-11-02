@@ -152,6 +152,11 @@ DATASPACE_TRANSFER_PSEUDONYMIZATION = os.getenv("DATASPACE_TRANSFER_PSEUDONYMIZA
 DATASPACE_TRANSFER_POLL_SECONDS = env.int("DATASPACE_TRANSFER_POLL_SECONDS", default=5)
 DATASPACE_TRANSFER_MAX_BYTES = env.int("DATASPACE_TRANSFER_MAX_BYTES", default=100 * 1024 * 1024)
 DATASPACE_TRANSFER_LEASE_SECONDS = env.int("DATASPACE_TRANSFER_LEASE_SECONDS", default=900)
+# How the tenant's connector is told about a decision on a request the tenant sent (SPEED-1294). The default
+# does nothing beyond the status change: the connector claims requests from the queue.
+DATASPACE_CONNECTOR_MANAGEMENT = os.getenv(
+    "DATASPACE_CONNECTOR_MANAGEMENT", "dataspace.connector_management.QueueConnectorManagement"
+)
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", get_random_secret_key())
 
 

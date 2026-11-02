@@ -1,5 +1,13 @@
 from django.urls import path
 
+from .outgoing_views import (
+    AcceptAgreementView,
+    CancelOutgoingRequestView,
+    OutgoingRequestDetailView,
+    OutgoingRequestsView,
+    RefuseAgreementView,
+    SendOutgoingRequestView,
+)
 from .team_role_views import TeamDataspaceRolesView
 from .views import (
     ApprovalHistoryView,
@@ -88,6 +96,32 @@ urlpatterns = [
         name="dataspace-publishable-products",
     ),
     path("team-review-setting/", TeamReviewSettingView.as_view(), name="dataspace-team-review-setting"),
+    path("outgoing-requests/", OutgoingRequestsView.as_view(), name="dataspace-outgoing-requests"),
+    path(
+        "outgoing-requests/<uuid:request_id>/",
+        OutgoingRequestDetailView.as_view(),
+        name="dataspace-outgoing-request-detail",
+    ),
+    path(
+        "outgoing-requests/<uuid:request_id>/send/",
+        SendOutgoingRequestView.as_view(),
+        name="dataspace-outgoing-request-send",
+    ),
+    path(
+        "outgoing-requests/<uuid:request_id>/accept/",
+        AcceptAgreementView.as_view(),
+        name="dataspace-outgoing-request-accept",
+    ),
+    path(
+        "outgoing-requests/<uuid:request_id>/refuse/",
+        RefuseAgreementView.as_view(),
+        name="dataspace-outgoing-request-refuse",
+    ),
+    path(
+        "outgoing-requests/<uuid:request_id>/cancel/",
+        CancelOutgoingRequestView.as_view(),
+        name="dataspace-outgoing-request-cancel",
+    ),
     path("dataspace-transfers/", DataspaceTransfersView.as_view(), name="dataspace-transfers"),
     path("dataspace-activity/", DataspaceActivityView.as_view(), name="dataspace-activity"),
 ]

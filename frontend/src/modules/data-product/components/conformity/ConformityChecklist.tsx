@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
+import { useDateFormat } from '@/common/hooks/use-date-format';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import type { Conformity, ConformityItem } from '../../interface';
 
@@ -23,6 +24,7 @@ export function ConformityChecklist({
   contractId,
 }: ConformityChecklistProps) {
   const { t } = useTranslation();
+  const { formatDateTime } = useDateFormat();
   const standard = t(`conformity.standard.${conformity.standard}`);
 
   const text = (item: ConformityItem) => {
@@ -98,7 +100,7 @@ export function ConformityChecklist({
       {conformity.checkedAt && (
         <p className="text-[12px] text-muted">
           {t('conformity.checkedAt', {
-            date: new Date(conformity.checkedAt).toLocaleString(),
+            date: formatDateTime(conformity.checkedAt),
           })}
         </p>
       )}

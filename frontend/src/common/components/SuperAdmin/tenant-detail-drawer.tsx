@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useDateFormat } from '@/common/hooks/use-date-format';
 import { ShieldCheck, ShieldOff, Clock } from 'lucide-react';
 import Modal from '@/common/components/ui/Modal';
 import InfoTooltip from '@/common/components/ui/InfoTooltip';
@@ -36,6 +37,7 @@ export default function TenantDetailDrawer({
   onClose,
 }: TenantDetailDrawerProps) {
   const { t } = useTranslation();
+  const { formatDateTime } = useDateFormat();
 
   return (
     <Modal isOpen={tenant !== null} onClose={onClose} title={tenant?.org_name}>
@@ -86,7 +88,7 @@ export default function TenantDetailDrawer({
             <Field label={t('sovereignTenants.detailDrawer.createdLabel')}>
               <span className="flex items-center gap-1.5 text-gray-600">
                 <Clock size={13} />
-                {new Date(tenant.created_at).toLocaleString()}
+                {formatDateTime(tenant.created_at)}
               </span>
             </Field>
             {tenant.provisioned_at && (
@@ -95,7 +97,7 @@ export default function TenantDetailDrawer({
               >
                 <span className="flex items-center gap-1.5 text-gray-600">
                   <Clock size={13} />
-                  {new Date(tenant.provisioned_at).toLocaleString()}
+                  {formatDateTime(tenant.provisioned_at)}
                 </span>
               </Field>
             )}
@@ -103,7 +105,7 @@ export default function TenantDetailDrawer({
               <Field label={t('sovereignTenants.detailDrawer.suspendedLabel')}>
                 <span className="flex items-center gap-1.5 text-gray-600">
                   <Clock size={13} />
-                  {new Date(tenant.suspended_at).toLocaleString()}
+                  {formatDateTime(tenant.suspended_at)}
                 </span>
               </Field>
             )}

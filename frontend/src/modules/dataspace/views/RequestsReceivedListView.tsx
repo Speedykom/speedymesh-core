@@ -14,7 +14,10 @@ import Button from '@/common/components/ui/Button';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
 import NotificationBanner from '@/common/components/ui/NotificationBanner';
 import { reportGlobalSuccess } from '@/common/utils/globalNotificationStore';
-import { formatDateTime } from '@/common/utils/datetime';
+import {
+  dateLocale as toDateLocale,
+  formatDateTime,
+} from '@/common/utils/datetime';
 import { useTransfers, useCurrentUserName } from '../hooks';
 import type { Transfer, TransferStatus } from '../interface';
 import { TransferStatusBadge } from '../status';
@@ -71,7 +74,7 @@ function RequestDetailModal({
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const dateLocale = i18n.language === 'fr' ? 'fr-FR' : 'en-GB';
+  const dateLocale = toDateLocale(i18n.language);
 
   return (
     <Modal
@@ -234,7 +237,7 @@ function DeclineRequestModal({
 
 export default function RequestsReceivedListView() {
   const { t, i18n } = useTranslation();
-  const dateLocale = i18n.language === 'fr' ? 'fr-FR' : 'en-GB';
+  const dateLocale = toDateLocale(i18n.language);
   const router = useRouter();
   const currentUser = useCurrentUserName();
   const { data, isLoading } = useTransfers();

@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import * as JsDiff from 'diff';
 import * as yaml from 'js-yaml';
 import { useTranslation } from 'react-i18next';
+import { useDateFormat } from '@/common/hooks/use-date-format';
 import {
   useGetDataProductYAMLVersionQuery,
   useListDataProductYAMLVersionsQuery,
@@ -97,6 +98,7 @@ function VersionSummary({
   label: string;
   version?: DataProductVersion;
 }) {
+  const { formatDateTime } = useDateFormat();
   return (
     <div className="min-w-0 rounded border border-gray-200 bg-white p-3">
       <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
@@ -107,7 +109,7 @@ function VersionSummary({
       </p>
       {version?.last_modified && (
         <p className="mt-1 text-xs text-gray-500">
-          {new Date(version.last_modified).toLocaleString()}
+          {formatDateTime(version.last_modified)}
         </p>
       )}
     </div>

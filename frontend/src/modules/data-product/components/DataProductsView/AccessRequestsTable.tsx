@@ -13,6 +13,7 @@ import {
 } from '@tremor/react';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
+import { useDateFormat } from '@/common/hooks/use-date-format';
 import { useDispatch } from 'react-redux';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
@@ -58,17 +59,9 @@ function VisibilityBadge({ visibility }: { visibility: string }) {
   );
 }
 
-function formatDate(dateStr?: string) {
-  if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-}
-
 export default function AccessRequestsTable() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const router = useRouter();
   const [isUpdating, setIsUpdating] = useState(false);
 

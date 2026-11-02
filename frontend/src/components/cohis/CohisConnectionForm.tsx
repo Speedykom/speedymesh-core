@@ -1,6 +1,7 @@
 import React from 'react';
 import { Card, Badge } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
+import { useDateFormat } from '@/common/hooks/use-date-format';
 import {
   type CohisConnectionConfig,
   type CohisValidationErrors,
@@ -34,6 +35,7 @@ export const CohisConnectionForm: React.FC<CohisConnectionFormProps> = ({
   onDatasetSelect,
 }) => {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
 
   const handleTokenChange = (value: string) => {
     onConfigChange({ ...config, token: value });
@@ -168,8 +170,7 @@ export const CohisConnectionForm: React.FC<CohisConnectionFormProps> = ({
                         )}
                         {dataset.lastUpdated && (
                           <span>
-                            Updated:{' '}
-                            {new Date(dataset.lastUpdated).toLocaleDateString()}
+                            Updated: {formatDate(dataset.lastUpdated)}
                           </span>
                         )}
                       </div>

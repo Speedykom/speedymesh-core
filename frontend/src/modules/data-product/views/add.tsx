@@ -24,6 +24,7 @@ import {
 import { useFormDraft } from '@/common/hooks/use-form-draft';
 import { DraftBanner } from '@/common/components/ui/DraftBanner';
 import { useTranslation } from 'react-i18next';
+import { useDateFormat } from '@/common/hooks/use-date-format';
 import {
   dataProductApi,
   useCheckDataProductNameQuery,
@@ -111,6 +112,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   onCreationSuccess,
 }) => {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const dispatch = useDispatch();
 
   // Data queries
@@ -1204,7 +1206,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             { label: 'Usage', value: formData.description.usage },
             {
               label: 'Start Date',
-              value: formData.scheduleDate?.toLocaleDateString(),
+              value: formatDate(formData.scheduleDate),
             },
             {
               label: 'Execution Interval',

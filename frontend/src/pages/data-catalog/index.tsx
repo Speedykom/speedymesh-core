@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
+import { useDateFormat } from '@/common/hooks/use-date-format';
 import { Database } from 'lucide-react';
 import GridListToggle from '@/common/components/ui/GridListToggle';
 import CatalogCard from '@/modules/data-product/components/CatalogCard';
@@ -44,7 +45,8 @@ const LISTING_PAGE_SIZE = 6;
 const SEARCH_PAGE_SIZES = [6, 12, 24, 48];
 
 export default function DataCatalogPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const { hasPermission: hasPagePermission } = usePermission();
   const { data: userData, isLoading: userLoading } = useMeQuery('');
   const isMemberOfTeamOrOrg = userData?.team_org_membership;
@@ -340,14 +342,7 @@ export default function DataCatalogPage() {
 
               const purpose = product.description?.purpose;
               const formattedUpdate = product.last_update
-                ? new Date(product.last_update).toLocaleDateString(
-                    i18n.language === 'fr' ? 'fr-FR' : 'en-GB',
-                    {
-                      day: '2-digit',
-                      month: 'short',
-                      year: 'numeric',
-                    }
-                  )
+                ? formatDate(product.last_update)
                 : null;
 
               return (

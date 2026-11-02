@@ -15,7 +15,10 @@ import { useTranslation } from 'react-i18next';
 import EntityCard from '@/common/components/ui/EntityCard';
 import { useRouter } from 'next/router';
 import { Status } from '@/common/components/ui/Status';
-import { localizeHumanizedAge } from '@/common/utils/datetime';
+import {
+  dateLocale as toDateLocale,
+  localizeHumanizedAge,
+} from '@/common/utils/datetime';
 
 const FALLBACK_THUMBNAIL = '/dashboard-card-fallback.svg';
 
@@ -41,7 +44,7 @@ const ListDashboardCard = ({
   onFavoriteStatusChange?: (dashboardId: string, isFavorite: boolean) => void;
 }) => {
   const { t, i18n } = useTranslation();
-  const dateLocale = i18n.language === 'fr' ? 'fr-FR' : 'en-GB';
+  const dateLocale = toDateLocale(i18n.language);
   const router = useRouter();
   const [addFavorite] = useAddDashboardToFavoritesMutation();
   const [removeFavorite] = useRemoveDashboardFromFavoritesMutation();

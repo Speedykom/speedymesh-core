@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useDateFormat } from '@/common/hooks/use-date-format';
 import { InlineLoader } from '@/common/components/ui/PageLoader';
 import { Edit, History, ChevronDown } from 'lucide-react';
 import Button from '@/common/components/ui/Button';
@@ -18,6 +19,7 @@ interface AuditTrailProps {
 
 export default function AuditTrail({ dataProduct }: AuditTrailProps) {
   const { t } = useTranslation();
+  const { formatDateTime } = useDateFormat();
   const [openVersionId, setOpenVersionId] = useState<string | null>(null);
 
   const { data, isLoading } = useListDataProductYAMLVersionsQuery({
@@ -89,9 +91,7 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
         <div className="divide-y divide-hairline">
           {entries.map((version: DataProductVersion, index: number) => {
             const isOpen = openVersionId === version.version_id;
-            const lastModifiedDate = new Date(
-              version.last_modified
-            ).toLocaleString();
+            const lastModifiedDate = formatDateTime(version.last_modified);
 
             return (
               <motion.div

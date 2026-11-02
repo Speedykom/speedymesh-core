@@ -8,7 +8,10 @@ import { SearchInput } from '@/common/components/ui/SearchInput';
 import EntityTable, { Column } from '@/common/components/ui/EntityTable';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import Modal from '@/common/components/ui/Modal';
-import { formatDateTime } from '@/common/utils/datetime';
+import {
+  dateLocale as toDateLocale,
+  formatDateTime,
+} from '@/common/utils/datetime';
 import { useMyRequests } from '../hooks';
 import { MyRequestStatusBadge } from '../status';
 import type { MyRequest, MyRequestStatus } from '../interface';
@@ -67,7 +70,7 @@ function RequestDetailModal({
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const dateLocale = i18n.language === 'fr' ? 'fr-FR' : 'en-GB';
+  const dateLocale = toDateLocale(i18n.language);
 
   return (
     <Modal
@@ -155,7 +158,7 @@ function RequestDetailModal({
 
 export default function MyRequestsListView() {
   const { t, i18n } = useTranslation();
-  const dateLocale = i18n.language === 'fr' ? 'fr-FR' : 'en-GB';
+  const dateLocale = toDateLocale(i18n.language);
   const { data, isLoading } = useMyRequests();
   const [filter, setFilter] = useState<FilterKey>('all');
   const [search, setSearch] = useState('');

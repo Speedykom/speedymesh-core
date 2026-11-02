@@ -17,6 +17,7 @@ import type {
 import Layout from '@/common/components/layout/Layout';
 import { BackButton } from '@/common/components/ui/BackButton';
 import { useTranslation } from 'react-i18next';
+import { useDateFormat } from '@/common/hooks/use-date-format';
 import yaml from 'js-yaml';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { EditDataContract } from '../../modules/data-contract/views/edit';
@@ -73,6 +74,7 @@ export default function ContractDetailsPage() {
   const router = useRouter();
   const { id } = router.query;
   const { t } = useTranslation();
+  const { formatDate, formatDateTime } = useDateFormat();
   const [selectedTab, setSelectedTab] = useState('0');
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [showUpdateSuccess, setShowUpdateSuccess] = useState(false);
@@ -179,11 +181,6 @@ export default function ContractDetailsPage() {
     versions.length > 0
       ? versions[0].last_modified
       : contract?.contractCreatedTs;
-
-  const formatDate = (ts: string | undefined) => {
-    if (!ts) return '—';
-    return new Date(ts).toLocaleDateString('en-GB');
-  };
 
   const badge =
     STATUS_BADGE[contract?.status?.toLowerCase() ?? ''] ?? STATUS_BADGE.draft;
@@ -888,10 +885,7 @@ export default function ContractDetailsPage() {
                                     <span className="text-[14px] leading-5 text-muted">
                                       {t('dataContractDetails.released') ||
                                         'Released'}
-                                      :{' '}
-                                      {new Date(
-                                        version.last_modified
-                                      ).toLocaleString('en-GB')}
+                                      : {formatDateTime(version.last_modified)}
                                     </span>
                                   </div>
                                   <span className="text-[14px] font-medium leading-5 text-ink">
@@ -1191,11 +1185,7 @@ export default function ContractDetailsPage() {
                                             className="px-4 py-3 text-[12px] text-muted whitespace-nowrap"
                                             style={{ minWidth: 100 }}
                                           >
-                                            {product.last_update
-                                              ? new Date(
-                                                  product.last_update
-                                                ).toLocaleDateString('en-GB')
-                                              : '—'}
+                                            {formatDate(product.last_update)}
                                           </td>
                                           {/* Version badge */}
                                           <td

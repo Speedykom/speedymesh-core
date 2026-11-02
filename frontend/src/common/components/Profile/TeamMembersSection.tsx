@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useDateFormat } from '@/common/hooks/use-date-format';
 import { Users, Shield } from 'lucide-react';
 import { useProfileTeam } from './useProfileTeam';
 import { Status } from '../ui/Status';
@@ -15,6 +16,7 @@ const PAGE_SIZE = 5;
  */
 const TeamMembersSection = () => {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const [page, setPage] = useState(1);
   const { teamData } = useProfileTeam();
 
@@ -46,9 +48,6 @@ const TeamMembersSection = () => {
     if (!member.emailVerified) return 'pending';
     return 'active';
   };
-
-  const formatDate = (timestamp: number) =>
-    new Date(timestamp).toISOString().split('T')[0];
 
   if (members.length === 0) return null;
 

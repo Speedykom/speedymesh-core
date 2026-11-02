@@ -2,6 +2,7 @@ import type { DataProduct } from '@/modules/data-product/interface';
 import { useGetDataContractQuery } from '@/modules/data-contract/data-contract';
 import type { DataContract } from '@/modules/data-contract/interface';
 import { useTranslation } from 'react-i18next';
+import { useDateFormat } from '@/common/hooks/use-date-format';
 import { Share2, Info } from 'lucide-react';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { Status } from '@/common/components/ui/Status';
@@ -70,6 +71,7 @@ function FieldTable({
 
 function ContractPortCard({ contractId }: { contractId: string }) {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const {
     data: contract,
     isLoading,
@@ -146,13 +148,7 @@ function ContractPortCard({ contractId }: { contractId: string }) {
     ? (rawSchema[0] as DataContract['schema'] | undefined)
     : rawSchema;
 
-  const createdDate = contractCreatedTs
-    ? new Date(contractCreatedTs).toLocaleDateString(undefined, {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      })
-    : '—';
+  const createdDate = formatDate(contractCreatedTs);
 
   const hasDescription =
     description?.purpose || description?.usage || description?.limitations;

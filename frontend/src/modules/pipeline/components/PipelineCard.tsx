@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useDateFormat } from '@/common/hooks/use-date-format';
 import { useRouter } from 'next/router';
 import {
   ExternalLink,
@@ -26,8 +27,8 @@ interface PipelineCardProps {
   variant?: 'grid' | 'list';
 }
 
-const formatDate = (ts: string) => ts.split('T')[0];
-const formatTime = (ts: string) => ts.split('T')[1]?.split('.')[0];
+// Pipelines report their creation time in UTC, sometimes without a zone mark.
+const asUtc = (ts: string) => (/(Z|[+-]\d\d:?\d\d)$/i.test(ts) ? ts : `${ts}Z`);
 
 export default function PipelineCard({
   name,
@@ -41,6 +42,7 @@ export default function PipelineCard({
   variant = 'grid',
 }: PipelineCardProps) {
   const { t } = useTranslation();
+  const { formatDate, formatTime } = useDateFormat();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -132,8 +134,11 @@ export default function PipelineCard({
 
   const metadata = created
     ? [
-        { label: t('dataContract.creationDate'), value: formatDate(created) },
-        { label: t('common.at'), value: `${formatTime(created)} UTC` },
+        {
+          label: t('dataContract.creationDate'),
+          value: formatDate(asUtc(created)),
+        },
+        { label: t('common.at'), value: formatTime(asUtc(created)) },
       ]
     : [];
 

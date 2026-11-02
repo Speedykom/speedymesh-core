@@ -5,6 +5,7 @@ import {
   useRevokeAccessMutation,
 } from '@/modules/data-product/data-product';
 import { useTranslation } from 'react-i18next';
+import { useDateFormat } from '@/common/hooks/use-date-format';
 import { motion } from 'framer-motion';
 import { Status } from '@/common/components/ui/Status';
 import { Users, AlertTriangle } from 'lucide-react';
@@ -21,17 +22,9 @@ interface AccessRequestHistoryItem {
   access_scope: string;
 }
 
-function formatDate(dateStr: string) {
-  if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-}
-
 export default function AccessHistoryTable({ dpId }: { dpId: string }) {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const { data, isLoading, refetch } = useGetAccessHistoryQuery(dpId, {
     refetchOnMountOrArgChange: true,
   });

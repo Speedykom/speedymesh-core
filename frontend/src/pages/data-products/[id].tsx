@@ -26,6 +26,7 @@ import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/modules/data-product/components/DataProductsView/GeneralDataProductsTab';
 import { useTranslation } from 'react-i18next';
+import { useDateFormat } from '@/common/hooks/use-date-format';
 import { RequestAccessModal } from '@/modules/data-product/components/RequestAccessModal';
 import GovernanceDataProductsTab from '@/modules/data-product/components/DataProductsView/GovernanceDataProductsTab';
 import InputPorts from '@/modules/data-product/components/DataProductsView/InputPorts';
@@ -437,6 +438,7 @@ export default function DataProductDetailsPage() {
   const { id } = router.query;
   const [activeTab, setActiveTab] = useState<TabId>('general');
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const [isAccessManagementDialogOpen, setIsAccessManagementDialogOpen] =
     useState<boolean>(false);
   const [isShareUIVisible, setIsShareUIVisible] = useState<boolean>(false);
@@ -485,7 +487,7 @@ export default function DataProductDetailsPage() {
   const formattedNextExecution =
     dagData?.next_dagrun === null || dagData?.next_dagrun === undefined
       ? t('dataProductDetails.nextExecutionOnceText')
-      : new Date(dagData.next_dagrun).toLocaleDateString();
+      : formatDate(dagData.next_dagrun);
 
   const {
     isLoading: rolesLoading,

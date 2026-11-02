@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { useDateFormat } from '@/common/hooks/use-date-format';
 import type { TFunction } from 'i18next';
 import { TfiReload } from 'react-icons/tfi';
 import {
@@ -62,17 +63,6 @@ const formatDuration = (
         ? `${mins}m ${secs}s`
         : `${totalSecs}s`;
   return state === 'running' ? `${str} ${t('dataProductExecution.live')}` : str;
-};
-
-const formatDateTime = (dateStr?: string) => {
-  if (!dateStr) return '—';
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return '—';
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-    d.getDate()
-  ).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(
-    d.getMinutes()
-  ).padStart(2, '0')}`;
 };
 
 const formatRelativeTime = (t: TFunction, dateStr?: string | null): string => {
@@ -200,6 +190,7 @@ function ExecutionRow({
   cancellingId: string | null;
 }) {
   const { t } = useTranslation();
+  const { formatDateTime } = useDateFormat();
   const [expanded, setExpanded] = useState(false);
   const [openLogsTaskId, setOpenLogsTaskId] = useState<string | null>(null);
   const duration = formatDuration(t, run.start_date, run.end_date, run.state);
@@ -404,6 +395,7 @@ const FILTERS: StateFilter[] = [
 
 function ExecutionHistory({ dagId }: { dagId: string }) {
   const { t } = useTranslation();
+  const { formatDate, formatDateTime } = useDateFormat();
 
   const [page, setPage] = useState(1);
   const [stateFilter, setStateFilter] = useState<StateFilter>('all');
@@ -442,13 +434,7 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
     : null;
   const notYetStarted =
     !!startDate && !isNaN(startDate.getTime()) && startDate > new Date();
-  const startDateLabel = notYetStarted
-    ? startDate!.toLocaleDateString(undefined, {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      })
-    : null;
+  const startDateLabel = notYetStarted ? formatDate(startDate) : null;
   const notYetStartedMessage = startDateLabel
     ? t('dataProductExecution.notYetStartedBanner', { date: startDateLabel }) ||
       `This data product's first run is scheduled for ${startDateLabel}. It can't be run before then.`

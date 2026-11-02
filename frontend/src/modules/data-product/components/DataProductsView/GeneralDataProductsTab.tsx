@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { useDateFormat } from '@/common/hooks/use-date-format';
 import { useCallback, useEffect } from 'react';
 import type { DataProduct, Tag } from '@/modules/data-product/interface';
 import { useGetDagByIdQuery } from '@/modules/process/process';
@@ -30,6 +31,7 @@ export default function GeneralDataProducts({
   dataProduct,
 }: GeneralDataProductsProps) {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const currentUser = useSelector(selectCurrentUser);
   const dispatch = useDispatch();
   const {
@@ -83,12 +85,8 @@ export default function GeneralDataProducts({
     dataProduct.tags.includes(tag.id)
   );
 
-  const formattedLastUpdate = dataProduct.last_update
-    ? new Date(dataProduct.last_update).toLocaleDateString('en-GB')
-    : '—';
-  const formattedCreatedAt = dataProduct.creation_date
-    ? new Date(dataProduct.creation_date).toLocaleDateString('en-GB')
-    : '—';
+  const formattedLastUpdate = formatDate(dataProduct.last_update);
+  const formattedCreatedAt = formatDate(dataProduct.creation_date);
 
   const { data: hasDataResp } = useGetDataProductHasDataQuery(
     { dataProductId: dataProduct.id },

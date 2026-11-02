@@ -16,6 +16,7 @@ import {
   useRevokeExposureMutation,
 } from '@/modules/data-product/data-product';
 import { useTranslation } from 'react-i18next';
+import { useDateFormat } from '@/common/hooks/use-date-format';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
@@ -43,6 +44,7 @@ export default function ShareDataProductModal({
   dataProductId,
 }: ShareDataProductModalProps) {
   const { t } = useTranslation();
+  const { formatDateTime: formatDate } = useDateFormat();
   const [selectedDuration, setSelectedDuration] = useState('24h');
   const [exposureName, setExposureName] = useState('');
   const [copied, setCopied] = useState(false);
@@ -170,10 +172,6 @@ export default function ShareDataProductModal({
     } catch (err: any) {
       setError(parseApiError(err));
     }
-  };
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleString();
   };
 
   const isExpired = existingExposure?.is_expired || false;

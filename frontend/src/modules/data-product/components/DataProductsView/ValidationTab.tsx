@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useDateFormat } from '@/common/hooks/use-date-format';
 import {
   AlertCircle,
   CheckCircle2,
@@ -34,12 +35,6 @@ import Button from '@/common/components/ui/Button';
 interface QualityTabProps {
   dataProductId: string;
 }
-
-const formatDateTime = (iso: string) => {
-  const date = new Date(iso);
-  if (isNaN(date.getTime())) return '—';
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-};
 
 type DisplayStatus = ValidationStatus | 'pending';
 
@@ -340,6 +335,7 @@ function ValidationLogsPanel({ logs }: { logs: unknown }) {
 
 function HistoryRow({ entry }: { entry: ValidationResult }) {
   const { t } = useTranslation();
+  const { formatDateTime } = useDateFormat();
   const [open, setOpen] = useState(false);
   const [logsOpen, setLogsOpen] = useState(false);
   const hasFullDetails = entry.detailLevel === 'full';
@@ -398,6 +394,7 @@ function HistoryRow({ entry }: { entry: ValidationResult }) {
 
 export default function QualityTab({ dataProductId }: QualityTabProps) {
   const { t } = useTranslation();
+  const { formatDateTime } = useDateFormat();
   const [historyOpen, setHistoryOpen] = useState(false);
   const [showLatestLogs, setShowLatestLogs] = useState(false);
 

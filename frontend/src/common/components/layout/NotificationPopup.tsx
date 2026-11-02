@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, X, Bell } from 'lucide-react';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
+import { useDateFormat } from '@/common/hooks/use-date-format';
 import {
   useMarkReadMutation,
   useMarkAllReadMutation,
@@ -36,6 +37,7 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
   notifications,
 }) => {
   const { t, i18n } = useTranslation();
+  const { formatDate: formatShortDate } = useDateFormat();
   const router = useRouter();
   const [markRead] = useMarkReadMutation();
   const [markAllRead] = useMarkAllReadMutation();
@@ -96,7 +98,7 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
     } else if (days < 7) {
       return t('notifications.daysAgo', { count: days });
     } else {
-      return date.toLocaleDateString();
+      return formatShortDate(dateString);
     }
   };
 

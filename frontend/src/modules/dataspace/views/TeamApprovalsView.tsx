@@ -5,7 +5,11 @@ import PageHeading from '@/common/components/ui/PageHeading';
 import type { Column } from '@/common/components/ui/EntityTable';
 import Button from '@/common/components/ui/Button';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
-import { formatDateTime, formatRelativeTime } from '@/common/utils/datetime';
+import {
+  dateLocale as toDateLocale,
+  formatDateTime,
+  formatRelativeTime,
+} from '@/common/utils/datetime';
 import { useCurrentUserId } from '../hooks';
 import { canReviewSubmission, isOwnSubmission } from '../roles';
 import {
@@ -54,7 +58,7 @@ interface Notice {
 
 export default function TeamApprovalsView() {
   const { t, i18n } = useTranslation();
-  const dateLocale = i18n.language === 'fr' ? 'fr-FR' : 'en-GB';
+  const dateLocale = toDateLocale(i18n.language);
   const currentUserId = useCurrentUserId();
   const tabs = useReviewTabsState('team');
   const waitingQuery = useTeamReviewHistoryQuery(tabs.waiting.args);

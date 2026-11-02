@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useDateFormat } from '@/common/hooks/use-date-format';
 import { useRouter } from 'next/router';
 import { useSelector, useDispatch } from 'react-redux';
 import {
@@ -1131,6 +1132,7 @@ type InvitationRow = {
 
 function buildInvitationColumns(
   t: (k: string, o?: any) => string,
+  formatDate: (value: string) => string,
   onAction: {
     resend: (id: string) => void;
     cancel: (id: string) => void;
@@ -1189,7 +1191,7 @@ function buildInvitationColumns(
       widthClass: 'w-[13%]',
       render: (inv) => (
         <span className="text-[13.5px] text-gray-500">
-          {new Date(inv.created_at).toLocaleDateString()}
+          {formatDate(inv.created_at)}
         </span>
       ),
     },
@@ -1199,7 +1201,7 @@ function buildInvitationColumns(
       widthClass: 'w-[13%]',
       render: (inv) => (
         <span className="text-[13.5px] text-gray-500">
-          {new Date(inv.expires_at).toLocaleDateString()}
+          {formatDate(inv.expires_at)}
         </span>
       ),
     },
@@ -1252,6 +1254,7 @@ function buildInvitationColumns(
 
 export default function AccountsPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const router = useRouter();
   const dispatch = useDispatch();
   const tourWantsInvite = useSelector(selectTourModalRequest) === 'invite-user';
@@ -1548,11 +1551,11 @@ export default function AccountsPage() {
 
   const invitationColumns = useMemo(
     () =>
-      buildInvitationColumns(t, {
+      buildInvitationColumns(t, formatDate, {
         resend: (id) => resendInvitation(id),
         cancel: (id) => cancelInvitation(id),
       }),
-    [t, resendInvitation, cancelInvitation]
+    [t, formatDate, resendInvitation, cancelInvitation]
   );
 
   const canAccessAccounts = [

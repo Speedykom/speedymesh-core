@@ -212,6 +212,7 @@ export function TeamPublicationReviewModal({
               <dd className="text-gray-800">
                 <ReviewerLabel
                   userId={publication.submittedById}
+                  name={publication.submittedByName}
                   currentUserId={currentUserId}
                 />
               </dd>

@@ -13,8 +13,7 @@ interface StageDecisionDetailsProps {
 }
 
 // A decision already taken, read only: outcome, reason, who, when, and the
-// revision it applies to. Who is a user ID (ADR §4); there are no display
-// names on the review rows yet.
+// revision it applies to.
 export function StageDecisionDetails({
   title,
   decision,
@@ -54,6 +53,7 @@ export function StageDecisionDetails({
           <dd className="text-gray-800">
             <ReviewerLabel
               userId={decision.decidedById}
+              name={decision.decidedByName}
               currentUserId={currentUserId}
             />
           </dd>

@@ -2,19 +2,25 @@ import { useTranslation } from 'react-i18next';
 
 interface ReviewerLabelProps {
   userId: string;
+  name: string | null;
   currentUserId: string | undefined;
 }
 
-// The review API names people by user ID only. The viewer reads as "You";
-// anyone else shows their ID until the API carries a display name.
-export function ReviewerLabel({ userId, currentUserId }: ReviewerLabelProps) {
+// Who someone is on the review screens. The viewer reads as "You", matched by
+// user ID, never by name (ADR §4); anyone else shows their name, or "Unknown
+// user" when the API has none. The ID stays in the tooltip for support.
+export function ReviewerLabel({
+  userId,
+  name,
+  currentUserId,
+}: ReviewerLabelProps) {
   const { t } = useTranslation();
   if (currentUserId && userId === currentUserId) {
     return <span>{t('dataspace.review.you')}</span>;
   }
   return (
-    <span className="font-mono text-[12px] break-all" title={userId}>
-      {userId}
+    <span className="break-words" title={userId || undefined}>
+      {name || t('dataspace.review.unknownUser')}
     </span>
   );
 }

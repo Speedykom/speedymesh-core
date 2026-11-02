@@ -224,6 +224,7 @@ export default function TeamApprovalsView() {
         <div className="text-[13px] text-gray-700 min-w-0">
           <ReviewerLabel
             userId={row.submittedById}
+            name={row.submittedByName}
             currentUserId={currentUserId}
           />
           {row.status === 'pending_team_review' &&

@@ -1996,6 +1996,7 @@
       "table": {
         "publication": "Publication",
         "dataspace": "Dataspace",
+        "draftedBy": "Rédigée par",
         "submitted": "Soumis le",
         "actions": "Actions",
         "teamReview": "Examen d'équipe",
@@ -2022,10 +2023,13 @@
       "detailModal": {
         "selfForwardedTitle": "Vous avez pris la décision d'équipe sur cette publication",
         "selfForwardedDescription": "Quelqu'un d'autre dans votre organisation doit prendre la décision de l'organisation. Vous ne pouvez pas décider les deux étapes d'une même révision.",
+        "selfDraftedTitle": "Vous avez rédigé cette publication",
+        "selfDraftedDescription": "Vous ne pouvez pas approuver votre propre publication. Vous pouvez la consulter ici, mais quelqu'un d'autre dans votre organisation doit la décider.",
         "rejectButton": "Rejeter",
         "approveButton": "Approuver la publication",
         "closeButton": "Fermer",
         "dataspaceLabel": "Dataspace",
+        "draftedByLabel": "Rédigée par",
         "submittedLabel": "Soumise",
         "policyTemplateLabel": "Modèle de politique",
         "teamApprovedTitle": "Approuvée par l'équipe",
@@ -2052,6 +2056,7 @@
         "submitting": "Envoi en cours…"
       },
       "ownTeamDecisionNote": "Vous avez pris la décision d'équipe",
+      "ownDraftNote": "Vous en êtes le rédacteur",
       "teamReview": {
         "approved": "Approuvée par l'équipe",
         "skipped": "Pas d'examen d'équipe",
@@ -2228,6 +2233,7 @@
     },
     "review": {
       "you": "Vous",
+      "unknownUser": "Utilisateur inconnu",
       "customPolicy": "Règles personnalisées",
       "noPolicyRules": "Aucune règle de politique enregistrée pour cette publication.",
       "noSearchResults": {

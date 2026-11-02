@@ -15,9 +15,45 @@ from dataspace.policy_rules import (
     RULE_TYPE_CHOICES,
     normalize_rule_type,
 )
+from users.display_names import display_names
 
 from .dataspaces import is_known_dataspace
 from .models import PublicationApprovalDecision
+
+# Serializer context key for the display name of each user id the review rows
+# show, loaded in one query per response by ``display_names_context``.
+_DISPLAY_NAMES_CONTEXT = "display_names"
+
+_DISPLAY_NAME_HELP = (
+    "{who}'s name, for showing only, or null when they are not in the user directory "
+    "(not synced yet, or removed). Self-checks compare `{id_field}`, never this (ADR §4)."
+)
+
+
+def display_names_context(publications):
+    """Serializer context naming the drafter and every reviewer on ``publications``.
+
+    Reads the decisions ``with_review_decisions`` prefetched, so a list costs
+    one query for the names, however many rows.
+    """
+    user_ids = set()
+    for publication in publications:
+        user_ids.add(publication.published_by_keycloak_id)
+        for decision in getattr(publication, _REVIEW_DECISIONS_ATTR, None) or ():
+            user_ids.add(decision.decided_by_keycloak_user_id)
+    return {_DISPLAY_NAMES_CONTEXT: display_names(user_ids)}
+
+
+def _display_name(context, user_id):
+    """``user_id``'s display name from the context, or looked up on its own.
+
+    Lists pass ``display_names_context``; a single publication, such as a
+    decide answer, falls back to one lookup.
+    """
+    names = context.get(_DISPLAY_NAMES_CONTEXT)
+    if names is None:
+        names = display_names([user_id])
+    return names.get(user_id)
 
 
 class _DataProductSummarySerializer(serializers.Serializer):
@@ -36,10 +72,17 @@ class _TeamDecisionSerializer(serializers.ModelSerializer):
     reviewer only, so this serializer is used on the organization side alone
     (SPEED-1274)."""
 
+    decided_by_display_name = serializers.SerializerMethodField(
+        help_text=_DISPLAY_NAME_HELP.format(who="The team reviewer", id_field="decided_by_keycloak_user_id")
+    )
+
     class Meta:
         model = PublicationApprovalDecision
-        fields = ["decided_by_keycloak_user_id", "decided_at", "comment"]
+        fields = ["decided_by_keycloak_user_id", "decided_by_display_name", "decided_at", "comment"]
         read_only_fields = fields
+
+    def get_decided_by_display_name(self, decision):
+        return _display_name(self.context, decision.decided_by_keycloak_user_id)
 
 
 # Attribute the review queries prefetch every decision into, newest first, so
@@ -90,6 +133,14 @@ class PendingPublicationSerializer(serializers.ModelSerializer):
 
     data_product = _DataProductSummarySerializer(read_only=True)
     sovereign_tenant = _SovereignTenantSummarySerializer(read_only=True)
+    drafted_by_keycloak_user_id = serializers.CharField(
+        source="published_by_keycloak_id",
+        read_only=True,
+        help_text="The drafter's user id, blank for a publication made before drafting recorded it.",
+    )
+    drafted_by_display_name = serializers.SerializerMethodField(
+        help_text=_DISPLAY_NAME_HELP.format(who="The drafter", id_field="drafted_by_keycloak_user_id")
+    )
     team_decision = serializers.SerializerMethodField(
         help_text=(
             "The team reviewer's decision on this revision (who, when and the comment left for "
@@ -113,13 +164,18 @@ class PendingPublicationSerializer(serializers.ModelSerializer):
             "manual_review_required",
             "sovereign_tenant",
             "policy_template_ref",
+            "drafted_by_keycloak_user_id",
+            "drafted_by_display_name",
             "team_decision",
         ]
         read_only_fields = fields
 
+    def get_drafted_by_display_name(self, publication):
+        return _display_name(self.context, publication.published_by_keycloak_id)
+
     def get_team_decision(self, publication):
         decision = latest_team_decision(publication)
-        return _TeamDecisionSerializer(decision).data if decision is not None else None
+        return _TeamDecisionSerializer(decision, context=self.context).data if decision is not None else None
 
 
 class DecidedPublicationSerializer(PendingPublicationSerializer):
@@ -653,7 +709,7 @@ class TeamReviewPublicationSerializer(serializers.ModelSerializer):
 
     Carries what the reviewer needs to judge it: the drafter's user id (so a
     client can tell a publication the reviewer drafted, which they cannot
-    decide; their own submissions normally skip team review), the
+    decide; their own submissions normally skip team review) and name, the
     revision, the structured rules with their ids and authors, and the metadata.
     The team reviewer sees the rules but never edits them (ADR §3).
     """
@@ -661,6 +717,9 @@ class TeamReviewPublicationSerializer(serializers.ModelSerializer):
     data_product = _DataProductSummarySerializer(read_only=True)
     sovereign_tenant = _SovereignTenantSummarySerializer(read_only=True)
     drafted_by_keycloak_user_id = serializers.CharField(source="published_by_keycloak_id", read_only=True)
+    drafted_by_display_name = serializers.SerializerMethodField(
+        help_text=_DISPLAY_NAME_HELP.format(who="The drafter", id_field="drafted_by_keycloak_user_id")
+    )
 
     class Meta:
         model = DataspacePublication
@@ -677,10 +736,14 @@ class TeamReviewPublicationSerializer(serializers.ModelSerializer):
             "policy_template_ref",
             "manual_review_required",
             "drafted_by_keycloak_user_id",
+            "drafted_by_display_name",
             "published_at",
             "sovereign_tenant",
         ]
         read_only_fields = fields
+
+    def get_drafted_by_display_name(self, publication):
+        return _display_name(self.context, publication.published_by_keycloak_id)
 
 
 class RevokeResponseSerializer(serializers.Serializer):
@@ -964,10 +1027,24 @@ class _StageDecisionSerializer(serializers.ModelSerializer):
     comment is for the organization reviewer only, which ``_TeamDecisionSerializer``
     carries on the organization side (SPEED-1274)."""
 
+    decided_by_display_name = serializers.SerializerMethodField(
+        help_text=_DISPLAY_NAME_HELP.format(who="The reviewer", id_field="decided_by_keycloak_user_id")
+    )
+
     class Meta:
         model = PublicationApprovalDecision
-        fields = ["decision", "reason", "publication_revision", "decided_by_keycloak_user_id", "decided_at"]
+        fields = [
+            "decision",
+            "reason",
+            "publication_revision",
+            "decided_by_keycloak_user_id",
+            "decided_by_display_name",
+            "decided_at",
+        ]
         read_only_fields = fields
+
+    def get_decided_by_display_name(self, decision):
+        return _display_name(self.context, decision.decided_by_keycloak_user_id)
 
 
 class TeamReviewHistorySerializer(TeamReviewPublicationSerializer):
@@ -988,7 +1065,7 @@ class TeamReviewHistorySerializer(TeamReviewPublicationSerializer):
 
     def get_team_decision(self, publication):
         decision = latest_decision_at_stage(publication, PublicationApprovalDecision.Stage.TEAM)
-        return _StageDecisionSerializer(decision).data if decision is not None else None
+        return _StageDecisionSerializer(decision, context=self.context).data if decision is not None else None
 
 
 class ApprovalHistorySerializer(PendingPublicationSerializer):
@@ -1019,7 +1096,7 @@ class ApprovalHistorySerializer(PendingPublicationSerializer):
 
     def get_organization_decision(self, publication):
         decision = self._organization_decision(publication)
-        return _StageDecisionSerializer(decision).data if decision is not None else None
+        return _StageDecisionSerializer(decision, context=self.context).data if decision is not None else None
 
     def get_team_decision(self, publication):
         if publication.status == DataspacePublication.Status.PENDING_APPROVAL:
@@ -1032,7 +1109,7 @@ class ApprovalHistorySerializer(PendingPublicationSerializer):
                 else publication.revision
             )
             decision = latest_decision_at_stage(publication, PublicationApprovalDecision.Stage.TEAM, revision=revision)
-        return _TeamDecisionSerializer(decision).data if decision is not None else None
+        return _TeamDecisionSerializer(decision, context=self.context).data if decision is not None else None
 
 
 class _ReviewHistoryPageSerializer(serializers.Serializer):

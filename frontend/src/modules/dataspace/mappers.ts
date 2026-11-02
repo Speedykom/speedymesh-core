@@ -81,6 +81,7 @@ function toStageDecision(
     reason: decision.reason,
     revision: decision.publication_revision,
     decidedById: decision.decided_by_keycloak_user_id,
+    decidedByName: decision.decided_by_display_name ?? null,
     decidedAt: decision.decided_at,
   };
 }
@@ -102,6 +103,7 @@ export function toTeamReviewItem(
     rules: (row.rules ?? []).map(toReviewedRule),
     policyTemplateRef: row.policy_template_ref,
     submittedById: row.drafted_by_keycloak_user_id,
+    submittedByName: row.drafted_by_display_name ?? null,
     submittedAt: row.published_at,
     latestDecision:
       'team_decision' in row ? toStageDecision(row.team_decision) : null,
@@ -114,6 +116,7 @@ export function toPendingApprovalItem(
   const teamDecision = row.team_decision
     ? {
         decidedById: row.team_decision.decided_by_keycloak_user_id,
+        decidedByName: row.team_decision.decided_by_display_name ?? null,
         decidedAt: row.team_decision.decided_at,
         comment: row.team_decision.comment,
       }
@@ -127,6 +130,8 @@ export function toPendingApprovalItem(
     assetId: row.asset_id,
     policyTemplateRef: row.policy_template_ref,
     revision: row.revision,
+    submittedById: row.drafted_by_keycloak_user_id ?? '',
+    submittedByName: row.drafted_by_display_name ?? null,
     submittedAt: row.published_at,
     forwardedById: teamDecision?.decidedById,
     teamDecision,

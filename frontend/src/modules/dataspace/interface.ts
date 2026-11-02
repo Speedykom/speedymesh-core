@@ -373,6 +373,7 @@ export interface ApiTeamReviewPublication {
   rules: ApiPublicationRule[];
   policy_template_ref: string;
   drafted_by_keycloak_user_id: string;
+  drafted_by_display_name: string | null;
   published_at: string;
   sovereign_tenant: ApiSovereignTenantSummary;
 }
@@ -381,6 +382,7 @@ export interface ApiTeamReviewPublication {
 // for them alone; the drafter never sees it.
 export interface ApiTeamDecision {
   decided_by_keycloak_user_id: string;
+  decided_by_display_name: string | null;
   decided_at: string;
   comment: string;
 }
@@ -402,6 +404,9 @@ export interface ApiPendingPublication {
   // The revision under review: a decision is sent back with it and only
   // applies to that version (SPEED-1285).
   revision: number;
+  // Blank for a publication made before drafting recorded the drafter.
+  drafted_by_keycloak_user_id: string;
+  drafted_by_display_name: string | null;
   team_decision: ApiTeamDecision | null;
 }
 
@@ -415,6 +420,7 @@ export interface ApiStageDecision {
   reason: string;
   publication_revision: number;
   decided_by_keycloak_user_id: string;
+  decided_by_display_name: string | null;
   decided_at: string;
 }
 
@@ -500,6 +506,7 @@ export interface StageDecisionSummary {
   revision: number;
   // User ID, never a display name (ADR §4).
   decidedById: string;
+  decidedByName: string | null;
   decidedAt: string;
 }
 
@@ -517,6 +524,7 @@ export interface TeamReviewItem {
   policyTemplateRef: string;
   // User ID, never a display name (ADR §4).
   submittedById: string;
+  submittedByName: string | null;
   submittedAt: string;
   // The team's latest decision, on whichever revision that was. Null while
   // the publication waits for its first one.
@@ -525,13 +533,12 @@ export interface TeamReviewItem {
 
 export interface TeamDecisionSummary {
   decidedById: string;
+  decidedByName: string | null;
   decidedAt: string;
   comment: string;
 }
 
-// A row in Approvals. The drafter, revision and rules aren't in the
-// pending-approvals row yet (SPEED-1285), so the drafter is unknown here and
-// only the backend can refuse them.
+// A row in Approvals.
 export interface PendingApprovalItem {
   id: number;
   status: ApiPublicationStatus;
@@ -541,6 +548,10 @@ export interface PendingApprovalItem {
   assetId: string;
   policyTemplateRef: string;
   revision: number;
+  // User ID, never a display name (ADR §4). Blank for a publication made
+  // before drafting recorded the drafter.
+  submittedById: string;
+  submittedByName: string | null;
   submittedAt: string;
   // The team reviewer who approved it, so the self-check refuses them at
   // this stage too. Undefined when team review didn't take part.

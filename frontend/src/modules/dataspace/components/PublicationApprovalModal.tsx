@@ -8,7 +8,7 @@ import Tabs from '@/common/components/ui/Tabs';
 import { formatDateTime } from '@/common/utils/datetime';
 import type { PendingApprovalItem } from '../interface';
 import { HistoryStatus } from '../review-history';
-import { isOwnForward } from '../roles';
+import { isOwnForward, isOwnSubmission } from '../roles';
 import { ReviewerLabel } from './ReviewerLabel';
 import { StageDecisionDetails } from './StageDecisionDetails';
 
@@ -16,9 +16,9 @@ interface PublicationApprovalModalProps {
   publication: PendingApprovalItem | null;
   isOpen: boolean;
   currentUserId: string | undefined;
-  // False for the reviewer who made the team decision on this revision, and
-  // for anything no longer waiting for organization review: they see it, but
-  // can't decide it (ADR §4).
+  // False for the drafter, for the reviewer who made the team decision on
+  // this revision, and for anything no longer waiting for organization
+  // review: they see it, but can't decide it (ADR §4).
   canDecide: boolean;
   onClose: () => void;
   onApprove: () => void;
@@ -110,6 +110,17 @@ export function PublicationApprovalModal({
     >
       {publication && (
         <div className="space-y-5">
+          {isPending && isOwnSubmission(publication, currentUserId) && (
+            <NotificationBanner
+              variant="warning"
+              icon={AlertTriangle}
+              title={t('dataspace.approvals.detailModal.selfDraftedTitle')}
+              description={t(
+                'dataspace.approvals.detailModal.selfDraftedDescription'
+              )}
+            />
+          )}
+
           {isPending && isOwnForward(publication, currentUserId) && (
             <NotificationBanner
               variant="warning"
@@ -127,6 +138,18 @@ export function PublicationApprovalModal({
                 {t('dataspace.approvals.detailModal.dataspaceLabel')}
               </dt>
               <dd className="text-gray-800">{publication.dataspaceId}</dd>
+            </div>
+            <div>
+              <dt className="text-[12px] font-medium text-gray-500 mb-0.5">
+                {t('dataspace.approvals.detailModal.draftedByLabel')}
+              </dt>
+              <dd className="text-gray-800">
+                <ReviewerLabel
+                  userId={publication.submittedById}
+                  name={publication.submittedByName}
+                  currentUserId={currentUserId}
+                />
+              </dd>
             </div>
             <div>
               <dt className="text-[12px] font-medium text-gray-500 mb-0.5">
@@ -179,6 +202,7 @@ export function PublicationApprovalModal({
                   {t('dataspace.approvals.detailModal.teamApprovedBy')}{' '}
                   <ReviewerLabel
                     userId={teamDecision.decidedById}
+                    name={teamDecision.decidedByName}
                     currentUserId={currentUserId}
                   />{' '}
                   · {formatDateTime(teamDecision.decidedAt, dateLocale)}

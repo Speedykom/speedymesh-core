@@ -107,8 +107,8 @@ export const DATASPACE_TEAM_REVIEW_ROLES = ['team_admin'];
 // isOwnForward are false, and canReviewSubmission is false too: nobody may
 // decide anything until we know who they are.
 interface ReviewedSubmission {
-  // Unknown at the organization stage until the pending-approvals row
-  // carries the drafter (SPEED-1285); the backend refuses them regardless.
+  // Blank for a publication made before drafting recorded the drafter; the
+  // backend refuses the drafter regardless.
   submittedById?: string;
   // Only set once a team reviewer has forwarded it to the organization stage.
   forwardedById?: string;

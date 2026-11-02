@@ -8,7 +8,7 @@ import Button from '@/common/components/ui/Button';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { formatDateTime, formatRelativeTime } from '@/common/utils/datetime';
 import { useCurrentUserId } from '../hooks';
-import { canReviewSubmission, isOwnForward } from '../roles';
+import { canReviewSubmission, isOwnForward, isOwnSubmission } from '../roles';
 import {
   useApprovalHistoryQuery,
   useDecideApprovalMutation,
@@ -73,8 +73,7 @@ export default function ApprovalsView() {
 
   // Only what is waiting for organization review can be decided, and the
   // organization reviewer is neither the drafter nor the team reviewer of
-  // this revision (ADR §4), compared by user ID. The row doesn't carry the
-  // drafter yet (SPEED-1285), so only the backend can refuse them (403).
+  // this revision (ADR §4), compared by user ID.
   const canDecide = (row: PendingApprovalItem | null) =>
     row?.status === 'pending_approval' &&
     canReviewSubmission(row, currentUserId);
@@ -153,7 +152,7 @@ export default function ApprovalsView() {
     {
       key: 'name',
       header: t('dataspace.approvals.table.publication'),
-      widthClass: 'w-[18%]',
+      widthClass: 'w-[15%]',
       mobilePrimary: true,
       render: (row) => (
         <p className="text-[13.5px] font-medium text-gray-800 truncate">
@@ -164,15 +163,35 @@ export default function ApprovalsView() {
     {
       key: 'dataspace',
       header: t('dataspace.approvals.table.dataspace'),
-      widthClass: 'w-[11%]',
+      widthClass: 'w-[10%]',
       render: (row) => (
         <span className="text-[13px] text-gray-700">{row.dataspaceId}</span>
       ),
     },
     {
+      key: 'draftedBy',
+      header: t('dataspace.approvals.table.draftedBy'),
+      widthClass: 'w-[12%]',
+      render: (row) => (
+        <div className="text-[13px] text-gray-700 min-w-0">
+          <ReviewerLabel
+            userId={row.submittedById}
+            name={row.submittedByName}
+            currentUserId={currentUserId}
+          />
+          {row.status === 'pending_approval' &&
+            isOwnSubmission(row, currentUserId) && (
+              <span className="block text-[11.5px] text-gray-400">
+                {t('dataspace.approvals.ownDraftNote')}
+              </span>
+            )}
+        </div>
+      ),
+    },
+    {
       key: 'teamReview',
       header: t('dataspace.approvals.table.teamReview'),
-      widthClass: 'w-[17%]',
+      widthClass: 'w-[15%]',
       render: (row) =>
         row.teamDecision ? (
           <div className="text-[13px] text-gray-700 min-w-0 space-y-1">
@@ -183,6 +202,7 @@ export default function ApprovalsView() {
             <span className="block text-[11.5px] text-gray-500">
               <ReviewerLabel
                 userId={row.teamDecision.decidedById}
+                name={row.teamDecision.decidedByName}
                 currentUserId={currentUserId}
               />{' '}
               · {formatRelativeTime(row.teamDecision.decidedAt, dateLocale)}
@@ -203,7 +223,7 @@ export default function ApprovalsView() {
     {
       key: 'status',
       header: t('dataspace.approvals.table.status'),
-      widthClass: 'w-[15%]',
+      widthClass: 'w-[13%]',
       render: (row) => (
         <HistoryStatus stage="organization" status={row.status} />
       ),
@@ -211,7 +231,7 @@ export default function ApprovalsView() {
     {
       key: 'policy',
       header: t('dataspace.approvals.table.policyTemplate'),
-      widthClass: 'w-[13%]',
+      widthClass: 'w-[11%]',
       render: (row) => (
         <span className="text-[13px] text-gray-700">
           {row.policyTemplateRef || t('dataspace.review.customPolicy')}
@@ -221,7 +241,7 @@ export default function ApprovalsView() {
     {
       key: 'submitted',
       header: t('dataspace.approvals.table.submitted'),
-      widthClass: 'w-[14%]',
+      widthClass: 'w-[12%]',
       render: (row) => (
         <div className="text-[13px] text-gray-700">
           {formatDateTime(row.submittedAt, dateLocale)}

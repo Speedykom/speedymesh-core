@@ -82,6 +82,7 @@ from .serializers import (
     TeamReviewPublicationSerializer,
     TeamReviewSettingUpdateSerializer,
     _PublishableProductSerializer,
+    display_names_context,
     with_review_decisions,
 )
 from .team_review import team_review_enabled
@@ -239,17 +240,21 @@ class PendingApprovalsView(APIView):
         if refusal is not None:
             return refusal
 
-        publications = with_review_decisions(
-            IsTenantDataspaceManager.scope_to_caller_tenants(
-                request,
-                DataspacePublication.objects.filter(status=DataspacePublication.Status.PENDING_APPROVAL),
+        publications = list(
+            with_review_decisions(
+                IsTenantDataspaceManager.scope_to_caller_tenants(
+                    request,
+                    DataspacePublication.objects.filter(status=DataspacePublication.Status.PENDING_APPROVAL),
+                )
+                .filter(SovereignTenant.takes_part_q("sovereign_tenant"))
+                .select_related("data_product", "sovereign_tenant")
+                .distinct()
             )
-            .filter(SovereignTenant.takes_part_q("sovereign_tenant"))
-            .select_related("data_product", "sovereign_tenant")
-            .distinct()
         )
 
-        return Response(PendingPublicationSerializer(publications, many=True).data)
+        return Response(
+            PendingPublicationSerializer(publications, many=True, context=display_names_context(publications)).data
+        )
 
 
 class DecideApprovalView(APIView):
@@ -2353,7 +2358,7 @@ class TeamReviewsView(APIView):
         operation_description=(
             "Returns the publications in `pending_team_review`, in the caller's tenant, whose "
             "data product belongs to a team the caller is the recorded `team_admin` of. Each row "
-            "carries the drafter's user id, the revision, the rules (with their ids and authors) "
+            "carries the drafter's user id and display name, the revision, the rules (with their ids and authors) "
             "and the metadata. The caller is the team admin recorded on the team's group; "
             "`organization_admin` of the parent organization does not count. The caller's own "
             "submissions normally skip team review and go straight to `pending_approval`; one "
@@ -2389,7 +2394,7 @@ class TeamReviewsView(APIView):
             if administered[team_id]:
                 rows.append(publication)
 
-        return Response(TeamReviewPublicationSerializer(rows, many=True).data)
+        return Response(TeamReviewPublicationSerializer(rows, many=True, context=display_names_context(rows)).data)
 
 
 class DecideTeamReviewView(APIView):
@@ -3686,7 +3691,9 @@ def _history_page(request, publications, *, statuses, pending_status, serializer
 
     paginator = ReviewHistoryPagination()
     page = paginator.paginate_queryset(publications, request, view=view)
-    return paginator.get_history_response(serializer_class(page, many=True).data, status_counts)
+    return paginator.get_history_response(
+        serializer_class(page, many=True, context=display_names_context(page)).data, status_counts
+    )
 
 
 def _decided_at_stage(stage):

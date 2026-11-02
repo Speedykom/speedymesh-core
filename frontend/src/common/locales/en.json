@@ -1996,6 +1996,7 @@
       "table": {
         "publication": "Publication",
         "dataspace": "Dataspace",
+        "draftedBy": "Drafted by",
         "submitted": "Submitted",
         "actions": "Actions",
         "teamReview": "Team review",
@@ -2022,10 +2023,13 @@
       "detailModal": {
         "selfForwardedTitle": "You made the team decision on this publication",
         "selfForwardedDescription": "Someone else in your organization has to make the organization decision. You can't decide both stages of the same revision.",
+        "selfDraftedTitle": "You drafted this publication",
+        "selfDraftedDescription": "You can't approve your own publication. You can see it here, but someone else in your organization has to decide it.",
         "rejectButton": "Reject",
         "approveButton": "Approve publication",
         "closeButton": "Close",
         "dataspaceLabel": "Dataspace",
+        "draftedByLabel": "Drafted by",
         "submittedLabel": "Submitted",
         "policyTemplateLabel": "Policy template",
         "teamApprovedTitle": "Approved by the team",
@@ -2052,6 +2056,7 @@
         "submitting": "Submitting…"
       },
       "ownTeamDecisionNote": "You made the team decision",
+      "ownDraftNote": "You drafted this",
       "teamReview": {
         "approved": "Approved by the team",
         "skipped": "No team review",
@@ -2228,6 +2233,7 @@
     },
     "review": {
       "you": "You",
+      "unknownUser": "Unknown user",
       "customPolicy": "Custom rules",
       "noPolicyRules": "No policy rules recorded for this publication.",
       "noSearchResults": {

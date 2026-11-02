@@ -6,13 +6,13 @@ import type { Description, TeamMember } from '../interface';
 import { useSelector } from 'react-redux';
 import { selectCurrentUserId } from '@/modules/auth/auth';
 import { useListDataProductsQuery } from '@/modules/data-product/data-product';
-import { Eye, Trash2 } from 'lucide-react';
+import { Edit3, Eye, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import EntityCard from '@/common/components/ui/EntityCard';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { Status } from '@/common/components/ui/Status';
 import { errorMetadata, logger } from '@/common/utils/logger';
-import Button from '@/common/components/ui/Button';
+import CardActionMenu from '@/common/components/ui/CardActionMenu';
 
 interface ContractCardProps {
   id: string;
@@ -23,6 +23,8 @@ interface ContractCardProps {
   team: TeamMember[];
   variant?: 'grid' | 'list';
   onDeleted?: () => void;
+  /** Opens the edit popup. Only the owner sees it. */
+  onEdit?: () => void;
   /**
    * ConfirmationModal closes itself right after onConfirm settles (whether
    * it succeeded or not, since this handler never rethrows) — so an inline
@@ -42,10 +44,12 @@ export default function ContractCard({
   team,
   variant = 'grid',
   onDeleted,
+  onEdit,
   onDeleteError,
 }: ContractCardProps) {
   const { t } = useTranslation();
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [deleteDataContract] = useDeleteDataContractMutation();
   const router = useRouter();
   const owner = team.find((m: TeamMember) => m.role === 'owner');
@@ -89,6 +93,7 @@ export default function ContractCard({
       <EntityCard
         data-testid="dc-card"
         variant={variant}
+        className={menuOpen ? 'z-10' : ''}
         title={title}
         status={
           <Status
@@ -108,13 +113,29 @@ export default function ContractCard({
         }}
         secondaryAction={
           isOwner ? (
-            <Button
-              variant="neutral"
-              icon={Trash2}
-              onClick={openDelete}
-              className="flex-shrink-0"
-              aria-label="Delete contract"
-              data-testid="dc-delete-button"
+            <CardActionMenu
+              onOpenChange={setMenuOpen}
+              items={[
+                ...(onEdit
+                  ? [
+                      {
+                        key: 'edit',
+                        label: t('buttons.edit'),
+                        icon: Edit3,
+                        onClick: onEdit,
+                        testId: 'dc-edit-button',
+                      },
+                    ]
+                  : []),
+                {
+                  key: 'delete',
+                  label: t('buttons.delete'),
+                  icon: Trash2,
+                  onClick: openDelete,
+                  danger: true,
+                  testId: 'dc-delete-button',
+                },
+              ]}
             />
           ) : undefined
         }

@@ -1,17 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatRelativeTime } from '@/common/utils/datetime';
 import {
   AlertCircle,
   Copy,
-  MoreHorizontal,
   Pencil,
   PlugZap,
   Trash2,
   Workflow,
 } from 'lucide-react';
 import EntityCard from '@/common/components/ui/EntityCard';
-import Button from '@/common/components/ui/Button';
+import CardActionMenu from '@/common/components/ui/CardActionMenu';
 import { Status } from '@/common/components/ui/Status';
 import { Connection } from '../interface';
 import { healthOf } from '../utils/fields';
@@ -46,24 +45,6 @@ export default function ConnectionCard({
 }: ConnectionCardProps) {
   const { t, i18n } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
-    };
-    document.addEventListener('mousedown', handler);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', handler);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, []);
 
   const health = healthOf(connection.lastTest);
   const statusLabel = {
@@ -78,66 +59,46 @@ export default function ConnectionCard({
       : t('connections.scope.onlyMe');
 
   const actionMenu = (
-    <div className="relative" data-action-menu ref={menuRef}>
-      <Button
-        variant="neutral"
-        icon={MoreHorizontal}
-        onClick={() => setMenuOpen((v) => !v)}
-        className="flex-shrink-0"
-        title={t('connections.card.actions')}
-        aria-label={t('connections.card.actions')}
-      />
-      {menuOpen && (
-        <div className="absolute right-0 bottom-[42px] z-10 bg-white border border-tremor-border rounded-[10px] shadow-lg py-1">
-          {onCreatePipeline && (
-            <button
-              onClick={() => {
-                onCreatePipeline();
-                setMenuOpen(false);
-              }}
-              className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-ink hover:bg-gray-50 transition-colors whitespace-nowrap"
-            >
-              <Workflow className="w-4 h-4 text-primary shrink-0" />
-              {t('connections.card.createPipeline')}
-            </button>
-          )}
-          <button
-            onClick={() => {
-              onEdit();
-              setMenuOpen(false);
-            }}
-            className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-ink hover:bg-gray-50 transition-colors whitespace-nowrap"
-          >
-            <Pencil className="w-4 h-4 text-primary shrink-0" />
-            {t('connections.card.edit')}
-          </button>
-          {onDuplicate && (
-            <button
-              onClick={() => {
-                onDuplicate();
-                setMenuOpen(false);
-              }}
-              className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-ink hover:bg-gray-50 transition-colors whitespace-nowrap"
-              data-testid="connection-duplicate"
-            >
-              <Copy className="w-4 h-4 text-primary shrink-0" />
-              {t('connections.card.duplicate')}
-            </button>
-          )}
-          <div className="h-px bg-tremor-border mx-2 my-1" />
-          <button
-            onClick={() => {
-              onDelete();
-              setMenuOpen(false);
-            }}
-            className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-danger hover:bg-danger/10 transition-colors whitespace-nowrap"
-          >
-            <Trash2 className="w-4 h-4 shrink-0" />
-            {t('buttons.delete')}
-          </button>
-        </div>
-      )}
-    </div>
+    <CardActionMenu
+      label={t('connections.card.actions')}
+      onOpenChange={setMenuOpen}
+      items={[
+        ...(onCreatePipeline
+          ? [
+              {
+                key: 'pipeline',
+                label: t('connections.card.createPipeline'),
+                icon: Workflow,
+                onClick: onCreatePipeline,
+              },
+            ]
+          : []),
+        {
+          key: 'edit',
+          label: t('connections.card.edit'),
+          icon: Pencil,
+          onClick: onEdit,
+        },
+        ...(onDuplicate
+          ? [
+              {
+                key: 'duplicate',
+                label: t('connections.card.duplicate'),
+                icon: Copy,
+                onClick: onDuplicate,
+                testId: 'connection-duplicate',
+              },
+            ]
+          : []),
+        {
+          key: 'delete',
+          label: t('buttons.delete'),
+          icon: Trash2,
+          onClick: onDelete,
+          danger: true,
+        },
+      ]}
+    />
   );
 
   return (

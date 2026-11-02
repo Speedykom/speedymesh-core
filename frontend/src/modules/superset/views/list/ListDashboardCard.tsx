@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react';
 import { Eye, ExternalLink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import EntityCard from '@/common/components/ui/EntityCard';
+import Button from '@/common/components/ui/Button';
 import { useRouter } from 'next/router';
 import { Status } from '@/common/components/ui/Status';
 import {
@@ -194,18 +195,19 @@ const ListDashboardCard = ({
         onClick: viewDashboard,
       }}
       secondaryAction={
-        <button
+        <Button
+          variant="neutral"
+          icon={ExternalLink}
           onClick={(e) => {
             e.stopPropagation();
             openInSuperset();
           }}
           title={t('dashboardFeature.openInSuperset')}
           aria-label={t('dashboardFeature.openInSuperset')}
-          className="flex items-center justify-center gap-2 h-9 px-4 border border-[#e5e7eb] text-[#374151] hover:bg-[#f9fafb] hover:border-primary/40 text-[14px] font-medium rounded-[6px] transition-colors whitespace-nowrap"
+          className="whitespace-nowrap"
         >
-          <ExternalLink className="w-4 h-4" />
           {t('dashboardFeature.openInSuperset')}
-        </button>
+        </Button>
       }
     />
   );

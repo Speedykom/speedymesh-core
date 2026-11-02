@@ -49,6 +49,8 @@ import {
 
 interface EditDataContractProps {
   panelState: boolean;
+  /** The contract to edit. Defaults to the one in the page address. */
+  contractId?: string;
   closePanel: () => void;
   refetch: () => void;
   onSuccess?: () => void;
@@ -56,6 +58,7 @@ interface EditDataContractProps {
 
 export const EditDataContract = ({
   panelState,
+  contractId,
   closePanel,
   refetch,
   onSuccess,
@@ -63,7 +66,7 @@ export const EditDataContract = ({
   const { handleSubmit } = useForm({ mode: 'onChange' });
   const { t } = useTranslation();
   const router = useRouter();
-  const { id } = router.query;
+  const id = contractId ?? router.query.id;
 
   const {
     data: contractData,

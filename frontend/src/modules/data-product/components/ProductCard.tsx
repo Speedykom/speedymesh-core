@@ -1,9 +1,9 @@
 import React from 'react';
-import { Eye, Trash2, Check, MousePointerClick } from 'lucide-react';
+import { Edit3, Eye, Trash2, Check, MousePointerClick } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
 import EntityCard from '@/common/components/ui/EntityCard';
-import Button from '@/common/components/ui/Button';
+import CardActionMenu from '@/common/components/ui/CardActionMenu';
 import AccessTypeBadge from './AccessTypeBadge';
 import { ConformityBadge } from './conformity/ConformityBadge';
 import type { Conformity } from '../interface';
@@ -25,6 +25,8 @@ interface ProductCardProps {
   accessType?: string;
   conformity?: Conformity | null;
   onDelete?: () => void;
+  /** Given when the person may edit this product (owner or editor). */
+  onEdit?: () => void;
   variant?: 'grid' | 'list';
 }
 
@@ -44,9 +46,11 @@ export default function ProductCard({
   accessType,
   conformity,
   onDelete,
+  onEdit,
   variant = 'grid',
 }: ProductCardProps) {
   const { t } = useTranslation();
+  const [menuOpen, setMenuOpen] = React.useState(false);
   const router = useRouter();
 
   const statusLabel = dagStatus
@@ -181,18 +185,35 @@ export default function ProductCard({
       onClick: () =>
         router.push(`/data-products/${productId}?from=my-data-products`),
     };
-    if (onDelete) {
+    if (onEdit || onDelete) {
       secondaryAction = (
-        <Button
-          variant="neutral"
-          icon={Trash2}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            onDelete();
-          }}
-          className="flex-shrink-0"
-          aria-label="Delete data product"
+        <CardActionMenu
+          onOpenChange={setMenuOpen}
+          items={[
+            ...(onEdit
+              ? [
+                  {
+                    key: 'edit',
+                    label: t('buttons.edit'),
+                    icon: Edit3,
+                    onClick: onEdit,
+                    testId: 'dp-edit-button',
+                  },
+                ]
+              : []),
+            ...(onDelete
+              ? [
+                  {
+                    key: 'delete',
+                    label: t('buttons.delete'),
+                    icon: Trash2,
+                    onClick: onDelete,
+                    danger: true,
+                    testId: 'dp-delete-button',
+                  },
+                ]
+              : []),
+          ]}
         />
       );
     }
@@ -215,11 +236,12 @@ export default function ProductCard({
         secondaryAction={secondaryAction}
         disabled={disabled}
         isSelected={selectable ? isSelected : undefined}
-        className={
+        className={[
           selectable && isSelected
             ? '!border-primary shadow-[0_0_0_4px_rgba(86,160,154,0.22)]'
-            : ''
-        }
+            : '',
+          menuOpen ? 'z-10' : '',
+        ].join(' ')}
       />
     </div>
   );

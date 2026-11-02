@@ -13,6 +13,7 @@ import AddDataProduct from './add';
 import AddLightweightProduct from './add-lightweight';
 import AddMergedProduct from './add-merged';
 import { Delete as DeleteDataProduct } from './delete';
+import EditProductFromList from '../components/EditProductFromList';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { useSelector } from 'react-redux';
@@ -119,6 +120,7 @@ export default function DataProductList() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
+  const [productToEditId, setProductToEditId] = useState<string | null>(null);
   const [isLightweightSidebarOpen, setLightweightSidebarOpen] = useState(false);
   const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
   const [isMergeMode, setIsMergeMode] = useState(false);
@@ -770,6 +772,9 @@ export default function DataProductList() {
                       product,
                       DataProductScope.own
                     );
+                    const canEdit =
+                      canDelete ||
+                      hasPermission(product, DataProductScope.edit);
                     const isAvailable = availableProducts.includes(product.id);
                     const ownerName = getOwnerName(product);
                     const resolvedTags = (product.tags || []).map(
@@ -792,6 +797,11 @@ export default function DataProductList() {
                         dagStatus={dagStatuses[product.name]}
                         onDelete={
                           canDelete ? () => openDeleteModal(product) : undefined
+                        }
+                        onEdit={
+                          canEdit
+                            ? () => setProductToEditId(product.id)
+                            : undefined
                         }
                         selectable={isMergeMode && canConsume && isAvailable}
                         isSelected={selectedProducts.some(
@@ -883,6 +893,13 @@ export default function DataProductList() {
           message={t(`dataProduct.actionSuccess.${successAction}Message`)}
           confirmLabel={t('buttons.close')}
           onClose={() => setSuccessAction(null)}
+        />
+      )}
+
+      {productToEditId && (
+        <EditProductFromList
+          productId={productToEditId}
+          onClose={() => setProductToEditId(null)}
         />
       )}
     </div>

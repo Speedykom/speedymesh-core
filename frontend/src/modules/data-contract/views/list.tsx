@@ -7,6 +7,7 @@ import { EmptyState } from '@/common/components/ui/EmptyState';
 import ContractCard from '../components/ContractCard';
 import { useTranslation } from 'react-i18next';
 import { AddDataContract } from './add';
+import { EditDataContract } from './edit';
 import { useListDataContractsQuery } from '../data-contract';
 import type { DataContract } from '../interface';
 import { useSearch } from '@/common/contexts/SearchContext';
@@ -37,8 +38,9 @@ export default function DataContractsList() {
   const [activeTab, setActiveTab] = useState<Tab>('mine');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [successAction, setSuccessAction] = useState<
-    'create' | 'delete' | null
+    'create' | 'update' | 'delete' | null
   >(null);
+  const [contractToEditId, setContractToEditId] = useState<string | null>(null);
   // One banner above the grid for a per-card delete failure, rather than
   // nested inside the specific card — matches how request-list.tsx already
   // shows a per-row approve/reject failure at the list level. useErrorFlash
@@ -317,6 +319,7 @@ export default function DataContractsList() {
                   team={contract.team}
                   variant={viewMode}
                   onDeleted={() => setSuccessAction('delete')}
+                  onEdit={() => setContractToEditId(contract.id)}
                   onDeleteError={handleDeleteError}
                 />
               </div>
@@ -342,6 +345,16 @@ export default function DataContractsList() {
         />
       )}
 
+      {contractToEditId && (
+        <EditDataContract
+          panelState
+          contractId={contractToEditId}
+          closePanel={() => setContractToEditId(null)}
+          refetch={refetch}
+          onSuccess={() => setSuccessAction('update')}
+        />
+      )}
+
       {successAction && (
         <ConfirmationModal
           variant="success"
@@ -350,7 +363,9 @@ export default function DataContractsList() {
           message={
             successAction === 'create'
               ? t('dataContract.addDataContract.successMessage')
-              : t('dataContract.deleteDataContract.deleteDataContractSuccess')
+              : successAction === 'update'
+                ? t('dataContract.editDataContract.successMessage')
+                : t('dataContract.deleteDataContract.deleteDataContractSuccess')
           }
           confirmLabel={t('buttons.close')}
           onClose={() => setSuccessAction(null)}

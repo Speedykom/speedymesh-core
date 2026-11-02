@@ -48,8 +48,15 @@ DRAFT_SCOPE = "dataspace-outgoing-request:draft"
 SEND_SCOPE = "dataspace-outgoing-request:send"
 READ_SCOPE = "dataspace-outgoing-request:read"
 
-# Cancelling is possible until the data is on its way.
-CANCELLABLE = (Status.SENT, Status.CLAIMED, Status.NEGOTIATING, Status.AGREEMENT_PENDING, Status.ACCEPTED)
+# A manager can cancel until the request has ended, including one stuck in transferring.
+CANCELLABLE = (
+    Status.SENT,
+    Status.CLAIMED,
+    Status.NEGOTIATING,
+    Status.AGREEMENT_PENDING,
+    Status.ACCEPTED,
+    Status.TRANSFERRING,
+)
 
 _CONFLICT = {"error": "The request is not in a status that allows this, or it has just changed."}
 

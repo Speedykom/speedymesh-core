@@ -157,6 +157,11 @@ DATASPACE_TRANSFER_LEASE_SECONDS = env.int("DATASPACE_TRANSFER_LEASE_SECONDS", d
 DATASPACE_CONNECTOR_MANAGEMENT = os.getenv(
     "DATASPACE_CONNECTOR_MANAGEMENT", "dataspace.connector_management.QueueConnectorManagement"
 )
+# How long a manager has to accept or refuse an agreement before the request expires, how long a connector may stay
+# silent on a request it claimed before the request fails, and how often `--loop` looks (SPEED-1294).
+DATASPACE_AGREEMENT_ACCEPT_HOURS = env.int("DATASPACE_AGREEMENT_ACCEPT_HOURS", default=168)
+DATASPACE_CONNECTOR_SILENCE_HOURS = env.int("DATASPACE_CONNECTOR_SILENCE_HOURS", default=24)
+DATASPACE_EXPIRY_POLL_SECONDS = env.int("DATASPACE_EXPIRY_POLL_SECONDS", default=300)
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", get_random_secret_key())
 
 

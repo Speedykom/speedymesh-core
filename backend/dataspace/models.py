@@ -451,7 +451,7 @@ class DataspaceOutgoingRequest(models.Model):
         Status.NEGOTIATING: {Status.AGREEMENT_PENDING, Status.DECLINED, Status.CANCELLED, Status.FAILED},
         Status.AGREEMENT_PENDING: {Status.ACCEPTED, Status.REFUSED, Status.EXPIRED, Status.CANCELLED, Status.FAILED},
         Status.ACCEPTED: {Status.TRANSFERRING, Status.CANCELLED, Status.FAILED},
-        Status.TRANSFERRING: {Status.RECEIVED, Status.FAILED},
+        Status.TRANSFERRING: {Status.RECEIVED, Status.CANCELLED, Status.FAILED},
     }
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -509,20 +509,25 @@ class DataspaceOutgoingRequest(models.Model):
         return f"DataspaceOutgoingRequest({self.id}, {self.status})"
 
     @classmethod
-    def move(cls, pk, from_statuses, to_status, **fields):
+    def move(cls, pk, from_statuses, to_status, *, only_if=None, **fields):
         """Move one request to `to_status` if it is still in one of `from_statuses`.
 
         The check and the write are one conditional UPDATE, so of two callers racing for the same request
         exactly one succeeds. Returns True when this call made the move. A move the state machine does not
         allow is a programming error and raises.
+
+        `only_if` is an extra condition (a Q) the row must still meet when the UPDATE runs. A pass that looked
+        at the request earlier uses it to say "and it is still overdue", so a report that arrived in between,
+        even one that keeps the request in the same status, is left alone.
         """
         from_statuses = set(from_statuses)
         for current in from_statuses:
             if to_status not in cls.ALLOWED_MOVES.get(current, set()):
                 raise ValueError(f"Illegal outgoing request move {current} -> {to_status}")
-        moved = cls.objects.filter(pk=pk, status__in=from_statuses).update(
-            status=to_status, updated_at=timezone.now(), **fields
-        )
+        queryset = cls.objects.filter(pk=pk, status__in=from_statuses)
+        if only_if is not None:
+            queryset = queryset.filter(only_if)
+        moved = queryset.update(status=to_status, updated_at=timezone.now(), **fields)
         return moved == 1
 
 

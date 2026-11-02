@@ -1,7 +1,7 @@
 """How SpeedyMesh tells the tenant's connector about a decision on an outgoing request.
 
-When a person sends a request, accepts an agreement, refuses it or cancels the request, the status changes and
-the matching hook runs. The shipped implementation does nothing more: the connector claims requests from the
+When a person sends a request, accepts an agreement, refuses it or cancels the request, or when the request
+expires or fails because nobody answered in time, the status changes and the matching hook runs. The shipped implementation does nothing more: the connector claims requests from the
 queue and reads the current status from the Adapter API.
 
 An implementation that calls the EDC (Eclipse Dataspace Components) Management API would replace it. It is
@@ -31,6 +31,14 @@ class ConnectorManagement(ABC):
     def on_cancelled(self, request):
         """A dataspace_manager cancelled the request."""
 
+    @abstractmethod
+    def on_expired(self, request):
+        """Nobody accepted or refused the agreement in time, so the request expired."""
+
+    @abstractmethod
+    def on_failed(self, request):
+        """The connector went silent on a request it claimed, so the request failed."""
+
 
 class QueueConnectorManagement(ConnectorManagement):
     """Does nothing beyond the status change: the connector picks the request up from the queue."""
@@ -45,6 +53,12 @@ class QueueConnectorManagement(ConnectorManagement):
         pass
 
     def on_cancelled(self, request):
+        pass
+
+    def on_expired(self, request):
+        pass
+
+    def on_failed(self, request):
         pass
 
 

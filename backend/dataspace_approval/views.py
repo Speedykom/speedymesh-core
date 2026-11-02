@@ -5,7 +5,8 @@ from urllib.parse import parse_qs, urlparse
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Count, Exists, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
 from drf_yasg import openapi
@@ -55,6 +56,8 @@ from .permissions import tenant_scope_q as _tenant_scope_q  # noqa: F401
 from .serializers import (
     DATASPACE_ROLE_CHOICES,
     AccessRequestDecisionSerializer,
+    ApprovalHistoryPageSerializer,
+    ApprovalHistorySerializer,
     DataspaceActivityPageSerializer,
     DataspaceRoleGrantSerializer,
     DataspaceTransferPageSerializer,
@@ -74,10 +77,12 @@ from .serializers import (
     RevokeResponseSerializer,
     TeamReviewDecisionRequestSerializer,
     TeamReviewDecisionResponseSerializer,
+    TeamReviewHistoryPageSerializer,
+    TeamReviewHistorySerializer,
     TeamReviewPublicationSerializer,
     TeamReviewSettingUpdateSerializer,
     _PublishableProductSerializer,
-    with_team_decisions,
+    with_review_decisions,
 )
 from .team_review import team_review_enabled
 
@@ -234,7 +239,7 @@ class PendingApprovalsView(APIView):
         if refusal is not None:
             return refusal
 
-        publications = with_team_decisions(
+        publications = with_review_decisions(
             IsTenantDataspaceManager.scope_to_caller_tenants(
                 request,
                 DataspacePublication.objects.filter(status=DataspacePublication.Status.PENDING_APPROVAL),
@@ -2218,6 +2223,7 @@ class _TeamReviewer:
     admin: object
     tenant: SovereignTenant
     organization_path: str
+    organization_id: str
 
 
 def _resolve_team_reviewer(request):
@@ -2271,7 +2277,10 @@ def _resolve_team_reviewer(request):
     refusal = _refuse_caller_tenant(tenant, keycloak_user_id)
     if refusal is not None:
         return None, refusal
-    return _TeamReviewer(str(keycloak_user_id), admin, tenant, organization_path), None
+    return (
+        _TeamReviewer(str(keycloak_user_id), admin, tenant, organization_path, str(organization.get("id") or "")),
+        None,
+    )
 
 
 def _publication_team_id(publication):
@@ -2297,6 +2306,12 @@ def _administers_team(reviewer, team_id):
         team = reviewer.admin.get_group(team_id)
     except Exception:
         return False
+    return _is_recorded_admin(reviewer, team)
+
+
+def _is_recorded_admin(reviewer, team):
+    """Whether ``team``, a Keycloak group with its attributes, sits in the
+    caller's organization and records the caller as its ``team_admin``."""
     if not team or not str(team.get("path") or "").startswith(f"{reviewer.organization_path}/"):
         return False
     recorded_admin = get_recorded_team_admin_id(team)
@@ -3510,6 +3525,327 @@ class DataspaceActivityView(APIView):
         paginator = DataspaceActivityCursorPagination()
         page = paginator.paginate_queryset(rows, request, view=self)
         return paginator.get_paginated_response(activity.build_rows(page, scope, keycloak_admin))
+
+
+# The statuses a team admin can filter their history by: everything a
+# publication can be in once it has reached team review. ``pending_approval``
+# is "approved by the team, waiting for the organization". A history lists
+# only these, so its counts always add up to the rows it lists.
+TEAM_HISTORY_STATUSES = (
+    DataspacePublication.Status.PENDING_TEAM_REVIEW,
+    DataspacePublication.Status.CHANGES_REQUESTED,
+    DataspacePublication.Status.PENDING_APPROVAL,
+    DataspacePublication.Status.APPROVED,
+    DataspacePublication.Status.DATASPACE_REFUSED,
+    DataspacePublication.Status.REJECTED,
+    DataspacePublication.Status.WITHDRAWN,
+    DataspacePublication.Status.REVOKED,
+)
+
+# The statuses an organization reviewer can filter their history by. The
+# organization can send a publication back (``changes_requested``), after
+# which it can be back in team review once resubmitted, or withdrawn; an
+# approval the dataspace's rulebook then refuses is ``dataspace_refused``.
+ORGANIZATION_HISTORY_STATUSES = (
+    DataspacePublication.Status.PENDING_APPROVAL,
+    DataspacePublication.Status.CHANGES_REQUESTED,
+    DataspacePublication.Status.APPROVED,
+    DataspacePublication.Status.DATASPACE_REFUSED,
+    DataspacePublication.Status.REJECTED,
+    DataspacePublication.Status.REVOKED,
+    DataspacePublication.Status.PENDING_TEAM_REVIEW,
+    DataspacePublication.Status.WITHDRAWN,
+)
+
+# What "waiting for the reviewer" is at each stage; ``decided=true`` leaves it out.
+_PENDING_AT_STAGE = {
+    "team": DataspacePublication.Status.PENDING_TEAM_REVIEW,
+    "organization": DataspacePublication.Status.PENDING_APPROVAL,
+}
+
+_UNKNOWN_HISTORY_STATUS = "Unknown status filter."
+
+
+class ReviewHistoryPagination(PageNumberPagination):
+    """Pages of a review history.
+
+    A page past the end is served as the last page rather than answering 404:
+    a decision can empty the page a reviewer is on, and the refetch that
+    follows must not turn into a load error.
+    """
+
+    page_size = 20
+    page_size_query_param = "page_size"
+    max_page_size = 100
+
+    def get_page_number(self, request, paginator):
+        page_number = super().get_page_number(request, paginator)
+        if page_number in self.last_page_strings:
+            return paginator.num_pages
+        try:
+            page_number = int(page_number)
+        except (TypeError, ValueError):
+            return 1
+        return min(max(page_number, 1), paginator.num_pages)
+
+    def get_history_response(self, data, status_counts):
+        return Response(
+            {
+                "count": self.page.paginator.count,
+                "page": self.page.number,
+                "page_size": self.page.paginator.per_page,
+                "next": self.get_next_link(),
+                "previous": self.get_previous_link(),
+                "status_counts": status_counts,
+                "results": data,
+            }
+        )
+
+
+_HISTORY_PARAMETERS = [
+    openapi.Parameter(
+        "status",
+        openapi.IN_QUERY,
+        description="Only publications in this status. Omit for every status.",
+        type=openapi.TYPE_STRING,
+    ),
+    openapi.Parameter(
+        "decided",
+        openapi.IN_QUERY,
+        description=(
+            "`true` leaves out what is still waiting for this review (`pending_team_review` for the team "
+            "history, `pending_approval` for the organization history). `status_counts` still counts it."
+        ),
+        type=openapi.TYPE_BOOLEAN,
+    ),
+    openapi.Parameter(
+        "search",
+        openapi.IN_QUERY,
+        description="Matches the data product name, dataspace id, description or policy template.",
+        type=openapi.TYPE_STRING,
+    ),
+    openapi.Parameter("page", openapi.IN_QUERY, description="Page number, from 1", type=openapi.TYPE_INTEGER),
+    openapi.Parameter(
+        "page_size", openapi.IN_QUERY, description="Rows per page (default 20, max 100)", type=openapi.TYPE_INTEGER
+    ),
+]
+
+
+def _history_page(request, publications, *, statuses, pending_status, serializer_class, view):
+    """Filter, count and paginate a history scope, or answer 400 for an unknown status.
+
+    Only the stage's own statuses are listed. The counts are taken after the
+    search and before the status and ``decided`` filters, so each count is what
+    that status filter would show for the same search, and one answer gives a
+    client both the waiting count and the history counts.
+    """
+    status_filter = (request.query_params.get("status") or "").strip()
+    if status_filter and status_filter not in statuses:
+        return Response({"status": [_UNKNOWN_HISTORY_STATUS]}, status=status.HTTP_400_BAD_REQUEST)
+    decided_only = (request.query_params.get("decided") or "").strip().lower() in ("1", "true")
+
+    publications = publications.filter(status__in=statuses)
+
+    search = (request.query_params.get("search") or "").strip()
+    if search:
+        publications = publications.filter(
+            Q(data_product__name__icontains=search)
+            | Q(dataspace_id__icontains=search)
+            | Q(description__icontains=search)
+            | Q(policy_template_ref__icontains=search)
+        )
+
+    status_counts = {value: 0 for value in statuses}
+    for row in publications.order_by().values("status").annotate(total=Count("pk")):
+        status_counts[row["status"]] = row["total"]
+
+    if status_filter:
+        publications = publications.filter(status=status_filter)
+    if decided_only:
+        publications = publications.exclude(status=pending_status)
+
+    publications = publications.select_related("data_product", "sovereign_tenant")
+    if status_filter == pending_status:
+        # What is waiting for the reviewer, oldest first, as the queue lists
+        # it: the longest-waiting submissions stay on the first page.
+        publications = publications.order_by("published_at", "id")
+    else:
+        # The most recent decision at any stage first; a publication nobody
+        # has decided yet by when it was created. A withdraw, a revoke or a
+        # resubmit records no time a history can sort on, so it does not
+        # move a row.
+        latest_decided_at = (
+            PublicationApprovalDecision.objects.filter(publication=OuterRef("pk"))
+            .order_by("-decided_at")
+            .values("decided_at")[:1]
+        )
+        publications = publications.annotate(
+            decided_or_created_at=Coalesce(Subquery(latest_decided_at), "published_at")
+        ).order_by("-decided_or_created_at", "-id")
+    publications = with_review_decisions(publications)
+
+    paginator = ReviewHistoryPagination()
+    page = paginator.paginate_queryset(publications, request, view=view)
+    return paginator.get_history_response(serializer_class(page, many=True).data, status_counts)
+
+
+def _decided_at_stage(stage):
+    return Exists(PublicationApprovalDecision.objects.filter(publication=OuterRef("pk"), stage=stage))
+
+
+def _administered_team_ids(reviewer):
+    """The ids of the teams in the caller's organization whose recorded admin is the caller.
+
+    One Keycloak read per request, however many teams the organization has:
+    the organization's teams come back with their attributes, and each is
+    checked with the same rule as ``_administers_team``. An unreadable
+    Keycloak gives no team, so the history fails closed.
+    """
+    try:
+        teams = reviewer.admin.get_group_children(reviewer.organization_id, {"briefRepresentation": False}) or []
+    except Exception:
+        logger.exception("team-review history: could not read the teams of %s", reviewer.organization_path)
+        return []
+    return sorted(str(team["id"]) for team in teams if team.get("id") and _is_recorded_admin(reviewer, team))
+
+
+class TeamReviewHistoryView(APIView):
+    """Lists the publications of the caller's teams that reached team review.
+
+    The same scope as the team queue: the caller's tenant, which must take
+    part in the dataspace (``_resolve_team_reviewer`` refuses a suspended or
+    not-joined one, as for the queue), and the teams the caller is the
+    recorded ``team_admin`` of. A publication is listed once it
+    has reached team review, whatever has happened to it since, with the team's
+    latest decision on it. The team reviewer's comment is not included.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated]
+    keycloak_scopes = {"GET": DATASPACE_TEAM_REVIEW_SCOPE}
+
+    @swagger_auto_schema(
+        operation_summary="List my team's publications that reached team review, pending and decided",
+        tags=["Dataspace"],
+        operation_description=(
+            "Returns the publications, in the caller's tenant, of the teams the caller is the recorded "
+            "`team_admin` of, that have reached team review at least once: waiting for it "
+            "(`pending_team_review`), sent back (`changes_requested`), approved by the team "
+            "(`pending_approval`) and what the organization decided after (`approved`, `rejected`, "
+            "`revoked`), rejected by the team (`rejected`), or withdrawn by the drafter (`withdrawn`). "
+            "Each row is the team queue's row plus `team_decision`, the team's latest decision with "
+            "its revision; the team reviewer's comment is not included. What is waiting "
+            "(`status=pending_team_review`) is listed oldest first, as the queue lists it; anything "
+            "else by most recent decision, or by creation while undecided. Paginated; `status_counts` "
+            "gives the rows per status for the same search, and `decided=true` leaves out what is "
+            "still waiting. Authority and the refusal of a suspended or not-joined organization are "
+            "the same as for the queue."
+        ),
+        manual_parameters=_HISTORY_PARAMETERS,
+        responses={
+            200: openapi.Response("Team review history", TeamReviewHistoryPageSerializer),
+            400: "Unknown status filter",
+            403: "Caller has no organization, it is not a sovereign tenant, or it is suspended or not joined",
+            409: "Caller belongs to more than one organization",
+        },
+    )
+    def get(self, request):
+        reviewer, error = _resolve_team_reviewer(request)
+        if error is not None:
+            return error
+
+        # Reached team review: waiting for it now, or decided at it once. A
+        # publication withdrawn with no team decision counts only when the
+        # organization never decided it either: it can then only have been
+        # withdrawn from team review. Once the organization stage can send a
+        # publication back (SPEED-1285), one that skipped team review can be
+        # withdrawn too, and it never reached this team.
+        publications = (
+            DataspacePublication.objects.filter(sovereign_tenant=reviewer.tenant)
+            .annotate(
+                reached_team_review=_decided_at_stage(PublicationApprovalDecision.Stage.TEAM),
+                reached_organization_review=_decided_at_stage(PublicationApprovalDecision.Stage.ORGANIZATION),
+            )
+            .filter(
+                Q(status=DataspacePublication.Status.PENDING_TEAM_REVIEW)
+                | Q(reached_team_review=True)
+                | Q(status=DataspacePublication.Status.WITHDRAWN, reached_organization_review=False)
+            )
+            .filter(data_product__team__id__in=_administered_team_ids(reviewer))
+        )
+
+        return _history_page(
+            request,
+            publications,
+            statuses=TEAM_HISTORY_STATUSES,
+            pending_status=_PENDING_AT_STAGE["team"],
+            serializer_class=TeamReviewHistorySerializer,
+            view=self,
+        )
+
+
+class ApprovalHistoryView(APIView):
+    """Lists the publications of the caller's tenants that reached organization review.
+
+    The same scope as the organization queue: the ``dataspace_manager`` role,
+    membership of the publishing tenant's group, and only tenants that take
+    part in the dataspace; a caller none of whose tenants takes part is refused
+    with the queue's 403 (SPEED-1581). A publication is listed once
+    it has reached organization review, with the organization's latest decision
+    and the team decision on the revision it applies to.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated, IsTenantDataspaceManager]
+    keycloak_scopes = {"GET": "dataspace-publication:read"}
+
+    @swagger_auto_schema(
+        operation_summary="List my tenants' publications that reached organization review, pending and decided",
+        tags=["Dataspace"],
+        operation_description=(
+            "Returns the publications of the tenants the caller belongs to that have reached "
+            "organization review at least once: waiting for it (`pending_approval`), approved, "
+            "refused by the dataspace (`dataspace_refused`), rejected or since revoked, and sent back "
+            "(`changes_requested`, then back in team review after a resubmit, or withdrawn). Only "
+            "tenants that take part in the dataspace are listed. Each row is the organization queue's "
+            "row plus `organization_decision`, the latest organization decision with its revision; "
+            "`team_decision` is the team decision on the current revision while the publication waits "
+            "for the organization, and on the revision the organization decided otherwise (null when "
+            "team review did not take part). What is waiting (`status=pending_approval`) is listed "
+            "oldest first, as the queue lists it; anything else by most recent decision, or by creation "
+            "while undecided. Paginated; `status_counts` gives the rows per status for the same search, "
+            "and `decided=true` leaves out what is still waiting. The caller must hold "
+            "`dataspace_manager`."
+        ),
+        manual_parameters=_HISTORY_PARAMETERS,
+        responses={
+            200: openapi.Response("Organization review history", ApprovalHistoryPageSerializer),
+            400: "Unknown status filter",
+            403: "Caller does not hold dataspace_manager, or none of their organizations takes part",
+        },
+    )
+    def get(self, request):
+        keycloak_user_id = get_current_user_id(request)
+        if not keycloak_user_id:
+            return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
+
+        refusal = _refuse_scope_not_taking_part(*IsTenantDataspaceManager.caller_group_scope(request), keycloak_user_id)
+        if refusal is not None:
+            return refusal
+
+        publications = (
+            IsTenantDataspaceManager.scope_to_caller_tenants(request, DataspacePublication.objects.all())
+            .filter(SovereignTenant.takes_part_q("sovereign_tenant"))
+            .annotate(reached_organization_review=_decided_at_stage(PublicationApprovalDecision.Stage.ORGANIZATION))
+            .filter(Q(status=DataspacePublication.Status.PENDING_APPROVAL) | Q(reached_organization_review=True))
+        )
+
+        return _history_page(
+            request,
+            publications,
+            statuses=ORGANIZATION_HISTORY_STATUSES,
+            pending_status=_PENDING_AT_STAGE["organization"],
+            serializer_class=ApprovalHistorySerializer,
+            view=self,
+        )
 
 
 def _member_organizations(admin, user_id):

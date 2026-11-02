@@ -2,6 +2,7 @@ from django.urls import path
 
 from .team_role_views import TeamDataspaceRolesView
 from .views import (
+    ApprovalHistoryView,
     DataspaceActivityView,
     DataspaceRoleGrantsView,
     DataspacesView,
@@ -19,6 +20,7 @@ from .views import (
     ReceivedRequestsView,
     RevokePublicationView,
     SubmitPublicationView,
+    TeamReviewHistoryView,
     TeamReviewSettingView,
     TeamReviewsView,
     WithdrawPublicationView,
@@ -26,12 +28,14 @@ from .views import (
 
 urlpatterns = [
     path("pending-approvals/", PendingApprovalsView.as_view(), name="dataspace-pending-approvals"),
+    path("pending-approvals/history/", ApprovalHistoryView.as_view(), name="dataspace-approval-history"),
     path(
         "pending-approvals/<int:publication_id>/decide/",
         DecideApprovalView.as_view(),
         name="dataspace-decide-approval",
     ),
     path("team-reviews/", TeamReviewsView.as_view(), name="dataspace-team-reviews"),
+    path("team-reviews/history/", TeamReviewHistoryView.as_view(), name="dataspace-team-review-history"),
     path(
         "team-reviews/<int:publication_id>/decide/",
         DecideTeamReviewView.as_view(),

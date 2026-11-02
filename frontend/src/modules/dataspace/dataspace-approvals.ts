@@ -1,14 +1,23 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
 import type {
+  ApiApprovalHistoryRow,
   ApiPendingPublication,
+  ApiReviewHistoryPage,
+  ApiTeamReviewHistoryRow,
   ApiTeamReviewPublication,
   DecideApprovalRequest,
   DecideTeamReviewRequest,
   PendingApprovalItem,
+  ReviewHistoryArgs,
+  ReviewHistoryPage,
   TeamReviewItem,
 } from './interface';
-import { toPendingApprovalItem, toTeamReviewItem } from './mappers';
+import {
+  toHistoryPage,
+  toPendingApprovalItem,
+  toTeamReviewItem,
+} from './mappers';
 import { shouldRefreshAfterDecision } from './review-errors';
 
 // A decision moves a publication between the team queue, the organization
@@ -21,6 +30,26 @@ const REVIEW_TAGS = [
   'DataspacePublications',
 ] as const;
 
+export const REVIEW_HISTORY_PAGE_SIZE = 20;
+
+// Only the filters that are set go on the query string.
+function historyParams({
+  decided,
+  status,
+  search,
+  page,
+  pageSize,
+}: ReviewHistoryArgs) {
+  const params: Record<string, string | number> = {
+    page_size: pageSize ?? REVIEW_HISTORY_PAGE_SIZE,
+  };
+  if (decided) params.decided = 'true';
+  if (status) params.status = status;
+  if (search) params.search = search;
+  if (page && page > 1) params.page = page;
+  return params;
+}
+
 export const dataspaceApprovalsApi = createApi({
   reducerPath: 'dataspaceApprovalsApi',
   baseQuery,
@@ -30,6 +59,22 @@ export const dataspaceApprovalsApi = createApi({
       query: () => '/dataspace-approvals/team-reviews/',
       transformResponse: (rows: ApiTeamReviewPublication[]) =>
         rows.map(toTeamReviewItem),
+      providesTags: ['TeamReviews'],
+    }),
+    // The team queue and what the team has decided, filtered by status. It
+    // provides the queue's tag, so a decision moves its row to its new
+    // status without a reload.
+    teamReviewHistory: builder.query<
+      ReviewHistoryPage<TeamReviewItem>,
+      ReviewHistoryArgs
+    >({
+      query: (args) => ({
+        url: '/dataspace-approvals/team-reviews/history/',
+        params: historyParams(args),
+      }),
+      transformResponse: (
+        page: ApiReviewHistoryPage<ApiTeamReviewHistoryRow>
+      ) => toHistoryPage(page, toTeamReviewItem),
       providesTags: ['TeamReviews'],
     }),
     decideTeamReview: builder.mutation<void, DecideTeamReviewRequest>({
@@ -49,6 +94,18 @@ export const dataspaceApprovalsApi = createApi({
         rows.map(toPendingApprovalItem),
       providesTags: ['PendingApprovals'],
     }),
+    approvalHistory: builder.query<
+      ReviewHistoryPage<PendingApprovalItem>,
+      ReviewHistoryArgs
+    >({
+      query: (args) => ({
+        url: '/dataspace-approvals/pending-approvals/history/',
+        params: historyParams(args),
+      }),
+      transformResponse: (page: ApiReviewHistoryPage<ApiApprovalHistoryRow>) =>
+        toHistoryPage(page, toPendingApprovalItem),
+      providesTags: ['PendingApprovals'],
+    }),
     decideApproval: builder.mutation<void, DecideApprovalRequest>({
       query: ({ id, decision, reason, revision }) => ({
         url: `/dataspace-approvals/pending-approvals/${id}/decide/`,
@@ -63,7 +120,11 @@ export const dataspaceApprovalsApi = createApi({
 
 export const {
   useTeamReviewsQuery,
+  useLazyTeamReviewsQuery,
+  useTeamReviewHistoryQuery,
   useDecideTeamReviewMutation,
   usePendingApprovalsQuery,
+  useLazyPendingApprovalsQuery,
+  useApprovalHistoryQuery,
   useDecideApprovalMutation,
 } = dataspaceApprovalsApi;

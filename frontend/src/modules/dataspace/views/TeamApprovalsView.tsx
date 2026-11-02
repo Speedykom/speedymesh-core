@@ -1,11 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Eye, Inbox } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import PageHeading from '@/common/components/ui/PageHeading';
-import EntityTable, { Column } from '@/common/components/ui/EntityTable';
-import { EmptyState } from '@/common/components/ui/EmptyState';
-import { PageLoader } from '@/common/components/ui/PageLoader';
-import { SearchInput } from '@/common/components/ui/SearchInput';
+import type { Column } from '@/common/components/ui/EntityTable';
 import Button from '@/common/components/ui/Button';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { formatDateTime, formatRelativeTime } from '@/common/utils/datetime';
@@ -13,7 +10,8 @@ import { useCurrentUserId } from '../hooks';
 import { canReviewSubmission, isOwnSubmission } from '../roles';
 import {
   useDecideTeamReviewMutation,
-  useTeamReviewsQuery,
+  useLazyTeamReviewsQuery,
+  useTeamReviewHistoryQuery,
 } from '../dataspace-approvals';
 import type {
   DecideTeamReviewRequest,
@@ -21,22 +19,25 @@ import type {
   TeamReviewItem,
 } from '../interface';
 import {
-  QueueLoadError,
   isStillQueued,
   useBackendReason,
   useReviewDecision,
   useStaleNotice,
 } from '../review-decision';
+import { HistoryStatus, useReviewTabsState } from '../review-history';
+import { ReviewTabs } from '../components/ReviewTabs';
 import { TeamPublicationReviewModal } from '../components/TeamPublicationReviewModal';
 import { RejectPublicationModal } from '../components/RejectPublicationModal';
 import { RequestChangesModal } from '../components/RequestChangesModal';
 import { ReviewDecisionError } from '../components/ReviewDecisionError';
 import { ReviewerLabel } from '../components/ReviewerLabel';
 
-// The publications waiting for the signed-in team admin's review
-// (team-reviews/): pending_team_review only, scoped by the backend to the
-// teams they are the recorded admin of. A decided publication leaves the
-// queue; there is no history endpoint yet, so there is nothing to filter by.
+// The signed-in team admin's team review (team-reviews/history/), scoped by
+// the backend to the teams they are the recorded admin of. It opens on
+// "Waiting for review", what they can decide; "History" lists what the team
+// decided and what became of it since, with search and the status filter.
+// Search, the filter and the pages are the backend's, so the counts hold
+// across pages.
 
 // The second step a reject or a request for changes opens, carrying the
 // comment typed in the review modal.
@@ -55,15 +56,18 @@ export default function TeamApprovalsView() {
   const { t, i18n } = useTranslation();
   const dateLocale = i18n.language === 'fr' ? 'fr-FR' : 'en-GB';
   const currentUserId = useCurrentUserId();
-  const {
-    data: publications = [],
-    isLoading,
-    isError,
-    error: loadError,
-    isFetching,
-    refetch,
-  } = useTeamReviewsQuery();
+  const tabs = useReviewTabsState('team');
+  const waitingQuery = useTeamReviewHistoryQuery(tabs.waiting.args);
+  const historyQuery = useTeamReviewHistoryQuery(tabs.history.args, {
+    skip: tabs.tab !== 'history',
+  });
+  const publications =
+    (tabs.tab === 'waiting' ? waitingQuery : historyQuery).currentData?.items ??
+    [];
   const [decideTeamReview] = useDecideTeamReviewMutation();
+  // The whole queue, not the page on screen: a retry checks the publication
+  // is still waiting wherever it sits in the list.
+  const [reloadQueue] = useLazyTeamReviewsQuery();
   const decision = useReviewDecision((request: DecideTeamReviewRequest) =>
     decideTeamReview(request).unwrap()
   );
@@ -103,26 +107,16 @@ export default function TeamApprovalsView() {
     }
   };
 
-  const [search, setSearch] = useState('');
   const [viewing, setViewing] = useState<TeamReviewItem | null>(null);
   const [reasonStep, setReasonStep] = useState<ReasonStep | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [isCheckingQueue, setIsCheckingQueue] = useState(false);
 
-  const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return publications;
-    return publications.filter(
-      (p) =>
-        p.dataProductName.toLowerCase().includes(query) ||
-        p.dataspaceId.toLowerCase().includes(query) ||
-        p.description.toLowerCase().includes(query)
-    );
-  }, [publications, search]);
-
-  // The drafter can't review their own publication (ADR §4), compared by
-  // user ID. The backend refuses it too (403); this keeps the controls honest.
+  // Only what is waiting for team review can be decided, and the drafter
+  // can't review their own publication (ADR §4), compared by user ID. The
+  // backend refuses both too; this keeps the controls honest.
   const canDecide = (row: TeamReviewItem | null) =>
+    row?.status === 'pending_team_review' &&
     canReviewSubmission(row, currentUserId);
 
   const closeAll = () => {
@@ -151,7 +145,7 @@ export default function TeamApprovalsView() {
     const request = decision.lastRequest;
     if (!request) return;
     setIsCheckingQueue(true);
-    const queued = await isStillQueued(refetch, request.id);
+    const queued = await isStillQueued(() => reloadQueue(), request.id);
     setIsCheckingQueue(false);
     if (queued === false) {
       closeAll();
@@ -191,7 +185,7 @@ export default function TeamApprovalsView() {
     {
       key: 'name',
       header: t('dataspace.teamApprovals.table.publication'),
-      widthClass: 'w-[30%]',
+      widthClass: 'w-[24%]',
       mobilePrimary: true,
       render: (row) => (
         <div className="min-w-0">
@@ -209,7 +203,7 @@ export default function TeamApprovalsView() {
     {
       key: 'dataspace',
       header: t('dataspace.teamApprovals.table.dataspace'),
-      widthClass: 'w-[15%]',
+      widthClass: 'w-[11%]',
       render: (row) => (
         <span className="text-[13px] text-gray-700">{row.dataspaceId}</span>
       ),
@@ -217,7 +211,7 @@ export default function TeamApprovalsView() {
     {
       key: 'revision',
       header: t('dataspace.teamApprovals.table.revision'),
-      widthClass: 'w-[9%]',
+      widthClass: 'w-[7%]',
       render: (row) => (
         <span className="text-[13px] text-gray-700">{row.revision}</span>
       ),
@@ -225,25 +219,32 @@ export default function TeamApprovalsView() {
     {
       key: 'draftedBy',
       header: t('dataspace.teamApprovals.table.draftedBy'),
-      widthClass: 'w-[16%]',
+      widthClass: 'w-[15%]',
       render: (row) => (
         <div className="text-[13px] text-gray-700 min-w-0">
           <ReviewerLabel
             userId={row.submittedById}
             currentUserId={currentUserId}
           />
-          {isOwnSubmission(row, currentUserId) && (
-            <span className="block text-[11.5px] text-gray-400">
-              {t('dataspace.teamApprovals.ownDraftNote')}
-            </span>
-          )}
+          {row.status === 'pending_team_review' &&
+            isOwnSubmission(row, currentUserId) && (
+              <span className="block text-[11.5px] text-gray-400">
+                {t('dataspace.teamApprovals.ownDraftNote')}
+              </span>
+            )}
         </div>
       ),
     },
     {
+      key: 'status',
+      header: t('dataspace.teamApprovals.table.status'),
+      widthClass: 'w-[15%]',
+      render: (row) => <HistoryStatus stage="team" status={row.status} />,
+    },
+    {
       key: 'submitted',
       header: t('dataspace.teamApprovals.table.submitted'),
-      widthClass: 'w-[14%]',
+      widthClass: 'w-[16%]',
       render: (row) => (
         <div className="text-[13px] text-gray-700">
           {formatDateTime(row.submittedAt, dateLocale)}
@@ -256,13 +257,13 @@ export default function TeamApprovalsView() {
     {
       key: 'actions',
       header: t('dataspace.teamApprovals.table.actions'),
-      widthClass: 'w-[16%]',
+      widthClass: 'w-[12%]',
       mobileHideLabel: true,
       // Approve, request changes and reject live in the review modal's footer.
       render: (row) => {
         const canReview = canDecide(row);
         return (
-          <div className="flex items-center justify-end gap-2 flex-nowrap whitespace-nowrap">
+          <div className="flex items-center gap-2 flex-nowrap whitespace-nowrap">
             <Button
               variant={canReview ? 'primary' : 'neutral'}
               size="sm"
@@ -291,49 +292,15 @@ export default function TeamApprovalsView() {
         className="mb-0"
       />
 
-      {isError ? (
-        <QueueLoadError
-          error={loadError}
-          onRetry={() => void refetch()}
-          isRetrying={isFetching}
-        />
-      ) : (
-        <>
-          <SearchInput
-            value={search}
-            onChange={setSearch}
-            placeholder={t('dataspace.teamApprovals.searchPlaceholder')}
-          />
-
-          <EntityTable<TeamReviewItem>
-            columns={columns}
-            rows={filtered}
-            rowKey={(row) => String(row.id)}
-            minWidthClass="min-w-[960px]"
-            isLoading={isLoading}
-            loadingState={<PageLoader />}
-            emptyState={
-              publications.length === 0 ? (
-                <EmptyState
-                  icon={Inbox}
-                  title={t('dataspace.teamApprovals.emptyState.title')}
-                  description={t(
-                    'dataspace.teamApprovals.emptyState.description'
-                  )}
-                />
-              ) : (
-                <EmptyState
-                  icon={Inbox}
-                  title={t('dataspace.review.noSearchResults.title')}
-                  description={t(
-                    'dataspace.review.noSearchResults.description'
-                  )}
-                />
-              )
-            }
-          />
-        </>
-      )}
+      <ReviewTabs<TeamReviewItem>
+        stage="team"
+        state={tabs}
+        waitingQuery={waitingQuery}
+        historyQuery={historyQuery}
+        columns={columns}
+        rowKey={(row) => String(row.id)}
+        searchPlaceholder={t('dataspace.teamApprovals.searchPlaceholder')}
+      />
 
       <TeamPublicationReviewModal
         publication={viewing}

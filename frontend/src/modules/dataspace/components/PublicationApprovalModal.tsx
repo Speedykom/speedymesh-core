@@ -7,15 +7,18 @@ import NotificationBanner from '@/common/components/ui/NotificationBanner';
 import Tabs from '@/common/components/ui/Tabs';
 import { formatDateTime } from '@/common/utils/datetime';
 import type { PendingApprovalItem } from '../interface';
+import { HistoryStatus } from '../review-history';
 import { isOwnForward } from '../roles';
 import { ReviewerLabel } from './ReviewerLabel';
+import { StageDecisionDetails } from './StageDecisionDetails';
 
 interface PublicationApprovalModalProps {
   publication: PendingApprovalItem | null;
   isOpen: boolean;
   currentUserId: string | undefined;
-  // False for the reviewer who made the team decision on this revision:
-  // they see it, but can't decide it (ADR §4).
+  // False for the reviewer who made the team decision on this revision, and
+  // for anything no longer waiting for organization review: they see it, but
+  // can't decide it (ADR §4).
   canDecide: boolean;
   onClose: () => void;
   onApprove: () => void;
@@ -31,7 +34,9 @@ type ReviewTab = 'data' | 'policy';
 // SPEED-1297: approve or reject. Asking for changes and adding narrowing
 // rules come with the revision and rules the pending row will carry
 // (SPEED-1285); until then the backend would drop added rules silently, so
-// there is no control for them here.
+// there is no control for them here. A publication no longer waiting for
+// organization review opens read only, with the organization's decision and
+// the team decision before it.
 export function PublicationApprovalModal({
   publication,
   isOpen,
@@ -46,6 +51,9 @@ export function PublicationApprovalModal({
   const { t, i18n } = useTranslation();
   const dateLocale = i18n.language === 'fr' ? 'fr-FR' : 'en-GB';
   const teamDecision = publication?.teamDecision ?? null;
+  const isPending = publication?.status === 'pending_approval';
+  const organizationDecision = publication?.organizationDecision ?? null;
+
   // Opens on Policy, the tab with something to read until the review API
   // returns the product's structure.
   const [activeTab, setActiveTab] = useState<ReviewTab>('policy');
@@ -102,7 +110,7 @@ export function PublicationApprovalModal({
     >
       {publication && (
         <div className="space-y-5">
-          {isOwnForward(publication, currentUserId) && (
+          {isPending && isOwnForward(publication, currentUserId) && (
             <NotificationBanner
               variant="warning"
               icon={AlertTriangle}
@@ -129,6 +137,34 @@ export function PublicationApprovalModal({
               </dd>
             </div>
           </dl>
+
+          {!isPending && (
+            <div className="flex items-center gap-2 text-[13px]">
+              <span className="text-[12px] font-medium text-gray-500">
+                {t('dataspace.review.history.statusLabel')}
+              </span>
+              <HistoryStatus stage="organization" status={publication.status} />
+            </div>
+          )}
+
+          {/* A pending row can carry an earlier revision's decision (a
+              request for changes): it is shown only once decided again. */}
+          {!isPending && organizationDecision && (
+            <StageDecisionDetails
+              title={t(
+                'dataspace.approvals.detailModal.organizationDecisionTitle'
+              )}
+              decision={organizationDecision}
+              currentUserId={currentUserId}
+              note={
+                publication.status === 'revoked'
+                  ? t('dataspace.approvals.detailModal.revokedAfterApproval')
+                  : publication.status === 'dataspace_refused'
+                    ? t('dataspace.approvals.detailModal.refusedAfterApproval')
+                    : undefined
+              }
+            />
+          )}
 
           {teamDecision ? (
             <div className="flex items-start gap-3 bg-green-50 border border-green-200 rounded-lg p-4">

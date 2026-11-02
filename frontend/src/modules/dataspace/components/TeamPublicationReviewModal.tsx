@@ -8,8 +8,10 @@ import Textarea from '@/common/components/ui/Textarea/Textarea';
 import Tabs from '@/common/components/ui/Tabs';
 import { formatDateTime } from '@/common/utils/datetime';
 import type { TeamReviewItem } from '../interface';
+import { HistoryStatus } from '../review-history';
 import { ReviewedRuleList } from './ReviewedRuleList';
 import { ReviewerLabel } from './ReviewerLabel';
+import { StageDecisionDetails } from './StageDecisionDetails';
 
 // The comment travels with whichever decision the reviewer picks: it is for
 // the organization reviewer, whether the team approves, asks for changes or
@@ -22,8 +24,9 @@ interface TeamPublicationReviewModalProps {
   publication: TeamReviewItem | null;
   isOpen: boolean;
   currentUserId: string | undefined;
-  // False for the reviewer's own draft, and while who they are is still
-  // loading: they see it, but can't decide it.
+  // False for the reviewer's own draft, while who they are is still
+  // loading, and for anything no longer waiting for team review: they see
+  // it, but can't decide it.
   canDecide: boolean;
   isOwnDraft: boolean;
   onClose: () => void;
@@ -37,8 +40,36 @@ interface TeamPublicationReviewModalProps {
 
 type ReviewTab = 'data' | 'policy';
 
+// What became of a publication after the team's decision, or without one.
+function useAfterTeamDecisionNote(publication: TeamReviewItem | null) {
+  const { t } = useTranslation();
+  if (!publication) return undefined;
+  const { status, latestDecision } = publication;
+  if (!latestDecision) {
+    return status === 'withdrawn'
+      ? t('dataspace.teamApprovals.reviewModal.withdrawnBeforeDecision')
+      : undefined;
+  }
+  if (status === 'withdrawn') {
+    return t('dataspace.teamApprovals.reviewModal.after.withdrawn');
+  }
+  if (latestDecision.decision !== 'approved') return undefined;
+  switch (status) {
+    case 'pending_approval':
+    case 'approved':
+    case 'changes_requested':
+    case 'dataspace_refused':
+    case 'rejected':
+    case 'revoked':
+      return t(`dataspace.teamApprovals.reviewModal.after.${status}`);
+    default:
+      return undefined;
+  }
+}
+
 // Per the approval-authority ADR §3, the team reviewer reviews the rules and
-// can comment, but never adds, edits or removes one.
+// can comment, but never adds, edits or removes one. A publication no longer
+// waiting for team review opens read only, with the team's decision on it.
 export function TeamPublicationReviewModal({
   publication,
   isOpen,
@@ -53,6 +84,8 @@ export function TeamPublicationReviewModal({
   error,
 }: TeamPublicationReviewModalProps) {
   const { t, i18n } = useTranslation();
+  const isPending = publication?.status === 'pending_team_review';
+  const afterNote = useAfterTeamDecisionNote(publication);
   const dateLocale = i18n.language === 'fr' ? 'fr-FR' : 'en-GB';
   // French's longer footer-button labels don't reliably fit three across on
   // one line like English's do; let them wrap in place instead.
@@ -129,7 +162,7 @@ export function TeamPublicationReviewModal({
     >
       {publication && (
         <div className="space-y-5">
-          {isOwnDraft && (
+          {isPending && isOwnDraft && (
             <NotificationBanner
               variant="warning"
               icon={AlertTriangle}
@@ -139,6 +172,31 @@ export function TeamPublicationReviewModal({
               )}
             />
           )}
+
+          {!isPending && (
+            <div className="flex items-center gap-2 text-[13px]">
+              <span className="text-[12px] font-medium text-gray-500">
+                {t('dataspace.review.history.statusLabel')}
+              </span>
+              <HistoryStatus stage="team" status={publication.status} />
+            </div>
+          )}
+
+          {!isPending &&
+            (publication.latestDecision ? (
+              <StageDecisionDetails
+                title={t(
+                  'dataspace.teamApprovals.reviewModal.teamDecisionTitle'
+                )}
+                decision={publication.latestDecision}
+                currentUserId={currentUserId}
+                note={afterNote}
+              />
+            ) : (
+              afterNote && (
+                <p className="text-[12.5px] text-gray-600">{afterNote}</p>
+              )
+            ))}
 
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-[13px]">
             <div>

@@ -122,18 +122,21 @@ export function QueueLoadError({
   const { t } = useTranslation();
   const reason = useBackendReason();
   const classified = classifyReviewError(error);
+  // A list answers a bad filter with a field error, not an "error" sentence.
+  const serverMessage =
+    classified.serverMessage ?? Object.values(classified.fieldErrors)[0];
 
   let icon = AlertTriangle;
   let title = t('dataspace.review.loadError.title');
   let description = reason(
-    classified.serverMessage,
+    serverMessage,
     'dataspace.review.loadError.description'
   );
   if (classified.kind === 'forbidden') {
     icon = Lock;
     title = t('dataspace.review.loadError.forbiddenTitle');
     description = reason(
-      classified.serverMessage,
+      serverMessage,
       'dataspace.review.loadError.forbiddenDescription'
     );
   } else if (classified.kind === 'network') {

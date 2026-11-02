@@ -1,15 +1,21 @@
 // The one place the review API's rows become the review screens' types. Kept
 // free of React and Redux so the mapping can be tested on its own.
 import type {
+  ApiApprovalHistoryRow,
   ApiPendingPublication,
   ApiPolicyConstraint,
   ApiPublicationRule,
+  ApiReviewHistoryPage,
   ApiRuleType,
+  ApiStageDecision,
+  ApiTeamReviewHistoryRow,
   ApiTeamReviewPublication,
   PendingApprovalItem,
   PolicyClauseType,
   PolicyConstraint,
+  ReviewHistoryPage,
   ReviewedPolicyRule,
+  StageDecisionSummary,
   TeamReviewItem,
 } from './interface';
 
@@ -66,11 +72,27 @@ export function toReviewedRule(
   };
 }
 
+function toStageDecision(
+  decision: ApiStageDecision | null | undefined
+): StageDecisionSummary | null {
+  if (!decision) return null;
+  return {
+    decision: decision.decision,
+    reason: decision.reason,
+    revision: decision.publication_revision,
+    decidedById: decision.decided_by_keycloak_user_id,
+    decidedAt: decision.decided_at,
+  };
+}
+
+// A queue row and a history row map the same way; only a history row
+// carries the latest decision.
 export function toTeamReviewItem(
-  row: ApiTeamReviewPublication
+  row: ApiTeamReviewPublication | ApiTeamReviewHistoryRow
 ): TeamReviewItem {
   return {
     id: row.id,
+    status: row.status,
     dataProductId: row.data_product.id,
     dataProductName: row.data_product.name,
     dataspaceId: row.dataspace_id,
@@ -81,11 +103,13 @@ export function toTeamReviewItem(
     policyTemplateRef: row.policy_template_ref,
     submittedById: row.drafted_by_keycloak_user_id,
     submittedAt: row.published_at,
+    latestDecision:
+      'team_decision' in row ? toStageDecision(row.team_decision) : null,
   };
 }
 
 export function toPendingApprovalItem(
-  row: ApiPendingPublication
+  row: ApiPendingPublication | ApiApprovalHistoryRow
 ): PendingApprovalItem {
   const teamDecision = row.team_decision
     ? {
@@ -96,6 +120,7 @@ export function toPendingApprovalItem(
     : null;
   return {
     id: row.id,
+    status: row.status,
     dataProductId: row.data_product.id,
     dataProductName: row.data_product.name,
     dataspaceId: row.dataspace_id,
@@ -105,5 +130,22 @@ export function toPendingApprovalItem(
     submittedAt: row.published_at,
     forwardedById: teamDecision?.decidedById,
     teamDecision,
+    organizationDecision:
+      'organization_decision' in row
+        ? toStageDecision(row.organization_decision)
+        : null,
+  };
+}
+
+export function toHistoryPage<Row, Item>(
+  page: ApiReviewHistoryPage<Row>,
+  toItem: (row: Row) => Item
+): ReviewHistoryPage<Item> {
+  return {
+    items: page.results.map(toItem),
+    count: page.count,
+    page: page.page,
+    pageSize: page.page_size,
+    statusCounts: page.status_counts ?? {},
   };
 }

@@ -1,7 +1,8 @@
 // How a refused review decision reads to the reviewer. Pure, so the mapping
 // from status code to outcome can be tested without rendering anything.
 //
-// The two decide endpoints refuse with (backend/dataspace_approval/views.py):
+// The two decide endpoints refuse with (backend/dataspace_approval/views.py),
+// and the two history lists with a 400 for an unknown status filter:
 //   400  a bad body, as DRF field errors ({"reason": ["…"]}); at the
 //        organization stage also {"error": "…"} when the publication is no
 //        longer pending or was decided meanwhile, which is a stale state
@@ -127,6 +128,10 @@ export function shouldRefreshAfterDecision(error: unknown): boolean {
 const BACKEND_REASON_KEYS: Record<string, string> = {
   'You do not have permission to perform this action.':
     'dataspace.review.reasons.noPermission',
+  'Authentication credentials were not provided.':
+    'dataspace.review.reasons.noPermission',
+  'You do not hold the dataspace_user role for any tenant.':
+    'dataspace.review.reasons.notDataspaceUser',
   'You do not hold the dataspace_manager role for any tenant.':
     'dataspace.review.reasons.notManager',
   'You do not hold the dataspace_manager role for this tenant.':
@@ -169,6 +174,8 @@ const BACKEND_REASON_KEYS: Record<string, string> = {
     'dataspace.review.reasons.reasonRequired',
   'A team review carries only a decision, a reason and a comment; it cannot change the publication.':
     'dataspace.review.reasons.onlyDecisionFields',
+  'Unknown status filter.': 'dataspace.review.reasons.unknownStatusFilter',
+  'Unable to resolve current user.': 'dataspace.review.reasons.userUnresolved',
 };
 
 export function reasonKeyFor(message: string | undefined): string | undefined {

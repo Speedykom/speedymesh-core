@@ -322,6 +322,7 @@ export type ApiPublicationStatus =
   | 'changes_requested'
   | 'pending_approval'
   | 'approved'
+  | 'dataspace_refused'
   | 'rejected'
   | 'revoked'
   // The drafter took it back while it was in team review or sent back for
@@ -406,6 +407,54 @@ export interface ApiPendingPublication {
 
 export type TeamReviewDecision = 'approved' | 'changes_requested' | 'rejected';
 
+// The latest decision at one stage, as a history row carries it. Never the
+// team reviewer's comment: the organization side gets that through
+// ApiTeamDecision, and the team's own history doesn't show it.
+export interface ApiStageDecision {
+  decision: TeamReviewDecision;
+  reason: string;
+  publication_revision: number;
+  decided_by_keycloak_user_id: string;
+  decided_at: string;
+}
+
+// GET team-reviews/history/: the team queue's row plus the team's latest
+// decision on it, null while it waits for its first one.
+export interface ApiTeamReviewHistoryRow extends ApiTeamReviewPublication {
+  team_decision: ApiStageDecision | null;
+}
+
+// GET pending-approvals/history/: the organization queue's row plus its
+// revision and the organization's latest decision. team_decision is the team
+// decision on the revision that decision applies to.
+export interface ApiApprovalHistoryRow extends ApiPendingPublication {
+  revision: number;
+  organization_decision: ApiStageDecision | null;
+}
+
+// Both history endpoints answer with one page and the rows per status for
+// the same search, whatever the status filter.
+export interface ApiReviewHistoryPage<Row> {
+  count: number;
+  // The page served: the backend serves the last page for one past the end.
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+  status_counts: Partial<Record<ApiPublicationStatus, number>>;
+  results: Row[];
+}
+
+export interface ReviewHistoryArgs {
+  // Leaves out what is still waiting for this review (the History tab).
+  decided?: boolean;
+  // Omitted for every status.
+  status?: ApiPublicationStatus;
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
 // POST team-reviews/{id}/decide/. The team reviewer reviews, never writes
 // policy (ADR §3): the backend refuses any field beyond these three.
 export interface DecideTeamReviewRequest {
@@ -444,9 +493,20 @@ export interface ReviewedPolicyRule extends Omit<CustomPolicyRule, 'type'> {
   constraints: PolicyConstraint[];
 }
 
+// The latest decision at one stage, as the review screens show it.
+export interface StageDecisionSummary {
+  decision: TeamReviewDecision;
+  reason: string;
+  revision: number;
+  // User ID, never a display name (ADR §4).
+  decidedById: string;
+  decidedAt: string;
+}
+
 // A row in Team approvals.
 export interface TeamReviewItem {
   id: number;
+  status: ApiPublicationStatus;
   dataProductId: string;
   dataProductName: string;
   dataspaceId: string;
@@ -458,6 +518,9 @@ export interface TeamReviewItem {
   // User ID, never a display name (ADR §4).
   submittedById: string;
   submittedAt: string;
+  // The team's latest decision, on whichever revision that was. Null while
+  // the publication waits for its first one.
+  latestDecision: StageDecisionSummary | null;
 }
 
 export interface TeamDecisionSummary {
@@ -471,6 +534,7 @@ export interface TeamDecisionSummary {
 // only the backend can refuse them.
 export interface PendingApprovalItem {
   id: number;
+  status: ApiPublicationStatus;
   dataProductId: string;
   dataProductName: string;
   dataspaceId: string;
@@ -482,4 +546,16 @@ export interface PendingApprovalItem {
   // this stage too. Undefined when team review didn't take part.
   forwardedById?: string;
   teamDecision: TeamDecisionSummary | null;
+  // The organization's latest decision. Null while it waits for its first
+  // one, and on a row from the queue, which only lists those.
+  organizationDecision: StageDecisionSummary | null;
+}
+
+// One page of a review history, with the rows per status for the search.
+export interface ReviewHistoryPage<Item> {
+  items: Item[];
+  count: number;
+  page: number;
+  pageSize: number;
+  statusCounts: Partial<Record<ApiPublicationStatus, number>>;
 }

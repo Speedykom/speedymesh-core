@@ -1999,7 +1999,8 @@
         "submitted": "Submitted",
         "actions": "Actions",
         "teamReview": "Team review",
-        "policyTemplate": "Policy template"
+        "policyTemplate": "Policy template",
+        "status": "Status"
       },
       "actions": {
         "view": "View",
@@ -2031,11 +2032,14 @@
         "teamApprovedBy": "By",
         "teamCommentLabel": "Comment from the team reviewer (only you see this)",
         "teamSkippedTitle": "No team review on this revision",
-        "teamSkippedDescription": "Team review didn't take place: the drafter is their team's own admin, or your organization has team review switched off. Yours is the only review.",
+        "teamSkippedDescription": "Team review didn't take place: the drafter is their team's own admin, or your organization has team review switched off. The organization review is the only one.",
         "approveNote": "Approving makes the publication live in the dataspace.",
+        "organizationDecisionTitle": "Organization decision",
+        "revokedAfterApproval": "It was approved, then revoked later. The dataspace can no longer request it.",
         "dataTab": "Data",
         "policyTab": "Policy",
-        "dataPendingNote": "The product's structure (records, size and columns) will be shown here once the review API provides it."
+        "dataPendingNote": "The product's structure (records, size and columns) will be shown here once the review API provides it.",
+        "refusedAfterApproval": "It was approved, but the dataspace's rulebook refused it, so it didn't go live."
       },
       "rejectModal": {
         "title": "Reject publication",
@@ -2051,7 +2055,52 @@
       "teamReview": {
         "approved": "Approved by the team",
         "skipped": "No team review",
-        "onlyReview": "Yours is the only review"
+        "onlyReview": "Organization review only"
+      },
+      "status": {
+        "draft": "Draft",
+        "pending_team_review": "Back in team review",
+        "changes_requested": "Changes requested",
+        "pending_approval": "Awaiting approval",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "withdrawn": "Withdrawn",
+        "revoked": "Revoked",
+        "dataspace_refused": "Refused by the dataspace"
+      },
+      "emptyByStatus": {
+        "changes_requested": {
+          "title": "No publications sent back for changes",
+          "description": "Publications the organization sent back to their drafter appear here."
+        },
+        "approved": {
+          "title": "No approved publications yet",
+          "description": "Publications the organization approved appear here."
+        },
+        "rejected": {
+          "title": "No rejected publications",
+          "description": "Publications the organization rejected appear here."
+        },
+        "revoked": {
+          "title": "No revoked publications",
+          "description": "Approved publications that were revoked later appear here."
+        },
+        "all": {
+          "title": "Nothing decided yet",
+          "description": "Publications the organization has decided appear here, with the team decision before each one."
+        },
+        "pending_team_review": {
+          "title": "Nothing back in team review",
+          "description": "Publications sent back and resubmitted appear here while they're in team review again."
+        },
+        "withdrawn": {
+          "title": "No withdrawn publications",
+          "description": "Publications their drafter took back after organization review appear here."
+        },
+        "dataspace_refused": {
+          "title": "No publications refused by the dataspace",
+          "description": "Publications you approved that the dataspace's rulebook then refused appear here."
+        }
       }
     },
     "teamApprovals": {
@@ -2064,7 +2113,8 @@
         "submitted": "Submitted",
         "actions": "Actions",
         "revision": "Revision",
-        "draftedBy": "Drafted by"
+        "draftedBy": "Drafted by",
+        "status": "Status"
       },
       "actions": {
         "view": "View",
@@ -2112,12 +2162,68 @@
         "approveButton": "Approve",
         "dataTab": "Data",
         "policyTab": "Policy",
-        "dataPendingNote": "The product's columns will be shown here once the review API provides them."
+        "dataPendingNote": "The product's columns will be shown here once the review API provides them.",
+        "teamDecisionTitle": "Your team's decision",
+        "withdrawnBeforeDecision": "Its drafter withdrew it before your team decided.",
+        "after": {
+          "withdrawn": "Its drafter withdrew it afterwards.",
+          "pending_approval": "It's now waiting for the organization reviewer's decision.",
+          "approved": "The organization reviewer then approved it.",
+          "rejected": "The organization reviewer then rejected it.",
+          "revoked": "The organization reviewer approved it, and it was revoked later.",
+          "changes_requested": "The organization reviewer then asked for changes.",
+          "dataspace_refused": "The organization reviewer approved it, but the dataspace's rulebook refused it."
+        }
       },
       "ownDraftNote": "You drafted this",
       "successApproved": {
         "title": "Publication approved",
         "message": "\"{{name}}\" has been approved and sent to the organization reviewer for final approval."
+      },
+      "status": {
+        "draft": "Draft",
+        "pending_team_review": "Awaiting review",
+        "changes_requested": "Changes requested",
+        "pending_approval": "Approved by team",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "withdrawn": "Withdrawn",
+        "revoked": "Revoked",
+        "dataspace_refused": "Refused by the dataspace"
+      },
+      "emptyByStatus": {
+        "changes_requested": {
+          "title": "No publications sent back for changes",
+          "description": "When your team asks a drafter for changes, the publication appears here until it is submitted again."
+        },
+        "pending_approval": {
+          "title": "Nothing waiting for the organization",
+          "description": "Publications your team approved appear here while the organization reviewer decides them."
+        },
+        "approved": {
+          "title": "No approved publications yet",
+          "description": "Publications your team approved that the organization reviewer then approved appear here."
+        },
+        "rejected": {
+          "title": "No rejected publications",
+          "description": "Publications rejected by your team or by the organization reviewer appear here."
+        },
+        "withdrawn": {
+          "title": "No withdrawn publications",
+          "description": "Publications their drafter took back during team review appear here."
+        },
+        "revoked": {
+          "title": "No revoked publications",
+          "description": "Approved publications that were revoked later appear here."
+        },
+        "all": {
+          "title": "Nothing decided yet",
+          "description": "Publications your team has reviewed appear here, with what became of them since."
+        },
+        "dataspace_refused": {
+          "title": "No publications refused by the dataspace",
+          "description": "Publications the organization approved but the dataspace's rulebook refused appear here."
+        }
       }
     },
     "review": {
@@ -2126,7 +2232,7 @@
       "noPolicyRules": "No policy rules recorded for this publication.",
       "noSearchResults": {
         "title": "No matching publications",
-        "description": "No publication waiting for you matches your search."
+        "description": "No publication matches your search with this filter."
       },
       "loadError": {
         "title": "The publications couldn't be loaded",
@@ -2171,9 +2277,38 @@
         "revoked": "This publication has been revoked.",
         "rulebookRefused": "The dataspace's rulebook check didn't confirm that this publication may go live, so it wasn't approved.",
         "notJoined": "Your organization hasn't joined the dataspace.",
-        "suspended": "Your organization's dataspace access is suspended."
+        "suspended": "Your organization's dataspace access is suspended.",
+        "unknownStatusFilter": "This status filter isn't recognised. Please reload the page.",
+        "userUnresolved": "Your sign-in couldn't be confirmed. Please sign in again.",
+        "notDataspaceUser": "You don't hold the Dataspace User role yet. Your organization admin can give it to you."
       },
-      "unknownRuleType": "Other rule ({{type}})"
+      "unknownRuleType": "Other rule ({{type}})",
+      "history": {
+        "filtersLabel": "Filters",
+        "statusFilterLabel": "Status",
+        "allStatuses": "All",
+        "statusLabel": "Status",
+        "outcomeLabel": "Outcome",
+        "revisionLabel": "Revision",
+        "decidedByLabel": "Decided by",
+        "decidedAtLabel": "Decided",
+        "reasonLabel": "Reason",
+        "noReason": "No reason given.",
+        "outcome": {
+          "approved": "Approved",
+          "changes_requested": "Changes requested",
+          "rejected": "Rejected"
+        },
+        "clearFilter": "Clear all",
+        "tabs": {
+          "waiting": "Waiting for review",
+          "history": "History"
+        },
+        "emptyFilter": {
+          "title": "No publications with this status",
+          "description": "Publications appear here once they reach this status."
+        }
+      }
     },
     "tabs": {
       "overview": "Overview",

@@ -1,11 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Eye, Inbox } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import PageHeading from '@/common/components/ui/PageHeading';
-import EntityTable, { Column } from '@/common/components/ui/EntityTable';
-import { EmptyState } from '@/common/components/ui/EmptyState';
-import { PageLoader } from '@/common/components/ui/PageLoader';
-import { SearchInput } from '@/common/components/ui/SearchInput';
+import type { Column } from '@/common/components/ui/EntityTable';
 import { Status } from '@/common/components/ui/Status';
 import Button from '@/common/components/ui/Button';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
@@ -13,8 +10,9 @@ import { formatDateTime, formatRelativeTime } from '@/common/utils/datetime';
 import { useCurrentUserId } from '../hooks';
 import { canReviewSubmission, isOwnForward } from '../roles';
 import {
+  useApprovalHistoryQuery,
   useDecideApprovalMutation,
-  usePendingApprovalsQuery,
+  useLazyPendingApprovalsQuery,
 } from '../dataspace-approvals';
 import type {
   ApprovalDecision,
@@ -22,21 +20,23 @@ import type {
   PendingApprovalItem,
 } from '../interface';
 import {
-  QueueLoadError,
   isStillQueued,
   useBackendReason,
   useReviewDecision,
   useStaleNotice,
 } from '../review-decision';
+import { HistoryStatus, useReviewTabsState } from '../review-history';
+import { ReviewTabs } from '../components/ReviewTabs';
 import { PublicationApprovalModal } from '../components/PublicationApprovalModal';
 import { RejectPublicationModal } from '../components/RejectPublicationModal';
 import { ReviewDecisionError } from '../components/ReviewDecisionError';
 import { ReviewerLabel } from '../components/ReviewerLabel';
 
-// The publications waiting for the organization reviewer
-// (pending-approvals/): pending_approval only, in the tenants the signed-in
-// dataspace_manager belongs to. A decided publication leaves the queue;
-// there is no history endpoint yet, so there is nothing to filter by.
+// The organization review (pending-approvals/history/), in the tenants the
+// signed-in dataspace_manager belongs to. It opens on "Waiting for review", what
+// they can decide; "History" lists what the organization decided, with the
+// team decision before it, search and the status filter. Search, the filter
+// and the pages are the backend's, so the counts hold across pages.
 
 interface Notice {
   variant: 'success' | 'danger' | 'warning';
@@ -48,42 +48,35 @@ export default function ApprovalsView() {
   const { t, i18n } = useTranslation();
   const dateLocale = i18n.language === 'fr' ? 'fr-FR' : 'en-GB';
   const currentUserId = useCurrentUserId();
-  const {
-    data: publications = [],
-    isLoading,
-    isError,
-    error: loadError,
-    isFetching,
-    refetch,
-  } = usePendingApprovalsQuery();
+  const tabs = useReviewTabsState('organization');
+  const waitingQuery = useApprovalHistoryQuery(tabs.waiting.args);
+  const historyQuery = useApprovalHistoryQuery(tabs.history.args, {
+    skip: tabs.tab !== 'history',
+  });
+  const publications =
+    (tabs.tab === 'waiting' ? waitingQuery : historyQuery).currentData?.items ??
+    [];
   const [decideApproval] = useDecideApprovalMutation();
+  // The whole queue, not the page on screen: a retry checks the publication
+  // is still waiting wherever it sits in the list.
+  const [reloadQueue] = useLazyPendingApprovalsQuery();
   const decision = useReviewDecision((request: DecideApprovalRequest) =>
     decideApproval(request).unwrap()
   );
   const staleNotice = useStaleNotice();
   const reason = useBackendReason();
 
-  const [search, setSearch] = useState('');
   const [viewing, setViewing] = useState<PendingApprovalItem | null>(null);
   const [isRejecting, setIsRejecting] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [isCheckingQueue, setIsCheckingQueue] = useState(false);
 
-  const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return publications;
-    return publications.filter(
-      (p) =>
-        p.dataProductName.toLowerCase().includes(query) ||
-        p.dataspaceId.toLowerCase().includes(query) ||
-        p.policyTemplateRef.toLowerCase().includes(query)
-    );
-  }, [publications, search]);
-
-  // The organization reviewer is neither the drafter nor the team reviewer
-  // of this revision (ADR §4), compared by user ID. The row doesn't carry the
+  // Only what is waiting for organization review can be decided, and the
+  // organization reviewer is neither the drafter nor the team reviewer of
+  // this revision (ADR §4), compared by user ID. The row doesn't carry the
   // drafter yet (SPEED-1285), so only the backend can refuse them (403).
   const canDecide = (row: PendingApprovalItem | null) =>
+    row?.status === 'pending_approval' &&
     canReviewSubmission(row, currentUserId);
 
   const closeAll = () => {
@@ -125,7 +118,7 @@ export default function ApprovalsView() {
     const request = decision.lastRequest;
     if (!request) return;
     setIsCheckingQueue(true);
-    const queued = await isStillQueued(refetch, request.id);
+    const queued = await isStillQueued(() => reloadQueue(), request.id);
     setIsCheckingQueue(false);
     if (queued === false) {
       closeAll();
@@ -160,7 +153,7 @@ export default function ApprovalsView() {
     {
       key: 'name',
       header: t('dataspace.approvals.table.publication'),
-      widthClass: 'w-[24%]',
+      widthClass: 'w-[18%]',
       mobilePrimary: true,
       render: (row) => (
         <p className="text-[13.5px] font-medium text-gray-800 truncate">
@@ -171,7 +164,7 @@ export default function ApprovalsView() {
     {
       key: 'dataspace',
       header: t('dataspace.approvals.table.dataspace'),
-      widthClass: 'w-[14%]',
+      widthClass: 'w-[11%]',
       render: (row) => (
         <span className="text-[13px] text-gray-700">{row.dataspaceId}</span>
       ),
@@ -179,7 +172,7 @@ export default function ApprovalsView() {
     {
       key: 'teamReview',
       header: t('dataspace.approvals.table.teamReview'),
-      widthClass: 'w-[20%]',
+      widthClass: 'w-[17%]',
       render: (row) =>
         row.teamDecision ? (
           <div className="text-[13px] text-gray-700 min-w-0 space-y-1">
@@ -208,9 +201,17 @@ export default function ApprovalsView() {
         ),
     },
     {
+      key: 'status',
+      header: t('dataspace.approvals.table.status'),
+      widthClass: 'w-[15%]',
+      render: (row) => (
+        <HistoryStatus stage="organization" status={row.status} />
+      ),
+    },
+    {
       key: 'policy',
       header: t('dataspace.approvals.table.policyTemplate'),
-      widthClass: 'w-[14%]',
+      widthClass: 'w-[13%]',
       render: (row) => (
         <span className="text-[13px] text-gray-700">
           {row.policyTemplateRef || t('dataspace.review.customPolicy')}
@@ -233,13 +234,13 @@ export default function ApprovalsView() {
     {
       key: 'actions',
       header: t('dataspace.approvals.table.actions'),
-      widthClass: 'w-[14%]',
+      widthClass: 'w-[12%]',
       mobileHideLabel: true,
       // Approve and reject live in the modal's footer.
       render: (row) => {
         const canReview = canDecide(row);
         return (
-          <div className="flex flex-col items-end gap-1">
+          <div className="flex flex-col items-start gap-1">
             <Button
               variant={canReview ? 'primary' : 'neutral'}
               size="sm"
@@ -254,11 +255,12 @@ export default function ApprovalsView() {
                 ? t('dataspace.approvals.actions.review')
                 : t('dataspace.approvals.actions.view')}
             </Button>
-            {isOwnForward(row, currentUserId) && (
-              <span className="text-[11.5px] text-gray-400 whitespace-nowrap">
-                {t('dataspace.approvals.ownTeamDecisionNote')}
-              </span>
-            )}
+            {row.status === 'pending_approval' &&
+              isOwnForward(row, currentUserId) && (
+                <span className="text-[11.5px] text-gray-400">
+                  {t('dataspace.approvals.ownTeamDecisionNote')}
+                </span>
+              )}
           </div>
         );
       },
@@ -273,47 +275,15 @@ export default function ApprovalsView() {
         className="mb-0"
       />
 
-      {isError ? (
-        <QueueLoadError
-          error={loadError}
-          onRetry={() => void refetch()}
-          isRetrying={isFetching}
-        />
-      ) : (
-        <>
-          <SearchInput
-            value={search}
-            onChange={setSearch}
-            placeholder={t('dataspace.approvals.searchPlaceholder')}
-          />
-
-          <EntityTable<PendingApprovalItem>
-            columns={columns}
-            rows={filtered}
-            rowKey={(row) => String(row.id)}
-            minWidthClass="min-w-[960px]"
-            isLoading={isLoading}
-            loadingState={<PageLoader />}
-            emptyState={
-              publications.length === 0 ? (
-                <EmptyState
-                  icon={Inbox}
-                  title={t('dataspace.approvals.emptyState.title')}
-                  description={t('dataspace.approvals.emptyState.description')}
-                />
-              ) : (
-                <EmptyState
-                  icon={Inbox}
-                  title={t('dataspace.review.noSearchResults.title')}
-                  description={t(
-                    'dataspace.review.noSearchResults.description'
-                  )}
-                />
-              )
-            }
-          />
-        </>
-      )}
+      <ReviewTabs<PendingApprovalItem>
+        stage="organization"
+        state={tabs}
+        waitingQuery={waitingQuery}
+        historyQuery={historyQuery}
+        columns={columns}
+        rowKey={(row) => String(row.id)}
+        searchPlaceholder={t('dataspace.approvals.searchPlaceholder')}
+      />
 
       <PublicationApprovalModal
         publication={viewing}

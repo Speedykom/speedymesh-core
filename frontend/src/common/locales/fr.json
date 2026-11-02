@@ -1999,7 +1999,8 @@
         "submitted": "Soumis le",
         "actions": "Actions",
         "teamReview": "Examen d'équipe",
-        "policyTemplate": "Modèle de politique"
+        "policyTemplate": "Modèle de politique",
+        "status": "Statut"
       },
       "actions": {
         "view": "Voir",
@@ -2031,11 +2032,14 @@
         "teamApprovedBy": "Par",
         "teamCommentLabel": "Commentaire de l'évaluateur d'équipe (vous seul le voyez)",
         "teamSkippedTitle": "Pas d'examen d'équipe sur cette révision",
-        "teamSkippedDescription": "L'examen d'équipe n'a pas eu lieu : le rédacteur est l'administrateur de sa propre équipe, ou votre organisation a désactivé l'examen d'équipe. Votre examen est le seul.",
+        "teamSkippedDescription": "L'examen d'équipe n'a pas eu lieu : le rédacteur est l'administrateur de sa propre équipe, ou votre organisation a désactivé l'examen d'équipe. L'examen de l'organisation est le seul.",
         "approveNote": "L'approbation met la publication en ligne dans le dataspace.",
+        "organizationDecisionTitle": "Décision de l'organisation",
+        "revokedAfterApproval": "Elle a été approuvée, puis révoquée. Le dataspace ne peut plus la demander.",
         "dataTab": "Données",
         "policyTab": "Politique",
-        "dataPendingNote": "La structure du produit (enregistrements, taille et colonnes) s'affichera ici dès que l'API d'examen la fournira."
+        "dataPendingNote": "La structure du produit (enregistrements, taille et colonnes) s'affichera ici dès que l'API d'examen la fournira.",
+        "refusedAfterApproval": "Elle a été approuvée, mais les règles du dataspace l'ont refusée : elle n'a pas été mise en ligne."
       },
       "rejectModal": {
         "title": "Rejeter la publication",
@@ -2051,7 +2055,52 @@
       "teamReview": {
         "approved": "Approuvée par l'équipe",
         "skipped": "Pas d'examen d'équipe",
-        "onlyReview": "Votre examen est le seul"
+        "onlyReview": "Examen de l'organisation uniquement"
+      },
+      "status": {
+        "draft": "Brouillon",
+        "pending_team_review": "De retour en examen d'équipe",
+        "changes_requested": "Modifications demandées",
+        "pending_approval": "En attente d'approbation",
+        "approved": "Approuvée",
+        "rejected": "Rejetée",
+        "withdrawn": "Retirée",
+        "revoked": "Révoquée",
+        "dataspace_refused": "Refusée par le dataspace"
+      },
+      "emptyByStatus": {
+        "changes_requested": {
+          "title": "Aucune publication renvoyée pour modifications",
+          "description": "Les publications que l'organisation a renvoyées à leur rédacteur apparaissent ici."
+        },
+        "approved": {
+          "title": "Aucune publication approuvée pour le moment",
+          "description": "Les publications approuvées par l'organisation apparaissent ici."
+        },
+        "rejected": {
+          "title": "Aucune publication rejetée",
+          "description": "Les publications rejetées par l'organisation apparaissent ici."
+        },
+        "revoked": {
+          "title": "Aucune publication révoquée",
+          "description": "Les publications approuvées puis révoquées apparaissent ici."
+        },
+        "all": {
+          "title": "Rien de décidé pour le moment",
+          "description": "Les publications décidées par l'organisation apparaissent ici, avec la décision d'équipe qui a précédé."
+        },
+        "pending_team_review": {
+          "title": "Rien de retour en examen d'équipe",
+          "description": "Les publications renvoyées puis soumises à nouveau apparaissent ici pendant leur nouvel examen d'équipe."
+        },
+        "withdrawn": {
+          "title": "Aucune publication retirée",
+          "description": "Les publications reprises par leur rédacteur après l'examen de l'organisation apparaissent ici."
+        },
+        "dataspace_refused": {
+          "title": "Aucune publication refusée par le dataspace",
+          "description": "Les publications que vous avez approuvées et que les règles du dataspace ont ensuite refusées apparaissent ici."
+        }
       }
     },
     "teamApprovals": {
@@ -2064,7 +2113,8 @@
         "submitted": "Soumis",
         "actions": "Actions",
         "revision": "Révision",
-        "draftedBy": "Rédigée par"
+        "draftedBy": "Rédigée par",
+        "status": "Statut"
       },
       "actions": {
         "view": "Voir",
@@ -2112,12 +2162,68 @@
         "approveButton": "Approuver",
         "dataTab": "Données",
         "policyTab": "Politique",
-        "dataPendingNote": "Les colonnes du produit s'afficheront ici dès que l'API d'examen les fournira."
+        "dataPendingNote": "Les colonnes du produit s'afficheront ici dès que l'API d'examen les fournira.",
+        "teamDecisionTitle": "Décision de votre équipe",
+        "withdrawnBeforeDecision": "Son rédacteur l'a retirée avant la décision de votre équipe.",
+        "after": {
+          "withdrawn": "Son rédacteur l'a retirée ensuite.",
+          "pending_approval": "Elle attend maintenant la décision de l'évaluateur de l'organisation.",
+          "approved": "L'évaluateur de l'organisation l'a ensuite approuvée.",
+          "rejected": "L'évaluateur de l'organisation l'a ensuite rejetée.",
+          "revoked": "L'évaluateur de l'organisation l'a approuvée, puis elle a été révoquée.",
+          "changes_requested": "L'évaluateur de l'organisation a ensuite demandé des modifications.",
+          "dataspace_refused": "L'évaluateur de l'organisation l'a approuvée, mais les règles du dataspace l'ont refusée."
+        }
       },
       "ownDraftNote": "Vous en êtes le rédacteur",
       "successApproved": {
         "title": "Publication approuvée",
         "message": "« {{name}} » a été approuvée et envoyée à l'évaluateur de l'organisation pour validation finale."
+      },
+      "status": {
+        "draft": "Brouillon",
+        "pending_team_review": "En attente d'examen",
+        "changes_requested": "Modifications demandées",
+        "pending_approval": "Approuvée par l'équipe",
+        "approved": "Approuvée",
+        "rejected": "Rejetée",
+        "withdrawn": "Retirée",
+        "revoked": "Révoquée",
+        "dataspace_refused": "Refusée par le dataspace"
+      },
+      "emptyByStatus": {
+        "changes_requested": {
+          "title": "Aucune publication renvoyée pour modifications",
+          "description": "Lorsque votre équipe demande des modifications au rédacteur, la publication apparaît ici jusqu'à ce qu'elle soit soumise à nouveau."
+        },
+        "pending_approval": {
+          "title": "Rien en attente de l'organisation",
+          "description": "Les publications approuvées par votre équipe apparaissent ici pendant que l'évaluateur de l'organisation les décide."
+        },
+        "approved": {
+          "title": "Aucune publication approuvée pour le moment",
+          "description": "Les publications approuvées par votre équipe puis par l'évaluateur de l'organisation apparaissent ici."
+        },
+        "rejected": {
+          "title": "Aucune publication rejetée",
+          "description": "Les publications rejetées par votre équipe ou par l'évaluateur de l'organisation apparaissent ici."
+        },
+        "withdrawn": {
+          "title": "Aucune publication retirée",
+          "description": "Les publications reprises par leur rédacteur pendant l'examen d'équipe apparaissent ici."
+        },
+        "revoked": {
+          "title": "Aucune publication révoquée",
+          "description": "Les publications approuvées puis révoquées apparaissent ici."
+        },
+        "all": {
+          "title": "Rien de décidé pour le moment",
+          "description": "Les publications examinées par votre équipe apparaissent ici, avec ce qu'elles sont devenues depuis."
+        },
+        "dataspace_refused": {
+          "title": "Aucune publication refusée par le dataspace",
+          "description": "Les publications approuvées par l'organisation mais refusées par les règles du dataspace apparaissent ici."
+        }
       }
     },
     "review": {
@@ -2126,7 +2232,7 @@
       "noPolicyRules": "Aucune règle de politique enregistrée pour cette publication.",
       "noSearchResults": {
         "title": "Aucune publication correspondante",
-        "description": "Aucune publication en attente de votre examen ne correspond à votre recherche."
+        "description": "Aucune publication ne correspond à votre recherche avec ce filtre."
       },
       "loadError": {
         "title": "Les publications n'ont pas pu être chargées",
@@ -2171,9 +2277,38 @@
         "revoked": "Cette publication a été révoquée.",
         "rulebookRefused": "La vérification des règles du dataspace n'a pas confirmé que cette publication peut être mise en ligne, elle n'a donc pas été approuvée.",
         "notJoined": "Votre organisation n'a pas rejoint le dataspace.",
-        "suspended": "L'accès de votre organisation au dataspace est suspendu."
+        "suspended": "L'accès de votre organisation au dataspace est suspendu.",
+        "unknownStatusFilter": "Ce filtre de statut n'est pas reconnu. Veuillez recharger la page.",
+        "userUnresolved": "Votre connexion n'a pas pu être confirmée. Veuillez vous reconnecter.",
+        "notDataspaceUser": "Vous n'avez pas encore le rôle Utilisateur du dataspace. L'administrateur de votre organisation peut vous l'attribuer."
       },
-      "unknownRuleType": "Autre règle ({{type}})"
+      "unknownRuleType": "Autre règle ({{type}})",
+      "history": {
+        "filtersLabel": "Filtres",
+        "statusFilterLabel": "Statut",
+        "allStatuses": "Tous",
+        "statusLabel": "Statut",
+        "outcomeLabel": "Décision",
+        "revisionLabel": "Révision",
+        "decidedByLabel": "Décidée par",
+        "decidedAtLabel": "Décidée le",
+        "reasonLabel": "Raison",
+        "noReason": "Aucune raison donnée.",
+        "outcome": {
+          "approved": "Approuvée",
+          "changes_requested": "Modifications demandées",
+          "rejected": "Rejetée"
+        },
+        "clearFilter": "Tout effacer",
+        "tabs": {
+          "waiting": "En attente d'examen",
+          "history": "Historique"
+        },
+        "emptyFilter": {
+          "title": "Aucune publication avec ce statut",
+          "description": "Les publications apparaissent ici lorsqu'elles atteignent ce statut."
+        }
+      }
     },
     "tabs": {
       "overview": "Aperçu",

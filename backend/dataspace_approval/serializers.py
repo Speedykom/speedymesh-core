@@ -42,22 +42,33 @@ class _TeamDecisionSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-# Attribute the pending-approvals queries prefetch the team decisions into, so
-# a list of rows costs one extra query rather than one per row.
-_TEAM_DECISIONS_ATTR = "team_decisions"
+# Attribute the review queries prefetch every decision into, newest first, so
+# a page of rows costs one extra query rather than one per row. The queues and
+# the histories read decisions through the same two functions below, so the
+# rule for which decision a row shows cannot drift between them.
+_REVIEW_DECISIONS_ATTR = "review_decisions"
 
 
-def with_team_decisions(queryset):
-    """Prefetch each publication's team-stage decisions, newest first."""
+def with_review_decisions(queryset):
+    """Prefetch each publication's decisions at every stage, newest first."""
     return queryset.prefetch_related(
         Prefetch(
             "approval_decisions",
-            queryset=PublicationApprovalDecision.objects.filter(stage=PublicationApprovalDecision.Stage.TEAM).order_by(
-                "-decided_at"
-            ),
-            to_attr=_TEAM_DECISIONS_ATTR,
+            queryset=PublicationApprovalDecision.objects.order_by("-decided_at"),
+            to_attr=_REVIEW_DECISIONS_ATTR,
         )
     )
+
+
+def latest_decision_at_stage(publication, stage, *, revision=None):
+    """The newest decision at ``stage``, on ``revision`` when one is given."""
+    decisions = getattr(publication, _REVIEW_DECISIONS_ATTR, None)
+    if decisions is None:
+        decisions = publication.approval_decisions.order_by("-decided_at")
+    for decision in decisions:
+        if decision.stage == stage and (revision is None or decision.publication_revision == revision):
+            return decision
+    return None
 
 
 def latest_team_decision(publication):
@@ -66,17 +77,7 @@ def latest_team_decision(publication):
     An approval applies to a specific version (ADR §5), so a team decision taken
     on an earlier revision says nothing about this one.
     """
-    prefetched = getattr(publication, _TEAM_DECISIONS_ATTR, None)
-    if prefetched is not None:
-        return next((d for d in prefetched if d.publication_revision == publication.revision), None)
-    return (
-        publication.approval_decisions.filter(
-            stage=PublicationApprovalDecision.Stage.TEAM,
-            publication_revision=publication.revision,
-        )
-        .order_by("-decided_at")
-        .first()
-    )
+    return latest_decision_at_stage(publication, PublicationApprovalDecision.Stage.TEAM, revision=publication.revision)
 
 
 class PendingPublicationSerializer(serializers.ModelSerializer):
@@ -955,3 +956,102 @@ class DataspaceActivityPageSerializer(serializers.Serializer):
     next_cursor = serializers.CharField(
         allow_null=True, help_text="Pass as `?cursor=` for the next, older page; null on the last page."
     )
+
+
+class _StageDecisionSerializer(serializers.ModelSerializer):
+    """The latest decision at one stage: outcome, reason, who, when, and the
+    revision it decided. Deliberately has no ``comment``: the team reviewer's
+    comment is for the organization reviewer only, which ``_TeamDecisionSerializer``
+    carries on the organization side (SPEED-1274)."""
+
+    class Meta:
+        model = PublicationApprovalDecision
+        fields = ["decision", "reason", "publication_revision", "decided_by_keycloak_user_id", "decided_at"]
+        read_only_fields = fields
+
+
+class TeamReviewHistorySerializer(TeamReviewPublicationSerializer):
+    """A row of the team admin's review history: the queue row plus the team's
+    latest decision on it, on whichever revision that was."""
+
+    team_decision = serializers.SerializerMethodField(
+        help_text=(
+            "The team's latest decision on this publication (outcome, reason, who, when and the "
+            "revision it decided), or null when the team has not decided it yet. Never carries the "
+            "team reviewer's comment."
+        )
+    )
+
+    class Meta(TeamReviewPublicationSerializer.Meta):
+        fields = [*TeamReviewPublicationSerializer.Meta.fields, "team_decision"]
+        read_only_fields = fields
+
+    def get_team_decision(self, publication):
+        decision = latest_decision_at_stage(publication, PublicationApprovalDecision.Stage.TEAM)
+        return _StageDecisionSerializer(decision).data if decision is not None else None
+
+
+class ApprovalHistorySerializer(PendingPublicationSerializer):
+    """A row of the organization reviewer's review history: the queue row plus
+    the organization's latest decision, and the team decision before it."""
+
+    organization_decision = serializers.SerializerMethodField(
+        help_text=(
+            "The organization's latest decision on this publication (outcome, reason, who, when and "
+            "the revision it decided), or null while it is waiting for its first one."
+        )
+    )
+
+    class Meta(PendingPublicationSerializer.Meta):
+        fields = [*PendingPublicationSerializer.Meta.fields, "organization_decision"]
+        read_only_fields = fields
+
+    def _organization_decision(self, publication):
+        # Both fields below need it; read it once per row.
+        if not hasattr(self, "_organization_decisions"):
+            self._organization_decisions = {}
+        cache = self._organization_decisions
+        if publication.pk not in cache:
+            cache[publication.pk] = latest_decision_at_stage(
+                publication, PublicationApprovalDecision.Stage.ORGANIZATION
+            )
+        return cache[publication.pk]
+
+    def get_organization_decision(self, publication):
+        decision = self._organization_decision(publication)
+        return _StageDecisionSerializer(decision).data if decision is not None else None
+
+    def get_team_decision(self, publication):
+        if publication.status == DataspacePublication.Status.PENDING_APPROVAL:
+            decision = latest_team_decision(publication)
+        else:
+            organization_decision = self._organization_decision(publication)
+            revision = (
+                organization_decision.publication_revision
+                if organization_decision is not None
+                else publication.revision
+            )
+            decision = latest_decision_at_stage(publication, PublicationApprovalDecision.Stage.TEAM, revision=revision)
+        return _TeamDecisionSerializer(decision).data if decision is not None else None
+
+
+class _ReviewHistoryPageSerializer(serializers.Serializer):
+    """The paginated envelope of a history list. Describes the response for the API docs."""
+
+    count = serializers.IntegerField(help_text="Rows matching the status and search filters.")
+    page = serializers.IntegerField(help_text="The page served, after clamping to the last one.")
+    page_size = serializers.IntegerField()
+    next = serializers.URLField(allow_null=True)
+    previous = serializers.URLField(allow_null=True)
+    status_counts = serializers.DictField(
+        child=serializers.IntegerField(),
+        help_text="Rows per status for the search filter, whatever the status filter, so a client can show counts.",
+    )
+
+
+class TeamReviewHistoryPageSerializer(_ReviewHistoryPageSerializer):
+    results = TeamReviewHistorySerializer(many=True)
+
+
+class ApprovalHistoryPageSerializer(_ReviewHistoryPageSerializer):
+    results = ApprovalHistorySerializer(many=True)

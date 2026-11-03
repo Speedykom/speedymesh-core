@@ -29,7 +29,7 @@ export const TourTooltip = ({
         page?: PageInfo;
         onCrossPageBack?: () => void;
         // Set only during the tour assistant's interactive walkthrough
-        // (see SuperAdminTour's interactiveStepData) — never during the
+        // (see the role's interactiveStepData in tourRoles.ts) — never during the
         // regular look-only "Take a tour".
         interactiveHint?: string;
         getValidationError?: () => string | null;

@@ -8,13 +8,13 @@ from rest_framework.views import APIView
 
 from utils.keycloak_auth import get_current_user
 
-# Mirrors the super admin guided tour's real steps (groupSteps in
-# frontend/src/common/components/tour/SuperAdminTour.tsx, text from
+# Mirrors the super admin guided tour's real steps (the steps in
+# frontend/src/common/components/tour/superAdminTour.ts, text from
 # frontend/src/common/locales/en.json's superAdminTour.* keys). Kept here
 # rather than accepted from the request body, so a client cannot choose which
 # step a question leads to. This list changes rarely: keep it in sync by hand
-# when the tour's steps change (the frontend has a table of the same steps in
-# tourSteps.ts, and a test that checks both agree). `keywords` are natural
+# when the tour's steps change (the frontend has a table of the same step
+# titles in superAdminTour.ts, and a test that checks they match the steps). `keywords` are natural
 # English phrasings a super admin might type and `keywords_fr` the French
 # ones, used by the local fuzzy matcher (see _fuzzy_match below), the only way
 # a question is answered. The matcher only picks the step: the sentence shown

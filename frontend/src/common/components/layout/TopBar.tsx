@@ -40,8 +40,9 @@ import TourGuideModal from '@/common/components/tour/TourGuideModal';
 import {
   JOYRIDE_OPTIONS,
   JOYRIDE_STYLES,
-} from '@/common/components/tour/SuperAdminTour';
+} from '@/common/components/tour/GuidedTour';
 import { TourTooltip } from '@/common/components/tour/TourTooltip';
+import { useRoleTour } from '@/common/components/tour/useRoleTour';
 import Breadcrumbs from '@/common/components/ui/Breadcrumbs';
 import { reportGlobalError } from '@/common/utils/globalNotificationStore';
 import NotificationPopup from './NotificationPopup';
@@ -72,12 +73,6 @@ interface TopBarProps {
    * padding reserved for the sidebar's width. Defaults to true. */
   showSidebarToggle?: boolean;
 }
-
-// "Take a tour" only auto-runs once — after that it's just a menu item, and
-// a super admin who skipped the auto-run has no cue it's still there. A dot
-// badge on it until they've opened it themselves (however they found out
-// about it — the auto-tour or otherwise) fixes that discoverability gap.
-const TOUR_ENTRY_SEEN_KEY = 'superAdminTourEntrySeen';
 
 export default function TopBar({ showSidebarToggle = true }: TopBarProps) {
   const myId = selectCurrentUserId(store.getState());
@@ -118,11 +113,19 @@ export default function TopBar({ showSidebarToggle = true }: TopBarProps) {
   const [tourEntrySeen, setTourEntrySeen] = useState(true);
   const showEntryCallout = useSelector(selectEntryCalloutRequested);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  // The guided tour of the person's role, or null for a role that has none:
+  // "Take a tour" is only offered to a role with a tour.
+  const roleTour = useRoleTour();
 
+  // "Take a tour" only auto-runs once — after that it's just a menu item, and
+  // someone who skipped the auto-run has no cue it's still there. A dot
+  // badge on it until they've opened it themselves (however they found out
+  // about it — the auto-tour or otherwise) fixes that discoverability gap.
   const markTourEntrySeen = () => {
     setTourEntrySeen(true);
+    if (!roleTour) return;
     try {
-      window.localStorage.setItem(TOUR_ENTRY_SEEN_KEY, '1');
+      window.localStorage.setItem(roleTour.storageKeys.entry, '1');
     } catch {
       // ignore — worst case the badge shows again next time
     }
@@ -262,15 +265,15 @@ export default function TopBar({ showSidebarToggle = true }: TopBarProps) {
     validRoles.find((vr) => roles?.roles.includes(vr)) ?? 'unknown';
 
   useEffect(() => {
-    if (displayRole !== 'super_admin') return;
+    if (!roleTour) return;
     try {
       setTourEntrySeen(
-        window.localStorage.getItem(TOUR_ENTRY_SEEN_KEY) === '1'
+        window.localStorage.getItem(roleTour.storageKeys.entry) === '1'
       );
     } catch {
       setTourEntrySeen(true);
     }
-  }, [displayRole]);
+  }, [roleTour]);
 
   const toggleSidebar = () => {
     dispatch(setSidebarExpanded(!isSidebarExpanded));
@@ -506,7 +509,7 @@ export default function TopBar({ showSidebarToggle = true }: TopBarProps) {
                           </Link>
                         )}
                       </Menu.Item>
-                      {displayRole === 'super_admin' && (
+                      {roleTour && (
                         <Menu.Item>
                           {({ active }) => (
                             <button

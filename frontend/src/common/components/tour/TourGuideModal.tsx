@@ -14,34 +14,22 @@ import Button from '@/common/components/ui/Button';
 import { useAskTourAssistantMutation } from '@/modules/admin/admin';
 import {
   startTour,
-  GROUP_PATH,
-  PATH_TO_GROUP,
   type TourGroup,
   type TourTask,
 } from '@/common/redux/TourSlice';
-import { stepTitleKey } from './tourSteps';
+import {
+  groupForPath,
+  pathOfGroup,
+  stepTitleKey,
+  type TourSuggestion,
+} from './tourRoles';
+import { useRoleTour } from './useRoleTour';
 
 interface PendingMatch {
   group: TourGroup;
   stepIndex: number;
   task: TourTask | null;
 }
-
-interface Suggestion {
-  labelKey: string;
-  // Always English: the backend matches against the English tour steps.
-  question: string;
-}
-
-const SUGGESTIONS: Suggestion[] = [
-  { labelKey: 'inviteUser', question: 'How do I invite a user?' },
-  { labelKey: 'createOrg', question: 'How do I create an organization?' },
-  {
-    labelKey: 'filterAccounts',
-    question: 'How do I filter the accounts list?',
-  },
-  { labelKey: 'orgMap', question: 'How do I see organizations on a map?' },
-];
 
 interface TourGuideModalProps {
   isOpen: boolean;
@@ -70,8 +58,11 @@ const TourGuideModal: React.FC<TourGuideModalProps> = ({ isOpen, onClose }) => {
   const [pendingMatch, setPendingMatch] = useState<PendingMatch | null>(null);
   const [noMatch, setNoMatch] = useState(false);
   const [askTourAssistant, { isLoading }] = useAskTourAssistantMutation();
+  // The tour of the person's role: its pages, its suggested questions and the
+  // titles the assistant's answers are built from.
+  const tour = useRoleTour();
 
-  const currentGroup = PATH_TO_GROUP[router.pathname] ?? null;
+  const currentGroup = groupForPath(tour, router.pathname);
 
   const handleClose = () => {
     setQuestion('');
@@ -88,16 +79,19 @@ const TourGuideModal: React.FC<TourGuideModalProps> = ({ isOpen, onClose }) => {
   };
 
   const handleFullTour = async () => {
+    if (!tour) return;
     handleClose();
-    if (router.pathname !== GROUP_PATH.dashboard) {
-      await router.push(GROUP_PATH.dashboard);
+    const firstGroup = tour.groups[0];
+    const firstPath = pathOfGroup(tour, firstGroup);
+    if (firstPath && router.pathname !== firstPath) {
+      await router.push(firstPath);
     }
-    dispatch(startTour({ group: 'dashboard', scope: 'full' }));
+    dispatch(startTour({ group: firstGroup, scope: 'full' }));
   };
 
   const ask = async (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed || isLoading) return;
+    if (!tour || !trimmed || isLoading) return;
     setReply(null);
     setPendingMatch(null);
     setNoMatch(false);
@@ -109,7 +103,7 @@ const TourGuideModal: React.FC<TourGuideModalProps> = ({ isOpen, onClose }) => {
       // the interface.
       const titleKey =
         result.matched && result.group && result.stepIndex !== null
-          ? stepTitleKey(result.group as TourGroup, result.stepIndex)
+          ? stepTitleKey(tour, result.group as TourGroup, result.stepIndex)
           : null;
       if (titleKey && result.group && result.stepIndex !== null) {
         setPendingMatch({
@@ -132,17 +126,18 @@ const TourGuideModal: React.FC<TourGuideModalProps> = ({ isOpen, onClose }) => {
     ask(question);
   };
 
-  const handleSuggestion = (suggestion: Suggestion) => {
+  const handleSuggestion = (suggestion: TourSuggestion) => {
     setQuestion(suggestion.question);
     ask(suggestion.question);
   };
 
   const handleShowMe = async () => {
-    if (!pendingMatch) return;
+    if (!tour || !pendingMatch) return;
     const { group, stepIndex, task } = pendingMatch;
     handleClose();
-    if (router.pathname !== GROUP_PATH[group]) {
-      await router.push(GROUP_PATH[group]);
+    const groupPath = pathOfGroup(tour, group);
+    if (groupPath && router.pathname !== groupPath) {
+      await router.push(groupPath);
     }
     dispatch(
       startTour({
@@ -154,6 +149,9 @@ const TourGuideModal: React.FC<TourGuideModalProps> = ({ isOpen, onClose }) => {
       })
     );
   };
+
+  // A role without a tour has nothing to ask about or to start.
+  if (!tour) return null;
 
   return (
     <Modal
@@ -220,7 +218,7 @@ const TourGuideModal: React.FC<TourGuideModalProps> = ({ isOpen, onClose }) => {
                 ? t('tourGuide.noMatchSuggestions')
                 : t('tourGuide.suggestionsLabel')}
             </span>
-            {SUGGESTIONS.map((suggestion) => (
+            {tour.suggestions.map((suggestion) => (
               <button
                 key={suggestion.labelKey}
                 type="button"

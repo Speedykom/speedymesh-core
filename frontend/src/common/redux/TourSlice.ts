@@ -10,47 +10,15 @@ export type TourTabRequest = string | null;
 
 /**
  * 'page' stops the tour after the current group finishes; 'full' keeps
- * chaining through NEXT_GROUP until there's nothing left, matching what
- * "Take a tour" used to always do unconditionally.
+ * chaining through the pages of the role's tour until there's nothing left,
+ * matching what "Take a tour" used to always do unconditionally.
  */
 export type TourScope = 'page' | 'full';
-
-export const GROUP_PATH: Record<TourGroup, string> = {
-  dashboard: '/home/dashboard',
-  accounts: '/accounts',
-  organizations: '/organizations',
-};
-
-export const PATH_TO_GROUP: Record<string, TourGroup> = {
-  ...Object.fromEntries(
-    Object.entries(GROUP_PATH).map(([group, path]) => [
-      path,
-      group as TourGroup,
-    ])
-  ),
-  // Login lands on /home, which shows the same dashboard, so the tour has to
-  // recognise it too or it would only start after a click on Home.
-  '/home': 'dashboard',
-};
-
-/** The group each page's mini-tour hands off to when it finishes, if any. */
-export const NEXT_GROUP: Record<TourGroup, TourGroup | null> = {
-  dashboard: 'accounts',
-  accounts: 'organizations',
-  organizations: null,
-};
-
-/** Reverse of NEXT_GROUP — which page a full tour steps back into. */
-export const PREV_GROUP: Record<TourGroup, TourGroup | null> = {
-  dashboard: null,
-  accounts: 'dashboard',
-  organizations: 'accounts',
-};
 
 /**
  * A task-tagged step (from the tour assistant, e.g. matching "how do I
  * invite a user?") the tour is currently walking through interactively.
- * Drives two things in SuperAdminTour: `blockTargetInteraction` turns off
+ * Drives two things in GuidedTour: `blockTargetInteraction` turns off
  * (the admin types into the real field, unlike the look-only regular tour),
  * and the step list is trimmed to just this task's own steps — so it ends
  * right after the real action completes instead of continuing into the
@@ -62,9 +30,9 @@ const initialState = {
   // Which page's mini-tour is currently active, if any. Stored in Redux
   // (rather than component state) because each page fully unmounts the
   // component tree on navigation — this is what lets the tour survive
-  // moving from the dashboard to /accounts to /organizations.
+  // moving from one page of the tour to the next.
   activeGroup: null as TourGroup | null,
-  // Whether the active tour should chain into NEXT_GROUP on finish ('full')
+  // Whether the active tour should chain into the next page on finish ('full')
   // or stop after this one group ('page'). Null only when no tour is active.
   scope: null as TourScope | null,
   // The real modal (Invite User, Create Organization, ...) the tour wants
@@ -206,10 +174,3 @@ export const selectTourSingleStep = (state: any) =>
 
 export const selectActiveTourTask = (state: any) =>
   state.tour.activeTask as TourTask | null;
-
-/** Fixed order of the full tour's pages, for a "page 2 of 3" style indicator. */
-export const GROUP_ORDER: TourGroup[] = [
-  'dashboard',
-  'accounts',
-  'organizations',
-];

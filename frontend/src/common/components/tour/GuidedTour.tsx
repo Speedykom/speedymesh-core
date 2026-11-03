@@ -3,42 +3,18 @@ import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { useRouter } from 'next/router';
 import {
-  Activity,
-  Building2,
-  Languages,
-  LayoutDashboard,
-  Link2,
-  Mail,
-  MapPin,
-  MessageSquare,
-  Plus,
-  SlidersHorizontal,
-  Table2,
-  TrendingUp,
-  UserPlus,
-  Users,
-  ZoomIn,
-} from 'lucide-react';
-import {
   Joyride,
   STATUS,
   type Step,
   type EventData,
   type TourData,
 } from 'react-joyride';
-import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import {
-  GROUP_ORDER,
-  GROUP_PATH,
-  NEXT_GROUP,
-  PREV_GROUP,
-  PATH_TO_GROUP,
   selectActiveTourGroup,
   selectTourCompletedFull,
   selectTourEntryIndex,
   selectActiveTourTask,
   selectTourSingleStep,
-  type TourTask,
   selectTourScope,
   startTour,
   stopTour,
@@ -52,27 +28,15 @@ import {
   type TourModalRequest,
   type TourScope,
 } from '@/common/redux/TourSlice';
-import { disabledButtonError } from './tourSteps';
-import { EMAIL_RE } from '@/common/components/SuperAdmin/shared/types';
 import { TourTooltip } from './TourTooltip';
 import TourCompletionModal from './TourCompletionModal';
+import { groupForPath, nextGroup, pathOfGroup, prevGroup } from './tourRoles';
+import { useRoleTour } from './useRoleTour';
 
-// Bump this whenever the tour's steps change meaningfully (new steps,
-// materially different content) — it resets the "seen" flag for everyone,
-// so returning admins get the auto-start again instead of silently missing
-// what's new. Bumped from the original shallow tour to this deeper one.
-const TOUR_VERSION = 2;
-const TOUR_SEEN_KEY = 'superAdminTourSeenVersion';
-
-// Session-scoped (cleared when the tab closes, unlike TOUR_SEEN_KEY) so a
-// tour survives an accidental page refresh instead of just vanishing —
-// this is about surviving an F5, not resuming days later.
-const TOUR_RESUME_KEY = 'superAdminTourResume';
-
-// The "look for it here" callout (see requestEntryCallout below) only
-// needs to point the entry point out once, ever — same one-and-done
-// behavior as the entry-point dot badge in TopBar.
-const SKIP_CALLOUT_SEEN_KEY = 'superAdminTourSkipCalloutSeen';
+// What a tour is made of (pages, steps, texts, storage keys) comes from the
+// definition of the signed-in person's role, see tourRoles.ts. This file is
+// only the engine that runs it, and it renders nothing for a role that has no
+// tour.
 
 // How long a step's `before` hook will actually wait for its own target to
 // exist and be visible, once it's dispatched the modal/filter/tab change
@@ -121,28 +85,6 @@ function waitForTarget(target: unknown, timeoutMs: number): Promise<void> {
   });
 }
 
-// Which (group, [ordered absolute indices]) sequence an interactive task
-// walks through that group's full step list — NOT necessarily the same
-// order the regular "Take a tour" visits them in. invite_user's own order
-// here (button, email, message, language, then the required organization
-// step, then send) matches the real form's actual visual field order
-// (InviteAdminFields renders email → message → language, and the
-// organization selector — required, unlike message — only afterward, per
-// InviteUserModal's JSX in accounts/index.tsx) rather than the plain
-// group-step order below, which the regular tour still uses unchanged.
-// Keep in sync with the `task` tag on the backend's TOUR_STEPS
-// (backend/tour_assistant/views.py) and with this file's own groupSteps
-// indices below.
-const TASK_STEP_ORDER: Record<
-  TourTask,
-  { group: TourGroup; indices: number[] }
-> = {
-  invite_user: { group: 'accounts', indices: [0, 1, 3, 4, 2, 5] },
-  // create_organization's groupSteps order already matches the real form
-  // (name, then admin selector, then create) — no reordering needed here.
-  create_organization: { group: 'organizations', indices: [0, 1, 2, 3] },
-};
-
 // Static, don't depend on any component state — hoisted so they keep the
 // same object identity across every render. Passing a fresh object literal
 // here on every render (as this used to) gives react-joyride's internal
@@ -189,7 +131,7 @@ export const JOYRIDE_STYLES = {
   },
 };
 
-export const SuperAdminTour = () => {
+export const GuidedTour = () => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const router = useRouter();
@@ -200,12 +142,11 @@ export const SuperAdminTour = () => {
   const activeTask = useSelector(selectActiveTourTask);
   const interactive = !!activeTask;
   const singleStep = useSelector(selectTourSingleStep);
-  const { data: roleData } = useGetRealmRoleOfUserQuery();
-  const isSuperAdmin = roleData?.user_data.role === 'super_admin';
+  const roleTour = useRoleTour();
 
-  const currentGroup = PATH_TO_GROUP[router.pathname];
+  const currentGroup = groupForPath(roleTour, router.pathname);
   const run =
-    isSuperAdmin && activeGroup !== null && activeGroup === currentGroup;
+    !!roleTour && activeGroup !== null && activeGroup === currentGroup;
 
   // Whether this mount has already made its one resume-or-autostart
   // decision — guards against a subtle race: on every render where
@@ -221,21 +162,21 @@ export const SuperAdminTour = () => {
   // Two things can start a tour on mount, checked in priority order:
   // 1. Resuming one that was active before an accidental page refresh —
   //    this reflects the admin's real in-progress state, so it wins.
-  // 2. Auto-starting once per tour version, the first time a super admin
-  //    lands on the dashboard — the entry point for the whole tour.
-  //    Bumping TOUR_VERSION re-surfaces it for admins who already saw an
+  // 2. Auto-starting once per tour version, the first time a person lands on
+  //    the first page of their tour — the entry point for the whole tour.
+  //    Bumping the tour's version re-surfaces it for admins who already saw an
   //    older one.
   // Whenever a tour IS active (from either of those, or a normal in-app
   // start), this same effect keeps sessionStorage mirroring it so a
   // refresh has something to resume from.
   useEffect(() => {
-    if (!isSuperAdmin) return;
+    if (!roleTour) return;
 
     if (activeGroup && scope) {
       hasResolvedInitialTourState.current = true;
       try {
         window.sessionStorage.setItem(
-          TOUR_RESUME_KEY,
+          roleTour.storageKeys.resume,
           JSON.stringify({
             group: activeGroup,
             scope,
@@ -251,7 +192,7 @@ export const SuperAdminTour = () => {
     if (!hasResolvedInitialTourState.current && currentGroup) {
       hasResolvedInitialTourState.current = true;
       try {
-        const raw = window.sessionStorage.getItem(TOUR_RESUME_KEY);
+        const raw = window.sessionStorage.getItem(roleTour.storageKeys.resume);
         if (raw) {
           const parsed = JSON.parse(raw) as {
             group: TourGroup;
@@ -280,23 +221,25 @@ export const SuperAdminTour = () => {
     }
 
     try {
-      window.sessionStorage.removeItem(TOUR_RESUME_KEY);
+      window.sessionStorage.removeItem(roleTour.storageKeys.resume);
     } catch {
       // ignore
     }
 
-    if (router.pathname !== GROUP_PATH.dashboard) return;
+    const firstGroup = roleTour.groups[0];
+    if (router.pathname !== pathOfGroup(roleTour, firstGroup)) return;
     let seenVersion = 0;
     try {
-      seenVersion = Number(window.localStorage.getItem(TOUR_SEEN_KEY)) || 0;
+      seenVersion =
+        Number(window.localStorage.getItem(roleTour.storageKeys.seen)) || 0;
     } catch {
       // localStorage unavailable — leave the tour off rather than force it
-      seenVersion = TOUR_VERSION;
+      seenVersion = roleTour.version;
     }
-    if (seenVersion < TOUR_VERSION)
-      dispatch(startTour({ group: 'dashboard', scope: 'full' }));
+    if (seenVersion < roleTour.version)
+      dispatch(startTour({ group: firstGroup, scope: 'full' }));
   }, [
-    isSuperAdmin,
+    roleTour,
     currentGroup,
     activeGroup,
     scope,
@@ -336,228 +279,9 @@ export const SuperAdminTour = () => {
     [dispatch]
   );
 
-  const groupSteps: Record<TourGroup, Step[]> = useMemo(
-    () => ({
-      dashboard: [
-        {
-          target: '[data-testid="home-kpi-cards"]',
-          title: t('superAdminTour.kpis.title'),
-          content: t('superAdminTour.kpis.content'),
-          placement: 'bottom',
-          skipBeacon: true,
-          data: { icon: LayoutDashboard },
-        },
-        {
-          target: '[data-testid="home-growth-chart"]',
-          title: t('superAdminTour.growthChart.title'),
-          content: t('superAdminTour.growthChart.content'),
-          placement: 'top',
-          skipBeacon: true,
-          data: { icon: TrendingUp },
-        },
-        {
-          target: '[data-testid="home-recent-activity"]',
-          title: t('superAdminTour.recentActivity.title'),
-          content: t('superAdminTour.recentActivity.content'),
-          placement: 'top',
-          skipBeacon: true,
-          data: { icon: Activity },
-        },
-        {
-          target: '[data-testid="nav-accounts"]',
-          title: t('superAdminTour.accounts.title'),
-          content: t('superAdminTour.accounts.content'),
-          placement: 'right',
-          skipBeacon: true,
-          data: { icon: Users },
-        },
-      ],
-      accounts: [
-        {
-          target: '[data-testid="invite-user-button"]',
-          title: t('superAdminTour.inviteUser.title'),
-          content: t('superAdminTour.inviteUser.content'),
-          placement: 'bottom',
-          skipBeacon: true,
-          data: { icon: UserPlus },
-          before: withPageState({}),
-        },
-        {
-          target: '[data-testid="invite-email-input"]',
-          title: t('superAdminTour.inviteEmail.title'),
-          content: t('superAdminTour.inviteEmail.content'),
-          placement: 'right',
-          skipBeacon: true,
-          data: { icon: Mail },
-          before: withPageState({ modal: 'invite-user' }),
-        },
-        {
-          target: '[data-testid="invite-org-selector"]',
-          title: t('superAdminTour.inviteOrgSelector.title'),
-          content: t('superAdminTour.inviteOrgSelector.content'),
-          placement: 'right',
-          skipBeacon: true,
-          data: { icon: Building2 },
-          before: withPageState({ modal: 'invite-user' }),
-        },
-        {
-          target: '[data-testid="invite-message-input"]',
-          title: t('superAdminTour.inviteMessage.title'),
-          content: t('superAdminTour.inviteMessage.content'),
-          placement: 'right',
-          skipBeacon: true,
-          data: { icon: MessageSquare },
-          before: withPageState({ modal: 'invite-user' }),
-        },
-        {
-          target: '[data-testid="invite-language-toggle"]',
-          title: t('superAdminTour.inviteLanguage.title'),
-          content: t('superAdminTour.inviteLanguage.content'),
-          placement: 'right',
-          skipBeacon: true,
-          data: { icon: Languages },
-          before: withPageState({ modal: 'invite-user' }),
-        },
-        {
-          target: '[data-testid="invite-send-button"]',
-          title: t('superAdminTour.inviteSend.title'),
-          content: t('superAdminTour.inviteSend.content'),
-          placement: 'top',
-          skipBeacon: true,
-          data: { icon: UserPlus },
-          before: withPageState({ modal: 'invite-user' }),
-        },
-        {
-          target: '[data-testid="accounts-table"]',
-          title: t('superAdminTour.accountsTable.title'),
-          content: t('superAdminTour.accountsTable.content'),
-          placement: 'top',
-          skipBeacon: true,
-          data: { icon: Table2 },
-          before: withPageState({ tab: 'allUsers' }),
-        },
-        {
-          target: '[data-testid="accounts-filter"]',
-          title: t('superAdminTour.accountsFilters.title'),
-          content: t('superAdminTour.accountsFilters.content'),
-          placement: 'bottom',
-          skipBeacon: true,
-          data: { icon: SlidersHorizontal },
-          before: withPageState({ tab: 'allUsers', filterOpen: true }),
-        },
-        {
-          target: '[data-testid="tab-pendingInvitations"]',
-          title: t('superAdminTour.pendingInvitations.title'),
-          content: t('superAdminTour.pendingInvitations.content'),
-          placement: 'bottom',
-          skipBeacon: true,
-          data: { icon: Mail },
-          before: withPageState({ tab: 'pendingInvitations' }),
-        },
-        {
-          target: '[data-testid="accounts-table"]',
-          title: t('superAdminTour.pendingInvitationsTable.title'),
-          content: t('superAdminTour.pendingInvitationsTable.content'),
-          placement: 'top',
-          skipBeacon: true,
-          data: { icon: Mail },
-          before: withPageState({ tab: 'pendingInvitations' }),
-        },
-        {
-          target: '[data-testid="nav-organizations"]',
-          title: t('superAdminTour.organizations.title'),
-          content: t('superAdminTour.organizations.content'),
-          placement: 'right',
-          skipBeacon: true,
-          data: { icon: Building2 },
-          before: withPageState({ tab: 'allUsers' }),
-        },
-      ],
-      organizations: [
-        {
-          target: '[data-testid="create-org-button"]',
-          title: t('superAdminTour.createOrg.title'),
-          content: t('superAdminTour.createOrg.content'),
-          placement: 'bottom',
-          skipBeacon: true,
-          data: { icon: Plus },
-          before: withPageState({}),
-        },
-        {
-          target: '[data-testid="create-org-name-input"]',
-          title: t('superAdminTour.createOrgName.title'),
-          content: t('superAdminTour.createOrgName.content'),
-          placement: 'right',
-          skipBeacon: true,
-          data: { icon: Building2 },
-          before: withPageState({ modal: 'create-org' }),
-        },
-        {
-          target: '[data-testid="create-org-admin-selector"]',
-          title: t('superAdminTour.createOrgAdminSelector.title'),
-          content: t('superAdminTour.createOrgAdminSelector.content'),
-          placement: 'right',
-          skipBeacon: true,
-          data: { icon: UserPlus },
-          before: withPageState({ modal: 'create-org' }),
-        },
-        {
-          target: '[data-testid="create-org-submit-button"]',
-          title: t('superAdminTour.createOrgSubmit.title'),
-          content: t('superAdminTour.createOrgSubmit.content'),
-          placement: 'top',
-          skipBeacon: true,
-          data: { icon: Plus },
-          before: withPageState({ modal: 'create-org' }),
-        },
-        {
-          target: '[data-testid="organizations-table"]',
-          title: t('superAdminTour.organizationsTable.title'),
-          content: t('superAdminTour.organizationsTable.content'),
-          placement: 'top',
-          skipBeacon: true,
-          data: { icon: Table2 },
-          before: withPageState({}),
-        },
-        {
-          target: '[data-testid="organizations-filter"]',
-          title: t('superAdminTour.organizationsFilters.title'),
-          content: t('superAdminTour.organizationsFilters.content'),
-          placement: 'bottom',
-          skipBeacon: true,
-          data: { icon: SlidersHorizontal },
-          before: withPageState({ filterOpen: true }),
-        },
-        {
-          target: '[data-testid="org-map-section"]',
-          title: t('superAdminTour.orgMapOverview.title'),
-          content: t('superAdminTour.orgMapOverview.content'),
-          placement: 'top',
-          skipBeacon: true,
-          data: { icon: MapPin },
-          before: withPageState({}),
-        },
-        {
-          target: '[data-testid="org-map-canvas"]',
-          title: t('superAdminTour.orgMapZoom.title'),
-          content: t('superAdminTour.orgMapZoom.content'),
-          placement: 'right',
-          skipBeacon: true,
-          data: { icon: ZoomIn },
-          before: withPageState({}),
-        },
-        {
-          target: '[data-testid="org-map-stats"]',
-          title: t('superAdminTour.orgMapLegend.title'),
-          content: t('superAdminTour.orgMapLegend.content'),
-          placement: 'left',
-          skipBeacon: true,
-          data: { icon: Link2 },
-          before: withPageState({}),
-        },
-      ],
-    }),
-    [t, withPageState]
+  const groupSteps: Partial<Record<TourGroup, Step[]>> = useMemo(
+    () => (roleTour ? roleTour.buildSteps(t, withPageState) : {}),
+    [roleTour, t, withPageState]
   );
 
   // A full tour chains forward across pages automatically on finish, but
@@ -568,25 +292,31 @@ export const SuperAdminTour = () => {
   // both directions. Only offered during a full tour: a page-scoped tour
   // is deliberately confined to the one page.
   const handleCrossPageBack = useCallback(() => {
-    if (!currentGroup) return;
-    const prev = PREV_GROUP[currentGroup];
-    if (!prev) return;
-    const prevStepCount = groupSteps[prev].length;
+    if (!roleTour || !currentGroup) return;
+    const prev = prevGroup(roleTour, currentGroup);
+    const prevPath = prev && pathOfGroup(roleTour, prev);
+    if (!prev || !prevPath) return;
+    const prevStepCount = groupSteps[prev]?.length ?? 0;
     dispatch(
       startTour({ group: prev, scope: 'full', entryIndex: prevStepCount - 1 })
     );
-    router.push(GROUP_PATH[prev]);
-  }, [currentGroup, groupSteps, dispatch, router]);
+    router.push(prevPath);
+  }, [roleTour, currentGroup, groupSteps, dispatch, router]);
 
   const markSeen = () => {
+    if (!roleTour) return;
     try {
-      window.localStorage.setItem(TOUR_SEEN_KEY, String(TOUR_VERSION));
+      window.localStorage.setItem(
+        roleTour.storageKeys.seen,
+        String(roleTour.version)
+      );
     } catch {
       // ignore — worst case the tour offers to run again next time
     }
   };
 
   const handleEvent = (data: EventData) => {
+    if (!roleTour || !currentGroup) return;
     if (data.status === STATUS.SKIPPED) {
       dispatch(stopTour());
       markSeen();
@@ -597,14 +327,14 @@ export const SuperAdminTour = () => {
       let skipCalloutSeen = true;
       try {
         skipCalloutSeen =
-          window.localStorage.getItem(SKIP_CALLOUT_SEEN_KEY) === '1';
+          window.localStorage.getItem(roleTour.storageKeys.skipCallout) === '1';
       } catch {
         // localStorage unavailable — treat as already seen rather than force it
       }
       if (!skipCalloutSeen) {
         dispatch(requestEntryCallout());
         try {
-          window.localStorage.setItem(SKIP_CALLOUT_SEEN_KEY, '1');
+          window.localStorage.setItem(roleTour.storageKeys.skipCallout, '1');
         } catch {
           // ignore — worst case it shows again next time
         }
@@ -613,14 +343,15 @@ export const SuperAdminTour = () => {
     }
     if (data.status === STATUS.FINISHED) {
       // A page-scoped tour stops here even if there's more tour after it —
-      // only 'full' chains through NEXT_GROUP.
-      const next = scope === 'full' ? NEXT_GROUP[currentGroup] : null;
-      if (next) {
-        // Dispatch before navigating: the next page's own SuperAdminTour
+      // only 'full' chains on to the next page.
+      const next = scope === 'full' ? nextGroup(roleTour, currentGroup) : null;
+      const nextPath = next && pathOfGroup(roleTour, next);
+      if (next && nextPath) {
+        // Dispatch before navigating: the next page's own GuidedTour
         // instance reads `activeGroup` on mount, so the store must already
         // hold the new value by the time it renders.
         dispatch(startTour({ group: next, scope: 'full' }));
-        router.push(GROUP_PATH[next]);
+        router.push(nextPath);
       } else {
         dispatch(stopTour());
         // Only a *full* tour reaching its natural end means the admin has
@@ -640,112 +371,53 @@ export const SuperAdminTour = () => {
   // page, so it skips this entirely.
   const pageInfo = useMemo(
     () =>
-      scope === 'full' && currentGroup
+      scope === 'full' && roleTour && currentGroup
         ? {
-            index: GROUP_ORDER.indexOf(currentGroup) + 1,
-            total: GROUP_ORDER.length,
+            index: roleTour.groups.indexOf(currentGroup) + 1,
+            total: roleTour.groups.length,
           }
         : undefined,
-    [scope, currentGroup]
+    [scope, roleTour, currentGroup]
   );
 
   const canCrossPageBack =
-    scope === 'full' && !!currentGroup && !!PREV_GROUP[currentGroup];
+    scope === 'full' &&
+    !!roleTour &&
+    !!currentGroup &&
+    !!prevGroup(roleTour, currentGroup);
 
-  // Trims (and reorders — see TASK_STEP_ORDER) the interactive walkthrough
+  // Trims (and reorders — see the role's taskOrder) the interactive walkthrough
   // to just the active task's own steps instead of that whole group's full
   // step list — so it ends right after the real action instead of
   // continuing into unrelated steps like the accounts table or pending
   // invitations tab.
   const activeTaskSteps = useMemo(() => {
     if (!activeTask) return null;
-    const order = TASK_STEP_ORDER[activeTask];
-    return order.group === currentGroup ? order : null;
-  }, [activeTask, currentGroup]);
+    const order = roleTour?.taskOrder[activeTask];
+    return order && order.group === currentGroup ? order : null;
+  }, [activeTask, roleTour, currentGroup]);
 
   // Extra tooltip metadata shown only during the tour assistant's
   // interactive walkthrough (never during the regular look-only "Take a
-  // tour", where these targets aren't actually editable) — a short hint
-  // confirming the field is live, and, for the email step, a check against
-  // the real input's current value so a blank or invalid answer can't be
+  // tour", where these targets aren't actually editable): a short hint and a
+  // check against the real field, so a blank or invalid answer can't be
   // clicked past. Keyed by the step's absolute index within its group's
-  // full step list (matching TASK_STEP_ORDER above).
-  const interactiveStepData = useMemo<
-    Record<
-      TourTask,
-      Record<
-        number,
-        { interactiveHint?: string; getValidationError?: () => string | null }
-      >
-    >
-  >(
-    () => ({
-      invite_user: {
-        1: {
-          interactiveHint: t('superAdminTour.interactive.typeEmail'),
-          getValidationError: () => {
-            const el = document.querySelector<HTMLInputElement>(
-              '[data-testid="invite-email-input"]'
-            );
-            const value = el?.value.trim() ?? '';
-            if (!value) return t('superAdminTour.interactive.emailRequired');
-            if (!EMAIL_RE.test(value))
-              return t('superAdminTour.interactive.emailInvalid');
-            return null;
-          },
-        },
-        2: {
-          interactiveHint: t('superAdminTour.interactive.pickOrg'),
-          // Ask the real Send button: it stays disabled until an
-          // organization is chosen, so the tour cannot reach the last step
-          // with a button that cannot be clicked.
-          getValidationError: () =>
-            disabledButtonError(
-              'invite-send-button',
-              t('superAdminTour.interactive.orgRequired')
-            ),
-        },
-        3: { interactiveHint: t('superAdminTour.interactive.typeMessage') },
-        4: { interactiveHint: t('superAdminTour.interactive.pickLanguage') },
-      },
-      create_organization: {
-        1: {
-          interactiveHint: t('superAdminTour.interactive.typeOrgName'),
-          getValidationError: () => {
-            const el = document.querySelector<HTMLInputElement>(
-              '[data-testid="create-org-name-input"]'
-            );
-            const value = el?.value.trim() ?? '';
-            if (!value) return t('superAdminTour.interactive.orgNameRequired');
-            if (value.length < 3)
-              return t('superAdminTour.interactive.orgNameTooShort');
-            return null;
-          },
-        },
-        2: {
-          interactiveHint: t('superAdminTour.interactive.pickOrgAdmin'),
-          // Same idea: inviting a new admin by email with no email leaves the
-          // real Create button disabled.
-          getValidationError: () =>
-            disabledButtonError(
-              'create-org-submit-button',
-              t('superAdminTour.interactive.adminRequired')
-            ),
-        },
-      },
-    }),
-    [t]
+  // full step list (matching the role's taskOrder).
+  const interactiveStepData = useMemo(
+    () => roleTour?.interactiveStepData(t) ?? {},
+    [roleTour, t]
   );
 
   const steps = useMemo(() => {
     if (!currentGroup) return [];
+    const groupList = groupSteps[currentGroup] ?? [];
     const indices = activeTaskSteps
       ? activeTaskSteps.indices
       : singleStep && entryIndex !== null
         ? [entryIndex]
-        : groupSteps[currentGroup].map((_, i) => i);
+        : groupList.map((_, i) => i);
     return indices.map((absoluteIndex, i) => {
-      const step = groupSteps[currentGroup][absoluteIndex];
+      const step = groupList[absoluteIndex];
       const isLastOfTask = !!activeTaskSteps && i === indices.length - 1;
       const interactiveData =
         activeTask && activeTaskSteps
@@ -805,7 +477,7 @@ export const SuperAdminTour = () => {
     [interactive]
   );
 
-  if (!isSuperAdmin) return null;
+  if (!roleTour) return null;
 
   // The completion screen can outlive the tour page it was earned on (the
   // admin may click away before dismissing it), so it renders independently
@@ -813,6 +485,7 @@ export const SuperAdminTour = () => {
   if (!currentGroup) {
     return (
       <TourCompletionModal
+        tour={roleTour}
         isOpen={completedFull}
         onClose={() => dispatch(dismissTourCompletion())}
       />
@@ -844,6 +517,7 @@ export const SuperAdminTour = () => {
         locale={locale}
       />
       <TourCompletionModal
+        tour={roleTour}
         isOpen={completedFull}
         onClose={() => dispatch(dismissTourCompletion())}
       />

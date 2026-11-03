@@ -16,7 +16,12 @@ from utils.keycloak_auth import get_current_user_id, get_keycloak_admin
 from utils.keycloak_directory_sync import SyncAlreadyRunning, mirror_team, upsert_user
 from utils.usernames import is_reserved_username, is_uuid_shaped_username
 
-from .models import INVITATION_EXPIRY_DAYS, UserInvitation
+from .models import (
+    INVITATION_EXPIRY_DAYS,
+    INVITATION_LANGUAGES,
+    INVITATION_MESSAGE_MAX_LENGTH,
+    UserInvitation,
+)
 from .serializers import UserInvitationSerializer
 from .smtp import is_smtp_configured
 
@@ -223,10 +228,17 @@ def _resolve_invite_context(invitation, keycloak_admin) -> dict:
     return {"inviter_name": inviter_name, "org_name": org_name, "team_name": team_name}
 
 
-def send_invitation_email(invitation, lang: str = "EN") -> bool:
+INVITATION_EMAIL_FAILED_ERROR = "The invitation email could not be sent. Please try again later."
+
+
+def send_invitation_email(invitation, lang: str | None = None) -> bool:
+    """Send the invitation email, in ``lang`` or else the language stored on the invitation.
+
+    Returns False when the email could not be sent; callers must report that to the inviter.
+    """
     try:
-        lang = lang.upper()
-        if lang not in ("EN", "FR"):
+        lang = (lang or invitation.language or "EN").upper()
+        if lang not in INVITATION_LANGUAGES:
             lang = "EN"
 
         invited_email = invitation.invited_email
@@ -272,8 +284,10 @@ def send_invitation_email(invitation, lang: str = "EN") -> bool:
         team_name = ctx["team_name"]
         accent_color = brand.colors["primary_900"] if team_name else brand.colors["primary"]
 
+        # Autoescape: the personal message, org and team names are typed by users.
         with open(template_file) as f:
-            body = Template(f.read()).render(
+            body = Template(f.read(), autoescape=True).render(
+                message=invitation.message or "",
                 role_label=role_label,
                 role_description=role_description,
                 role_article=role_article,
@@ -403,12 +417,19 @@ class InvitationListView(APIView):
         invited_role = request.data.get("role", "").strip()
         target_id = request.data.get("target_id", "").strip() or None
         lang = request.data.get("lang", "EN").strip().upper()
-        if lang not in ("EN", "FR"):
+        if lang not in INVITATION_LANGUAGES:
             lang = "EN"
+        message = (request.data.get("message") or "").strip() or None
 
         if not invited_email or not invited_role:
             return Response(
                 {"error": "email and role are required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if message and len(message) > INVITATION_MESSAGE_MAX_LENGTH:
+            return Response(
+                {"error": f"The invitation message can be at most {INVITATION_MESSAGE_MAX_LENGTH} characters"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -471,7 +492,27 @@ class InvitationListView(APIView):
             inviter_role=inviter_role,
             invited_role=invited_role,
             target_id=target_id,
+            message=message,
+            language=lang,
         )
+
+        # An invitation whose email never left would show as sent and block a
+        # retry with "pending invitation already exists", so drop it instead.
+        if not send_invitation_email(invitation):
+            # The inviter must still hear that the email failed, so a failed
+            # delete is logged and the 502 below goes out regardless.
+            try:
+                invitation.delete()
+            except Exception as error:
+                logger.error(
+                    "Failed to remove invitation_id=%s after its email failed error_type=%s",
+                    invitation.id,
+                    type(error).__name__,
+                )
+            return Response(
+                {"error": INVITATION_EMAIL_FAILED_ERROR},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
 
         audit_logger.log_event(
             event_type="TEAM_ADMIN_INVITED" if invited_role == "team_admin" else "USER_INVITED",
@@ -484,8 +525,6 @@ class InvitationListView(APIView):
                 "target_id": str(target_id) if target_id else None,
             },
         )
-
-        send_invitation_email(invitation, lang=lang)
 
         serializer = UserInvitationSerializer(invitation)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -593,7 +632,11 @@ class InvitationResendView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        send_invitation_email(invitation)
+        if not send_invitation_email(invitation):
+            return Response(
+                {"error": INVITATION_EMAIL_FAILED_ERROR},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
 
         audit_logger.log_event(
             event_type="INVITATION_RESENT",

@@ -193,6 +193,7 @@ export const adminApi = createApi({
         method: 'POST',
         body,
       }),
+      extraOptions: { handledErrorStatuses: [502] },
       invalidatesTags: ['admin'],
     }),
     cancelInvitation: builder.mutation<void, string>({
@@ -207,6 +208,7 @@ export const adminApi = createApi({
         url: `/invitations/${id}/resend/`,
         method: 'POST',
       }),
+      extraOptions: { handledErrorStatuses: [502] },
       invalidatesTags: ['admin'],
     }),
     checkEmailAvailability: builder.mutation<{ exists: boolean }, string>({

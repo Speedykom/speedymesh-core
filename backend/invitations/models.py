@@ -6,6 +6,8 @@ from django.db import models
 from django.utils.timezone import now
 
 INVITATION_EXPIRY_DAYS = 30
+INVITATION_MESSAGE_MAX_LENGTH = 300
+INVITATION_LANGUAGES = ("EN", "FR")
 
 
 class UserInvitation(models.Model):
@@ -34,6 +36,8 @@ class UserInvitation(models.Model):
     invited_role = models.CharField(max_length=100, choices=ROLE_CHOICES)
     target_id = models.CharField(max_length=255, null=True, blank=True)
     message = models.TextField(null=True, blank=True)
+    # The language the inviter picked, so a resend goes out in the same one.
+    language = models.CharField(max_length=2, default="EN")
     token = models.CharField(max_length=64, unique=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING)
     created_at = models.DateTimeField(auto_now_add=True)

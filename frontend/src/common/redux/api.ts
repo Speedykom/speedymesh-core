@@ -116,14 +116,32 @@ async function tryRefreshToken(): Promise<RefreshOutcome> {
   }
 }
 
+export type BaseQueryExtraOptions = {
+  // JSON error statuses this endpoint's callers show to the user themselves.
+  // Such an answer came from the backend, so it neither counts toward the
+  // "server unavailable" overlay nor raises the generic support-code banner.
+  handledErrorStatuses?: number[];
+};
+
+const isHandledError = (
+  error: FetchBaseQueryError | undefined,
+  extraOptions: BaseQueryExtraOptions | undefined
+): boolean =>
+  typeof error?.status === 'number' &&
+  !!extraOptions?.handledErrorStatuses?.includes(error.status);
+
 export const baseQuery: BaseQueryFn<
   string | FetchArgs,
   unknown,
-  FetchBaseQueryError
+  FetchBaseQueryError,
+  BaseQueryExtraOptions
 > = async (args, api, extraOptions) => {
   const result = await baseQueryWithAuthHeader(args, api, extraOptions);
 
-  if (isGatewayOrNetworkError(result.error)) {
+  if (
+    isGatewayOrNetworkError(result.error) &&
+    !isHandledError(result.error, extraOptions)
+  ) {
     api.dispatch(serverUnavailableDetected());
   } else {
     // Anything else — a success, a JSON 4xx/5xx, a binary download — came from
@@ -195,7 +213,11 @@ export const baseQuery: BaseQueryFn<
           );
           // the retried call is an ordinary call: a failure other than the
           // session's 401 is reported like any other, it used to vanish here
-          if (retried.error && retried.error.status !== 401) {
+          if (
+            retried.error &&
+            retried.error.status !== 401 &&
+            !isHandledError(retried.error, extraOptions)
+          ) {
             reportApiFailure(retried);
           }
           return retried;
@@ -211,7 +233,7 @@ export const baseQuery: BaseQueryFn<
       api.dispatch({ payload: undefined, type: 'auth/clearCredentials' });
       router.push('/');
     }
-  } else if (result.error) {
+  } else if (result.error && !isHandledError(result.error, extraOptions)) {
     reportApiFailure(result);
   }
   // For non-401 errors, return the error as-is so RTK Query can handle it properly

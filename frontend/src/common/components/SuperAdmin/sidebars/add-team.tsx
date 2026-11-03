@@ -16,6 +16,7 @@ import Modal from '@/common/components/ui/Modal';
 import { EMAIL_RE } from '../shared/types';
 import Button from '@/common/components/ui/Button';
 import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
+import { reportGlobalWarning } from '@/common/utils/globalNotificationStore';
 
 export default function CreateTeamModal({
   isOpen,
@@ -105,6 +106,16 @@ export default function CreateTeamModal({
             'EN',
         }).unwrap();
       } catch (err: any) {
+        // 502: only the email failed. The team is fine, so keep it and say the
+        // administrator can be invited again from the team's edit form.
+        if (err?.status === 502) {
+          reportGlobalWarning(
+            'team-create-invite-warning',
+            t('createTeamModal.inviteEmailFailed')
+          );
+          setCreatedTeam({ name: trimmedName, id: newTeamId });
+          return;
+        }
         try {
           await deleteTeam({ id: newTeamId }).unwrap();
         } catch {}

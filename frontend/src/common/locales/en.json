@@ -4129,7 +4129,29 @@
         "accepted": "Accepted",
         "cancelled": "Cancelled"
       },
-      "noInvitationsDescription": "Invitations you send to new users will appear here."
+      "noInvitationsDescription": "Invitations you send to new users will appear here.",
+      "resendResult": {
+        "success": {
+          "title": "Invitation Resent",
+          "message": "The invitation email has been sent again."
+        },
+        "forbidden": {
+          "title": "Resend Not Allowed",
+          "message": "Only the person who sent this invitation can resend it."
+        },
+        "notPending": {
+          "title": "Invitation No Longer Pending",
+          "message": "This invitation has already been accepted, cancelled or has expired, so it cannot be resent."
+        },
+        "emailFailed": {
+          "title": "Email Not Sent",
+          "message": "The email service is not available right now. Try again later or contact your administrator."
+        },
+        "error": {
+          "title": "Resend Failed",
+          "message": "The invitation could not be resent. Please try again."
+        }
+      }
     },
     "filters": {
       "title": "Filters",
@@ -4503,6 +4525,7 @@
     "inviteAdminLabel": "Invite Administrator Optional",
     "charCounter": "{{count}}/300 characters",
     "successDesc": "Team \"{{name}}\" has been successfully created.",
+    "inviteEmailFailed": "Team created, but the invitation email could not be sent. You can invite the administrator again by editing the team.",
     "selectExistingUserDesc": "Assign an existing user",
     "inviteNewAdminDesc": "Send an invitation by email"
   },

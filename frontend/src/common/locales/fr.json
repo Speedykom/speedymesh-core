@@ -4054,7 +4054,29 @@
         "accepted": "Accepté",
         "cancelled": "Annulé"
       },
-      "noInvitationsDescription": "Les invitations que vous envoyez aux nouveaux utilisateurs apparaîtront ici."
+      "noInvitationsDescription": "Les invitations que vous envoyez aux nouveaux utilisateurs apparaîtront ici.",
+      "resendResult": {
+        "success": {
+          "title": "Invitation renvoyée",
+          "message": "L'e-mail d'invitation a été envoyé à nouveau."
+        },
+        "forbidden": {
+          "title": "Renvoi non autorisé",
+          "message": "Seule la personne qui a envoyé cette invitation peut la renvoyer."
+        },
+        "notPending": {
+          "title": "L'invitation n'est plus en attente",
+          "message": "Cette invitation a déjà été acceptée, annulée ou a expiré : elle ne peut pas être renvoyée."
+        },
+        "emailFailed": {
+          "title": "E-mail non envoyé",
+          "message": "Le service d'e-mail n'est pas disponible pour le moment. Réessayez plus tard ou contactez votre administrateur."
+        },
+        "error": {
+          "title": "Échec du renvoi",
+          "message": "L'invitation n'a pas pu être renvoyée. Veuillez réessayer."
+        }
+      }
     },
     "filters": {
       "title": "Filtres",
@@ -4428,6 +4450,7 @@
     "inviteAdminLabel": "Inviter un administrateur (Optionnel)",
     "charCounter": "{{count}}/300 caractères",
     "successDesc": "L'équipe \"{{name}}\" a été créée avec succès.",
+    "inviteEmailFailed": "Équipe créée, mais l'e-mail d'invitation n'a pas pu être envoyé. Vous pouvez inviter à nouveau l'administrateur en modifiant l'équipe.",
     "selectExistingUserDesc": "Assigner un utilisateur existant",
     "inviteNewAdminDesc": "Envoyer une invitation par e-mail"
   },

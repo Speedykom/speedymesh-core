@@ -17,6 +17,7 @@ import {
   Mail,
   UserPlus,
   X as XIcon,
+  CircleAlert,
 } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
 import { isModuleEnabled } from '@/common/utils/modules';
@@ -1130,13 +1131,41 @@ type InvitationRow = {
   status: string;
 };
 
+type ResendResult =
+  | 'success'
+  | 'forbidden'
+  | 'notPending'
+  | 'emailFailed'
+  | 'error';
+
+// What the resend endpoint's error statuses mean for the inviter.
+const RESEND_ERRORS: Record<number, ResendResult> = {
+  400: 'notPending',
+  403: 'forbidden',
+  502: 'emailFailed',
+};
+
+// Nothing was deleted, so no popup gets the danger variant's trash icon: a
+// refused resend is a warning, a failed one an error.
+const RESEND_RESULT_VARIANT: Record<
+  ResendResult,
+  'success' | 'warning' | 'danger'
+> = {
+  success: 'success',
+  forbidden: 'warning',
+  notPending: 'warning',
+  emailFailed: 'danger',
+  error: 'danger',
+};
+
 function buildInvitationColumns(
   t: (k: string, o?: any) => string,
   formatDate: (value: string) => string,
   onAction: {
     resend: (id: string) => void;
     cancel: (id: string) => void;
-  }
+  },
+  resendingIds: ReadonlySet<string>
 ): Column<InvitationRow>[] {
   const MailIcon = (
     <svg
@@ -1233,6 +1262,7 @@ function buildInvitationColumns(
               variant="ghost"
               icon={ResendIcon}
               disabled={!isPending}
+              loading={resendingIds.has(inv.id)}
               onClick={() => onAction.resend(inv.id)}
               title={resendLabel}
               aria-label={resendLabel}
@@ -1318,6 +1348,10 @@ export default function AccountsPage() {
   const [successAction, setSuccessAction] = useState<
     'delete' | 'enable' | 'disable' | null
   >(null);
+  const [resendingIds, setResendingIds] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
+  const [resendResult, setResendResult] = useState<ResendResult | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useQueryParamState(
@@ -1551,11 +1585,30 @@ export default function AccountsPage() {
 
   const invitationColumns = useMemo(
     () =>
-      buildInvitationColumns(t, formatDate, {
-        resend: (id) => resendInvitation(id),
-        cancel: (id) => cancelInvitation(id),
-      }),
-    [t, formatDate, resendInvitation, cancelInvitation]
+      buildInvitationColumns(
+        t,
+        formatDate,
+        {
+          resend: async (id) => {
+            setResendingIds((ids) => new Set(ids).add(id));
+            try {
+              await resendInvitation(id).unwrap();
+              setResendResult('success');
+            } catch (err: any) {
+              setResendResult(RESEND_ERRORS[err?.status] ?? 'error');
+            } finally {
+              setResendingIds((ids) => {
+                const rest = new Set(ids);
+                rest.delete(id);
+                return rest;
+              });
+            }
+          },
+          cancel: (id) => cancelInvitation(id),
+        },
+        resendingIds
+      ),
+    [t, formatDate, resendInvitation, cancelInvitation, resendingIds]
   );
 
   const canAccessAccounts = [
@@ -1652,6 +1705,23 @@ export default function AccountsPage() {
           message={t(`usersView.actionSuccess.${successAction}.message`)}
           confirmLabel={t('buttons.close')}
           onClose={() => setSuccessAction(null)}
+        />
+      )}
+      {resendResult && (
+        <ConfirmationModal
+          variant={RESEND_RESULT_VARIANT[resendResult]}
+          solidIcon
+          icon={
+            RESEND_RESULT_VARIANT[resendResult] === 'danger' ? (
+              <CircleAlert className="w-7 h-7" strokeWidth={2.2} />
+            ) : undefined
+          }
+          title={t(`usersView.invitations.resendResult.${resendResult}.title`)}
+          message={t(
+            `usersView.invitations.resendResult.${resendResult}.message`
+          )}
+          confirmLabel={t('buttons.close')}
+          onClose={() => setResendResult(null)}
         />
       )}
       <div className="max-w-[1200px] mx-auto">

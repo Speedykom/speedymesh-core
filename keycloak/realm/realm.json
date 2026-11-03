@@ -1301,7 +1301,7 @@
       "enabled": true,
       "alwaysDisplayInConsole": true,
       "clientAuthenticatorType": "client-secret",
-      "secret": "${MINIO_KEYCLOAK_SECRET}",
+      "secret": "${MINIO_IDENTITY_OPENID_CLIENT_SECRET}",
       "redirectUris": ["${MINIO_KEYCLOAK_ROOT_URL}*"],
       "webOrigins": [],
       "notBefore": 0,

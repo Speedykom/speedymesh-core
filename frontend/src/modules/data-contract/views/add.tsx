@@ -30,6 +30,9 @@ import {
 
 import {
   dataContractSchemaError,
+  getAgentAccess,
+  getDataContractSaveError,
+  setAgentAccess,
   transformToYamlFormat,
   parseConstraintValue,
 } from '../utils/helpers';
@@ -126,6 +129,7 @@ export const AddDataContract = ({
       usage: '',
     },
     status: '',
+    customProperties: setAgentAccess(undefined, 'denied'),
     schema: {
       name: '',
       physicalType: '',
@@ -499,6 +503,7 @@ export const AddDataContract = ({
       name: '',
       description: { purpose: '', limitations: '', usage: '' },
       status: '',
+      customProperties: setAgentAccess(undefined, 'denied'),
       schema: {
         name: '',
         physicalType: '',
@@ -526,6 +531,7 @@ export const AddDataContract = ({
       formData.description.limitations ||
       formData.description.usage ||
       formData.status ||
+      getAgentAccess(formData.customProperties) === 'allowed' ||
       formData.schema.name ||
       formData.schema.physicalType ||
       formData.schema.properties.length ||
@@ -676,6 +682,10 @@ export const AddDataContract = ({
     try {
       const transformedFormData = {
         ...formData,
+        customProperties: setAgentAccess(
+          formData.customProperties,
+          getAgentAccess(formData.customProperties)
+        ),
         schema: transformToYamlFormat({
           ...formData.schema,
           example: dummyRows.filter(
@@ -692,8 +702,13 @@ export const AddDataContract = ({
       resetForm();
       closePanel();
       onSuccess?.();
-    } catch (err: any) {
-      if (err?.status === 409) {
+    } catch (err: unknown) {
+      if (
+        typeof err === 'object' &&
+        err !== null &&
+        'status' in err &&
+        err.status === 409
+      ) {
         setNameError(
           t('dataContract.addDataContract.formValidation.nameExists')
         );
@@ -702,7 +717,10 @@ export const AddDataContract = ({
       }
       setSubmitError(
         dataContractSchemaError(err) ??
-          t('dataContract.addDataContract.errorMessage')
+          getDataContractSaveError(
+            err,
+            t('dataContract.addDataContract.errorMessage')
+          )
       );
     }
   };
@@ -773,6 +791,13 @@ export const AddDataContract = ({
                 setNameError(isValid ? '' : errorMessage);
               }}
               onChangeStatus={(v) => handleInputChange('status', v)}
+              agentAccess={getAgentAccess(formData.customProperties)}
+              onChangeAgentAccess={(value) =>
+                handleInputChange(
+                  'customProperties',
+                  setAgentAccess(formData.customProperties, value)
+                )
+              }
               onChangeDescription={(k, v) => handleDescriptionChange(k, v)}
               nameInvalid={!!nameError}
               nameError={nameError}

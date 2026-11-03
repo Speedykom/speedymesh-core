@@ -779,6 +779,18 @@
     "searchDashboardMessage": "Utilisez la barre de recherche supérieure pour trouver des tableaux de bord"
   },
   "dataContract": {
+    "agentAccess": {
+      "label": "Accès des agents",
+      "options": {
+        "allowed": "Les agents peuvent accéder aux produits régis par ce contrat",
+        "denied": "Aucun accès pour les agents"
+      },
+      "states": {
+        "allowed": "Autorisé",
+        "denied": "Refusé"
+      },
+      "help": "Ce paramètre ne s'applique que lorsque l'accès des agents est activé sur la plateforme, et le propriétaire de chaque produit régi doit donner son accord."
+    },
     "addDataContract": {
       "addButton": "Créer un Contrat de Données",
       "createContractButton": "Créer un Contrat de Données",

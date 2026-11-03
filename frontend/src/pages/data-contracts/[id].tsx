@@ -50,12 +50,14 @@ import { InlineLoader, PageLoader } from '@/common/components/ui/PageLoader';
 import { ErrorState } from '@/common/components/ui/ErrorState';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { StatCard } from '@/common/components/ui/StatCard';
+import { Status } from '@/common/components/ui/Status';
 import Tabs from '@/common/components/ui/Tabs';
 import { YamlPreview } from '@/modules/data-contract/components/yamlPreview';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import Button from '@/common/components/ui/Button';
+import { getAgentAccess } from '@/modules/data-contract/utils/helpers';
 
 const STATUS_BADGE: Record<
   string,
@@ -184,6 +186,7 @@ export default function ContractDetailsPage() {
 
   const badge =
     STATUS_BADGE[contract?.status?.toLowerCase() ?? ''] ?? STATUS_BADGE.draft;
+  const agentAccess = getAgentAccess(contract?.customProperties);
 
   const tabs = [
     { key: '0', label: t('dataContractDetails.generalInformation') },
@@ -395,7 +398,7 @@ export default function ContractDetailsPage() {
                 {/* ── General Information ── */}
                 {selectedTab === '0' && (
                   <div className="flex flex-col gap-6">
-                    {/* Contract Metadata — 4 bordered cells */}
+                    {/* Contract Metadata */}
                     <Section
                       title={
                         t('dataContractDetails.contractMetadata') ||
@@ -424,6 +427,27 @@ export default function ContractDetailsPage() {
                               t('dataContractDetails.lastUpdated') ||
                               'Last Updated',
                             value: formatDate(lastUpdated),
+                          },
+                          {
+                            label: t('dataContract.agentAccess.label'),
+                            value: (
+                              <Status
+                                status={
+                                  agentAccess === 'allowed'
+                                    ? 'enabled'
+                                    : 'denied'
+                                }
+                                label={
+                                  agentAccess === 'allowed'
+                                    ? t(
+                                        'dataContract.agentAccess.states.allowed'
+                                      )
+                                    : t(
+                                        'dataContract.agentAccess.states.denied'
+                                      )
+                                }
+                              />
+                            ),
                           },
                         ].map((field) => (
                           <div

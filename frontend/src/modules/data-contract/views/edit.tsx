@@ -19,6 +19,7 @@ import {
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 
 import type {
+  ContractCustomProperty,
   Property,
   QualityCheck,
   QualityCheckDraft,
@@ -30,6 +31,10 @@ import type {
 
 import {
   dataContractSchemaError,
+  changeAgentAccess,
+  getAgentAccess,
+  getDataContractSaveError,
+  setAgentAccess,
   transformFromYamlFormat,
   transformToYamlFormat,
   parseConstraintValue,
@@ -83,6 +88,7 @@ export const EditDataContract = ({
       usage: '',
     },
     status: '',
+    customProperties: setAgentAccess(undefined, 'denied'),
     schema: {
       name: '',
       physicalType: '',
@@ -547,7 +553,10 @@ export const EditDataContract = ({
     } catch (err) {
       setSubmitError(
         dataContractSchemaError(err) ??
-          t('dataContract.editDataContract.errorMessage')
+          getDataContractSaveError(
+            err,
+            t('dataContract.editDataContract.errorMessage')
+          )
       );
     }
   };
@@ -556,6 +565,7 @@ export const EditDataContract = ({
   useEffect(() => {
     if (!contractData) return;
 
+    loadedCustomProperties.current = contractData.customProperties ?? [];
     setFormData({
       name: contractData.name,
       description: {
@@ -564,6 +574,9 @@ export const EditDataContract = ({
         usage: contractData.description?.usage || '',
       },
       status: contractData.status,
+      // Kept exactly as stored: only an explicit change of the control may
+      // touch the agent access entry, which the backend guards separately.
+      customProperties: contractData.customProperties ?? [],
       schema: contractData.schema
         ? transformFromYamlFormat(contractData.schema as unknown as YamlSchema)
         : {
@@ -594,6 +607,9 @@ export const EditDataContract = ({
   // save. After the load above, so they land on the contract, not on blanks.
   const identifierChecksFromLink = router.query.identifierChecks;
   const linkedChecksAdded = useRef(false);
+  // The custom properties as stored, so switching agent access back restores
+  // them exactly instead of writing a new entry.
+  const loadedCustomProperties = useRef<ContractCustomProperty[]>([]);
   useEffect(() => {
     if (!contractData || linkedChecksAdded.current) return;
     if (
@@ -680,6 +696,20 @@ export const EditDataContract = ({
             }}
             onChangeName={(v) => handleInputChange('name', v)}
             onChangeStatus={(v) => handleInputChange('status', v)}
+            agentAccess={getAgentAccess(formData.customProperties)}
+            onChangeAgentAccess={(value) => {
+              // Only a real switch may touch the stored entry; re-clicking the
+              // selected option must not rewrite it (the backend guards changes).
+              if (value === getAgentAccess(formData.customProperties)) return;
+              handleInputChange(
+                'customProperties',
+                changeAgentAccess(
+                  loadedCustomProperties.current,
+                  formData.customProperties,
+                  value
+                )
+              );
+            }}
             onChangeDescription={(k, v) => handleDescriptionChange(k, v)}
             readOnlyName
           />

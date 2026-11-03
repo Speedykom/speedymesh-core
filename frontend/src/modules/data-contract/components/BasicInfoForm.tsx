@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import Input from '@/common/components/ui/Input/Input';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
 import Button from '@/common/components/ui/Button';
+import SegmentedControl from '@/common/components/ui/SegmentedControl';
+import type { AgentAccess } from '../utils/helpers';
 
 type DescKey = 'purpose' | 'limitations' | 'usage';
 
@@ -18,6 +20,8 @@ interface BasicInfoFormProps {
   };
   onChangeName: (value: string) => void;
   onChangeStatus: (value: string) => void;
+  agentAccess: AgentAccess;
+  onChangeAgentAccess: (value: AgentAccess) => void;
   onChangeDescription: (key: DescKey, value: string) => void;
   readOnlyName?: boolean;
   nameInvalid?: boolean;
@@ -53,6 +57,8 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
   formData,
   onChangeName,
   onChangeStatus,
+  agentAccess,
+  onChangeAgentAccess,
   onChangeDescription,
   readOnlyName = false,
   nameInvalid = false,
@@ -139,6 +145,31 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
             })}
           </div>
         </div>
+      </div>
+
+      <div className="pt-1" data-testid="dc-agent-access">
+        <p className="text-[13px] font-medium text-ink mb-1.5">
+          {t('dataContract.agentAccess.label')}
+        </p>
+        <SegmentedControl<AgentAccess>
+          options={[
+            {
+              value: 'allowed',
+              label: t('dataContract.agentAccess.options.allowed'),
+            },
+            {
+              value: 'denied',
+              label: t('dataContract.agentAccess.options.denied'),
+            },
+          ]}
+          value={agentAccess}
+          onChange={onChangeAgentAccess}
+          aria-label={t('dataContract.agentAccess.label')}
+          className="w-full [&>button]:flex-1 [&>button]:self-stretch"
+        />
+        <p className="mt-2 text-[12px] leading-4 text-muted">
+          {t('dataContract.agentAccess.help')}
+        </p>
       </div>
 
       {/* Description */}

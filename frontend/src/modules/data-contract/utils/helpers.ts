@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
 import type {
+  DataContract,
   Property,
   QualityCheck,
   YamlSchema,
@@ -8,6 +9,90 @@ import type {
   ConstraintValueType,
   ImportWarningItem,
 } from '../interface';
+
+export type AgentAccess = 'allowed' | 'denied';
+
+const AGENT_ACCESS_PROPERTY = 'speedymesh.agentAccess';
+
+// Mirrors the backend (data_contract/agent_access.py): a list it would reject,
+// such as duplicate names, extra keys or an agent value other than "allowed"
+// or "denied", means no agent access. The portal must never show Allowed for
+// a contract the backend treats as denied.
+const isValidCustomProperties = (customProperties: unknown): boolean => {
+  if (!Array.isArray(customProperties)) return false;
+  const names = new Set<string>();
+  for (const item of customProperties) {
+    if (typeof item !== 'object' || item === null) return false;
+    const keys = Object.keys(item);
+    if (
+      keys.length !== 2 ||
+      !keys.includes('property') ||
+      !keys.includes('value')
+    )
+      return false;
+    const { property, value } = item as { property: unknown; value: unknown };
+    if (typeof property !== 'string' || !property.trim() || names.has(property))
+      return false;
+    names.add(property);
+    if (
+      property === AGENT_ACCESS_PROPERTY &&
+      value !== 'allowed' &&
+      value !== 'denied'
+    )
+      return false;
+  }
+  return true;
+};
+
+export const getAgentAccess = (
+  customProperties: DataContract['customProperties']
+): AgentAccess =>
+  isValidCustomProperties(customProperties) &&
+  customProperties?.find(({ property }) => property === AGENT_ACCESS_PROPERTY)
+    ?.value === 'allowed'
+    ? 'allowed'
+    : 'denied';
+
+export const setAgentAccess = (
+  customProperties: DataContract['customProperties'],
+  value: AgentAccess
+): NonNullable<DataContract['customProperties']> => [
+  ...(Array.isArray(customProperties) ? customProperties : []).filter(
+    ({ property }) => property !== AGENT_ACCESS_PROPERTY
+  ),
+  { property: AGENT_ACCESS_PROPERTY, value },
+];
+
+// The entries to save when the agent access choice changes on a stored data
+// contract. Going back to the loaded value restores the loaded entries as they
+// were, so a contract saved before agent access existed (no entry at all) does
+// not gain a `denied` entry the backend would count as an access change.
+export const changeAgentAccess = (
+  loaded: DataContract['customProperties'],
+  current: DataContract['customProperties'],
+  value: AgentAccess
+): NonNullable<DataContract['customProperties']> =>
+  value === getAgentAccess(loaded)
+    ? [...(loaded ?? [])]
+    : setAgentAccess(current, value);
+
+export const getDataContractSaveError = (
+  error: unknown,
+  fallback: string
+): string => {
+  if (typeof error !== 'object' || error === null || !('status' in error)) {
+    return fallback;
+  }
+  if (error.status !== 403 || !('data' in error)) return fallback;
+
+  const data = error.data;
+  if (typeof data !== 'object' || data === null || !('detail' in data)) {
+    return fallback;
+  }
+  return typeof data.detail === 'string' && data.detail.trim()
+    ? data.detail
+    : fallback;
+};
 
 export const parseConstraintValue = (
   operator: string,

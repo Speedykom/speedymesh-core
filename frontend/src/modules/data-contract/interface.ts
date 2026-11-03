@@ -9,6 +9,7 @@ export interface DataContract {
   team: TeamMember[];
   schema: Schema;
   servers: Array<{ [key: string]: any }>;
+  customProperties?: ContractCustomProperty[];
   contractCreatedTs: string;
   // Why the caller may read it; set by the list endpoint only
   access?: 'owner' | 'team' | 'granted';
@@ -102,6 +103,13 @@ export type OdcsQualityDimension =
   | 'timeliness'
   | 'coverage';
 
+// A contract level custom property. The value is free JSON, unlike the
+// quality rule properties below.
+export interface ContractCustomProperty {
+  property: string;
+  value: unknown;
+}
+
 export interface QualityCustomProperty {
   property: string;
   value: string | number | boolean | null;
@@ -151,6 +159,7 @@ export interface TransformedDataContract {
   team: TeamMember[];
   schema: YamlSchema;
   servers: Array<{ [key: string]: any }>;
+  customProperties?: ContractCustomProperty[];
   contractCreatedTs: string;
 }
 

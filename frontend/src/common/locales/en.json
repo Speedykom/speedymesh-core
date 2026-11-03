@@ -783,6 +783,18 @@
     "searchDashboardMessage": "Use the top bar search to find dashboards"
   },
   "dataContract": {
+    "agentAccess": {
+      "label": "Agent access",
+      "options": {
+        "allowed": "Agents may reach products governed by this contract",
+        "denied": "No agent access"
+      },
+      "states": {
+        "allowed": "Allowed",
+        "denied": "Denied"
+      },
+      "help": "This only takes effect where the platform has agent access switched on, and the owner of every governed product must agree."
+    },
     "addDataContract": {
       "addButton": "Create Data Contract",
       "createContractButton": "Create Data Contract",

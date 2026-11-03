@@ -4,6 +4,7 @@ import {
   Plus,
   ShieldOff,
   RefreshCw,
+  RotateCw,
   Building2,
   Eye,
   ShieldCheck,
@@ -22,6 +23,7 @@ import { Status } from '@/common/components/ui/Status';
 import {
   useListSovereignTenantsQuery,
   useRefreshSovereignTenantStatusMutation,
+  useRetrySovereignTenantMutation,
 } from '@/modules/tenant-mgmt/tenant-mgmt';
 import type {
   ProvisioningStatus,
@@ -68,6 +70,8 @@ export default function SovereignTenantsList() {
     isFetching,
   } = useListSovereignTenantsQuery();
   const [refreshStatus] = useRefreshSovereignTenantStatusMutation();
+  const [retryTenant, { isLoading: isRetrying }] =
+    useRetrySovereignTenantMutation();
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [suspendTarget, setSuspendTarget] = useState<SovereignTenant | null>(
@@ -112,6 +116,17 @@ export default function SovereignTenantsList() {
     }
   };
 
+  const handleRetry = async (id: string) => {
+    setRefreshError('');
+    try {
+      await retryTenant(id).unwrap();
+    } catch {
+      // The list refetches either way: a failed retry keeps its reason, which the row then shows.
+      setRefreshError(t('sovereignTenants.retryError'));
+      triggerFlash();
+    }
+  };
+
   const columns: Column<SovereignTenant>[] = [
     {
       key: 'org_name',
@@ -145,11 +160,21 @@ export default function SovereignTenantsList() {
       widthClass: 'w-[15%]',
       mobileLabel: t('sovereignTenants.statusHeader'),
       render: (item) => (
-        <Status
-          status={item.provisioning_status}
-          label={t(`sovereignTenants.status.${item.provisioning_status}`)}
-          display="dot"
-        />
+        <div className="flex flex-col gap-0.5">
+          <Status
+            status={item.provisioning_status}
+            label={t(`sovereignTenants.status.${item.provisioning_status}`)}
+            display="dot"
+          />
+          {item.provisioning_status === 'failed' && item.provisioning_error && (
+            <span
+              className="text-xs text-danger break-words"
+              data-testid="sovereign-tenant-failure-reason"
+            >
+              {item.provisioning_error}
+            </span>
+          )}
+        </div>
       ),
     },
     {
@@ -211,6 +236,18 @@ export default function SovereignTenantsList() {
               className="inline-flex items-center justify-center p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
             >
               <RefreshCw size={16} />
+            </button>
+          )}
+          {item.provisioning_status === 'failed' && (
+            <button
+              type="button"
+              onClick={() => handleRetry(item.id)}
+              disabled={isRetrying}
+              title={t('sovereignTenants.retryBtn')}
+              data-testid="sovereign-tenant-retry"
+              className="inline-flex items-center justify-center p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+            >
+              <RotateCw size={16} />
             </button>
           )}
           {item.provisioning_status !== 'suspended' &&

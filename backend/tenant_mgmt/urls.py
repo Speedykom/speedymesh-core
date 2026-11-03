@@ -33,6 +33,15 @@ urlpatterns = [
         name="sovereign-tenant-refresh-status",
     ),
     path(
+        "<uuid:pk>/retry/",
+        SovereignTenantViewSet.as_view(
+            {
+                "post": "retry",
+            }
+        ),
+        name="sovereign-tenant-retry",
+    ),
+    path(
         "<uuid:pk>/suspend/",
         SovereignTenantViewSet.as_view(
             {

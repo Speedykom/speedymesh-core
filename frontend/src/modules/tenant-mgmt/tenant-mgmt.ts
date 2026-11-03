@@ -25,6 +25,10 @@ export const tenantMgmtApi = createApi({
       }),
       invalidatesTags: ['tenant-mgmt'],
     }),
+    retrySovereignTenant: builder.mutation<SovereignTenant, string>({
+      query: (id) => ({ url: `/tenant-mgmt/${id}/retry/`, method: 'POST' }),
+      invalidatesTags: ['tenant-mgmt'],
+    }),
     suspendSovereignTenant: builder.mutation<SovereignTenant, string>({
       query: (id) => ({ url: `/tenant-mgmt/${id}/suspend/`, method: 'POST' }),
       invalidatesTags: ['tenant-mgmt'],
@@ -40,6 +44,7 @@ export const {
   useListSovereignTenantsQuery,
   useCreateSovereignTenantMutation,
   useRefreshSovereignTenantStatusMutation,
+  useRetrySovereignTenantMutation,
   useSuspendSovereignTenantMutation,
   useRemoveSovereignTenantMutation,
 } = tenantMgmtApi;

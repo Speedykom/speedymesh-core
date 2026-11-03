@@ -64,6 +64,18 @@ export default function TenantDetailDrawer({
             </p>
           </div>
 
+          {tenant.provisioning_status === 'failed' &&
+            tenant.provisioning_error && (
+              <Field label={t('sovereignTenants.detailDrawer.failureLabel')}>
+                <span
+                  className="text-danger break-words"
+                  data-testid="sovereign-tenant-failure-reason"
+                >
+                  {tenant.provisioning_error}
+                </span>
+              </Field>
+            )}
+
           <Field
             label={t('sovereignTenants.detailDrawer.didLabel')}
             tooltip={t('sovereignTenants.didTooltip')}

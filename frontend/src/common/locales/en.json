@@ -3790,6 +3790,8 @@
     "noTenantsFound": "No Sovereign Tenants Yet",
     "noTenantsDescription": "Get started by provisioning your first sovereign tenant.",
     "refreshError": "Failed to refresh credential status.",
+    "retryBtn": "Retry identity setup",
+    "retryError": "Retrying the identity setup failed. The reason is shown on the organization.",
     "viewBtn": "View details",
     "removeBtn": "Remove",
     "explainerBanner": "Each organization here has its own secure digital identity, checked automatically before it can access shared data. Suspending one blocks its access within about 30 seconds.",
@@ -3863,11 +3865,12 @@
       "provisionedLabel": "Credential Issued",
       "suspendedLabel": "Suspended",
       "howItWorks": "Every time this organization tries to access shared data, the platform checks that its credential was issued by a trusted source and hasn't been revoked -- this check happens automatically, on every request.",
+      "failureLabel": "Why it failed",
       "explanation": {
         "draft": "Setup hasn't started yet -- this organization has no digital ID or credential.",
         "provisioning": "Setup is in progress: a digital ID has been created and a credential has been requested. This usually finishes within a few seconds -- use Refresh to check.",
         "active": "This organization has a valid credential and can access shared data.",
-        "failed": "Setup failed. Check the backend logs, then try creating the tenant again.",
+        "failed": "Setup failed. The reason is shown below. Once the cause is fixed, use Retry to run the setup again on this organization.",
         "suspended": "This organization's credential has been revoked. It will be denied access to shared data."
       }
     }

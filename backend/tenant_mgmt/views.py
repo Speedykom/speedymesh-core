@@ -17,6 +17,64 @@ from .serializers import SovereignTenantSerializer
 logger = logging.getLogger(__name__)
 
 
+# Why the identity service refused, kept on the tenant so the screen can show it. Capped so a verbose upstream
+# error cannot bloat the row.
+PROVISIONING_ERROR_KEY = "provisioning_error"
+PROVISIONING_ERROR_MAX_LENGTH = 500
+
+
+def _run_identity_setup(tenant, request, retry=False):
+    """Runs the identity setup for a tenant already marked ``provisioning``, the one path both adding an
+    organization and retrying a failed one go through, so a retry ends exactly as adding does.
+
+    Returns None on success, or the 502 response after marking the tenant ``failed`` with its reason."""
+    org_name = tenant.org_name
+    try:
+        result = edc_client.provision_tenant(str(tenant.id), org_name, claims={"name": org_name})
+    except edc_client.EdcClientError as exc:
+        logger.exception("Failed to provision tenant %s in IdentityHub", tenant.id)
+        reason = str(exc)[:PROVISIONING_ERROR_MAX_LENGTH]
+        tenant.provisioning_status = SovereignTenant.PROVISIONING_FAILED
+        tenant.metadata = {**tenant.metadata, PROVISIONING_ERROR_KEY: reason}
+        tenant.save(update_fields=["provisioning_status", "metadata"])
+        audit_logger.log_event(
+            event_type="SOVEREIGN_TENANT_PROVISIONING_FAILED",
+            resource_type="sovereign_tenant",
+            resource_id=tenant.id,
+            request=request,
+            metadata={"org_name": org_name, "reason": reason, "retry": retry},
+        )
+        return Response(
+            {"error": "Failed to provision tenant identity."},
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
+
+    tenant.did = result["did"]
+    tenant.identity_hub_participant_id = result["participantContextId"]
+    tenant.vc_status = SovereignTenant.VC_PENDING
+    tenant.provisioning_status = SovereignTenant.PROVISIONING_ACTIVE
+    tenant.provisioned_at = now()
+    tenant.metadata = {
+        **{k: v for k, v in tenant.metadata.items() if k != PROVISIONING_ERROR_KEY},
+        "identity_hub_api_key": result["apiKey"],
+        "credential_status_url": result["credentialStatusUrl"],
+    }
+    tenant.save()
+
+    audit_logger.log_event(
+        event_type="SOVEREIGN_TENANT_PROVISIONED",
+        resource_type="sovereign_tenant",
+        resource_id=tenant.id,
+        request=request,
+        metadata={"org_name": org_name, "did": tenant.did, "retry": retry},
+    )
+
+    # The organization has joined the dataspace: its admin becomes its decider. Provisioning has already
+    # succeeded, so a failure here is logged and the grant can be repeated with the backfill command.
+    give_organization_admin_the_manager_role(tenant, request=request)
+    return None
+
+
 class IsSuperAdmin(permissions.BasePermission):
     """Only host administrators may manage sovereign tenants."""
 
@@ -71,49 +129,33 @@ class SovereignTenantViewSet(viewsets.ViewSet):
             provisioning_status=SovereignTenant.PROVISIONING_PROVISIONING,
         )
 
-        try:
-            result = edc_client.provision_tenant(str(tenant.id), org_name, claims={"name": org_name})
-        except edc_client.EdcClientError:
-            logger.exception("Failed to provision tenant %s in IdentityHub", tenant.id)
-            tenant.provisioning_status = SovereignTenant.PROVISIONING_FAILED
-            tenant.save(update_fields=["provisioning_status"])
-            audit_logger.log_event(
-                event_type="SOVEREIGN_TENANT_PROVISIONING_FAILED",
-                resource_type="sovereign_tenant",
-                resource_id=tenant.id,
-                request=request,
-                metadata={"org_name": org_name},
-            )
-            return Response(
-                {"error": "Failed to provision tenant identity."},
-                status=status.HTTP_502_BAD_GATEWAY,
-            )
-
-        tenant.did = result["did"]
-        tenant.identity_hub_participant_id = result["participantContextId"]
-        tenant.vc_status = SovereignTenant.VC_PENDING
-        tenant.provisioning_status = SovereignTenant.PROVISIONING_ACTIVE
-        tenant.provisioned_at = now()
-        tenant.metadata = {
-            **tenant.metadata,
-            "identity_hub_api_key": result["apiKey"],
-            "credential_status_url": result["credentialStatusUrl"],
-        }
-        tenant.save()
-
-        audit_logger.log_event(
-            event_type="SOVEREIGN_TENANT_PROVISIONED",
-            resource_type="sovereign_tenant",
-            resource_id=tenant.id,
-            request=request,
-            metadata={"org_name": org_name, "did": tenant.did},
-        )
-
-        # The organization has joined the dataspace: its admin becomes its decider. Provisioning has already
-        # succeeded, so a failure here is logged and the grant can be repeated with the backfill command.
-        give_organization_admin_the_manager_role(tenant, request=request)
+        failure = _run_identity_setup(tenant, request)
+        if failure is not None:
+            return failure
 
         return Response(SovereignTenantSerializer(tenant).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["post"])
+    def retry(self, request, pk=None):
+        """Runs the identity setup again on a failed organization, on the same record."""
+        get_object_or_404(SovereignTenant, pk=pk)
+        # Claim the record with one conditional UPDATE: only the request that flips failed -> provisioning
+        # gets a row back, so two retries at once cannot both reach the identity service and mint two
+        # identities. The loser (and a retry on a tenant that is not failed) is refused.
+        claimed = SovereignTenant.objects.filter(pk=pk, provisioning_status=SovereignTenant.PROVISIONING_FAILED).update(
+            provisioning_status=SovereignTenant.PROVISIONING_PROVISIONING
+        )
+        if not claimed:
+            return Response(
+                {"error": "Only a failed organization that is not already being retried can be retried."},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        tenant = SovereignTenant.objects.get(pk=pk)
+        failure = _run_identity_setup(tenant, request, retry=True)
+        if failure is not None:
+            return failure
+        return Response(SovereignTenantSerializer(tenant).data)
 
     @action(detail=True, methods=["post"], url_path="refresh-status")
     def refresh_status(self, request, pk=None):

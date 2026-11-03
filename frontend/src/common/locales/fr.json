@@ -3715,6 +3715,8 @@
     "noTenantsFound": "Aucun tenant souverain",
     "noTenantsDescription": "Commencez par provisionner votre premier tenant souverain.",
     "refreshError": "Échec de l'actualisation du statut de l'attestation.",
+    "retryBtn": "Réessayer la configuration d'identité",
+    "retryError": "Le nouvel essai de configuration d'identité a échoué. La raison est affichée sur l'organisation.",
     "viewBtn": "Voir les détails",
     "removeBtn": "Supprimer",
     "explainerBanner": "Chaque organisation ici possède sa propre identité numérique sécurisée, vérifiée automatiquement avant de pouvoir accéder aux données partagées. Suspendre une organisation bloque son accès en environ 30 secondes.",
@@ -3788,11 +3790,12 @@
       "provisionedLabel": "Attestation émise",
       "suspendedLabel": "Suspendu",
       "howItWorks": "Chaque fois que cette organisation tente d'accéder à des données partagées, la plateforme vérifie que son attestation a été émise par une source de confiance et n'a pas été révoquée -- cette vérification se fait automatiquement, à chaque requête.",
+      "failureLabel": "Raison de l'échec",
       "explanation": {
         "draft": "La configuration n'a pas encore commencé -- cette organisation n'a ni ID numérique ni attestation.",
         "provisioning": "La configuration est en cours : un ID numérique a été créé et une attestation a été demandée. Cela se termine généralement en quelques secondes -- utilisez Actualiser pour vérifier.",
         "active": "Cette organisation dispose d'une attestation valide et peut accéder aux données partagées.",
-        "failed": "La configuration a échoué. Consultez les journaux du backend, puis réessayez de créer le tenant.",
+        "failed": "La configuration a échoué. La raison est affichée ci-dessous. Une fois la cause corrigée, utilisez Réessayer pour relancer la configuration de cette organisation.",
         "suspended": "L'attestation de cette organisation a été révoquée. Elle se verra refuser l'accès aux données partagées."
       }
     }

@@ -182,6 +182,16 @@ export interface SchemaImportProposal {
   properties: Property[];
   sample_rows?: Record<string, any>[];
   warnings?: ImportWarningItem[];
+  // File metadata surfaced to the wizard for the side-by-side review banner.
+  file_name: string;
+  file_type: string;
+  file_size_bytes: number;
+  columns: number;
+  rows: number;
+  max_supported_size_bytes: number;
+  max_supported_size_label: string;
+  max_supported_cells: number;
+  max_supported_cells_label: string;
 }
 
 /** What the review/apply UI hands back to the shared SchemaForm callback.

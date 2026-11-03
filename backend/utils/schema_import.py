@@ -3,17 +3,16 @@
 Upload a file of real data (CSV / Parquet / JSON / Excel) and get a
 reviewable schema *proposal* shaped exactly like the frontend's
 ``Property``/schema model -- without typing it and without writing anything.
-
 The CLI's csv/parquet/json importers return a ``DataContractSpecification``;
 this module is the seam that normalizes it onto our vocabulary
-(``LOGICAL_TYPES``, the constraint strings ``REQUIRED``/``UNIQUE``/``PRIMARY
-KEY``), sanitizes property names, and reports loudly and structured (as
+(``LOGICAL_TYPES`` and the constraint vocabulary), sanitizes property names,
+and reports loudly and structured (as
 ``ImportWarning`` objects) everything it had to rename, coerce or drop. Excel
 data files have no CLI importer of their own, so their first sheet is
 exported to a bounded temp CSV and run through the same pipeline.
 
-This module only ever reads a data file: it infers column names, types and
-constraints from real rows, nothing more.
+This module only ever reads a data file: it infers column names and types from
+real rows. Constraints are intentionally left for the user to review and set.
 
 Caller contract: the caller spools the uploaded file to a temp path and is
 responsible for deleting it (``views.py`` already imports ``tempfile``).  We
@@ -35,6 +34,7 @@ from typing import Any, Dict, List, Optional, Set
 from datacontract.model.data_contract_specification import (
     DataContractSpecification,
 )
+from django.conf import settings
 
 # ---------------------------------------------------------------------------
 # Vocabulary we import into -- the seven chips in LOGICAL_TYPES plus the
@@ -75,6 +75,10 @@ MAX_DATAFILE_COLUMNS = 1_000
 MAX_DATAFILE_CELLS = 1_000_000
 
 
+# Max file size the import preview accepts. Mirrors the platform's per-deployment UPLOAD_MAX_FILE_SIZE_BYTES (default 100 MiB) so the limit we show users matches what the endpoint actually refuses over.
+MAX_IMPORT_FILE_SIZE_BYTES = settings.UPLOAD_MAX_FILE_SIZE_BYTES
+
+
 # ---------------------------------------------------------------------------
 # Proposal + warning shape (JSON-serializable; mirrors frontend Property).
 # ---------------------------------------------------------------------------
@@ -104,6 +108,18 @@ class ImportProposal:
     properties: List[Dict[str, Any]]
     sample_rows: List[Dict[str, Any]] = dataclass_field(default_factory=list)
     warnings: List[ImportWarning] = dataclass_field(default_factory=list)
+    # File metadata surfaced to the wizard for the side-by-side review banner.
+    file_name: str = ""
+    file_type: str = ""
+    file_size_bytes: int = 0
+    columns: int = 0
+    rows: int = 0
+    # Upload bytes and parsed-cell limits are independent, separately reported
+    # bounds.
+    max_supported_size_bytes: int = 0
+    max_supported_size_label: str = ""
+    max_supported_cells: int = 0
+    max_supported_cells_label: str = ""
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -112,6 +128,15 @@ class ImportProposal:
             "properties": self.properties,
             "sample_rows": self.sample_rows,
             "warnings": [vars(w) for w in self.warnings],
+            "file_name": self.file_name,
+            "file_type": self.file_type,
+            "file_size_bytes": self.file_size_bytes,
+            "columns": self.columns,
+            "rows": self.rows,
+            "max_supported_size_bytes": self.max_supported_size_bytes,
+            "max_supported_size_label": self.max_supported_size_label,
+            "max_supported_cells": self.max_supported_cells,
+            "max_supported_cells_label": self.max_supported_cells_label,
         }
 
 
@@ -448,6 +473,19 @@ _DATA_EXTENSION_IMPORTERS = {
     "ndjson": "json",
     "xlsx": "excel",
 }
+
+
+def _human_size(num_bytes: int) -> str:
+    """Human readable file size (e.g. `42 MB`), to show users the supported-file
+    size limit. Falls back to the raw number when the value is tiny, so a
+    parenthetical never shows on a 0-byte file."""
+    if num_bytes <= 0:
+        return "0 B"
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if num_bytes < 1024.0:
+            return f"{num_bytes:.0f} {unit}" if unit == "B" else f"{num_bytes:.1f} {unit}"
+        num_bytes /= 1024.0
+    return f"{num_bytes:.1f} PB"
 
 
 def _extension_of(filename: str) -> str:
@@ -943,12 +981,27 @@ def import_from_data_file(file_path: str, filename: str) -> ImportProposal:
         else:
             derived_name = model_name or os.path.splitext(os.path.basename(file_path))[0]
 
+        # Show the upload cap in bytes; row and cell budgets are separate limits.
+        max_size_bytes = MAX_IMPORT_FILE_SIZE_BYTES
+        max_size_label = _human_size(max_size_bytes)
+        max_size_cells = MAX_DATAFILE_CELLS
+        max_size_cells_label = f"{max_size_cells:,}"
+
         return ImportProposal(
             schema_name=derived_name,
             physical_type=PHYSICAL_TYPE_TABLE,
             properties=properties,
             sample_rows=sample_rows,
             warnings=warnings,
+            file_name=os.path.basename(filename or ""),
+            file_type=ext,
+            file_size_bytes=os.path.getsize(file_path),
+            columns=column_count,
+            rows=row_count,
+            max_supported_size_bytes=max_size_bytes,
+            max_supported_size_label=max_size_label,
+            max_supported_cells=max_size_cells,
+            max_supported_cells_label=max_size_cells_label,
         )
     finally:
         if excel_temp_path and os.path.exists(excel_temp_path):

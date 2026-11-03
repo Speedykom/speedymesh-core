@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Reorder } from 'framer-motion';
 import {
+  AlertTriangle,
   CheckCircle2,
   RotateCcw,
   Search,
@@ -57,6 +58,34 @@ interface ImportSchemaFromFileProps {
   onCancel: () => void;
   existingProperties: Property[];
 }
+
+/** Format bytes as a human readable string. */
+export const formatBytes = (bytes: number): string => {
+  if (bytes <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let size = bytes;
+  let unitIndex = 0;
+  while (size >= 1024 && unitIndex < units.length - 1) {
+    size /= 1024;
+    unitIndex += 1;
+  }
+  return unitIndex === 0
+    ? `${Math.round(size)} ${units[unitIndex]}`
+    : `${size.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
+};
+
+/** Map the backend file extension onto a display label. */
+const FILE_TYPE_LABELS: Record<string, string> = {
+  '.csv': 'CSV',
+  '.json': 'JSON',
+  '.ndjson': 'NDJSON',
+  '.parquet': 'Parquet',
+  '.xlsx': 'Excel (.xlsx)',
+};
+
+/** Fall back to the raw extension when the type is unknown. */
+export const getFileTypeLabel = (ext: string): string =>
+  FILE_TYPE_LABELS[ext] ?? ext.replace('.', '').toUpperCase();
 
 // Upload `accept` hint (same real extensions the backend allowlists).
 // Schema import reads data files only: CSV, JSON, NDJSON, Parquet, Excel.
@@ -119,6 +148,14 @@ export const ImportSchemaFromFile: React.FC<ImportSchemaFromFileProps> = ({
   const [file, setFile] = useState<File | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
+  // --- file state ---
+  const [fileMetadata, setFileMetadata] = useState<{
+    name: string;
+    type: string;
+    size: number;
+  } | null>(null);
+  const [importErrors, setImportErrors] = useState<string | null>(null);
+
   // --- review state ---
   const [proposal, setProposal] = useState<SchemaImportProposal | null>(null);
   const [rows, setRows] = useState<DetectedColumn[]>([]);
@@ -163,6 +200,7 @@ export const ImportSchemaFromFile: React.FC<ImportSchemaFromFileProps> = ({
   const clearUpload = useCallback(() => {
     setFile(null);
     setUploadError(null);
+    setImportErrors(null);
     setProposal(null);
     setRows([]);
     setApplyMode('append');
@@ -196,10 +234,19 @@ export const ImportSchemaFromFile: React.FC<ImportSchemaFromFileProps> = ({
   // --- upload + preview ---
   const runUpload = async (chosen: File) => {
     setUploadError(null);
+    setImportErrors(null);
     const formData = new FormData();
     formData.append('uploadedFile', chosen);
     try {
       const result = await importSchemaFile(formData).unwrap();
+      setFileMetadata({
+        name: result.file_name,
+        type:
+          result.file_type ||
+          t('dataContract.addDataContract.import.typeUnknown'),
+        size: result.file_size_bytes,
+      });
+      setImportErrors(null);
       setProposal(result);
       const columns =
         result.properties && result.properties.length > 0
@@ -221,12 +268,29 @@ export const ImportSchemaFromFile: React.FC<ImportSchemaFromFileProps> = ({
       setApplyMode('append');
       setStep('review');
     } catch (err) {
-      setUploadError(
-        getUploadErrorMessage(
-          err,
-          t,
-          'dataContract.addDataContract.import.errors.uploadFailed'
-        )
+      setFileMetadata(null);
+      // The backend already returns a descriptive, path-redacted errorMessage
+      // (e.g. "The file exceeds the 300 MB limit." or "Failed to parse the
+      // CSV data file: <reason>"). Surface it so users see the real cause
+      // instead of a blank "Import failed".
+      const errorMessage =
+        typeof err === 'object' &&
+        err !== null &&
+        'data' in err &&
+        typeof err.data === 'object' &&
+        err.data !== null &&
+        'errorMessage' in err.data &&
+        typeof err.data.errorMessage === 'string'
+          ? err.data.errorMessage
+          : undefined;
+      setImportErrors(
+        errorMessage
+          ? errorMessage
+          : getUploadErrorMessage(
+              err,
+              t,
+              'dataContract.addDataContract.import.errors.uploadFailed'
+            )
       );
     }
   };
@@ -521,29 +585,78 @@ export const ImportSchemaFromFile: React.FC<ImportSchemaFromFileProps> = ({
                 {t('dataContract.addDataContract.import.uploadTitle')}
               </p>
             </div>
+            <UploadZone
+              ref={uploadZoneRef}
+              accept={DATA_ACCEPT}
+              maxFiles={1}
+              files={uploadFiles}
+              onDropAccepted={handleFile}
+              onDropRejected={handleDropRejected}
+              onRemoveFile={() => clearUpload()}
+              idleLabel={t('dataContract.addDataContract.import.dataIdle')}
+              dragActiveLabel={t(
+                'dataContract.addDataContract.import.dataDragActive'
+              )}
+              helperText={t('dataContract.addDataContract.import.dataHelper')}
+              actionLabel={t('dataContract.addDataContract.import.chooseFile')}
+              error={uploadError}
+            />
+            {importErrors && (
+              <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-[8px] text-[12px] text-red-800">
+                <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+                <div>
+                  <p className="font-medium">
+                    {t('dataContract.addDataContract.import.fileSummaryTitle')}
+                  </p>
+                  <p className="text-red-700">{importErrors}</p>
+                </div>
+              </div>
+            )}
+            {!importErrors && file && fileMetadata && (
+              <div className="flex items-start gap-2 p-3 bg-primary/5 border border-primary/20 rounded-[8px] text-[12px] text-ink/85">
+                <Table2 className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                <div>
+                  <p className="font-medium text-primary">
+                    {t('dataContract.addDataContract.import.fileSummaryTitle')}
+                  </p>
+                  <p className="text-ink/75">{fileMetadata.name}</p>
+                  <p className="text-ink/60">
+                    {t('dataContract.addDataContract.import.fileType')}:{' '}
+                    {getFileTypeLabel(fileMetadata.type)}
+                  </p>
+                  <p className="text-ink/60">
+                    {t('dataContract.addDataContract.import.fileSize')}:{' '}
+                    {formatBytes(fileMetadata.size)}
+                  </p>
+                  <p className="text-ink/60">
+                    {t('dataContract.addDataContract.import.columnsDetected')}:{' '}
+                    {proposal?.columns ?? 0}
+                  </p>
+                  <p className="text-ink/60">
+                    {t('dataContract.addDataContract.import.rowsSeen')}:{' '}
+                    {proposal?.rows ?? 0}
+                  </p>
+                  <p className="text-ink/60">
+                    {t(
+                      'dataContract.addDataContract.import.maxSupportedExact',
+                      {
+                        label: proposal?.max_supported_size_label ?? '—',
+                      }
+                    )}
+                  </p>
+                  <p className="text-ink/60">
+                    {t(
+                      'dataContract.addDataContract.import.maxSupportedCellsExact',
+                      {
+                        label: proposal?.max_supported_cells_label ?? '—',
+                      }
+                    )}
+                  </p>
+                </div>
+              </div>
+            )}
             {!isImporting && (
               <>
-                <UploadZone
-                  ref={uploadZoneRef}
-                  accept={DATA_ACCEPT}
-                  maxFiles={1}
-                  disabled={isImporting}
-                  files={uploadFiles}
-                  onDropAccepted={handleFile}
-                  onDropRejected={handleDropRejected}
-                  onRemoveFile={() => clearUpload()}
-                  idleLabel={t('dataContract.addDataContract.import.dataIdle')}
-                  dragActiveLabel={t(
-                    'dataContract.addDataContract.import.dataDragActive'
-                  )}
-                  helperText={t(
-                    'dataContract.addDataContract.import.dataHelper'
-                  )}
-                  actionLabel={t(
-                    'dataContract.addDataContract.import.chooseFile'
-                  )}
-                  error={uploadError}
-                />
                 <div
                   className="flex flex-wrap items-center justify-center gap-2"
                   data-testid="dc-import-formats"
@@ -585,7 +698,7 @@ export const ImportSchemaFromFile: React.FC<ImportSchemaFromFileProps> = ({
                 </div>
               </div>
             )}
-            {uploadError && file && !isImporting && (
+            {(uploadError || importErrors) && file && !isImporting && (
               <button
                 type="button"
                 onClick={() => clearUpload()}
@@ -828,14 +941,34 @@ export const ImportSchemaFromFile: React.FC<ImportSchemaFromFileProps> = ({
               </details>
             )}
 
-            {/* Columns already in the contract are left out by default. */}
+            {/* Detected-columns summary */}
+            {proposal?.schema_name && (
+              <div className="flex items-center gap-2 p-3 bg-gray-50 rounded-[8px] text-[12px] text-ink/75">
+                <Table2 className="w-4 h-4 text-primary shrink-0" />
+                <span className="truncate">
+                  {t('dataContract.addDataContract.import.dataProposal', {
+                    name: proposal.schema_name,
+                    columns: rows.length,
+                  })}
+                  {fileMetadata && proposal && (
+                    <span className="text-ink/60 ml-2">
+                      — {fileMetadata.name} ·{' '}
+                      {getFileTypeLabel(fileMetadata.type)} ·{' '}
+                      {formatBytes(fileMetadata.size)}
+                    </span>
+                  )}
+                </span>
+              </div>
+            )}
+
             {applyMode === 'append' && leftOutClashing > 0 && (
               <InlineAlert
                 variant="info"
+                data-testid="dc-import-clash-banner"
                 message={
                   <span className="flex flex-wrap items-center gap-3">
                     <span>
-                      {t('dataContract.addDataContract.import.clashBanner', {
+                      {t('dataContract.addDataContract.import.summarySkipped', {
                         count: leftOutClashing,
                       })}
                     </span>
@@ -865,7 +998,6 @@ export const ImportSchemaFromFile: React.FC<ImportSchemaFromFileProps> = ({
                     )}
                   </span>
                 }
-                data-testid="dc-import-clash-banner"
               />
             )}
 

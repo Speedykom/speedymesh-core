@@ -1,7 +1,18 @@
 import React, { ReactNode, useId, useRef, useEffect, useState } from 'react';
 import ReactDom from 'react-dom';
 import { X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import Button from '@/common/components/ui/Button';
+import { usePopupStack } from './popupStack';
+
+export type ModalSize = 'sm' | 'md' | 'lg' | 'wide';
+
+export const MODAL_WIDTHS: Record<ModalSize, string> = {
+  sm: '440px',
+  md: '560px',
+  lg: '720px',
+  wide: '1040px',
+};
 
 interface ModalProps {
   children: ReactNode;
@@ -12,12 +23,20 @@ interface ModalProps {
   closeOnEscape?: boolean;
   closeOnOverlayClick?: boolean;
   closeOnCloseButton?: boolean;
+  /** Named width: `sm` for short forms and messages, `md` (default) for the usual popup, `lg` for forms and lists, `wide` for tables and logs. */
+  size?: ModalSize;
+  /** An exact width, for the rare popup the named sizes do not fit. Wins over `size`. */
   maxWidth?: string;
   height?: string;
   footer?: ReactNode;
   customHeader?: ReactNode;
+  /** Fixed content between the header and the scrolling body, such as a step bar. */
+  belowHeader?: ReactNode;
   /** Names the dialog when a `customHeader` replaces the title. */
   'aria-label'?: string;
+  'data-testid'?: string;
+  /** Test id for the close button in the header. */
+  closeTestId?: string;
 }
 
 const Portal = ({ children }: { children: ReactNode }) => {
@@ -36,17 +55,22 @@ const Modal: React.FC<ModalProps> = ({
   closeOnEscape = true,
   closeOnOverlayClick = true,
   closeOnCloseButton = true,
-  maxWidth = '560px',
+  size = 'md',
+  maxWidth,
   height,
   footer,
   customHeader,
+  belowHeader,
   'aria-label': ariaLabel,
+  'data-testid': dataTestId,
+  closeTestId,
 }) => {
   const [mounted, setMounted] = useState(isOpen);
   const [visible, setVisible] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
   const titleId = useId();
+  const { t } = useTranslation();
 
   // Reacts only to the real isOpen prop — never fades itself out
   // optimistically on Escape/backdrop, so a consumer that refuses to close
@@ -72,14 +96,18 @@ const Modal: React.FC<ModalProps> = ({
     };
   }, []);
 
+  // Only the popup on top answers Escape. One that does not close on Escape
+  // (it is saving) still takes the press, so the popup under it stays open too.
+  const claimEscape = usePopupStack(isOpen);
   useEffect(() => {
+    if (!isOpen) return;
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen && closeOnEscape) onClose();
+      if (e.key !== 'Escape' || !claimEscape(e)) return;
+      if (closeOnEscape) onClose();
     };
-    if (isOpen && closeOnEscape)
-      document.addEventListener('keydown', handleEsc);
+    document.addEventListener('keydown', handleEsc);
     return () => document.removeEventListener('keydown', handleEsc);
-  }, [closeOnEscape, onClose, isOpen]);
+  }, [closeOnEscape, onClose, isOpen, claimEscape]);
 
   // Focus management: move focus into the dialog on open, and restore focus
   // to whatever triggered it on close. Trapping Tab itself is done with
@@ -133,9 +161,10 @@ const Modal: React.FC<ModalProps> = ({
           aria-modal="true"
           aria-labelledby={!customHeader && title ? titleId : undefined}
           aria-label={ariaLabel}
+          data-testid={dataTestId}
           className={`relative bg-white rounded-2xl shadow-xl w-full flex flex-col transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
           style={{
-            maxWidth,
+            maxWidth: maxWidth ?? MODAL_WIDTHS[size],
             maxHeight: 'calc(100vh - 3rem)',
             ...(height ? { height } : {}),
           }}
@@ -169,13 +198,17 @@ const Modal: React.FC<ModalProps> = ({
                   variant="ghost"
                   size="sm"
                   icon={X}
-                  aria-label="Close"
+                  aria-label={t('common.close')}
+                  title={t('common.close')}
                   onClick={closeOnCloseButton ? onClose : undefined}
+                  data-testid={closeTestId}
                   className="mt-0.5 flex-shrink-0"
                 />
               </div>
             </div>
           )}
+
+          {belowHeader}
 
           <div className="px-6 py-5 overflow-y-auto flex-1 min-h-0">
             {children}

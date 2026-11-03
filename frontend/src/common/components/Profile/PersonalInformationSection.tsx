@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle, User, Mail, Clock, X } from 'lucide-react';
+import { CheckCircle, User, Mail, Clock } from 'lucide-react';
 import {
   useGetUserQuery,
   useSendEmailOtpMutation,
@@ -10,6 +10,7 @@ import {
 import { selectCurrentUser, setUserEmail } from '@/modules/auth/auth';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Button from '@/common/components/ui/Button';
+import Modal from '@/common/components/ui/Modal';
 import Input from '@/common/components/ui/Input/Input';
 import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 import { cn } from '@/common/utils';
@@ -257,145 +258,138 @@ const PersonalInformationSection = () => {
         </div>
       </div>
 
-      {/* Email verification modal */}
-      {verifyStep !== 'none' && (
-        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/40 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-8 relative">
-            {/* Close */}
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={X}
-              aria-label={t('buttons.cancel')}
-              onClick={handleCancelVerify}
-              className="absolute top-4 right-4"
-            />
-
-            {/* Icon */}
-            <div className="flex justify-center mb-5">
-              <div className="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center">
-                <Mail className="w-8 h-8 text-blue-500" />
-              </div>
+      {/* Email verification modal: the shared popup, which closes with Escape
+          and the X. A click on the background does not close it, so a half-typed
+          code is not lost by accident. */}
+      <Modal
+        isOpen={verifyStep !== 'none'}
+        onClose={handleCancelVerify}
+        title={t('user.profile.verify.title')}
+        size="sm"
+        closeOnOverlayClick={false}
+      >
+        <div>
+          {/* Icon */}
+          <div className="flex justify-center mb-5">
+            <div className="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center">
+              <Mail className="w-8 h-8 text-blue-500" />
             </div>
-
-            <h2 className="text-xl font-bold text-gray-900 text-center mb-1">
-              {t('user.profile.verify.title')}
-            </h2>
-            <p className="text-sm text-gray-500 text-center mb-6">
-              {t('user.profile.verify.sentTo')}{' '}
-              <strong className="text-gray-800">{pendingEmail}</strong>
-            </p>
-
-            {verifyStep === 'sent' ? (
-              /* Step 1 — code sent notice */
-              <>
-                <div className="bg-blue-50 border border-blue-100 rounded-lg p-4 mb-6 text-center">
-                  <Clock className="w-5 h-5 text-blue-500 mx-auto mb-2" />
-                  <p className="text-sm text-blue-700">
-                    {t('user.profile.verify.checkInbox')}
-                  </p>
-                  <p className="text-sm text-blue-500 font-medium mt-1">
-                    {t('user.profile.verify.expiresIn')}{' '}
-                    <strong>{formatTimer(otpTimer)}</strong>
-                  </p>
-                </div>
-                <Button
-                  variant="primary"
-                  size="lg"
-                  onClick={() => setVerifyStep('code')}
-                  className="w-full mb-3"
-                >
-                  {t('user.profile.verify.iHaveCode')}
-                </Button>
-                <Button
-                  variant="neutral"
-                  size="lg"
-                  onClick={handleCancelVerify}
-                  className="w-full"
-                >
-                  {t('buttons.cancel')}
-                </Button>
-              </>
-            ) : (
-              /* Step 2 — code entry */
-              <>
-                <div className="mb-5">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    {t('user.profile.verify.enterCode')}
-                  </label>
-                  <Input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={otp}
-                    onChange={(e) => {
-                      setOtp(e.target.value.replace(/\D/g, '').slice(0, 6));
-                      if (verifyError) setVerifyError('');
-                      if (resendNotice) setResendNotice('');
-                    }}
-                    placeholder="000000"
-                    aria-invalid={!!verifyError}
-                    aria-describedby={verifyError ? 'otp-error' : undefined}
-                    inputClassName={cn(
-                      'text-center text-3xl tracking-[0.6em] font-mono py-3 text-gray-400 placeholder-gray-200',
-                      verifyError &&
-                        'border-red-400 focus:border-red-400 focus:ring-red-400'
-                    )}
-                  />
-                  {verifyError && (
-                    <p
-                      id="otp-error"
-                      role="alert"
-                      className="mt-2 text-sm text-red-600 text-center"
-                    >
-                      {verifyError}
-                    </p>
-                  )}
-                  {!verifyError && resendNotice && (
-                    <p
-                      role="status"
-                      className="mt-2 text-sm text-primary text-center"
-                    >
-                      {resendNotice}
-                    </p>
-                  )}
-                </div>
-                <p className="text-sm text-gray-500 text-center mb-6">
-                  {t('user.profile.verify.didntReceive')}{' '}
-                  <Button
-                    variant="link"
-                    size="sm"
-                    loading={isResending}
-                    onClick={handleResendOtp}
-                  >
-                    {t('user.profile.verify.sendAgain')}
-                  </Button>
-                </p>
-                <Button
-                  variant="primary"
-                  size="lg"
-                  icon={CheckCircle}
-                  onClick={handleVerifyOtp}
-                  className="w-full mb-3"
-                >
-                  {t('user.profile.verify.verifyEmail')}
-                </Button>
-                <Button
-                  variant="neutral"
-                  size="lg"
-                  onClick={() => {
-                    setVerifyError('');
-                    setVerifyStep('sent');
-                  }}
-                  className="w-full"
-                >
-                  {t('buttons.back')}
-                </Button>
-              </>
-            )}
           </div>
+
+          <p className="text-sm text-gray-500 text-center mb-6">
+            {t('user.profile.verify.sentTo')}{' '}
+            <strong className="text-gray-800">{pendingEmail}</strong>
+          </p>
+
+          {verifyStep === 'sent' ? (
+            /* Step 1 — code sent notice */
+            <>
+              <div className="bg-blue-50 border border-blue-100 rounded-lg p-4 mb-6 text-center">
+                <Clock className="w-5 h-5 text-blue-500 mx-auto mb-2" />
+                <p className="text-sm text-blue-700">
+                  {t('user.profile.verify.checkInbox')}
+                </p>
+                <p className="text-sm text-blue-500 font-medium mt-1">
+                  {t('user.profile.verify.expiresIn')}{' '}
+                  <strong>{formatTimer(otpTimer)}</strong>
+                </p>
+              </div>
+              <Button
+                variant="primary"
+                size="lg"
+                onClick={() => setVerifyStep('code')}
+                className="w-full mb-3"
+              >
+                {t('user.profile.verify.iHaveCode')}
+              </Button>
+              <Button
+                variant="neutral"
+                size="lg"
+                onClick={handleCancelVerify}
+                className="w-full"
+              >
+                {t('buttons.cancel')}
+              </Button>
+            </>
+          ) : (
+            /* Step 2 — code entry */
+            <>
+              <div className="mb-5">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  {t('user.profile.verify.enterCode')}
+                </label>
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={otp}
+                  onChange={(e) => {
+                    setOtp(e.target.value.replace(/\D/g, '').slice(0, 6));
+                    if (verifyError) setVerifyError('');
+                    if (resendNotice) setResendNotice('');
+                  }}
+                  placeholder="000000"
+                  aria-invalid={!!verifyError}
+                  aria-describedby={verifyError ? 'otp-error' : undefined}
+                  inputClassName={cn(
+                    'text-center text-3xl tracking-[0.6em] font-mono py-3 text-gray-400 placeholder-gray-200',
+                    verifyError &&
+                      'border-red-400 focus:border-red-400 focus:ring-red-400'
+                  )}
+                />
+                {verifyError && (
+                  <p
+                    id="otp-error"
+                    role="alert"
+                    className="mt-2 text-sm text-red-600 text-center"
+                  >
+                    {verifyError}
+                  </p>
+                )}
+                {!verifyError && resendNotice && (
+                  <p
+                    role="status"
+                    className="mt-2 text-sm text-primary text-center"
+                  >
+                    {resendNotice}
+                  </p>
+                )}
+              </div>
+              <p className="text-sm text-gray-500 text-center mb-6">
+                {t('user.profile.verify.didntReceive')}{' '}
+                <Button
+                  variant="link"
+                  size="sm"
+                  loading={isResending}
+                  onClick={handleResendOtp}
+                >
+                  {t('user.profile.verify.sendAgain')}
+                </Button>
+              </p>
+              <Button
+                variant="primary"
+                size="lg"
+                icon={CheckCircle}
+                onClick={handleVerifyOtp}
+                className="w-full mb-3"
+              >
+                {t('user.profile.verify.verifyEmail')}
+              </Button>
+              <Button
+                variant="neutral"
+                size="lg"
+                onClick={() => {
+                  setVerifyError('');
+                  setVerifyStep('sent');
+                }}
+                className="w-full"
+              >
+                {t('buttons.back')}
+              </Button>
+            </>
+          )}
         </div>
-      )}
+      </Modal>
 
       {emailUpdated && (
         <ConfirmationModal

@@ -643,6 +643,7 @@
   "common": {
     "cancel": "Annuler",
     "close": "Fermer",
+    "stepOf": "Étape {{current}} sur {{total}}",
     "at": "À",
     "from": "de",
     "moreActions": "Plus d'actions",

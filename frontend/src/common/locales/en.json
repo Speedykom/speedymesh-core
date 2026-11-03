@@ -647,6 +647,7 @@
   "common": {
     "cancel": "Cancel",
     "close": "Close",
+    "stepOf": "Step {{current}} of {{total}}",
     "at": "At",
     "from": "from",
     "moreActions": "More actions",

@@ -1020,7 +1020,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     if (exact) handleTagSelect(exact.id);
                     else if (tagSearch.trim()) handleTagCreate();
                   }
-                  if (e.key === 'Escape') setTagDropdownOpen(false);
+                  if (e.key === 'Escape' && tagDropdownOpen) {
+                    // Handled here, so the wizard around it stays open.
+                    e.preventDefault();
+                    setTagDropdownOpen(false);
+                  }
                 }}
                 placeholder={
                   isTagsLoading

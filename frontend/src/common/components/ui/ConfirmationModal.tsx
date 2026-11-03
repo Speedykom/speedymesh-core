@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
+import { usePopupStack } from './popupStack';
 
 /**
  * A single, configurable confirmation / status popup used across the platform.
@@ -218,9 +219,12 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
     []
   );
 
+  // Only the popup on top answers Escape: this one may sit over a wizard.
+  const claimEscape = usePopupStack(true);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') requestClose();
+      if (e.key === 'Escape' && claimEscape(e)) requestClose();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);

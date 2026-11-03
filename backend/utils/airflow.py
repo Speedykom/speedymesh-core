@@ -402,6 +402,24 @@ def dag_next_run(dag: Mapping[str, Any]) -> str | None:
     return dag.get("next_dagrun_run_after") or dag.get("next_dagrun_logical_date") or dag.get("next_dagrun")
 
 
+# Airflow reports a task's own class name as `operator_name`, never its bases,
+# so a subclass of the Hop operator (the pipeline factory's
+# `_LineageRefreshingHopOperator`) cannot be recognised by name. The plugin's
+# `HopPipelineOperator` therefore sets this `ui_color`, which every subclass
+# inherits and the tasks endpoint reports. Keep the two in step
+# (airflow/plugins/airflow_hop/operators.py).
+HOP_PIPELINE_OPERATOR_NAME = "HopPipelineOperator"
+HOP_PIPELINE_UI_COLOR = "#e6d3f5"
+
+
+def is_hop_pipeline_task(task: Mapping[str, Any]) -> bool:
+    """Whether an Airflow task from `/dags/{dag_id}/tasks` runs a Hop pipeline.
+
+    True for `HopPipelineOperator` and for any subclass of it.
+    """
+    return task.get("operator_name") == HOP_PIPELINE_OPERATOR_NAME or task.get("ui_color") == HOP_PIPELINE_UI_COLOR
+
+
 def task_log_text(response: requests.Response) -> str:
     """Flatten a task-log response into the plain text the frontend expects.
 

@@ -31,8 +31,9 @@ from data_product.access_types import merged_pipeline_access_error
 from data_product.models import DataProduct
 from hop import manager as hop_manager
 from hop.views import read_workspace_state
+from process.views import may_access_dag
 from utils.aead import AeadError, decrypt_text, encrypt_text
-from utils.airflow import get_airflow_client
+from utils.airflow import get_airflow_client, is_hop_pipeline_task
 from utils.audit_logger import log_pipeline_created, log_pipeline_deleted
 from utils.clamav import ClamAVScanError, scan_file_for_viruses, virus_scan_unavailable_response
 from utils.hop_pipeline_generator import generate_hop_pipeline
@@ -1542,7 +1543,7 @@ class PipelineDeleteView(APIView):
                     status=status.HTTP_404_NOT_FOUND,
                 )
 
-            foreign = [dag_id for dag_id in dag_ids if not self._dag_runs_pipeline(dag_id, name)]
+            foreign = [dag_id for dag_id in dag_ids if not self._dag_runs_pipeline(request, dag_id, name)]
             if foreign:
                 # A client that names a DAG belonging to something else is
                 # either broken or probing. Refuse the whole call rather than
@@ -1665,27 +1666,32 @@ class PipelineDeleteView(APIView):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
-    def _dag_runs_pipeline(self, dag_id, pipeline_name):
-        """Whether this Airflow DAG actually runs the named pipeline.
+    def _dag_runs_pipeline(self, request, dag_id, pipeline_name):
+        """Whether this Airflow DAG is the caller's and actually runs the named pipeline.
 
-        A DAG runs a pipeline when it carries a HopPipelineOperator task named
+        A DAG runs a pipeline when it carries a Hop pipeline operator task named
         after the pipeline's file, which is the same signal process.views uses
-        to build the list the portal shows. Anything this cannot confirm counts
-        as "no", so an Airflow that will not answer denies the pause instead of
-        allowing it.
+        to build the list the portal shows. That name is only unique per owner,
+        so on its own it would let a caller pause someone else's DAG that runs
+        a pipeline of the same name (SPEED-1722). The DAG must also be the
+        caller's, by the rule every other process endpoint applies. Anything
+        this cannot confirm counts as "no", so an Airflow that will not answer
+        denies the pause instead of allowing it.
         """
         if not isinstance(dag_id, str) or not dag_id:
             return False
         try:
+            if may_access_dag(request, dag_id) is not True:
+                return False
             answer = get_airflow_client().get(f"/dags/{dag_id}/tasks")
             if not answer.ok:
                 return False
             tasks = answer.json().get("tasks") or []
         except Exception:
-            logger.exception("Could not read the tasks of a process; refusing to pause it")
+            logger.exception("Could not confirm a process is the caller's pipeline; refusing to pause it")
             return False
         return any(
-            task.get("operator_name") == "HopPipelineOperator" and task.get("task_id") == f"{pipeline_name}.hpl"
+            is_hop_pipeline_task(task) and task.get("task_id") == f"{pipeline_name}.hpl"
             for task in tasks
             if isinstance(task, dict)
         )

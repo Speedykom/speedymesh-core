@@ -19,6 +19,7 @@ from utils.airflow import (
     dag_run_sort_key,
     dag_schedule_summary,
     get_airflow_client,
+    is_hop_pipeline_task,
     task_log_text,
 )
 from utils.decorators import object_access_required
@@ -238,6 +239,7 @@ class ProcessTaskView(ViewSet):
             200: openapi.Schema(
                 type=openapi.TYPE_OBJECT, properties={"pipeline": openapi.Schema(type=openapi.TYPE_STRING)}
             ),
+            404: "The DAG has no Hop pipeline task",
             500: "Failed",
         },
     )
@@ -249,11 +251,12 @@ class ProcessTaskView(ViewSet):
         if airflow_response.ok:
             airflow_json = airflow_response.json()["tasks"]
             for task in airflow_json:
-                if task["operator_name"] == "HopPipelineOperator":
+                if is_hop_pipeline_task(task):
                     return Response(
                         {"pipeline": task["task_id"]},
                         status=status.HTTP_200_OK,
                     )
+            return Response({"status": "not found"}, status=status.HTTP_404_NOT_FOUND)
         else:
             return Response({"status": "failed"}, status=airflow_response.status_code)
 
@@ -585,7 +588,7 @@ class ProcessView(ViewSet):
         if airflow_dag_tasks_response.ok:
             airflow_json = airflow_dag_tasks_response.json()["tasks"]
             for task in airflow_json:
-                if (task["operator_name"] == "HopPipelineOperator") and (task["task_id"] == f"{taskId}.hpl"):
+                if is_hop_pipeline_task(task) and (task["task_id"] == f"{taskId}.hpl"):
                     result = True
         return airflow_dag_tasks_response, result
 

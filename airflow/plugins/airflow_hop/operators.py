@@ -97,6 +97,11 @@ class HopWorkflowOperator(HopBaseOperator):
 class HopPipelineOperator(HopBaseOperator):
     """Hop Pipeline Operator"""
 
+    # Marks this operator and its subclasses for the backend, which only sees
+    # the concrete class name in Airflow's task list (backend/utils/airflow.py,
+    # is_hop_pipeline_task). Do not override it in a subclass.
+    ui_color = '#e6d3f5'
+
     template_fields = ('task_params',)
 
     def __init__(self,

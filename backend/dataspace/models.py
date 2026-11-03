@@ -530,6 +530,19 @@ class DataspaceOutgoingRequest(models.Model):
         moved = queryset.update(status=to_status, updated_at=timezone.now(), **fields)
         return moved == 1
 
+    @classmethod
+    def touch(cls, pk, statuses, *, only_if=None, **fields):
+        """Record a report that leaves the request in the same status, so the silence clock restarts.
+
+        A connector that keeps reporting on a long negotiation or transfer must not be failed for silence
+        (SPEED-1294 expiry). Like `move`, the check and the write are one conditional UPDATE: a request that
+        ended, or moved on, since it was looked up is left alone. Returns True when this call touched it.
+        """
+        queryset = cls.objects.filter(pk=pk, status__in=set(statuses))
+        if only_if is not None:
+            queryset = queryset.filter(only_if)
+        return queryset.update(updated_at=timezone.now(), **fields) == 1
+
 
 class DataspaceAccessRequest(models.Model):
     """A received access request in a tenant's queue (SPEED-1291).

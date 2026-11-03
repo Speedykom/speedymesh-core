@@ -747,10 +747,17 @@ def _adapter_body_hash(request):
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def _previous_adapter_call(request, idempotency_key, connector_client_id, window=timedelta(hours=24)):
+def _previous_adapter_call(
+    request,
+    idempotency_key,
+    connector_client_id,
+    window=timedelta(hours=24),
+    statuses=(status.HTTP_204_NO_CONTENT,),
+):
     """The connector's most recent *successful* call for this endpoint and key.
 
-    Only a 204 row counts: a refused or failed attempt (401/403/409/500/503)
+    Only a success row counts (a 204 by default; an endpoint that answers with a body
+    names its own 200): a refused or failed attempt (401/403/409/500/503)
     must never turn a later retry into a "replay" that skips the work. The
     lookup is scoped to the calling connector so one connector's key can never
     answer another connector's retry.
@@ -761,7 +768,7 @@ def _previous_adapter_call(request, idempotency_key, connector_client_id, window
             metadata__category="dataspace_adapter_call",
             metadata__endpoint=request.path,
             metadata__actor=connector_client_id,
-            metadata__status=status.HTTP_204_NO_CONTENT,
+            metadata__status__in=list(statuses),
             metadata__idempotency_key=str(idempotency_key),
             timestamp__gte=timezone.now() - window,
         )

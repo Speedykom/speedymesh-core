@@ -98,6 +98,12 @@ class AuditLog(models.Model):
         ("DATASPACE_OUTGOING_REQUEST_DENIED", "Dataspace Outgoing Request Attempt Denied"),
         ("DATASPACE_OUTGOING_REQUEST_EDITED", "Dataspace Outgoing Request Draft Edited"),
         ("DATASPACE_OUTGOING_REQUEST_DISCARDED", "Dataspace Outgoing Request Draft Discarded"),
+        # Steps the tenant's connector reports (SPEED-1712).
+        ("DATASPACE_OUTGOING_REQUEST_CLAIMED", "Dataspace Outgoing Request Claimed By The Connector"),
+        ("DATASPACE_OUTGOING_REQUEST_NEGOTIATING", "Dataspace Outgoing Request Negotiating"),
+        ("DATASPACE_OUTGOING_REQUEST_AGREEMENT_RECEIVED", "Dataspace Outgoing Request Agreement Received"),
+        ("DATASPACE_OUTGOING_REQUEST_DECLINED", "Dataspace Outgoing Request Declined By The Outside Engine"),
+        ("DATASPACE_OUTGOING_REQUEST_TRANSFERRING", "Dataspace Outgoing Request Transferring"),
         ("DATASPACE_ACCESS_REQUEST_APPROVED", "Dataspace Access Request Approved"),
         ("DATASPACE_ACCESS_REQUEST_DECLINED", "Dataspace Access Request Declined"),
         ("DATASPACE_ACCESS_REQUEST_DECIDE_DENIED", "Dataspace Access Request Decision Attempt Denied"),

@@ -15,6 +15,10 @@ import Button from '@/common/components/ui/Button';
 import InlineAlert, {
   type InlineAlertVariant,
 } from '@/common/components/ui/InlineAlert/InlineAlert';
+import {
+  PURPOSES_EN,
+  PURPOSES_FR,
+} from '@/modules/data-product/utils/access-purposes';
 
 interface AccessManagementDataProductDialogProps {
   isAccessManagementDialogOpen: boolean;
@@ -26,27 +30,6 @@ interface AccessManagementDataProductDialogProps {
 }
 
 type ConsumerChoice = 'TEAM' | 'SINGLE_USER';
-
-const PurposesFR: Array<string> = [
-  'Recherche',
-  "Intégration de données (combiner ces données avec d'autres produits de données)",
-  'Formation de modèles',
-  'Rapports',
-  'Assurance qualité',
-  'Études de marché',
-  'Utilisation éducative',
-  "Projets d'innovation",
-];
-const PurposesEN: Array<string> = [
-  'Research',
-  'Data Integration (combine this data with other data products)',
-  'Model Training',
-  'Reporting',
-  'Quality Assurance',
-  'Market Research',
-  'Educational Use',
-  'Innovation Projects',
-];
 
 export default function AccessManagementDataProductDialog({
   isAccessManagementDialogOpen,
@@ -292,9 +275,13 @@ export default function AccessManagementDataProductDialog({
                   value={selectedPurpose || null}
                   onChange={setSelectedPurpose}
                   placeholder={t('accessManagement.purposePlaceholder')}
+                  searchable
+                  searchPlaceholder={t(
+                    'dataCatalog.requestAccessModal.purposeSearchPlaceholder'
+                  )}
                   options={(i18n.language === 'fr'
-                    ? PurposesFR
-                    : PurposesEN
+                    ? PURPOSES_FR
+                    : PURPOSES_EN
                   ).map((purpose) => ({ label: purpose, value: purpose }))}
                 />
                 <p className="text-gray-500 text-xs py-1">

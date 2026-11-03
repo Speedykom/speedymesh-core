@@ -10,28 +10,14 @@ import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Modal from '@/common/components/ui/Modal';
 import Button from '@/common/components/ui/Button';
 import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
-
-const PURPOSES_EN = [
-  'Research',
-  'Data Integration (combine this data with other data products)',
-  'Model Training',
-  'Reporting',
-  'Quality Assurance',
-  'Market Research',
-  'Educational Use',
-  'Innovation Projects',
-];
-
-const PURPOSES_FR = [
-  'Recherche',
-  "Intégration de données (combiner ces données avec d'autres produits de données)",
-  'Formation de modèles',
-  'Rapports',
-  'Assurance qualité',
-  'Études de marché',
-  'Utilisation éducative',
-  "Projets d'innovation",
-];
+import Textarea from '@/common/components/ui/Textarea/Textarea';
+import {
+  CUSTOM_PURPOSE_MAX_LENGTH,
+  OTHER_PURPOSE,
+  PURPOSES_EN,
+  PURPOSES_FR,
+  resolvePurpose,
+} from '@/modules/data-product/utils/access-purposes';
 
 export function RequestAccessModal({
   product,
@@ -53,6 +39,7 @@ export function RequestAccessModal({
   );
   const [selectedTeam, setSelectedTeam] = useState('');
   const [selectedPurpose, setSelectedPurpose] = useState('');
+  const [customPurpose, setCustomPurpose] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [requestedProduct, setRequestedProduct] = useState<string | null>(null);
   const [formError, setFormError] = useState('');
@@ -62,6 +49,7 @@ export function RequestAccessModal({
       setConsumerChoice(isStandardUser ? 'SINGLE_USER' : 'TEAM');
       setSelectedTeam('');
       setSelectedPurpose('');
+      setCustomPurpose('');
     }
     // Clear any stale success state from a previous, now-closed or
     // now-different, request so a late-resolving request can't pop it back up.
@@ -79,9 +67,11 @@ export function RequestAccessModal({
     }
   }, [isStandardUser, consumerChoice, teamsData]);
 
+  const purpose = resolvePurpose(selectedPurpose, customPurpose);
+
   const handleSubmit = async () => {
     setFormError('');
-    if (!product || !selectedPurpose) {
+    if (!product || !purpose) {
       setFormError(t('dataCatalog.requestAccessModal.errorMessage'));
       return;
     }
@@ -97,7 +87,7 @@ export function RequestAccessModal({
       await requestAccess({
         id: product.id,
         access_scope: consumerChoice,
-        purpose: selectedPurpose,
+        purpose,
         ...(consumerChoice === 'TEAM' && selectedTeam
           ? {
               selected_team: selectedTeam,
@@ -115,9 +105,29 @@ export function RequestAccessModal({
   };
 
   const purposes = i18n.language === 'fr' ? PURPOSES_FR : PURPOSES_EN;
+  const purposeOptions = [
+    ...purposes.map((p) => ({ label: p, value: p })),
+    {
+      label: t('dataCatalog.requestAccessModal.purposeOther'),
+      value: OTHER_PURPOSE,
+      pinned: true,
+    },
+  ];
 
-  const canSubmit =
-    !!selectedPurpose && !(consumerChoice === 'TEAM' && !selectedTeam);
+  // The selected value is the label itself, so a language switch with the
+  // dialog open would leave a label that is no longer in the list. Carry the
+  // selection over to the same purpose in the new language.
+  useEffect(() => {
+    setSelectedPurpose((current) => {
+      for (const list of [PURPOSES_EN, PURPOSES_FR]) {
+        const index = list.indexOf(current);
+        if (index >= 0) return purposes[index];
+      }
+      return current;
+    });
+  }, [purposes]);
+
+  const canSubmit = !!purpose && !(consumerChoice === 'TEAM' && !selectedTeam);
 
   if (requestedProduct && product) {
     return (
@@ -228,14 +238,40 @@ export function RequestAccessModal({
             {t('dataCatalog.requestAccessModal.purposeLabel')}
           </p>
           <Dropdown
-            value={selectedPurpose}
+            value={selectedPurpose || null}
             onChange={setSelectedPurpose}
             placeholder={t('dataCatalog.requestAccessModal.purposePlaceholder')}
-            options={purposes.map((p) => ({ label: p, value: p }))}
+            searchable
+            searchPlaceholder={t(
+              'dataCatalog.requestAccessModal.purposeSearchPlaceholder'
+            )}
+            options={purposeOptions}
+            portal
+            ariaLabel={t('dataCatalog.requestAccessModal.purposeLabel')}
+            data-testid="request-access-purpose"
           />
-          {!selectedPurpose && (
+          {selectedPurpose === OTHER_PURPOSE && (
+            <Textarea
+              value={customPurpose}
+              onChange={(e) => setCustomPurpose(e.target.value)}
+              placeholder={t(
+                'dataCatalog.requestAccessModal.purposeOtherPlaceholder'
+              )}
+              aria-label={t(
+                'dataCatalog.requestAccessModal.purposeOtherPlaceholder'
+              )}
+              maxLength={CUSTOM_PURPOSE_MAX_LENGTH}
+              showCharCount
+              autoFocus
+              className="pt-1"
+              data-testid="request-access-purpose-other"
+            />
+          )}
+          {!purpose && (
             <p className="text-[12px] text-gray-500">
-              {t('dataCatalog.requestAccessModal.purposeRequiredHint')}
+              {selectedPurpose === OTHER_PURPOSE
+                ? t('dataCatalog.requestAccessModal.purposeOtherRequiredHint')
+                : t('dataCatalog.requestAccessModal.purposeRequiredHint')}
             </p>
           )}
         </div>

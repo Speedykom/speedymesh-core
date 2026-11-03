@@ -19,7 +19,16 @@ export interface DropdownOption<T extends string = string> {
   disabled?: boolean;
   /** Arbitrary trailing content (e.g. a status pill) rendered right-aligned. */
   badge?: ReactNode;
+  /** Stays in the list whatever the search says (e.g. an "Other" entry). */
+  pinned?: boolean;
 }
+
+// Lower-cased and without accents, so "etudes" finds "Études".
+const fold = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 
 export interface DropdownProps<T extends string = string> {
   options: DropdownOption<T>[];
@@ -86,11 +95,12 @@ export default function Dropdown<T extends string = string>({
 
   const filteredOptions = useMemo(() => {
     if (!searchable || !query) return options;
-    const q = query.toLowerCase();
+    const q = fold(query);
     return options.filter(
       (o) =>
-        o.label.toLowerCase().includes(q) ||
-        o.description?.toLowerCase().includes(q)
+        o.pinned ||
+        fold(o.label).includes(q) ||
+        (o.description && fold(o.description).includes(q))
     );
   }, [options, query, searchable]);
 

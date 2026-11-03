@@ -352,6 +352,11 @@ class AccessRequests(APIView):
                     {"status": "Fail", "message": "Purpose is required"},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+            if len(purpose) > PURPOSE_MAX_LENGTH:
+                return Response(
+                    {"status": "Fail", "message": f"Purpose must be at most {PURPOSE_MAX_LENGTH} characters"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
             try:
                 data_product = DataProduct.objects.get(id=pk)

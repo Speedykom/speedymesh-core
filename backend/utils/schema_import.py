@@ -24,6 +24,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import logging
 import os
 import re
 import tempfile
@@ -35,6 +36,8 @@ from datacontract.model.data_contract_specification import (
     DataContractSpecification,
 )
 from django.conf import settings
+
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Vocabulary we import into -- the seven chips in LOGICAL_TYPES plus the
@@ -581,6 +584,12 @@ def _sanitize_csv_headers(file_path: str, warnings: List[ImportWarning]) -> Dict
     if raw.startswith(b"\xef\xbb\xbf"):
         raw = raw[3:]
 
+    # Spreadsheet exports often start with blank lines. DuckDB skips them, so the
+    # header is the first non-blank line; the file is rewritten without them.
+    leading_blank = re.match(rb"(?:[ \t]*(?:\r\n|\n|\r))+", raw)
+    if leading_blank:
+        raw = raw[leading_blank.end() :]
+
     end = _csv_header_end_bytes(raw)
     header_bytes, body = raw[:end], raw[end:]
 
@@ -601,7 +610,7 @@ def _sanitize_csv_headers(file_path: str, warnings: List[ImportWarning]) -> Dict
     except (csv.Error, StopIteration) as exc:
         raise SchemaImportError("The CSV file has an unreadable header row.") from exc
 
-    changed = False
+    changed = bool(leading_blank)
     sanitized: List[Optional[str]] = []
     for index, name in enumerate(fields):
         if not name.strip():
@@ -684,6 +693,41 @@ def _sanitize_csv_headers(file_path: str, warnings: List[ImportWarning]) -> Dict
     return name_map
 
 
+def _validate_csv_header(file_path: str, name_map: Dict[str, Optional[str]], label: str) -> None:
+    """Ensure DuckDB reads the header that the sanitizer wrote."""
+    try:
+        import duckdb
+
+        with duckdb.connect(database=":memory:") as con:
+            skip_rows = con.execute("SELECT SkipRows FROM sniff_csv(?, sample_size = 1000)", [file_path]).fetchone()[0]
+            columns = [
+                column[0]
+                for column in con.execute(
+                    "SELECT * FROM read_csv_auto(?, hive_partitioning = false, "
+                    "auto_type_candidates = ['BOOLEAN', 'INTEGER', 'BIGINT', 'DOUBLE', 'VARCHAR']) LIMIT 0",
+                    [file_path],
+                ).description
+            ]
+    except Exception as exc:
+        # Not a header question (e.g. a file that is not UTF-8): say what DuckDB said, without paths.
+        logger.warning("CSV header validation could not read the file", exc_info=True)
+        raise SchemaImportError(_parse_failure_message(label, exc)) from exc
+
+    if (
+        skip_rows != 0
+        or len(columns) != len(name_map)
+        or set(columns) != set(name_map)
+        or any(not re.fullmatch(r"[A-Za-z0-9_]+", name) for name in columns)
+    ):
+        logger.warning(
+            "CSV header validation rejected a mismatched header (skip_rows=%s, expected_columns=%s, actual_columns=%s)",
+            skip_rows,
+            len(name_map),
+            len(columns),
+        )
+        raise SchemaImportError(f"The {label} has an unsafe header.")
+
+
 def _check_cell_budget(rows: int, cols: int, max_rows: int, max_cols: int, max_cells: int, label: str) -> None:
     """Reject when rows, columns, or their product exceed the budgets."""
     if rows > max_rows or cols > max_cols:
@@ -735,7 +779,7 @@ def _assert_datafile_bounded(row_count: Optional[int], column_count: Optional[in
         )
 
 
-_PATH_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_])[/\\][A-Za-z0-9_./\\-]{1,}")
+_PATH_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_])[/\\][A-Za-z0-9_./\\=-]{1,}")
 
 
 def _strip_paths(text: str) -> str:
@@ -888,6 +932,11 @@ def import_from_data_file(file_path: str, filename: str) -> ImportProposal:
         # the upload, not what a hostile file expands into.
         _assert_datafile_bounded(row_count, column_count)
 
+        if importer_key == "csv":
+            # An Excel upload reaches here as an exported CSV; name what the user uploaded.
+            label = "Excel data file" if excel_temp_path else "CSV file"
+            _validate_csv_header(file_path, csv_name_map if csv_name_map is not None else {}, label)
+
         try:
             if importer_key == "csv":
                 from datacontract.imports.csv_importer import import_csv
@@ -904,7 +953,8 @@ def import_from_data_file(file_path: str, filename: str) -> ImportProposal:
         except SchemaImportError:
             raise
         except Exception as exc:  # noqa: BLE001 - surface as a readable 400 (path-free)
-            raise SchemaImportError(_parse_failure_message(f"{ext.upper()} data file", exc)) from exc
+            label = "Excel data file" if excel_temp_path else f"{ext.upper()} data file"
+            raise SchemaImportError(_parse_failure_message(label, exc)) from exc
 
         if not spec.models:
             warnings.append(

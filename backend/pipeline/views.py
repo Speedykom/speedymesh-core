@@ -1770,7 +1770,10 @@ class TemplateView(APIView):
                     {"name": template.object_name.removeprefix(prefix), "own": own}
                     for template in templates
                     if template.object_name.endswith(".hpl")
-                    and (not query or re.search(query, template.object_name.removeprefix(prefix), re.IGNORECASE))
+                    and (
+                        not query
+                        or re.search(re.escape(query), template.object_name.removeprefix(prefix), re.IGNORECASE)
+                    )
                 ]
 
             # Fetch global templates

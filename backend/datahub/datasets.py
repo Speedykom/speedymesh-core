@@ -34,6 +34,7 @@ from typing import Dict, List, Optional, Tuple, Union
 from django.core.exceptions import ValidationError
 
 from data_contract.models import DataContract
+from data_contract.visibility import contract_owner_id, product_owner_id, same_owner
 from data_lineage import urns
 from data_lineage.urns import logical_dataset_urn, port_names
 from data_product.models import DataProduct
@@ -156,10 +157,15 @@ def logical_datasets(
 def logical_dataset_entries(
     product: DataProduct, description: str, external_url: Optional[str]
 ) -> List[Tuple[str, Dict[str, dict], Optional[DataContract], str]]:
-    """(urn, aspects, contract, port name) for every output port of the product."""
+    """(urn, aspects, contract, port name) for every output port of the product.
+
+    A port's contract counts only when its owner is the product's owner, the rule search applies: a product
+    made before SPEED-920 may name another owner's contract, whose columns are not the product's to show.
+    """
     ports = product.output_ports or []
     names = port_names(ports)
     lineage = upstream_lineage(product)
+    owner = product_owner_id(product)
     datasets = []
     for port, name in zip(ports, names, strict=True):
         properties = {
@@ -175,6 +181,14 @@ def logical_dataset_entries(
             "status": {"removed": False},
         }
         contract = contract_for_port(str((port or {}).get("dataContractId") or "").strip())
+        if contract is not None and not same_owner(contract_owner_id(contract), owner):
+            logger.warning(
+                "Data product %s port %s names contract %s of another owner; no schema is emitted",
+                product.id,
+                name,
+                contract.id,
+            )
+            contract = None
         if contract is not None:
             aspects["schemaMetadata"] = schema_metadata(contract)
             aspects["deprecation"] = {

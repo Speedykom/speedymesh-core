@@ -10,6 +10,7 @@ from typing import Dict, Iterable, List, Optional, Tuple, Union
 from uuid import UUID
 
 from data_contract.models import DataContract
+from data_contract.visibility import contract_owner_id, product_owner_id, same_owner
 from data_lineage.datahub_client import DataHubUnavailable
 from data_product.models import DataProduct, ValidationResult
 
@@ -54,10 +55,12 @@ def expected_contract_and_assertion_urns(products: Iterable[DataProduct]) -> Tup
     expected_contracts = set()
     expected_assertions = set()
     for product in products:
+        owner = product_owner_id(product)
         for port, name in zip(product.output_ports or [], port_names(product.output_ports), strict=True):
             contract_id = str((port or {}).get("dataContractId") or "").strip()
             contract = contracts.get(contract_id)
-            if contract is None:
+            # Another owner's contract is not emitted on the product (logical_dataset_entries); retire a stale one.
+            if contract is None or not same_owner(contract_owner_id(contract), owner):
                 continue
             expected_contracts.add(data_contract_urn(contract_id, name))
             expected_assertions.add(assertion_urn(contract_id, name, "schema"))

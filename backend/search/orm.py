@@ -22,6 +22,7 @@ from keycloak.exceptions import KeycloakError
 
 from core.search_providers import CANDIDATE_BOUND, TYPES, Candidate
 from data_contract.models import DataContract
+from data_contract.visibility import contract_owners, product_owner_id, same_owner
 from data_product.models import DataProduct
 from pipeline.models import Pipeline
 from utils.keycloak_auth import get_keycloak_admin
@@ -78,7 +79,9 @@ def _description(product: DataProduct) -> dict:
     return {"purpose": str(description or "")}
 
 
-def _product_match(product: DataProduct, query: str, contract_fields: Dict[str, str]) -> dict:
+def _product_match(
+    product: DataProduct, query: str, contract_fields: Dict[str, str], contract_owners: Dict[str, str]
+) -> dict:
     needle = query.lower()
     if needle in product.name.lower():
         return {"field": "name", "value": product.name}
@@ -96,9 +99,12 @@ def _product_match(product: DataProduct, query: str, contract_fields: Dict[str, 
         text = str(description.get(key) or "")
         if needle in text.lower():
             return {"field": "description", "value": excerpt(text, query)}
+    # A product made before SPEED-920 may name another owner's contract; its columns are not the product's to show.
+    owner = product_owner_id(product)
     for port in product.output_ports or []:
-        name = contract_fields.get(str((port or {}).get("dataContractId") or ""))
-        if name:
+        contract_id = str((port or {}).get("dataContractId") or "")
+        name = contract_fields.get(contract_id)
+        if name and same_owner(contract_owners.get(contract_id), owner):
             return {"field": "schema_field", "value": name}
     return {"field": "name", "value": product.name}
 
@@ -112,8 +118,13 @@ def _products(query: str, filters: dict, contract_fields: Dict[str, str]) -> Lis
         | Q(tags__name__icontains=query)
         | Q(domain__name__icontains=query)
     )
-    for contract_id in contract_fields:
-        matching |= Q(output_ports__contains=[{"dataContractId": contract_id}])
+    contract_owners_by_id = contract_owners(contract_fields)
+    for contract_id, owner in contract_owners_by_id.items():
+        # JSON containment is case-sensitive, the owner comparison is not: cover the spellings an id comes in.
+        owned_by = Q()
+        for spelling in {owner, owner.lower(), owner.upper()}:
+            owned_by |= Q(team__members__contains=[{"role": "owner", "id": spelling}])
+        matching |= Q(output_ports__contains=[{"dataContractId": contract_id}]) & owned_by
     rows = DataProduct.objects.filter(matching)
     if filters.get("domain"):
         rows = rows.filter(domain_id=filters["domain"])
@@ -122,7 +133,10 @@ def _products(query: str, filters: dict, contract_fields: Dict[str, str]) -> Lis
     if filters.get("owner_id"):
         rows = rows.filter(team__members__contains=[{"role": "owner", "id": filters["owner_id"]}])
     rows = rows.distinct().order_by("name").select_related("domain").prefetch_related("tags")[:LIMIT]
-    return [Candidate("data_product", str(row.id), _product_match(row, query, contract_fields)) for row in rows]
+    return [
+        Candidate("data_product", str(row.id), _product_match(row, query, contract_fields, contract_owners_by_id))
+        for row in rows
+    ]
 
 
 def _contract_match(contract: DataContract, query: str, contract_fields: Dict[str, str]) -> dict:

@@ -9,6 +9,9 @@ be completed grants nothing.
 
 import logging
 import uuid
+from typing import Dict, Optional
+
+from django.core.exceptions import ValidationError
 
 from data_contract.models import DataContract
 from data_product.models import DataProduct
@@ -59,6 +62,35 @@ def _is_uuid(value) -> bool:
 
 def _same_id(first, second) -> bool:
     return bool(first) and bool(second) and str(first).strip().lower() == str(second).strip().lower()
+
+
+def same_owner(first, second) -> bool:
+    """Whether two owner ids name the same owner. Ids compare case-insensitively; a missing id matches nothing."""
+    return _same_id(first, second)
+
+
+def product_owner_id(product) -> Optional[str]:
+    """The product's owner id, ``None`` when its team names no owner."""
+    try:
+        return str(product.owner_id).strip()
+    except ValidationError:
+        return None
+
+
+def contract_owners(contract_ids) -> Dict[str, str]:
+    """Data contract id to its owner's id; a contract whose owner cannot be read, or an id that is no uuid, is left out.
+
+    With ``same_owner`` against ``product_owner_id`` this is the rule for a data contract's columns on a
+    product: a product made before SPEED-920 may name another owner's data contract, and its columns are
+    then not the product's, in search or in DataHub.
+    """
+    ids = [str(contract_id).strip() for contract_id in contract_ids if _is_uuid(str(contract_id).strip())]
+    owners = {}
+    for contract in DataContract.objects.filter(id__in=ids).only("id", "team"):
+        owner = contract_owner_id(contract)
+        if owner:
+            owners[str(contract.id)] = str(owner).strip()
+    return owners
 
 
 def is_owner(data_contract, user_id) -> bool:

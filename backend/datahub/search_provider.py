@@ -33,6 +33,7 @@ from typing import Dict, List, Optional, Set, Tuple, Union
 from django.core.exceptions import ValidationError
 
 from core.search_providers import Batch, Candidate, SearchProviderUnavailable
+from data_contract.visibility import contract_owners, product_owner_id, same_owner
 from data_lineage.datahub_client import DataHubError
 from data_lineage.hop_source import pipeline_stem
 from data_product.models import DataProduct
@@ -175,7 +176,14 @@ def _heads(name: str) -> List[str]:
     return heads
 
 
-def _dataset_products(dataset_urns: List[str]) -> Dict[str, str]:
+def _canonical_uuid(value: str) -> str:
+    try:
+        return str(uuid.UUID(value))
+    except ValueError:
+        return ""
+
+
+def _dataset_products(dataset_urns: List[str]) -> Tuple[Dict[str, str], Set[str]]:
     """Logical dataset urn to the product that generates it, exactly as the emitter names its ports.
 
     Every product whose name could start a hit's dataset name is loaded, and
@@ -184,16 +192,33 @@ def _dataset_products(dataset_urns: List[str]) -> Dict[str, str]:
     a prefix. Product ``a`` with port ``b.c`` and product ``a.b`` with port
     ``c`` would both generate ``a.b.c``: such an urn names no single product
     and maps to none.
+
+    Also the mapped urns whose port names a contract that is not the product's
+    owner's: the emitter gives those no schema (``logical_dataset_entries``), so
+    a column the index still holds for one is stale and not the product's to
+    match on.
     """
     wanted = set(dataset_urns)
     heads = {head for urn in wanted for head in _heads(_dataset_name(urn))}
     if not heads:
-        return {}
+        return {}, set()
     generators: Dict[str, Set[str]] = defaultdict(set)
-    for product_id, name, ports in DataProduct.objects.filter(name__in=heads).values_list("id", "name", "output_ports"):
-        for port in port_names(ports if isinstance(ports, list) else []):
-            generators[logical_dataset_urn(name, port)].add(str(product_id))
-    return {urn: next(iter(ids)) for urn, ids in generators.items() if urn in wanted and len(ids) == 1}
+    # Mapped urn to (product owner, the port's contract id).
+    bindings: Dict[str, Tuple[Optional[str], str]] = {}
+    for product in DataProduct.objects.filter(name__in=heads).only("id", "name", "output_ports", "team"):
+        ports = product.output_ports if isinstance(product.output_ports, list) else []
+        for port, name in zip(ports, port_names(ports), strict=True):
+            urn = logical_dataset_urn(product.name, name)
+            generators[urn].add(str(product.id))
+            if urn in wanted:
+                contract_id = str(port.get("dataContractId") or "").strip() if isinstance(port, dict) else ""
+                bindings[urn] = (product_owner_id(product), _canonical_uuid(contract_id))
+    products = {urn: next(iter(ids)) for urn, ids in generators.items() if urn in wanted and len(ids) == 1}
+    owners = contract_owners({bindings[urn][1] for urn in products if bindings[urn][1]})
+    foreign = {
+        urn for urn in products if bindings[urn][1] and not same_owner(owners.get(bindings[urn][1]), bindings[urn][0])
+    }
+    return products, foreign
 
 
 def _dag_of(urn: str) -> Optional[Tuple[str, str, str]]:
@@ -267,7 +292,7 @@ def candidates_of(hits: List[object]) -> List[Candidate]:
         else:
             logger.debug("a search hit of kind %s cannot be mapped to a SpeedyMesh entity and is dropped", _kind(urn))
     dataset_urns = [entry[0] for entry in entries if isinstance(entry, tuple) and len(entry) == 2]
-    product_ids = _dataset_products(dataset_urns) if dataset_urns else {}
+    product_ids, foreign = _dataset_products(dataset_urns) if dataset_urns else ({}, set())
     dag_ids = {entry[1] for entry in entries if isinstance(entry, tuple) and len(entry) == 3}
     pipeline_ids = _dag_pipelines(dag_ids) if dag_ids else {}
     candidates = []
@@ -279,6 +304,8 @@ def candidates_of(hits: List[object]) -> List[Candidate]:
                 candidates.append(Candidate("pipeline", pipeline_ids[entry[1]], entry[2]))
             else:
                 logger.debug("an Airflow hit names no SpeedyMesh pipeline and is dropped")
+        elif entry[0] in product_ids and entry[0] in foreign and entry[1].get("field") == "schema_field":
+            logger.info("a column hit on %s is not from a contract of the product's owner and is dropped", entry[0])
         elif entry[0] in product_ids:
             candidates.append(Candidate("data_product", product_ids[entry[0]], entry[1]))
         else:

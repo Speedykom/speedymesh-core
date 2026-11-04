@@ -1,14 +1,162 @@
-<p>Cher {{ requester_name.title() }},</p>
+<!DOCTYPE html>
+<html lang="fr">
 
-<p>
-  Votre demande d'accès à la ressource: {{ resource_name }} est {{
-  resource_status}}
-</p>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Votre demande d'accès a été {{ resource_status }}</title>
+</head>
 
-<p><a href="{{ frontend_url }}">Cliquez ici</a> pour voir la ressource.</p>
-<p>
-  Si vous avez des questions ou besoin d'aide, n'hésitez pas à contacter
-  notre équipe de support.
-</p>
+<body style="margin:0;padding:0;background-color:{{ brand.app_bg }};font-family:'Segoe UI',Arial,sans-serif;">
 
-<p>Merci d'avoir choisi Speedymesh !</p>
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:{{ brand.app_bg }};padding:40px 16px;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
+
+          <tr>
+            <td style="padding:32px 40px 0;">
+              <img src="{{ brand.logo_src }}" alt="{{ brand.app_name }}" width="{{ brand.logo_width }}" height="{{ brand.logo_height }}"
+                style="display:block;width:{{ brand.logo_width }}px;height:auto;max-width:60%;border:0;outline:none;text-decoration:none;" />
+              <p style="margin:16px 0 0;font-size:13px;color:#94a3b8;">
+                Mise à jour de la demande d'accès{% if org_name %} &middot; {{ org_name }}{% endif %}
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:20px 40px 0;">
+              <div style="height:4px;width:100%;background:{{ accent_color }};border-radius:2px;"></div>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:28px 40px 32px;">
+
+              <h2 style="margin:0 0 12px;font-size:22px;font-weight:700;color:{{ brand.fg }};line-height:1.3;">
+                {% if approved %}Accès accordé{% else %}Accès refusé{% endif %}
+              </h2>
+              <p style="margin:0 0 28px;font-size:15px;color:#64748b;line-height:1.6;">
+                Bonjour {{ requester_name }}, votre demande d'accès à
+                <strong style="color:{{ brand.fg }};">{{ resource_name }}</strong> a été {{ resource_status }}.
+                {% if approved %}Vous pouvez désormais utiliser ce produit de données.{% endif %}
+              </p>
+
+              {% if approved %}
+              <table width="100%" cellpadding="0" cellspacing="0" border="0"
+                style="background:{{ brand.primary_50 }};border:1px solid {{ brand.primary_100 }};border-radius:12px;margin-bottom:32px;">
+                <tr>
+                  <td style="padding:20px 24px;">
+                    <p
+                      style="margin:0 0 6px;font-size:11px;font-weight:600;color:{{ brand.primary }};letter-spacing:1px;text-transform:uppercase;">
+                      Ressource accordée</p>
+              {% else %}
+              <table width="100%" cellpadding="0" cellspacing="0" border="0"
+                style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;margin-bottom:32px;">
+                <tr>
+                  <td style="padding:20px 24px;">
+                    <p
+                      style="margin:0 0 6px;font-size:11px;font-weight:600;color:#b91c1c;letter-spacing:1px;text-transform:uppercase;">
+                      Ressource demandée</p>
+              {% endif %}
+                    <p style="margin:0 0 8px;font-size:16px;font-weight:700;color:{{ brand.fg }};">
+                      {{ resource_name }}
+                    </p>
+                    <p style="margin:0;font-size:13px;color:#64748b;line-height:1.6;">
+                      Statut : {{ resource_status }}{% if access_scope %} &middot; Portée : {{ access_scope }}{% endif %}
+                    </p>
+                  </td>
+                </tr>
+              </table>
+
+              {% if response_notes %}
+              <table width="100%" cellpadding="0" cellspacing="0" border="0"
+                style="border-left:3px solid {{ brand.primary }};margin-bottom:28px;">
+                <tr>
+                  <td style="padding:4px 16px;">
+                    <p style="margin:0 0 6px;font-size:11px;font-weight:600;color:#94a3b8;letter-spacing:1px;text-transform:uppercase;">
+                      Message du propriétaire</p>
+                    <p style="margin:0;font-size:14px;color:{{ brand.fg }};line-height:1.6;white-space:pre-line;">{{ response_notes }}</p>
+                  </td>
+                </tr>
+              </table>
+              {% endif %}
+
+              {% if requests_link %}
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:28px;">
+                <tr>
+                  <td align="center">
+                    <a href="{{ requests_link }}"
+                      style="display:inline-block;background:linear-gradient(135deg,{{ brand.primary }},{{ brand.primary_700 }});color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:14px 40px;border-radius:10px;letter-spacing:0.2px;">
+                      Voir vos demandes
+                    </a>
+                  </td>
+                </tr>
+              </table>
+              {% endif %}
+
+              {% if not approved %}
+              <table width="100%" cellpadding="0" cellspacing="0" border="0"
+                style="background:#fffbeb;border-left:3px solid #fbbf24;border-radius:6px;margin-bottom:28px;">
+                <tr>
+                  <td style="padding:12px 16px;">
+                    <p style="margin:0;font-size:13px;color:#92400e;line-height:1.5;">
+                      <strong>Remarque :</strong> Si vous avez toujours besoin de cet accès, contactez le propriétaire
+                      du produit de données ou soumettez une nouvelle demande en précisant l'usage prévu.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+              {% endif %}
+
+              {% if requests_link %}
+              <p style="margin:0 0 20px;font-size:12px;color:#94a3b8;text-align:center;line-height:1.5;">
+                Si le bouton ne fonctionne pas, copiez et collez ce lien dans votre navigateur :<br />
+                <a href="{{ requests_link }}" style="color:{{ brand.primary }};word-break:break-all;">{{ requests_link }}</a>
+              </p>
+              {% endif %}
+
+              <table width="100%" cellpadding="0" cellspacing="0" border="0"
+                style="border-top:1px solid {{ brand.border }};padding-top:8px;">
+                <tr>
+                  <td style="padding:16px 0 0;">
+                    <p style="margin:0 0 8px;font-size:13px;color:#64748b;">
+                      <span style="color:#94a3b8;">Ressource :</span> {{ resource_name }}
+                    </p>
+                    {% if access_scope %}
+                    <p style="margin:0 0 8px;font-size:13px;color:#64748b;">
+                      <span style="color:#94a3b8;">Portée de l'accès :</span> {{ access_scope }}
+                    </p>
+                    {% endif %}
+                    {% if decided_date %}
+                    <p style="margin:0;font-size:13px;color:#64748b;">
+                      <span style="color:#94a3b8;">Décidé le :</span> {{ decided_date }}
+                    </p>
+                    {% endif %}
+                  </td>
+                </tr>
+              </table>
+
+            </td>
+          </tr>
+
+          <tr>
+            <td
+              style="background:{{ brand.primary_50 }};border-top:1px solid {{ brand.primary_100 }};padding:20px 40px;text-align:center;">
+              <p style="margin:0 0 4px;font-size:12px;color:#94a3b8;">
+                &copy; {{ current_year }} {{ brand.app_name }}. Tous droits réservés.
+              </p>
+              <p style="margin:0;font-size:11px;color:#cbd5e1;">
+                Ceci est une notification sécurisée.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+
+</body>
+
+</html>

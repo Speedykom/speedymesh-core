@@ -633,7 +633,7 @@ class AccessRequests(APIView):
             try:
                 if language.upper() == ENGLISH:
                     email_subject = "Access request status update"
-                    resource_status = request_decision
+                    resource_status = "approved" if request_decision.upper() == STATUS_APPROVED else "denied"
                 elif language.upper() == FRENCH:
                     email_subject = "Mise à jour du statut de la demande d'accès"
                     if request_decision.upper() == STATUS_APPROVED:
@@ -647,17 +647,38 @@ class AccessRequests(APIView):
                 if not requester_email:
                     raise ValueError("Requester has no email address")
 
+                brand = email_brand()
+                approved = request_decision.upper() == STATUS_APPROVED
+                frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI", "")
+
                 template_file_name = f"access_request_status_{language.upper()}.jinja.html"
                 with open("email_templates/" + template_file_name) as f:
-                    body = Template(f.read()).render(
-                        resource_name=resource_name, resource_status=resource_status, requester_name=requester_name
+                    # autoescape: the resource name and the owner's notes are user supplied.
+                    body = Template(f.read(), autoescape=True).render(
+                        requester_name=requester_name,
+                        resource_name=resource_name,
+                        resource_status=resource_status,
+                        approved=approved,
+                        access_scope=_access_scope_label(access_request, language),
+                        response_notes=access_request.response_notes,
+                        decided_date=access_request.updated_at.strftime("%Y-%m-%d"),
+                        org_name=_resolve_resource_org_name(keycloak_admin, access_request.resource_team),
+                        # The requester's own list, where the decision shows whichever way it went.
+                        requests_link=f"{frontend_url}/access-requests?tab=sent" if frontend_url else "",
+                        brand=brand.context(),
+                        # Approval keeps the brand accent; a denial takes the danger one, as revocation does.
+                        accent_color=brand.colors["primary"] if approved else brand.colors["danger"],
+                        current_year=datetime.now().year,
                     )
 
                 sender = os.getenv("MAIL_USER")
                 recipients = [f"{requester_email}"]
                 password = os.getenv("MAIL_PASSWORD")
 
-                msg = MIMEText(body, "html")
+                # Embed the logo as a related inline part so `cid:` resolves in the client.
+                msg = MIMEMultipart("related")
+                msg.attach(MIMEText(body, "html"))
+                msg.attach(brand.logo_part())
                 msg["Subject"] = email_subject
                 msg["From"] = sender
                 msg["To"] = ", ".join(recipients)

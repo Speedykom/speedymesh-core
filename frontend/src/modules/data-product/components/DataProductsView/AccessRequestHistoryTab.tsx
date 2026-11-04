@@ -1,5 +1,4 @@
-import { Fragment, useState } from 'react';
-import { Dialog, Transition } from '@headlessui/react';
+import { useState } from 'react';
 import {
   useGetAccessHistoryQuery,
   useRevokeAccessMutation,
@@ -11,6 +10,7 @@ import { Status } from '@/common/components/ui/Status';
 import { Users, AlertTriangle } from 'lucide-react';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import Button from '@/common/components/ui/Button';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 
 interface AccessRequestHistoryItem {
   id: string;
@@ -31,7 +31,6 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
   const [revokeAccess] = useRevokeAccessMutation();
   const [showRevokeConfirmation, setShowRevokeConfirmation] = useState(false);
   const [requestToRevoke, setRequestToRevoke] = useState<string | null>(null);
-  const [revoking, setRevoking] = useState(false);
 
   const handleRevokeClick = (requestId: string) => {
     setRequestToRevoke(requestId);
@@ -40,10 +39,8 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
 
   const confirmRevoke = async () => {
     if (!requestToRevoke) return;
-    setRevoking(true);
     await revokeAccess({ dpId, requestId: requestToRevoke });
     await refetch();
-    setRevoking(false);
     setShowRevokeConfirmation(false);
     setRequestToRevoke(null);
   };
@@ -146,75 +143,21 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
         </div>
       </div>
 
-      {/* Revoke confirmation dialog */}
-      <Transition show={showRevokeConfirmation} as={Fragment}>
-        <Dialog
-          as="div"
-          className="fixed inset-0 z-[10000] overflow-y-auto"
+      {/* Revoke confirmation: the shared confirmation popup */}
+      {showRevokeConfirmation && (
+        <ConfirmationModal
+          variant="danger"
+          icon={<AlertTriangle className="w-6 h-6" />}
+          title={t('dataProductAccessHistory.revokeConfirmation.title')}
+          message={t('dataProductAccessHistory.revokeConfirmation.message')}
+          confirmLabel={t(
+            'dataProductAccessHistory.revokeConfirmation.confirmButton'
+          )}
+          cancelLabel={t('buttons.cancel')}
+          onConfirm={confirmRevoke}
           onClose={() => setShowRevokeConfirmation(false)}
-        >
-          <div className="min-h-screen px-4 flex items-center justify-center">
-            <Transition.Child
-              as={Fragment}
-              enter="ease-out duration-200"
-              enterFrom="opacity-0"
-              enterTo="opacity-100"
-              leave="ease-in duration-150"
-              leaveFrom="opacity-100"
-              leaveTo="opacity-0"
-            >
-              <Dialog.Overlay className="fixed inset-0 bg-black/30" />
-            </Transition.Child>
-
-            <Transition.Child
-              as={Fragment}
-              enter="ease-out duration-200"
-              enterFrom="opacity-0 scale-95"
-              enterTo="opacity-100 scale-100"
-              leave="ease-in duration-150"
-              leaveFrom="opacity-100 scale-100"
-              leaveTo="opacity-0 scale-95"
-            >
-              <div className="relative z-10 bg-white rounded-xl shadow-xl w-full max-w-md p-6">
-                <div className="flex items-start gap-4 mb-5">
-                  <div className="w-10 h-10 bg-red-50 rounded-lg flex items-center justify-center shrink-0">
-                    <AlertTriangle className="w-5 h-5 text-red-500" />
-                  </div>
-                  <div>
-                    <Dialog.Title
-                      as="h3"
-                      className="text-base font-semibold text-ink mb-1"
-                    >
-                      {t('dataProductAccessHistory.revokeConfirmation.title')}
-                    </Dialog.Title>
-                    <p className="text-sm text-muted">
-                      {t('dataProductAccessHistory.revokeConfirmation.message')}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex justify-end gap-2">
-                  <Button
-                    variant="neutral"
-                    onClick={() => setShowRevokeConfirmation(false)}
-                  >
-                    {t('buttons.cancel')}
-                  </Button>
-                  <Button
-                    variant="danger"
-                    loading={revoking}
-                    onClick={confirmRevoke}
-                  >
-                    {t(
-                      'dataProductAccessHistory.revokeConfirmation.confirmButton'
-                    )}
-                  </Button>
-                </div>
-              </div>
-            </Transition.Child>
-          </div>
-        </Dialog>
-      </Transition>
+        />
+      )}
     </>
   );
 }

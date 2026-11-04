@@ -6,6 +6,7 @@ import Button from '@/common/components/ui/Button';
 import { usePopupStack } from './popupStack';
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'wide';
+export type ModalTone = 'default' | 'danger';
 
 export const MODAL_WIDTHS: Record<ModalSize, string> = {
   sm: '440px',
@@ -27,6 +28,12 @@ interface ModalProps {
   size?: ModalSize;
   /** An exact width, for the rare popup the named sizes do not fit. Wins over `size`. */
   maxWidth?: string;
+  /** `danger` tints the header red, for the step where something is about to be removed or revoked. The subtitle then reads as a short warning label. */
+  tone?: ModalTone;
+  /** A leading visual in the header, such as an avatar or a warning badge. */
+  icon?: ReactNode;
+  /** Something small beside the close button, such as a status pill. */
+  headerExtra?: ReactNode;
   height?: string;
   footer?: ReactNode;
   customHeader?: ReactNode;
@@ -57,6 +64,9 @@ const Modal: React.FC<ModalProps> = ({
   closeOnCloseButton = true,
   size = 'md',
   maxWidth,
+  tone = 'default',
+  icon,
+  headerExtra,
   height,
   footer,
   customHeader,
@@ -179,31 +189,45 @@ const Modal: React.FC<ModalProps> = ({
           />
 
           {customHeader || (
-            <div className="px-6 pt-6 pb-4 border-b border-gray-100 flex-shrink-0 rounded-t-2xl bg-white overflow-hidden">
+            <div
+              className={`px-6 pt-6 pb-4 border-b flex-shrink-0 rounded-t-2xl overflow-hidden ${tone === 'danger' ? 'bg-red-50 border-red-100' : 'bg-white border-gray-100'}`}
+            >
               <div className="flex items-start justify-between gap-4">
-                <div>
-                  <h2
-                    id={titleId}
-                    className="text-[18px] font-semibold text-gray-900 leading-tight"
-                  >
-                    {title}
-                  </h2>
-                  {subtitle && (
-                    <p className="text-[13.5px] text-gray-500 mt-1">
-                      {subtitle}
-                    </p>
-                  )}
+                <div className="flex items-center gap-3 min-w-0">
+                  {icon}
+                  <div className="min-w-0">
+                    <h2
+                      id={titleId}
+                      className="text-[18px] font-semibold text-gray-900 leading-tight"
+                    >
+                      {title}
+                    </h2>
+                    {subtitle && (
+                      <p
+                        className={
+                          tone === 'danger'
+                            ? 'text-[11px] font-bold text-red-600 uppercase tracking-widest mt-1'
+                            : 'text-[13.5px] text-gray-500 mt-1'
+                        }
+                      >
+                        {subtitle}
+                      </p>
+                    )}
+                  </div>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={X}
-                  aria-label={t('common.close')}
-                  title={t('common.close')}
-                  onClick={closeOnCloseButton ? onClose : undefined}
-                  data-testid={closeTestId}
-                  className="mt-0.5 flex-shrink-0"
-                />
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  {headerExtra}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={X}
+                    aria-label={t('common.close')}
+                    title={t('common.close')}
+                    onClick={closeOnCloseButton ? onClose : undefined}
+                    data-testid={closeTestId}
+                    className="mt-0.5"
+                  />
+                </div>
               </div>
             </div>
           )}

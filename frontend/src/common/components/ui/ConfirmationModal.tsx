@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ReactDom from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Check,
   Trash2,
@@ -176,7 +177,7 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   confirmLabel,
   onConfirm,
   cancelLabel,
-  closeLabel = 'Close',
+  closeLabel,
   loadingLabel,
   confirmHoldMs,
   holdingLabel,
@@ -194,6 +195,8 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   cancelButtonTestId,
 }) => {
   const tokens = VARIANTS[variant];
+  const { t } = useTranslation();
+  const closeName = closeLabel ?? t('common.close');
 
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -334,7 +337,8 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           onClick={requestClose}
           disabled={busy}
           className="absolute top-3.5 right-3.5"
-          aria-label={closeLabel}
+          aria-label={closeName}
+          title={closeName}
         />
         <div className="flex flex-col items-center px-8 pt-8 pb-7 text-center">
           <div

@@ -3,9 +3,8 @@ import {
   useBadgeCounts,
   useMarkSeenWhileOpen,
 } from '@/common/hooks/use-badge-counts';
-import { Fragment, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
-import { Dialog, Transition } from '@headlessui/react';
 import {
   X,
   Inbox,
@@ -36,6 +35,7 @@ import {
   useRevokeAccessRequestMutation,
 } from '../access-request';
 import Button from '@/common/components/ui/Button';
+import Modal from '@/common/components/ui/Modal';
 import {
   Field,
   RequestDetailModal,
@@ -143,223 +143,168 @@ function SentRequestDetailModal({
   };
 
   return (
-    <Transition show={!!request} as={Fragment}>
-      <Dialog
-        as="div"
-        className="fixed inset-0 z-[10000] flex items-center justify-center p-4"
-        onClose={handleClose}
-      >
-        <Transition.Child
-          as={Fragment}
-          enter="ease-out duration-200"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="ease-in duration-150"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
-        >
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" />
-        </Transition.Child>
+    <Modal
+      isOpen={!!request}
+      onClose={handleClose}
+      size="sm"
+      tone={confirming ? 'danger' : 'default'}
+      title={
+        confirming
+          ? t('accessRequestList.modal.cancelRequest')
+          : t('accessRequestList.modal.requestDetails')
+      }
+      subtitle={
+        confirming ? t('accessRequestList.modal.destructiveAction') : undefined
+      }
+      icon={
+        confirming ? (
+          <div className="w-8 h-8 rounded-full bg-red-100 border border-red-200 flex items-center justify-center">
+            <AlertTriangle className="w-4 h-4 text-red-600" />
+          </div>
+        ) : undefined
+      }
+      headerExtra={
+        request && !confirming ? (
+          <StatusPill status={request.status} />
+        ) : undefined
+      }
+    >
+      {request && (
+        <div className="flex flex-col gap-5">
+          {!confirming && (
+            <>
+              <div className="grid grid-cols-2 gap-4">
+                <Field label={t('accessRequestList.modal.dataProduct')}>
+                  <Link
+                    href={`/data-products/${request.resource.id}`}
+                    className="text-sm font-semibold text-primary hover:underline inline-flex items-center gap-1"
+                  >
+                    {request.resource.name}
+                    <ChevronRight className="w-3 h-3" />
+                  </Link>
+                </Field>
+                <Field label={t('accessRequestList.modal.owner')}>
+                  <p className="text-sm text-gray-700">
+                    {request.owner_name || '—'}
+                  </p>
+                </Field>
+                <Field label={t('accessRequestList.modal.requestDate')}>
+                  <p className="text-sm text-gray-700">{request.created_at}</p>
+                </Field>
+              </div>
 
-        <Transition.Child
-          as={Fragment}
-          enter="ease-out duration-200"
-          enterFrom="opacity-0 scale-95 translate-y-2"
-          enterTo="opacity-100 scale-100 translate-y-0"
-          leave="ease-in duration-150"
-          leaveFrom="opacity-100 scale-100"
-          leaveTo="opacity-0 scale-95"
-        >
-          <div className="relative z-50 w-full max-w-md bg-white rounded-2xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
-            {request && (
-              <div
-                className={`h-1 w-full ${request.status === 'APPROVED' ? 'bg-emerald-400' : request.status === 'DENIED' ? 'bg-red-400' : 'bg-primary'}`}
-              />
-            )}
-
-            {/* Header */}
-            <div
-              className={`flex items-center justify-between px-6 py-4 border-b transition-colors duration-200 ${confirming ? 'bg-red-50 border-red-100' : 'border-gray-100'}`}
-            >
-              <div className="flex items-center gap-3">
-                {confirming && (
-                  <div className="w-8 h-8 rounded-full bg-red-100 border border-red-200 flex items-center justify-center">
-                    <AlertTriangle className="w-4 h-4 text-red-600" />
-                  </div>
-                )}
-                <div>
-                  <h2 className="text-sm font-bold text-gray-900">
-                    {confirming
-                      ? t('accessRequestList.modal.cancelRequest')
-                      : t('accessRequestList.modal.requestDetails')}
-                  </h2>
-                  {confirming && (
-                    <p className="text-[10px] font-bold text-red-600 uppercase tracking-widest mt-0.5">
-                      {t('accessRequestList.modal.destructiveAction')}
-                    </p>
-                  )}
+              <Field label={t('accessRequestList.modal.reason')}>
+                <div className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-3">
+                  <p className="text-sm text-gray-700 leading-relaxed">
+                    {request.purpose}
+                  </p>
                 </div>
-              </div>
-              <div className="flex items-center gap-2">
-                {request && !confirming && (
-                  <StatusPill status={request.status} />
-                )}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={X}
-                  aria-label={t('buttons.close')}
-                  onClick={handleClose}
-                />
-              </div>
-            </div>
+              </Field>
 
-            {request && (
-              <div className="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-5">
-                {!confirming && (
-                  <>
-                    <div className="grid grid-cols-2 gap-4">
-                      <Field label={t('accessRequestList.modal.dataProduct')}>
-                        <Link
-                          href={`/data-products/${request.resource.id}`}
-                          className="text-sm font-semibold text-primary hover:underline inline-flex items-center gap-1"
-                        >
-                          {request.resource.name}
-                          <ChevronRight className="w-3 h-3" />
-                        </Link>
-                      </Field>
-                      <Field label={t('accessRequestList.modal.owner')}>
-                        <p className="text-sm text-gray-700">
-                          {request.owner_name || '—'}
-                        </p>
-                      </Field>
-                      <Field label={t('accessRequestList.modal.requestDate')}>
-                        <p className="text-sm text-gray-700">
-                          {request.created_at}
-                        </p>
-                      </Field>
-                    </div>
-
-                    <Field label={t('accessRequestList.modal.reason')}>
-                      <div className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-3">
-                        <p className="text-sm text-gray-700 leading-relaxed">
-                          {request.purpose}
-                        </p>
-                      </div>
-                    </Field>
-
-                    <div className="flex flex-col gap-2.5 pt-1 border-t border-gray-100">
-                      {request.status !== 'PENDING' &&
-                        request.response_notes && (
-                          <Field
-                            label={t('accessRequestList.modal.responseNotes')}
-                          >
-                            <div className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-3">
-                              <p className="text-sm text-gray-700 leading-relaxed">
-                                {request.response_notes}
-                              </p>
-                            </div>
-                          </Field>
-                        )}
-                      {request.status !== 'PENDING' && request.updated_at && (
-                        <Field
-                          label={t('accessRequestList.modal.responseDate')}
-                        >
-                          <p className="text-sm text-gray-700">
-                            {request.updated_at}
-                          </p>
-                        </Field>
-                      )}
-                      {request.status === 'PENDING' && request.can_cancel && (
-                        <Button
-                          variant="outline-danger"
-                          size="lg"
-                          icon={X}
-                          onClick={() => setConfirming(true)}
-                          className="w-full"
-                        >
-                          {t('accessRequestList.modal.cancelRequest')}
-                        </Button>
-                      )}
-                      <Button
-                        variant="neutral"
-                        size="lg"
-                        onClick={handleClose}
-                        className="w-full"
-                      >
-                        {t('buttons.close')}
-                      </Button>
-                    </div>
-                  </>
-                )}
-
-                {confirming && (
-                  <>
-                    <p className="text-sm text-gray-500 leading-relaxed">
-                      {t('accessRequestList.modal.cancelConfirmPrefix')}{' '}
-                      <span className="font-semibold text-gray-900">
-                        {request.resource.name}
-                      </span>
-                      .
-                    </p>
-
-                    <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
-                      <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-                      <p className="text-xs text-amber-800 leading-relaxed">
-                        {t('accessRequestList.modal.cancelWarning')}
+              <div className="flex flex-col gap-2.5 pt-1 border-t border-gray-100">
+                {request.status !== 'PENDING' && request.response_notes && (
+                  <Field label={t('accessRequestList.modal.responseNotes')}>
+                    <div className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-3">
+                      <p className="text-sm text-gray-700 leading-relaxed">
+                        {request.response_notes}
                       </p>
                     </div>
-
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                        {t('accessRequestList.modal.typeConfirmType')}{' '}
-                        <span className="font-mono text-red-600">CANCEL</span>{' '}
-                        {t('accessRequestList.modal.typeConfirmSuffix')}
-                      </label>
-                      <Input
-                        type="text"
-                        value={confirmText}
-                        onChange={(e) => setConfirmText(e.target.value)}
-                        placeholder="CANCEL"
-                        autoFocus
-                        autoComplete="off"
-                        inputClassName={cn(
-                          'font-mono bg-gray-50 placeholder:text-gray-300',
-                          confirmText === 'CANCEL'
-                            ? 'border-red-400 ring-2 ring-red-100 text-red-700 focus:border-red-400 focus:ring-red-100'
-                            : 'text-gray-900 focus:border-gray-400 focus:ring-gray-200'
-                        )}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2.5 pt-1">
-                      <Button
-                        variant="neutral"
-                        size="lg"
-                        onClick={() => {
-                          setConfirming(false);
-                          setConfirmText('');
-                        }}
-                      >
-                        {t('accessRequestList.modal.goBack')}
-                      </Button>
-                      <Button
-                        variant="danger"
-                        size="lg"
-                        onClick={handleConfirmCancel}
-                        disabled={confirmText !== 'CANCEL'}
-                      >
-                        {t('accessRequestList.modal.yesCancelIt')}
-                      </Button>
-                    </div>
-                  </>
+                  </Field>
                 )}
+                {request.status !== 'PENDING' && request.updated_at && (
+                  <Field label={t('accessRequestList.modal.responseDate')}>
+                    <p className="text-sm text-gray-700">
+                      {request.updated_at}
+                    </p>
+                  </Field>
+                )}
+                {request.status === 'PENDING' && request.can_cancel && (
+                  <Button
+                    variant="outline-danger"
+                    size="lg"
+                    icon={X}
+                    onClick={() => setConfirming(true)}
+                    className="w-full"
+                  >
+                    {t('accessRequestList.modal.cancelRequest')}
+                  </Button>
+                )}
+                <Button
+                  variant="neutral"
+                  size="lg"
+                  onClick={handleClose}
+                  className="w-full"
+                >
+                  {t('buttons.close')}
+                </Button>
               </div>
-            )}
-          </div>
-        </Transition.Child>
-      </Dialog>
-    </Transition>
+            </>
+          )}
+
+          {confirming && (
+            <>
+              <p className="text-sm text-gray-500 leading-relaxed">
+                {t('accessRequestList.modal.cancelConfirmPrefix')}{' '}
+                <span className="font-semibold text-gray-900">
+                  {request.resource.name}
+                </span>
+                .
+              </p>
+
+              <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+                <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                <p className="text-xs text-amber-800 leading-relaxed">
+                  {t('accessRequestList.modal.cancelWarning')}
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                  {t('accessRequestList.modal.typeConfirmType')}{' '}
+                  <span className="font-mono text-red-600">CANCEL</span>{' '}
+                  {t('accessRequestList.modal.typeConfirmSuffix')}
+                </label>
+                <Input
+                  type="text"
+                  value={confirmText}
+                  onChange={(e) => setConfirmText(e.target.value)}
+                  placeholder="CANCEL"
+                  autoFocus
+                  autoComplete="off"
+                  inputClassName={cn(
+                    'font-mono bg-gray-50 placeholder:text-gray-300',
+                    confirmText === 'CANCEL'
+                      ? 'border-red-400 ring-2 ring-red-100 text-red-700 focus:border-red-400 focus:ring-red-100'
+                      : 'text-gray-900 focus:border-gray-400 focus:ring-gray-200'
+                  )}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <Button
+                  variant="neutral"
+                  size="lg"
+                  onClick={() => {
+                    setConfirming(false);
+                    setConfirmText('');
+                  }}
+                >
+                  {t('accessRequestList.modal.goBack')}
+                </Button>
+                <Button
+                  variant="danger"
+                  size="lg"
+                  onClick={handleConfirmCancel}
+                  disabled={confirmText !== 'CANCEL'}
+                >
+                  {t('accessRequestList.modal.yesCancelIt')}
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </Modal>
   );
 }
 

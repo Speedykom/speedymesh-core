@@ -8,19 +8,22 @@ from rest_framework.views import APIView
 
 from utils.keycloak_auth import get_current_user
 
-# Mirrors the super admin guided tour's real steps (the steps in
-# frontend/src/common/components/tour/superAdminTour.ts, text from
-# frontend/src/common/locales/en.json's superAdminTour.* keys). Kept here
+# Each role has its own guided tour, and a person is only ever answered with
+# steps of their own tour (see TOUR_STEPS_BY_ROLE below). Every list mirrors
+# the real steps of that role's tour (the steps in
+# frontend/src/common/components/tour/superAdminTour.ts and orgAdminTour.ts,
+# text from en.json's superAdminTour.* and orgAdminTour.* keys). Kept here
 # rather than accepted from the request body, so a client cannot choose which
-# step a question leads to. This list changes rarely: keep it in sync by hand
-# when the tour's steps change (the frontend has a table of the same step
-# titles in superAdminTour.ts, and a test that checks they match the steps). `keywords` are natural
-# English phrasings a super admin might type and `keywords_fr` the French
-# ones, used by the local fuzzy matcher (see _fuzzy_match below), the only way
-# a question is answered. The matcher only picks the step: the sentence shown
-# to the admin is built on the frontend from the superAdminTour.* keys, so it
-# follows the interface language.
-TOUR_STEPS = [
+# step a question leads to. These lists change rarely: keep them in sync by
+# hand when a tour's steps change (the frontend has a table of the same step
+# titles per tour, and a test that checks they match these lists). `keywords`
+# are natural English phrasings a person might type and `keywords_fr` the
+# French ones, used by the local fuzzy matcher (see _fuzzy_match below), the
+# only way a question is answered. The matcher only picks the step: the
+# sentence shown to the person is built on the frontend from the translation
+# keys, so it follows the interface language. The title of a step is only used
+# for matching, so two steps never share one: the same title would tie.
+SUPER_ADMIN_TOUR_STEPS = [
     {
         "group": "dashboard",
         "step_index": 0,
@@ -296,8 +299,248 @@ _KEYWORDS_FR = {
         "panneau de synthese",
     ],
 }
-for _step in TOUR_STEPS:
+for _step in SUPER_ADMIN_TOUR_STEPS:
     _step["keywords_fr"] = _KEYWORDS_FR.get((_step["group"], _step["step_index"]), [])
+
+# The organization admin's tour: dashboard, accounts and teams. They invite
+# team admins (to a team, not to an organization) and set up teams.
+ORG_ADMIN_TOUR_STEPS = [
+    {
+        "group": "dashboard",
+        "step_index": 0,
+        "title": "Your organization at a glance",
+        "content": "These cards show your teams, active members, pending invitations and appointed team admins.",
+        "keywords": ["kpis", "organization overview", "dashboard stats", "at a glance", "my organization numbers"],
+    },
+    {
+        "group": "dashboard",
+        "step_index": 1,
+        "title": "Track growth over time",
+        "content": "This chart follows your teams, members and pending invitations month by month.",
+        "keywords": ["growth chart", "growth over time", "member growth", "team growth", "trends"],
+    },
+    {
+        "group": "dashboard",
+        "step_index": 2,
+        "title": "Keep an eye on recent activity",
+        "content": "This feed shows the latest actions in your organization.",
+        "keywords": ["recent activity", "activity feed", "what happened", "latest actions"],
+    },
+    {
+        "group": "dashboard",
+        "step_index": 3,
+        "title": "Manage the people in your organization",
+        "content": "Invite team admins and follow your invitations from the Accounts page.",
+        "keywords": ["manage people", "manage users", "go to accounts", "where are the accounts"],
+    },
+    {
+        "group": "accounts",
+        "step_index": 0,
+        "title": "Invite a team admin",
+        "content": "This is where you'd invite someone by email to lead one of your teams.",
+        "task": "invite_user",
+        "keywords": [
+            "invite a team admin",
+            "invite someone",
+            "add a team admin",
+            "invite a user",
+            "add a user",
+            "how do i invite",
+            "how to invite",
+        ],
+    },
+    {
+        "group": "accounts",
+        "step_index": 1,
+        "title": "Enter their email",
+        "content": "Type the person's email address here. They'll receive an invitation link to join.",
+        "keywords": ["invite email", "enter email", "email address for invite"],
+    },
+    {
+        "group": "accounts",
+        "step_index": 2,
+        "title": "Add a personal note (optional)",
+        "content": "Anything typed here is included in the invitation email.",
+        "keywords": ["personal message", "invitation message", "custom note", "welcome message"],
+    },
+    {
+        "group": "accounts",
+        "step_index": 3,
+        "title": "Choose the invitation language",
+        "content": "Pick English or French for the invitation email and the account's initial language.",
+        "keywords": ["invitation language", "english or french", "language of invite"],
+    },
+    {
+        "group": "accounts",
+        "step_index": 4,
+        "title": "Choose their team (optional)",
+        "content": "Pick a team without an admin yet, or create a new one for them.",
+        "keywords": [
+            "choose a team for the invite",
+            "team for the invited admin",
+            "which team for the invitation",
+            "assign a team to the invitation",
+        ],
+    },
+    {
+        "group": "accounts",
+        "step_index": 5,
+        "title": "Send the invitation",
+        "content": "Sends the invitation. They'll show up under Pending Invitations until they accept.",
+        "keywords": ["send invite", "send invitation", "submit invite"],
+    },
+    {
+        "group": "accounts",
+        "step_index": 6,
+        "title": "Browse your team admins",
+        "content": "Every team admin of your organization is listed here, with their team and status.",
+        "keywords": ["all team admins", "list of team admins", "browse users", "see all users", "list of users"],
+    },
+    {
+        "group": "accounts",
+        "step_index": 7,
+        "title": "Filter the accounts list",
+        "content": "Narrow the account list down to active or inactive accounts.",
+        "keywords": ["filter accounts", "filter users", "active inactive filter"],
+    },
+    {
+        "group": "accounts",
+        "step_index": 8,
+        "title": "Track pending invitations",
+        "content": "Invitations sent but not yet accepted live in this tab, so you can follow up.",
+        "keywords": ["pending invitations", "invitations not accepted", "track invites"],
+    },
+    {
+        "group": "accounts",
+        "step_index": 9,
+        "title": "Manage an invitation",
+        "content": "Resend an invitation that's about to expire, or cancel one that's no longer needed.",
+        "keywords": ["resend invitation", "cancel invitation", "expiring invite"],
+    },
+    {
+        "group": "accounts",
+        "step_index": 10,
+        "title": "Manage your teams",
+        "content": "Create teams and choose who leads them from the Teams page.",
+        "keywords": ["go to teams", "manage teams", "where are the teams"],
+    },
+    {
+        "group": "teams",
+        "step_index": 0,
+        "title": "Create a new team",
+        "content": "This is where you'd set up a new team in your organization.",
+        "task": "create_team",
+        "keywords": [
+            "create a team",
+            "add a team",
+            "new team",
+            "how do i create a team",
+            "how to create a team",
+            "set up a team",
+        ],
+    },
+    {
+        "group": "teams",
+        "step_index": 1,
+        "title": "Name the team",
+        "content": "Give the team a name of at least 3 characters.",
+        "keywords": ["team name", "name the team"],
+    },
+    {
+        "group": "teams",
+        "step_index": 2,
+        "title": "Choose its admin",
+        "content": "Select an existing user who has no team yet, or invite a new one by email.",
+        "keywords": ["assign a team admin", "who leads the team", "choose the team admin", "promote team admin"],
+    },
+    {
+        "group": "teams",
+        "step_index": 3,
+        "title": "Finish creating the team",
+        "content": "Once the name and the admin look right, this creates the team.",
+        "keywords": ["submit the team", "confirm team creation", "save the team"],
+    },
+    {
+        "group": "teams",
+        "step_index": 4,
+        "title": "Browse your teams",
+        "content": "Every team of your organization is listed here, with its status, its admin and its members.",
+        "keywords": ["all teams", "list of teams", "browse teams", "see all teams"],
+    },
+    {
+        "group": "teams",
+        "step_index": 5,
+        "title": "Filter the teams list",
+        "content": "Narrow the team list down by status or by how many members a team has.",
+        "keywords": ["filter teams", "filter teams by status", "filter teams by members"],
+    },
+]
+
+_ORG_ADMIN_KEYWORDS_FR = {
+    ("dashboard", 0): [
+        "vue d'ensemble de l'organisation",
+        "statistiques du tableau de bord",
+        "en un coup d'oeil",
+        "chiffres de mon organisation",
+    ],
+    ("dashboard", 1): ["graphique de croissance", "croissance dans le temps", "croissance des membres", "tendances"],
+    ("dashboard", 2): ["activite recente", "flux d'activite", "que s'est-il passe", "dernieres actions"],
+    ("dashboard", 3): ["gerer les personnes", "gerer les utilisateurs", "aller aux comptes", "ou sont les comptes"],
+    ("accounts", 0): [
+        "inviter un administrateur d'equipe",
+        "inviter quelqu'un",
+        "ajouter un administrateur d'equipe",
+        "inviter un utilisateur",
+        "comment inviter",
+    ],
+    ("accounts", 1): ["e-mail de l'invitation", "saisir l'e-mail", "adresse e-mail de l'invite"],
+    ("accounts", 2): ["message personnel", "message d'invitation", "note personnalisee", "message de bienvenue"],
+    ("accounts", 3): ["langue de l'invitation", "anglais ou francais", "langue du message d'invitation"],
+    ("accounts", 4): [
+        "choisir une equipe pour l'invitation",
+        "equipe de l'administrateur invite",
+        "quelle equipe pour l'invitation",
+        "attribuer une equipe a l'invitation",
+    ],
+    ("accounts", 5): ["envoyer l'invitation", "envoyer une invitation", "valider l'invitation"],
+    ("accounts", 6): [
+        "tous les administrateurs d'equipe",
+        "liste des administrateurs d'equipe",
+        "parcourir les utilisateurs",
+        "voir tous les utilisateurs",
+    ],
+    ("accounts", 7): ["filtrer les comptes", "filtrer les utilisateurs", "filtre actif inactif"],
+    ("accounts", 8): ["invitations en attente", "invitations non acceptees", "suivre les invitations"],
+    ("accounts", 9): ["renvoyer une invitation", "annuler une invitation", "invitation qui expire"],
+    ("accounts", 10): ["aller aux equipes", "gerer les equipes", "ou sont les equipes"],
+    ("teams", 0): [
+        "creer une equipe",
+        "ajouter une equipe",
+        "nouvelle equipe",
+        "comment creer une equipe",
+        "mettre en place une equipe",
+    ],
+    ("teams", 1): ["nom de l'equipe", "nommer l'equipe"],
+    ("teams", 2): [
+        "attribuer un administrateur d'equipe",
+        "qui dirige l'equipe",
+        "choisir l'administrateur de l'equipe",
+        "promouvoir administrateur d'equipe",
+    ],
+    ("teams", 3): ["valider l'equipe", "terminer la creation de l'equipe", "confirmer la creation de l'equipe"],
+    ("teams", 4): ["toutes les equipes", "liste des equipes", "parcourir les equipes", "voir toutes les equipes"],
+    ("teams", 5): ["filtrer les equipes", "filtrer les equipes par statut", "filtrer les equipes par membres"],
+}
+for _step in ORG_ADMIN_TOUR_STEPS:
+    _step["keywords_fr"] = _ORG_ADMIN_KEYWORDS_FR.get((_step["group"], _step["step_index"]), [])
+
+# The steps a role is answered with, by realm role. A role that is not here has
+# no guided tour, and so no assistant. Listed most privileged first: someone who
+# holds several of these roles gets the first one's tour, as on the screens.
+TOUR_STEPS_BY_ROLE = {
+    "super_admin": SUPER_ADMIN_TOUR_STEPS,
+    "organization_admin": ORG_ADMIN_TOUR_STEPS,
+}
 
 MAX_QUESTION_LENGTH = 300
 
@@ -306,7 +549,7 @@ MAX_QUESTION_LENGTH = 300
 #
 # Scores the question against each step's title and hand-written `keywords`
 # by significant-word overlap, with a per-word fuzzy (typo-tolerant)
-# comparison via difflib. Small, fixed step count (24) makes this reliable
+# comparison via difflib. Small, fixed step count (24 and 21) makes this reliable
 # without needing a real NLP model. The question never leaves the platform:
 # an outside model would have to go through AI Fabric, where its use is
 # allowed, limited and audited, so none is called from here.
@@ -396,7 +639,7 @@ def _phrase_score(question_words, phrase):
     ratio = matched / len(phrase_words)
     # A full match on a short phrase (e.g. a single word after stopwords) is
     # weak evidence next to a full match on a longer, more specific one — an
-    # unweighted ratio ties them, and the earlier TOUR_STEPS entry would win
+    # unweighted ratio ties them, and the earlier step in the list would win
     # by construction regardless of which is the better answer. Scale down
     # matches against 1-2 word phrases so longer, more specific phrases win.
     specificity = min(len(phrase_words), 3) / 3.0
@@ -407,13 +650,13 @@ def _phrase_score(question_words, phrase):
     return ratio * specificity + 0.01 * ratio + 0.001 * exact
 
 
-def _fuzzy_match(question):
+def _fuzzy_match(question, steps):
     question_words = _significant_words(question)
     if not question_words:
         return None
     best_step = None
     best_score = 0.0
-    for step in TOUR_STEPS:
+    for step in steps:
         for phrase in [step["title"], *step.get("keywords", []), *step.get("keywords_fr", [])]:
             score = _phrase_score(question_words, phrase)
             if score > best_score:
@@ -424,21 +667,29 @@ def _fuzzy_match(question):
     return best_step
 
 
-class IsSuperAdmin(permissions.BasePermission):
+def tour_role(user):
+    """The role whose guided tour this person has, or None for a role with no tour."""
+    roles = (user or {}).get("roles", [])
+    return next((role for role in TOUR_STEPS_BY_ROLE if role in roles), None)
+
+
+class HasGuidedTour(permissions.BasePermission):
+    """Only a role that has a guided tour can ask about it."""
+
     def has_permission(self, request, view):
         try:
-            user = get_current_user(request)
-            return "super_admin" in user.get("roles", [])
+            return tour_role(get_current_user(request)) is not None
         except Exception:
             return False
 
 
 class TourAssistantAskView(APIView):
     # Reuses the dashboard's own scope rather than registering a new
-    # Keycloak authorization resource for a feature aimed at the exact same
-    # super_admin audience.
+    # Keycloak authorization resource: every role holds dashboard:read, so the
+    # check that matters is HasGuidedTour, which is what limits this to the
+    # roles that have a tour.
     keycloak_scopes = {"POST": "dashboard:read"}
-    permission_classes = [IsSuperAdmin]
+    permission_classes = [HasGuidedTour]
 
     def post(self, request):
         question = (request.data or {}).get("question", "")
@@ -449,7 +700,9 @@ class TourAssistantAskView(APIView):
             )
         question = question.strip()[:MAX_QUESTION_LENGTH]
 
-        step = _fuzzy_match(question)
+        # Only the steps of the asker's own tour: never another role's.
+        steps = TOUR_STEPS_BY_ROLE[tour_role(get_current_user(request))]
+        step = _fuzzy_match(question, steps)
         if step is None:
             return Response(
                 {

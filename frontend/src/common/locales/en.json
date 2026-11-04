@@ -5457,6 +5457,19 @@
       "inviteFirstAdmin": "Invite your first team admin",
       "done": "Got it"
     },
+    "interactive": {
+      "typeEmail": "Type it directly into the field below.",
+      "emailRequired": "Enter an email address to continue.",
+      "emailInvalid": "That doesn't look like a valid email.",
+      "typeMessage": "Type it directly into the field below, or leave it blank.",
+      "pickLanguage": "Click your choice below.",
+      "pickTeam": "Pick one from the list below, or leave it empty.",
+      "typeTeamName": "Type it directly into the field below.",
+      "teamNameRequired": "Enter a name to continue.",
+      "teamNameTooShort": "Must be at least 3 characters.",
+      "pickTeamAdmin": "Select an existing user or invite a new one below.",
+      "adminRequired": "Select an existing user, or enter a valid email for the new admin."
+    },
     "guide": {
       "fullTourDescription": "See the whole flow: dashboard, accounts, then teams.",
       "thisPageUnavailable": "No tour is available for this page — try the dashboard, accounts, or teams page."
@@ -5598,7 +5611,6 @@
   "tourGuide": {
     "title": "Guide",
     "subtitle": "Ask how to do something, or take a tour of the product.",
-    "subtitleTourOnly": "Take a tour of the product.",
     "thisPage": "This page",
     "thisPageDescription": "Just walk through the page you're on right now.",
     "thisPageUnavailable": "No tour is available for this page — try the dashboard, accounts, or organizations page.",
@@ -5615,7 +5627,10 @@
       "inviteUser": "Invite a user",
       "createOrg": "Create an organization",
       "filterAccounts": "Filter accounts",
-      "orgMap": "Organizations map"
+      "orgMap": "Organizations map",
+      "inviteTeamAdmin": "Invite a team admin",
+      "createTeam": "Create a team",
+      "trackInvitations": "Track invitations"
     },
     "replyMatched": "Here's how: {{title}}.",
     "replyNoMatch": "I couldn't find a tour step for that."

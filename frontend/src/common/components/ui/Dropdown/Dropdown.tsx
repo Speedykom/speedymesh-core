@@ -269,6 +269,8 @@ export default function Dropdown<T extends string = string>({
   const panel = open ? (
     <div
       ref={panelRef}
+      // Lets the guided tour keep its spotlight around an open list.
+      data-tour-popover=""
       style={
         portal && coords
           ? {

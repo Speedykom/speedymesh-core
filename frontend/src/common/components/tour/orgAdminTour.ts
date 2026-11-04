@@ -13,6 +13,8 @@ import {
   Users,
   UsersRound,
 } from 'lucide-react';
+import { EMAIL_RE } from '@/common/components/SuperAdmin/shared/types';
+import { disabledButtonError } from './tourSteps';
 import type { RoleTour, WithPageState } from './tourRoles';
 
 // The organization admin's guided tour: three pages (dashboard, accounts,
@@ -257,6 +259,63 @@ const buildSteps = (
     ],
   }) as Record<'dashboard' | 'accounts' | 'teams', Step[]>;
 
+// Extra tooltip metadata shown only during the assistant's interactive
+// walkthrough (never during the look-only tour, where the targets are not
+// editable): a short hint, and a check against the real field so a blank or
+// invalid answer can't be clicked past. Keyed by the step's index within its
+// page (matching taskOrder above).
+const interactiveStepData = (
+  t: Parameters<RoleTour['interactiveStepData']>[0]
+): ReturnType<RoleTour['interactiveStepData']> => ({
+  invite_user: {
+    0: { advanceOnTargetClick: true },
+    1: {
+      interactiveHint: t('orgAdminTour.interactive.typeEmail'),
+      getValidationError: () => {
+        const el = document.querySelector<HTMLInputElement>(
+          '[data-testid="invite-email-input"]'
+        );
+        const value = el?.value.trim() ?? '';
+        if (!value) return t('orgAdminTour.interactive.emailRequired');
+        if (!EMAIL_RE.test(value))
+          return t('orgAdminTour.interactive.emailInvalid');
+        return null;
+      },
+    },
+    2: { interactiveHint: t('orgAdminTour.interactive.typeMessage') },
+    3: { interactiveHint: t('orgAdminTour.interactive.pickLanguage') },
+    // The team is optional, so there is nothing to check here.
+    4: { interactiveHint: t('orgAdminTour.interactive.pickTeam') },
+  },
+  create_team: {
+    0: { advanceOnTargetClick: true },
+    1: {
+      interactiveHint: t('orgAdminTour.interactive.typeTeamName'),
+      getValidationError: () => {
+        const el = document.querySelector<HTMLInputElement>(
+          '[data-testid="team-name-input"]'
+        );
+        const value = el?.value.trim() ?? '';
+        if (!value) return t('orgAdminTour.interactive.teamNameRequired');
+        if (value.length < 3)
+          return t('orgAdminTour.interactive.teamNameTooShort');
+        return null;
+      },
+    },
+    2: {
+      interactiveHint: t('orgAdminTour.interactive.pickTeamAdmin'),
+      // Ask the real Create button: it stays disabled until an admin is
+      // chosen, so the tour cannot reach the last step with a button that
+      // cannot be clicked.
+      getValidationError: () =>
+        disabledButtonError(
+          'create-team-submit-button',
+          t('orgAdminTour.interactive.adminRequired')
+        ),
+    },
+  },
+});
+
 export const ORG_ADMIN_TOUR: RoleTour = {
   role: 'organization_admin',
   groups: ['dashboard', 'accounts', 'teams'],
@@ -276,12 +335,27 @@ export const ORG_ADMIN_TOUR: RoleTour = {
   },
   stepTitleKeys: ORG_ADMIN_STEP_TITLE_KEYS,
   buildSteps,
-  // No guided tasks yet: the assistant learns this tour's steps in a later
-  // change, so the question box stays hidden until then.
-  assistant: false,
-  taskOrder: {},
-  interactiveStepData: () => ({}),
-  suggestions: [],
+  // The steps of a task are in the order of the real form's fields, so they
+  // are also the order of the look-only tour: nothing to reorder.
+  // Keep in sync with the `task` tag on the backend's ORG_ADMIN_TOUR_STEPS
+  // (backend/tour_assistant/views.py).
+  taskOrder: {
+    invite_user: { group: 'accounts', indices: [0, 1, 2, 3, 4, 5] },
+    create_team: { group: 'teams', indices: [0, 1, 2, 3] },
+  },
+  interactiveStepData,
+  suggestions: [
+    { labelKey: 'inviteTeamAdmin', question: 'How do I invite a team admin?' },
+    { labelKey: 'createTeam', question: 'How do I create a team?' },
+    {
+      labelKey: 'filterAccounts',
+      question: 'How do I filter the accounts list?',
+    },
+    {
+      labelKey: 'trackInvitations',
+      question: 'How do I track pending invitations?',
+    },
+  ],
   guide: {
     fullTourDescriptionKey: 'orgAdminTour.guide.fullTourDescription',
     thisPageUnavailableKey: 'orgAdminTour.guide.thisPageUnavailable',

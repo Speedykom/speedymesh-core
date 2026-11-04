@@ -322,6 +322,7 @@ const interactiveStepData = (
   t: TFunction
 ): ReturnType<RoleTour['interactiveStepData']> => ({
   invite_user: {
+    0: { advanceOnTargetClick: true },
     1: {
       interactiveHint: t('superAdminTour.interactive.typeEmail'),
       getValidationError: () => {
@@ -350,6 +351,7 @@ const interactiveStepData = (
     4: { interactiveHint: t('superAdminTour.interactive.pickLanguage') },
   },
   create_organization: {
+    0: { advanceOnTargetClick: true },
     1: {
       interactiveHint: t('superAdminTour.interactive.typeOrgName'),
       getValidationError: () => {
@@ -401,7 +403,6 @@ export const SUPER_ADMIN_TOUR: RoleTour = {
   buildSteps,
   taskOrder: TASK_ORDER,
   interactiveStepData,
-  assistant: true,
   suggestions: [
     { labelKey: 'inviteUser', question: 'How do I invite a user?' },
     { labelKey: 'createOrg', question: 'How do I create an organization?' },

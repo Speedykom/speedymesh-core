@@ -5,6 +5,7 @@ import { useRouter } from 'next/router';
 import {
   Joyride,
   STATUS,
+  type Controls,
   type Step,
   type EventData,
   type TourData,
@@ -32,6 +33,7 @@ import { TourTooltip } from './TourTooltip';
 import TourCompletionModal from './TourCompletionModal';
 import { groupForPath, nextGroup, pathOfGroup, prevGroup } from './tourRoles';
 import { useRoleTour } from './useRoleTour';
+import { followSpotlight, stopFollowingSpotlight } from './spotlightFollower';
 
 // What a tour is made of (pages, steps, texts, storage keys) comes from the
 // definition of the signed-in person's role, see tourRoles.ts. This file is
@@ -315,7 +317,12 @@ export const GuidedTour = () => {
     }
   };
 
-  const handleEvent = (data: EventData) => {
+  // react-joyride hands its controls to the event handler; kept so a click on
+  // the page itself (see the effect below) can move the tour on.
+  const controlsRef = useRef<Controls | null>(null);
+
+  const handleEvent = (data: EventData, controls: Controls) => {
+    controlsRef.current = controls;
     if (!roleTour || !currentGroup) return;
     if (data.status === STATUS.SKIPPED) {
       dispatch(stopTour());
@@ -425,6 +432,11 @@ export const GuidedTour = () => {
           : undefined;
       return {
         ...step,
+        // While the person really uses the page, the spotlight also takes in
+        // a list that opens under the target (see spotlightFollower.ts).
+        ...(activeTask && typeof step.target === 'string'
+          ? { spotlightTarget: followSpotlight.bind(null, step.target) }
+          : {}),
         data: {
           ...(step.data as object | undefined),
           page: pageInfo,
@@ -476,6 +488,35 @@ export const GuidedTour = () => {
     () => ({ ...JOYRIDE_OPTIONS, blockTargetInteraction: !interactive }),
     [interactive]
   );
+
+  // The real button a task starts from (Invite, Create team) is clickable
+  // during the assistant's walkthrough. Pressing it used to open the form while
+  // the card stayed on the "click this button" step, so the card is moved on
+  // by the click itself, the same as by its own Next button.
+  useEffect(() => {
+    if (!run || !interactive) return;
+    const onClick = (e: MouseEvent) => {
+      const controls = controlsRef.current;
+      if (!controls) return;
+      const step = steps[controls.info().index];
+      const data = step?.data as { advanceOnTargetClick?: boolean } | undefined;
+      if (!data?.advanceOnTargetClick || typeof step.target !== 'string')
+        return;
+      const el = document.querySelector(step.target);
+      if (el && e.target instanceof Node && el.contains(e.target)) {
+        // After the page has reacted to the click.
+        window.setTimeout(() => controls.next(), 0);
+      }
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [run, interactive, steps]);
+
+  // The stand-in the spotlight frames only lives while the walkthrough runs.
+  useEffect(() => {
+    if (!run || !interactive) stopFollowingSpotlight();
+    return () => stopFollowingSpotlight();
+  }, [run, interactive]);
 
   if (!roleTour) return null;
 

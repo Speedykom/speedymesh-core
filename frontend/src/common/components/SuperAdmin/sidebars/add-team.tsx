@@ -22,10 +22,13 @@ export default function CreateTeamModal({
   isOpen,
   onClose,
   organization_name,
+  onSuccess,
 }: {
   isOpen: boolean;
   onClose: () => void;
   organization_name: string;
+  /** Called once the team has really been created (and its admin invited). */
+  onSuccess?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
@@ -127,6 +130,7 @@ export default function CreateTeamModal({
     }
 
     setCreatedTeam({ name: trimmedName, id: newTeamId });
+    onSuccess?.();
   };
 
   // Success screen

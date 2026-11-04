@@ -28,7 +28,7 @@ export type TourScope = 'page' | 'full';
  * right after the real action completes instead of continuing into the
  * rest of that page's unrelated steps.
  */
-export type TourTask = 'invite_user' | 'create_organization';
+export type TourTask = 'invite_user' | 'create_organization' | 'create_team';
 
 const initialState = {
   // Which page's mini-tour is currently active, if any. Stored in Redux

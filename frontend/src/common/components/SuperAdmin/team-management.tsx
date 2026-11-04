@@ -6,7 +6,7 @@ import {
   type FilterSection,
 } from '@/common/components/ui/FilterPanel';
 import { useTranslation } from 'react-i18next';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { Edit3, Trash2, Users } from 'lucide-react';
 
 const PAGE_SIZE = 10;
@@ -23,6 +23,7 @@ import Button from '@/common/components/ui/Button';
 import {
   selectTourFilterOpenRequest,
   selectTourModalRequest,
+  stopTour,
 } from '@/common/redux/TourSlice';
 
 type TeamRow = OrganizationResponse['teams'][number];
@@ -73,6 +74,7 @@ export default function TeamManagement({
   const tourWantsCreateTeam =
     useSelector(selectTourModalRequest) === 'create-team';
   const tourWantsFilterOpen = useSelector(selectTourFilterOpenRequest);
+  const dispatch = useDispatch();
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -384,6 +386,16 @@ export default function TeamManagement({
           // manual close (X, backdrop, Escape) while it is asking for it.
           if (tourWantsCreateTeam) return;
           setCreateModalOpen(false);
+        }}
+        onSuccess={() => {
+          if (!tourWantsCreateTeam) return;
+          // The tour assistant's interactive create_team task just really
+          // created a team: end the walkthrough here instead of continuing
+          // into the rest of the page's steps. The popup now stays open on its
+          // own, because it is what shows the "team created" confirmation and
+          // the tour no longer asks for it (stopTour() resets the request).
+          setCreateModalOpen(true);
+          dispatch(stopTour());
         }}
         organization_name={organization_name}
       />

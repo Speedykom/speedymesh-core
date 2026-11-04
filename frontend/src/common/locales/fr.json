@@ -5457,6 +5457,19 @@
       "inviteFirstAdmin": "Invitez votre premier administrateur d'équipe",
       "done": "Compris"
     },
+    "interactive": {
+      "typeEmail": "Tapez-le directement dans le champ ci-dessous.",
+      "emailRequired": "Saisissez une adresse e-mail pour continuer.",
+      "emailInvalid": "Cela ne ressemble pas à un e-mail valide.",
+      "typeMessage": "Tapez-le directement dans le champ ci-dessous, ou laissez-le vide.",
+      "pickLanguage": "Cliquez sur votre choix ci-dessous.",
+      "pickTeam": "Choisissez-en une dans la liste ci-dessous, ou laissez vide.",
+      "typeTeamName": "Tapez-le directement dans le champ ci-dessous.",
+      "teamNameRequired": "Saisissez un nom pour continuer.",
+      "teamNameTooShort": "Doit contenir au moins 3 caractères.",
+      "pickTeamAdmin": "Sélectionnez un utilisateur existant ou invitez-en un nouveau ci-dessous.",
+      "adminRequired": "Sélectionnez un utilisateur existant, ou saisissez un e-mail valide pour le nouvel administrateur."
+    },
     "guide": {
       "fullTourDescription": "Découvrez tout le parcours : tableau de bord, comptes, puis équipes.",
       "thisPageUnavailable": "Aucune visite n'est disponible pour cette page — essayez le tableau de bord, les comptes ou les équipes."
@@ -5598,7 +5611,6 @@
   "tourGuide": {
     "title": "Guide",
     "subtitle": "Demandez comment faire quelque chose, ou faites une visite du produit.",
-    "subtitleTourOnly": "Faites une visite du produit.",
     "thisPage": "Cette page",
     "thisPageDescription": "Parcourir uniquement la page sur laquelle vous êtes.",
     "thisPageUnavailable": "Aucune visite n'est disponible pour cette page — essayez le tableau de bord, les comptes ou les organisations.",
@@ -5615,7 +5627,10 @@
       "inviteUser": "Inviter un utilisateur",
       "createOrg": "Créer une organisation",
       "filterAccounts": "Filtrer les comptes",
-      "orgMap": "Carte des organisations"
+      "orgMap": "Carte des organisations",
+      "inviteTeamAdmin": "Inviter un administrateur d'équipe",
+      "createTeam": "Créer une équipe",
+      "trackInvitations": "Suivre les invitations"
     },
     "replyMatched": "Voici comment : {{title}}.",
     "replyNoMatch": "Je n'ai trouvé aucune étape de la visite pour cela."

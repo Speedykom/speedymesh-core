@@ -27,6 +27,9 @@ export type WithPageState = (
 /** Extra help shown on a step while the assistant walks someone through a
  * real form (never during the look-only tour). */
 export type InteractiveStepData = {
+  /** The step points at the real button that starts the task: clicking it
+   * moves the tour on, so the card never stays on a step that is done. */
+  advanceOnTargetClick?: boolean;
   interactiveHint?: string;
   getValidationError?: () => string | null;
 };
@@ -90,9 +93,6 @@ export type RoleTour = {
   interactiveStepData: (
     t: TFunction
   ) => Partial<Record<TourTask, Record<number, InteractiveStepData>>>;
-  /** Whether the question box (the tour assistant) knows this tour's steps. A
-   * tour whose steps the assistant does not know has no question box. */
-  assistant: boolean;
   suggestions: TourSuggestion[];
   /** Texts of the guide window that depend on what the tour covers. */
   guide: { fullTourDescriptionKey: string; thisPageUnavailableKey: string };

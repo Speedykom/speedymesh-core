@@ -1,0 +1,181 @@
+{
+  "roles": {
+    "client": {
+      "adhmat-api": [
+        {
+          "name": "adhmat-platform-owner",
+          "description": "ADHMAT across all tenants: create tenants and grant each tenant's first tenant admin. The only ADHMAT role in Keycloak; tenant roles are grants stored in ADHMAT (ADHMAT ADR 0005).",
+          "composite": false,
+          "clientRole": true
+        }
+      ]
+    }
+  },
+  "users": [
+    {
+      "id": "e8a06216-e0fc-4e3d-9a7b-3c661e0ba306",
+      "username": "service-account-adhmat-api-admin",
+      "emailVerified": false,
+      "enabled": true,
+      "totp": false,
+      "serviceAccountClientId": "adhmat-api-admin",
+      "disableableCredentialTypes": [],
+      "requiredActions": [],
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "query-groups"
+        ]
+      },
+      "notBefore": 0,
+      "groups": []
+    }
+  ],
+  "clientScopeMappings": {
+    "adhmat-api": [
+      {
+        "client": "adhmat-web",
+        "roles": [
+          "adhmat-platform-owner"
+        ]
+      }
+    ],
+    "realm-management": [
+      {
+        "client": "adhmat-api-admin",
+        "roles": [
+          "view-users",
+          "query-groups"
+        ]
+      }
+    ]
+  },
+  "clients": [
+    {
+      "id": "df59e858-d856-426f-8fb8-a50225574f7f",
+      "clientId": "adhmat-web",
+      "name": "ADHMAT Web",
+      "description": "Public ADHMAT browser client, authorization code flow with PKCE. Tokens carry only adhmat-platform-owner of ADHMAT's roles; tenant roles are stored in ADHMAT.",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "redirectUris": [
+        "${ADHMAT_PUBLIC_URL}/auth/callback"
+      ],
+      "webOrigins": [
+        "${ADHMAT_PUBLIC_URL}"
+      ],
+      "bearerOnly": false,
+      "consentRequired": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "publicClient": true,
+      "frontchannelLogout": true,
+      "protocol": "openid-connect",
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${ADHMAT_PUBLIC_URL}/",
+        "access.token.lifespan": "300"
+      },
+      "authenticationFlowBindingOverrides": {},
+      "fullScopeAllowed": false,
+      "nodeReRegistrationTimeout": -1,
+      "protocolMappers": [
+        {
+          "id": "f5f12739-96fb-4436-bf0e-84897bea6a86",
+          "name": "adhmat-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "adhmat-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "id": "19167512-d503-4a4a-ac82-ecde914e7c41",
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "roles",
+        "profile",
+        "email"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "id": "d35d7bab-a2ad-4711-940a-459e58d52081",
+      "clientId": "adhmat-api",
+      "name": "ADHMAT API",
+      "description": "Bearer-only audience of the ADHMAT API; holds adhmat-platform-owner, the only ADHMAT role kept in Keycloak.",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "redirectUris": [],
+      "webOrigins": [],
+      "bearerOnly": true,
+      "consentRequired": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "publicClient": false,
+      "frontchannelLogout": false,
+      "protocol": "openid-connect",
+      "attributes": {},
+      "authenticationFlowBindingOverrides": {},
+      "fullScopeAllowed": false,
+      "nodeReRegistrationTimeout": -1,
+      "protocolMappers": [],
+      "defaultClientScopes": [],
+      "optionalClientScopes": []
+    },
+    {
+      "id": "be9476e9-d963-4cf6-9cb9-6db0d640ef51",
+      "clientId": "adhmat-api-admin",
+      "name": "ADHMAT people lookup",
+      "description": "ADHMAT API service account: finds people and groups to assign (realm-management view-users and query-groups), nothing else, no browser login. No URL fields: a root URL, even empty, gives a client created through the admin API a /* redirect URI.",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${ADHMAT_KEYCLOAK_ADMIN_CLIENT_SECRET}",
+      "redirectUris": [],
+      "webOrigins": [],
+      "bearerOnly": false,
+      "consentRequired": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "publicClient": false,
+      "frontchannelLogout": false,
+      "protocol": "openid-connect",
+      "attributes": {
+        "access.token.lifespan": "300"
+      },
+      "authenticationFlowBindingOverrides": {},
+      "fullScopeAllowed": false,
+      "nodeReRegistrationTimeout": -1,
+      "protocolMappers": [],
+      "defaultClientScopes": [
+        "roles"
+      ],
+      "optionalClientScopes": []
+    }
+  ]
+}

@@ -410,6 +410,38 @@ export interface ApiPendingPublication {
   team_decision: ApiTeamDecision | null;
 }
 
+// Whether the product's output could be read: `no_data` when it has none yet,
+// `unavailable` when storage didn't answer or the file couldn't be parsed.
+export type ApiDataStatus = 'available' | 'no_data' | 'unavailable';
+
+export interface ApiPreviewColumn {
+  name: string;
+  type: string;
+}
+
+// GET pending-approvals/{id}/preview/: the structure and size only. The
+// organization stage never gets a row value (SPEED-1666). Whatever isn't
+// known is null, never an empty list.
+export interface ApiOrganizationReviewPreview {
+  data_product_id: string;
+  domain: string | null;
+  output_port_location: string | null;
+  data_status: ApiDataStatus;
+  row_count: number | null;
+  size_bytes: number | null;
+  columns: ApiPreviewColumn[] | null;
+  // Read from the product's output, else its data contract.
+  columns_source: 'data' | 'data_contract' | null;
+}
+
+// GET team-reviews/{id}/preview/: the same, plus a sample of up to
+// sample_limit rows. sample_rows is null when the output couldn't be read.
+export interface ApiTeamReviewPreview extends ApiOrganizationReviewPreview {
+  sample_rows: Record<string, unknown>[] | null;
+  sample_limit: number;
+  masked: boolean;
+}
+
 export type TeamReviewDecision = 'approved' | 'changes_requested' | 'rejected';
 
 // The latest decision at one stage, as a history row carries it. Never the
@@ -573,4 +605,25 @@ export interface ReviewHistoryPage<Item> {
   page: number;
   pageSize: number;
   statusCounts: Partial<Record<ApiPublicationStatus, number>>;
+}
+
+// What either reviewer sees of a publication's data. `columns` is null when
+// neither the product's output nor its data contract declares any.
+export interface ReviewDataStructure {
+  domain: string | null;
+  outputPortLocation: string | null;
+  dataStatus: ApiDataStatus;
+  rowCount: number | null;
+  sizeBytes: number | null;
+  columns: ApiPreviewColumn[] | null;
+  columnsFromContract: boolean;
+}
+
+// The team reviewer's view: the structure plus a sample, its values already
+// turned into text. sampleRows is null when the output couldn't be read.
+export interface TeamReviewDataPreview extends ReviewDataStructure {
+  // A missing value stays null, apart from an empty one.
+  sampleRows: Record<string, string | null>[] | null;
+  sampleLimit: number;
+  masked: boolean;
 }

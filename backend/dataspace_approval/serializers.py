@@ -779,6 +779,49 @@ class OrganizationReviewDecisionResponseSerializer(serializers.Serializer):
     decision = PublicationApprovalDecisionSerializer(read_only=True)
 
 
+class _PreviewColumnSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    type = serializers.CharField(help_text="bool, int, float, decimal, string, date, datetime, time, or the raw type.")
+
+
+class OrganizationReviewPreviewSerializer(serializers.Serializer):
+    """What the organization reviewer sees of a publication's data: its
+    structure and size, never a row value (SPEED-1666). Describes the response
+    of ``pending-approvals/<id>/preview/`` and renders it, so a field that is
+    not declared here never reaches that stage."""
+
+    data_product_id = serializers.CharField()
+    domain = serializers.CharField(allow_null=True)
+    output_port_location = serializers.CharField(
+        allow_null=True, help_text="Where the product's output lives; null when it has none yet."
+    )
+    data_status = serializers.ChoiceField(
+        choices=["available", "no_data", "unavailable"],
+        help_text="`no_data`: the product has no output yet. `unavailable`: storage could not be read.",
+    )
+    row_count = serializers.IntegerField(allow_null=True)
+    size_bytes = serializers.IntegerField(allow_null=True)
+    columns = _PreviewColumnSerializer(many=True, allow_null=True)
+    columns_source = serializers.ChoiceField(
+        choices=["data", "data_contract"],
+        allow_null=True,
+        help_text="Read from the product's output, else its data contract; null when neither is known.",
+    )
+
+
+class TeamReviewPreviewSerializer(OrganizationReviewPreviewSerializer):
+    """The team reviewer's view of a publication's data: the structure and size,
+    plus a sample of up to ``sample_limit`` rows (SPEED-1666)."""
+
+    sample_rows = serializers.ListField(
+        child=serializers.DictField(), allow_null=True, help_text="Null when the output could not be read."
+    )
+    sample_limit = serializers.IntegerField()
+    masked = serializers.BooleanField(
+        help_text="True when sensitive columns are masked, as in the product's own preview."
+    )
+
+
 class TeamDataspaceRoleSerializer(serializers.Serializer):
     """A team admin's request to give or take back the Dataspace User role of one member of their own team."""
 

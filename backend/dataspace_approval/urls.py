@@ -20,6 +20,7 @@ from .views import (
     DecideTeamReviewView,
     LivePublicationsView,
     ManualReviewSwitchView,
+    PendingApprovalPreviewView,
     PendingApprovalsView,
     PublicationDraftDetailView,
     PublicationDraftsView,
@@ -29,6 +30,7 @@ from .views import (
     RevokePublicationView,
     SubmitPublicationView,
     TeamReviewHistoryView,
+    TeamReviewPreviewView,
     TeamReviewSettingView,
     TeamReviewsView,
     WithdrawPublicationView,
@@ -42,12 +44,22 @@ urlpatterns = [
         DecideApprovalView.as_view(),
         name="dataspace-decide-approval",
     ),
+    path(
+        "pending-approvals/<int:publication_id>/preview/",
+        PendingApprovalPreviewView.as_view(),
+        name="dataspace-pending-approval-preview",
+    ),
     path("team-reviews/", TeamReviewsView.as_view(), name="dataspace-team-reviews"),
     path("team-reviews/history/", TeamReviewHistoryView.as_view(), name="dataspace-team-review-history"),
     path(
         "team-reviews/<int:publication_id>/decide/",
         DecideTeamReviewView.as_view(),
         name="dataspace-decide-team-review",
+    ),
+    path(
+        "team-reviews/<int:publication_id>/preview/",
+        TeamReviewPreviewView.as_view(),
+        name="dataspace-team-review-preview",
     ),
     path("live-publications/", LivePublicationsView.as_view(), name="dataspace-live-publications"),
     path(

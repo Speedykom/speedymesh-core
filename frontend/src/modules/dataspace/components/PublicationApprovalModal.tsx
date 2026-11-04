@@ -1,14 +1,21 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { skipToken } from '@reduxjs/toolkit/query';
 import { AlertTriangle, Check, ClipboardCheck, Info, X } from 'lucide-react';
 import Modal from '@/common/components/ui/Modal';
 import Button from '@/common/components/ui/Button';
 import NotificationBanner from '@/common/components/ui/NotificationBanner';
 import Tabs from '@/common/components/ui/Tabs';
 import { formatDateTime } from '@/common/utils/datetime';
+import { usePendingApprovalPreviewQuery } from '../dataspace-approvals';
 import type { PendingApprovalItem } from '../interface';
 import { HistoryStatus } from '../review-history';
 import { isOwnForward, isOwnSubmission } from '../roles';
+import {
+  DataNotUnderReview,
+  OrganizationReviewDataTab,
+  ReviewDataFacts,
+} from './ReviewDataPreview';
 import { ReviewerLabel } from './ReviewerLabel';
 import { StageDecisionDetails } from './StageDecisionDetails';
 
@@ -54,13 +61,20 @@ export function PublicationApprovalModal({
   const isPending = publication?.status === 'pending_approval';
   const organizationDecision = publication?.organizationDecision ?? null;
 
-  // Opens on Policy, the tab with something to read until the review API
-  // returns the product's structure.
-  const [activeTab, setActiveTab] = useState<ReviewTab>('policy');
+  const [activeTab, setActiveTab] = useState<ReviewTab>(
+    isPending ? 'data' : 'policy'
+  );
+  // Structure and size only: this stage never receives a row value. Only a
+  // publication waiting for the organization has one, so a decided one opens
+  // on Policy.
+  const preview = usePendingApprovalPreviewQuery(
+    isOpen && publication && isPending ? publication.id : skipToken
+  );
 
-  // Back to Policy whenever a different publication opens.
+  // Back to the opening tab whenever a different publication opens.
   useEffect(() => {
-    setActiveTab('policy');
+    setActiveTab(isPending ? 'data' : 'policy');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [publication?.id]);
 
   const tabs = [
@@ -159,6 +173,7 @@ export function PublicationApprovalModal({
                 {formatDateTime(publication.submittedAt, dateLocale)}
               </dd>
             </div>
+            {isPending && <ReviewDataFacts preview={preview.data} />}
           </dl>
 
           {!isPending && (
@@ -237,14 +252,12 @@ export function PublicationApprovalModal({
             className="mb-0"
           />
 
-          {activeTab === 'data' && (
-            <div className="flex items-start gap-2 rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4">
-              <Info className="w-4 h-4 mt-0.5 flex-shrink-0 text-gray-400" />
-              <p className="text-[13px] text-gray-600">
-                {t('dataspace.approvals.detailModal.dataPendingNote')}
-              </p>
-            </div>
-          )}
+          {activeTab === 'data' &&
+            (isPending ? (
+              <OrganizationReviewDataTab query={preview} />
+            ) : (
+              <DataNotUnderReview />
+            ))}
 
           {/* The rules the drafter set come here with SPEED-1285; until
               then the pending row carries the policy template only. */}

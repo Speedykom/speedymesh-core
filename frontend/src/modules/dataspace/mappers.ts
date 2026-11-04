@@ -2,6 +2,7 @@
 // free of React and Redux so the mapping can be tested on its own.
 import type {
   ApiApprovalHistoryRow,
+  ApiOrganizationReviewPreview,
   ApiPendingPublication,
   ApiPolicyConstraint,
   ApiPublicationRule,
@@ -9,13 +10,16 @@ import type {
   ApiRuleType,
   ApiStageDecision,
   ApiTeamReviewHistoryRow,
+  ApiTeamReviewPreview,
   ApiTeamReviewPublication,
   PendingApprovalItem,
   PolicyClauseType,
   PolicyConstraint,
+  ReviewDataStructure,
   ReviewHistoryPage,
   ReviewedPolicyRule,
   StageDecisionSummary,
+  TeamReviewDataPreview,
   TeamReviewItem,
 } from './interface';
 
@@ -152,5 +156,40 @@ export function toHistoryPage<Row, Item>(
     page: page.page,
     pageSize: page.page_size,
     statusCounts: page.status_counts ?? {},
+  };
+}
+
+export function toReviewDataStructure(
+  preview: ApiOrganizationReviewPreview
+): ReviewDataStructure {
+  return {
+    domain: preview.domain,
+    outputPortLocation: preview.output_port_location,
+    dataStatus: preview.data_status,
+    rowCount: preview.row_count,
+    sizeBytes: preview.size_bytes,
+    columns: preview.columns,
+    columnsFromContract: preview.columns_source === 'data_contract',
+  };
+}
+
+// A sample cell can be any JSON value (a number, a date string, null, a
+// nested list); formatOperand shows each as the reviewer would read it.
+export function toTeamReviewDataPreview(
+  preview: ApiTeamReviewPreview
+): TeamReviewDataPreview {
+  return {
+    ...toReviewDataStructure(preview),
+    sampleRows:
+      preview.sample_rows?.map((row) =>
+        Object.fromEntries(
+          Object.entries(row).map(([key, value]) => [
+            key,
+            value === null || value === undefined ? null : formatOperand(value),
+          ])
+        )
+      ) ?? null,
+    sampleLimit: preview.sample_limit,
+    masked: preview.masked,
   };
 }

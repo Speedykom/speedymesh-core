@@ -95,6 +95,7 @@ from .datalens_superset import (
     verify_datalens_publish_token,
 )
 from .governing_contracts import create_governing_contract_binding
+from .masking import mask_sensitive_dataframe
 from .models import (
     AccessToken,
     AgentAccessContractBinding,
@@ -877,33 +878,8 @@ class DataProductViewSet(ViewSet):
         return data_product, bucket_name, parquet_path, has_full_access, None
 
     def _mask_sensitive_dataframe(self, df, data_product):
-        """Returns (masked_df_copy, mask_applied_bool). Masking replaces any
-        column whose name matches a sensitive pattern with a fixed '****',
-        for products tagged pii/sensitive/confidential."""
-        mask_sensitive = False
-        try:
-            tag_names = list(data_product.tags.values_list("name", flat=True))
-            mask_sensitive = any(t.lower() in ["pii", "sensitive", "confidential"] for t in tag_names)
-        except Exception:
-            mask_sensitive = False
-
-        masked_df = df.copy()
-        if mask_sensitive:
-            sensitive_patterns = [
-                "name",
-                "email",
-                "phone",
-                "ssn",
-                "address",
-                "dob",
-                "birth",
-                "national",
-                "passport",
-            ]
-            for col in masked_df.columns:
-                if any(pat in str(col).lower() for pat in sensitive_patterns):
-                    masked_df[col] = "****"
-        return masked_df, mask_sensitive
+        """See ``data_product.masking.mask_sensitive_dataframe``."""
+        return mask_sensitive_dataframe(df, data_product)
 
     @swagger_auto_schema(
         operation_summary="Preview a page of the data product output",

@@ -35,6 +35,7 @@ from utils.keycloak_auth import (
 )
 
 from . import activity
+from .data_preview import organization_stage_preview, team_stage_preview
 from .dataspaces import configured_dataspaces, is_known_dataspace
 from .decisions import record_decision
 from .models import PublicationApprovalDecision, TenantTeamReviewSetting
@@ -67,6 +68,7 @@ from .serializers import (
     ManualReviewToggleSerializer,
     OrganizationReviewDecisionRequestSerializer,
     OrganizationReviewDecisionResponseSerializer,
+    OrganizationReviewPreviewSerializer,
     PendingPublicationSerializer,
     PublicationApprovalDecisionSerializer,
     PublicationDraftCreateSerializer,
@@ -79,6 +81,7 @@ from .serializers import (
     TeamReviewDecisionResponseSerializer,
     TeamReviewHistoryPageSerializer,
     TeamReviewHistorySerializer,
+    TeamReviewPreviewSerializer,
     TeamReviewPublicationSerializer,
     TeamReviewSettingUpdateSerializer,
     _PublishableProductSerializer,
@@ -574,6 +577,62 @@ def _policy_not_built_from_rules(publication):
         return False
     policy = publication.policy_content or {}
     return any(policy.get(rule_type) for rule_type in RULE_TYPES)
+
+
+class PendingApprovalPreviewView(APIView):
+    """What the organization reviewer sees of a pending publication's data (SPEED-1666).
+
+    The product's domain, where its output lives, its columns with their types,
+    its number of rows and its size; never a row value. Same authority as the
+    queue it belongs to: ``dataspace_manager`` of the publication's tenant, and
+    only while the publication is waiting for organization review. Anything
+    else (another tenant, a publication already decided or still in team
+    review, an id that does not exist) answers the same 404.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated, IsTenantDataspaceManager]
+    keycloak_scopes = {"GET": "dataspace-publication:read"}
+
+    @swagger_auto_schema(
+        operation_summary="Preview the data of a publication waiting for organization review",
+        tags=["Dataspace"],
+        operation_description=(
+            "Returns the product's domain, output location, columns with their types, number of "
+            "rows and size. No row value is ever returned at this stage. `columns` is null when "
+            "neither the product's output nor its data contract declares any; `data_status` says "
+            "whether the output could be read."
+        ),
+        responses={
+            200: openapi.Response("The publication's data, structure only", OrganizationReviewPreviewSerializer),
+            403: "Caller does not hold dataspace_manager, or none of their organizations takes part",
+            404: "Publication not found, not in the caller's tenants, or not waiting for organization review",
+        },
+    )
+    def get(self, request, publication_id):
+        keycloak_user_id = get_current_user_id(request)
+        if not keycloak_user_id:
+            return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
+
+        # The queue's own refusal and filter, so the preview never shows what
+        # the queue hides.
+        refusal = _refuse_scope_not_taking_part(*IsTenantDataspaceManager.caller_group_scope(request), keycloak_user_id)
+        if refusal is not None:
+            return refusal
+
+        publication = (
+            IsTenantDataspaceManager.scope_to_caller_tenants(
+                request,
+                DataspacePublication.objects.select_related("data_product__domain", "sovereign_tenant"),
+            )
+            .filter(SovereignTenant.takes_part_q("sovereign_tenant"))
+            .filter(pk=publication_id, status=DataspacePublication.Status.PENDING_APPROVAL)
+            .first()
+        )
+        if publication is None:
+            return Response({"error": "Publication not found."}, status=status.HTTP_404_NOT_FOUND)
+        self.check_object_permissions(request, publication)
+
+        return Response(OrganizationReviewPreviewSerializer(organization_stage_preview(publication)).data)
 
 
 _PAGE = 100
@@ -2560,6 +2619,56 @@ class DecideTeamReviewView(APIView):
                 "decision": PublicationApprovalDecisionSerializer(decision_record).data,
             }
         )
+
+
+class TeamReviewPreviewView(APIView):
+    """What the team reviewer sees of a publication's data (SPEED-1666).
+
+    The product's domain, where its output lives, its columns with their types,
+    its number of rows, its size, and a sample of up to ten rows, masked the way
+    the product's own preview masks them. Same authority as the team-review
+    queue: the recorded ``team_admin`` of the product's team, in the caller's
+    tenant, while the publication is in team review. Anything else answers the
+    same 404 as an id that does not exist.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated]
+    keycloak_scopes = {"GET": DATASPACE_TEAM_REVIEW_SCOPE}
+
+    @swagger_auto_schema(
+        operation_summary="Preview the data of a publication waiting for my team's review",
+        tags=["Dataspace"],
+        operation_description=(
+            "Returns the product's domain, output location, columns with their types, number of "
+            "rows, size and a sample of up to `sample_limit` rows. `columns` is null when neither "
+            "the product's output nor its data contract declares any; `sample_rows` is null when "
+            "the output could not be read, and `data_status` says why."
+        ),
+        responses={
+            200: openapi.Response("The publication's data and a sample", TeamReviewPreviewSerializer),
+            403: "Caller has no organization, or it is not a sovereign tenant",
+            404: "Publication not found, not of a team the caller is the recorded admin of, or not in team review",
+            409: "Caller belongs to more than one organization",
+        },
+    )
+    def get(self, request, publication_id):
+        reviewer, error = _resolve_team_reviewer(request)
+        if error is not None:
+            return error
+
+        publication = (
+            DataspacePublication.objects.select_related("data_product__domain", "sovereign_tenant")
+            .filter(
+                pk=publication_id,
+                sovereign_tenant=reviewer.tenant,
+                status=DataspacePublication.Status.PENDING_TEAM_REVIEW,
+            )
+            .first()
+        )
+        if publication is None or not _administers_team(reviewer, _publication_team_id(publication)):
+            return Response({"error": "Publication not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        return Response(TeamReviewPreviewSerializer(team_stage_preview(publication)).data)
 
 
 # ---------------------------------------------------------------------------

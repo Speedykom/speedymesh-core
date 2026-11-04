@@ -2084,7 +2084,7 @@
         "revokedAfterApproval": "Elle a été approuvée, puis révoquée. Le dataspace ne peut plus la demander.",
         "dataTab": "Données",
         "policyTab": "Politique",
-        "dataPendingNote": "La structure du produit (enregistrements, taille et colonnes) s'affichera ici dès que l'API d'examen la fournira.",
+        "schemaOnlyNote": "Seule la structure est partagée à cette étape : la revue de l'organisation n'affiche jamais de valeurs de lignes.",
         "refusedAfterApproval": "Elle a été approuvée, mais les règles du dataspace l'ont refusée : elle n'a pas été mise en ligne."
       },
       "rejectModal": {
@@ -2209,7 +2209,7 @@
         "approveButton": "Approuver",
         "dataTab": "Données",
         "policyTab": "Politique",
-        "dataPendingNote": "Les colonnes du produit s'afficheront ici dès que l'API d'examen les fournira.",
+        "sampleNote": "Aperçu d'au plus {{count}} lignes du produit de données sous-jacent.",
         "teamDecisionTitle": "Décision de votre équipe",
         "withdrawnBeforeDecision": "Son rédacteur l'a retirée avant la décision de votre équipe.",
         "after": {
@@ -2331,6 +2331,36 @@
         "notDataspaceUser": "Vous n'avez pas encore le rôle Utilisateur du dataspace. L'administrateur de votre organisation peut vous l'attribuer."
       },
       "unknownRuleType": "Autre règle ({{type}})",
+      "dataPreview": {
+        "domainLabel": "Domaine",
+        "noDomain": "Aucun domaine",
+        "outputPortLabel": "Port de sortie",
+        "noOutputPort": "Pas encore de sortie",
+        "rowsLabel": "Lignes",
+        "recordsLabel": "Enregistrements",
+        "sizeLabel": "Taille",
+        "unknown": "Inconnu",
+        "loading": "Chargement des données du produit…",
+        "columnsFromContract": "Ces colonnes proviennent du contrat de données du produit, car sa sortie n'a pas pu être lue.",
+        "noStructureTitle": "Aucune structure connue",
+        "noStructureDescription": "Ni la sortie du produit ni son contrat de données ne déclarent encore de colonnes.",
+        "noDataTitle": "Pas encore de données",
+        "noDataDescription": "Le produit n'a encore produit aucune sortie : son nombre de lignes et sa taille ne sont pas connus.",
+        "unavailableTitle": "Les données du produit n'ont pas pu être lues",
+        "unavailableDescription": "Le stockage n'a pas répondu ou la sortie n'a pas pu être ouverte. Réessayez plus tard.",
+        "emptySampleTitle": "Aucune ligne",
+        "emptySampleDescription": "La sortie du produit existe mais ne contient aucune ligne.",
+        "nullValue": "null",
+        "maskedNote": "Les colonnes sensibles sont masquées, comme dans l'aperçu du produit.",
+        "notUnderReviewTitle": "Affiché pendant l'examen",
+        "notUnderReviewDescription": "Les données du produit ne s'affichent que tant que cette publication attend votre examen.",
+        "loadError": {
+          "title": "Les données du produit n'ont pas pu être chargées",
+          "description": "Une erreur s'est produite pendant le chargement. Réessayez.",
+          "goneTitle": "N'attend plus votre revue",
+          "goneDescription": "Cette publication a été décidée ou retirée entre-temps, ou vous ne pouvez plus la revoir."
+        }
+      },
       "history": {
         "filtersLabel": "Filtres",
         "statusFilterLabel": "Statut",

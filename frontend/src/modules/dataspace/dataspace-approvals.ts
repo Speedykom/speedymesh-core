@@ -2,20 +2,26 @@ import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
 import type {
   ApiApprovalHistoryRow,
+  ApiOrganizationReviewPreview,
   ApiPendingPublication,
   ApiReviewHistoryPage,
   ApiTeamReviewHistoryRow,
+  ApiTeamReviewPreview,
   ApiTeamReviewPublication,
   DecideApprovalRequest,
   DecideTeamReviewRequest,
   PendingApprovalItem,
+  ReviewDataStructure,
   ReviewHistoryArgs,
   ReviewHistoryPage,
+  TeamReviewDataPreview,
   TeamReviewItem,
 } from './interface';
 import {
   toHistoryPage,
   toPendingApprovalItem,
+  toReviewDataStructure,
+  toTeamReviewDataPreview,
   toTeamReviewItem,
 } from './mappers';
 import { shouldRefreshAfterDecision } from './review-errors';
@@ -77,6 +83,13 @@ export const dataspaceApprovalsApi = createApi({
       ) => toHistoryPage(page, toTeamReviewItem),
       providesTags: ['TeamReviews'],
     }),
+    // Fetched when a reviewer opens a publication; no tags, since the modal
+    // closes once the publication leaves the queue.
+    teamReviewPreview: builder.query<TeamReviewDataPreview, number>({
+      query: (id) => `/dataspace-approvals/team-reviews/${id}/preview/`,
+      transformResponse: (preview: ApiTeamReviewPreview) =>
+        toTeamReviewDataPreview(preview),
+    }),
     decideTeamReview: builder.mutation<void, DecideTeamReviewRequest>({
       query: ({ id, decision, reason, comment, revision }) => ({
         url: `/dataspace-approvals/team-reviews/${id}/decide/`,
@@ -111,6 +124,11 @@ export const dataspaceApprovalsApi = createApi({
         toHistoryPage(page, toPendingApprovalItem),
       providesTags: ['PendingApprovals'],
     }),
+    pendingApprovalPreview: builder.query<ReviewDataStructure, number>({
+      query: (id) => `/dataspace-approvals/pending-approvals/${id}/preview/`,
+      transformResponse: (preview: ApiOrganizationReviewPreview) =>
+        toReviewDataStructure(preview),
+    }),
     decideApproval: builder.mutation<void, DecideApprovalRequest>({
       query: ({ id, decision, reason, revision }) => ({
         url: `/dataspace-approvals/pending-approvals/${id}/decide/`,
@@ -127,9 +145,11 @@ export const {
   useTeamReviewsQuery,
   useLazyTeamReviewsQuery,
   useTeamReviewHistoryQuery,
+  useTeamReviewPreviewQuery,
   useDecideTeamReviewMutation,
   usePendingApprovalsQuery,
   useLazyPendingApprovalsQuery,
   useApprovalHistoryQuery,
+  usePendingApprovalPreviewQuery,
   useDecideApprovalMutation,
 } = dataspaceApprovalsApi;

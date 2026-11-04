@@ -2084,7 +2084,7 @@
         "revokedAfterApproval": "It was approved, then revoked later. The dataspace can no longer request it.",
         "dataTab": "Data",
         "policyTab": "Policy",
-        "dataPendingNote": "The product's structure (records, size and columns) will be shown here once the review API provides it.",
+        "schemaOnlyNote": "Only the structure is shared at this stage: the organization review never shows row values.",
         "refusedAfterApproval": "It was approved, but the dataspace's rulebook refused it, so it didn't go live."
       },
       "rejectModal": {
@@ -2209,7 +2209,7 @@
         "approveButton": "Approve",
         "dataTab": "Data",
         "policyTab": "Policy",
-        "dataPendingNote": "The product's columns will be shown here once the review API provides them.",
+        "sampleNote": "Showing a sample of up to {{count}} rows from the underlying data product.",
         "teamDecisionTitle": "Your team's decision",
         "withdrawnBeforeDecision": "Its drafter withdrew it before your team decided.",
         "after": {
@@ -2331,6 +2331,36 @@
         "notDataspaceUser": "You don't hold the Dataspace User role yet. Your organization admin can give it to you."
       },
       "unknownRuleType": "Other rule ({{type}})",
+      "dataPreview": {
+        "domainLabel": "Domain",
+        "noDomain": "No domain",
+        "outputPortLabel": "Output port",
+        "noOutputPort": "No output yet",
+        "rowsLabel": "Rows",
+        "recordsLabel": "Records",
+        "sizeLabel": "Size",
+        "unknown": "Unknown",
+        "loading": "Loading the product's data…",
+        "columnsFromContract": "These columns come from the product's data contract, since its output couldn't be read.",
+        "noStructureTitle": "No known structure",
+        "noStructureDescription": "Neither the product's output nor its data contract declares any columns yet.",
+        "noDataTitle": "No data yet",
+        "noDataDescription": "The product hasn't produced any output yet, so its rows and size aren't known.",
+        "unavailableTitle": "The product's data couldn't be read",
+        "unavailableDescription": "Storage didn't answer or the output couldn't be opened. Try again later.",
+        "emptySampleTitle": "No rows",
+        "emptySampleDescription": "The product's output exists but holds no rows.",
+        "nullValue": "null",
+        "maskedNote": "Sensitive columns are masked, as in the product's own preview.",
+        "notUnderReviewTitle": "Shown while it waits for review",
+        "notUnderReviewDescription": "The product's data is shown only while this publication waits for your review.",
+        "loadError": {
+          "title": "The product's data couldn't be loaded",
+          "description": "Something went wrong while loading it. Try again.",
+          "goneTitle": "No longer waiting for you",
+          "goneDescription": "This publication was decided or withdrawn meanwhile, or you can no longer review it."
+        }
+      },
       "history": {
         "filtersLabel": "Filters",
         "statusFilterLabel": "Status",

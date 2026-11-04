@@ -1,14 +1,21 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Check, Info, X, Pencil } from 'lucide-react';
+import { skipToken } from '@reduxjs/toolkit/query';
+import { AlertTriangle, Check, X, Pencil } from 'lucide-react';
 import Modal from '@/common/components/ui/Modal';
 import Button from '@/common/components/ui/Button';
 import NotificationBanner from '@/common/components/ui/NotificationBanner';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
 import Tabs from '@/common/components/ui/Tabs';
 import { formatDateTime } from '@/common/utils/datetime';
+import { useTeamReviewPreviewQuery } from '../dataspace-approvals';
 import type { TeamReviewItem } from '../interface';
 import { HistoryStatus } from '../review-history';
+import {
+  DataNotUnderReview,
+  ReviewDataFacts,
+  TeamReviewDataTab,
+} from './ReviewDataPreview';
 import { ReviewedRuleList } from './ReviewedRuleList';
 import { ReviewerLabel } from './ReviewerLabel';
 import { StageDecisionDetails } from './StageDecisionDetails';
@@ -94,15 +101,22 @@ export function TeamPublicationReviewModal({
       ? 'min-w-0 max-w-[150px] whitespace-normal text-center'
       : undefined;
   const [comment, setComment] = useState('');
-  // Opens on Policy, the tab with something to read until the review API
-  // returns the product's columns.
-  const [activeTab, setActiveTab] = useState<ReviewTab>('policy');
+  const [activeTab, setActiveTab] = useState<ReviewTab>(
+    isPending ? 'data' : 'policy'
+  );
+  // Fetched once a publication waiting for the team opens; the domain and
+  // output port above the tabs come from it too. A decided one has no
+  // preview, so it opens on Policy.
+  const preview = useTeamReviewPreviewQuery(
+    isOpen && publication && isPending ? publication.id : skipToken
+  );
 
   // Reset only when a *different* publication opens, so a cancelled reject or
   // request-changes step comes back to the comment and tab already chosen.
   useEffect(() => {
     setComment('');
-    setActiveTab('policy');
+    setActiveTab(isPending ? 'data' : 'policy');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [publication?.id]);
 
   const tabs = [
@@ -234,6 +248,7 @@ export function TeamPublicationReviewModal({
                   t('dataspace.review.customPolicy')}
               </dd>
             </div>
+            {isPending && <ReviewDataFacts preview={preview.data} />}
           </dl>
 
           <div>
@@ -253,14 +268,12 @@ export function TeamPublicationReviewModal({
             className="mb-0"
           />
 
-          {activeTab === 'data' && (
-            <div className="flex items-start gap-2 rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4">
-              <Info className="w-4 h-4 mt-0.5 flex-shrink-0 text-gray-400" />
-              <p className="text-[13px] text-gray-600">
-                {t('dataspace.teamApprovals.reviewModal.dataPendingNote')}
-              </p>
-            </div>
-          )}
+          {activeTab === 'data' &&
+            (isPending ? (
+              <TeamReviewDataTab query={preview} />
+            ) : (
+              <DataNotUnderReview />
+            ))}
 
           {activeTab === 'policy' && (
             <div className="space-y-2">

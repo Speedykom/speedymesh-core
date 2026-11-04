@@ -33,6 +33,14 @@ class SupersetLinkOperator(BaseOperator):
             owner_id=superset_user_id,
         )
         client.grant_dataset_access_to_role(dataset_id, owner_id=superset_user_id)
+        try:
+            client.invalidate_dataset_cache(dataset_id)
+        except Exception as error:
+            task_logger.warning(
+                "Superset dataset %s keeps its cached chart results until they expire: %s",
+                dataset_id,
+                error,
+            )
         context["ti"].xcom_push(key="superset_dataset_id", value=dataset_id)
         context["ti"].xcom_push(key="superset_dataset_url", value=explore_url)
 

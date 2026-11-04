@@ -1,6 +1,7 @@
 # custom/api.py
 import logging
 import os
+from datetime import datetime
 
 import redis
 from flask import Blueprint, request, jsonify
@@ -94,6 +95,10 @@ def _find_dataset(dataset_id):
     return db.session.get(SqlaTable, dataset_id)
 
 
+def _is_positive_int(value):
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 1
+
+
 def ensure_base_perms(role: Role) -> None:
     """
     Ensure the role has base consumer permissions.
@@ -132,11 +137,7 @@ def grant_dataset_access():
         )
 
     dataset_id = data["dataset_id"]
-    if (
-        isinstance(dataset_id, bool)
-        or not isinstance(dataset_id, int)
-        or dataset_id < 1
-    ):
+    if not _is_positive_int(dataset_id):
         _audit_grant(
             "denied",
             actor=identity["actor"],
@@ -146,9 +147,7 @@ def grant_dataset_access():
         return jsonify({"error": "dataset_id must be a positive integer"}), 400
 
     owner_id = data.get("owner_id")
-    if owner_id is not None and (
-        isinstance(owner_id, bool) or not isinstance(owner_id, int) or owner_id < 1
-    ):
+    if owner_id is not None and not _is_positive_int(owner_id):
         _audit_grant(
             "denied",
             actor=identity["actor"],
@@ -253,6 +252,79 @@ def grant_dataset_access():
             reason="internal_error",
         )
         return jsonify({"error": "Unable to grant dataset access"}), 500
+
+
+def _audit_cache_invalidation(outcome, actor="anonymous", dataset_id=None, reason=""):
+    log = logger.info if outcome == "invalidated" else logger.warning
+    log(
+        "Dataset cache invalidation outcome=%s actor=%s dataset_id=%s reason=%s",
+        outcome,
+        actor,
+        dataset_id,
+        reason,
+    )
+
+
+# Authenticated by a bearer token only, never by a cookie, so CSRF does not
+# apply; the worst a call can do is make one dataset's charts re-run.
+@api_bp.route("/invalidate-dataset-cache", methods=["POST"])
+@csrf.exempt
+def invalidate_dataset_cache():
+    """
+    Make every cached query result of one dataset unreachable, after a data
+    product run reloaded its table (SPEED-1725).
+
+    Superset builds a chart's cache key from the dataset's changed_on, so
+    moving it makes every key computed from then on differ from every key
+    cached before, in one UPDATE. That covers results cached at any time, and
+    a query that started before the reload and stores its old rows afterwards
+    stores them under the old key, which nothing reads again. The old entries
+    stay in Redis until they expire. Superset's own /api/v1/cachekey/invalidate
+    is no use here: it only knows keys recorded with
+    STORE_CACHE_KEYS_IN_METADATA_DB, and deletes them from a cache that does
+    not hold chart results. Body: {"dataset_id": <int>}.
+    """
+    identity, auth_error = _get_service_identity(
+        os.getenv("AIRFLOW_KEYCLOAK_CLIENT_ID"), _audit_cache_invalidation
+    )
+    if auth_error:
+        return auth_error
+
+    data = request.get_json(silent=True)
+    dataset_id = data.get("dataset_id") if isinstance(data, dict) else None
+    if not isinstance(data, dict) or set(data) - {"dataset_id"} or not _is_positive_int(dataset_id):
+        _audit_cache_invalidation(
+            "denied", actor=identity["actor"], reason="invalid_payload"
+        )
+        return jsonify({"error": "dataset_id must be a positive integer"}), 400
+
+    try:
+        dataset = _find_dataset(dataset_id)
+        if dataset is None:
+            _audit_cache_invalidation(
+                "denied",
+                actor=identity["actor"],
+                dataset_id=dataset_id,
+                reason="dataset_not_found",
+            )
+            return jsonify({"error": "Dataset not found"}), 404
+
+        dataset.changed_on = datetime.now()
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        _audit_cache_invalidation(
+            "failed",
+            actor=identity["actor"],
+            dataset_id=dataset_id,
+            reason="internal_error",
+        )
+        return jsonify({"error": "Unable to invalidate the dataset cache"}), 500
+
+    _audit_cache_invalidation(
+        "invalidated", actor=identity["actor"], dataset_id=dataset_id
+    )
+    return jsonify({"dataset_id": dataset_id}), 200
 
 
 MAX_INVALIDATED_USERNAMES = 500

@@ -206,6 +206,31 @@ class SupersetClient:
             raise RuntimeError("Failed to update dataset {}".format(name))
         logger.info("Dataset %s in database %s updated", name, db_name)
 
+    def invalidate_dataset_cache(self, dataset_id: int):
+        """Make every cached query result of one dataset unreachable (SPEED-1725).
+
+        Charts and native filters answer from Superset's query cache until it
+        expires, so after a product run reloaded the table viewers kept seeing
+        the previous rows. The refresh above only re-reads the columns; it
+        does not touch cached results. Superset's own invalidation API cannot
+        be used: it only knows results it recorded (off by default) and
+        deletes them from a cache that does not hold chart results, so it
+        reports success and clears nothing. The portal's custom endpoint
+        moves the dataset's changed_on instead, which is part of every cache
+        key, so nothing cached before can be served again.
+        """
+        invalidate_url = urllib.parse.urljoin(self._base_url, "/custom/invalidate-dataset-cache")
+        response = self._session.post(
+            url = invalidate_url,
+            headers = self.authorize({}),
+            json = {"dataset_id": dataset_id},
+        )
+        if response.status_code >= 400:
+            logger.error("Failed to invalidate the cache of dataset %s with status %d and message: %s",
+                         dataset_id, response.status_code, response.text)
+            raise RuntimeError("Failed to invalidate the cache of Superset dataset {}".format(dataset_id))
+        logger.info("Cache of dataset %s invalidated", dataset_id)
+
     def create_or_update_dataset(self, name: str, db_name: Union[str, int], owner_id: int) -> Tuple[int, str]:
         found = self.find_dataset(name, db_name)
         if found is None:

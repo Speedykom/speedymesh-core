@@ -1,5 +1,6 @@
-import SharedTaskLogModal from '@/common/components/TaskLogModal';
+import { useTranslation } from 'react-i18next';
 import { useGetTaskLogQuery } from '@/modules/backup/backup';
+import TaskLogModal from '@/common/components/TaskLogModal';
 
 interface TaskLogModalProps {
   dag_id: string;
@@ -9,13 +10,30 @@ interface TaskLogModalProps {
   onClose: () => void;
 }
 
-export default function TaskLogModal(props: TaskLogModalProps) {
+export default function TaskLogModalWithData({
+  dag_id,
+  dag_run_id,
+  task_id,
+  isOpen,
+  onClose,
+}: TaskLogModalProps) {
+  const { t } = useTranslation();
+  const { data, error, isLoading } = useGetTaskLogQuery({
+    dag_id,
+    dag_run_id,
+    task_id,
+  });
+
   return (
-    <SharedTaskLogModal
-      {...props}
-      useTaskLogQuery={useGetTaskLogQuery}
-      titleKey="backupRestoreExecution.logDetails"
-      errorKey="backupRestoreExecution.error"
+    <TaskLogModal
+      taskId={task_id}
+      heading={t('backupRestoreExecution.logDetails')}
+      isOpen={isOpen}
+      onClose={onClose}
+      log={data?.log}
+      isLoading={isLoading}
+      error={error}
+      errorMessage={t('backupRestoreExecution.error')}
     />
   );
 }

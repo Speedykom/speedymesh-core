@@ -1,11 +1,11 @@
-import { Dialog, Transition } from '@headlessui/react';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import punycode from 'punycode';
 import Orchestration from '../components/StepperElements/Orchestration';
 import History from '../components/StepperElements/History';
 import { DagDetails } from '../interface';
 import Tabs from '@/common/components/ui/Tabs';
+import Modal from '@/common/components/ui/Modal';
 
 export default function BackupRestoreDialog({
   isOpen,
@@ -44,56 +44,28 @@ export default function BackupRestoreDialog({
   };
 
   return (
-    <Transition appear show={isOpen} as={Fragment}>
-      <Dialog as="div" className="relative z-[10000]" onClose={closeModal}>
-        <Transition.Child
-          as={Fragment}
-          enter="ease-out duration-300"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="ease-in duration-200"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
-        >
-          <div className="fixed inset-0 bg-black/25" />
-        </Transition.Child>
-
-        <div className="fixed inset-0 overflow-y-auto">
-          <div className="flex min-h-full items-center justify-center p-4 text-center">
-            <Transition.Child
-              as={Fragment}
-              enter="ease-out duration-300"
-              enterFrom="opacity-0 scale-95"
-              enterTo="opacity-100 scale-100"
-              leave="ease-in duration-200"
-              leaveFrom="opacity-100 scale-100"
-              leaveTo="opacity-0 scale-95"
-            >
-              <Dialog.Panel className="w-full max-w-7xl transform overflow-hidden rounded-md bg-white p-6 text-left align-middle shadow-xl transition-all">
-                <h1 className="text-4xl text-center my-4 text-[#4B4B4B] font-semibold">
-                  {t('backupRestoreDialog.chainText')} {backupName}
-                </h1>
-                <Tabs
-                  tabs={[
-                    {
-                      key: 'orchestration',
-                      label: t('backupRestoreDialog.orchestration'),
-                    },
-                    {
-                      key: 'history',
-                      label: t('backupRestoreDialog.history'),
-                    },
-                  ]}
-                  activeKey={activeTab}
-                  onChange={setActiveTab}
-                  className="mt-4 mb-0"
-                />
-                <div className="pt-4">{renderTabContent()}</div>
-              </Dialog.Panel>
-            </Transition.Child>
-          </div>
-        </div>
-      </Dialog>
-    </Transition>
+    <Modal
+      isOpen={isOpen}
+      onClose={closeModal}
+      size="wide"
+      title={`${t('backupRestoreDialog.chainText')} ${backupName}`}
+    >
+      <Tabs
+        tabs={[
+          {
+            key: 'orchestration',
+            label: t('backupRestoreDialog.orchestration'),
+          },
+          {
+            key: 'history',
+            label: t('backupRestoreDialog.history'),
+          },
+        ]}
+        activeKey={activeTab}
+        onChange={setActiveTab}
+        className="mb-0"
+      />
+      <div className="pt-4">{renderTabContent()}</div>
+    </Modal>
   );
 }

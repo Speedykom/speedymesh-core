@@ -1,29 +1,23 @@
-import React, { useCallback, useState, Fragment } from 'react';
-import { Dialog, Transition } from '@headlessui/react';
+import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { X, Copy, CheckCheck, Terminal } from 'lucide-react';
+import { Copy, CheckCheck, Terminal } from 'lucide-react';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import Button from '@/common/components/ui/Button';
+import Modal from '@/common/components/ui/Modal';
 
-/** Arguments every task-log query hook takes. */
-export interface TaskLogQueryArgs {
-  dag_id: string;
-  dag_run_id: string;
-  task_id: string;
-}
-
-export type UseTaskLogQuery = (args: TaskLogQueryArgs) => {
-  data?: { log: string };
-  error?: unknown;
-  isLoading: boolean;
-};
-
-interface TaskLogModalProps extends TaskLogQueryArgs {
+interface TaskLogModalProps {
+  /** The task whose log is shown. It is the title of the popup. */
+  taskId: string;
+  /** The small line under the title that says what the log is, e.g. "Log details for". */
+  heading: string;
   isOpen: boolean;
   onClose: () => void;
-  useTaskLogQuery: UseTaskLogQuery;
-  titleKey: string;
-  errorKey: string;
+  /** The log text, once it has loaded. */
+  log?: string;
+  isLoading?: boolean;
+  error?: unknown;
+  /** Shown when the log could not be loaded. */
+  errorMessage: string;
 }
 
 const LEVEL_CLASS: Record<string, string> = {
@@ -83,134 +77,77 @@ function HighlightedLog({ log }: { log: string }) {
   );
 }
 
+/**
+ * One popup for an Airflow task log, used by the process history and the
+ * backup history. The caller loads the log; this only shows it, so the two
+ * places cannot drift apart again.
+ */
 export default function TaskLogModal({
-  dag_id,
-  dag_run_id,
-  task_id,
+  taskId,
+  heading,
   isOpen,
   onClose,
-  useTaskLogQuery,
-  titleKey,
-  errorKey,
+  log,
+  isLoading,
+  error,
+  errorMessage,
 }: TaskLogModalProps) {
   const { t } = useTranslation();
-  const { data, error, isLoading } = useTaskLogQuery({
-    dag_id,
-    dag_run_id,
-    task_id,
-  });
   const [copied, setCopied] = useState(false);
 
   const handleCopy = useCallback(() => {
-    if (data?.log) {
-      navigator.clipboard.writeText(data.log);
+    if (log) {
+      navigator.clipboard.writeText(log);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
-  }, [data?.log]);
+  }, [log]);
 
   return (
-    <Transition appear show={isOpen} as={Fragment}>
-      <Dialog as="div" className="relative z-[10000]" onClose={onClose}>
-        <Transition.Child
-          as={Fragment}
-          enter="ease-out duration-200"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="ease-in duration-150"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
-        >
-          <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
-            aria-hidden="true"
-          />
-        </Transition.Child>
-
-        <div className="fixed inset-0 overflow-y-auto">
-          <div className="flex min-h-full items-center justify-center p-4">
-            <Transition.Child
-              as={Fragment}
-              enter="ease-out duration-200"
-              enterFrom="opacity-0 scale-95"
-              enterTo="opacity-100 scale-100"
-              leave="ease-in duration-150"
-              leaveFrom="opacity-100 scale-100"
-              leaveTo="opacity-0 scale-95"
-            >
-              <Dialog.Panel className="w-full max-w-5xl rounded-xl bg-white shadow-2xl overflow-hidden border border-gray-100 transition-all">
-                {/* Header */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-primary/10 rounded-lg">
-                      <Terminal className="h-4 w-4 text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest">
-                        {t(titleKey)}
-                      </p>
-                      <Dialog.Title className="text-sm font-semibold text-gray-900 mt-0.5">
-                        {task_id}
-                      </Dialog.Title>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {data?.log && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        icon={copied ? CheckCheck : Copy}
-                        onClick={handleCopy}
-                      >
-                        {copied ? 'Copied!' : 'Copy'}
-                      </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      icon={X}
-                      onClick={onClose}
-                      aria-label="Close"
-                    />
-                  </div>
-                </div>
-
-                <div className="px-5 pt-4 pb-2 bg-gray-50">
-                  {isLoading && (
-                    <div className="flex items-center justify-center h-40">
-                      <PageLoader />
-                    </div>
-                  )}
-                  {Boolean(error) && (
-                    <div className="flex items-center justify-center h-40 text-sm text-red-500">
-                      {t(errorKey)}
-                    </div>
-                  )}
-                  {data?.log && (
-                    <div className="rounded-lg bg-white border border-gray-200 overflow-auto max-h-[62vh] min-h-[200px] p-4">
-                      <HighlightedLog log={data.log} />
-                    </div>
-                  )}
-                </div>
-
-                {data?.log && (
-                  <div className="px-6 py-1.5 bg-gray-50">
-                    <span className="text-[10px] text-gray-400 font-mono">
-                      {data.log.split('\n').length} lines
-                    </span>
-                  </div>
-                )}
-
-                <div className="flex justify-end px-6 py-4 border-t border-gray-100 bg-white">
-                  <Button variant="primary" onClick={onClose}>
-                    {t('buttons.close')}
-                  </Button>
-                </div>
-              </Dialog.Panel>
-            </Transition.Child>
-          </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="wide"
+      title={taskId}
+      subtitle={heading}
+      icon={
+        <div className="p-2 bg-primary/10 rounded-lg">
+          <Terminal className="h-4 w-4 text-primary" />
         </div>
-      </Dialog>
-    </Transition>
+      }
+      headerExtra={
+        log ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={copied ? CheckCheck : Copy}
+            onClick={handleCopy}
+          >
+            {copied ? t('common.copied') : t('common.copy')}
+          </Button>
+        ) : undefined
+      }
+    >
+      {isLoading && (
+        <div className="flex items-center justify-center h-40">
+          <PageLoader />
+        </div>
+      )}
+      {!!error && (
+        <div className="flex items-center justify-center h-40 text-sm text-red-500">
+          {errorMessage}
+        </div>
+      )}
+      {log && (
+        <>
+          <div className="rounded-lg bg-white border border-gray-200 overflow-auto max-h-[62vh] min-h-[200px] p-4">
+            <HighlightedLog log={log} />
+          </div>
+          <p className="mt-2 text-[10px] text-gray-400 font-mono">
+            {t('common.linesCount', { count: log.split('\n').length })}
+          </p>
+        </>
+      )}
+    </Modal>
   );
 }

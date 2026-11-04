@@ -16,6 +16,7 @@ from channels.routing import ProtocolTypeRouter, URLRouter
 from channels.security.websocket import AllowedHostsOriginValidator
 from django.conf import settings
 from django.core.asgi import get_asgi_application
+from django.core.exceptions import ImproperlyConfigured
 
 django_asgi_app = get_asgi_application()
 
@@ -23,9 +24,12 @@ django_asgi_app = get_asgi_application()
 # before routing pulls in consumers that touch models.
 from core.routing import websocket_urlpatterns  # noqa: E402
 
-if settings.DEBUG:
+if os.getenv("BACKEND_DEBUGPY") == "1":
+    if not settings.DEBUG:
+        raise ImproperlyConfigured("BACKEND_DEBUGPY requires DEBUG=True")
     import debugpy
 
+    # This listener has no authentication; enable it only on a developer laptop.
     debugpy.listen(("0.0.0.0", 5678))
 
 application = ProtocolTypeRouter(

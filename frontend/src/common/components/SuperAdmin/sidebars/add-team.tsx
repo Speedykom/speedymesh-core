@@ -180,6 +180,7 @@ export default function CreateTeamModal({
             variant="primary"
             size="lg"
             onClick={handleSubmit}
+            data-testid="create-team-submit-button"
             disabled={
               isLoading ||
               isSendingInvite ||

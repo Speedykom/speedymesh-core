@@ -676,7 +676,7 @@ function InviteUserModal({
 
         {/* Team selector (org_admin → team_admin) */}
         {showTeamSelectorForAdmin && (
-          <div>
+          <div data-testid="invite-team-selector">
             <div className="flex items-center justify-between mb-1.5">
               <label className="block text-[13.5px] font-medium text-gray-700">
                 {t('usersView.inviteModal.teamLabel')}{' '}

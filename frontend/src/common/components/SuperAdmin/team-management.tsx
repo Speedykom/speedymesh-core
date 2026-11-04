@@ -6,6 +6,7 @@ import {
   type FilterSection,
 } from '@/common/components/ui/FilterPanel';
 import { useTranslation } from 'react-i18next';
+import { useSelector } from 'react-redux';
 import { Edit3, Trash2, Users } from 'lucide-react';
 
 const PAGE_SIZE = 10;
@@ -19,6 +20,10 @@ import Pagination from '@/common/components/ui/Pagination';
 import { usePermission } from '@/common/hooks/use-permission';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import Button from '@/common/components/ui/Button';
+import {
+  selectTourFilterOpenRequest,
+  selectTourModalRequest,
+} from '@/common/redux/TourSlice';
 
 type TeamRow = OrganizationResponse['teams'][number];
 
@@ -63,6 +68,11 @@ export default function TeamManagement({
   const [teamId, setTeamId] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  // The guided tour opens the create-team popup and the filter panel itself,
+  // so it can point at the real fields.
+  const tourWantsCreateTeam =
+    useSelector(selectTourModalRequest) === 'create-team';
+  const tourWantsFilterOpen = useSelector(selectTourFilterOpenRequest);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -368,8 +378,13 @@ export default function TeamManagement({
       />
 
       <CreateTeamModal
-        isOpen={createModalOpen}
-        onClose={() => setCreateModalOpen(false)}
+        isOpen={createModalOpen || tourWantsCreateTeam}
+        onClose={() => {
+          // The tour opened this itself and drives when it closes: ignore a
+          // manual close (X, backdrop, Escape) while it is asking for it.
+          if (tourWantsCreateTeam) return;
+          setCreateModalOpen(false);
+        }}
         organization_name={organization_name}
       />
 
@@ -389,6 +404,7 @@ export default function TeamManagement({
               icon={Users}
               onClick={() => setCreateModalOpen(true)}
               className="flex-1 sm:flex-none"
+              data-testid="create-team-button"
             >
               {t('teamsPage.createTeamBtn')}
             </Button>
@@ -403,55 +419,59 @@ export default function TeamManagement({
             }}
             label={t('teamsPage.filters')}
             clearLabel={t('buttons.clear')}
+            testId="teams-filter"
+            forceOpen={tourWantsFilterOpen}
           />
         </div>
       </div>
 
-      {isLoading ? (
-        <div className="bg-white rounded-[16px] border border-tremor-border min-h-[200px] flex items-center justify-center">
-          <PageLoader />
-        </div>
-      ) : filteredTeams.length === 0 && (search || hasActiveFilters) ? (
-        <EmptyState
-          icon={Users}
-          title={
-            search
-              ? t('teamsPage.table.noSearchResults', { query: search })
-              : t('teamsPage.table.noResults')
-          }
-          description={t('teamsPage.table.noResultsDescription')}
-        />
-      ) : !isLoading && teams.length === 0 ? (
-        <EmptyState
-          icon={Users}
-          title={
-            canCreateTeam
-              ? t('teamsPage.emptyState.noTeamYet')
-              : t('teamsPage.emptyState.noTeamsReadOnlyTitle')
-          }
-          description={
-            canCreateTeam
-              ? t('teamsPage.emptyState.description')
-              : t('teamsPage.emptyState.noTeamsReadOnlyDescription')
-          }
-        />
-      ) : (
-        <EntityTable<TeamRow>
-          columns={tableColumns}
-          rows={pagedTeams}
-          rowKey={(item) => item.id}
-          minWidthClass={hasExtraColumns ? 'min-w-[980px]' : 'min-w-[820px]'}
-          footer={
-            <Pagination
-              currentPage={currentPage}
-              totalItems={filteredTeams.length}
-              pageSize={PAGE_SIZE}
-              onPageChange={setCurrentPage}
-              className="px-4 py-3 border-t border-gray-100"
-            />
-          }
-        />
-      )}
+      <div data-testid="teams-table">
+        {isLoading ? (
+          <div className="bg-white rounded-[16px] border border-tremor-border min-h-[200px] flex items-center justify-center">
+            <PageLoader />
+          </div>
+        ) : filteredTeams.length === 0 && (search || hasActiveFilters) ? (
+          <EmptyState
+            icon={Users}
+            title={
+              search
+                ? t('teamsPage.table.noSearchResults', { query: search })
+                : t('teamsPage.table.noResults')
+            }
+            description={t('teamsPage.table.noResultsDescription')}
+          />
+        ) : !isLoading && teams.length === 0 ? (
+          <EmptyState
+            icon={Users}
+            title={
+              canCreateTeam
+                ? t('teamsPage.emptyState.noTeamYet')
+                : t('teamsPage.emptyState.noTeamsReadOnlyTitle')
+            }
+            description={
+              canCreateTeam
+                ? t('teamsPage.emptyState.description')
+                : t('teamsPage.emptyState.noTeamsReadOnlyDescription')
+            }
+          />
+        ) : (
+          <EntityTable<TeamRow>
+            columns={tableColumns}
+            rows={pagedTeams}
+            rowKey={(item) => item.id}
+            minWidthClass={hasExtraColumns ? 'min-w-[980px]' : 'min-w-[820px]'}
+            footer={
+              <Pagination
+                currentPage={currentPage}
+                totalItems={filteredTeams.length}
+                pageSize={PAGE_SIZE}
+                onPageChange={setCurrentPage}
+                className="px-4 py-3 border-t border-gray-100"
+              />
+            }
+          />
+        )}
+      </div>
       {belowTable}
     </div>
   );

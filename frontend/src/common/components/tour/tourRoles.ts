@@ -7,6 +7,7 @@ import type {
   TourTask,
 } from '@/common/redux/TourSlice';
 import { SUPER_ADMIN_TOUR } from './superAdminTour';
+import { ORG_ADMIN_TOUR } from './orgAdminTour';
 
 type IconComponent = ComponentType<{ className?: string }>;
 
@@ -89,13 +90,19 @@ export type RoleTour = {
   interactiveStepData: (
     t: TFunction
   ) => Partial<Record<TourTask, Record<number, InteractiveStepData>>>;
+  /** Whether the question box (the tour assistant) knows this tour's steps. A
+   * tour whose steps the assistant does not know has no question box. */
+  assistant: boolean;
   suggestions: TourSuggestion[];
+  /** Texts of the guide window that depend on what the tour covers. */
+  guide: { fullTourDescriptionKey: string; thisPageUnavailableKey: string };
   completion: TourCompletion;
 };
 
 /** The tours that exist, by realm role. A role that is not here has none. */
 const TOURS: Record<string, RoleTour> = {
   [SUPER_ADMIN_TOUR.role]: SUPER_ADMIN_TOUR,
+  [ORG_ADMIN_TOUR.role]: ORG_ADMIN_TOUR,
 };
 
 /** The tour of a role, or null when that role has no tour. */

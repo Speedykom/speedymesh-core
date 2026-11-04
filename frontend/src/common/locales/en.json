@@ -5363,6 +5363,105 @@
       }
     }
   },
+  "orgAdminTour": {
+    "kpis": {
+      "title": "Your organization at a glance",
+      "content": "These cards show how many teams your organization has, its active members, the invitations still waiting for an answer, and how many team admins you have appointed — updated in real time."
+    },
+    "growthChart": {
+      "title": "See your organization grow",
+      "content": "This chart follows your teams, members and pending invitations month by month, so you can spot trends early."
+    },
+    "recentActivity": {
+      "title": "Keep an eye on recent activity",
+      "content": "This feed shows the latest actions in your organization, so you always know what just happened."
+    },
+    "accounts": {
+      "title": "Manage the people in your organization",
+      "content": "Invite team admins and follow your invitations from here. Let's take a look inside."
+    },
+    "inviteUser": {
+      "title": "Invite a team admin",
+      "content": "This is where you'd invite someone by email to lead one of your teams. Let's open it and take a look."
+    },
+    "inviteEmail": {
+      "title": "Enter their email",
+      "content": "Type the person's email address here. They'll receive an invitation link to join."
+    },
+    "inviteMessage": {
+      "title": "Add a personal note (optional)",
+      "content": "Anything you type here is included in the invitation email, up to 300 characters — useful for a bit of context or a welcome message."
+    },
+    "inviteLanguage": {
+      "title": "Choose the invitation language",
+      "content": "Pick English or French — the invitation email and the account's initial language will match whichever you choose."
+    },
+    "inviteTeamSelector": {
+      "title": "Choose their team (optional)",
+      "content": "Pick a team that has no admin yet, or create a new team for them on the spot. You can also leave this empty and give them a team later."
+    },
+    "inviteSend": {
+      "title": "Send the invitation",
+      "content": "Once everything looks right, this sends the invitation. They'll show up under Pending Invitations until they accept."
+    },
+    "accountsTable": {
+      "title": "Browse your team admins",
+      "content": "Every team admin of your organization is listed here, with their team and status."
+    },
+    "accountsFilters": {
+      "title": "Filter the list",
+      "content": "Use the Filters button to narrow the list down to active or inactive accounts when you're looking for something specific."
+    },
+    "pendingInvitations": {
+      "title": "Track pending invitations",
+      "content": "We've switched you to this tab. Invitations you've sent but that haven't been accepted yet live here, so you can follow up if needed."
+    },
+    "pendingInvitationsTable": {
+      "title": "Manage an invitation",
+      "content": "Each row shows who was invited, by whom, and when — resend it if it's about to expire, or cancel it if it's no longer needed."
+    },
+    "teams": {
+      "title": "Manage your teams",
+      "content": "Create teams and choose who leads them. Let's take a look inside."
+    },
+    "createTeam": {
+      "title": "Create a new team",
+      "content": "This is where you'd set up a new team in your organization. Let's open it and take a look."
+    },
+    "createTeamName": {
+      "title": "Name the team",
+      "content": "Give the team a name of at least 3 characters. You can choose its admin right away or later."
+    },
+    "createTeamAdminSelector": {
+      "title": "Choose its admin",
+      "content": "Select an existing user who has no team yet, or invite a new one by email — either way, they'll manage this team's members."
+    },
+    "createTeamSubmit": {
+      "title": "Create it",
+      "content": "Once the name and the admin look right, this creates the team."
+    },
+    "teamsTable": {
+      "title": "Browse your teams",
+      "content": "Every team of your organization is listed here, with its status, its admin and its members."
+    },
+    "teamsFilters": {
+      "title": "Filter the list",
+      "content": "Use the Filters button to narrow the list down by status or by how many members a team has."
+    },
+    "completion": {
+      "title": "You're all set!",
+      "subtitle": "You've seen the full tour — here's a quick recap.",
+      "recapDashboard": "Dashboard: your organization at a glance",
+      "recapAccounts": "Accounts: invite team admins and follow your invitations",
+      "recapTeams": "Teams: create teams and choose who leads them",
+      "inviteFirstAdmin": "Invite your first team admin",
+      "done": "Got it"
+    },
+    "guide": {
+      "fullTourDescription": "See the whole flow: dashboard, accounts, then teams.",
+      "thisPageUnavailable": "No tour is available for this page — try the dashboard, accounts, or teams page."
+    }
+  },
   "superAdminTour": {
     "kpis": {
       "title": "Track your platform at a glance",
@@ -5499,6 +5598,7 @@
   "tourGuide": {
     "title": "Guide",
     "subtitle": "Ask how to do something, or take a tour of the product.",
+    "subtitleTourOnly": "Take a tour of the product.",
     "thisPage": "This page",
     "thisPageDescription": "Just walk through the page you're on right now.",
     "thisPageUnavailable": "No tour is available for this page — try the dashboard, accounts, or organizations page.",

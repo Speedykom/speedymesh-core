@@ -1,9 +1,13 @@
 import { createSlice } from '@reduxjs/toolkit';
 
-export type TourGroup = 'dashboard' | 'accounts' | 'organizations';
+export type TourGroup = 'dashboard' | 'accounts' | 'organizations' | 'teams';
 
 /** Which real, page-owned modal (if any) the tour currently wants open. */
-export type TourModalRequest = 'invite-user' | 'create-org' | null;
+export type TourModalRequest =
+  | 'invite-user'
+  | 'create-org'
+  | 'create-team'
+  | null;
 
 /** Which tab (if any) the tour wants the host page switched to, e.g. Accounts' 'pendingInvitations'. */
 export type TourTabRequest = string | null;

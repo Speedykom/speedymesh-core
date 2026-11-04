@@ -58,6 +58,7 @@ export function TeamFormFields({
             value={teamName}
             onChange={(e) => onTeamNameChange(e.target.value)}
             placeholder={t('createTeamModal.teamNamePlaceholder')}
+            data-testid="team-name-input"
             aria-invalid={!!teamNameError}
             aria-describedby={teamNameError ? 'team-name-error' : undefined}
             inputClassName={
@@ -102,24 +103,26 @@ export function TeamFormFields({
       ) : null}
 
       {/* Admin assignment */}
-      <AdminSelector
-        variant="team"
-        label={
-          currentAdmin
-            ? t('editTeamSidebar.changeAdminLabel')
-            : t('createTeamModal.selectAdminLabel')
-        }
-        required={!currentAdmin}
-        onChange={onAdminChange}
-        emailError={emailError}
-        currentAdminId={currentAdmin?.id}
-        excludeTeamId={excludeTeamId}
-        onlyUnassigned={onlyUnassigned}
-        showPendingBanner={showPendingBanner}
-        pendingBannerTitle={pendingBannerTitle}
-        pendingBannerDesc={pendingBannerDesc}
-        inviteNote={inviteNote}
-      />
+      <div data-testid="team-admin-selector">
+        <AdminSelector
+          variant="team"
+          label={
+            currentAdmin
+              ? t('editTeamSidebar.changeAdminLabel')
+              : t('createTeamModal.selectAdminLabel')
+          }
+          required={!currentAdmin}
+          onChange={onAdminChange}
+          emailError={emailError}
+          currentAdminId={currentAdmin?.id}
+          excludeTeamId={excludeTeamId}
+          onlyUnassigned={onlyUnassigned}
+          showPendingBanner={showPendingBanner}
+          pendingBannerTitle={pendingBannerTitle}
+          pendingBannerDesc={pendingBannerDesc}
+          inviteNote={inviteNote}
+        />
+      </div>
     </div>
   );
 }

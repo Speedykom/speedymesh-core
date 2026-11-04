@@ -158,85 +158,97 @@ const TourGuideModal: React.FC<TourGuideModalProps> = ({ isOpen, onClose }) => {
       isOpen={isOpen}
       onClose={handleClose}
       title={t('tourGuide.title')}
-      subtitle={t('tourGuide.subtitle')}
+      subtitle={
+        tour.assistant
+          ? t('tourGuide.subtitle')
+          : t('tourGuide.subtitleTourOnly')
+      }
       maxWidth="520px"
     >
       <div className="flex flex-col gap-5">
-        <section className="flex flex-col gap-3">
-          <form onSubmit={handleSubmit} className="relative">
-            <MessageCircleQuestion className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <input
-              type="text"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder={t('tourGuide.placeholder')}
-              disabled={isLoading}
-              autoFocus
-              data-testid="tour-assistant-input"
-              className="w-full h-11 pl-10 pr-12 rounded-xl border border-gray-200 text-sm text-gray-900 placeholder-gray-400 bg-white outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors disabled:opacity-50"
-            />
-            <button
-              type="submit"
-              disabled={!question.trim() || isLoading}
-              aria-label={t('tourGuide.ask')}
-              data-testid="tour-assistant-submit"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 h-8 w-8 rounded-lg bg-primary text-white flex items-center justify-center transition-opacity hover:opacity-90 disabled:opacity-30 disabled:cursor-not-allowed"
-            >
-              {isLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Send className="h-4 w-4" />
-              )}
-            </button>
-          </form>
-
-          {reply ? (
-            <div
-              data-testid="tour-assistant-reply"
-              aria-live="polite"
-              className="flex items-center justify-between gap-3 rounded-xl bg-primary/5 px-4 py-3"
-            >
-              <p className="text-[13.5px] text-gray-700 leading-5">{reply}</p>
-              {pendingMatch && (
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  onClick={handleShowMe}
-                  data-testid="tour-assistant-show-me"
-                  className="shrink-0"
-                >
-                  {t('tourGuide.showMe')}
-                </Button>
-              )}
-            </div>
-          ) : null}
-
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[12px] text-gray-400">
-              {noMatch
-                ? t('tourGuide.noMatchSuggestions')
-                : t('tourGuide.suggestionsLabel')}
-            </span>
-            {tour.suggestions.map((suggestion) => (
-              <button
-                key={suggestion.labelKey}
-                type="button"
+        {tour.assistant && (
+          <section className="flex flex-col gap-3">
+            <form onSubmit={handleSubmit} className="relative">
+              <MessageCircleQuestion className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <input
+                type="text"
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                placeholder={t('tourGuide.placeholder')}
                 disabled={isLoading}
-                onClick={() => handleSuggestion(suggestion)}
-                data-testid={`tour-suggestion-${suggestion.labelKey}`}
-                className="px-2.5 py-1 rounded-full bg-gray-100 text-[12px] text-gray-600 transition-colors hover:bg-primary/10 hover:text-primary disabled:opacity-50"
+                autoFocus
+                data-testid="tour-assistant-input"
+                className="w-full h-11 pl-10 pr-12 rounded-xl border border-gray-200 text-sm text-gray-900 placeholder-gray-400 bg-white outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors disabled:opacity-50"
+              />
+              <button
+                type="submit"
+                disabled={!question.trim() || isLoading}
+                aria-label={t('tourGuide.ask')}
+                data-testid="tour-assistant-submit"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 h-8 w-8 rounded-lg bg-primary text-white flex items-center justify-center transition-opacity hover:opacity-90 disabled:opacity-30 disabled:cursor-not-allowed"
               >
-                {t(`tourGuide.suggestions.${suggestion.labelKey}`)}
+                {isLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
               </button>
-            ))}
-          </div>
-        </section>
+            </form>
 
-        <section className="flex flex-col gap-2 border-t border-gray-100 pt-4">
-          <p className="text-[12px] font-medium uppercase tracking-wide text-gray-400">
-            {t('tourGuide.or')}
-          </p>
+            {reply ? (
+              <div
+                data-testid="tour-assistant-reply"
+                aria-live="polite"
+                className="flex items-center justify-between gap-3 rounded-xl bg-primary/5 px-4 py-3"
+              >
+                <p className="text-[13.5px] text-gray-700 leading-5">{reply}</p>
+                {pendingMatch && (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={handleShowMe}
+                    data-testid="tour-assistant-show-me"
+                    className="shrink-0"
+                  >
+                    {t('tourGuide.showMe')}
+                  </Button>
+                )}
+              </div>
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[12px] text-gray-400">
+                {noMatch
+                  ? t('tourGuide.noMatchSuggestions')
+                  : t('tourGuide.suggestionsLabel')}
+              </span>
+              {tour.suggestions.map((suggestion) => (
+                <button
+                  key={suggestion.labelKey}
+                  type="button"
+                  disabled={isLoading}
+                  onClick={() => handleSuggestion(suggestion)}
+                  data-testid={`tour-suggestion-${suggestion.labelKey}`}
+                  className="px-2.5 py-1 rounded-full bg-gray-100 text-[12px] text-gray-600 transition-colors hover:bg-primary/10 hover:text-primary disabled:opacity-50"
+                >
+                  {t(`tourGuide.suggestions.${suggestion.labelKey}`)}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section
+          className={`flex flex-col gap-2 ${
+            tour.assistant ? 'border-t border-gray-100 pt-4' : ''
+          }`}
+        >
+          {tour.assistant && (
+            <p className="text-[12px] font-medium uppercase tracking-wide text-gray-400">
+              {t('tourGuide.or')}
+            </p>
+          )}
           <button
             type="button"
             data-testid="tour-scope-this-page"
@@ -254,7 +266,7 @@ const TourGuideModal: React.FC<TourGuideModalProps> = ({ isOpen, onClose }) => {
               <span className="block text-[12px] text-gray-500 leading-4">
                 {currentGroup
                   ? t('tourGuide.thisPageDescription')
-                  : t('tourGuide.thisPageUnavailable')}
+                  : t(tour.guide.thisPageUnavailableKey)}
               </span>
             </span>
           </button>
@@ -272,7 +284,7 @@ const TourGuideModal: React.FC<TourGuideModalProps> = ({ isOpen, onClose }) => {
                 {t('tourGuide.fullTour')}
               </span>
               <span className="block text-[12px] text-gray-500 leading-4">
-                {t('tourGuide.fullTourDescription')}
+                {t(tour.guide.fullTourDescriptionKey)}
               </span>
             </span>
           </button>

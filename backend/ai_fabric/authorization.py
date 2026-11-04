@@ -61,7 +61,7 @@ def authorize_batch(
                 "name": by_id[product_id].name,
                 "organization": datalens_organization_context(by_id[product_id]),
                 "access_scope": scopes[product_id],
-                "data_contract": data_product_contract_context(by_id[product_id]),
+                "data_contract": data_product_contract_context(by_id[product_id], product_scopes=scopes),
             }
             for product_id in product_ids
         ],

@@ -1566,7 +1566,9 @@ class DataProductViewSet(ViewSet):
                 stat=stat,
                 expires_at=expires_at,
                 access_scope=access_scope,
-                data_contract=data_product_contract_context(dp),
+                data_contract=data_product_contract_context(
+                    dp, product_scopes={permission.id: permission.scopes for permission in permissions}
+                ),
             )
 
             secret = _get_datalens_session_secret()

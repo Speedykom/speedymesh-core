@@ -61,7 +61,9 @@ def build_workspace_catalogue(*, subject: str, page: int, page_size: int, search
                 "name": product.name,
                 "organization": datalens_organization_context(product),
                 "access_scope": scopes[str(product.id)],
-                "data_contract": data_product_contract_context(product),
+                "data_contract": data_product_contract_context(
+                    product, product_scopes={pid: [scopes[pid]] for pid in scopes}
+                ),
             }
             for product in window
         ],

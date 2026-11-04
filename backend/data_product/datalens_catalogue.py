@@ -19,6 +19,7 @@ from core.keycloak_impersonation import (
     unverified_token_subject,
 )
 from data_contract.models import DataContract
+from data_contract.visibility import contract_owner_id
 from utils.keycloak_auth import DataProductScope, get_keycloak_admin, get_keycloak_openid
 from utils.minio import client
 
@@ -353,7 +354,15 @@ def datalens_organization_context(data_product: DataProduct) -> dict[str, str]:
     return {"id": organization_name, "name": organization_name}
 
 
-def data_product_contract_context(data_product: DataProduct) -> dict[str, Any]:
+def data_product_contract_context(
+    data_product: DataProduct, *, product_scopes: dict[str, str | list[str]] | None = None
+) -> dict[str, Any]:
+    """The contract a product exposes through a DataLens catalogue entry.
+
+    Only contracts the caller may read are attached. A reader of a product gets
+    the contract behind the ports it can consume; everyone else sees nothing.
+    """
+    product_scopes = product_scopes or {}
     for output_port in data_product.output_ports or []:
         if not isinstance(output_port, dict):
             continue
@@ -366,6 +375,8 @@ def data_product_contract_context(data_product: DataProduct) -> dict[str, Any]:
             logger.warning("Data product %s references invalid data contract %s", data_product.id, contract_id)
             continue
         if contract is None:
+            continue
+        if not _contract_is_readable(contract, data_product=data_product, product_scopes=product_scopes):
             continue
         created_at = getattr(contract, "contractCreatedTs", None)
         return {
@@ -381,6 +392,42 @@ def data_product_contract_context(data_product: DataProduct) -> dict[str, Any]:
             "created_at": created_at.isoformat() if created_at else None,
         }
     return {}
+
+
+def _contract_is_readable(
+    contract: DataContract,
+    *,
+    data_product: DataProduct,
+    product_scopes: dict[str, str | list[str]],
+) -> bool:
+    """Whether the DataLens caller may read this contract.
+
+    The product owner may read the contract in any status. Other callers may
+    read only active contracts through a product they may consume.
+    """
+    if not product_scopes:
+        return False
+
+    owner_id = contract_owner_id(contract)
+    if not owner_id:
+        return False
+    scopes = product_scopes.get(str(data_product.id))
+    if scopes is None:
+        return False
+    normalized = set()
+    for scope in [scopes] if isinstance(scopes, str) else scopes:
+        if isinstance(scope, DataProductScope):
+            normalized.add(scope)
+            continue
+        try:
+            normalized.add(DataProductScope(str(scope).strip().lower()))
+        except ValueError:
+            continue
+    if not normalized & {DataProductScope.OWN, DataProductScope.EDIT, DataProductScope.CONSUME}:
+        return False
+    if str(owner_id).lower() != str(data_product.owner_id).lower():
+        return False
+    return contract.status == "active" or DataProductScope.OWN in normalized
 
 
 def data_product_object_key(data_product: DataProduct) -> str:
@@ -454,22 +501,23 @@ def build_datalens_product_catalogue(
 
         last_modified = getattr(stat, "last_modified", None)
         organization_name = str(data_product.organization or "")
-        catalogue.append(
-            {
-                "id": str(data_product.id),
-                "name": data_product.name,
-                "table_name": data_product.name,
-                "source_url": source_url,
-                "access_scope": access_scope,
-                "organization": {
-                    "id": organization_name,
-                    "name": organization_name,
-                },
-                "object_key": object_key,
-                "source_object_key": object_key,
-                "size": stat.size,
-                "last_modified": last_modified.isoformat() if last_modified else None,
-                "data_contract": data_product_contract_context(data_product),
-            }
-        )
+        entry = {
+            "id": str(data_product.id),
+            "name": data_product.name,
+            "table_name": data_product.name,
+            "source_url": source_url,
+            "access_scope": access_scope,
+            "organization": {
+                "id": organization_name,
+                "name": organization_name,
+            },
+            "object_key": object_key,
+            "source_object_key": object_key,
+            "size": stat.size,
+            "last_modified": last_modified.isoformat() if last_modified else None,
+        }
+        data_contract = data_product_contract_context(data_product, product_scopes=permissions)
+        if data_contract:
+            entry["data_contract"] = data_contract
+        catalogue.append(entry)
     return catalogue

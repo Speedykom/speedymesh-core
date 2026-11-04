@@ -12,9 +12,10 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from data_contract.visibility import contract_access
 from data_product.models import DataProduct
 from search import superset
-from utils.keycloak_auth import DataProductScope, user_has_dp_permission
+from utils.keycloak_auth import DataProductScope, get_user_dp_permissions, user_has_dp_permission
 
 from .datahub_client import DataHubNotConfigured
 from .graph import LineageGraphBuilder, Viewer
@@ -147,6 +148,7 @@ class _BaseLineageView(APIView):
     def _respond(self, request, data_product):
         if not user_has_dp_permission(request, data_product.id, DataProductScope.VIEW):
             return Response({"message": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
+        readable_contracts = contract_access(request)
         try:
             document = LineageService().build_for_data_product(data_product)
         except DataHubNotConfigured as exc:
@@ -155,8 +157,41 @@ class _BaseLineageView(APIView):
                 {"error": "DataHub GMS is not configured (DATAHUB_BASE_URL_GMS / DATAHUB_TOKEN_GMS missing)."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
-        document["graph"] = LineageGraphBuilder(viewer=viewer_of(request)).build(data_product, document)
+        # Resolve the caller's product scopes once, up front, so every consumer of
+        # the graph answers the same way and the per-node detail can be stripped
+        # for a caller that cannot consume this product.
+        consumer_scopes = {DataProductScope.OWN, DataProductScope.EDIT, DataProductScope.CONSUME}
+        may_consume = any(
+            str(permission.id).lower() == str(data_product.id).lower() and (consumer_scopes & set(permission.scopes))
+            for permission in get_user_dp_permissions(request, data_product.id)
+        )
+        viewer = viewer_of(request)
+        viewer.may_read_contract = lambda contract: str(contract.id) in readable_contracts
+        document["graph"] = LineageGraphBuilder(viewer=viewer).build(data_product, document)
+        if not may_consume:
+            self._mask_lineage_nodes(document)
         return Response(document, status=status.HTTP_200_OK)
+
+    def _mask_lineage_nodes(self, document):
+        """Strip DataHub-derived detail for a caller who can only view this product.
+
+        Mirrors the validation view's VIEW-vs-consumable split: the topology
+        (flow, edges, product data_pipeline, team, description) survives, but every
+        node loses its technical.schema and the Hop step loses its parsed detail.
+        """
+        for node_list in (document.get("lineage", {}).get("nodes", []), document.get("graph", {}).get("nodes", [])):
+            for node in node_list:
+                technical = node.get("technical")
+                if technical is not None:
+                    technical["schema"] = []
+                stage = node.get("stage")
+                if isinstance(stage, str) and stage.startswith("hop_input_"):
+                    context = node.get("context")
+                    if isinstance(context, dict):
+                        for key in ("reference", "transform", "transform_type", "upstream_data_product"):
+                            context.pop(key, None)
+                elif node.get("subtype") == "hop" or stage == "hop":
+                    node.pop("hop", None)
 
 
 class DataProductLineageView(_BaseLineageView):

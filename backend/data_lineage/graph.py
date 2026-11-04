@@ -185,6 +185,7 @@ class Viewer:
     charts: Callable[[List[str]], Dict[str, str]] = lambda ids: {}
     dashboards: Callable[[List[str]], Dict[str, str]] = lambda ids: {}
     may_view_product: Callable[[str], bool] = lambda product_id: False
+    may_read_contract: Callable[[object], bool] = lambda contract: False
 
 
 @dataclass
@@ -537,27 +538,43 @@ class LineageGraphBuilder:
             contract = contracts.get(contract_id)
             if contract is None:
                 continue
-            node_id = f"urn:li:dataContract:{contract.id}-{name}"
             validation = latest.get(contract_id)
-            # A contract is authored and enforced in the portal (ADR 2026-10-06, section 7),
-            # so its badge names the portal, never the catalogue it is mirrored into.
-            node = _node(node_id, LANE_PRODUCT, "dataContract", contract.name, LOGICAL_PLATFORM, node_id)
-            node.update(
-                subtype="contract",
-                portal_url=PORTAL_PATHS["dataContract"].format(contract.id),
-                last_changed=contract.contractCreatedTs.isoformat() if contract.contractCreatedTs else None,
-                contract={
-                    "id": str(contract.id),
-                    "version": contract.version,
-                    "status": contract.status,
-                    "last_validation": {
-                        "result": validation.result,
-                        "time": validation.timestamp_end.isoformat(),
-                    }
-                    if validation
-                    else None,
-                },
+            # Only the owner or a caller that may consume a same-owner product naming
+            # this contract may read it. Everyone else gets the node as a neutral
+            # card: it still anchors the port but carries no name, version or status.
+            # A caller that cannot be checked grants nothing.
+            may_read = bool(
+                self.viewer
+                and getattr(self.viewer, "may_read_contract", None)
+                and self.viewer.may_read_contract(contract)
             )
+            if may_read:
+                node_id = f"urn:li:dataContract:{contract.id}-{name}"
+                node = _node(node_id, LANE_PRODUCT, "dataContract", contract.name, LOGICAL_PLATFORM, node_id)
+                node.update(
+                    subtype="contract",
+                    portal_url=PORTAL_PATHS["dataContract"].format(contract.id),
+                    last_changed=contract.contractCreatedTs.isoformat() if contract.contractCreatedTs else None,
+                    contract={
+                        "id": str(contract.id),
+                        "version": contract.version,
+                        "status": contract.status,
+                        "last_validation": {
+                            "result": validation.result,
+                            "time": validation.timestamp_end.isoformat(),
+                        }
+                        if validation
+                        else None,
+                    },
+                )
+            else:
+                # Neutral card: anchors the port but reveals no contract metadata.
+                node_id = f"urn:li:dataContract:unreadable-{data_product.id}-{name}"
+                node = _node(node_id, LANE_PRODUCT, "dataContract", None, LOGICAL_PLATFORM, node_id)
+                node.update(
+                    subtype="contract",
+                    contract=None,
+                )
             graph.add(node)
             graph.link(node_id, logical, "GOVERNS")
 

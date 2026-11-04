@@ -150,6 +150,9 @@ def exchange_product(
         "source_url": source_url,
         "expires_at": (now + ttl).isoformat(),
         "access_scope": access_scope,
-        "data_contract": data_product_contract_context(data_product),
+        "data_contract": data_product_contract_context(
+            data_product,
+            product_scopes={data_product_id: [access_scope]},
+        ),
         "organization": datalens_organization_context(data_product),
     }

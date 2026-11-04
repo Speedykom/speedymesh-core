@@ -16,6 +16,7 @@ the cache for ``STATE_SECONDS``, for its owner only.
 import io
 import logging
 import math
+import os
 import re
 import tarfile
 import threading
@@ -49,6 +50,7 @@ HEAP = "-Xmx512m"
 CONTAINER_MEMORY = "768m"
 HOP_RUN = "/opt/hop/hop-run.sh"
 TEST_RUN_LABEL = "speedymesh.pipeline.test-run"
+SANDBOX_NETWORK_LABEL = "speedymesh.hop-sandbox"
 EXAMPLE_LENGTH = 200
 FOLDER = "/tmp/sm-test-{id}"
 OUTPUT = "out"
@@ -288,6 +290,39 @@ def _run(run_id, owner, pipeline_xml, folder):
         _release(owner)
 
 
+def _ensure_sandbox_network(client, name, project):
+    """Create the test bridge on first use and reject networks we do not own."""
+    try:
+        network = client.networks.get(name)
+    except docker.errors.NotFound:
+        try:
+            client.networks.create(
+                name,
+                driver="bridge",
+                internal=False,
+                labels={hop_manager.PROJECT_LABEL: project, SANDBOX_NETWORK_LABEL: "true"},
+            )
+        except docker.errors.APIError as exc:
+            # 409: another test created it after our first lookup.
+            if exc.status_code != 409:
+                return False
+        try:
+            network = client.networks.get(name)
+        except docker.errors.APIError:
+            return False
+    except docker.errors.APIError:
+        return False
+    details = network.attrs
+    labels = details.get("Labels") or {}
+    return (
+        details.get("Name") == name
+        and details.get("Driver") == "bridge"
+        and details.get("Internal") is False
+        and labels.get(hop_manager.PROJECT_LABEL) == project
+        and labels.get(SANDBOX_NETWORK_LABEL) == "true"
+    )
+
+
 def execute(pipeline_xml, folder):
     """Run the pipeline in a Hop container of its own and read its output.
 
@@ -305,6 +340,20 @@ def execute(pipeline_xml, folder):
             "reason": None,
             "message": "The Hop server is not running, so nothing can be tested.",
         }
+    project = hop_manager.get_project_name()
+    sandbox_network = os.getenv("HOP_SANDBOX_NETWORK") or f"{project}_hop_sandbox"
+    if sandbox_network in (f"{project}_default", hop_manager.get_login_network()):
+        return {
+            "status": "failed",
+            "reason": None,
+            "message": "The test sandbox network is configured as an internal service network.",
+        }
+    if not _ensure_sandbox_network(client, sandbox_network, project):
+        return {
+            "status": "failed",
+            "reason": None,
+            "message": "The test sandbox network is not this project's dedicated bridge network.",
+        }
     _sweep(client)
     # From the container's own record: server.image would ask the images API,
     # which the socket proxy refuses (IMAGES=0).
@@ -314,7 +363,7 @@ def execute(pipeline_xml, folder):
         command=["-j", "default", "-r", "local", "-f", f"{folder}/pipeline.hpl", "-l", "Basic"],
         environment={"HOP_OPTIONS": HEAP},
         mem_limit=CONTAINER_MEMORY,
-        network=hop_manager.get_login_network(),
+        network=sandbox_network,
         cap_drop=["ALL"],
         security_opt=["no-new-privileges"],
         labels={TEST_RUN_LABEL: "true", hop_manager.PROJECT_LABEL: hop_manager.get_project_name()},

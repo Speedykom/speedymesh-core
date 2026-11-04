@@ -347,7 +347,7 @@ def _require_reason_unless_approved(attrs):
 
 
 class TeamReviewDecisionRequestSerializer(serializers.Serializer):
-    """A team reviewer's decision: ``decision``, a ``reason`` and an optional ``comment``.
+    """A team reviewer's decision: ``decision``, a ``reason``, an optional ``comment`` and the ``revision``.
 
     The team reviewer reviews; they do not write policy (ADR 2026-09-24 §3). To
     change a rule they ask for changes and the drafter edits it. So the body
@@ -356,18 +356,27 @@ class TeamReviewDecisionRequestSerializer(serializers.Serializer):
 
     ``reason`` is shown to the drafter and is required when asking for changes
     or rejecting. ``comment`` is for the organization reviewer only.
+    ``revision`` is the revision the reviewer looked at; the decision only
+    applies to that one, as at the organization stage (SPEED-1476).
     """
 
     decision = serializers.ChoiceField(choices=REVIEW_DECISIONS)
     reason = serializers.CharField(required=False, allow_blank=True, default="")
     comment = serializers.CharField(required=False, allow_blank=True, default="")
+    revision = serializers.IntegerField(
+        min_value=0,
+        help_text="The publication revision the reviewer looked at. A different current revision answers 409.",
+    )
 
     def validate(self, attrs):
         unexpected = sorted(set(self.initial_data) - set(self.fields))
         if unexpected:
             raise serializers.ValidationError(
                 {
-                    field: "A team review carries only a decision, a reason and a comment; it cannot change the publication."
+                    field: (
+                        "A team review carries only a decision, a reason, a comment and the revision; "
+                        "it cannot change the publication."
+                    )
                     for field in unexpected
                 }
             )

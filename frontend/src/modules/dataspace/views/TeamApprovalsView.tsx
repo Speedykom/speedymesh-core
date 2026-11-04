@@ -322,6 +322,7 @@ export default function TeamApprovalsView() {
               id: viewing.id,
               decision: 'approved',
               comment,
+              revision: viewing.revision,
             });
           }
         }}
@@ -347,6 +348,7 @@ export default function TeamApprovalsView() {
               decision: 'rejected',
               reason,
               comment: reasonStep.comment,
+              revision: viewing.revision,
             })
           }
           reasonError={reasonFieldError}
@@ -364,6 +366,7 @@ export default function TeamApprovalsView() {
               decision: 'changes_requested',
               reason,
               comment: reasonStep.comment,
+              revision: viewing.revision,
             })
           }
           reasonError={reasonFieldError}

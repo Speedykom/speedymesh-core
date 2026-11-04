@@ -2411,13 +2411,14 @@ class DecideTeamReviewView(APIView):
     permission_classes = [IsKeycloakAuthenticated]
     keycloak_scopes = {"POST": DATASPACE_TEAM_REVIEW_SCOPE}
 
-    def _audit_denied(self, publication, reviewer, *, reason):
+    def _audit_denied(self, publication, reviewer, *, reason, **extra):
         _audit_publication_event(
             "DATASPACE_PUBLICATION_TEAM_REVIEW_DENIED",
             publication,
             reviewer.user_id,
             tenant=reviewer.tenant,
             reason=reason,
+            **extra,
         )
 
     @swagger_auto_schema(
@@ -2428,8 +2429,11 @@ class DecideTeamReviewView(APIView):
             "`pending_approval`, the organization reviewer's queue), asks for changes "
             "(`changes_requested`, back to the drafter) or rejects it (`rejected`). `reason` is "
             "required for `changes_requested` and `rejected` and is shown to the drafter; "
-            "`comment` is optional and only for the organization reviewer. The body carries no "
-            "rule or metadata field: one that does answers 400. The caller must not be the "
+            "`comment` is optional and only for the organization reviewer. `revision` is required: "
+            "the revision the reviewer looked at. If the publication has moved on to another "
+            "revision, or another decision got there first, the answer is 409 and nothing is "
+            "recorded. The body carries no rule or metadata field: one that does answers 400. "
+            "The caller must not be the "
             "publication's drafter (403, audited). Status flow: `draft` → "
             "(`pending_team_review` →) `pending_approval` → `approved` (live) / "
             "`dataspace_refused` (reserved) / `rejected` / `changes_requested` → back to the "
@@ -2438,10 +2442,14 @@ class DecideTeamReviewView(APIView):
         request_body=TeamReviewDecisionRequestSerializer,
         responses={
             200: openapi.Response("Decision recorded", TeamReviewDecisionResponseSerializer),
-            400: "Missing reason, unknown decision, or a field other than decision, reason and comment",
+            400: "Missing revision or reason, unknown decision, or a field other than decision, reason, comment "
+            "and revision",
             403: "The caller drafted this publication, or has no organization / tenant",
             404: "Publication not found, or the caller is not the recorded admin of its team",
-            409: "Publication is not in team review (or caller belongs to more than one organization)",
+            409: (
+                "Publication is not in team review, is at another revision than the one sent, was decided "
+                "concurrently (or caller belongs to more than one organization)"
+            ),
         },
     )
     def post(self, request, publication_id):
@@ -2488,6 +2496,21 @@ class DecideTeamReviewView(APIView):
         decision = body.validated_data["decision"]
         reason = body.validated_data["reason"].strip()
         comment = body.validated_data["comment"].strip()
+        seen_revision = body.validated_data["revision"]
+
+        # A decision applies to the version the reviewer looked at, as at the
+        # organization stage (SPEED-1476).
+        if seen_revision != publication.revision:
+            self._audit_denied(publication, reviewer, reason="stale_revision", seen_revision=seen_revision)
+            return Response(
+                {
+                    "error": (
+                        f"You reviewed revision {seen_revision}, but the publication is now at revision "
+                        f"{publication.revision}. Review the current revision and decide again."
+                    )
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
 
         tenant = reviewer.tenant
         new_status = _TEAM_DECISION_TO_STATUS[decision]
@@ -2500,7 +2523,7 @@ class DecideTeamReviewView(APIView):
             moved = DataspacePublication.objects.filter(
                 pk=publication.pk,
                 status=DataspacePublication.Status.PENDING_TEAM_REVIEW,
-                revision=publication.revision,
+                revision=seen_revision,
             ).update(status=new_status)
             decision_record = None
             if moved:
@@ -2516,7 +2539,7 @@ class DecideTeamReviewView(APIView):
 
         if decision_record is None:
             return Response(
-                {"error": "Publication is no longer pending team review."},
+                {"error": "Publication is no longer pending team review at this revision."},
                 status=status.HTTP_409_CONFLICT,
             )
 

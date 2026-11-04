@@ -153,6 +153,8 @@ const BACKEND_REASON_KEYS: Record<string, string> = {
   'Publication not found.': 'dataspace.review.reasons.notFound',
   'Publication is no longer pending approval at this revision.':
     'dataspace.review.reasons.changedWhileReviewing',
+  'Publication is no longer pending team review at this revision.':
+    'dataspace.review.reasons.changedWhileReviewing',
   'Publication has been revoked.': 'dataspace.review.reasons.revoked',
   'The rulebook check did not confirm that the publication may go live.':
     'dataspace.review.reasons.rulebookRefused',
@@ -164,15 +166,13 @@ const BACKEND_REASON_KEYS: Record<string, string> = {
     'dataspace.review.reasons.noLongerPending',
   'Publication is not pending team review.':
     'dataspace.review.reasons.noLongerPending',
-  'Publication is no longer pending team review.':
-    'dataspace.review.reasons.noLongerPending',
   'Publication has already been decided.':
     'dataspace.review.reasons.alreadyDecided',
   'A reason is required when rejecting a publication.':
     'dataspace.review.reasons.reasonRequired',
   'A reason is required when asking for changes or rejecting a publication.':
     'dataspace.review.reasons.reasonRequired',
-  'A team review carries only a decision, a reason and a comment; it cannot change the publication.':
+  'A team review carries only a decision, a reason, a comment and the revision; it cannot change the publication.':
     'dataspace.review.reasons.onlyDecisionFields',
   'Unknown status filter.': 'dataspace.review.reasons.unknownStatusFilter',
   'Unable to resolve current user.': 'dataspace.review.reasons.userUnresolved',

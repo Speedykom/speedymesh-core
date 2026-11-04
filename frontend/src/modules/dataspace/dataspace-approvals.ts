@@ -78,10 +78,15 @@ export const dataspaceApprovalsApi = createApi({
       providesTags: ['TeamReviews'],
     }),
     decideTeamReview: builder.mutation<void, DecideTeamReviewRequest>({
-      query: ({ id, decision, reason, comment }) => ({
+      query: ({ id, decision, reason, comment, revision }) => ({
         url: `/dataspace-approvals/team-reviews/${id}/decide/`,
         method: 'POST',
-        body: { decision, reason: reason ?? '', comment: comment ?? '' },
+        body: {
+          decision,
+          reason: reason ?? '',
+          comment: comment ?? '',
+          revision,
+        },
       }),
       // Never optimistic: the queues change only once the backend has
       // recorded the decision, or has said the row is out of date.

@@ -462,7 +462,7 @@ export interface ReviewHistoryArgs {
 }
 
 // POST team-reviews/{id}/decide/. The team reviewer reviews, never writes
-// policy (ADR §3): the backend refuses any field beyond these three.
+// policy (ADR §3): the backend refuses any field beyond these four.
 export interface DecideTeamReviewRequest {
   id: number;
   decision: TeamReviewDecision;
@@ -470,6 +470,10 @@ export interface DecideTeamReviewRequest {
   reason?: string;
   // For the organization reviewer only.
   comment?: string;
+  // The revision the reviewer looked at. Required by the backend since
+  // SPEED-1476: a newer current revision answers 409, so a decision never
+  // lands on a version nobody on the team reviewed.
+  revision: number;
 }
 
 export type ApprovalDecision = 'approved' | 'rejected';

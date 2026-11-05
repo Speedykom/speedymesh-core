@@ -69,7 +69,13 @@ function FieldTable({
   );
 }
 
-function ContractPortCard({ contractId }: { contractId: string }) {
+function ContractPortCard({
+  contractId,
+  pinnedVersion,
+}: {
+  contractId: string;
+  pinnedVersion?: string;
+}) {
   const { t } = useTranslation();
   const { formatDate } = useDateFormat();
   const {
@@ -180,7 +186,9 @@ function ContractPortCard({ contractId }: { contractId: string }) {
             <p className="text-sm font-semibold text-ink">{name || '—'}</p>
           </Row>
           <Row label={t('outputPorts.version')}>
-            <p className="text-sm font-semibold text-ink">{version || '—'}</p>
+            <p className="text-sm font-semibold text-ink">
+              {pinnedVersion || version || '—'}
+            </p>
           </Row>
           <Row label={t('outputPorts.created')}>
             <p className="text-sm font-semibold text-ink">{createdDate}</p>
@@ -254,7 +262,7 @@ function ContractPortCard({ contractId }: { contractId: string }) {
 export default function OutputPorts({ dataProduct }: OutputPortsProps) {
   const { t } = useTranslation();
 
-  const ports: Array<{ dataContractId?: string }> = Array.isArray(
+  const ports: Array<Record<string, unknown>> = Array.isArray(
     dataProduct.output_ports
   )
     ? dataProduct.output_ports
@@ -280,10 +288,12 @@ export default function OutputPorts({ dataProduct }: OutputPortsProps) {
           description={t('outputPorts.noPortsDesc')}
         />
       ) : (
-        ports.map((port, index) => (
+        // Every port carries the product's one data contract, at its pinned version.
+        ports.map((_port, index) => (
           <ContractPortCard
-            key={port.dataContractId || index}
-            contractId={port.dataContractId || ''}
+            key={index}
+            contractId={dataProduct.data_contract || ''}
+            pinnedVersion={dataProduct.data_contract_version?.version}
           />
         ))
       )}

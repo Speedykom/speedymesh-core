@@ -495,7 +495,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
         schedule_date: formData.scheduleDate
           ? formData.scheduleDate.toISOString().split('T')[0]
           : undefined,
-        output_ports: [{ dataContractId: contractIdToUse }],
+        data_contract_id: contractIdToUse,
         input_ports: {},
         consumers: 'default_consumer',
         access_type:

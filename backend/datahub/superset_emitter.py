@@ -41,7 +41,7 @@ from data_lineage import urns
 from data_product.models import DataProduct
 from utils.keycloak_auth import get_keycloak_openid
 
-from .datasets import logical_dataset_urn, port_names
+from .datasets import OUTPUT_PORT_NAME, logical_dataset_urn
 from .emitters import owners, portal_url
 from .gms import GmsRejected, GmsWriter, with_marker
 
@@ -297,7 +297,7 @@ def entities(snapshot: Snapshot) -> List[Tuple[str, str, Dict[str, dict]]]:
             inputs.append(urns.clickhouse_dataset_urn(found[1], found[0]))
         product = product_of[chart_id]
         if product is not None:
-            inputs.extend(logical_dataset_urn(product.name, port) for port in port_names(product.output_ports))
+            inputs.append(logical_dataset_urn(product.name, OUTPUT_PORT_NAME))
         info["inputEdges"] = [{"destinationUrn": urn} for urn in inputs]
         aspects = {"chartInfo": info, "status": {"removed": False}}
         ownership = _ownership(product, cache)

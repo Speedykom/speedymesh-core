@@ -7,6 +7,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from data_contract.models import DataContractVersion
+from data_product.models import DataProduct
 from utils.minio import client
 from utils.yaml_generator import DataContractYamlGenerator
 
@@ -62,11 +63,12 @@ def matches_current_version(data_contract, changes: dict) -> bool:
 def publish_data_contract_version(data_contract, restored_from=None):
     """Snapshot the data contract's current state as a new version and upload it to MinIO.
 
-    Call inside a transaction so a failed upload also rolls back the version row.
+    The data contract's products move to the new version. Call inside a transaction so a
+    failed upload also rolls back the version row and the move.
     """
     document = DataContractYamlGenerator().generateODCSDataContractYaml(data_contract)
     minio_version_id = upload_document(data_contract, document)
-    return DataContractVersion.objects.create(
+    version = DataContractVersion.objects.create(
         data_contract=data_contract,
         version=data_contract.version,
         document=document,
@@ -74,3 +76,6 @@ def publish_data_contract_version(data_contract, restored_from=None):
         minio_version_id=minio_version_id,
         restored_from=restored_from,
     )
+    # Products follow the latest version until upgrading a product becomes an explicit step.
+    DataProduct.objects.filter(data_contract_version__data_contract=data_contract).update(data_contract_version=version)
+    return version

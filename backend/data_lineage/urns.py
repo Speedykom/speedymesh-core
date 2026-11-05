@@ -5,8 +5,6 @@ Datahub URNS are case sensitive and structure sensitive
 
 from __future__ import annotations
 
-from typing import List, Optional
-
 # platform identifiers as they appear in DataHub (urn:li:dataPlatform:<platform>).
 PLATFORM_CLICKHOUSE = "clickhouse"
 PLATFORM_S3 = "s3"
@@ -81,17 +79,8 @@ def pipeline_input_urn(object_key: str, bucket: str = "pipelines", env: str = DE
     return dataset_urn(PLATFORM_S3, f"{bucket}/{object_key}", env)
 
 
-def port_names(output_ports: Optional[List[dict]]) -> List[str]:
-    """A name per port: its own, else 'default', made unique with the first free -N suffix."""
-    names: List[str] = []
-    for port in output_ports or []:
-        base = str((port or {}).get("name") or "").strip() or "default"
-        name, suffix = base, 2
-        while name in names:
-            name = f"{base}-{suffix}"
-            suffix += 1
-        names.append(name)
-    return names
+# A data product has one output port; its dataset keeps the name its unnamed port already had.
+OUTPUT_PORT_NAME = "default"
 
 
 def logical_dataset_urn(product_name: str, port_name: str, env: str = DEFAULT_ENV) -> str:

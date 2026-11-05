@@ -26,7 +26,16 @@ class DataProduct(models.Model):
         help_text="Exact creation time; empty for products created before this field existed.",
     )
     last_update = models.DateField(auto_now=True)
+    # Retired: the output port is built from the data contract link. Retained for schema compatibility.
     output_ports = JSONField(default=list)
+    # The data contract version the product uses: set on creation, moved forward with each new version.
+    data_contract_version = models.ForeignKey(
+        "data_contract.DataContractVersion",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="data_products",
+    )
     input_ports = JSONField()
     consumers = models.TextField()
     data_pipeline = models.TextField()
@@ -50,6 +59,12 @@ class DataProduct(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def data_contract(self):
+        # Read through the pinned version so the two can never disagree.
+        version = self.data_contract_version
+        return version.data_contract if version else None
 
     @property
     def owner_id(self) -> str:

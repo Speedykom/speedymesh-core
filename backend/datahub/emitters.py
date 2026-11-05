@@ -343,7 +343,7 @@ def emit_product(writer: GmsWriter, product_id: str, action: str, *, retire_stal
 
 def emit_contract(writer: GmsWriter, contract_id: str, action: str) -> bool:
     """Re-emit products naming a contract, or retire their contract entities after deletion."""
-    referencing = DataProduct.objects.filter(output_ports__contains=[{"dataContractId": str(contract_id)}])
+    referencing = DataProduct.objects.filter(data_contract_version__data_contract_id=contract_id)
     if action == "deleted":
         retired = set()
         for product in referencing:

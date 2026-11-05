@@ -4,12 +4,14 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.timezone import now
 from rest_framework import serializers
 
+from data_contract.models import DataContractVersion
 from data_contract.quality import public_dimension_summary
 from tag.models import Tag
 
 from . import conformity
 from .access_types import ACCESS_TYPES, DEFAULT_ACCESS_TYPE, merged_access_error
 from .models import AccessToken, DataProduct, ExposedDataProduct, ValidationResult
+from .output_ports import odps_output_ports
 
 
 class AccessTypeField(serializers.ChoiceField):
@@ -60,7 +62,24 @@ class MergedAccessCapMixin:
         return attrs
 
 
-class DataProductSerializer(MergedAccessCapMixin, serializers.ModelSerializer):
+class PinnedDataContractVersionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = DataContractVersion
+        fields = ["id", "version"]
+
+
+class PinnedDataContractFields(serializers.Serializer):
+    """The data contract version and the ODPS output port, read-only: both come from the data contract link."""
+
+    data_contract = serializers.UUIDField(source="data_contract_version.data_contract_id", read_only=True, default=None)
+    data_contract_version = PinnedDataContractVersionSerializer(read_only=True)
+    output_ports = serializers.SerializerMethodField()
+
+    def get_output_ports(self, data_product):
+        return odps_output_ports(data_product)
+
+
+class DataProductSerializer(MergedAccessCapMixin, PinnedDataContractFields, serializers.ModelSerializer):
     access_type = AccessTypeField()
     tags = serializers.PrimaryKeyRelatedField(queryset=Tag.objects.all(), many=True, required=False)
     # `domain` stays the raw FK id (existing create/update callers send that
@@ -83,6 +102,8 @@ class DataProductSerializer(MergedAccessCapMixin, serializers.ModelSerializer):
             "creation_date",
             "last_update",
             "output_ports",
+            "data_contract",
+            "data_contract_version",
             "input_ports",
             "consumers",
             "data_pipeline",
@@ -165,7 +186,7 @@ class CatalogDataProductSerializer(serializers.ModelSerializer):
         }
 
 
-class LightweightDataProductSerializer(MergedAccessCapMixin, serializers.ModelSerializer):
+class LightweightDataProductSerializer(MergedAccessCapMixin, PinnedDataContractFields, serializers.ModelSerializer):
     """Serializer for creating lightweight data products with minimal required fields.
     Accepts a data_contract_id to fetch the contract server-side. For backward compatibility,
     an inline data_contract JSON is still accepted but optional.
@@ -198,6 +219,8 @@ class LightweightDataProductSerializer(MergedAccessCapMixin, serializers.ModelSe
             "creation_date",
             "last_update",
             "output_ports",
+            "data_contract",
+            "data_contract_version",
             "input_ports",
             "consumers",
             "organization",

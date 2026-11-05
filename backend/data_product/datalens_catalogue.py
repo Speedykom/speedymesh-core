@@ -9,6 +9,7 @@ from datetime import timedelta
 from typing import Any, Iterable
 from uuid import UUID
 
+import yaml
 from django.core.exceptions import ValidationError
 from keycloak.exceptions import KeycloakPostError
 
@@ -357,41 +358,32 @@ def datalens_organization_context(data_product: DataProduct) -> dict[str, str]:
 def data_product_contract_context(
     data_product: DataProduct, *, product_scopes: dict[str, str | list[str]] | None = None
 ) -> dict[str, Any]:
-    """The contract a product exposes through a DataLens catalogue entry.
+    """The data contract version a product uses, read from its stored YAML.
 
-    Only contracts the caller may read are attached. A reader of a product gets
-    the contract behind the ports it can consume; everyone else sees nothing.
+    Only attached when the caller may read that data contract.
     """
-    product_scopes = product_scopes or {}
-    for output_port in data_product.output_ports or []:
-        if not isinstance(output_port, dict):
-            continue
-        contract_id = str(output_port.get("dataContractId") or "").strip()
-        if not contract_id:
-            continue
-        try:
-            contract = DataContract.objects.filter(id=contract_id).first()
-        except (ValueError, ValidationError):
-            logger.warning("Data product %s references invalid data contract %s", data_product.id, contract_id)
-            continue
-        if contract is None:
-            continue
-        if not _contract_is_readable(contract, data_product=data_product, product_scopes=product_scopes):
-            continue
-        created_at = getattr(contract, "contractCreatedTs", None)
-        return {
-            "id": str(contract.id),
-            "api_version": contract.api_version,
-            "kind": contract.kind,
-            "name": contract.name,
-            "version": contract.version,
-            "description": contract.description,
-            "status": contract.status,
-            "schema": contract.schema,
-            "servers": contract.servers,
-            "created_at": created_at.isoformat() if created_at else None,
-        }
-    return {}
+    version = data_product.data_contract_version
+    if version is None:
+        return {}
+    if not _contract_is_readable(version.data_contract, data_product=data_product, product_scopes=product_scopes or {}):
+        return {}
+    document = yaml.safe_load(version.document) or {}
+    schema = document.get("schema")
+    # The stored YAML wraps the schema in a list; DataLens receives the schema object itself.
+    if isinstance(schema, list) and len(schema) == 1:
+        schema = schema[0]
+    return {
+        "id": str(version.data_contract_id),
+        "api_version": document.get("apiVersion"),
+        "kind": document.get("kind"),
+        "name": document.get("name"),
+        "version": version.version,
+        "description": document.get("description"),
+        "status": document.get("status"),
+        "schema": schema,
+        "servers": document.get("servers"),
+        "created_at": document.get("contractCreatedTs"),
+    }
 
 
 def _contract_is_readable(

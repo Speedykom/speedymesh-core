@@ -100,12 +100,11 @@ def _product_match(
         if needle in text.lower():
             return {"field": "description", "value": excerpt(text, query)}
     # A product made before SPEED-920 may name another owner's contract; its columns are not the product's to show.
-    owner = product_owner_id(product)
-    for port in product.output_ports or []:
-        contract_id = str((port or {}).get("dataContractId") or "")
-        name = contract_fields.get(contract_id)
-        if name and same_owner(contract_owners.get(contract_id), owner):
-            return {"field": "schema_field", "value": name}
+    version = product.data_contract_version
+    contract_id = str(version.data_contract_id) if version else ""
+    name = contract_fields.get(contract_id)
+    if name and same_owner(contract_owners.get(contract_id), product_owner_id(product)):
+        return {"field": "schema_field", "value": name}
     return {"field": "name", "value": product.name}
 
 
@@ -124,7 +123,7 @@ def _products(query: str, filters: dict, contract_fields: Dict[str, str]) -> Lis
         owned_by = Q()
         for spelling in {owner, owner.lower(), owner.upper()}:
             owned_by |= Q(team__members__contains=[{"role": "owner", "id": spelling}])
-        matching |= Q(output_ports__contains=[{"dataContractId": contract_id}]) & owned_by
+        matching |= Q(data_contract_version__data_contract_id=contract_id) & owned_by
     rows = DataProduct.objects.filter(matching)
     if filters.get("domain"):
         rows = rows.filter(domain_id=filters["domain"])
@@ -132,7 +131,12 @@ def _products(query: str, filters: dict, contract_fields: Dict[str, str]) -> Lis
         rows = rows.filter(tags__name=tag)
     if filters.get("owner_id"):
         rows = rows.filter(team__members__contains=[{"role": "owner", "id": filters["owner_id"]}])
-    rows = rows.distinct().order_by("name").select_related("domain").prefetch_related("tags")[:LIMIT]
+    rows = (
+        rows.distinct()
+        .order_by("name")
+        .select_related("domain", "data_contract_version")
+        .prefetch_related("tags")[:LIMIT]
+    )
     return [
         Candidate("data_product", str(row.id), _product_match(row, query, contract_fields, contract_owners_by_id))
         for row in rows

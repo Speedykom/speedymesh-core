@@ -26,9 +26,9 @@ def product_metadata(product) -> dict:
         "version": product.version,
         "keywords": [tag.name for tag in product.tags.all()],
         "theme": product.domain.name if product.domain_id else None,
-        "data_contract_ids": [
-            str(port["dataContractId"]) for port in (product.output_ports or []) if port.get("dataContractId")
-        ],
+        "data_contract_ids": (
+            [str(product.data_contract_version.data_contract_id)] if product.data_contract_version else []
+        ),
     }
 
 

@@ -14,7 +14,7 @@ from data_contract.visibility import contract_owner_id, product_owner_id, same_o
 from data_lineage.datahub_client import DataHubUnavailable
 from data_product.models import DataProduct, ValidationResult
 
-from .datasets import port_names, schema_metadata
+from .datasets import OUTPUT_PORT_NAME, schema_metadata
 from .gms import EMITTER_MARKER_KEY, EMITTER_MARKER_VALUE, GmsWriter, with_marker
 
 _SCHEDULE_PRESETS = {
@@ -41,12 +41,13 @@ def assertion_urn(contract_id: Union[str, UUID], port_name: str, kind: str) -> s
 
 def contract_urns_for_product(product: DataProduct, contract_id: Optional[str] = None) -> List[str]:
     """Contract urns named by a product, whether or not the contract row still exists."""
-    found = []
-    for port, name in zip(product.output_ports or [], port_names(product.output_ports), strict=True):
-        bound_id = str((port or {}).get("dataContractId") or "").strip()
-        if bound_id and (contract_id is None or bound_id == str(contract_id)):
-            found.append(data_contract_urn(bound_id, name))
-    return found
+    version = product.data_contract_version
+    if version is None:
+        return []
+    bound_id = str(version.data_contract_id)
+    if contract_id is not None and bound_id != str(contract_id):
+        return []
+    return [data_contract_urn(bound_id, OUTPUT_PORT_NAME)]
 
 
 def expected_contract_and_assertion_urns(products: Iterable[DataProduct]) -> Tuple[set, set]:
@@ -55,9 +56,10 @@ def expected_contract_and_assertion_urns(products: Iterable[DataProduct]) -> Tup
     expected_contracts = set()
     expected_assertions = set()
     for product in products:
+        version = product.data_contract_version
+        contract_id = str(version.data_contract_id) if version else ""
         owner = product_owner_id(product)
-        for port, name in zip(product.output_ports or [], port_names(product.output_ports), strict=True):
-            contract_id = str((port or {}).get("dataContractId") or "").strip()
+        for name in (OUTPUT_PORT_NAME,):
             contract = contracts.get(contract_id)
             # Another owner's contract is not emitted on the product (logical_dataset_entries); retire a stale one.
             if contract is None or not same_owner(contract_owner_id(contract), owner):

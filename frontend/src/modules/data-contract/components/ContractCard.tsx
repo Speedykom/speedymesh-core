@@ -79,13 +79,7 @@ export default function ContractCard({
 
   const dataProducts = dataProductsResponse?.resources;
   const consumerCount = dataProducts
-    ? dataProducts.filter(
-        (product: any) =>
-          product.output_ports &&
-          product.output_ports.some(
-            (port: { dataContractId: string }) => port.dataContractId === id
-          )
-      ).length
+    ? dataProducts.filter((product: any) => product.data_contract === id).length
     : 0;
 
   return (

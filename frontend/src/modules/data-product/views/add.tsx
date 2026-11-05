@@ -522,7 +522,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         team: teamPayload,
         domain: formData.domain,
         access_type: formData.access_type,
-        output_ports: [{ dataContractId: selectedContractId }],
+        data_contract_id: selectedContractId,
         enable_preview: formData.enable_preview,
       };
 

@@ -40,7 +40,7 @@ from data_product.models import DataProduct
 from pipeline.models import Pipeline
 from utils.usernames import is_reserved_username
 
-from .datasets import PLATFORM_URN, is_logical_dataset_urn, logical_dataset_urn, port_names
+from .datasets import OUTPUT_PORT_NAME, PLATFORM_URN, is_logical_dataset_urn, logical_dataset_urn
 from .emitters import domain_urn, tag_urn
 from .gms import GmsWriter
 from .identity_sync import user_urn
@@ -203,16 +203,20 @@ def _dataset_products(dataset_urns: List[str]) -> Tuple[Dict[str, str], Set[str]
     if not heads:
         return {}, set()
     generators: Dict[str, Set[str]] = defaultdict(set)
-    # Mapped urn to (product owner, the port's contract id).
+    # Mapped urn to (product owner, its linked contract id).
     bindings: Dict[str, Tuple[Optional[str], str]] = {}
-    for product in DataProduct.objects.filter(name__in=heads).only("id", "name", "output_ports", "team"):
-        ports = product.output_ports if isinstance(product.output_ports, list) else []
-        for port, name in zip(ports, port_names(ports), strict=True):
-            urn = logical_dataset_urn(product.name, name)
-            generators[urn].add(str(product.id))
-            if urn in wanted:
-                contract_id = str(port.get("dataContractId") or "").strip() if isinstance(port, dict) else ""
-                bindings[urn] = (product_owner_id(product), _canonical_uuid(contract_id))
+    rows = (
+        DataProduct.objects.filter(name__in=heads)
+        .select_related("data_contract_version")
+        .only("id", "name", "team", "data_contract_version__data_contract")
+    )
+    for product in rows:
+        urn = logical_dataset_urn(product.name, OUTPUT_PORT_NAME)
+        generators[urn].add(str(product.id))
+        if urn in wanted:
+            version = product.data_contract_version
+            contract_id = str(version.data_contract_id) if version else ""
+            bindings[urn] = (product_owner_id(product), _canonical_uuid(contract_id))
     products = {urn: next(iter(ids)) for urn, ids in generators.items() if urn in wanted and len(ids) == 1}
     owners = contract_owners({bindings[urn][1] for urn in products if bindings[urn][1]})
     foreign = {

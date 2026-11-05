@@ -541,8 +541,8 @@ class MalformedOutputPorts(Exception):
 def referenced_contract_ids(payload):
     """Every data contract id a create/update payload references.
 
-    Checks the top-level ``data_contract_id`` and every ``output_ports[*].dataContractId``
-    (SPEED-920: attachment was previously only checked, if at all, against
+    Checks the top-level ``data_contract_id`` and every ``output_ports[*].contractId`` (the ODPS key)
+    or ``output_ports[*].dataContractId`` (the key older clients send) (SPEED-920: attachment was previously only checked, if at all, against
     ``output_ports[0]``, leaving every other port an open bypass).
 
     ``output_ports`` is an unconstrained JSONField, so a caller can send any
@@ -562,27 +562,48 @@ def referenced_contract_ids(payload):
         for port in output_ports:
             if not isinstance(port, dict):
                 raise MalformedOutputPorts("output_ports entries must be objects")
-            port_contract_id = port.get("dataContractId")
-            if port_contract_id:
-                ids.add(str(port_contract_id))
+            for key in ("contractId", "dataContractId"):
+                if port.get(key):
+                    ids.add(str(port[key]))
     return ids
 
 
-def attach_product_contract_to_ports(payload: dict) -> None:
-    """Write a top-level ``data_contract_id`` into every output port that names none.
+class DataContractReferenceError(Exception):
+    """A payload's data contract reference cannot be used for this data product."""
 
-    The row has no contract column: a port's ``dataContractId`` is the only
-    place a contract link is stored, so a product-level id would otherwise be
-    lost at this boundary. Every id was validated by ``referenced_contract_ids``
-    and the ownership check before this runs.
+    def __init__(self, message, status_code=status.HTTP_400_BAD_REQUEST):
+        super().__init__(message)
+        self.message = message
+        self.status_code = status_code
+
+
+def take_data_contract_reference(payload):
+    """Remove the data contract reference from a create/update payload and return its id, or None.
+
+    Accepts the top-level ``data_contract_id`` and ``output_ports[*].contractId`` or ``.dataContractId``.
+    Nothing else of the ports is kept: the output port is built from the link. One data contract per product.
     """
-    contract_id = payload.get("data_contract_id")
-    ports = payload.get("output_ports")
-    if not contract_id or not isinstance(ports, list):
-        return
-    payload["output_ports"] = [
-        port if port.get("dataContractId") else {**port, "dataContractId": str(contract_id)} for port in ports
-    ]
+    ids = referenced_contract_ids(payload)
+    if len(ids) > 1:
+        raise DataContractReferenceError("A data product uses exactly one data contract.")
+    payload.pop("data_contract_id", None)
+    payload.pop("output_ports", None)
+    return next(iter(ids), None)
+
+
+def latest_data_contract_version(data_contract_id):
+    """The data contract's current version, with the data contract locked against a concurrent delete.
+
+    Call inside a transaction.
+    """
+    try:
+        data_contract = DataContract.objects.select_for_update().get(id=data_contract_id)
+    except (DataContract.DoesNotExist, ValidationError, ValueError):
+        raise DataContractReferenceError("DataContract not found", status.HTTP_404_NOT_FOUND) from None
+    version = data_contract.current_version
+    if version is None:
+        raise DataContractReferenceError("The data contract has no version to use.", status.HTTP_409_CONFLICT)
+    return version
 
 
 def caller_owns_contract(user_id, contract_id):
@@ -717,7 +738,7 @@ class DataProductViewSet(ViewSet):
         if search_query:
             data_products = data_products.filter(name__icontains=search_query)
 
-        data_products = data_products.order_by("-creation_date")
+        data_products = data_products.order_by("-creation_date").select_related("data_contract_version")
         if len(tags) > 0:
             for tag_id in tags:
                 data_products = data_products.filter(tags__id=tag_id)
@@ -1127,17 +1148,16 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            # Extract data contract ID — accept it at the top level or nested in
-            # output_ports[*] — and every other contract id the payload
-            # references, so ownership below is checked against the same set.
+            # The data contract may be sent at the top level or nested in output_ports[*].
             try:
-                contract_ids = referenced_contract_ids(payload)
+                data_contract_id = take_data_contract_reference(payload)
             except MalformedOutputPorts:
                 return Response(
                     {"status": "error", "message": "output_ports must be a list of objects."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            data_contract_id = payload.get("data_contract_id") or next(iter(contract_ids), None)
+            except DataContractReferenceError as exc:
+                return Response({"status": "error", "message": exc.message}, status=exc.status_code)
             if not data_contract_id:
                 return Response(
                     {"status": "error", "message": "data_contract_id is required"},
@@ -1149,16 +1169,12 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_404_NOT_FOUND,
                 )
 
-            # SPEED-920: attaching a contract requires owning it — every
-            # contract id referenced anywhere in the payload, not only the one
-            # checked for presence above.
-            for contract_id in contract_ids:
-                if not caller_owns_contract(current_user["id"], contract_id):
-                    return Response(
-                        {"status": "error", "message": "You do not have permission to use this data contract."},
-                        status=status.HTTP_403_FORBIDDEN,
-                    )
-            attach_product_contract_to_ports(payload)
+            # SPEED-920: attaching a contract requires owning it.
+            if not caller_owns_contract(current_user["id"], data_contract_id):
+                return Response(
+                    {"status": "error", "message": "You do not have permission to use this data contract."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
             # Validate and create the data product. The team's id must resolve
             # to one of the caller's own memberships (SPEED-821) — the name,
@@ -1207,7 +1223,13 @@ class DataProductViewSet(ViewSet):
                     {"status": "error", "errors": serializer.errors},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            data_product = serializer.save(version="1.0.0")
+            try:
+                with transaction.atomic():
+                    data_product = serializer.save(
+                        version="1.0.0", data_contract_version=latest_data_contract_version(data_contract_id)
+                    )
+            except DataContractReferenceError as exc:
+                return Response({"status": "error", "message": exc.message}, status=exc.status_code)
             create_governing_contract_binding(data_product, current_user["id"])
             # The row is committed from here on, whatever the steps below say next.
             hooks.metadata_changed_on_commit("product", data_product.id, "created")
@@ -1929,21 +1951,21 @@ class DataProductViewSet(ViewSet):
         organization = str(owned_team.get("organization") or "")
         payload = request.data.copy() if hasattr(request.data, "copy") else dict(request.data)
 
-        # SPEED-920: attaching a contract requires owning it.
         try:
-            contract_ids = referenced_contract_ids(payload)
+            data_contract_id = take_data_contract_reference(payload)
         except MalformedOutputPorts:
             return Response(
                 {"message": "output_ports must be a list of objects."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        for contract_id in contract_ids:
-            if not caller_owns_contract(owner_id, contract_id):
-                return Response(
-                    {"message": "You do not have permission to use this data contract."},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
-        attach_product_contract_to_ports(payload)
+        except DataContractReferenceError as exc:
+            return Response({"message": exc.message}, status=exc.status_code)
+        # SPEED-920: attaching a contract requires owning it.
+        if data_contract_id and not caller_owns_contract(owner_id, data_contract_id):
+            return Response(
+                {"message": "You do not have permission to use this data contract."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         # Validate payload & Save DataProduct
         serializer = DataProductSerializer(data=payload, context={"owner_id": owner_id})
@@ -1951,7 +1973,14 @@ class DataProductViewSet(ViewSet):
         # exception out of this view, a ValidationError included, into a 500.
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-        data_product = serializer.save(team=updated_team, organization=organization)
+        try:
+            with transaction.atomic():
+                pinned_version = latest_data_contract_version(data_contract_id) if data_contract_id else None
+                data_product = serializer.save(
+                    team=updated_team, organization=organization, data_contract_version=pinned_version
+                )
+        except DataContractReferenceError as exc:
+            return Response({"message": exc.message}, status=exc.status_code)
         create_governing_contract_binding(data_product, current_user["id"])
 
         # Handle tags
@@ -2063,32 +2092,31 @@ class DataProductViewSet(ViewSet):
             )
 
         payload = request.data.copy() if hasattr(request.data, "copy") else dict(request.data)
-        # SPEED-920: an update that (re)points output_ports at a contract
-        # must own every contract it references, same as create.
-        if "output_ports" in payload or payload.get("data_contract_id"):
-            try:
-                contract_ids = referenced_contract_ids(payload)
-            except MalformedOutputPorts:
+        try:
+            requested_contract_id = take_data_contract_reference(payload)
+        except MalformedOutputPorts:
+            return Response(
+                {"message": "output_ports must be a list of objects."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except DataContractReferenceError as exc:
+            return Response({"message": exc.message}, status=exc.status_code)
+        pinned = data_product.data_contract_version
+        attach_contract_id = None
+        if requested_contract_id and pinned is None:
+            # SPEED-920: attaching a contract requires owning it.
+            if not caller_owns_contract(current_user["id"], requested_contract_id):
                 return Response(
-                    {"message": "output_ports must be a list of objects."},
-                    status=status.HTTP_400_BAD_REQUEST,
+                    {"message": "You do not have permission to use this data contract."},
+                    status=status.HTTP_403_FORBIDDEN,
                 )
-            for contract_id in contract_ids:
-                if not caller_owns_contract(current_user["id"], contract_id):
-                    return Response(
-                        {"message": "You do not have permission to use this data contract."},
-                        status=status.HTTP_403_FORBIDDEN,
-                    )
-            if "output_ports" not in payload:
-                # A product-level contract alone applies to the ports the row already has.
-                stored = data_product.output_ports
-                if not isinstance(stored, list) or not all(isinstance(port, dict) for port in stored):
-                    return Response(
-                        {"message": "The stored output_ports are not a list of objects; send output_ports as well."},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-                payload["output_ports"] = stored
-            attach_product_contract_to_ports(payload)
+            attach_contract_id = requested_contract_id
+        elif requested_contract_id and str(pinned.data_contract_id) != requested_contract_id:
+            # Moving a product to another data contract or version is a separate, explicit upgrade.
+            return Response(
+                {"message": "A data product's data contract cannot be changed."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         serializer = DataProductSerializer(
             data_product, data=payload, partial=True, context={"owner_id": current_user["id"]}
@@ -2106,10 +2134,13 @@ class DataProductViewSet(ViewSet):
             refresh_superset_roles(everyone=True)
 
         try:
-            updated_product = serializer.save(
-                version=new_version,
-                last_update=timezone.now(),
-            )
+            with transaction.atomic():
+                extra = {}
+                if attach_contract_id:
+                    extra["data_contract_version"] = latest_data_contract_version(attach_contract_id)
+                updated_product = serializer.save(version=new_version, last_update=timezone.now(), **extra)
+        except DataContractReferenceError as exc:
+            return Response({"message": exc.message}, status=exc.status_code)
         except Exception as e:
             logger.exception("Failed to update data product")
             return Response(

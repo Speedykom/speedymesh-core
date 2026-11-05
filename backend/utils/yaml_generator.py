@@ -3,6 +3,8 @@ import io
 import yaml
 from ruamel.yaml import YAML
 
+from data_product.output_ports import odps_output_ports
+
 
 class IndentedDumper(yaml.Dumper):
     def increase_indent(self, flow=False, indentless=False):
@@ -72,7 +74,8 @@ class DataProductYamlGenerator:
             if getattr(data_product, "last_update", None)
             else None,
             "metadata": self._as_dict(getattr(data_product, "metadata", {}), {}),
-            "output_ports": self._as_list(getattr(data_product, "output_ports", []), []),
+            # No version: this file is rewritten only when the product is saved, and the version moves.
+            "output_ports": odps_output_ports(data_product, include_version=False),
             "input_ports": self._as_list(getattr(data_product, "input_ports", []), []),
             "consumers": getattr(data_product, "consumers", ""),
             "data_pipeline": getattr(data_product, "data_pipeline", ""),

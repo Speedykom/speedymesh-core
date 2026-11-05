@@ -1,5 +1,4 @@
 import logging
-import uuid
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -13,20 +12,13 @@ logger = logging.getLogger(__name__)
 
 
 def create_governing_contract_binding(product: DataProduct, set_by: str) -> AgentAccessContractBinding | None:
-    """Bind a newly created product when one owned output contract governs it."""
+    """Bind a newly created product when the data contract it is pinned to is owned by the product owner."""
     try:
-        if not isinstance(product.output_ports, list):
-            return None
-        contract_ids = {
-            uuid.UUID(str(port["dataContractId"]))
-            for port in (product.output_ports or [])
-            if isinstance(port, dict) and port.get("dataContractId")
-        }
-        if len(contract_ids) != 1:
-            return None
         # A savepoint around every query, so a failure never breaks the caller's transaction.
         with transaction.atomic():
-            contract = DataContract.objects.get(pk=contract_ids.pop())
+            contract = product.data_contract
+            if contract is None:
+                return None
             owner_id = contract_owner_id(contract)
             if not owner_id or str(owner_id) != product.owner_id:
                 return None

@@ -309,24 +309,15 @@ def _related_visible_products(
     try:
         product_listing = authorized_hits("data_product", caller)
         product_ids = [hit["id"] for hit in product_listing.hits]
-        products = list(DataProduct.objects.filter(id__in=product_ids))
+        products = list(DataProduct.objects.filter(id__in=product_ids).select_related("data_contract_version"))
     except Exception:
         logger.exception("Could not load products related to discover contracts; denying")
         return related, True
     uncertain = product_listing.truncated or product_listing.incomplete
     for product in products:
-        ports = product.output_ports
-        if not isinstance(ports, list):
-            uncertain = True
-            continue
-        if any(not isinstance(port, dict) for port in ports):
-            uncertain = True
-        contract_ids = {
-            str(port.get("dataContractId") or "")
-            for port in ports
-            if isinstance(port, dict) and str(port.get("dataContractId") or "") in wanted
-        }
-        for contract_id in contract_ids:
+        version = product.data_contract_version
+        contract_id = str(version.data_contract_id) if version else ""
+        if contract_id in wanted:
             related[contract_id].append(product)
     return related, uncertain
 

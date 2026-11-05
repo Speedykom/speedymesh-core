@@ -2,7 +2,7 @@
 
 The owner always may, in any status. Anyone else may only while it is active,
 and only through a data product they can consume (own, edit or consume scope)
-that names the data contract on any output port and has the same owner, so a
+that is linked to the data contract and has the same owner, so a
 reference to someone else's data contract grants nothing. A check that cannot
 be completed grants nothing.
 """
@@ -12,6 +12,7 @@ import uuid
 from typing import Dict, Optional
 
 from django.core.exceptions import ValidationError
+from django.db.models import F
 
 from data_contract.models import DataContract
 from data_product.models import DataProduct
@@ -132,7 +133,12 @@ def contract_ids_through_products(product_scopes, only=None) -> dict:
 
     # Data contract id to {product owner: access}, for the products that name it.
     references = {}
-    for product in DataProduct.objects.filter(id__in=list(held)).only("output_ports", "team"):
+    products = (
+        DataProduct.objects.filter(id__in=list(held))
+        .annotate(pinned_data_contract_id=F("data_contract_version__data_contract_id"))
+        .only("team")
+    )
+    for product in products:
         try:
             product_owner = str(product.owner_id).lower()
         except Exception:
@@ -141,13 +147,11 @@ def contract_ids_through_products(product_scopes, only=None) -> dict:
             logger.warning("Skipping data product %s: its owner cannot be read", product.id)
             continue
         access = TEAM if held.get(str(product.id), set()) & TEAM_SCOPES else GRANTED
-        ports = product.output_ports if isinstance(product.output_ports, list) else []
-        for port in ports:
-            contract_id = str(port.get("dataContractId") or "").strip().lower() if isinstance(port, dict) else ""
-            if _is_uuid(contract_id) and (only is None or contract_id in only):
-                owners = references.setdefault(contract_id, {})
-                if owners.get(product_owner) != TEAM:
-                    owners[product_owner] = access
+        contract_id = str(product.pinned_data_contract_id or "").lower()
+        if _is_uuid(contract_id) and (only is None or contract_id in only):
+            owners = references.setdefault(contract_id, {})
+            if owners.get(product_owner) != TEAM:
+                owners[product_owner] = access
     if not references:
         return {}
 

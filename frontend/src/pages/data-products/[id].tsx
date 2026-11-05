@@ -771,7 +771,7 @@ export default function DataProductDetailsPage() {
               {isConformityOpen && dataProduct.conformity && (
                 <ConformityChecklist
                   conformity={dataProduct.conformity}
-                  contractId={dataProduct.output_ports?.[0]?.dataContractId}
+                  contractId={dataProduct.data_contract ?? undefined}
                 />
               )}
             </div>

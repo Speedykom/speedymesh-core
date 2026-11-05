@@ -86,11 +86,12 @@ class BadgeCounts(APIView):
         if not product_ids:
             return 0
         try:
-            contract_ids = set()
-            for product in DataProduct.objects.filter(id__in=product_ids).only("output_ports"):
-                for port in product.output_ports if isinstance(product.output_ports, list) else []:
-                    if isinstance(port, dict) and port.get("dataContractId"):
-                        contract_ids.add(str(port["dataContractId"]).strip().lower())
+            contract_ids = {
+                str(contract_id).lower()
+                for contract_id in DataProduct.objects.filter(
+                    id__in=product_ids, data_contract_version__isnull=False
+                ).values_list("data_contract_version__data_contract_id", flat=True)
+            }
             if not contract_ids:
                 return 0
             access = contract_access(request)

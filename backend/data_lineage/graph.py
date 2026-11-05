@@ -33,7 +33,6 @@ import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable, Dict, Iterable, List, Optional
-from uuid import UUID
 
 from django.apps import apps
 
@@ -42,7 +41,7 @@ from data_product.models import ValidationResult
 
 from . import urns
 from .datahub_client import DataHubClient, DataHubError, DataHubTooMany
-from .urns import logical_dataset_urn, port_names
+from .urns import OUTPUT_PORT_NAME, logical_dataset_urn
 
 logger = logging.getLogger(__name__)
 
@@ -489,16 +488,10 @@ class LineageGraphBuilder:
         graph.add(hop)
 
     def _product_contracts(self, graph: _Graph, data_product, product_node: dict) -> None:
-        """Add one database-backed contract card beside each bound output port."""
-        ports = data_product.output_ports if isinstance(data_product.output_ports, list) else []
-        names = port_names(ports)
-        contract_ids = []
-        for port in ports:
-            raw = str((port or {}).get("dataContractId") or "").strip()
-            try:
-                contract_ids.append(str(UUID(raw)))
-            except (TypeError, ValueError, AttributeError):
-                contract_ids.append("")
+        """Add the product's output port and, when it has one, its database-backed data contract card."""
+        names = [OUTPUT_PORT_NAME]
+        version = data_product.data_contract_version
+        contract_ids = [str(version.data_contract_id) if version else ""]
 
         contracts = {
             str(contract.id): contract
@@ -517,7 +510,7 @@ class LineageGraphBuilder:
 
         product_node.setdefault("ports", [])
         known_ports = {port.get("urn") for port in product_node["ports"]}
-        for _port, name, contract_id in zip(ports, names, contract_ids, strict=True):
+        for name, contract_id in zip(names, contract_ids, strict=True):
             logical = logical_dataset_urn(data_product.name, name)
             if logical not in graph.nodes:
                 node = _node(
@@ -802,7 +795,7 @@ class LineageGraphBuilder:
                 and graph.nodes[downstream]["lane"] == LANE_PIPELINE
             ):
                 continue
-            if data_product.output_ports and upstream == node_id("clickhouse") and downstream == product:
+            if upstream == node_id("clickhouse") and downstream == product:
                 continue
             graph.link(upstream, downstream, edge.get("relationship") or "")
 

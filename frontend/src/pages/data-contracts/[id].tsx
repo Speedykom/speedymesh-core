@@ -140,10 +140,8 @@ export default function ContractDetailsPage() {
     useGetRealmRoleOfUserQuery();
   const isSuperAdmin = roleData?.user_data.role === 'super_admin';
   const dataProducts = dataProductsResponse?.resources ?? [];
-  const consumerProducts = dataProducts.filter((p: any) =>
-    p.output_ports?.some(
-      (port: { dataContractId: string }) => port.dataContractId === contractId
-    )
+  const consumerProducts = dataProducts.filter(
+    (p: any) => p.data_contract === contractId
   );
 
   const versions = versionsData?.versions || [];

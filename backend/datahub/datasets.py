@@ -6,10 +6,9 @@ lineage down to the physical objects ingestion already knows, the parquet
 object in MinIO and the ClickHouse table. The physical datasets keep the
 schema ingestion infers; the backend never writes to them.
 
-Schema source: the port's own ``dataContractId`` and nothing else. The
-creation views write a product-level ``data_contract_id`` into every bare
-port, so a port without one here has no contract: it gets no
-``schemaMetadata``, and the emitter removes one it may have carried before.
+Schema source: the product's data contract, shared by all its ports. A
+product without one gets no ``schemaMetadata``, and the emitter removes one
+a port may have carried before.
 
 ODCS logical types map onto DataHub's ``SchemaFieldDataType`` as follows;
 the original ODCS value is kept verbatim as ``nativeDataType``:
@@ -36,7 +35,7 @@ from django.core.exceptions import ValidationError
 from data_contract.models import DataContract
 from data_contract.visibility import contract_owner_id, product_owner_id, same_owner
 from data_lineage import urns
-from data_lineage.urns import logical_dataset_urn, port_names
+from data_lineage.urns import OUTPUT_PORT_NAME, logical_dataset_urn
 from data_product.models import DataProduct
 
 from .gms import GmsWriter, with_marker
@@ -85,15 +84,6 @@ def ensure_platform(writer: GmsWriter) -> None:
 def is_logical_dataset_urn(urn: str) -> bool:
     """Whether a urn names a dataset on the speedymesh platform, the only datasets the backend owns."""
     return str(urn or "").startswith(f"urn:li:dataset:({PLATFORM_URN},")
-
-
-def contract_for_port(contract_id: Optional[str]) -> Optional[DataContract]:
-    if not contract_id:
-        return None
-    try:
-        return DataContract.objects.filter(id=contract_id).first()
-    except (ValueError, ValidationError):
-        return None
 
 
 def datahub_type(logical_type: Optional[str]) -> str:
@@ -157,20 +147,18 @@ def logical_datasets(
 def logical_dataset_entries(
     product: DataProduct, description: str, external_url: Optional[str]
 ) -> List[Tuple[str, Dict[str, dict], Optional[DataContract], str]]:
-    """(urn, aspects, contract, port name) for every output port of the product.
+    """(urn, aspects, contract, port name) for the product's output port.
 
-    A port's contract counts only when its owner is the product's owner, the rule search applies: a product
-    made before SPEED-920 may name another owner's contract, whose columns are not the product's to show.
+    The contract counts only when its owner is the product's owner, the rule search applies: a product
+    made before SPEED-920 may be linked to another owner's contract, whose columns are not the product's to show.
     """
-    ports = product.output_ports or []
-    names = port_names(ports)
     lineage = upstream_lineage(product)
     owner = product_owner_id(product)
     datasets = []
-    for port, name in zip(ports, names, strict=True):
+    for name in (OUTPUT_PORT_NAME,):
         properties = {
             "name": f"{product.name}.{name}",
-            "description": str((port or {}).get("description") or "").strip() or description,
+            "description": description,
             "customProperties": with_marker(),
         }
         if external_url:
@@ -180,7 +168,7 @@ def logical_dataset_entries(
             "upstreamLineage": lineage,
             "status": {"removed": False},
         }
-        contract = contract_for_port(str((port or {}).get("dataContractId") or "").strip())
+        contract = product.data_contract
         if contract is not None and not same_owner(contract_owner_id(contract), owner):
             logger.warning(
                 "Data product %s port %s names contract %s of another owner; no schema is emitted",

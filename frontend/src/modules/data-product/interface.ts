@@ -50,6 +50,12 @@ export interface Conformity {
   items?: ConformityItem[];
 }
 
+/** The exact data contract version a data product was created against. */
+export interface PinnedDataContractVersion {
+  id: string;
+  version: string;
+}
+
 export interface DataProduct {
   id: string;
   apiVersion: string;
@@ -60,6 +66,8 @@ export interface DataProduct {
   creation_date: string;
   last_update: string;
   output_ports: any;
+  data_contract?: string | null;
+  data_contract_version?: PinnedDataContractVersion | null;
   input_ports: any;
   consumers: string;
   data_pipeline: string;
@@ -133,11 +141,12 @@ export interface DataProductYamlVersionResponse {
 
 export interface DataProductCreateUpdateRequest {
   id?: string;
+  data_contract_id?: string;
   name: string;
   description: Description;
   scheduleDate: Date | undefined;
   scheduleInterval: string;
-  output_ports: any;
+  output_ports?: any;
   input_ports: any;
   consumers: string;
   data_pipeline: string;

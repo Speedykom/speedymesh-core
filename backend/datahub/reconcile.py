@@ -57,7 +57,7 @@ from .contracts import (
     marked_assertions,
     marked_data_contracts,
 )
-from .datasets import is_logical_dataset_urn, logical_dataset_urn, port_names
+from .datasets import OUTPUT_PORT_NAME, is_logical_dataset_urn, logical_dataset_urn
 from .gms import EMITTER_MARKER_KEY, EMITTER_MARKER_VALUE, GmsRejected, GmsWriter, Write
 
 logger = logging.getLogger(__name__)
@@ -218,10 +218,7 @@ def owned_superset_urns(writer: GmsWriter) -> Set[str]:
 
 def expected_datasets(products: List[DataProduct]) -> Dict[str, List[str]]:
     """The logical dataset urns each product's ports name, by product id."""
-    return {
-        str(product.id): [logical_dataset_urn(product.name, name) for name in port_names(product.output_ports)]
-        for product in products
-    }
+    return {str(product.id): [logical_dataset_urn(product.name, OUTPUT_PORT_NAME)] for product in products}
 
 
 def orphans(

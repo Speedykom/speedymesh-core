@@ -3,6 +3,7 @@ import logging
 import os
 import re
 import tempfile
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import unquote
@@ -16,7 +17,8 @@ from channels.layers import get_channel_layer
 # from datacontract import DataContract
 from datacontract.data_contract import DataContract as DataContractCLI
 from django.conf import settings
-from django.db import transaction
+from django.core.exceptions import ValidationError
+from django.db import connection, transaction
 from django.db.models.deletion import Collector, ProtectedError
 from django.utils import timezone
 from drf_yasg import openapi
@@ -42,6 +44,7 @@ from data_contract.versioning import (
 )
 from data_contract.visibility import contract_access, contract_owner_id, may_read_contract
 from data_product import conformity as product_conformity
+from data_product.datalens_catalogue import data_product_object_key
 from data_product.models import DataProduct as DataProductModel
 from data_product.models import ValidationResult
 from data_product.serializers import ValidationResultSerializer
@@ -95,6 +98,13 @@ def validate_and_format_yaml(yaml_content: str) -> str:
         return formatted_yaml
     except yaml.YAMLError as yaml_error:
         raise ValueError(f"Invalid YAML format: {str(yaml_error)}") from yaml_error
+
+
+def protected_delete_message(error):
+    """Why a data contract delete was refused: a product pinned to one of its versions, or an agent-access binding."""
+    if any(isinstance(obj, DataProductModel) for obj in error.protected_objects):
+        return "DataContract is used by a data product and cannot be deleted."
+    return "DataContract governs a data product and cannot be deleted."
 
 
 def may_roll_back_contract(request, pk=None, *args, **kwargs):
@@ -367,6 +377,7 @@ class DataContractViewSet(ViewSet):
 
                 updated_contract = serializer.save()
                 publish_data_contract_version(updated_contract)
+                validate_products_later(updated_contract)
                 if access_changed:
                     # No contract update audit event exists yet; the audit row
                     # for agent access changes comes with SPEED-1359.
@@ -399,7 +410,7 @@ class DataContractViewSet(ViewSet):
             204: "Deleted successfully",
             401: "Unauthorized",
             404: "Data contract not found",
-            409: "Data contract governs a data product",
+            409: "Data contract governs or is used by a data product",
             500: "Unexpected error",
         },
     )
@@ -437,11 +448,8 @@ class DataContractViewSet(ViewSet):
             list(DataContractModel.objects.select_for_update().filter(pk=data_contract.pk).values_list("pk"))
             try:
                 Collector(using=data_contract._state.db).collect([data_contract])
-            except ProtectedError:
-                return Response(
-                    {"error": "DataContract governs a data product and cannot be deleted."},
-                    status=status.HTTP_409_CONFLICT,
-                )
+            except ProtectedError as exc:
+                return Response({"error": protected_delete_message(exc)}, status=status.HTTP_409_CONFLICT)
             try:
                 keycloak_admin = get_keycloak_admin()
                 owner_info = keycloak_admin.get_user(owner_id)
@@ -475,11 +483,8 @@ class DataContractViewSet(ViewSet):
             # Delete the DataContract from the database
             try:
                 data_contract.delete()
-            except ProtectedError:
-                return Response(
-                    {"error": "DataContract governs a data product and cannot be deleted."},
-                    status=status.HTTP_409_CONFLICT,
-                )
+            except ProtectedError as exc:
+                return Response({"error": protected_delete_message(exc)}, status=status.HTTP_409_CONFLICT)
             hooks.metadata_changed_on_commit("contract", pk, "deleted")
 
             # Retrieve all teams the owner belongs to using the helper function
@@ -875,6 +880,7 @@ class DataContractViewSet(ViewSet):
 
                 updated_contract = serializer.save()
                 publish_data_contract_version(updated_contract, restored_from=restored_from)
+                validate_products_later(updated_contract)
                 if access_changed:
                     # No contract update audit event exists yet; the audit row
                     # for agent access changes comes with SPEED-1359.
@@ -905,7 +911,7 @@ class MinioWebhookView(APIView):
 
     @swagger_auto_schema(
         operation_summary="MinIO webhook — trigger data contract validation",
-        operation_description="Receives MinIO bucket notifications. Triggers validation when a parquet or YAML file is uploaded.",
+        operation_description="Receives MinIO bucket notifications. Triggers validation when a parquet file is uploaded; data contract YAML uploads are only acknowledged.",
         tags=["Data Contracts"],
         request_body=openapi.Schema(type=openapi.TYPE_OBJECT, description="MinIO S3 event notification payload"),
         responses={
@@ -937,16 +943,10 @@ class MinioWebhookView(APIView):
                         team__members__contains=[{"role": "owner", "id": str(user_id)}],
                         name=data_product_name,
                     )
-                    output_ports = data_product.output_ports
-                    # identify assoacited data-contract
-                    data_contract_id = (
-                        data_product.output_ports[0].get("dataContractId", None) if output_ports else None
-                    )
-                    if not data_contract_id:
+                    if data_product.data_contract_version is None:
                         return Response("No associated DataContract found for this DataProduct!", status=400)
-                    # Trigger validation for the data-product with the identified associated data-contract
                     validation_result = trigger_validation(
-                        data_contract_id, parquet_file_storage_details, data_product.id
+                        data_product.data_contract_version, parquet_file_storage_details, data_product.id
                     )
                     if "error" in validation_result:
                         return Response({"error": validation_result["error"]}, status=400)
@@ -973,88 +973,25 @@ class MinioWebhookView(APIView):
                     return Response({"error": f"Unexpected error: {str(e)}"}, status=500)
 
             elif bucket == DATA_CONTRACTS_BUCKET_NAME and object_key.endswith(".yaml"):
-                # Trigger validation for all data-products using the new updated data-contract
-                data_contract_name = object_key.split("/")[0]
-                try:
-                    try:
-                        data_contract = DataContractModel.objects.get(name=data_contract_name)
-                    except DataContractModel.DoesNotExist:
-                        return Response(
-                            {"error": f"Data contract with name {data_contract_name} not found"},
-                            status=status.HTTP_404_NOT_FOUND,
-                        )
-                    data_products = DataProductModel.objects.filter(
-                        output_ports__contains=[{"dataContractId": str(data_contract.id)}]
-                    )
-                    if not data_products.exists():
-                        return Response(
-                            {
-                                "message": f"No validations triggered Since No data products found associated to the data-contract {data_contract_name} "
-                            },
-                            status=404,
-                        )
-
-                    validation_results = []
-                    errors = []
-                    for data_product in data_products:
-                        owner_id = data_product.owner_id
-                        data_product_name = data_product.name
-                        filename = f"{data_product_name}.parquet"
-                        filepath = f"{owner_id}/{data_product_name}/{filename}"
-                        location = f"s3://{DATA_PRODUCTS_BUCKET_NAME}/{filepath}"
-                        parquet_file_storage_details = {"location": location, "filepath": filepath}
-                        # Trigger validation for each identified data-product
-                        validation_result = trigger_validation(
-                            data_contract.id, parquet_file_storage_details, data_product.id
-                        )
-                        if "error" in validation_result:
-                            errors.append(validation_result["error"])
-                        else:
-                            validation_results.append(validation_result)
-                            # Send WebSocket notification
-                            try:
-                                async_to_sync(channel_layer.group_send)(
-                                    f"data_product_{data_product.id}",
-                                    {
-                                        "type": "validation_update",
-                                        "payload": {
-                                            "data_product_id": str(data_product.id),
-                                            "validation_id": str(validation_result["id"]),
-                                        },
-                                    },
-                                )
-                            except Exception as e:
-                                logger.error(f"Failed to send WebSocket notification: {str(e)}")
-                    if errors:
-                        return Response({"errors": errors}, status=400)
-                    if validation_results:
-                        serializer = ValidationResultSerializer(validation_results, many=True)
-                        return Response(
-                            {"message": "Validation completed", "result": serializer.data}, status=status.HTTP_200_OK
-                        )
-                except Exception as e:
-                    return Response({"error": f"Unexpected error: {str(e)}"}, status=500)
+                # Can arrive before the new version commits, so validate_products_later validates instead.
+                # Always 200: MinIO retries any other answer.
+                return Response({"message": "Data contract upload received"}, status=status.HTTP_200_OK)
         except Exception as e:
             return Response(f"Error: {str(e)}", status=500)
 
 
-def trigger_validation(data_contract_id, parquet_file_storage_details, data_product_id):
+def trigger_validation(data_contract_version, parquet_file_storage_details, data_product_id):
     """
-    Validate a DataContract using the `datacontract` Python library and save results to DB.
+    Validate a data product against the data contract version it uses and save results to DB.
+
+    The version's stored YAML is used, not the latest MinIO object, so a product is always
+    checked against exactly the version recorded for it.
     """
     try:
-        # Fetch YAML content from MinIO
-        data_contract = DataContractModel.objects.get(id=data_contract_id)
+        data_contract = data_contract_version.data_contract
+        data_contract_id = data_contract.id
         data_product = DataProductModel.objects.get(id=data_product_id) if data_product_id else None
-        object_name = f"{data_contract.name}/{data_contract.name}.yaml"
-        object = client.get_object(DATA_CONTRACTS_BUCKET_NAME, object_name)
-        # Read the content from the object
-        try:
-            object_data = object.read()
-        finally:
-            object.close()
-            object.release_conn()
-        data_contract_dict = yaml.safe_load(object_data)
+        data_contract_dict = yaml.safe_load(data_contract_version.document)
 
         temp_file_path = None
         try:
@@ -1084,10 +1021,8 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
                 data_contract_cli = DataContractCLI(data_contract_file=temp_file_path)
                 run = data_contract_cli.test()
 
-            # The database is the canonical source for managed rule metadata.
-            # Stored YAML may still predate the ID backfill and
-            # will be refreshed on the contract's next explicit save.
-            checks_results = format_cli_checks(run.checks, data_contract.schema)
+            # Rule metadata comes from the same pinned version the checks ran against.
+            checks_results = format_cli_checks(run.checks, data_contract_dict.get("schema"))
             dimension_summary = build_dimension_summary(checks_results)
             # Format logs
             logs = [
@@ -1159,8 +1094,80 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
     except DataContractModel.DoesNotExist:
         return {"error": "Data contract not found"}
     except Exception as e:
-        logger.exception("Unexpected error while validating data contract %s", data_contract_id)
+        logger.exception(
+            "Unexpected error while validating data contract version %s", getattr(data_contract_version, "pk", None)
+        )
         return {"error": f"Unexpected error: {str(e)}"}
+
+
+VALIDATION_LOCK_ATTEMPTS = 3
+
+
+def validate_products_later(data_contract):
+    """Validate the data contract's products once the new version is committed, off the request."""
+    if not DataProductModel.objects.filter(data_contract_version__data_contract=data_contract).exists():
+        return
+    data_contract_id = data_contract.id
+    transaction.on_commit(
+        lambda: threading.Thread(target=_validate_products_in_thread, args=(data_contract_id,), daemon=True).start()
+    )
+
+
+def _validate_products_in_thread(data_contract_id):
+    try:
+        validate_data_contract_products(data_contract_id)
+    finally:
+        # This thread's own connection; one still inside a transaction (a test running it inline) is not ours.
+        if not connection.in_atomic_block:
+            connection.close()
+
+
+def validate_data_contract_products(data_contract_id):
+    """Validate each product of the data contract against the version it is linked to now."""
+    channel_layer = get_channel_layer()
+    product_ids = DataProductModel.objects.filter(data_contract_version__data_contract_id=data_contract_id).values_list(
+        "id", flat=True
+    )
+    for product_id in list(product_ids):
+        validation_result = _validate_current_version(product_id)
+        if validation_result is None:
+            continue
+        if "error" in validation_result:
+            logger.warning("Validation of data product %s failed: %s", product_id, validation_result["error"])
+            continue
+        try:
+            async_to_sync(channel_layer.group_send)(
+                f"data_product_{product_id}",
+                {
+                    "type": "validation_update",
+                    "payload": {"data_product_id": str(product_id), "validation_id": str(validation_result["id"])},
+                },
+            )
+        except Exception as e:
+            logger.error(f"Failed to send WebSocket notification: {str(e)}")
+
+
+def _validate_current_version(product_id):
+    # The version is read again on each attempt, so a later edit is never validated against an older version.
+    validation_result = None
+    for _ in range(VALIDATION_LOCK_ATTEMPTS):
+        data_product = (
+            DataProductModel.objects.select_related("data_contract_version__data_contract")
+            .filter(id=product_id)
+            .first()
+        )
+        if data_product is None or data_product.data_contract_version is None:
+            return None
+        try:
+            filepath = data_product_object_key(data_product)
+        except ValidationError:
+            logger.warning("Skipping validation of data product %s: its owner cannot be read", product_id)
+            return None
+        storage_details = {"location": f"s3://{DATA_PRODUCTS_BUCKET_NAME}/{filepath}", "filepath": filepath}
+        validation_result = trigger_validation(data_product.data_contract_version, storage_details, data_product.id)
+        if validation_result.get("code") != "VALIDATION_LOCKED":
+            return validation_result
+    return validation_result
 
 
 # ---------------------------------------------------------------------------

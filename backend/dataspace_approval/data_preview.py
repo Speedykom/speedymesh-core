@@ -33,7 +33,6 @@ import pyarrow.parquet as pq
 import pyarrow.types as pat
 from django.core.exceptions import ValidationError
 
-from data_contract.models import DataContract
 from data_product.masking import mask_sensitive_dataframe
 from utils.minio import client
 
@@ -196,23 +195,13 @@ def _columns_from_data(parquet):
 
 
 def _contract_schemas(product):
-    ports = product.output_ports if isinstance(product.output_ports, list) else []
-    for port in ports:
-        if not isinstance(port, dict):
-            continue
-        contract_id = str(port.get("dataContractId") or "").strip()
-        if not contract_id:
-            continue
-        try:
-            contract = DataContract.objects.filter(id=contract_id).only("schema").first()
-        except (ValueError, ValidationError):
-            continue
-        if contract is not None:
-            yield contract.schema
+    contract = product.data_contract
+    if contract is not None:
+        yield contract.schema
 
 
 def _columns_from_contract(product):
-    """The first contract-bound output port's declared columns, or None when none declares any."""
+    """The linked data contract's declared columns, or None when it declares none."""
     for schema in _contract_schemas(product):
         objects = schema if isinstance(schema, list) else [schema]
         columns = []

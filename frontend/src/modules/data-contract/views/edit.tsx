@@ -12,6 +12,7 @@ import {
 } from '@/common/utils/formValidators';
 import { Edit3, AlertCircle } from 'lucide-react';
 import { PageLoader } from '@/common/components/ui/PageLoader';
+import Modal from '@/common/components/ui/Modal';
 import {
   EntityModal,
   type EntityModalStep,
@@ -624,28 +625,27 @@ export const EditDataContract = ({
 
   if (!panelState) return null;
 
-  if (isLoading) {
+  if (isLoading || error) {
     return (
-      <div className="fixed inset-0 bg-black/50 z-[10000] flex items-center justify-center p-4">
-        <div className="bg-white rounded-lg p-6">
+      <Modal
+        isOpen
+        onClose={closePanel}
+        size="sm"
+        title={t('dataContract.editDataContract.drawerTitle')}
+      >
+        {error ? (
+          <div className="flex items-center gap-3 py-4">
+            <AlertCircle className="h-6 w-6 flex-shrink-0 text-red-600" />
+            <span className="text-sm font-medium text-red-600">
+              {t('dataContract.errorLoadingContract')}
+            </span>
+          </div>
+        ) : (
           <div className="flex items-center justify-center py-12">
             <PageLoader />
           </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="fixed inset-0 bg-black/50 z-[10000] flex items-center justify-center p-4">
-        <div className="bg-white rounded-lg p-6 flex items-center gap-3">
-          <AlertCircle className="w-6 h-6 text-red-600" />
-          <span className="text-lg font-medium text-red-600">
-            {t('dataContract.errorLoadingContract')}
-          </span>
-        </div>
-      </div>
+        )}
+      </Modal>
     );
   }
 

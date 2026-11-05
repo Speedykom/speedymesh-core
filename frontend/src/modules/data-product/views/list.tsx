@@ -17,7 +17,6 @@ import EditProductFromList from '../components/EditProductFromList';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { useSelector } from 'react-redux';
-import { useModal } from '@/common/hooks/use-modal';
 import { useQueryParamState } from '@/common/hooks/use-query-param-state';
 import type {
   PaginatedResponse,
@@ -130,7 +129,9 @@ export default function DataProductList() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const { flashKey, flashClassName, triggerFlash } = useErrorFlash();
   const { t } = useTranslation();
-  const { showModal, hideModal } = useModal();
+  const [productToDelete, setProductToDelete] = useState<DataProduct | null>(
+    null
+  );
 
   const handleDeleteError = (message: string) => {
     setDeleteError(message);
@@ -407,20 +408,7 @@ export default function DataProductList() {
     reloadIfProductCreated();
   };
 
-  const openDeleteModal = (product: DataProduct) => {
-    showModal({
-      title: t('dataProduct.delete.title'),
-      Component: () => (
-        <DeleteDataProduct
-          productId={product.id}
-          dagId={product.name}
-          hideModal={hideModal}
-          handleCancel={hideModal}
-          onDeleteError={handleDeleteError}
-        />
-      ),
-    });
-  };
+  const openDeleteModal = (product: DataProduct) => setProductToDelete(product);
 
   const toggleMergeMode = () => {
     const next = !isMergeMode;
@@ -884,6 +872,16 @@ export default function DataProductList() {
           resetMerge();
         }}
       />
+
+      {productToDelete && (
+        <DeleteDataProduct
+          productId={productToDelete.id}
+          dagId={productToDelete.name}
+          hideModal={() => setProductToDelete(null)}
+          handleCancel={() => setProductToDelete(null)}
+          onDeleteError={handleDeleteError}
+        />
+      )}
 
       {successAction && (
         <ConfirmationModal

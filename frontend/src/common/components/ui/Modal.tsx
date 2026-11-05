@@ -224,6 +224,7 @@ const Modal: React.FC<ModalProps> = ({
                     aria-label={t('common.close')}
                     title={t('common.close')}
                     onClick={closeOnCloseButton ? onClose : undefined}
+                    disabled={!closeOnCloseButton}
                     data-testid={closeTestId}
                     className="mt-0.5"
                   />

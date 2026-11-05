@@ -2,7 +2,7 @@ import type React from 'react';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useUploadExternalFilesMutation } from '../pipeline';
-import { LuX, LuUploadCloud, LuAlertCircle } from 'react-icons/lu';
+import { LuAlertCircle } from 'react-icons/lu';
 import {
   UploadZone,
   type UploadZoneHandle,
@@ -164,30 +164,11 @@ export default function UploadFilesModal({
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      customHeader={
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
-              <LuUploadCloud className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold text-gray-900">
-                {t('hopUploadModal.uploadHeader')}
-              </h2>
-              <p className="text-sm text-gray-500">
-                {t('hopUploadModal.uploadDescription')}
-              </p>
-            </div>
-          </div>
-          <Button
-            variant="ghost"
-            icon={LuX}
-            aria-label={t('buttons.close')}
-            onClick={handleClose}
-            disabled={isLoading}
-          />
-        </div>
-      }
+      title={t('hopUploadModal.uploadHeader')}
+      subtitle={t('hopUploadModal.uploadDescription')}
+      closeOnEscape={!isLoading}
+      closeOnOverlayClick={!isLoading}
+      closeOnCloseButton={!isLoading}
       footer={
         <>
           <Button variant="neutral" onClick={handleClose} disabled={isLoading}>
@@ -268,9 +249,8 @@ export default function UploadFilesModal({
               setUploadError(t('hopUploadModal.uploadError'));
             }
           }}
-          idleLabel={t('hopUploadModal.uploadFiles')}
+          idleLabel={t('hopUploadModal.dragDescription')}
           dragActiveLabel={t('hopUploadModal.dropFilesHere')}
-          helperText={t('hopUploadModal.dragDescription')}
           dragActiveHelperText={t('hopUploadModal.drag')}
           actionLabel={t('hopUploadModal.chooseFiles')}
           footerText={t('hopUploadModal.supportedFormats')}

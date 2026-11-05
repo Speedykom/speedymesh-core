@@ -11,12 +11,12 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { useDeleteDataProductMutation } from '../data-product';
 import router from 'next/router';
-import { PageLoader } from '@/common/components/ui/PageLoader';
 import { useGetChartsQuery } from '../../superset/superset';
 import MediaQuery from 'react-responsive';
 import Link from 'next/link';
 import { getPublicEnv } from '@/common/config/public-env';
-import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import DeleteConfirmationModal from '@/common/components/ui/DeleteConfirmationModal';
+import { isModuleEnabled } from '@/common/utils/modules';
 import { ModuleGate } from '@/common/components/ui/ModuleGate';
 
 interface ModalProps {
@@ -57,6 +57,11 @@ export const Delete = ({
   const { t } = useTranslation();
   const [deleteDataProduct] = useDeleteDataProductMutation();
   const [associatedCharts, setAssociatedCharts] = useState<any[]>([]);
+  // While the charts that use this product are looked up, Delete stays disabled,
+  // so nobody confirms before the warning about them is known.
+  const [checkingCharts, setCheckingCharts] = useState(
+    isModuleEnabled('charts')
+  );
 
   const handleOk = async () => {
     const res: any = await deleteDataProduct(productId);
@@ -68,21 +73,17 @@ export const Delete = ({
   };
 
   return (
-    <ConfirmationModal
-      variant="danger"
-      maxWidthClassName="max-w-[820px]"
+    <DeleteConfirmationModal
       dataTestId="delete-chart-modal"
       title={t('dataProduct.delete.title')}
+      itemName={dagId}
       warning={
         associatedCharts.length > 0
           ? t('dataProduct.delete.chartsWarningMessage')
-          : undefined
+          : t('dataProduct.delete.warningMessage')
       }
-      requireConfirmationText={t('dataProduct.delete.deleteCommand')}
-      confirmationPrompt={t('dataProduct.delete.confirmationMessage')}
-      confirmationPlaceholder={t('dataProduct.delete.confirmationPlaceholder')}
-      confirmLabel={t('buttons.delete')}
-      cancelLabel={t('buttons.cancel')}
+      checking={checkingCharts}
+      checkingLabel={t('dataProduct.delete.checking')}
       onConfirm={handleOk}
       onClose={() => {
         handleCancel();
@@ -93,18 +94,21 @@ export const Delete = ({
         <AssociatedCharts
           dagId={dagId}
           onAssociatedChartsChange={setAssociatedCharts}
+          onCheckingChange={setCheckingCharts}
         />
       </ModuleGate>
-    </ConfirmationModal>
+    </DeleteConfirmationModal>
   );
 };
 
 function AssociatedCharts({
   dagId,
   onAssociatedChartsChange,
+  onCheckingChange,
 }: {
   dagId: string;
   onAssociatedChartsChange: (charts: any[]) => void;
+  onCheckingChange: (checking: boolean) => void;
 }) {
   const { t } = useTranslation();
   const { data: charts, isLoading, isSuccess } = useGetChartsQuery('');
@@ -121,18 +125,14 @@ function AssociatedCharts({
     onAssociatedChartsChange(associatedCharts);
   }, [associatedCharts, onAssociatedChartsChange]);
 
-  if (isLoading) {
-    return (
-      <div className="flex h-32 items-center justify-center">
-        <PageLoader />
-      </div>
-    );
-  }
+  useEffect(() => {
+    onCheckingChange(isLoading);
+  }, [isLoading, onCheckingChange]);
 
-  if (!isSuccess || associatedCharts.length === 0) return null;
+  if (isLoading || !isSuccess || associatedCharts.length === 0) return null;
 
   return (
-    <Card className="bg-white">
+    <Card className="max-h-[40vh] overflow-auto bg-white">
       <Table>
         <TableHead>
           <TableRow>

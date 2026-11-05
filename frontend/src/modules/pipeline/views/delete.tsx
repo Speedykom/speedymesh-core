@@ -4,8 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { DagDetails } from '@/modules/process/interface';
 import { formatSchedule } from '@/common/utils/schedule';
 import { useDeletePipelineMutation } from '../pipeline';
-import { PageLoader } from '@/common/components/ui/PageLoader';
-import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import DeleteConfirmationModal from '@/common/components/ui/DeleteConfirmationModal';
 import { Status } from '@/common/components/ui/Status';
 
 type DeletePipelineProps = {
@@ -56,35 +55,23 @@ export const DeletePipeline = ({
   };
 
   return (
-    <ConfirmationModal
-      variant="danger"
-      maxWidthClassName="max-w-[560px]"
+    <DeleteConfirmationModal
       dataTestId="delete-pipeline-modal"
       title={t('pipeline.delete.title')}
-      detail={taskId}
+      itemName={taskId}
       warning={
         isSuccess && activatedProcesses.length > 0
           ? t('pipeline.delete.warningMessage')
           : t('pipeline.delete.warningMessageNoChains')
       }
-      requireConfirmationText={t('pipeline.delete.deleteCommand')}
-      confirmationPrompt={t('pipeline.delete.confirmationMessage')}
-      confirmationPlaceholder={t('pipeline.delete.confirmationPlaceholder')}
-      confirmLabel={t('buttons.delete')}
-      cancelLabel={t('buttons.cancel')}
+      checking={isLoading}
+      checkingLabel={t('pipeline.delete.checking')}
       confirmInputTestId="confirmation-input"
       confirmButtonTestId="confirm-delete-button"
       cancelButtonTestId="confirmation-cancel-button"
       onConfirm={handleOk}
       onClose={hideModal}
     >
-      {/* Loading spinner */}
-      {isLoading && (
-        <div className="flex items-center justify-center py-8">
-          <PageLoader />
-        </div>
-      )}
-
       {/* Affected process chains table */}
       {isSuccess && activatedProcesses.length > 0 && (
         <div>
@@ -142,6 +129,6 @@ export const DeletePipeline = ({
           </div>
         </div>
       )}
-    </ConfirmationModal>
+    </DeleteConfirmationModal>
   );
 };

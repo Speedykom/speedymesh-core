@@ -10,13 +10,13 @@ import {
 } from '@tremor/react';
 import Input from '@/common/components/ui/Input/Input';
 import MediaQuery from 'react-responsive';
-import { Fragment, useState } from 'react';
-import { Dialog, Transition } from '@headlessui/react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Role } from '../interface';
 import { useGetRolesQuery, useUpdateRoleMutation } from '../role';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import Modal from '@/common/components/ui/Modal';
 import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 import Button from '@/common/components/ui/Button';
 import { Status } from '@/common/components/ui/Status';
@@ -132,131 +132,93 @@ export const RoleList = () => {
           </Table>
         </Card>
       </div>
-      <Transition appear show={open} as={Fragment}>
-        <Dialog
-          as="div"
-          className="relative z-[10000]"
-          onClose={() => {
-            setOpen(false);
-            setUpdateError(null);
-          }}
+      <Modal
+        isOpen={open}
+        onClose={() => {
+          setOpen(false);
+          setUpdateError(null);
+        }}
+        size="sm"
+        title={t('roles.updateRole')}
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="neutral"
+              onClick={() => {
+                reset(['name', 'description']);
+                setUpdateError(null);
+                setOpen(false);
+              }}
+            >
+              {t('buttons.cancel')}
+            </Button>
+            <Button loading={isLoading} type="submit" form="update-role-form">
+              {t('buttons.saveChanges')}
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="update-role-form"
+          onSubmit={handleSubmit((data: any) => onSubmit(data))}
         >
-          <Transition.Child
-            as={Fragment}
-            enter="ease-out duration-300"
-            enterFrom="opacity-0"
-            enterTo="opacity-100"
-            leave="ease-in duration-200"
-            leaveFrom="opacity-100"
-            leaveTo="opacity-0"
-          >
-            <div className="fixed inset-0 bg-black bg-opacity-25" />
-          </Transition.Child>
-
-          <div className="fixed inset-0 overflow-y-auto">
-            <div className="flex min-h-full items-center justify-center p-4 text-center">
-              <Transition.Child
-                as={Fragment}
-                enter="ease-out duration-300"
-                enterFrom="opacity-0 scale-95"
-                enterTo="opacity-100 scale-100"
-                leave="ease-in duration-200"
-                leaveFrom="opacity-100 scale-100"
-                leaveTo="opacity-0 scale-95"
-              >
-                <Dialog.Panel className="w-full max-w-md transform overflow-hidden rounded-2xl bg-gray-100 p-6 text-left align-middle shadow-xl transition-all">
-                  <Dialog.Title
-                    as="h3"
-                    className="text-lg font-medium leading-6 text-gray-900"
-                  >
-                    {t('roles.updateRole')}
-                  </Dialog.Title>
-                  <div className="mt-5 flex-auto px-4 py-10 pt-0">
-                    <form
-                      onSubmit={handleSubmit((data: any) => onSubmit(data))}
-                    >
-                      {updateError && (
-                        <InlineAlert
-                          variant="error"
-                          message={updateError}
-                          onDismiss={() => setUpdateError(null)}
-                          className="mb-3"
-                        />
-                      )}
-                      <div className="relative w-full mb-3">
-                        <label
-                          className="block text-blueGray-600 text-xs font-bold mb-2"
-                          htmlFor="name"
-                        >
-                          {t('roles.colName')}
-                        </label>
-                        <Input
-                          defaultValue={roleData?.name}
-                          {...register('name', {
-                            required: true,
-                          })}
-                          placeholder={t('roles.namePlaceholder')}
-                          type="text"
-                          error={
-                            errors.name ? 'role name is required' : undefined
-                          }
-                        />
-                        {errors.name && (
-                          <span className="text-sm text-red-600">
-                            {t('roles.nameRequired')}
-                          </span>
-                        )}
-                      </div>
-                      <div className="relative w-full mb-3">
-                        <label
-                          className="block text-blueGray-600 text-xs font-bold mb-2"
-                          htmlFor="descriptiond"
-                        >
-                          {t('roles.colDescription')}
-                        </label>
-                        <Input
-                          defaultValue={roleData?.description}
-                          {...register('description', {
-                            required: true,
-                          })}
-                          placeholder={t('roles.descriptionPlaceholder')}
-                          type="text"
-                          error={
-                            errors.description
-                              ? 'provide role description'
-                              : undefined
-                          }
-                        />
-                        {errors.description && (
-                          <span className="text-sm text-red-600">
-                            {t('roles.descriptionRequired')}
-                          </span>
-                        )}
-                      </div>
-                      <div className="mt-16 flex justify-end space-x-2">
-                        <Button
-                          type="button"
-                          variant="neutral"
-                          onClick={() => {
-                            reset(['name', 'description']);
-                            setUpdateError(null);
-                            setOpen(false);
-                          }}
-                        >
-                          {t('buttons.cancel')}
-                        </Button>
-                        <Button loading={isLoading} type="submit">
-                          {t('buttons.saveChanges')}
-                        </Button>
-                      </div>
-                    </form>
-                  </div>
-                </Dialog.Panel>
-              </Transition.Child>
-            </div>
+          {updateError && (
+            <InlineAlert
+              variant="error"
+              message={updateError}
+              onDismiss={() => setUpdateError(null)}
+              className="mb-3"
+            />
+          )}
+          <div className="relative w-full mb-3">
+            <label
+              className="block text-blueGray-600 text-xs font-bold mb-2"
+              htmlFor="name"
+            >
+              {t('roles.colName')}
+            </label>
+            <Input
+              defaultValue={roleData?.name}
+              {...register('name', {
+                required: true,
+              })}
+              placeholder={t('roles.namePlaceholder')}
+              type="text"
+              error={errors.name ? 'role name is required' : undefined}
+            />
+            {errors.name && (
+              <span className="text-sm text-red-600">
+                {t('roles.nameRequired')}
+              </span>
+            )}
           </div>
-        </Dialog>
-      </Transition>
+          <div className="relative w-full mb-3">
+            <label
+              className="block text-blueGray-600 text-xs font-bold mb-2"
+              htmlFor="descriptiond"
+            >
+              {t('roles.colDescription')}
+            </label>
+            <Input
+              defaultValue={roleData?.description}
+              {...register('description', {
+                required: true,
+              })}
+              placeholder={t('roles.descriptionPlaceholder')}
+              type="text"
+              error={
+                errors.description ? 'provide role description' : undefined
+              }
+            />
+            {errors.description && (
+              <span className="text-sm text-red-600">
+                {t('roles.descriptionRequired')}
+              </span>
+            )}
+          </div>
+        </form>
+      </Modal>
       {updatedRole && (
         <ConfirmationModal
           variant="success"

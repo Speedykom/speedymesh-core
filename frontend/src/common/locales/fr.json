@@ -671,7 +671,13 @@
     "limitedAccessWarning": "Certains éléments peuvent ne pas être visibles en raison d'un accès limité. Vous n'êtes pas assigné à une organisation ou une équipe !",
     "draftFoundMessage": "Vous avez une saisie non enregistrée pour ce formulaire.",
     "startNew": "Recommencer",
-    "continueDraft": "Continuer le brouillon"
+    "continueDraft": "Continuer le brouillon",
+    "deleteConfirm": {
+      "word": "SUPPRIMER",
+      "type": "Tapez",
+      "toConfirm": "pour confirmer.",
+      "mismatch": "Veuillez taper {{word}} pour confirmer."
+    }
   },
   "contractCard": {
     "typeBadge": "Contrat de données",
@@ -1231,7 +1237,7 @@
     "deleteDataContract": {
       "deleteDataContractSuccess": "Contrat de données supprimé avec succès",
       "deleteDataContractError": "Échec de la suppression du contrat de données",
-      "confirmDel": "Supprimer le Contrat",
+      "confirmDel": "Supprimer le contrat de données",
       "textDel": "Cette action supprimera définitivement le contrat de données et toutes ses versions.",
       "cannotUndo": "Cette action est irréversible.",
       "typeToConfirm": "Tapez",
@@ -1474,11 +1480,10 @@
     },
     "delete": {
       "chartsWarningMessage": "Ce produit de données est utilisé dans les graphiques suivants. Sa suppression affectera ces graphiques.",
-      "confirmationMessage": "Veuillez taper \"SUPPRIMER\" pour confirmer la suppression du  produit de données:",
-      "confirmationPlaceholder": "Tapez...",
-      "deleteCommand": "SUPPRIMER",
       "deletionErrorMessage": "Impossible de supprimer le produit de données",
-      "title": "Supprimer le produit de données: "
+      "title": "Supprimer le produit de données",
+      "checking": "Recherche des graphiques qui utilisent ce produit de données…",
+      "warningMessage": "Cette action supprimera définitivement le produit de données. Elle est irréversible."
     },
     "list": {
       "visibilityLabel": "Visibilité",
@@ -3521,18 +3526,16 @@
     "delete": {
       "active": "Actif",
       "cancelButton": "Annuler",
-      "confirmationMessage": "Veuillez taper \"SUPPRIMER\" pour confirmer la suppression du pipeline de données:",
-      "confirmationPlaceholder": "Tapez...",
-      "deleteCommand": "SUPPRIMER",
       "deletionErrorMessage": "Impossible de supprimer le pipeline de données",
       "inactive": "Inactif",
       "processName": "Nom",
       "processScheduleIntervalLabel": "Intervalle de planification",
       "processStatus": "Statut",
       "successMessage": "Le pipeline de données a été supprimé avec succès.",
-      "title": "Supprimer le Pipeline de Données: ",
+      "title": "Supprimer le pipeline de données",
       "warningMessage": "Attention! Après la suppression du pipeline de données, les chaînes de processus suivantes seront désactivées :",
-      "warningMessageNoChains": "Attention! La suppression de ce pipeline de données est irréversible."
+      "warningMessageNoChains": "Attention! La suppression de ce pipeline de données est irréversible.",
+      "checking": "Recherche des chaînes de processus qui utilisent ce pipeline de données…"
     },
     "list": {
       "all": "Tous",

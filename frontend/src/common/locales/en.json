@@ -675,7 +675,13 @@
     "limitedAccessWarning": "Some elements may not be visible due to limited access. You are not assigned to any organization or team!",
     "draftFoundMessage": "You have unsaved progress on this form.",
     "startNew": "Start new",
-    "continueDraft": "Continue draft"
+    "continueDraft": "Continue draft",
+    "deleteConfirm": {
+      "word": "DELETE",
+      "type": "Type",
+      "toConfirm": "to confirm.",
+      "mismatch": "Please type {{word}} to confirm."
+    }
   },
   "contractCard": {
     "typeBadge": "Data Contract",
@@ -1478,11 +1484,10 @@
     },
     "delete": {
       "chartsWarningMessage": "This data product is used in the following charts. Deleting it will affect these charts.",
-      "confirmationMessage": "Type \"DELETE\" to confirm the data product deletion:",
-      "confirmationPlaceholder": "Type...",
-      "deleteCommand": "DELETE",
       "deletionErrorMessage": "Unable to delete data product",
-      "title": "Delete Data Product: "
+      "title": "Delete Data Product",
+      "checking": "Checking which charts use this data product…",
+      "warningMessage": "This will permanently delete the data product. This action cannot be undone."
     },
     "list": {
       "visibilityLabel": "Visibility",
@@ -3596,18 +3601,16 @@
     "delete": {
       "active": "Active",
       "cancelButton": "Cancel",
-      "confirmationMessage": "Type \"DELETE\" to confirm the data pipeline deletion:",
-      "confirmationPlaceholder": "Type...",
-      "deleteCommand": "DELETE",
       "deletionErrorMessage": "Unable to delete data pipeline",
       "inactive": "Inactive",
       "processName": "Name",
       "processScheduleIntervalLabel": "Schedule Interval",
       "processStatus": "Status",
       "successMessage": "Data Pipeline deleted successfully",
-      "title": "Delete Data Pipeline: ",
+      "title": "Delete Data Pipeline",
       "warningMessage": "Warning! After deleting the data pipeline, the following process chains will be disabled:",
-      "warningMessageNoChains": "Warning! Deleting this data pipeline cannot be undone."
+      "warningMessageNoChains": "Warning! Deleting this data pipeline cannot be undone.",
+      "checking": "Checking which process chains use this data pipeline…"
     },
     "list": {
       "all": "All",

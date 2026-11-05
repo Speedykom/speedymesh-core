@@ -142,6 +142,8 @@ export interface ConfirmationModalProps {
   confirmationPlaceholder?: string;
   /** Close automatically after `onConfirm` resolves. Defaults to true. */
   closeOnConfirm?: boolean;
+  /** Keeps the confirm button disabled from outside, for example while something is still being looked up. */
+  disableConfirm?: boolean;
   /** Tailwind z-index class for the overlay. Defaults to `z-[10000]` so it
    *  dims over the sidebar (`z-501`). */
   zIndexClassName?: string;
@@ -186,6 +188,7 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   confirmationMismatch,
   confirmationPlaceholder,
   closeOnConfirm = true,
+  disableConfirm = false,
   zIndexClassName = 'z-[10000]',
   maxWidthClassName = 'max-w-[440px]',
   children,
@@ -278,6 +281,7 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
 
   const confirmDisabled =
     submitting ||
+    disableConfirm ||
     (requireConfirmationText != null &&
       typed.trim().toLowerCase() !==
         requireConfirmationText.trim().toLowerCase());

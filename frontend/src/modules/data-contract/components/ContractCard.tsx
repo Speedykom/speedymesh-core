@@ -9,7 +9,7 @@ import { useListDataProductsQuery } from '@/modules/data-product/data-product';
 import { Edit3, Eye, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import EntityCard from '@/common/components/ui/EntityCard';
-import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import DeleteConfirmationModal from '@/common/components/ui/DeleteConfirmationModal';
 import { Status } from '@/common/components/ui/Status';
 import { errorMetadata, logger } from '@/common/utils/logger';
 import CardActionMenu from '@/common/components/ui/CardActionMenu';
@@ -137,37 +137,15 @@ export default function ContractCard({
 
       {/* ── Delete confirmation dialog ── */}
       {showDeleteConfirmation && (
-        <ConfirmationModal
-          variant="danger"
-          zIndexClassName="z-[10000]"
+        <DeleteConfirmationModal
           title={t('dataContract.deleteDataContract.confirmDel')}
-          detail={title}
+          itemName={title}
           warning={
             <>
               {t('dataContract.deleteDataContract.textDel')}{' '}
               {t('dataContract.deleteDataContract.cannotUndo')}
             </>
           }
-          requireConfirmationText={t(
-            'dataContract.deleteDataContract.confirmWord'
-          )}
-          confirmationPrompt={
-            <>
-              {t('dataContract.deleteDataContract.typeToConfirm')}{' '}
-              <span className="font-semibold text-gray-700">
-                &quot;{t('dataContract.deleteDataContract.confirmWord')}&quot;
-              </span>{' '}
-              {t('dataContract.deleteDataContract.toConfirm')}
-            </>
-          }
-          confirmationPlaceholder={t(
-            'dataContract.deleteDataContract.confirmWord'
-          )}
-          confirmationMismatch={t(
-            'dataContract.deleteDataContract.nameMismatch'
-          )}
-          confirmLabel={t('dataContract.deleteDataContract.deleteButton')}
-          cancelLabel={t('buttons.cancel')}
           onConfirm={handleDelete}
           onClose={closeDelete}
         />

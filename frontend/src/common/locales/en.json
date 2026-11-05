@@ -3182,8 +3182,11 @@
       "explore": "Explore",
       "getData": "Get data",
       "shareData": "Share data",
-      "govern": "Govern"
+      "govern": "Govern",
+      "apps": "Apps"
     },
+    "adhmat": "Maturity assessment",
+    "opensInNewTab": "opens in a new tab",
     "accessRequests": "Access Requests",
     "accounts": "Accounts",
     "All": "All",

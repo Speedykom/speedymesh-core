@@ -3182,8 +3182,11 @@
       "explore": "Explorer",
       "getData": "Obtenir des données",
       "shareData": "Partager des données",
-      "govern": "Gouvernance"
+      "govern": "Gouvernance",
+      "apps": "Applications"
     },
+    "adhmat": "Évaluation de la maturité",
+    "opensInNewTab": "s’ouvre dans un nouvel onglet",
     "accounts": "Comptes",
     "All": "Tout",
     "charts": "Graphiques",

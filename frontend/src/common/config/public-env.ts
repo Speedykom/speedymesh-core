@@ -11,6 +11,8 @@
 // that expression at build time, which is exactly what this file avoids. The
 // lookup below is by computed key, which Next leaves alone.
 export const PUBLIC_ENV_KEYS = [
+  'NEXT_PUBLIC_ADHMAT_ENABLED',
+  'NEXT_PUBLIC_ADHMAT_URL',
   'NEXT_PUBLIC_BASE_URL',
   'NEXT_PUBLIC_COHIS',
   'NEXT_PUBLIC_FRONTEND_THEME',

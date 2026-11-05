@@ -25,6 +25,7 @@ import {
   Layers,
   Compass,
   BrainCircuit,
+  ExternalLink,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -37,6 +38,8 @@ import { useSelector } from 'react-redux';
 import { selectMenuVisibility } from '@/common/redux/SidebarSlice';
 import { isModuleEnabled } from '@/common/utils/modules';
 import { isNavItemVisible } from '@/common/utils/navVisibility';
+import { adhmatLaunchUrl } from '@/common/utils/adhmat-launch-url';
+import { getPublicEnv } from '@/common/config/public-env';
 import branding from '@/common/config/branding';
 import type { NavItemConfig } from '@/common/config/branding';
 import { useDataspaceRoles } from '@/modules/dataspace/hooks';
@@ -276,10 +279,52 @@ export const SideNavLinks = ({
     );
   }
 
+  // External apps open in their own tab and check access themselves; the
+  // entry is a convenience, not a grant (SPEED-1623).
+  const adhmatUrl = adhmatLaunchUrl(
+    getPublicEnv('NEXT_PUBLIC_ADHMAT_ENABLED'),
+    getPublicEnv('NEXT_PUBLIC_ADHMAT_URL')
+  );
+
   return (
     <nav className="px-3 py-6 space-y-10">
       {mainItems.length > 0 && (
         <div className="space-y-2">{renderItems(mainItems)}</div>
+      )}
+      {adhmatUrl && (
+        <div className="space-y-2">
+          {isOpen ? (
+            <p className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest select-none text-gray-500">
+              {t('menu.groups.apps')}
+            </p>
+          ) : (
+            <hr className="mx-3 my-3 border-gray-300" aria-hidden="true" />
+          )}
+          <a
+            href={adhmatUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={itemBase(false, isOpen)}
+            title={isOpen ? undefined : t('menu.adhmat')}
+            aria-label={`${t('menu.adhmat')} (${t('menu.opensInNewTab')})`}
+            onClick={onNavigate}
+            data-testid="nav-adhmat"
+          >
+            <ClipboardCheck
+              className="w-[18px] h-[18px] flex-shrink-0 text-gray-500 group-hover:text-gray-700"
+              strokeWidth={2}
+            />
+            {isOpen && (
+              <>
+                <span className="truncate">{t('menu.adhmat')}</span>
+                <ExternalLink
+                  className="ml-auto w-3.5 h-3.5 flex-shrink-0 text-gray-400"
+                  aria-hidden="true"
+                />
+              </>
+            )}
+          </a>
+        </div>
       )}
     </nav>
   );

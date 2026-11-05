@@ -1,3 +1,4 @@
+import logging
 import os
 import re
 import uuid
@@ -7,10 +8,12 @@ import requests
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
+from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
 
+from core.permissions import IsKeycloakAuthenticated
 from utils.airflow import (
     dag_next_run,
     dag_run_sort_key,
@@ -24,6 +27,20 @@ from utils.keycloak_auth import get_current_user
 # Base URL for the backup files API (running in the separate backups container)
 # Defaults to the docker-compose service name reachable on the default network
 BACKUP_FILES_API_BASE = os.getenv("BACKUP_FILES_API", "http://backup-api:5000")
+
+logger = logging.getLogger(__name__)
+
+
+class IsBackupSuperAdmin(BasePermission):
+    def has_permission(self, request, view):
+        try:
+            current_user = get_current_user(request)
+            roles = current_user.get("roles") if isinstance(current_user, dict) else None
+            return isinstance(roles, (list, tuple, set)) and "super_admin" in roles
+        except Exception as exc:
+            # The class name only: the message can carry a token or user data.
+            logger.warning("Backup permission check failed with %s; access denied.", type(exc).__name__)
+            return False
 
 
 class Dag:
@@ -72,6 +89,7 @@ class BackupView(ViewSet):
         "GET": "user:read",
         "PUT": "user:add",
     }
+    permission_classes = [IsKeycloakAuthenticated, IsBackupSuperAdmin]
 
     @swagger_auto_schema(
         operation_summary="List backup DAGs",
@@ -86,10 +104,6 @@ class BackupView(ViewSet):
     def list(self, request):
         """List all backup DAGs (only accessible to super_admins)"""
         try:
-            current_user = get_current_user(request)
-            if "super_admin" not in current_user["roles"]:
-                return Response({"status": "failed", "message": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
-
             # Validate Airflow base URL configuration
             airflow = get_backup_airflow_client()
             if not airflow.is_configured:
@@ -224,6 +238,7 @@ class BackupRunView(ViewSet):
         "GET": "user:read",
         "POST": "user:add",
     }
+    permission_classes = [IsKeycloakAuthenticated, IsBackupSuperAdmin]
 
     @swagger_auto_schema(
         operation_summary="List backup DAG runs",
@@ -282,10 +297,6 @@ class BackupRunView(ViewSet):
         Only super_admins are allowed to trigger restores.
         """
         try:
-            current_user = get_current_user(request)
-            if not current_user or "super_admin" not in current_user.get("roles", []):
-                return Response({"status": "failed", "message": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
-
             body = request.data or {}
             backup_date = body.get("backup_date")  # expected format YYYY-MM-DD per filename convention
 
@@ -411,6 +422,7 @@ class BackupFilesView(APIView):
     keycloak_scopes = {
         "GET": "user:read",
     }
+    permission_classes = [IsKeycloakAuthenticated, IsBackupSuperAdmin]
 
     # Map dag_id (service) to environment variables and default directories inside the repo for dev
     SERVICE_DIR_MAP = {
@@ -531,10 +543,6 @@ class BackupFilesView(APIView):
     )
     def get(self, request):
         try:
-            current_user = get_current_user(request)
-            if not current_user or "super_admin" not in current_user.get("roles", []):
-                return Response({"status": "failed", "message": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
-
             # Prefer calling the backup-api aggregate endpoint
             try:
                 api_resp = requests.get(f"{BACKUP_FILES_API_BASE}/files", timeout=6)

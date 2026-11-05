@@ -59,6 +59,7 @@ class AuditLog(models.Model):
         ("DATASPACE_PUBLICATION_DRAFT_DISCARDED", "Dataspace Publication Draft Discarded"),
         ("PASSWORD_CHANGED", "Password Changed"),
         ("PASSWORD_RESET_COMPLETED", "Password Reset Completed"),
+        ("PASSWORD_VERIFICATION_FAILED", "Password Verification Failed"),
         ("ROLE_UPDATED", "Role Updated"),
         ("POLICY_TEAM_MEMBER_REMOVED", "Policy Team Member Removed"),
         ("INVITATION_CANCELLED", "Invitation Cancelled"),

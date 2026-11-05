@@ -6,6 +6,7 @@ import string
 from datetime import datetime, timedelta
 
 import jwt
+import redis
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.http import JsonResponse
@@ -75,6 +76,194 @@ def _release_reset_token(jti: str) -> None:
 
 def _reset_token_is_used(jti: str) -> bool:
     return bool(redis_client_for_hop.exists(_password_reset_used_key(jti)))
+
+
+# Password verification hardening: classifying every Keycloak answer
+# from the current-password check, failing closed on anything unknown, capping
+# failed attempts, and closing the session the password grant opens.
+PASSWORD_VERIFY_FAILURE_CAP = 3
+PASSWORD_VERIFY_WINDOW_SECONDS = 12 * 60 * 60
+
+
+class _PasswordVerifyError(Exception):
+    """Internal: a classified outcome of checking the current password.
+
+    The view turns this into a JsonResponse, so Keycloak internals never leak
+    to the caller.
+    """
+
+    def __init__(self, status_code: int, message: str):
+        super().__init__(message)
+        self.status_code = status_code
+        self.message = message
+
+
+def _password_verify_failure_key(username: str) -> str:
+    return f"auth:password_verify_failures:{username}"
+
+
+class _PasswordVerifyRedisError(Exception):
+    pass
+
+
+def _reserve_password_verify_attempt(username: str) -> bool:
+    """Reserve one of the user's password verification attempts."""
+    key = _password_verify_failure_key(username)
+    try:
+        with redis_client_for_hop.pipeline() as pipe:
+            while True:
+                try:
+                    pipe.watch(key)
+                    raw = pipe.get(key)
+                    current = int(raw) if raw is not None else 0
+                    if current >= PASSWORD_VERIFY_FAILURE_CAP:
+                        pipe.unwatch()
+                        return False
+                    pipe.multi()
+                    pipe.set(key, str(current + 1), ex=PASSWORD_VERIFY_WINDOW_SECONDS)
+                    pipe.execute()
+                    return True
+                except redis.exceptions.WatchError:
+                    continue
+    except Exception:
+        logger.exception("Redis unavailable while reserving a password-verify attempt")
+        raise _PasswordVerifyRedisError from None
+
+
+def _release_password_verify_attempt(username: str) -> None:
+    """Release a reservation when Keycloak did not classify it as a failure."""
+    key = _password_verify_failure_key(username)
+    try:
+        remaining = redis_client_for_hop.decr(key)
+        if remaining <= 0:
+            redis_client_for_hop.delete(key)
+    except Exception:
+        logger.exception("Redis unavailable while releasing a password-verify attempt")
+
+
+def _clear_password_verify_failures(username: str) -> None:
+    try:
+        redis_client_for_hop.delete(_password_verify_failure_key(username))
+    except Exception:
+        logger.exception("Redis unavailable while clearing password-verify failures")
+
+
+def _parse_keycloak_token_error(error: Exception) -> dict:
+    """Extract ``error`` / ``error_description`` from a Keycloak error's body.
+
+    python-keycloak 5.0.0 only exposes ``response_code`` / ``response_body`` /
+    ``error_message`` on exceptions, so the OAuth error fields live in the body.
+    """
+    import json as _json
+
+    body = getattr(error, "response_body", None) or b""
+    if isinstance(body, bytes):
+        try:
+            body = _json.loads(body)
+        except ValueError:
+            return {}
+    if isinstance(body, dict):
+        return {
+            "error": body.get("error"),
+            "error_description": body.get("error_description"),
+        }
+    return {}
+
+
+def _keycloak_error_is_pending_required_action(error: Exception) -> bool:
+    """Keycloak 400 "Account is not fully set up" (creds accepted, required action pending)."""
+    if getattr(error, "response_code", None) != 400:
+        return False
+    detail = _parse_keycloak_token_error(error).get("error_description") or ""
+    return detail == "Account is not fully set up"
+
+
+def _close_keycloak_session(keycloak_openid, tokens: dict) -> None:
+    """Best-effort end of the Keycloak session the password grant opened.
+
+    Failures are logged, never raised, so cleanup can never replace the caller's
+    own result (same pattern as keycloak_impersonation.end_keycloak_session).
+    """
+    refresh_token = (tokens or {}).get("refresh_token")
+    if not refresh_token:
+        return
+    try:
+        keycloak_openid.logout(refresh_token)
+    except Exception:
+        logger.exception("Could not close a Keycloak session opened for password verification")
+
+
+def _verify_current_password(request, user_id: str, username: str, current_password: str) -> None:
+    """Verify ``current_password`` for ``username``, classifying Keycloak's answer.
+
+    Raises ``_PasswordVerifyError`` with the status the view must return:
+      * 429 when the per-window attempt cap is reached (Keycloak untouched)
+      * 400 on a wrong password (401 invalid_grant), counted + audited
+      * 503 on a misconfiguration (invalid_client / any unknown answer), never counted
+    Returns None (and closes the Keycloak session) when the password is correct,
+    or when credentials were accepted but a required action is pending.
+    """
+    try:
+        reserved = _reserve_password_verify_attempt(username)
+    except _PasswordVerifyRedisError:
+        raise _PasswordVerifyError(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Unable to verify the current password. Please try again later.",
+        ) from None
+    if not reserved:
+        raise _PasswordVerifyError(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Unable to verify the current password. Please try again later.",
+        )
+
+    try:
+        keycloak_openid = get_keycloak_openid(request)
+        tokens = keycloak_openid.token(username, current_password)
+    except KeycloakAuthenticationError as error:
+        detail = _parse_keycloak_token_error(error)
+        if detail.get("error") == "invalid_grant":
+            audit_logger.log_event(
+                event_type="PASSWORD_VERIFICATION_FAILED",
+                resource_type="user",
+                resource_id=user_id,
+                request=request,
+                user_id=user_id,
+                metadata={
+                    "target_user_id": str(user_id),
+                    "reason": detail.get("error_description", "invalid_grant"),
+                },
+            )
+            raise _PasswordVerifyError(status.HTTP_400_BAD_REQUEST, "Current password is incorrect") from None
+        _release_password_verify_attempt(username)
+        # invalid_client (wrong client secret) or any other 401: a server-side
+        # misconfiguration, never the user's mistake, never counted.
+        raise _PasswordVerifyError(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Unable to verify the current password. Please try again later.",
+        ) from None
+    except KeycloakError as error:
+        # Keycloak accepted the credentials but a required action is pending
+        # (e.g. "Account is not fully set up"): treat as verified, nothing to close.
+        if _keycloak_error_is_pending_required_action(error):
+            _clear_password_verify_failures(username)
+            return
+        _release_password_verify_attempt(username)
+        # Anything else we cannot interpret: fail closed.
+        logger.exception("Keycloak returned an uninterpretable answer while verifying the current password")
+        raise _PasswordVerifyError(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Unable to verify the current password. Please try again later.",
+        ) from None
+    except Exception:
+        _release_password_verify_attempt(username)
+        logger.exception("Unexpected error while verifying the current password")
+        raise _PasswordVerifyError(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Unable to verify the current password. Please try again later.",
+        ) from None
+
+    _close_keycloak_session(keycloak_openid, tokens)
+    _clear_password_verify_failures(username)
 
 
 class KeycloakTokenAPI(APIView):
@@ -675,7 +864,9 @@ class PasswordAPI(APIView):
         responses={
             200: "Password updated successfully",
             400: "Invalid password",
+            429: "Too many failed verification attempts",
             500: "Unable to update user password",
+            503: "Unable to verify the current password",
         },
     )
     def put(self, request, *args, **kwargs):
@@ -711,13 +902,11 @@ class PasswordAPI(APIView):
 
         try:
             keycloak_admin = get_keycloak_admin()
+            username = keycloak_admin.get_user(user_id).get("username")
             try:
-                username = keycloak_admin.get_user(user_id).get("username")
-                get_keycloak_openid(request).token(username, current_password)
-            except KeycloakAuthenticationError:
-                return JsonResponse(
-                    {"errorMessage": "Current password is incorrect"}, status=status.HTTP_400_BAD_REQUEST
-                )
+                _verify_current_password(request, user_id, username, current_password)
+            except _PasswordVerifyError as error:
+                return JsonResponse({"errorMessage": error.message}, status=error.status_code)
 
             keycloak_admin.set_user_password(
                 user_id=user_id,

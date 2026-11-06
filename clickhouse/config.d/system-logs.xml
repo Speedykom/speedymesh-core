@@ -9,18 +9,29 @@
 
   text_log defaults to level="Trace" (every internal engine log line, not
   just queries) and is the single biggest offender - drop it entirely.
+
+  metric_log has one column per metric (~1,430). Merging it needs a buffer
+  per column, which outgrew the container's 4 GiB limit: on 2026-11-06 the
+  speedymesh dev instance had failed the same merges 132,000 times, at
+  ~1.4 cores, and every attempt's memory traces grew trace_log to 800M rows.
+  Nothing reads it - the Prometheus endpoint (prometheus.xml) exports the
+  same metrics - so drop it too. query_metric_log (25.x) has the same
+  one-column-per-metric shape and no TTL by default, so it goes as well.
+
   The rest we still want for occasional debugging, so keep them but bound
-  by TTL and back off metric_log's 1-second default sampling interval.
+  by TTL.
+
+  Changing a log table's settings, or a ClickHouse upgrade that changes its
+  columns, renames the old table to <name>_0, _1, ... and leaves it behind
+  with its old settings. Manage the lifecycle of those copies separately.
 -->
 <clickhouse>
     <text_log remove="1"/>
+    <metric_log remove="1"/>
+    <query_metric_log remove="1"/>
     <trace_log>
         <ttl>event_date + INTERVAL 3 DAY</ttl>
     </trace_log>
-    <metric_log>
-        <ttl>event_date + INTERVAL 3 DAY</ttl>
-        <collect_interval_milliseconds>60000</collect_interval_milliseconds>
-    </metric_log>
     <asynchronous_metric_log>
         <ttl>event_date + INTERVAL 3 DAY</ttl>
     </asynchronous_metric_log>

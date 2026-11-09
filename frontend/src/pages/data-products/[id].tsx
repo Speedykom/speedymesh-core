@@ -504,9 +504,15 @@ export default function DataProductDetailsPage() {
     skip: !productId,
   });
 
+  const hasPermission = (scope: DataProductScope) => {
+    return permissionData?.scopes?.includes(scope);
+  };
+
+  // Only owners may list who has access; nobody else asks, so nobody else is refused.
+  const canSeeAccessList = !!hasPermission(DataProductScope.own);
   const { data: usersAccessData } = useGetDataProductUsersQuery(
     { dp_id: productId },
-    { skip: !productId }
+    { skip: !productId || !canSeeAccessList }
   );
 
   const totalConsumers = (
@@ -516,10 +522,6 @@ export default function DataProductDetailsPage() {
       (permission) => permission.toLowerCase() === DataProductScope.consume
     )
   ).length;
-
-  const hasPermission = (scope: DataProductScope) => {
-    return permissionData?.scopes?.includes(scope);
-  };
 
   const isOwner = () => hasPermission(DataProductScope.own);
   const isEditor = () => hasPermission(DataProductScope.edit);
@@ -608,16 +610,14 @@ export default function DataProductDetailsPage() {
   }, [productError, backToList]);
 
   useEffect(() => {
-    const canViewGovernance =
-      permissionData?.scopes?.includes(DataProductScope.own) ||
-      permissionData?.scopes?.includes(DataProductScope.edit);
+    const canViewGovernance = canSeeAccessList;
     if (
       router.query.tab === DATA_PRODUCT_TAB_QUERY_VALUES.governance &&
       canViewGovernance
     ) {
       setActiveTab('governance');
     }
-  }, [router.query.tab, permissionData]);
+  }, [router.query.tab, canSeeAccessList]);
 
   if (roleLoading || productLoading) {
     return (
@@ -737,6 +737,7 @@ export default function DataProductDetailsPage() {
     dataTabVisible,
     isConsumer: isOwner() || isEditor() || isConsumer(),
     isEditor: isOwner() || isEditor(),
+    isOwner: canSeeAccessList,
     chartsEnabled: isModuleEnabled('charts'),
     datahubEnabled: isModuleEnabled('datahub'),
   }).map((key) => ({ key, label: tabLabels[key] }));
@@ -1055,7 +1056,7 @@ export default function DataProductDetailsPage() {
             {activeTab === 'auditTrail' && (isOwner() || isEditor()) && (
               <AuditTrail dataProduct={dataProduct} />
             )}
-            {activeTab === 'governance' && (isOwner() || isEditor()) && (
+            {activeTab === 'governance' && canSeeAccessList && (
               <GovernanceDataProductsTab dpId={dataProduct.id} />
             )}
           </motion.div>

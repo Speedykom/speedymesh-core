@@ -23,6 +23,7 @@ from django.utils import timezone
 from django.utils.timezone import now
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
+from keycloak.exceptions import KeycloakGetError
 from minio.error import S3Error
 from rest_framework import status
 from rest_framework.decorators import action
@@ -2629,6 +2630,10 @@ class UsersAccessOnDataProductView(APIView):
         tags=["Data Products"],
         responses={
             200: openapi.Response(description="List of users with roles"),
+            401: "Not authenticated",
+            403: "Only the product's owners may list who has access; also the answer for an unknown product",
+            404: "The product was deleted (owners only)",
+            409: "Access is still being set up in Keycloak (the recorded owner, right after creation)",
             500: "Internal server error",
         },
     )
@@ -2636,14 +2641,41 @@ class UsersAccessOnDataProductView(APIView):
         """
         Retrieve the list of users with acess rights on a specific DataProduct
         """
+        current_user = get_current_user(request)
+        if not current_user or not current_user.get("id"):
+            return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
+
         try:
-            # get the list of users with their Roles on the Data Product
-            user_roles = list_users_with_roles_on_data_product(pk)
+            # Before any lookup, so an unknown product answers like one the caller does not own. The
+            # recorded owner counts too: Keycloak's resource for a new product is created later, in a thread.
+            owns_in_keycloak = user_has_dp_permission(request, pk, DataProductScope.OWN)
+            if not (owns_in_keycloak or _caller_is_recorded_owner(pk, current_user)):
+                return Response({"detail": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
+            # Only an owner gets here, so this says nothing to anyone else. A deleted product can keep its
+            # Keycloak resource until the cleanup ran; its access list is not served.
+            try:
+                DataProduct.objects.get(id=pk)
+            except (DataProduct.DoesNotExist, ValidationError, ValueError):
+                return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
+
+            try:
+                user_roles = list_users_with_roles_on_data_product(pk)
+            except KeycloakGetError as exc:
+                # Keycloak granting OWN proves the resource exists, so a 404 then is a deleted
+                # consumer, creator or team, which is an error and not a product still being set up.
+                if exc.response_code != 404 or owns_in_keycloak:
+                    raise
+                # The recorded owner before Keycloak has the product's resource: nothing to list yet.
+                return Response(
+                    {"detail": "Access for this data product is still being set up.", "code": "access_not_ready"},
+                    status=status.HTTP_409_CONFLICT,
+                )
 
             return Response(user_roles, status=status.HTTP_200_OK)
 
-        except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except Exception:
+            logger.exception("Failed to list users with access to data product %s", pk)
+            return Response({"error": "Internal server error"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 class ValidationResultsView(APIView):

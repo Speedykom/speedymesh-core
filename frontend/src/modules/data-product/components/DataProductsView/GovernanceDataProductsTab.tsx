@@ -1,11 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import UsersTable from './UsersTable';
 import AccessRequestsTable from './AccessRequestsTable';
 import AccessHistoryTable from './AccessRequestHistoryTab';
-import { useSelector } from 'react-redux';
 import { useRouter } from 'next/router';
-import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetDataProductUsersQuery } from '@/modules/data-product/data-product';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, ShieldCheck, History } from 'lucide-react';
@@ -20,31 +18,34 @@ export default function GovernanceDataProductsTab({
 }: GovernanceDataProductsTabProps) {
   const { t } = useTranslation();
   const router = useRouter();
-  const currentUser = useSelector(selectCurrentUser);
   const [accordionOpen, setAccordionOpen] = useState(true);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [canViewAccessRequests, setCanViewAccessRequests] = useState(false);
 
   const {
     data: usersData,
     isLoading: isUsersLoading,
     error: usersError,
+    refetch: refetchUsers,
   } = useGetDataProductUsersQuery(
     { dp_id: router.query.id },
     { skip: !router.query.id }
   );
 
-  useEffect(() => {
-    if (usersData && currentUser) {
-      const currentUserData = usersData.find(
-        (user: { user_id: string; permissions: string[] }) =>
-          user.user_id === currentUser.id
-      );
-      setCanViewAccessRequests(!!currentUserData?.permissions?.includes('own'));
-    } else {
-      setCanViewAccessRequests(false);
-    }
-  }, [usersData, usersError, currentUser]);
+  const usersErrorStatus =
+    usersError && 'status' in usersError ? usersError.status : undefined;
+  // Only a 403 says the caller does not own the product. Any other failure of the
+  // users list must not hide the pending requests, which the server authorizes on
+  // their own.
+  const canViewAccessRequests =
+    !isUsersLoading &&
+    usersErrorStatus !== 403 &&
+    (!!usersData || !!usersError);
+  const usersErrorKey =
+    usersErrorStatus === 403
+      ? 'dataProductsGovernance.usersAccessOwnersOnly'
+      : usersErrorStatus === 409
+        ? 'dataProductsGovernance.usersAccessNotReady'
+        : 'dataProductsGovernance.usersAccessLoadFailed';
 
   return (
     <section className="flex flex-col gap-4">
@@ -93,11 +94,26 @@ export default function GovernanceDataProductsTab({
                   <p className="text-xs font-semibold text-muted uppercase tracking-wide">
                     {t('dataProductsGovernance.accessManagementUsersLabel')}
                   </p>
-                  <UsersTable data={usersData} isLoading={isUsersLoading} />
+                  {usersError ? (
+                    <div className="flex items-center gap-3">
+                      <p className="text-sm text-muted">{t(usersErrorKey)}</p>
+                      {usersErrorStatus !== 403 && (
+                        <Button
+                          variant="link"
+                          size="sm"
+                          onClick={() => refetchUsers()}
+                        >
+                          {t('buttons.retry')}
+                        </Button>
+                      )}
+                    </div>
+                  ) : (
+                    <UsersTable data={usersData} isLoading={isUsersLoading} />
+                  )}
                 </div>
 
                 {/* Pending access requests — owner only */}
-                {!isUsersLoading && canViewAccessRequests && (
+                {canViewAccessRequests && (
                   <div className="flex flex-col gap-3">
                     <p className="text-xs font-semibold text-muted uppercase tracking-wide">
                       {t(

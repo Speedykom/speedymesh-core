@@ -20,6 +20,8 @@ export interface DataProductTabAccess {
   isConsumer: boolean;
   /** Editor or owner. */
   isEditor: boolean;
+  /** Owner: only owners may see who has access (Governance). */
+  isOwner: boolean;
   chartsEnabled: boolean;
   datahubEnabled: boolean;
 }
@@ -51,7 +53,10 @@ export const availableDataProductTabs = (
   }
   // Editor and above
   if (access.isEditor) {
-    tabs.push('auditTrail', 'governance');
+    tabs.push('auditTrail');
+  }
+  if (access.isOwner) {
+    tabs.push('governance');
   }
   return tabs;
 };

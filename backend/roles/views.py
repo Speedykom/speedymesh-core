@@ -12,6 +12,8 @@ from utils.keycloak_auth import get_keycloak_admin
 
 logger = logging.getLogger(__name__)
 
+BUILTIN_ROLE_NAMES = frozenset({"super_admin", "team_admin", "organization_admin", "standard_user", "uma_protection"})
+
 
 # Api to create and list all roles
 class RoleApiView(APIView):
@@ -66,6 +68,15 @@ class RoleApiView(APIView):
         """
         Endpoint for updating a Keycloak client role.
         """
+        current_user = getattr(request, "current_user", None)
+        roles = current_user.get("roles") if isinstance(current_user, dict) else None
+        if not isinstance(roles, list) or "super_admin" not in roles:
+            return Response({"errorMessage": "Permission denied"}, status=status.HTTP_403_FORBIDDEN)
+
+        names = (kwargs["name"], request.data.get("name"))
+        if any(isinstance(n, str) and n.strip().casefold() in BUILTIN_ROLE_NAMES for n in names):
+            return Response({"errorMessage": "Built-in roles cannot be updated"}, status=status.HTTP_400_BAD_REQUEST)
+
         form_data = {
             "name": request.data.get("name", None),
             "description": request.data.get("description", None),

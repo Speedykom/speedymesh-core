@@ -7,6 +7,7 @@ import {
 import { getPublicEnv } from '@/common/config/public-env';
 import router from 'next/router';
 import secureLocalStorage from 'react-secure-storage';
+import jwt_decode from 'jwt-decode';
 import { reportApiFailure } from '../utils/apiFailure';
 import {
   serverReachable,
@@ -113,6 +114,30 @@ async function tryRefreshToken(): Promise<RefreshOutcome> {
   } catch {
     // Network error or the portal is offline. Not proof the session is gone.
     return 'unavailable';
+  }
+}
+
+export async function getFreshAccessToken(): Promise<string | null> {
+  const tokens = secureLocalStorage.getItem('tokens') as {
+    accessToken?: string;
+  } | null;
+  if (!tokens?.accessToken) return null;
+  try {
+    const { exp } = jwt_decode<{ exp?: number }>(tokens.accessToken);
+    if (typeof exp !== 'number') return null;
+    if (exp > Date.now() / 1000 + 30) return tokens.accessToken;
+    if (!refreshPromise) {
+      refreshPromise = tryRefreshToken().finally(() => {
+        refreshPromise = null;
+      });
+    }
+    if ((await refreshPromise) !== 'refreshed') return null;
+    const refreshed = secureLocalStorage.getItem('tokens') as {
+      accessToken?: string;
+    } | null;
+    return refreshed?.accessToken || null;
+  } catch {
+    return null;
   }
 }
 

@@ -854,12 +854,12 @@ def get_user_id_by_username(username: str):
         return None
 
 
-def get_user_dp_permissions(request, data_product_id="", scopes: list[DataProductScope] = None):
+def get_user_dp_permissions(request, data_product_id="", scopes: list[DataProductScope] = None, *, timeout: int = 60):
     scopes = scopes if scopes is not None else []
     try:
         auth_header = request.META.get("HTTP_AUTHORIZATION").split()
         token = auth_header[1] if len(auth_header) == 2 else auth_header[0]
-        keycloak_openid = get_keycloak_openid()
+        keycloak_openid = get_keycloak_openid(timeout=timeout)
         if not data_product_id and not scopes:
             result = keycloak_openid.uma_permissions(token, [])
         else:

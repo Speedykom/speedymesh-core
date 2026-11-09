@@ -1,4 +1,5 @@
 import { getPublicEnv } from '@/common/config/public-env';
+import { getFreshAccessToken } from '@/common/redux/api';
 
 export type WebSocketEventType =
   | 'HOP_INSTANCE_AVAILABLE'
@@ -52,6 +53,10 @@ class WebSocketClient {
   private reconnectTimeout: number = 5000;
   private isConnecting: boolean = false;
   private dataProductSubscriptions: Set<string> = new Set();
+  // The backend checks at most this many products per connection (MAX_DATA_PRODUCT_SUBSCRIPTIONS).
+  private readonly maxDataProductSubscriptions = 50;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private generation = 0;
 
   constructor() {
     this.baseUrl = getPublicEnv('NEXT_PUBLIC_BASE_URL') || '';
@@ -60,7 +65,7 @@ class WebSocketClient {
     }
   }
 
-  connect(userId: string) {
+  async connect(userId: string) {
     if (
       !this.baseUrl ||
       this.isConnecting ||
@@ -73,25 +78,39 @@ class WebSocketClient {
     }
 
     this.userId = userId;
+    const generation = this.generation;
     const wsUrl = `${this.baseUrl}/ws/${userId}/`;
     this.isConnecting = true;
     try {
-      this.socket = new WebSocket(wsUrl);
+      const token = await getFreshAccessToken();
+      if (generation !== this.generation || this.userId !== userId) return;
+      if (!token) {
+        this.isConnecting = false;
+        this.scheduleReconnect(userId);
+        return;
+      }
+      this.socket = new WebSocket(wsUrl, ['speedymesh.v1', `bearer.${token}`]);
     } catch (error) {
+      if (generation !== this.generation || this.userId !== userId) return;
       this.isConnecting = false;
+      this.scheduleReconnect(userId);
       return;
     }
 
+    const socket = this.socket;
     this.socket.onopen = () => {
+      if (this.socket !== socket) return;
       this.isConnecting = false;
       this.reconnectAttempts = 0;
       this.connectionHandlers.open.forEach((handler) => handler());
-      this.dataProductSubscriptions.forEach((dataProductId) => {
+      // A copy: subscribing moves the product to the end of the set.
+      Array.from(this.dataProductSubscriptions).forEach((dataProductId) => {
         this.subscribeToDataProduct(dataProductId);
       });
     };
 
     this.socket.onmessage = (event) => {
+      if (this.socket !== socket) return;
       try {
         const data: WebSocketMessages = JSON.parse(event.data);
         const handlers = this.messageHandlers[data.type] || [];
@@ -101,18 +120,32 @@ class WebSocketClient {
       } catch (error) {}
     };
 
-    this.socket.onclose = () => {
+    this.socket.onclose = (event) => {
+      if (this.socket !== socket) return;
       this.socket = null;
       this.isConnecting = false;
       this.connectionHandlers.close.forEach((handler) => handler());
-      this.reconnectAttempts++;
-      if (this.reconnectAttempts < this.maxReconnectAttempts) {
-        setTimeout(() => this.connect(userId), this.reconnectTimeout);
+      if (event.code !== 4403 && event.code !== 4400) {
+        this.scheduleReconnect(userId);
       }
     };
     this.socket.onerror = () => {
+      if (this.socket !== socket) return;
       this.isConnecting = false;
     };
+  }
+
+  private scheduleReconnect(userId: string) {
+    this.reconnectAttempts++;
+    if (
+      this.userId === userId &&
+      this.reconnectAttempts < this.maxReconnectAttempts
+    ) {
+      this.reconnectTimer = setTimeout(() => {
+        this.reconnectTimer = null;
+        void this.connect(userId);
+      }, this.reconnectTimeout);
+    }
   }
 
   subscribe(type: string, handler: (data: any) => void) {
@@ -146,7 +179,13 @@ class WebSocketClient {
       this.socket.send(JSON.stringify(message));
     } else {
     }
+    // Keep the most recent products, so a reconnect does not fill the backend's limit with old pages.
+    this.dataProductSubscriptions.delete(dataProductId);
     this.dataProductSubscriptions.add(dataProductId);
+    if (this.dataProductSubscriptions.size > this.maxDataProductSubscriptions) {
+      const oldest = this.dataProductSubscriptions.values().next().value;
+      if (oldest !== undefined) this.dataProductSubscriptions.delete(oldest);
+    }
   }
 
   on(eventType: WebSocketEventTypes, handler: (payload: any) => void) {
@@ -190,14 +229,18 @@ class WebSocketClient {
   }
 
   disconnect() {
+    this.generation++;
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
     if (this.userId && this.socket) {
       this.send({
         type: 'HOP_USER_LEFT',
         payload: { userId: this.userId },
       });
     }
-    this.socket?.close();
+    const socket = this.socket;
     this.socket = null;
+    socket?.close();
     this.userId = null;
     this.isConnecting = false;
     this.reconnectAttempts = 0;

@@ -1,3 +1,4 @@
+import hmac
 import json
 import logging
 import os
@@ -8,7 +9,9 @@ from datetime import datetime, timedelta
 import jwt
 import redis
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.mail import EmailMultiAlternatives
+from django.core.validators import validate_email
 from django.http import JsonResponse
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -1085,10 +1088,23 @@ class ResetPasswordAPI(APIView):
 
 
 OTP_EXPIRY_SECONDS = 600  # 10 minutes
+OTP_MAX_ATTEMPTS = 5
 
 
 def _otp_redis_key(user_id: str) -> str:
     return f"email_otp:{user_id}"
+
+
+def _otp_attempts_key(user_id: str, nonce: str) -> str:
+    return f"email_otp_attempts:{user_id}:{nonce}"
+
+
+def _discard_otp(user_id: str) -> None:
+    # A Redis error here leaves the code locked anyway: its attempt count stays above the limit.
+    try:
+        redis_client_for_hop.delete(_otp_redis_key(user_id))
+    except Exception:
+        logger.warning("Could not discard a locked email verification code", exc_info=True)
 
 
 def _send_otp_email(new_email: str, otp: str, name: str = "") -> None:
@@ -1115,6 +1131,7 @@ def _send_otp_email(new_email: str, otp: str, name: str = "") -> None:
 class EmailOTPSendAPI(APIView):
     """Send a 6-digit OTP to a new email address for verification."""
 
+    throttle_scope = "auth"
     keycloak_scopes = {
         "POST": "user:update",
     }
@@ -1139,14 +1156,19 @@ class EmailOTPSendAPI(APIView):
         new_email = request.data.get("newEmail")
         name = request.data.get("name", "")
 
-        if not new_email:
+        if not isinstance(new_email, str) or not new_email.strip():
             return Response(
                 {"error": "newEmail is required"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        new_email = new_email.strip()
+        try:
+            validate_email(new_email)
+        except ValidationError:
+            return Response({"error": "Invalid email address"}, status=status.HTTP_400_BAD_REQUEST)
 
         otp = "".join(secrets.choice(string.digits) for _ in range(6))
-        payload = json.dumps({"otp": otp, "newEmail": new_email})
+        payload = json.dumps({"otp": otp, "newEmail": new_email, "nonce": secrets.token_hex(16)})
 
         try:
             redis_client_for_hop.setex(_otp_redis_key(user_id), OTP_EXPIRY_SECONDS, payload)
@@ -1164,6 +1186,7 @@ class EmailOTPSendAPI(APIView):
 class EmailOTPVerifyAPI(APIView):
     """Verify the OTP and update the user's email in Keycloak."""
 
+    throttle_scope = "auth"
     keycloak_scopes = {
         "POST": "user:update",
     }
@@ -1184,7 +1207,8 @@ class EmailOTPVerifyAPI(APIView):
 
         # Same rationale as EmailOTPSendAPI.post — never a client-supplied id.
         user_id = current_user["id"]
-        otp = request.data.get("otp", "").strip()
+        otp = request.data.get("otp", "")
+        otp = otp.strip() if isinstance(otp, str) else ""
 
         if not otp:
             return Response(
@@ -1208,7 +1232,38 @@ class EmailOTPVerifyAPI(APIView):
             )
 
         stored = json.loads(raw)
-        if stored.get("otp") != otp:
+        stored_otp = stored.get("otp")
+        nonce = stored.get("nonce")
+        if not isinstance(stored_otp, str) or not isinstance(nonce, str) or not nonce:
+            return Response(
+                {"error": "Verification code expired or not found"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            attempts_key = _otp_attempts_key(user_id, nonce)
+            ttl = redis_client_for_hop.ttl(_otp_redis_key(user_id))
+            if ttl < 0:
+                return Response(
+                    {"error": "Verification code expired or not found"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            redis_client_for_hop.set(attempts_key, 0, nx=True, ex=ttl + 1)
+            attempts = redis_client_for_hop.incr(attempts_key)
+        except Exception as e:
+            logger.error(f"Redis error counting OTP attempts: {e}")
+            return Response(
+                {"error": "Verification service unavailable"},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        if attempts > OTP_MAX_ATTEMPTS:
+            _discard_otp(user_id)
+            return Response({"error": "Invalid verification code"}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not hmac.compare_digest(stored_otp.encode(), otp.encode(errors="replace")):
+            if attempts == OTP_MAX_ATTEMPTS:
+                _discard_otp(user_id)
             return Response(
                 {"error": "Invalid verification code"},
                 status=status.HTTP_400_BAD_REQUEST,

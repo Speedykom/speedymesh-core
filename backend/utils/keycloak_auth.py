@@ -13,6 +13,7 @@ from keycloak.uma_permissions import Resource, Scope
 
 from core.user_id import get_current_user_id as get_current_user_id_thread
 from core.user_id import get_current_user_name
+from data_product.access_types import PUBLIC, TEAM_ONLY
 from data_product.models import DataProduct
 
 logger = logging.getLogger(__name__)
@@ -747,7 +748,7 @@ def list_users_with_roles_on_data_product(data_product_id):
     for team_admin in team_admins:
         add_permission_to_user(team_admin, DataProductScope.OWN.value)
 
-    if access_type in ["public", "team_only"]:
+    if access_type in [PUBLIC, TEAM_ONLY]:
         for member in team_members:
             add_permission_to_user(member, DataProductScope.EDIT.value)
 

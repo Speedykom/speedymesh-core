@@ -148,8 +148,14 @@ export const userApi = createApi({
       query: () => `/current-user-teams/`,
     }),
     sendEmailOtp: builder.mutation<
-      { message: string },
-      { userId: string; newEmail: string; name?: string }
+      { message: string; expiresIn?: number },
+      {
+        userId: string;
+        newEmail: string;
+        currentPassword?: string;
+        currentOtp?: string;
+        name?: string;
+      }
     >({
       query: (body) => ({
         url: 'auth/email/send-otp',

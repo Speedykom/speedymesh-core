@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle, User, Mail, Clock } from 'lucide-react';
+import { CheckCircle, User, Mail, Clock, Lock } from 'lucide-react';
 import {
   useGetUserQuery,
   useSendEmailOtpMutation,
@@ -21,9 +21,26 @@ import { cn } from '@/common/utils';
  * and reads the current user from Redux), so any role's profile page can drop
  * it in without wiring props.
  */
+// The send-otp error codes the backend returns, mapped to translated messages.
+const SEND_OTP_ERROR_KEYS: Record<string, string> = {
+  current_password_required: 'user.profile.verify.currentPasswordRequired',
+  current_password_incorrect:
+    'user.profile.verify.errors.currentPasswordIncorrect',
+  otp_required: 'user.profile.verify.errors.otpRequired',
+  too_many_password_attempts:
+    'user.profile.verify.errors.tooManyPasswordAttempts',
+  no_local_password: 'user.profile.verify.errors.noLocalPassword',
+  verification_unavailable:
+    'user.profile.verify.errors.verificationUnavailable',
+  email_send_failed: 'user.profile.verify.errors.emailSendFailed',
+};
+
 const PersonalInformationSection = () => {
   const [editEmail, setEditEmail] = useState(false);
   const [emailValue, setEmailValue] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [currentOtp, setCurrentOtp] = useState('');
+  const [needsCurrentOtp, setNeedsCurrentOtp] = useState(false);
   const [isSavingEmail, setIsSavingEmail] = useState(false);
   const [verifyStep, setVerifyStep] = useState<'none' | 'sent' | 'code'>(
     'none'
@@ -61,9 +78,9 @@ const PersonalInformationSection = () => {
     }
   }, [userData, currentUser, editEmail]);
 
-  const startTimer = () => {
+  const startTimer = (seconds = 600) => {
     if (timerRef.current) clearInterval(timerRef.current);
-    setOtpTimer(600);
+    setOtpTimer(seconds);
     timerRef.current = setInterval(() => {
       setOtpTimer((s) => {
         if (s <= 1) {
@@ -75,6 +92,15 @@ const PersonalInformationSection = () => {
     }, 1000);
   };
 
+  const sendOtpErrorMessage = (err: any, fallbackKey: string) =>
+    t(SEND_OTP_ERROR_KEYS[err?.data?.code] ?? fallbackKey);
+
+  const clearCurrentCredentials = () => {
+    setCurrentPassword('');
+    setCurrentOtp('');
+    setNeedsCurrentOtp(false);
+  };
+
   const formatTimer = (s: number) =>
     `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
@@ -82,6 +108,11 @@ const PersonalInformationSection = () => {
     setSaveEmailError(null);
     if (!emailValue || emailValue === displayEmail) {
       setEditEmail(false);
+      clearCurrentCredentials();
+      return;
+    }
+    if (!currentPassword) {
+      setSaveEmailError(t('user.profile.verify.currentPasswordRequired'));
       return;
     }
     setIsSavingEmail(true);
@@ -89,13 +120,24 @@ const PersonalInformationSection = () => {
       const name =
         `${(currentUser as any)?.given_name ?? ''} ${(currentUser as any)?.family_name ?? ''}`.trim() ||
         displayUsername;
-      await sendEmailOtp({ userId: myId, newEmail: emailValue, name }).unwrap();
+      const sent = await sendEmailOtp({
+        userId: myId,
+        newEmail: emailValue,
+        currentPassword,
+        ...(currentOtp ? { currentOtp } : {}),
+        name,
+      }).unwrap();
+      // The backend remembers the check for resends; drop the password now.
+      clearCurrentCredentials();
       setPendingEmail(emailValue);
       setVerifyStep('sent');
       setOtp('');
-      startTimer();
-    } catch {
-      setSaveEmailError(t('user.profile.verify.errors.sendFailed'));
+      startTimer(sent.expiresIn);
+    } catch (err: any) {
+      if (err?.data?.code === 'otp_required') setNeedsCurrentOtp(true);
+      setSaveEmailError(
+        sendOtpErrorMessage(err, 'user.profile.verify.errors.sendFailed')
+      );
     } finally {
       setIsSavingEmail(false);
     }
@@ -109,15 +151,18 @@ const PersonalInformationSection = () => {
       const name =
         `${(currentUser as any)?.given_name ?? ''} ${(currentUser as any)?.family_name ?? ''}`.trim() ||
         displayUsername;
-      await sendEmailOtp({
+      const sent = await sendEmailOtp({
         userId: myId,
         newEmail: pendingEmail,
         name,
       }).unwrap();
-      startTimer();
+      // The same code is sent again, so the countdown keeps its expiry.
+      startTimer(sent.expiresIn);
       setResendNotice(t('user.profile.verify.codeResent'));
-    } catch {
-      setVerifyError(t('user.profile.verify.errors.resendFailed'));
+    } catch (err: any) {
+      setVerifyError(
+        sendOtpErrorMessage(err, 'user.profile.verify.errors.resendFailed')
+      );
     } finally {
       setIsResending(false);
     }
@@ -139,6 +184,7 @@ const PersonalInformationSection = () => {
       setVerifyStep('none');
       setEditEmail(false);
       setOtp('');
+      clearCurrentCredentials();
       setResendNotice('');
       if (timerRef.current) clearInterval(timerRef.current);
       refetchUser();
@@ -160,6 +206,7 @@ const PersonalInformationSection = () => {
     setVerifyStep('none');
     setEditEmail(false);
     setOtp('');
+    clearCurrentCredentials();
     setVerifyError('');
     setResendNotice('');
     if (timerRef.current) clearInterval(timerRef.current);
@@ -211,29 +258,7 @@ const PersonalInformationSection = () => {
                   : 'bg-gray-50 text-gray-600 cursor-not-allowed'
               }
             />
-            {editEmail ? (
-              <div className="flex gap-2 flex-shrink-0">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  loading={isSavingEmail}
-                  onClick={handleSaveEmail}
-                >
-                  {t('buttons.save')}
-                </Button>
-                <Button
-                  variant="neutral"
-                  size="sm"
-                  onClick={() => {
-                    setEditEmail(false);
-                    setEmailValue(userData?.email ?? '');
-                    setSaveEmailError(null);
-                  }}
-                >
-                  {t('buttons.cancel')}
-                </Button>
-              </div>
-            ) : (
+            {!editEmail && (
               <Button
                 variant="link"
                 size="sm"
@@ -247,6 +272,26 @@ const PersonalInformationSection = () => {
               </Button>
             )}
           </div>
+          {editEmail && (
+            <Input
+              type="password"
+              label={t('user.profile.verify.currentPassword')}
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              leadingIcon={<Lock className="w-4 h-4" />}
+              className="mt-3"
+            />
+          )}
+          {editEmail && needsCurrentOtp && (
+            <Input
+              label={t('user.profile.verify.authenticatorCode')}
+              value={currentOtp}
+              onChange={(e) => setCurrentOtp(e.target.value.trim())}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              className="mt-3"
+            />
+          )}
           {saveEmailError && (
             <InlineAlert
               variant="error"
@@ -254,6 +299,32 @@ const PersonalInformationSection = () => {
               onDismiss={() => setSaveEmailError(null)}
               className="mt-3"
             />
+          )}
+          {/* Save and Cancel come after the password, so it is filled in
+              before Save is pressed. */}
+          {editEmail && (
+            <div className="flex gap-2 mt-3">
+              <Button
+                variant="primary"
+                size="sm"
+                loading={isSavingEmail}
+                onClick={handleSaveEmail}
+              >
+                {t('buttons.save')}
+              </Button>
+              <Button
+                variant="neutral"
+                size="sm"
+                onClick={() => {
+                  setEditEmail(false);
+                  setEmailValue(userData?.email ?? '');
+                  clearCurrentCredentials();
+                  setSaveEmailError(null);
+                }}
+              >
+                {t('buttons.cancel')}
+              </Button>
+            </div>
           )}
         </div>
       </div>

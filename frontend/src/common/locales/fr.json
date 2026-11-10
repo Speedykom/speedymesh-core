@@ -3992,10 +3992,13 @@
         "superAdmin": "Super administrateur"
       },
       "verify": {
+        "currentPassword": "Mot de passe actuel",
+        "currentPasswordRequired": "Veuillez saisir votre mot de passe actuel",
+        "authenticatorCode": "Code de l'application d'authentification",
         "title": "Vérifiez votre e-mail",
         "sentTo": "Nous avons envoyé un code de vérification à",
         "checkInbox": "Vérifiez votre boîte de réception et votre dossier spam pour un code de vérification",
-        "expiresIn": "Ce lien expirera dans",
+        "expiresIn": "Ce code expirera dans",
         "iHaveCode": "J'ai le code",
         "enterCode": "Saisissez le code de vérification",
         "didntReceive": "Vous n'avez pas reçu de code ?",
@@ -4007,7 +4010,13 @@
           "emailInUse": "Cette adresse e-mail est déjà utilisée par un autre compte.",
           "updateFailed": "Échec de la mise à jour de l'e-mail. Veuillez réessayer.",
           "sendFailed": "Échec de l'envoi du code de vérification",
-          "resendFailed": "Échec du renvoi du code de vérification"
+          "emailSendFailed": "Nous n'avons pas pu envoyer le code à cette adresse. Veuillez réessayer plus tard.",
+          "resendFailed": "Échec du renvoi du code de vérification",
+          "currentPasswordIncorrect": "Le mot de passe actuel ou le code est incorrect",
+          "otpRequired": "Saisissez le code de votre application d'authentification",
+          "tooManyPasswordAttempts": "Trop de mots de passe incorrects. Il peut falloir jusqu'à 12 heures avant de pouvoir réessayer.",
+          "noLocalPassword": "Votre compte n'a pas de mot de passe ici. Demandez à un administrateur de modifier votre adresse e-mail.",
+          "verificationUnavailable": "Nous ne pouvons pas vérifier votre mot de passe pour le moment. Veuillez réessayer plus tard."
         },
         "codeResent": "Un nouveau code de vérification a été envoyé.",
         "successTitle": "E-mail mis à jour",

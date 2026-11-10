@@ -114,6 +114,7 @@ class AuditLog(models.Model):
         ("MCP_AGENT_ACCESS_DISABLED", "MCP Agent Access Switched Off By The User"),
         ("DATASPACE_TEAM_REVIEW_SETTING_CHANGED", "Dataspace Team Review Setting Changed"),
         ("DATASPACE_TEAM_REVIEW_SETTING_CHANGE_DENIED", "Dataspace Team Review Setting Change Attempt Denied"),
+        ("EMAIL_CHANGE_PASSWORD_REJECTED", "Email Change Password Check Rejected"),
     ]
 
     RESOURCE_TYPES = [

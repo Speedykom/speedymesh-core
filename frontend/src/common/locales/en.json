@@ -4067,10 +4067,13 @@
         "superAdmin": "Super Admin"
       },
       "verify": {
+        "currentPassword": "Current password",
+        "currentPasswordRequired": "Please enter your current password",
+        "authenticatorCode": "Authenticator code",
         "title": "Verify Your Email",
         "sentTo": "We've sent a verification code to",
         "checkInbox": "Check your inbox and spam folder for a verification code",
-        "expiresIn": "This link will expire in",
+        "expiresIn": "This code will expire in",
         "iHaveCode": "I Have the Code",
         "enterCode": "Enter Verification Code",
         "didntReceive": "Didn't receive a code?",
@@ -4082,7 +4085,13 @@
           "emailInUse": "This email address is already in use by another account.",
           "updateFailed": "Failed to update email. Please try again.",
           "sendFailed": "Failed to send verification code",
-          "resendFailed": "Failed to resend verification code"
+          "emailSendFailed": "We could not send the code to this address. Please try again later.",
+          "resendFailed": "Failed to resend verification code",
+          "currentPasswordIncorrect": "The current password or code is incorrect",
+          "otpRequired": "Enter the code from your authenticator app",
+          "tooManyPasswordAttempts": "Too many incorrect passwords. It can take up to 12 hours before you can try again.",
+          "noLocalPassword": "Your account has no password here. Ask an administrator to change your email address.",
+          "verificationUnavailable": "We could not check your password right now. Please try again later."
         },
         "codeResent": "A new verification code has been sent.",
         "successTitle": "Email Updated",

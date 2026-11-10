@@ -1107,7 +1107,8 @@ def _discard_otp(user_id: str) -> None:
         logger.warning("Could not discard a locked email verification code", exc_info=True)
 
 
-def _send_otp_email(new_email: str, otp: str, name: str = "") -> None:
+def _send_otp_email(new_email: str, otp: str, name: str = "") -> bool:
+    """Mail the code; False when it could not be sent, so the caller does not claim it was."""
     try:
         brand = email_brand()
         msg = EmailMultiAlternatives(
@@ -1123,9 +1124,157 @@ def _send_otp_email(new_email: str, otp: str, name: str = "") -> None:
         # Embed the logo as a related inline part so `cid:` resolves in the client.
         msg.mixed_subtype = "related"
         msg.attach(brand.logo_part())
-        msg.send(fail_silently=False)
+        if msg.send(fail_silently=False):
+            return True
+        logger.error("The mail backend accepted no email verification code message")
+        return False
     except Exception as e:
-        logger.error(f"Failed to send OTP email: {e}")
+        # The class name only: SMTP errors usually quote the recipient's address.
+        logger.error("Failed to send the email verification code: %s", type(e).__name__)
+        return False
+
+
+def _mask_email(address: str) -> str:
+    local, _, domain = address.partition("@")
+    return f"{local[:1]}***@{domain}"
+
+
+def _send_email_change_notice(old_email: str, new_email: str, completed: bool) -> None:
+    try:
+        brand = email_brand()
+        masked_email = _mask_email(new_email)
+        if completed:
+            subject = f"Your {brand.app_name} email address was changed"
+            body = f"Your {brand.app_name} email address was changed to {masked_email}."
+        else:
+            subject = f"{brand.app_name} email change requested"
+            body = (
+                f"A change of your {brand.app_name} email address to {masked_email} was requested. "
+                "If this was not you, change your password."
+            )
+        EmailMultiAlternatives(
+            subject=subject,
+            body=body,
+            from_email=EMAIL_HOST_USER,
+            to=[old_email],
+        ).send(fail_silently=False)
+    except Exception as e:
+        # Not logger.exception: SMTP errors carry the full recipient address.
+        logger.error("Failed to send email change notice to %s: %s", _mask_email(old_email), type(e).__name__)
+
+
+# The realm locks an account after 5 failed logins within 12 hours
+# (keycloak/realm/realm.json: failureFactor, maxDeltaTimeSeconds). Wrong
+# passwords sent with a stolen token must stop here before they get there.
+EMAIL_CHANGE_PASSWORD_FAILURES_MAX = 3
+EMAIL_CHANGE_PASSWORD_FAILURES_WINDOW_SECONDS = 12 * 60 * 60
+# A resend reuses the password check of the first send, a bounded number of times.
+EMAIL_CHANGE_MAX_RESENDS = 3
+
+
+def _password_failures_key(user_id: str) -> str:
+    return f"email_change_password_failures:{user_id}"
+
+
+def _resends_key(user_id: str) -> str:
+    return f"email_otp_resends:{user_id}"
+
+
+def _reserve(key: str, ttl: int) -> int:
+    """Count one use of `key` atomically, so parallel requests cannot share a slot."""
+    # One MULTI/EXEC, so the counter can never exist without its expiry.
+    with redis_client_for_hop.pipeline() as pipe:
+        pipe.set(key, 0, nx=True, ex=ttl)
+        pipe.incr(key)
+        return pipe.execute()[1]
+
+
+# Give a slot back only while the counter exists: a DECR on a key that a successful
+# check just deleted would recreate it at -1, without an expiry.
+_RELEASE_SLOT = (
+    "if tonumber(redis.call('GET', KEYS[1]) or '0') > 0 then return redis.call('DECR', KEYS[1]) end return 0"
+)
+
+
+def _release(key: str) -> None:
+    redis_client_for_hop.eval(_RELEASE_SLOT, 1, key)
+
+
+# Delete a key only while it still holds the value this request wrote, so a request whose
+# mail failed cannot discard the code a newer request stored meanwhile.
+_DISCARD_IF_UNCHANGED = "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end return 0"
+
+
+def _code_expires_in(user_id: str) -> int:
+    """Seconds left on the pending code, read after the mail went out (the full lifetime if Redis cannot say)."""
+    try:
+        return max(redis_client_for_hop.ttl(_otp_redis_key(user_id)), 0)
+    except Exception:
+        return OTP_EXPIRY_SECONDS
+
+
+def _email_change_error(code: str, message: str, http_status: int) -> Response:
+    return Response({"error": message, "code": code}, status=http_status)
+
+
+def _email_send_failed() -> Response:
+    return _email_change_error(
+        "email_send_failed",
+        "The verification code could not be sent. Try again later.",
+        status.HTTP_503_SERVICE_UNAVAILABLE,
+    )
+
+
+class CurrentPasswordCheck:
+    VERIFIED = "verified"
+    INCORRECT = "incorrect"
+    OTP_REQUIRED = "otp_required"
+    NO_PASSWORD = "no_password"
+
+
+def _keycloak_error_body(error: KeycloakError) -> dict:
+    try:
+        body = json.loads(error.response_body or b"{}")
+    except (TypeError, ValueError):
+        return {}
+    return body if isinstance(body, dict) else {}
+
+
+def _check_current_password_for_email_change(request, user_id: str, username: str, password: str, otp: str = "") -> str:
+    """Check the user's current password, and one-time code if they have one, with a password grant.
+
+    Keycloak answers a wrong password or code with 401 invalid_grant. Its 400
+    "Account is not fully set up" comes after the credentials were accepted,
+    while a required action is pending. Anything else, such as a 401
+    invalid_client from a wrong client secret, raises so the caller fails closed.
+    """
+    credential_types = {credential.get("type") for credential in get_keycloak_admin().get_credentials(user_id)}
+    if "password" not in credential_types:
+        return CurrentPasswordCheck.NO_PASSWORD
+    if "otp" in credential_types and not otp:
+        return CurrentPasswordCheck.OTP_REQUIRED
+
+    keycloak_openid = get_keycloak_openid(request)
+    try:
+        tokens = keycloak_openid.token(username, password, totp=otp or None)
+    except KeycloakError as e:
+        error = _keycloak_error_body(e)
+        if e.response_code == 401 and error.get("error") == "invalid_grant":
+            return CurrentPasswordCheck.INCORRECT
+        if e.response_code == 400 and error.get("error_description") == "Account is not fully set up":
+            return CurrentPasswordCheck.VERIFIED
+        raise
+
+    # The grant opened a Keycloak session; end it.
+    refresh_token = (tokens or {}).get("refresh_token")
+    if not refresh_token:
+        logger.warning("The password check returned no refresh token; its session ends when it expires")
+        return CurrentPasswordCheck.VERIFIED
+    try:
+        keycloak_openid.logout(refresh_token)
+    except Exception:
+        logger.warning("Could not end the session opened by the password check", exc_info=True)
+    return CurrentPasswordCheck.VERIFIED
 
 
 class EmailOTPSendAPI(APIView):
@@ -1142,6 +1291,14 @@ class EmailOTPSendAPI(APIView):
             required=["newEmail"],
             properties={
                 "newEmail": openapi.Schema(type=openapi.TYPE_STRING),
+                "currentPassword": openapi.Schema(
+                    type=openapi.TYPE_STRING,
+                    description="Required unless this resends the code for the pending change",
+                ),
+                "currentOtp": openapi.Schema(
+                    type=openapi.TYPE_STRING,
+                    description="The authenticator code, for users who have one",
+                ),
             },
         )
     )
@@ -1154,6 +1311,7 @@ class EmailOTPSendAPI(APIView):
         # otherwise hijack another account's email.
         user_id = current_user["id"]
         new_email = request.data.get("newEmail")
+        current_password = request.data.get("currentPassword")
         name = request.data.get("name", "")
 
         if not isinstance(new_email, str) or not new_email.strip():
@@ -1167,8 +1325,123 @@ class EmailOTPSendAPI(APIView):
         except ValidationError:
             return Response({"error": "Invalid email address"}, status=status.HTTP_400_BAD_REQUEST)
 
+        current_otp = request.data.get("currentOtp") or ""
+        unavailable = _email_change_error(
+            "verification_unavailable", "Verification service unavailable", status.HTTP_503_SERVICE_UNAVAILABLE
+        )
+        try:
+            raw_pending = redis_client_for_hop.get(_otp_redis_key(user_id))
+        except Exception:
+            logger.exception("Redis unavailable; cannot start an email change")
+            return unavailable
+        pending = json.loads(raw_pending) if raw_pending else {}
+
+        if not current_password and pending.get("newEmail") == new_email and isinstance(pending.get("otp"), str):
+            # Mail the pending code again. Its password was checked by the first send, and the
+            # code keeps its expiry and its attempt count, so a resend gives no new guesses.
+            try:
+                resends = _reserve(_resends_key(user_id), OTP_EXPIRY_SECONDS * (EMAIL_CHANGE_MAX_RESENDS + 1))
+                pending_ttl = redis_client_for_hop.ttl(_otp_redis_key(user_id))
+            except Exception:
+                logger.exception("Redis unavailable; cannot count a resend")
+                return unavailable
+            if resends > EMAIL_CHANGE_MAX_RESENDS or pending_ttl <= 0:
+                return _email_change_error(
+                    "current_password_required", "Current password is required", status.HTTP_400_BAD_REQUEST
+                )
+            if not _send_otp_email(new_email, pending["otp"], name=name):
+                # Nothing was delivered, so this resend does not count.
+                try:
+                    _release(_resends_key(user_id))
+                except Exception:
+                    logger.warning("Could not give back a resend slot", exc_info=True)
+                return _email_send_failed()
+            return Response(
+                {"message": "Verification code sent", "expiresIn": _code_expires_in(user_id)}, status=status.HTTP_200_OK
+            )
+        else:
+            if not current_password:
+                return _email_change_error(
+                    "current_password_required", "Current password is required", status.HTTP_400_BAD_REQUEST
+                )
+            failures_key = _password_failures_key(user_id)
+            try:
+                attempt = _reserve(failures_key, EMAIL_CHANGE_PASSWORD_FAILURES_WINDOW_SECONDS)
+            except Exception:
+                logger.exception("Redis unavailable; cannot count password checks")
+                return unavailable
+            if attempt > EMAIL_CHANGE_PASSWORD_FAILURES_MAX:
+                return _email_change_error(
+                    "too_many_password_attempts",
+                    "Too many incorrect passwords. It can take up to 12 hours before you can try again.",
+                    status.HTTP_429_TOO_MANY_REQUESTS,
+                )
+
+            def release_attempt():
+                # Only a wrong password keeps its slot.
+                try:
+                    _release(failures_key)
+                except Exception:
+                    logger.warning("Could not release a password check slot", exc_info=True)
+
+            try:
+                user = get_keycloak_admin().get_user(user_id)
+                check = _check_current_password_for_email_change(
+                    request, user_id, user.get("username"), current_password, current_otp
+                )
+            except Exception as e:
+                # Not logger.exception: Keycloak error bodies can carry the user's address.
+                logger.error(
+                    "Unable to verify current password for email change: %s %s",
+                    type(e).__name__,
+                    getattr(e, "response_code", ""),
+                )
+                release_attempt()
+                return _email_change_error(
+                    "verification_unavailable", "Unable to verify current password", status.HTTP_503_SERVICE_UNAVAILABLE
+                )
+
+            if check == CurrentPasswordCheck.INCORRECT:
+                audit_logger.log_event(
+                    event_type="EMAIL_CHANGE_PASSWORD_REJECTED",
+                    resource_type="user",
+                    resource_id=user_id,
+                    request=request,
+                    metadata={"failed_checks": attempt},
+                )
+                return _email_change_error(
+                    "current_password_incorrect",
+                    "Current password or code is incorrect" if current_otp else "Current password is incorrect",
+                    status.HTTP_400_BAD_REQUEST,
+                )
+            if check == CurrentPasswordCheck.OTP_REQUIRED:
+                release_attempt()
+                return _email_change_error(
+                    "otp_required", "Enter the code from your authenticator app", status.HTTP_400_BAD_REQUEST
+                )
+            if check == CurrentPasswordCheck.NO_PASSWORD:
+                release_attempt()
+                return _email_change_error(
+                    "no_local_password",
+                    "This account has no password here. Ask an administrator to change your email address.",
+                    status.HTTP_409_CONFLICT,
+                )
+
+            try:
+                redis_client_for_hop.delete(failures_key, _resends_key(user_id))
+            except Exception:
+                logger.warning("Could not reset the email change counters", exc_info=True)
+            old_email = user.get("email") or None
+
         otp = "".join(secrets.choice(string.digits) for _ in range(6))
-        payload = json.dumps({"otp": otp, "newEmail": new_email, "nonce": secrets.token_hex(16)})
+        payload = json.dumps(
+            {
+                "otp": otp,
+                "newEmail": new_email,
+                "oldEmail": old_email,
+                "nonce": secrets.token_hex(16),
+            }
+        )
 
         try:
             redis_client_for_hop.setex(_otp_redis_key(user_id), OTP_EXPIRY_SECONDS, payload)
@@ -1179,8 +1452,20 @@ class EmailOTPSendAPI(APIView):
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
 
-        _send_otp_email(new_email, otp, name=name)
-        return Response({"message": "Verification code sent"}, status=status.HTTP_200_OK)
+        sent = _send_otp_email(new_email, otp, name=name)
+        # The old address hears about the request either way: the password was right.
+        if old_email:
+            _send_email_change_notice(old_email, new_email, completed=False)
+        if not sent:
+            # Nobody received this code, so it must not stay valid.
+            try:
+                redis_client_for_hop.eval(_DISCARD_IF_UNCHANGED, 1, _otp_redis_key(user_id), payload)
+            except Exception:
+                logger.warning("Could not discard an undelivered email verification code", exc_info=True)
+            return _email_send_failed()
+        return Response(
+            {"message": "Verification code sent", "expiresIn": _code_expires_in(user_id)}, status=status.HTTP_200_OK
+        )
 
 
 class EmailOTPVerifyAPI(APIView):
@@ -1290,5 +1575,9 @@ class EmailOTPVerifyAPI(APIView):
             redis_client_for_hop.delete(_otp_redis_key(user_id))
         except Exception:
             pass
+
+        old_email = stored.get("oldEmail")
+        if old_email:
+            _send_email_change_notice(old_email, new_email, completed=True)
 
         return Response({"message": "Email updated successfully"}, status=status.HTTP_200_OK)

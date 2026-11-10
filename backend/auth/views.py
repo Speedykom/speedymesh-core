@@ -21,6 +21,7 @@ from rest_framework.permissions import AllowAny, BasePermission
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from auth.checks import password_reset_signing_key_is_valid
 from core.settings import EMAIL_HOST_USER
 from hop import manager
 from hop.views import clear_hop_proxy_session, redis_client_for_hop, start_workspace_async
@@ -46,6 +47,10 @@ PASSWORD_RESET_USED_GRACE = timedelta(minutes=1)
 
 
 logger = logging.getLogger(__name__)
+
+
+def _password_reset_signing_key_is_valid() -> bool:
+    return password_reset_signing_key_is_valid(PASSWORD_RESET_SIGNING_KEY)
 
 
 def _password_reset_used_key(jti: str) -> str:
@@ -787,6 +792,8 @@ class PasswordAPI(APIView):
             )
 
         try:
+            if not _password_reset_signing_key_is_valid():
+                raise jwt.InvalidTokenError
             if not token or not isinstance(token, str):
                 raise jwt.InvalidTokenError
             decode = jwt.decode(token, PASSWORD_RESET_SIGNING_KEY, algorithms=["HS256"])
@@ -972,8 +979,10 @@ class ResetPasswordAPI(APIView):
         The response is identical whether or not the address has an account: a
         distinct status or message would let anyone enumerate registered emails.
         """
-        if not PASSWORD_RESET_SIGNING_KEY:
-            logger.error("PASSWORD_RESET_SIGNING_KEY is not configured; cannot mint a password reset token")
+        if not _password_reset_signing_key_is_valid():
+            # A deployment fault, not a per-address one: never the reassuring "link sent" when no
+            # link can be sent, and the same answer for every address.
+            logger.error("PASSWORD_RESET_SIGNING_KEY must be at least 32 bytes; cannot mint a password reset token")
             return Response(
                 {"errorMessage": "Unable to reset the user password"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
@@ -1061,6 +1070,8 @@ class ResetPasswordAPI(APIView):
         Endpoint for reset password token verification
         """
         try:
+            if not _password_reset_signing_key_is_valid():
+                raise jwt.InvalidTokenError
             token = request.data.get("token")
             if not token or not isinstance(token, str):
                 raise jwt.InvalidTokenError

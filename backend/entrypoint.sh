@@ -11,6 +11,12 @@ then
     echo "PostgreSQL started"
 fi
 
+# Refuse to start without a password reset signing key the backend can use (auth.E001).
+if ! python manage.py check --deploy --tag password_reset --fail-level ERROR; then
+    echo "BACKEND_CONFIG_INVALID: see the system check error above; the backend will not start."
+    exit 1
+fi
+
 echo "Waiting for ClamAV..."
 CLAMAV_WAIT_TIMEOUT=${CLAMAV_WAIT_TIMEOUT:-300}
 elapsed=0

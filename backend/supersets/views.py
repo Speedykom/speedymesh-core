@@ -831,7 +831,7 @@ class GuestTokenApi(SupersetAPI):
                 "id": openapi.Schema(type=openapi.TYPE_STRING, description="Dashboard ID or slug"),
                 "uuid": openapi.Schema(
                     type=openapi.TYPE_STRING,
-                    description="Embedded-dashboard uuid (from enabling embed); defaults to id if omitted",
+                    description="Optional embedded-dashboard uuid; must match the dashboard's embedded config",
                 ),
             },
         ),
@@ -858,12 +858,6 @@ class GuestTokenApi(SupersetAPI):
                 {"errorMessage": "A dashboard id is required"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-
-        embedded_uuid = request.data.get("uuid")
-        if isinstance(embedded_uuid, bool) or not isinstance(embedded_uuid, (str, int)):
-            embedded_uuid = dashboard_id
-        else:
-            embedded_uuid = str(embedded_uuid).strip() or dashboard_id
 
         headers = self.authorize(
             {
@@ -898,6 +892,30 @@ class GuestTokenApi(SupersetAPI):
                 dashboard_id,
                 visibility.status_code,
             )
+            return Response(
+                {"errorMessage": "Dashboard not available"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        try:
+            embedded = requests.get(
+                f"{os.getenv('SUPERSET_BASE_URL')}/dashboard/{dashboard_id}/embedded",
+                headers=headers,
+                timeout=30,
+            )
+            embedded_config = embedded.json() if embedded.status_code == 200 else None
+        except (requests.RequestException, ValueError):
+            log.exception("Cannot resolve embedded config for dashboard %s; denying", dashboard_id)
+            embedded_config = None
+
+        embedded_result = embedded_config.get("result") if isinstance(embedded_config, dict) else None
+        embedded_uuid = embedded_result.get("uuid") if isinstance(embedded_result, dict) else None
+        if (
+            not isinstance(embedded_uuid, str)
+            or not embedded_uuid.strip()
+            or ("uuid" in request.data and request.data["uuid"] != embedded_uuid)
+        ):
+            log.warning("Cannot verify embedded uuid for dashboard %s; denying", dashboard_id)
             return Response(
                 {"errorMessage": "Dashboard not available"},
                 status=status.HTTP_403_FORBIDDEN,

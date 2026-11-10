@@ -125,22 +125,22 @@ def team_org_membership_required(func):
             # Get user's organization and team memberships
             organizations = get_current_user_organizations(current_user_id)
             teams = get_current_user_teams(current_user_id)
-
-            # If user has no teams and no organization, deny access
-            if not teams and not organizations:
-                return Response(
-                    {"error": "Access denied: User not assigned to any organization or team!"},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
-
-            # User has at least one team/org, allow access
-            return func(self, request, *args, **kwargs)
-
         except Exception:
             logger.exception("Failed to verify team or organization membership")
             return Response(
                 {"error": "An error occurred while verifying team/organization membership"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
+        # If user has no teams and no organization, deny access
+        if not teams and not organizations:
+            return Response(
+                {"error": "Access denied: User not assigned to any organization or team!"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        # User has at least one team/org, allow access. The view's own errors are
+        # its answers (a 401, 403 or 503 from DRF), not a failed membership check.
+        return func(self, request, *args, **kwargs)
 
     return wrapper

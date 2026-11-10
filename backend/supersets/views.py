@@ -8,13 +8,14 @@ import requests
 from django.http import StreamingHttpResponse
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
-from keycloak import KeycloakPostError
+from keycloak import KeycloakError
 from rest_framework import status
+from rest_framework.exceptions import APIException, PermissionDenied
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from core.keycloak_impersonation import get_auth_token
+from core.keycloak_impersonation import ImpersonationSubjectMismatch, get_auth_token, release_auth_token
 from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_product.models import DataProduct
 from utils.decorators import DenySuperAdmin, team_org_membership_required
@@ -184,14 +185,56 @@ def _guest_rls_rules(request, dashboard_id, headers):
     return rules, restricted, None
 
 
+class CallerNotIdentified(APIException):
+    # Not DRF's NotAuthenticated: these views have no authentication classes, so DRF would turn that into a 403.
+    status_code = status.HTTP_401_UNAUTHORIZED
+    default_detail = "Not authenticated."
+    default_code = "not_authenticated"
+
+
+class SupersetUnavailable(APIException):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = "Superset cannot be reached right now."
+    default_code = "superset_unavailable"
+
+
 class SupersetAPI(APIView):
     permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin, DenySuperAdmin]
 
+    def caller_token(self):
+        """A Superset token for exactly the signed-in caller, ended when the request is done."""
+        userinfo = getattr(self.request, "userinfo", None) or {}
+        username, user_id = userinfo.get("preferred_username"), userinfo.get("sub")
+        if not userinfo:
+            # Paths exempt from KeycloakMiddleware (the CSRF token) have no userinfo; CurrentUserMiddleware
+            # still identifies the caller from the signature-checked bearer token.
+            current_user = getattr(self.request, "current_user", None) or {}
+            username, user_id = current_user.get("username"), current_user.get("id")
+        if not username or not user_id:
+            raise CallerNotIdentified()
+        try:
+            tokens = get_auth_token(username, expected_sub=user_id)
+        except ImpersonationSubjectMismatch:
+            raise PermissionDenied("Superset did not confirm this account.") from None
+        except KeycloakError:
+            log.warning("The Superset token exchange failed", exc_info=True)
+            raise SupersetUnavailable() from None
+        self._superset_tokens = [*getattr(self, "_superset_tokens", []), tokens]
+        return tokens
+
     def authorize(self, headers):
-        token = get_auth_token()
-        headers["Authorization"] = f"Bearer {token['access_token']}"
+        headers["Authorization"] = f"Bearer {self.caller_token()['access_token']}"
         log.debug("Added authorization header to Superset request")
         return headers
+
+    def dispatch(self, request, *args, **kwargs):
+        try:
+            return super().dispatch(request, *args, **kwargs)
+        finally:
+            # Also when the view fails in a way DRF does not turn into a response.
+            for tokens in getattr(self, "_superset_tokens", []):
+                release_auth_token(tokens)
+            self._superset_tokens = []
 
     def csrf_session(self):
         """Return (token, cookies) to satisfy Superset's CSRF on write calls.
@@ -230,6 +273,9 @@ class SupersetAPI(APIView):
                     session_cookie = jar["session"].value
             if session_cookie:
                 cookies = {"session": session_cookie}
+        except APIException:
+            # A refused or failed exchange is the caller's answer, not a missing CSRF token.
+            raise
         except Exception:
             log.exception("Could not fetch a Superset CSRF token")
         return token, cookies
@@ -924,10 +970,7 @@ class CsrfTokenApi(SupersetAPI):
         """
         url = f"{os.getenv('SUPERSET_BASE_URL')}/security/csrf_token/"
 
-        try:
-            auth_token = get_auth_token()
-        except KeycloakPostError as err:
-            return {"status": err.response_code, "message": err.error_message}
+        auth_token = self.caller_token()
 
         headers = {
             "Authorization": f"Bearer {auth_token['access_token']}",

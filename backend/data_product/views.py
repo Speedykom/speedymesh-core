@@ -1726,6 +1726,10 @@ class DataProductViewSet(ViewSet):
                 current_user = get_current_user(request)
                 if current_user is None:
                     return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
+                username = current_user.get("username")
+                user_id = current_user.get("id")
+                if not username or not user_id:
+                    return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
                 if not user_has_dp_permission(request, pk, DataProductScope.CONSUME):
                     return Response(
                         {
@@ -1735,6 +1739,7 @@ class DataProductViewSet(ViewSet):
                         },
                         status=status.HTTP_403_FORBIDDEN,
                     )
+                superset_api = SupersetUserTokenAPI(username, expected_sub=user_id)
             else:
                 token = request.META.get("HTTP_X_SPEEDYMESH_DATALENS_TOKEN") or request.data.get("datalens_token")
                 secret = _get_datalens_session_secret()

@@ -23,8 +23,9 @@ import requests
 from django.apps import apps
 from keycloak.exceptions import KeycloakError
 
-from core.keycloak_impersonation import get_auth_token, release_auth_token
+from core.keycloak_impersonation import ImpersonationSubjectMismatch, get_auth_token, release_auth_token
 from core.search_providers import CANDIDATE_BOUND
+from core.user_id import get_current_user_id
 
 logger = logging.getLogger(__name__)
 
@@ -51,9 +52,15 @@ def _session() -> Iterator[Optional[dict]]:
     if not enabled():
         yield None
         return
+    user_id = get_current_user_id()
+    if not user_id:
+        # Never an exchange that is not bound to the request's own sub.
+        logger.warning("Superset is not readable, the request carries no user id")
+        yield None
+        return
     try:
-        tokens = get_auth_token()
-    except (KeycloakError, KeyError) as exc:
+        tokens = get_auth_token(expected_sub=user_id)
+    except (KeycloakError, KeyError, ValueError, ImpersonationSubjectMismatch) as exc:
         logger.warning("Superset is not readable, the token exchange failed: %s", type(exc).__name__)
         yield None
         return

@@ -6,18 +6,19 @@ import requests
 from keycloak import KeycloakPostError
 from rest_framework.views import APIView
 
-from core.keycloak_impersonation import get_auth_token
+from core.keycloak_impersonation import get_auth_token, release_auth_token
 from utils.consumer_roles import consumer_role_name
 
 log = logging.getLogger("SupersetAPI")
 
 
 class SupersetAPI(APIView):
-    def authorize(self, headers):
-        token = get_auth_token()
-        headers["Authorization"] = f"Bearer {token['access_token']}"
+    def authorize(self, headers, subject, expected_sub):
+        """Adds a token for `subject`, which must carry `expected_sub`; returns the exchanged tokens to release."""
+        tokens = get_auth_token(subject, expected_sub=expected_sub)
+        headers["Authorization"] = f"Bearer {tokens['access_token']}"
         log.debug("Added authorization header to Superset request")
-        return headers
+        return tokens
 
 
 logger = logging.getLogger(__name__)
@@ -52,11 +53,12 @@ def _delete_consumer_role(dataset_name, headers, superset_base):
         return False
 
 
-def delete_superset_dataset(dataset_name):
-    """Delete Superset dataset and related charts/dashboard/role components"""
+def delete_superset_dataset(dataset_name, subject, expected_sub):
+    """Delete Superset dataset and related charts/dashboard/role components, acting as `subject`"""
+    tokens = None
     try:
-        superset_api = SupersetAPI()
-        headers = superset_api.authorize({"Content-Type": "application/json"})
+        headers = {"Content-Type": "application/json"}
+        tokens = SupersetAPI().authorize(headers, subject, expected_sub)
         superset_base = os.getenv("SUPERSET_BASE_URL")
 
         search_url = f"{superset_base}/dataset"
@@ -158,3 +160,5 @@ def delete_superset_dataset(dataset_name):
     except Exception:
         log.error("Unexpected error", exc_info=True)
         return False
+    finally:
+        release_auth_token(tokens)

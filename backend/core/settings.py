@@ -3,6 +3,7 @@ import logging
 import os
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 import environ
 from django.core.exceptions import ImproperlyConfigured
@@ -83,6 +84,16 @@ ISSUERSERVICE_PLATFORM_PARTICIPANT_ID = os.getenv("ISSUERSERVICE_PLATFORM_PARTIC
 
 
 environ.Env.read_env(os.path.join(BASE_DIR, ".env"))
+REDIS_USERNAME = os.getenv("REDIS_USERNAME") or None
+REDIS_PASSWORD = os.getenv("REDIS_PASSWORD")
+
+
+def _redis_url(db=0):
+    # The named ACL user (SPEED-1783): Redis rejects a password sent to its passwordless default user.
+    credentials = f"{quote(REDIS_USERNAME or '', safe='')}:{quote(REDIS_PASSWORD, safe='')}@" if REDIS_PASSWORD else ""
+    return f"redis://{credentials}{os.getenv('REDIS_HOST', 'backend_channels')}:{os.getenv('REDIS_PORT', '6379')}/{db}"
+
+
 DATASPACE_SIGNING_KEY_PEM = os.getenv("DATASPACE_SIGNING_KEY_PEM", "")
 
 # Access types a data product may carry to be eligible for a dataspace
@@ -754,7 +765,7 @@ MCP_PUBLIC_URL = env.str("MCP_PUBLIC_URL", default="").rstrip("/")
 # encrypted with AEAD_KEY. Defaults to the backend's existing Redis.
 MCP_REDIS_URL = env.str(
     "MCP_REDIS_URL",
-    default=f"redis://{os.getenv('REDIS_HOST', 'backend_channels')}:{os.getenv('REDIS_PORT', '6379')}/0",
+    default=_redis_url(),
 )
 MCP_ACCESS_TOKEN_TTL = 30 * 60
 MCP_REFRESH_TOKEN_TTL = env.int("MCP_REFRESH_TOKEN_TTL", 7 * 24 * 3600)  # capped by the Keycloak session
@@ -887,7 +898,7 @@ CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
         "CONFIG": {
-            "hosts": [(os.getenv("REDIS_HOST"), os.getenv("REDIS_PORT"))],
+            "hosts": [_redis_url()],
         },
     }
 }
@@ -905,6 +916,8 @@ PIPELINE_BROKER = {
     "REDIS_HOST": os.getenv("PIPELINE_BROKER_REDIS_HOST", os.getenv("REDIS_HOST", "backend_channels")),
     "REDIS_PORT": int(os.getenv("PIPELINE_BROKER_REDIS_PORT", os.getenv("REDIS_PORT", 6379))),
     "REDIS_DB": int(os.getenv("PIPELINE_BROKER_REDIS_DB", 1)),
+    "REDIS_USERNAME": REDIS_USERNAME,
+    "REDIS_PASSWORD": REDIS_PASSWORD,
     "USAGE_CHANNEL": os.getenv("PIPELINE_BROKER_USAGE_CHANNEL", "pipeline_broker.usage"),
     "ENCRYPTION_KEY": os.getenv("PIPELINE_BROKER_ENCRYPTION_KEY", ""),
     "COPILOT_BASE_URL": os.getenv("PIPELINE_COPILOT_BASE_URL", "http://pipeline-copilot:8000"),

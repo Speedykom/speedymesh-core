@@ -1,5 +1,5 @@
 import os
-from .cache import REDIS_HOST, REDIS_PORT
+from .cache import REDIS_URL
 
 RATELIMIT_ENABLED = os.environ.get("SUPERSET_ENV") in ("prod", "dev")
 
@@ -11,4 +11,4 @@ AUTH_RATE_LIMITED = True
 AUTH_RATE_LIMIT = "60 per minute"
 
 # Redis storage for distributed rate limiting
-RATELIMIT_STORAGE_URI = f'redis://{REDIS_HOST}:{REDIS_PORT}/0'
+RATELIMIT_STORAGE_URI = f'{REDIS_URL}/0'

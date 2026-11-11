@@ -37,6 +37,9 @@ def _redis():
         _client = redis.Redis(
             host=os.getenv("REDIS_HOST", "superset_cache"),
             port=int(os.getenv("REDIS_PORT", "6379")),
+            # The same values cache.py checks at start; a missing one is a redis error, not a KeyError.
+            username=os.getenv("REDIS_USERNAME") or None,
+            password=os.getenv("REDIS_PASSWORD") or None,
             db=0,
             socket_timeout=2,
             socket_connect_timeout=2,

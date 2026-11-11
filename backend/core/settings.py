@@ -903,6 +903,9 @@ CHANNEL_LAYERS = {
     }
 }
 
+# The Redis URLs above carry the password, and Django's debug page lists settings by name.
+DEFAULT_EXCEPTION_REPORTER_FILTER = "core.debug_filter.RedisSafeReporterFilter"
+
 APPEND_SLASH = False
 PROMETHEUS_METRICS_EXPORT_PORT = 8128
 PROMETHEUS_METRICS_EXPORT_ADDRESS = "0.0.0.0"

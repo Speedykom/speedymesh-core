@@ -341,6 +341,20 @@ class TeamsView(APIView):
 
             organization = admin.get_group_by_path(f"/{organization_name}")
 
+            # Refused before the team exists: the caller administers this
+            # organization, and the team's admin must belong to it too.
+            if user and not _may_become_team_admin_in(
+                admin, team_admin_id, _organization_of(organization["path"]), user
+            ):
+                logger.warning(
+                    "team creation DENIED: actor=%s organization=%s target=%s reason=%s",
+                    retrieve_current_user_id(request),
+                    organization["id"],
+                    team_admin_id,
+                    TEAM_MEMBER_OTHER_ORGANIZATION,
+                )
+                return JsonResponse({"error": TEAM_ADMIN_OTHER_ORGANIZATION_ERROR}, status=403)
+
             new_group_id = admin.create_group(payload={"name": team_name}, parent=organization["id"])
             # The team is real in Keycloak from here on, even if the admin step below fails.
             _mirror_team(admin, new_group_id)
@@ -521,6 +535,20 @@ class TeamsView(APIView):
                         and other_team["attributes"].get("team_admin", [None, None, None, None])[3] == new_admin_id
                     ):
                         return JsonResponse({"error": "user has already a team"}, status=400)
+
+                # Refused before anything changes: the caller administers this
+                # team's organization, and the new admin must belong to it too.
+                if not _may_become_team_admin_in(
+                    admin, new_admin_id, _organization_of(group.get("path")), new_admin_user
+                ):
+                    logger.warning(
+                        "team admin reassignment DENIED: actor=%s team=%s target=%s reason=%s",
+                        retrieve_current_user_id(request),
+                        id,
+                        new_admin_id,
+                        TEAM_MEMBER_OTHER_ORGANIZATION,
+                    )
+                    return JsonResponse({"error": TEAM_ADMIN_OTHER_ORGANIZATION_ERROR}, status=403)
 
             # rename the team
             try:
@@ -748,6 +776,39 @@ def _team_organization(admin, team_id):
     if organization is None:
         raise ValueError(f"team {team_id} sits under no organization")
     return organization
+
+
+def _may_become_team_admin_in(admin, user_id, organization, user):
+    """Whether this person may be made admin of a team of ``organization``.
+
+    The appointment adds the person to the team, enables the account and
+    grants the ``team_admin`` realm role, so it has to stay inside the
+    organization whose team it is. The route guard proves the caller
+    administers that organization; it says nothing about the person named in
+    the body, so an organization admin could otherwise pick any user of
+    another tenant, including an archived one, re-enable them and hand them a
+    role that reaches their own tenant's teams and accounts.
+
+    Someone already in this organization qualifies, and so does an enabled
+    account in no organization yet (a team admin who has not been placed).
+    Anyone in another organization, directly or through one of its teams,
+    does not. Nor does a disabled account outside this organization: a
+    replaced team admin is taken out of the team and disabled, and so belongs
+    to no group at all, which must not make them fair game for every tenant's
+    admin. ``user`` is the person's Keycloak representation the caller already
+    read. A team that sits under no organization fails closed.
+    """
+    if organization is None:
+        return False
+    organizations = {_organization_of(group.get("path")) for group in admin.get_user_groups(user_id=user_id)} - {None}
+    if organizations - {organization}:
+        return False
+    if organization in organizations:
+        return True
+    return user.get("enabled") is True
+
+
+TEAM_ADMIN_OTHER_ORGANIZATION_ERROR = "the team admin must belong to this team's organization"
 
 
 class _RecordedTeamAdmins:

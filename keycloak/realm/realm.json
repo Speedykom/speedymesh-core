@@ -124,8 +124,7 @@
             "realm-management": ["realm-admin"],
             "superset": ["superset_admin"],
             "${KEYCLOAK_CLIENT_ID}": ["super_admin"],
-            "airflow": ["airflow_admin"],
-            "minio": ["consoleAdmin"]
+            "airflow": ["airflow_admin"]
           }
         },
         "clientRole": false,

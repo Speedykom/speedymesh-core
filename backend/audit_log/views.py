@@ -7,14 +7,16 @@ from django_filters import rest_framework as filters
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
-from rest_framework import permissions, status
+from rest_framework import status
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.generics import ListAPIView
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from utils.keycloak_auth import get_current_user
+from audit_log.permissions import IsAuditLogReader
+from audit_log.scoping import scope_queryset_for_user
+from utils.keycloak_auth import get_current_user, get_keycloak_admin
 
 from .models import AuditLog
 from .serializers import AuditLogExportSerializer, AuditLogListSerializer, AuditLogSerializer
@@ -64,34 +66,25 @@ class AuditLogFilter(filters.FilterSet):
         return queryset.extra(where=["metadata::text ILIKE %s"], params=[f"%{value}%"])
 
 
-class IsAdminOrReadOnly(permissions.BasePermission):
-    """Custom permission to only allow admin users to access audit logs"""
-
-    def has_permission(self, request, view):
-        try:
-            current_user = get_current_user(request)
-            # Only allow users with the 'super_admin' role
-            user_roles = current_user.get("roles", [])
-            return "super_admin" in user_roles
-        except Exception as e:
-            logger.error(f"Permission check failed: {e}")
-            return False
-
-
 class AuditLogListView(ListAPIView):
     """
     List audit logs with comprehensive filtering, sorting, and pagination
     """
 
+    keycloak_scopes = {"GET": "audit-log:read"}
     queryset = AuditLog.objects.all()
     serializer_class = AuditLogListSerializer
     pagination_class = AuditLogPagination
-    permission_classes = [IsAdminOrReadOnly]
+    permission_classes = [IsAuditLogReader]
     filter_backends = [DjangoFilterBackend, OrderingFilter, SearchFilter]
     filterset_class = AuditLogFilter
     ordering_fields = ["timestamp", "event_type", "user_id", "resource_type"]
     ordering = ["-timestamp"]  # Default ordering by newest first
     search_fields = ["event_type", "resource_type", "user_id"]
+
+    def get_queryset(self):
+        user = get_current_user(self.request)
+        return scope_queryset_for_user(super().get_queryset(), user, get_keycloak_admin())
 
     @swagger_auto_schema(
         operation_summary="List audit logs",
@@ -162,7 +155,8 @@ class AuditLogDetailView(APIView):
     Retrieve a specific audit log entry with full details
     """
 
-    permission_classes = [IsAdminOrReadOnly]
+    keycloak_scopes = {"GET": "audit-log:read"}
+    permission_classes = [IsAuditLogReader]
 
     @swagger_auto_schema(
         operation_summary="Get audit log details",
@@ -172,7 +166,9 @@ class AuditLogDetailView(APIView):
     )
     def get(self, request, log_id):
         try:
-            audit_log = AuditLog.objects.get(id=log_id)
+            user = get_current_user(request)
+            scoped = scope_queryset_for_user(AuditLog.objects.all(), user, get_keycloak_admin())
+            audit_log = scoped.get(id=log_id)
             serializer = AuditLogSerializer(audit_log)
             return Response(serializer.data)
         except AuditLog.DoesNotExist:
@@ -187,7 +183,8 @@ class AuditLogExportView(APIView):
     Export audit logs in JSON format only
     """
 
-    permission_classes = [IsAdminOrReadOnly]
+    keycloak_scopes = {"GET": "audit-log:read"}
+    permission_classes = [IsAuditLogReader]
 
     @swagger_auto_schema(
         operation_summary="Export audit logs",
@@ -231,8 +228,10 @@ class AuditLogExportView(APIView):
     )
     def get(self, request):
         try:
-            # Apply filters using the same filter class
-            filterset = AuditLogFilter(request.query_params, queryset=AuditLog.objects.all())
+            # Apply filters using the same filter class, scoped to the caller's tier
+            user = get_current_user(request)
+            scoped_base = scope_queryset_for_user(AuditLog.objects.all(), user, get_keycloak_admin())
+            filterset = AuditLogFilter(request.query_params, queryset=scoped_base)
             if not filterset.is_valid():
                 return Response(
                     {"error": "Invalid filter parameters", "details": filterset.errors},
@@ -276,7 +275,8 @@ class AuditLogStatsView(APIView):
     Get audit log statistics and summary information
     """
 
-    permission_classes = [IsAdminOrReadOnly]
+    keycloak_scopes = {"GET": "audit-log:read"}
+    permission_classes = [IsAuditLogReader]
 
     @swagger_auto_schema(
         operation_summary="Get audit log statistics",
@@ -322,8 +322,13 @@ class AuditLogStatsView(APIView):
             end_date = timezone.now()
             start_date = end_date - timedelta(days=days)
 
-            # Get base queryset for the time period
-            queryset = AuditLog.objects.filter(timestamp__gte=start_date, timestamp__lte=end_date)
+            # Get base queryset for the time period, scoped to the caller's tier
+            user = get_current_user(request)
+            queryset = scope_queryset_for_user(
+                AuditLog.objects.filter(timestamp__gte=start_date, timestamp__lte=end_date),
+                user,
+                get_keycloak_admin(),
+            )
 
             # Calculate statistics
             total_logs = queryset.count()

@@ -89,17 +89,21 @@ _ROLE_SUMMARIES = {
     "DATASPACE_ROLE_CHANGE_DENIED": "Dataspace role change refused",
 }
 
-# The refusals ``DataspaceRoleGrantsView`` records after confirming the actor
-# as the organization's recorded admin. Its other refusals carry an
-# organization id taken from the request body.
+# The refusals whose organization id is not the caller's word: ``DataspaceRoleGrantsView`` writes them after
+# confirming the actor as the organization's recorded admin, and ``TeamDataspaceRolesView`` writes the id from the
+# caller's own team. The organization admin's other refusals carry an organization id taken from the request body:
+# ``not_organization_admin_of_target`` is shown only when marked ``organization_verified`` (see ``_role_rows``).
 _ROLE_REFUSALS_BY_THE_ORGANIZATIONS_ADMIN = (
     "member_out_of_scope",
     "organization_not_joined",
+    "tenant_suspended",
     "member_in_multiple_organizations",
     "manager_only_to_self",
     "manager_role_is_automatic",
     "own_manager_role_is_kept",
     "target_not_a_manager_holder",
+    "target_not_a_standard_user",
+    "team_admin_without_dataspace_user",
 )
 
 _ROLE_NAMES = {"dataspace_user", "dataspace_manager"}
@@ -148,6 +152,10 @@ _DENIED_REASONS = {
     "member_out_of_scope": "the member is not in the organization",
     "member_in_multiple_organizations": "the member belongs to more than one organization",
     "organization_not_joined": "the organization has not joined the dataspace",
+    "tenant_suspended": "the organization's dataspace access is suspended",
+    "not_organization_admin_of_target": "the person is not the organization's admin",
+    "target_not_a_standard_user": "the member is not a standard user",
+    "team_admin_without_dataspace_user": "the team admin does not hold the Dataspace User role",
     "manager_only_to_self": "the manager role can only be given to the organization admin",
     "manager_role_is_automatic": "the manager role is given automatically, not by hand",
     "own_manager_role_is_kept": "the organization admin cannot remove the manager role from themselves",
@@ -203,6 +211,31 @@ class TenantActivityScope:
         # drop every other row too.
         return rows.exclude(metadata__contains={"queue": "ignored"})
 
+    def organization_admin_rows(self, event_types):
+        """The ``event_types`` rows that concern these tenants' organizations (#1342).
+
+        What the generic audit trail shows an organization admin: the same
+        publication and role rows as ``queryset``, found by the publication, the
+        tenant and the organization the writer recorded, never by who acted. A
+        refused role change records the caller as the actor and the target
+        organization in ``metadata``, so by actor it would show up at the
+        caller's organization instead of the target's.
+
+        A change to the team review setting is tied to the tenant it changed:
+        its ``resource_id`` is that tenant's id, written by the server.
+        """
+        if not self.tenants:
+            return AuditLog.objects.none()
+        team_review_setting = Q(
+            event_type="DATASPACE_TEAM_REVIEW_SETTING_CHANGED",
+            resource_type="sovereign_tenant",
+            resource_id__in=[tenant.id for tenant in self.tenants],
+        )
+        rows = AuditLog.objects.filter(event_type__in=tuple(event_types)).filter(
+            self._publication_rows() | self._role_rows() | team_review_setting
+        )
+        return rows.exclude(metadata__contains={"queue": "ignored"})
+
     def for_publication(self, rows, publication_id):
         """Narrow ``rows`` to one of the tenant's publications.
 
@@ -249,6 +282,14 @@ class TenantActivityScope:
             | Q(
                 event_type="DATASPACE_ROLE_CHANGE_DENIED",
                 metadata__reason__in=_ROLE_REFUSALS_BY_THE_ORGANIZATIONS_ADMIN,
+            )
+            # An attempt on this organization by someone who does not administer it. The organization id is the
+            # request's, so the row counts only when the group was found when it was written: rows from before the
+            # marker, and rows written during a Keycloak outage, carry no marker and reach nobody.
+            | Q(
+                event_type="DATASPACE_ROLE_CHANGE_DENIED",
+                metadata__reason="not_organization_admin_of_target",
+                metadata__organization_verified=True,
             )
         )
 

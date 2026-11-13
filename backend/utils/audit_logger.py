@@ -246,6 +246,23 @@ class AuditLogger:
             metadata=metadata,
         )
 
+    def log_access_request_denied(
+        self,
+        access_request_id: Union[str, UUID],
+        request=None,
+        user_id: Optional[Union[str, UUID]] = None,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> bool:
+        """Log access request denial event"""
+        return self.log_event(
+            event_type="ACCESS_REQUEST_DENIED",
+            resource_type="access_request",
+            resource_id=access_request_id,
+            request=request,
+            user_id=user_id,
+            metadata=metadata,
+        )
+
     def log_access_request_revoked(
         self,
         access_request_id: Union[str, UUID],
@@ -373,6 +390,11 @@ def log_access_request_submitted(access_request_id, request=None, user_id=None, 
 def log_access_request_approved(access_request_id, request=None, user_id=None, metadata=None):
     """Convenience function for logging access request approval"""
     return audit_logger.log_access_request_approved(access_request_id, request, user_id, metadata)
+
+
+def log_access_request_denied(access_request_id, request=None, user_id=None, metadata=None):
+    """Convenience function for logging access request denial"""
+    return audit_logger.log_access_request_denied(access_request_id, request, user_id, metadata)
 
 
 def log_access_request_revoked(access_request_id, request=None, user_id=None, metadata=None):

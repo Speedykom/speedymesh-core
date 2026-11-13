@@ -29,7 +29,12 @@ from access_request.tasks import trigger_access_request_email, trigger_decision_
 from core.request_id import safe_exception_frames
 from data_product.models import DataProduct
 from mailer.brand import email_brand
-from utils.audit_logger import log_access_request_approved, log_access_request_revoked, log_access_request_submitted
+from utils.audit_logger import (
+    log_access_request_approved,
+    log_access_request_denied,
+    log_access_request_revoked,
+    log_access_request_submitted,
+)
 from utils.keycloak_auth import (
     DataProductScope,
     get_current_user,
@@ -49,6 +54,44 @@ from utils.superset_roles import refresh_superset_roles
 from .constants import *
 
 logger = logging.getLogger(__name__)
+
+
+def _owner_text(product):
+    """The owner of an already loaded data product as text, or None when it has none.
+    Every audit event about a request records its owner through this one function.
+    `owner_id` is a property read from the product's team and raises when the team has no
+    owner; writing an audit event must never take the request down with it."""
+    try:
+        owner = product.owner_id if product else None
+    except Exception:
+        logger.warning("Could not read the owner of data product %s for the audit event", getattr(product, "id", None))
+        return None
+    return str(owner) if owner else None
+
+
+def _product_owner_id(resource_id):
+    """The owner of a data product, given only its id, as text, or None when it cannot be found.
+    Audit logging must never stop a decision, so a failed lookup gives None."""
+    try:
+        # owner_id is a property of the loaded product, not a column, so it cannot go through
+        # values_list(): load the product, then read it.
+        product = DataProduct.objects.filter(id=resource_id).first()
+    except Exception:
+        logger.warning("Could not look up the owner of data product %s for the audit event", resource_id)
+        return None
+    return _owner_text(product)
+
+
+def access_request_event_metadata(access_request, resource_name):
+    """What the audit trail records about a decision on a request. The product id and
+    its owner let the audit trail show the event to the owner of the product."""
+    return {
+        "resource_name": resource_name,
+        "access_scope": access_request.access_scope,
+        "requester": access_request.requester,
+        "data_product_id": str(access_request.resource),
+        "data_product_owner": _product_owner_id(access_request.resource),
+    }
 
 
 def _send_via_gmail(sender, password, recipients, message):
@@ -446,6 +489,8 @@ class AccessRequests(APIView):
                     "access_scope": access_scope,
                     "purpose": purpose,
                     "requester_team": selected_team_name if access_scope == TEAM_SCOPE else None,
+                    "data_product_id": str(data_product.id),
+                    "data_product_owner": _owner_text(data_product),
                 },
             )
 
@@ -606,11 +651,15 @@ class AccessRequests(APIView):
             log_access_request_approved(
                 access_request_id=access_request.id,
                 request=request,
-                metadata={
-                    "resource_name": resource_name,
-                    "access_scope": access_request.access_scope,
-                    "requester": access_request.requester,
-                },
+                metadata=access_request_event_metadata(access_request, resource_name),
+            )
+        else:
+            # Only APPROVED and DENIED reach this point. A denial is a decision on the
+            # request too, so the requester and the product's owner must be able to see it.
+            log_access_request_denied(
+                access_request_id=access_request.id,
+                request=request,
+                metadata=access_request_event_metadata(access_request, resource_name),
             )
 
         # Prepare notification message based on language and decision
@@ -1179,11 +1228,7 @@ class RevokeAccess(APIView):
         log_access_request_revoked(
             access_request_id=access_request.id,
             request=request,
-            metadata={
-                "resource_name": access_request.resource_name,
-                "access_scope": access_request.access_scope,
-                "requester": access_request.requester,
-            },
+            metadata=access_request_event_metadata(access_request, access_request.resource_name),
         )
 
         language = request.data.get("user_language", "EN")

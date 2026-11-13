@@ -457,6 +457,24 @@
     "title": "Toutes les modifications qui ont été effectuées",
     "update": "Produit de données mis à jour"
   },
+  "auditTrailModule": {
+    "title": "Journal d'audit",
+    "noEvents": "Aucun événement d'audit ne correspond à vos filtres.",
+    "loadError": "Nous n'avons pas pu charger les événements.",
+    "searchPlaceholder": "Rechercher des événements d'audit",
+    "filters": "Filtres",
+    "clearFilters": "Effacer",
+    "columns": {
+      "timestamp": "Heure",
+      "event": "Événement",
+      "resource": "Ressource"
+    },
+    "eventType": {
+      "TEAM_DELETED": "L'équipe \"{{teamName}}\" a été supprimée",
+      "ORGANIZATION_DELETED": "L'organisation \"{{organizationName}}\" a été supprimée",
+      "USER_INVITED": "{{invitedEmail}} a été invité en tant que {{invitedRole}}"
+    }
+  },
   "backupRestoreDialog": {
     "actions": "Actions",
     "activeStatus": "Active",
@@ -3197,6 +3215,7 @@
     "opensInNewTab": "s’ouvre dans un nouvel onglet",
     "accounts": "Comptes",
     "All": "Tout",
+    "auditTrail": "Journal d'audit",
     "charts": "Graphiques",
     "CreatedByMe": "Créé par moi",
     "CreatedByTeam": "Créé par l'équipe",

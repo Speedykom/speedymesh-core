@@ -461,6 +461,24 @@
     "title": "All changes that have been performed",
     "update": "Data Product updated"
   },
+  "auditTrailModule": {
+    "title": "Audit Trail",
+    "noEvents": "No audit events match your filters.",
+    "loadError": "We could not load the events.",
+    "searchPlaceholder": "Search audit events",
+    "filters": "Filters",
+    "clearFilters": "Clear",
+    "columns": {
+      "timestamp": "Time",
+      "event": "Event",
+      "resource": "Resource"
+    },
+    "eventType": {
+      "TEAM_DELETED": "Team \"{{teamName}}\" was deleted",
+      "ORGANIZATION_DELETED": "Organization \"{{organizationName}}\" was deleted",
+      "USER_INVITED": "{{invitedEmail}} was invited as {{invitedRole}}"
+    }
+  },
   "backupRestoreDialog": {
     "actions": "Actions",
     "activeStatus": "Active",
@@ -3198,6 +3216,7 @@
     "accessRequests": "Access Requests",
     "accounts": "Accounts",
     "All": "All",
+    "auditTrail": "Audit Trail",
     "charts": "Charts",
     "CreatedByMe": "Created By Me",
     "CreatedByTeam": "Created By Team",

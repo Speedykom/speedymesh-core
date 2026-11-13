@@ -20,6 +20,7 @@ import { dataProductApi } from '../../modules/data-product/data-product';
 import { accessRequestApi } from '@/modules/access-request/access-request';
 import { adminApi } from '@/modules/admin/admin';
 import { notificationsApi } from './notificationsApi';
+import { auditLogApi } from './auditLogApi';
 import { backupApi } from '@/modules/backup/backup';
 import { publicApi } from '@/modules/public/publicApi';
 import { superAdminDashboardApi } from '@/modules/superadmin-dashboard/superadmin-dashboard';
@@ -50,6 +51,7 @@ const coreApis = [
   userApi,
   roleApi,
   notificationsApi,
+  auditLogApi,
   publicApi,
   accessRequestApi,
   dataProductApi,

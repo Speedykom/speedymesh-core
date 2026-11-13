@@ -22,6 +22,7 @@ class AuditLog(models.Model):
         ("ACCESS_REQUEST_SUBMITTED", "Access Request Submitted"),
         ("ACCESS_REQUEST_APPROVED", "Access Request Approved"),
         ("ACCESS_REQUEST_REVOKED", "Access Request Revoked"),
+        ("ACCESS_REQUEST_DENIED", "Access Request Denied"),
         ("ORGANIZATION_CREATED", "Organisation Created"),
         ("USER_INVITED", "User Invited"),
         ("TEAM_CREATED", "Team Created"),

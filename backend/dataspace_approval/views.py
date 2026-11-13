@@ -929,22 +929,29 @@ class DataspaceRoleGrantsView(APIView):
         *,
         target_user_id=None,
         organization_id=None,
+        organization_verified=False,
         role_name=None,
         action=None,
         reason,
     ):
+        metadata = {
+            "reason": reason,
+            "organization_id": organization_id,
+            "target_user_id": target_user_id,
+            "role": role_name,
+            "action": action,
+        }
+        # ``organization_id`` is the request's word. This marker is written only when the group was found, so the
+        # reader can show the row to that organization's admin and keep unchecked ids (and rows from before the
+        # marker) out. It stays off when the lookup failed: an outage must not be pinned on an organization.
+        if organization_verified:
+            metadata["organization_verified"] = True
         audit_logger.log_event(
             event_type="DATASPACE_ROLE_CHANGE_DENIED",
             resource_type="user",
             resource_id=target_user_id or actor_id,
             user_id=actor_id,
-            metadata={
-                "reason": reason,
-                "organization_id": organization_id,
-                "target_user_id": target_user_id,
-                "role": role_name,
-                "action": action,
-            },
+            metadata=metadata,
         )
 
     def _refuse(self, actor_id, target_user_id, organization_id, role_name, action, reason, message):
@@ -1021,6 +1028,7 @@ class DataspaceRoleGrantsView(APIView):
             self._audit_denied(
                 actor_id,
                 organization_id=organization_id,
+                organization_verified=bool(organization),
                 action="list",
                 reason="not_organization_admin_of_target",
             )
@@ -1106,6 +1114,9 @@ class DataspaceRoleGrantsView(APIView):
                 actor_id,
                 target_user_id=target_user_id,
                 organization_id=organization_id,
+                # ``organization`` is None both when the group does not exist and when the lookup failed, so a found
+                # group is the only case that is marked.
+                organization_verified=bool(organization),
                 role_name=role_name,
                 action=action,
                 reason="not_organization_admin_of_target",

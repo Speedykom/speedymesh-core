@@ -15,6 +15,8 @@ from data_product.models import DataProduct, ValidationResult
 from invitations.models import UserInvitation
 from pipeline.models import Pipeline
 from utils.keycloak_auth import get_current_user, get_keycloak_admin, retrieve_current_user_id
+from utils.org_context import resolve_org_context as _resolve_org_context
+from utils.org_context import resolve_team_context as _resolve_team_context
 
 from .models import MonthlyOrgSnapshot
 
@@ -265,55 +267,6 @@ class IsOrgAdmin(permissions.BasePermission):
             return "organization_admin" in user.get("roles", [])
         except Exception:
             return False
-
-
-def _resolve_org_context(keycloak_admin, user_id):
-    """
-    Returns (org_id, teams, member_ids, active_member_ids) for the user's organisation.
-    teams: list of full team group dicts (includes attributes for team_admin check).
-    member_ids: set of str user IDs for everyone in the org (org-level members +
-                all team members), used to scope the recent-activity feed.
-    active_member_ids: subset of member_ids for enabled users only, used for the
-                "Total Organisation Members" count so a disabled user drops out of
-                it the same way they drop out of the super admin's platform-wide
-                user count.
-    Returns (None, [], set(), set()) when the user has no org group.
-    """
-    user_groups = keycloak_admin.get_user_groups(user_id)
-    org_stub = next(
-        (g for g in user_groups if g.get("path", "").count("/") == 1),
-        None,
-    )
-    if not org_stub:
-        return None, [], set(), set()
-
-    org_id = org_stub["id"]
-    # get_group() returns the group with subGroups (direct children)
-    full_org = keycloak_admin.get_group(org_id)
-    team_stubs = full_org.get("subGroups", [])
-
-    member_ids = set()
-    active_member_ids = set()
-
-    def _track(m):
-        member_id = str(m["id"])
-        member_ids.add(member_id)
-        if m.get("enabled", False):
-            active_member_ids.add(member_id)
-
-    # Include org-level members (org admin and any direct org group members)
-    for m in keycloak_admin.get_group_members(org_id):
-        _track(m)
-
-    teams = []
-    for stub in team_stubs:
-        # Fetch each team individually to get full data (attributes, etc.)
-        full_team = keycloak_admin.get_group(stub["id"])
-        teams.append(full_team)
-        for m in keycloak_admin.get_group_members(stub["id"]):
-            _track(m)
-
-    return org_id, teams, member_ids, active_member_ids
 
 
 class OrgDashboardStatsView(APIView):
@@ -601,30 +554,6 @@ class IsTeamAdmin(permissions.BasePermission):
             return "team_admin" in user.get("roles", [])
         except Exception:
             return False
-
-
-def _resolve_team_context(keycloak_admin, user_id):
-    """
-    Returns (team_id, member_ids, active_member_ids) for the team admin's team.
-    active_member_ids: subset of member_ids for enabled users only, used for the
-    "Total Team Members" count so a disabled user drops out of it the same way
-    they drop out of the super admin's platform-wide user count.
-    """
-    user_groups = keycloak_admin.get_user_groups(user_id)
-    team_stub = next((g for g in user_groups if g.get("path", "").count("/") > 1), None)
-    if not team_stub:
-        return None, set(), set()
-    team_id = team_stub["id"]
-    member_ids = set()
-    active_member_ids = set()
-    for m in keycloak_admin.get_group_members(team_id):
-        member_id = str(m["id"])
-        member_ids.add(member_id)
-        if m.get("enabled", False):
-            active_member_ids.add(member_id)
-    member_ids.add(str(user_id))
-    active_member_ids.add(str(user_id))
-    return team_id, member_ids, active_member_ids
 
 
 class TeamDashboardStatsView(APIView):

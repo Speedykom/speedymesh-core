@@ -227,6 +227,18 @@ const DEFAULTS: BrandingConfig = {
       order: 15,
     },
     {
+      key: 'audit-trail',
+      title: 'menu.auditTrail',
+      href: '/audit-trail',
+      icon: 'ScrollText',
+      scope: 'audit-log:read',
+      section: 'main',
+      // Sits between Dashboards and Charts, so without a group it split the
+      // Explore group and the heading was drawn twice.
+      group: 'menu.groups.explore',
+      order: 25,
+    },
+    {
       key: 'dashboards',
       title: 'menu.dashboards',
       href: '/dashboards',

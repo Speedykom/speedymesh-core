@@ -2172,6 +2172,18 @@
             }
           },
           {
+            "name": "Audit Log Management",
+            "description": "",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "defaultResourceType": "",
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]",
+              "scopes": "[\"audit-log:read\"]"
+            }
+          },
+          {
             "name": "Chart Management",
             "description": "",
             "type": "scope",
@@ -2474,6 +2486,11 @@
             "name": "team:read",
             "iconUri": "",
             "displayName": "Read a team"
+          },
+          {
+            "name": "audit-log:read",
+            "iconUri": "",
+            "displayName": "View Audit Trail"
           },
           {
             "name": "search:read",

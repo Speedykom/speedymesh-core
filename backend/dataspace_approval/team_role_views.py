@@ -58,6 +58,18 @@ def _organizations_of(admin, teams):
     return list(found.values())
 
 
+def _organization_id_of(admin, teams):
+    """The id of the one organization the teams belong to, or ``None`` when there is none or they span several.
+
+    The audit rows of this route carry it so the organization admin's trail can show them. It is read from the
+    caller's own team, never from the request. Raises when Keycloak cannot be read, so callers fail closed.
+    """
+    organizations = _organizations_of(admin, teams)
+    if len(organizations) != 1:
+        return None
+    return str(organizations[0].get("id") or "") or None
+
+
 def _teams_administered_by(admin, user_id):
     """The teams whose recorded admin is this person, as full groups.
 
@@ -160,7 +172,9 @@ class TeamDataspaceRolesView(APIView):
     permission_classes = [IsKeycloakAuthenticated]
     keycloak_scopes = {"GET": TEAM_ROLE_SCOPE, "POST": TEAM_ROLE_SCOPE}
 
-    def _audit_denied(self, actor_id, *, target_user_id=None, role_name=None, action=None, reason):
+    def _audit_denied(
+        self, actor_id, *, target_user_id=None, organization_id=None, role_name=None, action=None, reason
+    ):
         audit_logger.log_event(
             event_type="DATASPACE_ROLE_CHANGE_DENIED",
             resource_type="user",
@@ -168,6 +182,7 @@ class TeamDataspaceRolesView(APIView):
             user_id=actor_id,
             metadata={
                 "reason": reason,
+                "organization_id": organization_id,
                 "target_user_id": target_user_id,
                 "role": role_name,
                 "action": action,
@@ -175,14 +190,28 @@ class TeamDataspaceRolesView(APIView):
             },
         )
 
-    def _refuse(self, actor_id, target_user_id, role_name, action, reason, message):
+    def _refuse(self, actor_id, target_user_id, role_name, action, reason, message, organization_id=None):
         logger.warning("team dataspace-role DENIED: actor=%s target=%s reason=%s", actor_id, target_user_id, reason)
-        self._audit_denied(actor_id, target_user_id=target_user_id, role_name=role_name, action=action, reason=reason)
+        self._audit_denied(
+            actor_id,
+            target_user_id=target_user_id,
+            organization_id=organization_id,
+            role_name=role_name,
+            action=action,
+            reason=reason,
+        )
         return Response({"error": message}, status=status.HTTP_409_CONFLICT)
 
-    def _not_found(self, actor_id, *, reason, action, target_user_id=None, role_name=None):
+    def _not_found(self, actor_id, *, reason, action, target_user_id=None, role_name=None, organization_id=None):
         logger.warning("team dataspace-role DENIED: actor=%s target=%s reason=%s", actor_id, target_user_id, reason)
-        self._audit_denied(actor_id, target_user_id=target_user_id, role_name=role_name, action=action, reason=reason)
+        self._audit_denied(
+            actor_id,
+            target_user_id=target_user_id,
+            organization_id=organization_id,
+            role_name=role_name,
+            action=action,
+            reason=reason,
+        )
         return Response({"error": "Team or member not found."}, status=status.HTTP_404_NOT_FOUND)
 
     @swagger_auto_schema(
@@ -300,6 +329,15 @@ class TeamDataspaceRolesView(APIView):
             )
             return _identity_provider_unavailable()
 
+        # The organization the rows below are about: the one the caller's own team belongs to, never the request's.
+        try:
+            organization_id = _organization_id_of(admin, [target_team] if target_team else teams)
+        except Exception:
+            logger.exception(
+                "team dataspace-role FAILED: actor=%s target=%s organization unreadable", actor_id, target_user_id
+            )
+            return _identity_provider_unavailable()
+
         if target_team is None:
             return self._not_found(
                 actor_id,
@@ -307,6 +345,7 @@ class TeamDataspaceRolesView(APIView):
                 action=action,
                 target_user_id=target_user_id,
                 role_name=role_name,
+                organization_id=organization_id,
             )
 
         try:
@@ -318,7 +357,13 @@ class TeamDataspaceRolesView(APIView):
             return _identity_provider_unavailable()
         if not standard_user:
             return self._refuse(
-                actor_id, target_user_id, role_name, action, "target_not_a_standard_user", _NOT_A_STANDARD_USER
+                actor_id,
+                target_user_id,
+                role_name,
+                action,
+                "target_not_a_standard_user",
+                _NOT_A_STANDARD_USER,
+                organization_id=organization_id,
             )
 
         # Giving the role is refused until the organization has joined the dataspace, while the team admin does not
@@ -333,10 +378,24 @@ class TeamDataspaceRolesView(APIView):
                 logger.exception("team dataspace-role FAILED: actor=%s target=%s", actor_id, target_user_id)
                 return _identity_provider_unavailable()
             if not joined:
-                return self._refuse(actor_id, target_user_id, role_name, action, "organization_not_joined", _NOT_JOINED)
+                return self._refuse(
+                    actor_id,
+                    target_user_id,
+                    role_name,
+                    action,
+                    "organization_not_joined",
+                    _NOT_JOINED,
+                    organization_id=organization_id,
+                )
             if DATASPACE_USER_ROLE not in _caller_roles(request):
                 return self._refuse(
-                    actor_id, target_user_id, role_name, action, "team_admin_without_dataspace_user", _NEEDS_THE_ROLE
+                    actor_id,
+                    target_user_id,
+                    role_name,
+                    action,
+                    "team_admin_without_dataspace_user",
+                    _NEEDS_THE_ROLE,
+                    organization_id=organization_id,
                 )
             scope = _organization_scope(admin, target_user_id)
             if scope is None:
@@ -349,6 +408,7 @@ class TeamDataspaceRolesView(APIView):
                     action,
                     "member_in_multiple_organizations",
                     _NOT_GRANTABLE_REASON,
+                    organization_id=organization_id,
                 )
 
         try:
@@ -377,6 +437,7 @@ class TeamDataspaceRolesView(APIView):
             metadata={
                 "role": role_name,
                 "action": action,
+                "organization_id": organization_id,
                 "target_user_id": target_user_id,
                 "route": "team_admin",
             },
